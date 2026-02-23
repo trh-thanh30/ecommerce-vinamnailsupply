@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
+import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
-import { PrismaService } from 'app/infra/prisma/prisma.service';
-import { UsersService } from './user.service';
-import { UsersController } from './user.controller';
 import { AuthTokenService } from 'module/auth/service/auth-token.service';
+import { UsersController } from './user.controller';
+import { UsersService } from './user.service';
 
 @Module({
   controllers: [UsersController],

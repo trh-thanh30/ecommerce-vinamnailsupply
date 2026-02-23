@@ -1,42 +1,58 @@
-# NestJS Starter with Authentication & User Management
+# NestJS E-commerce Base API
 
-A comprehensive NestJS starter project with JWT authentication, user management, email services, and modern development practices.
+A high-performance, modular NestJS starter for e-commerce applications featuring robust authentication, automated workflows, and a unified response system.
 
-## Features
+## 🚀 Core Feature Highlights
 
-- **Authentication & Authorization**
-  - JWT access/refresh tokens with secure cookie handling
-  - Role-based access control (Admin, Staff, User)
-  - Email verification and password reset
-  - Rate limiting for auth endpoints
+### 🔐 Advanced Authentication & Security
 
-- **User Management**
-  - Full CRUD operations for users
-  - Admin-only user management endpoints
-  - User roles and status management
+- **JWT Multi-Token Architecture**: Secure Access & Refresh token rotation with HttpOnly cookie support.
+- **Granular RBAC**: Role-Based Access Control (Admin, Staff, User) out of the box.
+- **Automated Verification**: Built-in email verification and password reset flows.
+- **Rate Limiting**: Intelligent throttling for sensitive endpoints (Auth: 5-10 req/min, Global: 100 req/min).
 
-- **Email Integration**
-  - SMTP email service with Handlebars templates
-  - Verification and password reset emails
-  - Configurable email providers
+### 🏗️ Modular Architecture
 
-- **Database & ORM**
-  - Prisma ORM with PostgreSQL
-  - Database migrations and seeding
-  - Health checks for database connectivity
+- **Clean Architecture**: Use-case driven logic separated from controllers and infrastructure.
+- **Unified Response System**: Standardized JSON response format for all endpoints via decorators.
+- **Zod-Powered Configuration**: Strict environment variable validation on application startup.
 
-- **Development Tools**
-  - Hot reload development setup
-  - Docker Compose for database
-  - Comprehensive health checks
-  - API response decorators
-  - Path aliases for clean imports
+### 🛠️ Developer Experience
 
-- **Security & Performance**
-  - Rate limiting with @nestjs/throttler
-  - CORS configuration
-  - Input validation with class-validator
-  - Bcrypt password hashing
+- **Prisma & PostgreSQL**: Modern ORM with full-text search capabilities.
+- **Background Jobs**: Integrated BullMQ for handling asynchronous tasks like email distribution.
+- **Custom Logger**: Structured logging system with file rotation and log levels.
+- **Path Aliases**: Clean imports via `app/*`, `common/*`, `config/*`, and `module/*`.
+
+## ⚡ Quick Usage Example
+
+### Creating a New User (API Request)
+
+```http
+POST /auth/register
+Content-Type: application/json
+
+{
+  "username": "johndoe",
+  "email": "john@example.com",
+  "password": "StrongPassword123!",
+  "confirmPassword": "StrongPassword123!"
+}
+```
+
+### Response Format
+
+```json
+{
+  "success": true,
+  "message": "User registered successfully",
+  "data": {
+    "id": "uuid-v4-identifier",
+    "email": "john@example.com",
+    "role": "USER"
+  }
+}
+```
 
 ## Prerequisites
 
@@ -55,6 +71,7 @@ A comprehensive NestJS starter project with JWT authentication, user management,
 ## Environment Setup
 
 The application uses different environment files based on the NODE_ENV:
+
 - `.env.development` - Development environment
 - `.env.test` - Test environment
 - `.env.production` - Production environment
@@ -165,6 +182,7 @@ chmod +x ./scripts/setup_dev_env.sh
 ```
 
 This script will:
+
 1. Start the development database container
 2. Push the Prisma schema to the database
 3. Seed the database with sample data
@@ -188,6 +206,7 @@ make clear-dev
 ```
 
 This script will:
+
 1. **Remove** `.env.development` file
 2. **Stop and remove** the development database container with volumes
 3. **Clean** Prisma generated files
@@ -290,6 +309,7 @@ npm run prisma:migrate:reset:force
 ```
 
 **What it does:**
+
 1. **Drops all tables** in the database
 2. **Recreates the database schema** from your Prisma schema
 3. **Runs the seed script** to populate with sample data
@@ -307,12 +327,14 @@ npm run prisma:migrate:reset
 ```
 
 **What it does:**
+
 - Shows a **confirmation prompt** asking if you want to continue
 - Displays **warning messages** about data loss
 - Only proceeds if you type `yes` or `y`
 - Same database operations as the force reset if confirmed
 
 **Example output:**
+
 ```
 🚨 WARNING: Database Reset Operation
 ==================================================
@@ -331,11 +353,13 @@ Are you sure you want to continue? (yes/no):
 #### When to use each command:
 
 **Use `db-reset-dev` (force):**
+
 - In automated scripts or CI/CD pipelines
 - When you need non-interactive operation
 - When you're absolutely sure you want to reset
 
 **Use `db-reset-force` (interactive):**
+
 - Force reset with no warning
 
 **Note:** Both commands only work in development environment and use the `.env.development` file.
@@ -444,6 +468,7 @@ npm run tw:purge
 ### Configuration
 
 Tailwind is configured in `tailwind.config.mts` with content paths for:
+
 - `src/**/*.ts` - TypeScript files
 - `views/**/*.hbs` - Handlebars templates
 - `views/**/*.ejs` - EJS templates
@@ -476,6 +501,7 @@ src/docs/templates/
 ### Custom Styling
 
 Additional CSS is available in `public/assets/css/sidebar.css` for:
+
 - Custom scrollbars
 - Mobile responsiveness
 - Animation effects
@@ -493,6 +519,7 @@ View the styled sidebar demo at `/demo-sidebar.html` when running the applicatio
 All auth endpoints are rate-limited to prevent abuse.
 
 #### Register User
+
 ```http
 POST /auth/register
 Content-Type: application/json
@@ -506,6 +533,7 @@ Content-Type: application/json
 ```
 
 #### Login
+
 ```http
 POST /auth/login
 Content-Type: application/json
@@ -517,6 +545,7 @@ Content-Type: application/json
 ```
 
 #### Verify Email
+
 ```http
 POST /auth/verify-email
 Content-Type: application/json
@@ -528,6 +557,7 @@ Content-Type: application/json
 ```
 
 #### Resend Verification Email
+
 ```http
 POST /auth/reverify-email
 Content-Type: application/json
@@ -538,6 +568,7 @@ Content-Type: application/json
 ```
 
 #### Forgot Password
+
 ```http
 POST /auth/forgot-password
 Content-Type: application/json
@@ -548,6 +579,7 @@ Content-Type: application/json
 ```
 
 #### Reset Password
+
 ```http
 POST /auth/reset-password
 Content-Type: application/json
@@ -559,18 +591,22 @@ Content-Type: application/json
 ```
 
 #### Refresh Token
+
 ```http
 POST /auth/refresh-token
 ```
-*Uses refresh token from httpOnly cookie*
+
+_Uses refresh token from httpOnly cookie_
 
 #### Logout
+
 ```http
 POST /auth/logout
 Authorization: Bearer <access_token>
 ```
 
 #### Get Profile
+
 ```http
 GET /auth/profile
 Authorization: Bearer <access_token>
@@ -579,18 +615,21 @@ Authorization: Bearer <access_token>
 ### User Management Endpoints (Admin Only)
 
 #### Get All Users
+
 ```http
 GET /users
 Authorization: Bearer <admin_access_token>
 ```
 
 #### Get User by ID
+
 ```http
 GET /users/:id
 Authorization: Bearer <admin_access_token>
 ```
 
 #### Update User
+
 ```http
 PUT /users/:id
 Authorization: Bearer <admin_access_token>
@@ -605,6 +644,7 @@ Content-Type: application/json
 ```
 
 #### Delete User
+
 ```http
 DELETE /users/:id
 Authorization: Bearer <admin_access_token>
@@ -613,16 +653,19 @@ Authorization: Bearer <admin_access_token>
 ### Health Check Endpoints
 
 #### Basic Health
+
 ```http
 GET /health
 ```
 
 #### Database Health
+
 ```http
 GET /health/database
 ```
 
 #### System Health
+
 ```http
 GET /health/system
 ```
@@ -630,6 +673,7 @@ GET /health/system
 ### Rate Limiting
 
 Auth endpoints are protected with rate limiting:
+
 - Register: 5 requests per minute
 - Login: 10 requests per minute
 - Email verification: 5 requests per minute
@@ -658,6 +702,7 @@ The project includes powerful decorators to automatically wrap API responses wit
 ### Available Decorators
 
 #### `@ApiSuccess(message?, options?)`
+
 Automatically wraps responses with `ApiResponse.success()` and custom message.
 
 ```typescript
@@ -669,6 +714,7 @@ async createUser(@Body() data: CreateUserDto) {
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -678,6 +724,7 @@ async createUser(@Body() data: CreateUserDto) {
 ```
 
 #### `@ApiResponse(statusCode, message?, options?)`
+
 Creates custom responses with specific HTTP status codes.
 
 ```typescript
@@ -689,6 +736,7 @@ async createResource(@Body() data: any) {
 ```
 
 #### `@ApiError(message?, statusCode?)`
+
 Creates error responses with custom messages and status codes.
 
 ```typescript
@@ -703,6 +751,7 @@ async validateData(@Body() data: any) {
 ```
 
 #### `@RawResponse()`
+
 Bypasses automatic `ApiResponse` wrapping for raw responses.
 
 ```typescript
@@ -716,6 +765,7 @@ async getFile() {
 ### Advanced Options
 
 #### Custom Metadata
+
 ```typescript
 @ApiSuccess('Data retrieved', {
   metadata: { total: 100, page: 1 },
@@ -725,6 +775,7 @@ async getFile() {
 ```
 
 #### Custom Headers
+
 ```typescript
 @ApiSuccess('Data with headers', {
   headers: {
@@ -735,6 +786,7 @@ async getFile() {
 ```
 
 #### Response Transformation
+
 ```typescript
 @ApiSuccess('Transformed data', {
   transform: (response) => ({
@@ -747,6 +799,7 @@ async getFile() {
 ### Priority Order
 
 When multiple decorators are applied to the same method, they are processed in this order:
+
 1. `@RawResponse()` - Bypasses all wrapping
 2. `@ApiError()` - Creates error response
 3. `@ApiResponse()` - Creates custom response
@@ -768,6 +821,7 @@ import { ApiSuccess } from 'common/decorators';
 ```
 
 Configured aliases in `tsconfig.json`:
+
 - `app/*` → `./src/*`
 - `common/*` → `./src/common/*`
 - `config/*` → `./src/config/*`
@@ -900,6 +954,7 @@ type(scope?): description
 ```
 
 Where:
+
 - **type**: The type of change (required)
   - `feat`: A new feature
   - `fix`: A bug fix
@@ -948,6 +1003,7 @@ The application includes comprehensive health check endpoints for monitoring and
 ### Health Check Endpoints
 
 #### Basic Health Check
+
 ```bash
 GET /health
 ```
@@ -955,6 +1011,7 @@ GET /health
 Returns basic health status including system, memory, and application status.
 
 #### Detailed Health Check
+
 ```bash
 GET /health/detailed
 ```
@@ -962,6 +1019,7 @@ GET /health/detailed
 Comprehensive health check including database, memory, and disk usage.
 
 #### Specific Health Checks
+
 ```bash
 GET /health/database    # Database connectivity
 GET /health/memory      # Memory usage
@@ -974,6 +1032,7 @@ GET /health/metrics     # Prometheus metrics
 ### Health Check Response
 
 **Healthy Response:**
+
 ```json
 {
   "status": "ok",
@@ -1003,6 +1062,7 @@ GET /health/metrics     # Prometheus metrics
 ```
 
 **Unhealthy Response:**
+
 ```json
 {
   "status": "error",
@@ -1113,7 +1173,9 @@ You can extend the health module by creating custom health indicators:
 export class CustomHealthIndicator extends HealthIndicator {
   async checkCustom(key: string): Promise<HealthIndicatorResult> {
     // Your custom health check logic
-    return this.getStatus(key, isHealthy, { /* details */ });
+    return this.getStatus(key, isHealthy, {
+      /* details */
+    });
   }
 }
 ```
@@ -1123,6 +1185,7 @@ export class CustomHealthIndicator extends HealthIndicator {
 This NestJS starter provides everything you need to build a secure, scalable application:
 
 ### 🚀 **Ready-to-Use Features**
+
 - **Complete Authentication System** with JWT, email verification, and role-based access
 - **User Management** with full CRUD operations and admin controls
 - **Email Integration** with SMTP and Handlebars templates
@@ -1132,6 +1195,7 @@ This NestJS starter provides everything you need to build a secure, scalable app
 - **Development Tools** with hot reload, Docker, and path aliases
 
 ### 🛠 **Quick Setup**
+
 ```bash
 # Clone and setup
 make setup-dev
@@ -1141,18 +1205,21 @@ make dev
 ```
 
 ### 📚 **API Endpoints Ready**
+
 - `POST /auth/register` - User registration
 - `POST /auth/login` - User login
 - `GET /users` - List users (Admin)
 - `GET /health` - System health check
 
 ### 🔧 **Configuration**
+
 - Environment-based config with validation
 - JWT secrets and email SMTP settings
 - Rate limiting and CORS configuration
 - Database connection and migrations
 
 ### 🧪 **Testing & Quality**
+
 - Unit and E2E test setup
 - API testing scripts
 - Git hooks with Husky

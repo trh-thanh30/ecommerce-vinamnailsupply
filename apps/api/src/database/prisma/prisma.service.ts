@@ -4,8 +4,8 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
 import type { ConfigType } from '@nestjs/config';
+import { PrismaClient } from '@prisma/client';
 import { databaseConfig } from 'app/config';
 
 @Injectable()
@@ -18,11 +18,7 @@ export class PrismaService
     private readonly dbCfg: ConfigType<typeof databaseConfig>,
   ) {
     const dbUrl = dbCfg.url;
-    super({
-      datasources: {
-        db: { url: dbUrl },
-      },
-    });
+    super();
   }
 
   async onModuleInit() {

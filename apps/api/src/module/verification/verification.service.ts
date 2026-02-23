@@ -1,9 +1,9 @@
 // src/application/verification/verification.service.ts
 import { Injectable } from '@nestjs/common';
-import { RedisService } from '../../infra/redis/redis.service';
 import * as argon2 from 'argon2';
-import { randomInt } from 'node:crypto';
 import Redis from 'ioredis';
+import { randomInt } from 'node:crypto';
+import { RedisService } from '../../database/redis/redis.service';
 
 export type VerificationOptions = {
   namespace: string; // "email-verify" | "password-reset" | ...

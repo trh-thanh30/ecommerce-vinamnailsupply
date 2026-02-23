@@ -1,14 +1,35 @@
-# Prisma Database
+# 💎 Prisma & Database Schema
 
-This directory contains the Prisma schema and database related scripts.
+The database is powered by PostgreSQL and managed through Prisma, providing a robust, versioned, and type-safe data layer.
 
-## Files
+## 🌟 Schema Design Features
 
-- **[schema.prisma](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/prisma/schema.prisma)**: The main database schema definition, including models for Users, sessions, etc.
-- **[seed.ts](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/prisma/seed.ts)**: Database seeding script to populate initial data (e.g., admin user, roles).
+- **Strict Enums**: Usage of Postgres Enums for `user_role` and `user_status` to ensure data integrity at the database level.
+- **Indexing Strategy**: Optimized query performance via multi-column indexes on frequently queried fields like `[role, status]`.
+- **Relationship Mapping**: Clear `@map` aliases to maintain separation between TypeScript models and snake_case database tables.
+- **Full-Text Search**: Preview feature enabled for advanced search capabilities on PostgreSQL.
 
-## Commands
+---
 
-- `npx prisma generate`: Generate the Prisma client.
-- `npx prisma migrate dev`: Create and run a new migration.
-- `npx prisma studio`: Open the Prisma database GUI.
+## 🏗️ Core Model Example: User
+
+```prisma
+model User {
+  id          String      @id @default(uuid()) @db.Uuid
+  email       String      @unique
+  role        user_role   @default(USER)
+  status      user_status @default(ACTIVE)
+  createdAt   DateTime    @default(now())
+
+  @@index([role, status])
+  @@map("user")
+}
+```
+
+---
+
+## 🛠️ Essential Database Commands
+
+- **`make db-push-dev`**: Sync your local DB with the schema changes instantly.
+- **`make db-seed-dev`**: Populate your database with fresh development data.
+- **`npm run prisma:studio`**: Open the interactive GUI to explore and edit your data.

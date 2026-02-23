@@ -11,19 +11,18 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum user_role {
-  ADMIN // Admin is the super user of the system
-  STAFF // Staff is a user who can manage the system
-  USER // User is a user who can use the system
+  ADMIN // Admin người sẽ quản trị được trang web
+  STAFF // Staff là người quản lý
+  USER // User là người dùng
 }
 
 enum user_status {
-  ACTIVE // Active is a user who is active in the system
-  INACTIVE // Inactive is a user who is inactive in the system
-  SUSPENDED // Suspended is a user who is suspended in the system
+  ACTIVE // Active là người dùng hoạt động
+  INACTIVE // Inactive là người dùng không hoạt động
+  SUSPENDED // Suspended là người dùng bị khóa
 }
 
 /**

@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { VerificationService } from 'module/verification/verification.service';
-import { VerificationSessionService } from '../service/verification-session.service';
-import { PrismaService } from 'infra/prisma/prisma.service';
+import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BadRequestError } from 'common/response/client-errors/bad-request';
 import { NotFoundError } from 'common/response/client-errors/not-found';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
+import { VerificationService } from 'module/verification/verification.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
+import { VerificationSessionService } from '../service/verification-session.service';
 
 export interface VerifyAccountParams {
   sessionId: string;
@@ -13,9 +13,10 @@ export interface VerifyAccountParams {
 }
 
 @Injectable()
-export class VerifyAccountUseCase
-  implements BaseUseCase<VerifyAccountParams, void>
-{
+export class VerifyAccountUseCase implements BaseUseCase<
+  VerifyAccountParams,
+  void
+> {
   constructor(
     private readonly verificationService: VerificationService,
     private readonly verificationSessionService: VerificationSessionService,

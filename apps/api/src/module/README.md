@@ -1,23 +1,82 @@
-# Modules
+# 📦 Modules & Business Logic
 
-This directory contains the feature modules of the application. Each module is responsible for a specific domain or functionality.
+This directory houses the core functionality of the API, organized into domain-driven modules. Each module encapsulates its own controllers, services, and use-cases.
 
-## Directories
+## 🔐 Auth Module
 
-- **[auth](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/src/module/auth)**: Handles user authentication, registration, login, and token management (JWT).
-- **[email](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/src/module/email)**: Manages email sending services and templates.
-- **[health](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/src/module/health)**: Provides health check endpoints for monitoring the application status.
-- **[jobs](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/src/module/jobs)**: Implementation of background jobs and workers (e.g., using Bull/Redis).
-- **[page](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/src/module/page)**: Likely handles static pages or CMS-related functionality.
-- **[user](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/src/module/user)**: Manages user profiles, roles, and administrative user operations.
-- **[verification](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/src/module/verification)**: Handles verification processes, such as email verification and password reset codes.
+Handles the entire authentication lifecycle and security.
 
-## Module Structure
+### Features
 
-Most modules follow a standard NestJS structure:
+- **Dual-Token System**: Generation of Access and Refresh tokens.
+- **Secure Sessions**: Automatic session tracking and revocation.
+- **Multi-Step Verification**: Email-based account activation flow.
+- **Password Recovery**: Secure token-based password reset mechanism.
 
-- `dto/`: Data Transfer Objects for input validation.
-- `guards/`: Request guards (e.g., AuthGuard).
-- `controller.ts`: API endpoints.
-- `service.ts`: Business logic.
-- `module.ts`: NestJS module definition.
+### Usage Example: Login Flow
+
+```typescript
+// Authentication is handled via the LoginUseCase
+const result = await this.loginUseCase.execute({
+  usernameOrEmail: 'johndoe',
+  password: 'Password123',
+});
+
+// Returns access token and sets refresh token in HttpOnly cookie
+```
+
+---
+
+## 👥 User Module
+
+Manages user profiles and administrative controls.
+
+### Features
+
+- **Profile Management**: CRUD operations for user data.
+- **RBAC Enforcement**: Role assignments (User, Staff, Admin).
+- **Status Control**: Toggle user status (Active, Inactive, Suspended).
+
+### Example Data Transfer Object (DTO)
+
+```typescript
+export class CreateUserDto {
+  @IsString()
+  @MinLength(3)
+  username: string;
+
+  @IsEmail()
+  email: string;
+
+  @IsEnum(['ADMIN', 'STAFF', 'USER'])
+  role: user_role;
+}
+```
+
+---
+
+## 📧 Email Module
+
+Asynchronous email delivery system.
+
+### Features
+
+- **Handlebars Templates**: Rich HTML email support.
+- **Queue Integration**: Emails are processed via Redis/BullMQ to prevent blocking.
+- **Fail-Safe Processing**: Automatic retries for failed email deliveries.
+
+---
+
+## 🏥 Health Module
+
+Monitoring endpoints for system reliability.
+
+### Features
+
+- **Database Pulse**: Checks connectivity to PostgreSQL.
+- **System Metrics**: Reports memory usage and uptime.
+- **Redis Check**: Validates connection to the cache/queue server.
+
+### Example Endpoint
+
+`GET /health` -> `{"status": "ok", "details": {...}}`

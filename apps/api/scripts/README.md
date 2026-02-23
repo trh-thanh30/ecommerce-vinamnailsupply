@@ -1,15 +1,40 @@
-# Scripts
+# 🐚 Automation Scripts
 
-Utility scripts for setting up and maintaining the development and production environments.
+A collection of utility scripts designed to automate environment setup, maintenance, and testing, ensuring a consistent developer experience across the team.
 
-## Environment Setup Scripts
+## 🚀 Key Automation Features
 
-- **[setup_dev_env.sh](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/scripts/setup_dev_env.sh)**: Sets up the development environment, including Docker containers and Prisma initialization.
-- **[setup_prod_env.sh](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/scripts/setup_prod_env.sh)**: Setup steps for production deployment.
-- **[setup_test_env.sh](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/scripts/setup_test_env.sh)**: Setup steps for the test environment.
-- **[clear_dev_env.sh](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/scripts/clear_dev_env.sh)**: Tears down the development environment and cleans up temporary files.
+### 💻 Environment Initialization
 
-## Other Scripts
+- **Automated `.env` Setup**: Automatically clones `.env.example` if no local environment file is detected.
+- **One-Command Setup**: `setup_dev_env.sh` handles Docker containers, Prisma generation, and DB seeding in one go.
 
-- **[start-email-worker.js](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/scripts/start-email-worker.js)**: Script to start the background email worker process.
-- **[test_users_module.sh](file:///home/trh_thanh30/Documents/ecommerce-base/apps/api/scripts/test_users_module.sh)**: Script to run specific tests for the users module.
+### 🧹 Maintenance & Cleanup
+
+- **Deep Clean**: `clear_dev_env.sh` safely removes database volumes, dist folders, and temporary logs.
+- **Worker Management**: `start-email-worker.js` provides a dedicated entry point for background processing nodes.
+
+---
+
+## 📖 Script Usage Examples
+
+### Full Development Setup
+
+```bash
+# Set up everything needed for local development
+./scripts/setup_dev_env.sh
+```
+
+### Cleaning Up the Environment
+
+```bash
+# Warning: This will reset your local database!
+./scripts/clear_dev_env.sh
+```
+
+### Running Module-Specific Tests
+
+```bash
+# Run a specific suite for the users module
+./scripts/test_users_module.sh
+```

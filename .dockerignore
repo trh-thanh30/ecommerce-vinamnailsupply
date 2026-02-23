@@ -1,0 +1,34 @@
+# Dependencies
+**/node_modules
+.pnpm-store
+
+# Build outputs
+**/dist
+**/.next
+**/out
+**/build
+**/*.tsbuildinfo
+
+# Logs
+**/logs
+*.log
+
+# Docker
+docker-compose*.yml
+.dockerignore
+Dockerfile
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Misc
+.git
+.gitignore
+.vscode
+.idea
+.turbo
+.vercel
+LICENSE
+Makefile

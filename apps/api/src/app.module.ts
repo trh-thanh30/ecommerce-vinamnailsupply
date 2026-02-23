@@ -1,42 +1,42 @@
-import { join } from 'node:path';
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
-import { BullModule } from '@nestjs/bullmq';
-import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { join } from 'node:path';
 
 // config
 import {
   appConfig,
+  bullConfig,
+  bullConfigFactory,
   databaseConfig,
   emailConfig,
   jobsConfig,
   jwtConfig,
   rateLimitConfig,
-  bullConfig,
-  bullConfigFactory,
   validateEnv,
 } from './config';
 
 // common
-import { LoggerCoreModule, LoggerModule } from './common/logger';
-import { HttpLogInterceptor } from './common/interceptors/http-logger.interceptor';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { HttpLogInterceptor } from './common/interceptors/http-logger.interceptor';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { LoggerCoreModule, LoggerModule } from './common/logger';
 
 // modules
-import { PrismaModule } from './infra/prisma/prisma.module';
-import { RedisModule } from './infra/redis/redis.module';
-import { JobsModule } from './module/jobs/jobs.module';
-import { AuthModule } from './module/auth/auth.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
-import { HealthModule } from './module/health/health.module';
-import { EmailModule } from './module/email/email.module';
-import { PageModule } from './module/page/page.module';
+import { PrismaModule } from './database/prisma/prisma.module';
+import { RedisModule } from './database/redis/redis.module';
+import { AuthModule } from './module/auth/auth.module';
 import { AuthTokenService } from './module/auth/service/auth-token.service';
+import { EmailModule } from './module/email/email.module';
+import { HealthModule } from './module/health/health.module';
+import { JobsModule } from './module/jobs/jobs.module';
+import { PageModule } from './module/page/page.module';
 
 @Module({
   imports: [

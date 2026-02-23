@@ -26,7 +26,7 @@
       "common/*": ["./src/common/*"],
       "config/*": ["./src/config/*"],
       "module/*": ["./src/module/*"],
-      "infra/*": ["./src/infra/*"],
+      "infra/*": ["src/database/*"],
       "shared/*": ["./src/shared/*"],
       "test/*": ["./test/*"]
     }

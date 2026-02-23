@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { User, user_status } from '@prisma/client';
-import { NotFoundError, ValidationError } from 'common/response/client-errors';
+import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
-import { PrismaService } from 'infra/prisma/prisma.service';
-import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
+import { NotFoundError, ValidationError } from 'common/response/client-errors';
 import { UsersService } from 'module/user/user.service';
+import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { LoginDto } from '../dto/login.dto';
 import { AuthTokenService } from '../service/auth-token.service';
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RedisService } from 'infra/redis/redis.service';
+import { RedisService } from 'app/database/redis/redis.service';
 import { randomBytes } from 'crypto';
 
 /**

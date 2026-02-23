@@ -1,19 +1,20 @@
 import {
+  Body,
   Controller,
+  Delete,
   Get,
+  Param,
   Post,
   Put,
-  Delete,
-  Body,
-  Param,
   UseGuards,
 } from '@nestjs/common';
-import { UsersService } from './user.service';
+import { UserDTO } from '@repo/shared';
+import { Roles } from 'common/decorators/roles.decorator';
 import { JwtAuthGuard } from 'common/guards/jwt-auth.guard';
 import { RolesGuard } from 'common/guards/roles.guard';
-import { Roles } from 'common/decorators/roles.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UsersService } from './user.service';
 
 /**
  * Controller for user management endpoints
@@ -30,7 +31,7 @@ export class UsersController {
    */
   @Post()
   @Roles(['ADMIN'])
-  async create(@Body() createUserDto: CreateUserDto) {
+  async create(@Body() createUserDto: CreateUserDto): Promise<UserDTO> {
     return this.usersService.create(createUserDto);
   }
 
@@ -52,7 +53,7 @@ export class UsersController {
    */
   @Get(':id')
   @Roles(['ADMIN'])
-  async findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string): Promise<UserDTO | null> {
     return this.usersService.findById(id);
   }
 

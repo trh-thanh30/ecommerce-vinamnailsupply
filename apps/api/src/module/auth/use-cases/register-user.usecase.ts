@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { ConflictError } from 'common/response/client-errors/conflict';
-import { BcryptService } from 'common/helpers/bcrypt.util';
-import { PrismaService } from 'infra/prisma/prisma.service';
-import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
-import { UsersService } from 'module/user/user.service';
-import { SendVerificationEmailUseCase } from 'module/email/use-cases/send-verification-email.usecase';
-import { VerificationService } from 'module/verification/verification.service';
-import { VerificationSessionService } from '../service/verification-session.service';
-import { RegisterDto } from '../dto/register.dto';
 import { User } from '@prisma/client';
+import { PrismaService } from 'app/database/prisma/prisma.service';
+import { BcryptService } from 'common/helpers/bcrypt.util';
+import { ConflictError } from 'common/response/client-errors/conflict';
+import { SendVerificationEmailUseCase } from 'module/email/use-cases/send-verification-email.usecase';
+import { UsersService } from 'module/user/user.service';
+import { VerificationService } from 'module/verification/verification.service';
+import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
+import { RegisterDto } from '../dto/register.dto';
+import { VerificationSessionService } from '../service/verification-session.service';
 
 export interface RegisterUserResponse {
   user: Pick<User, 'id' | 'email' | 'username' | 'is_verified'>;
@@ -16,9 +16,10 @@ export interface RegisterUserResponse {
 }
 
 @Injectable()
-export class RegisterUserUseCase
-  implements BaseUseCase<RegisterDto, RegisterUserResponse>
-{
+export class RegisterUserUseCase implements BaseUseCase<
+  RegisterDto,
+  RegisterUserResponse
+> {
   constructor(
     private readonly usersService: UsersService,
     private readonly prismaService: PrismaService,
