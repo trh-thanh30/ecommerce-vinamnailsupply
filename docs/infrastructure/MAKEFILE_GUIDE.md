@@ -1,128 +1,140 @@
-# Hướng Dẫn Sử Dụng Makefile
+# 🛠️ Hướng Dẫn Sử Dụng Makefile
 
-Tài liệu này cung cấp thông tin chi tiết về cách sử dụng `Makefile` của dự án để quản lý môi trường phát triển, các dịch vụ và cơ sở dữ liệu.
+Tài liệu này mô tả tất cả các lệnh `make` có sẵn trong monorepo.
+
+> [!TIP]
+> Chạy `make help` bất cứ lúc nào để xem danh sách nhanh trong terminal.
+
+---
 
 ## Mục lục
 
-1. [Thiết lập ban đầu](#thiết-lập-ban-đầu)
-2. [Quy trình phát triển](#quy-trình-phát-triển)
-3. [Triển khai sản xuất (Production)](#triển-khai-sản-xuất-production)
-4. [Quản lý cơ sở dữ liệu](#quản-lý-cơ-sở-dữ-liệu)
-5. [Tiện ích & Gỡ lỗi](#tiện-ích--gỡ-lỗi)
-6. [Khắc phục sự cố & Yêu cầu](#khắc-phục-sự-cố--yêu-cầu)
+1. [Điều kiện tiên quyết](#điều-kiện-tiên-quyết)
+2. [Khởi chạy nhanh](#khởi-chạy-nhanh)
+3. [Lệnh ứng dụng](#lệnh-ứng-dụng)
+4. [Lệnh Redis](#lệnh-redis)
+5. [Lệnh Docker](#lệnh-docker)
+6. [Triển khai production](#triển-khai-production)
+7. [Quản lý cơ sở dữ liệu](#quản-lý-cơ-sở-dữ-liệu)
+8. [Lệnh kết hợp & tái tạo môi trường](#lệnh-kết-hợp--tái-tạo-môi-trường)
 
 ---
 
-## Thiết lập ban đầu
+## Điều kiện tiên quyết
 
-Trước khi chạy ứng dụng lần đầu tiên, bạn cần thiết lập môi trường.
-
-### `make setup`
-
-- **Mục đích**: Khởi tạo môi trường phát triển.
-- **Hành động**:
-  - Cài đặt tất cả các phụ thuộc (dependencies) của dự án.
-  - Tạo Prisma client.
-- **Yêu cầu**: Phụ thuộc vào file `apps/api/scripts/setup_dev_env.sh`.
-
-### `make create-network`
-
-- **Mục đích**: Tạo mạng Docker `app_network` được sử dụng bởi các dịch vụ.
-- **Trường hợp sử dụng**: Chạy lệnh này một lần trước khi khởi động các dịch vụ Docker nếu mạng không được tạo tự động.
+- **Docker** & **Docker Compose** v2+
+- **Node.js** ≥ 18 & **pnpm** 9+
+- **Make** (thường có sẵn trên Linux/macOS)
 
 ---
 
-## Quy trình phát triển
+## Khởi chạy nhanh
 
-### `make dev` (hoặc `make up`)
+```bash
+# Cách 1: Tự động pull images + start DB/Redis + chạy API (từ root)
+make dev-be
 
-- **Mục đích**: Khởi động toàn bộ ứng dụng trong chế độ phát triển.
-- **Hành động**: Chạy các container được định nghĩa trong `docker-compose.yml`.
-- **Môi trường**: Sử dụng file `.env.development`.
-
-### `make logs`
-
-- **Mục đích**: Xem log của tất cả các container đang chạy.
-
-### `make restart`
-
-- **Mục đích**: Khởi động lại các container phát triển.
-
-### `make build`
-
-- **Mục đích**: Build lại các image Docker cho môi trường phát triển.
+# Cách 2: Thủ công
+make docker-dev-up    # Start DB + Redis
+make dev              # Chạy API
+```
 
 ---
 
-## Triển khai sản xuất (Production)
+## Lệnh ứng dụng
 
-### `make prod`
+| Lệnh              | Mô tả                                                    |
+| ----------------- | -------------------------------------------------------- |
+| `make dev`        | Chạy API ở chế độ watch (dev)                            |
+| `make dev-be`     | **Auto pull images** → Start Postgres + Redis → Chạy API |
+| `make debug`      | Chạy API ở chế độ debug                                  |
+| `make prod`       | Chạy API ở chế độ production                             |
+| `make build`      | Build API                                                |
+| `make format`     | Format code                                              |
+| `make lint`       | Lint và auto-fix code                                    |
+| `make test`       | Chạy unit tests                                          |
+| `make test-watch` | Chạy tests ở watch mode                                  |
+| `make test-cov`   | Chạy tests với coverage report                           |
+| `make test-e2e`   | Chạy e2e tests                                           |
 
-- **Mục đích**: Khởi động ứng dụng trong chế độ sản xuất.
-- **Hành động**: Chạy các container sử dụng `docker-compose.yml` và `docker-compose.prod.yml`.
-- **Môi trường**: Sử dụng file `.env.prod`.
+---
 
-### `make build-prod`
+## Lệnh Redis
 
-- **Mục đích**: Build các image Docker sẵn sàng cho sản xuất.
+| Lệnh               | Mô tả                                |
+| ------------------ | ------------------------------------ |
+| `make redis-up`    | Start Redis container                |
+| `make redis-down`  | Dừng Redis container                 |
+| `make redis-cli`   | Kết nối Redis CLI (với password)     |
+| `make redis-flush` | Xóa toàn bộ Redis keys (có xác nhận) |
+| `make redis-logs`  | Xem logs Redis realtime              |
+
+---
+
+## Lệnh Docker
+
+| Lệnh                         | Mô tả                                        |
+| ---------------------------- | -------------------------------------------- |
+| `make docker-dev-up`         | Start tất cả dev services (DB + Redis + API) |
+| `make docker-dev-down`       | Dừng tất cả dev services                     |
+| `make docker-prod-up`        | Start services production                    |
+| `make docker-prod-down`      | Dừng services production                     |
+| `make docker-build`          | Build Docker image production                |
+| `make docker-build-no-cache` | Build Docker image (không dùng cache)        |
+| `make docker-logs`           | Xem logs tất cả containers                   |
+| `make docker-logs-app`       | Xem logs container API                       |
+| `make docker-logs-db`        | Xem logs container PostgreSQL                |
+| `make docker-ps`             | Xem trạng thái containers                    |
+| `make docker-shell`          | Mở shell trong container API                 |
+| `make docker-clean`          | Dọn sạch tài nguyên Docker                   |
+| `make docker-clean-project`  | Xóa tất cả Docker resources của project      |
+
+---
+
+## Triển khai production
+
+| Lệnh                       | Mô tả                              |
+| -------------------------- | ---------------------------------- |
+| `make deploy-prod`         | Build + up + migrate (full deploy) |
+| `make deploy-prod-restart` | Restart services production        |
+| `make deploy-prod-migrate` | Chạy database migrations           |
+| `make deploy-prod-seed`    | Seed database production           |
 
 ---
 
 ## Quản lý cơ sở dữ liệu
 
-### `make migrate`
-
-- **Mục đích**: Chạy prisma migrate trong môi trường phát triển và tạo lại client.
-
-### `make studio`
-
-- **Mục đích**: Hướng dẫn cách truy cập Prisma Studio.
-- **Truy cập**: Thường có sẵn tại `http://localhost:5554`.
-
-### `make db-backup` / `make db-backup-prod`
-
-- **Mục đích**: Tạo bản sao lưu SQL của cơ sở dữ liệu vào thư mục `backups/`. Dịch vụ đích là `db`.
-
-### `make db-restore file=duong/dan/den/file/backup.sql`
-
-- **Mục đích**: Khôi phục cơ sở dữ liệu từ một file SQL cụ thể.
-- **Ví dụ**: `make db-restore file=backups/backup_20240101.sql`
+| Lệnh                  | Mô tả                                 |
+| --------------------- | ------------------------------------- |
+| `make db-migrate`     | Chạy Prisma migrate (dev)             |
+| `make db-studio`      | Mở Prisma Studio tại `localhost:5556` |
+| `make db-push-dev`    | Push schema lên DB dev                |
+| `make db-push-test`   | Push schema lên DB test               |
+| `make db-push-prod`   | Push schema lên DB production         |
+| `make db-seed-dev`    | Seed DB dev                           |
+| `make db-seed-test`   | Seed DB test                          |
+| `make db-seed-prod`   | Seed DB production                    |
+| `make db-reset-dev`   | Reset DB dev (xóa + tạo lại)          |
+| `make db-reset-force` | Reset DB dev (force, không xác nhận)  |
 
 ---
 
-## Tiện ích & Gỡ lỗi
+## Lệnh kết hợp & tái tạo môi trường
 
-### `make shell-backend` / `make shell-frontend`
-
-- **Mục đích**: Mở một terminal tương tác bên trong container được chỉ định.
-
-### `make clean`
-
-- **Mục đích**: Dừng và xóa các container phát triển cùng với các volume (`-v`).
-
-### `make rebuild`
-
-- **Mục đích**: Thực hiện build lại sạch các image phát triển mà không sử dụng cache.
-
-### `make help`
-
-- **Mục đích**: Hiển thị tóm tắt tất cả các lệnh có sẵn trực tiếp trong terminal của bạn.
+| Lệnh                    | Mô tả                                                     |
+| ----------------------- | --------------------------------------------------------- |
+| `make recreate-dev`     | Xóa sạch + tạo lại môi trường dev                         |
+| `make recreate-prod`    | Xóa sạch + tạo lại môi trường production (⚠️ có xác nhận) |
+| `make recreate-db-dev`  | Xóa + tạo lại DB dev                                      |
+| `make recreate-db-prod` | Xóa + tạo lại DB production (⚠️ có xác nhận)              |
 
 ---
 
-## Khắc phục sự cố & Yêu cầu
-
-### Ngữ cảnh hạ tầng
+## Cấu hình môi trường
 
 > [!NOTE]
-> Makefile hiện đã được cấu hình để phù hợp với cấu trúc dự án của bạn:
 >
-> - **File môi trường**: Sử dụng `.env.development` cho các lệnh dev.
-> - **Tên dịch vụ**: Các thao tác cơ sở dữ liệu nhắm mục tiêu vào dịch vụ `db`.
-> - **Script thiết lập**: Sử dụng `apps/api/scripts/setup_dev_env.sh`.
-
-### Điều kiện tiên quyết
-
-- Docker & Docker Compose
-- Node.js & pnpm (để thiết lập cục bộ)
-- Make (thường được cài đặt sẵn trên hầu hết các hệ thống Linux/macOS)
+> - **Dev**: sử dụng `.env.development` ở thư mục root
+> - **Production**: sử dụng `.env.production` ở thư mục root
+> - **Ports**: API `3000` · DB `5554` · Redis `6379` · Prisma Studio `5556`
+> - **Frontend**: Storefront `3001` · Admin `3002`
