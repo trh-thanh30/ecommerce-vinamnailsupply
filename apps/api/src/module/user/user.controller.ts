@@ -8,7 +8,6 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
-import { UserDTO } from '@repo/shared';
 import { Roles } from 'common/decorators/roles.decorator';
 import { JwtAuthGuard } from 'common/guards/jwt-auth.guard';
 import { RolesGuard } from 'common/guards/roles.guard';
@@ -31,7 +30,7 @@ export class UsersController {
    */
   @Post()
   @Roles(['ADMIN'])
-  async create(@Body() createUserDto: CreateUserDto): Promise<UserDTO> {
+  async create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
 
@@ -53,7 +52,7 @@ export class UsersController {
    */
   @Get(':id')
   @Roles(['ADMIN'])
-  async findOne(@Param('id') id: string): Promise<UserDTO | null> {
+  async findOne(@Param('id') id: string) {
     return this.usersService.findById(id);
   }
 
