@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearchPostgres"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum user_role {
+  ADMIN // Admin is the super user of the system
+  STAFF // Staff is a user who can manage the system
+  USER // User is a user who can use the system
+}
+
+enum user_status {
+  ACTIVE // Active is a user who is active in the system
+  INACTIVE // Inactive is a user who is inactive in the system
+  SUSPENDED // Suspended is a user who is suspended in the system
+}
+
+/**
+ * User model
+ * User is a model that represents the user of the system
+ * It is used to track the user of the system
+ * User has many products
+ */
+model User {
+  id          String      @id @default(uuid()) @db.Uuid
+  email       String      @unique
+  password    String
+  username    String      @unique
+  role        user_role   @default(USER)
+  status      user_status @default(ACTIVE)
+  is_verified Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  refresh_token String?
+
+  // indexes
+  @@index([role, status])
+
+  @@map("user")
+}
