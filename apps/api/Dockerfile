@@ -1,81 +1,83 @@
-# Build stage
-FROM node:20 AS dependencies
+# Optimized Dockerfile for NestJS Monorepo
+
+# Stage 1: FFmpeg source (shared)
+FROM mwader/static-ffmpeg:7.1 AS ffmpeg-source
+
+# Stage 2: Base image for all stages
+FROM node:22-alpine AS base
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+# Install common system dependencies for Node.js on Alpine
+RUN apk add --no-cache libc6-compat openssl libstdc++ ca-certificates
+
+# Stage 3: Pruner - Prepare subsets of the monorepo
+FROM base AS pruner
+RUN npm install -g turbo
 WORKDIR /app
-
-# Copy package files
-COPY package*.json ./
-COPY prisma ./prisma/
-
-# Install dependencies with cache optimization
-# Skip prepare script to avoid husky installation in Docker
-RUN npm ci --only=production --frozen-lockfile --ignore-scripts && \
-    npm cache clean --force
-
-# Development dependencies for build
-FROM node:20 AS build
-WORKDIR /app
-
-# Copy package files
-COPY package*.json ./
-COPY prisma ./prisma/
-
-# Install all dependencies including dev dependencies
-# Skip prepare script to avoid husky installation in Docker
-RUN npm ci --frozen-lockfile --ignore-scripts
-
-# Copy source code
 COPY . .
+RUN turbo prune --scope=@repo/api --docker
 
-# Generate Prisma client and build
-RUN npx prisma generate && \
-    npm run build && \
-    npm prune --production
-
-# Production stage
-FROM node:20 AS runtime
-
-# Install dumb-init for proper signal handling
-RUN apt-get update \
- && apt-get install -y --no-install-recommends dumb-init ca-certificates \
- && rm -rf /var/lib/apt/lists/*
-
-# Create app user for security
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 --ingroup nodejs --no-create-home --shell /usr/sbin/nologin nodejs
-
+# Stage 4: Builder - Install dependencies and build the app
+FROM base AS builder
 WORKDIR /app
 
-# Copy production dependencies
-COPY --from=dependencies --chown=nodejs:nodejs /app/node_modules ./node_modules
-COPY --from=dependencies --chown=nodejs:nodejs /app/package*.json ./
+# Copy pruned workspace metadata
+COPY --from=pruner /app/out/json/ .
+COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 
-# Copy built application
-COPY --from=build --chown=nodejs:nodejs /app/dist ./dist
-COPY --from=build --chown=nodejs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
+# Install ALL dependencies (including devDependencies for building)
+RUN pnpm install --frozen-lockfile
 
-# Copy Prisma schema (needed for migrations in production)
-COPY --from=build --chown=nodejs:nodejs /app/prisma ./prisma
+# Copy pruned source code
+COPY --from=pruner /app/out/full/ .
 
-# Copy source templates for docs service
-COPY --from=build --chown=nodejs:nodejs /app/src ./src
+# Build the application
+RUN pnpm run build --filter=@repo/api...
 
-# Copy health check script
-COPY --from=build --chown=nodejs:nodejs /app/docker-health-check.js ./docker-health-check.js
+# Stage 5: deps-prod - Install only production dependencies
+FROM base AS deps-prod
+WORKDIR /app
+COPY --from=pruner /app/out/json/ .
+COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --prod --frozen-lockfile
 
-# Create necessary directories with proper permissions before switching user
-RUN mkdir -p /app/logs /app/uploads /app/temp && \
-    chown -R nodejs:nodejs /app/logs /app/uploads /app/temp && \
-    chmod -R 755 /app/logs /app/uploads /app/temp
+# Stage 6: Runner - Final production image
+FROM base AS runner
+WORKDIR /app
 
-# Don't copy .env file - use environment variables instead
-# COPY --chown=nodejs:nodejs --from=build /app/.env .env
+# Copy FFmpeg and FFprobe binaries
+COPY --from=ffmpeg-source /ffmpeg /usr/local/bin/
+COPY --from=ffmpeg-source /ffprobe /usr/local/bin/
 
-# Switch to non-root user
-USER nodejs
+# Security: Don't run as root
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD node docker-health-check.js || exit 1
+# Copy production node_modules and built assets
+COPY --from=deps-prod --chown=nestjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/package.json
+COPY --from=builder --chown=nestjs:nodejs /app/package.json ./package.json
 
-# Use dumb-init to handle signals properly
-CMD ["dumb-init", "npm", "run", "start:prod"]
+# Copy required workspace packages
+COPY --from=builder --chown=nestjs:nodejs /app/packages ./packages
+
+# Copy runtime assets
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma ./apps/api/prisma
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/public ./apps/api/public
+
+# Prepare persistent directories
+RUN mkdir -p logs storage && chown -R nestjs:nodejs logs storage
+
+USER nestjs
+EXPOSE 3000
+
+CMD ["node", "apps/api/dist/main"]
+
+# Stage 7: Development - For local dev with volumes
+FROM base AS development
+WORKDIR /app
+# In development, source code is mounted as a volume.
+# We just need system deps and pnpm ready.
+EXPOSE 3000
+CMD ["pnpm", "run", "start:dev"]

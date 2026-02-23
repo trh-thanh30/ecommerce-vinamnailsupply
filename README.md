@@ -133,3 +133,9 @@ Learn more about the power of Turborepo:
 - [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
 - [Configuration Options](https://turborepo.dev/docs/reference/configuration)
 - [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+
+## Infrastructure & Automation
+
+For detailed information on managing the project using automation tools, see:
+
+- [Makefile Usage Guide](docs/infrastructure/MAKEFILE_GUIDE.md)

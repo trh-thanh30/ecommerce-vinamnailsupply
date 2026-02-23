@@ -1,5 +1,17 @@
 # Dependencies
 node_modules
+*.lock
+pnpm-lock.yaml
+
+# Build outputs
+dist
+build
+*.tsbuildinfo
+.turbo
+
+# Logs
+logs
+*.log
 npm-debug.log*
 
 # Testing
@@ -11,25 +23,15 @@ test
 .env*
 !.env.example
 
-# Build outputs
-dist
-build
-
-# Logs
-logs
-*.log
-
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-
-# IDE and editor files
+# Files to ignore
 .vscode
 .idea
 *.swp
 *.swo
+.git
+.gitignore
+.eslintcache
+.prettiercache
 
 # OS generated files
 .DS_Store
@@ -40,16 +42,9 @@ pids
 ehthumbs.db
 Thumbs.db
 
-# Git
-.git
-.gitignore
-
 # Documentation
 README.md
 docs
-
-# CI/CD
-.github
 
 # Docker
 Dockerfile*

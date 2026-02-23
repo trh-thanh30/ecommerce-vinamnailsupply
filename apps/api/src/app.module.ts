@@ -3,7 +3,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { join } from 'node:path';
 
@@ -36,41 +35,20 @@ import { AuthTokenService } from './module/auth/service/auth-token.service';
 import { EmailModule } from './module/email/email.module';
 import { HealthModule } from './module/health/health.module';
 import { JobsModule } from './module/jobs/jobs.module';
-import { PageModule } from './module/page/page.module';
+
+const rootDir = join(__dirname, '..', '..', '..');
+const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
+const envPath = join(rootDir, envFile);
 
 @Module({
   imports: [
-    ServeStaticModule.forRoot(
-      // uploads assets
-      {
-        rootPath: join(process.cwd(), 'uploads'),
-        serveRoot: '/uploads', // http://host/uploads/...
-        serveStaticOptions: {
-          index: false,
-          setHeaders: (res) => {
-            res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day
-          },
-        },
-      },
-      // public assets
-      {
-        rootPath: join(process.cwd(), 'public'),
-        serveRoot: '/assets', // http://host/public/...
-      },
-      // docs assets
-      {
-        rootPath: join(process.cwd(), 'public', 'docs'),
-        serveRoot: '/docs/assets', // http://host/docs/assets/...
-      },
-    ),
     // config
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
       expandVariables: true,
-      envFilePath: [`.env.${process.env.NODE_ENV || 'development'}`],
-      // validate with Zod
-      validate: validateEnv, // use Zod to validate and type
+      envFilePath: [envPath],
+      validate: validateEnv,
       load: [
         appConfig,
         databaseConfig,
@@ -93,7 +71,7 @@ import { PageModule } from './module/page/page.module';
         const throttlerConfig = config.get('throttler');
         return [
           {
-            ttl: throttlerConfig.ttl * 1000, // Convert to milliseconds
+            ttl: throttlerConfig.ttl * 1000,
             limit: throttlerConfig.limit,
           },
         ];
@@ -104,7 +82,6 @@ import { PageModule } from './module/page/page.module';
     PrismaModule,
     RedisModule,
     EmailModule,
-    PageModule,
     AuthModule,
     ScheduleModule.forRoot(),
     JobsModule,
