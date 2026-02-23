@@ -1,5 +1,25 @@
+import * as dotenv from 'dotenv';
 import * as fs from 'fs';
 import * as path from 'path';
+
+// Load environment variables and log which file was used
+const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
+const possiblePaths = [
+  path.join(process.cwd(), '..', '..', envFile), // Local dev (apps/api)
+  path.join(process.cwd(), envFile), // Monorepo root (Docker)
+];
+
+let loadedEnvPath = '(none found)';
+for (const envPath of possiblePaths) {
+  if (fs.existsSync(envPath)) {
+    dotenv.config({ path: envPath });
+    loadedEnvPath = envPath;
+    break;
+  }
+}
+
+console.log(`📋 [ENV] Loaded environment from: ${loadedEnvPath}`);
+
 // core
 import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
@@ -64,7 +84,26 @@ async function bootstrap() {
     const port = appCfg.port;
     await app.listen(port);
 
-    console.log(`Server ${appCfg.name} running on http://localhost:${port}`);
+    const e = process.env;
+    console.log(
+      `\n🚀 Server [${e.APP_NAME || 'API'}] running on http://localhost:${port}`,
+    );
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log(`📋 ENV          : ${e.NODE_ENV || 'development'}`);
+    console.log(
+      `🗄️  Database     : ${e.DB_HOST || 'localhost'}:${e.DB_PORT || '5432'}/${e.DB_NAME || '-'}`,
+    );
+    console.log(
+      `⚡ Redis         : ${e.REDIS_HOST || 'localhost'}:${e.REDIS_PORT || '6379'}`,
+    );
+    console.log(
+      `🔐 JWT Access   : expires in ${e.JWT_ACCESS_EXPIRES_IN || '-'}`,
+    );
+    console.log(
+      `📧 SMTP         : ${e.SMTP_HOST || '-'}:${e.SMTP_PORT || '-'}`,
+    );
+    console.log(`🌐 CORS         : ${e.CORS_ORIGINS || '*'}`);
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
     return app;
   } catch (error) {
     console.error('Failed to start application', {
