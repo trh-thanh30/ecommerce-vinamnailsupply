@@ -1,13 +1,14 @@
-import { Controller, Post, Body, Res } from '@nestjs/common';
-import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
-import express from 'express';
-import { Public } from 'common/decorators/public.decorator';
+import { Body, Controller, Post, Res } from '@nestjs/common';
+import { user_role } from '@prisma/client';
 import { ApiSuccess } from 'common/decorators';
-import { RegisterUserUseCase } from './use-cases/register-user.usecase';
-import { LoginUserUseCase } from './use-cases/login-user.usecase';
-import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
+import { Public } from 'common/decorators/public.decorator';
+import express from 'express';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { LoginUserUseCase } from './use-cases/login-user.usecase';
+import { RegisterUserUseCase } from './use-cases/register-user.usecase';
+import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
 
 @Controller('auth')
 export class AuthController {
@@ -25,6 +26,31 @@ export class AuthController {
   async register(@Body() dto: RegisterDto) {
     const result = await this.registerUserUseCase.execute(dto);
     return result.user;
+  }
+
+  @Public()
+  @Post('login-admin')
+  @ApiSuccess('Login successful')
+  async loginAdmin(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: express.Response,
+  ) {
+    const result = await this.loginUserUseCase.execute(dto, user_role.ADMIN);
+    res.cookie('refresh_token', result.refresh_token, {
+      httpOnly: true,
+      // secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+    });
+    return {
+      access_token: result.access_token,
+      user: {
+        id: result.user.id,
+        email: result.user.email,
+        username: result.user.username,
+        role: result.user.role,
+      },
+    };
   }
 
   @Public()

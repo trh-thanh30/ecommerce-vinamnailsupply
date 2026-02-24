@@ -62,6 +62,16 @@ async function bootstrap() {
       ],
     });
 
+    // Enable CORS
+    const origins =
+      process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()) || '*';
+    app.enableCors({
+      origin: origins,
+      credentials: true,
+      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+      allowedHeaders: 'Content-Type, Accept, Authorization',
+    });
+
     // Apply global pipes, interceptors, and filters
     app.useGlobalInterceptors(app.get(HttpLogInterceptor));
 

@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { User, user_status } from '@prisma/client';
+import { User, user_role, user_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
-import { NotFoundError, ValidationError } from 'common/response/client-errors';
+import {
+  UnauthorizedError,
+  ValidationError,
+} from 'common/response/client-errors';
 import { UsersService } from 'module/user/user.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { LoginDto } from '../dto/login.dto';
@@ -30,13 +33,21 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
     private readonly tokenService: AuthTokenService,
   ) {}
 
-  async execute(dto: LoginDto): Promise<AuthResponse> {
+  async execute(
+    dto: LoginDto,
+    requiredRole?: user_role,
+  ): Promise<AuthResponse> {
     // Find user by email or username
     const user = await this.usersService.findByEmailOrUsername(
       dto.usernameOrEmail,
     );
     if (!user) {
-      throw new NotFoundError(this.errorMessages.INVALID_CREDENTIALS);
+      throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
+    }
+
+    // Check role if required
+    if (requiredRole && user.role !== requiredRole) {
+      throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
     }
 
     // Validate password

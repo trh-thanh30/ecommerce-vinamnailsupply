@@ -1,12 +1,23 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, user_role, user_status } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { Pool } from 'pg';
 
-const prisma = new PrismaClient();
+let prisma: PrismaClient;
 
 async function main() {
   console.log('🌱 Seeding database...');
+  console.log('🔗 DATABASE_URL:', process.env.DATABASE_URL);
 
-  // Hash password for all users
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('DATABASE_URL is not defined');
+  }
+
+  const pool = new Pool({ connectionString });
+  const adapter = new PrismaPg(pool);
+  prisma = new PrismaClient({ adapter });
+
   const hashedPassword = await bcrypt.hash('password123', 12);
 
   // Create admin user

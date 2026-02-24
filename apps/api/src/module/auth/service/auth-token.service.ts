@@ -1,10 +1,10 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { jwtConfig } from 'app/config';
-import jwt, { SignOptions } from 'jsonwebtoken';
-import { randomUUID } from 'crypto';
-import { JWTTokenPayload } from 'shared/interfaces/token.interface';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
+import { randomUUID } from 'crypto';
+import jwt, { SignOptions } from 'jsonwebtoken';
+import { JWTTokenPayload } from 'shared/interfaces/token.interface';
 
 /**
  * Interface for user token payload containing user information
@@ -64,12 +64,12 @@ export class AuthTokenService {
 
     const access_token = jwt.sign(fullPayload, this.accessSecret, {
       expiresIn: this.accessExpiresIn,
-      algorithms: 'HS256',
+      algorithm: 'HS256',
     } as SignOptions);
 
     const refresh_token = jwt.sign(fullPayload, this.refreshSecret, {
       expiresIn: this.refreshExpiresIn,
-      algorithms: 'HS256',
+      algorithm: 'HS256',
     } as SignOptions);
 
     return { access_token, refresh_token };
