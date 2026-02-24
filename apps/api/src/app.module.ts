@@ -16,6 +16,7 @@ import {
   jobsConfig,
   jwtConfig,
   rateLimitConfig,
+  storageConfig,
   validateEnv,
 } from './config';
 
@@ -30,6 +31,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { PrismaModule } from './database/prisma/prisma.module';
 import { RedisModule } from './database/redis/redis.module';
+import { AssetsModule } from './module/assets/assets.module';
 import { AuthModule } from './module/auth/auth.module';
 import { AuthTokenService } from './module/auth/service/auth-token.service';
 import { EmailModule } from './module/email/email.module';
@@ -57,6 +59,7 @@ const envPath = join(rootDir, envFile);
         jwtConfig,
         rateLimitConfig,
         bullConfig,
+        storageConfig,
       ],
     }),
     BullModule.forRootAsync({
@@ -86,6 +89,7 @@ const envPath = join(rootDir, envFile);
     ScheduleModule.forRoot(),
     JobsModule,
     HealthModule,
+    AssetsModule,
   ],
   providers: [
     AuthTokenService,
