@@ -14,9 +14,10 @@ export interface ResendVerificationDto {
 }
 
 @Injectable()
-export class ResendVerificationUseCase
-  implements BaseUseCase<ResendVerificationDto, void>
-{
+export class ResendVerificationUseCase implements BaseUseCase<
+  ResendVerificationDto,
+  void
+> {
   constructor(
     private readonly usersService: UsersService,
     private readonly verificationService: VerificationService,
