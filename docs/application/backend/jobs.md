@@ -65,7 +65,7 @@ import { Queue } from 'bullmq';
 export class JobsService {
   constructor(
     @InjectQueue('email') private emailQueue: Queue,
-    @InjectQueue('export') private exportQueue: Queue
+    @InjectQueue('export') private exportQueue: Queue,
   ) {}
 
   // Gửi email bất đồng bộ
@@ -81,7 +81,7 @@ export class JobsService {
         delay: 0,
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
-      }
+      },
     );
   }
 
@@ -140,13 +140,14 @@ export class EmailProcessor extends WorkerHost {
 ### Chạy Worker
 
 ```bash
-# Development (hot reload)
-pnpm start:worker:email
+# Khởi động hạ tầng (Redis + Database) - Chạy ở root
+pnpm infra:up
 
-# Production
-pnpm start:worker:email:prod
+# Development (hot reload) - Chạy ở root
+pnpm dev:worker
 
-# Tất cả workers (nếu có nhiều loại)
+# Production - Chạy ở root (yêu cầu build trước)
+pnpm build:be
 pnpm start:worker
 ```
 
