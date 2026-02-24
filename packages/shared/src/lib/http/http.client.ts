@@ -1,0 +1,134 @@
+import axios, {
+  type AxiosError,
+  type AxiosInstance,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import { tokenStore } from './token-store';
+import { ApiError, type RefreshTokenResponse } from './types';
+
+// ─── Config ───────────────────────────────────────────────────────────────────
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+const REFRESH_ENDPOINT = '/auth/refresh';
+
+// ─── Axios Instance ───────────────────────────────────────────────────────────
+
+export const http: AxiosInstance = axios.create({
+  baseURL: BASE_URL,
+  withCredentials: true, // send httpOnly refresh_token cookie automatically
+  timeout: 15_000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// ─── State for refresh queue ──────────────────────────────────────────────────
+
+let isRefreshing = false;
+let refreshQueue: Array<{
+  resolve: (token: string) => void;
+  reject: (error: unknown) => void;
+}> = [];
+
+const processQueue = (error: unknown, token: string | null = null) => {
+  refreshQueue.forEach(({ resolve, reject }) => {
+    if (error) {
+      reject(error);
+    } else {
+      resolve(token!);
+    }
+  });
+  refreshQueue = [];
+};
+
+// ─── Request Interceptor ──────────────────────────────────────────────────────
+// Attach the in-memory access token to every outgoing request.
+
+http.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const token = tokenStore.get();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error: unknown) => Promise.reject(error),
+);
+
+// ─── Response Interceptor ─────────────────────────────────────────────────────
+// On 401 → silently call the refresh endpoint, swap in the new access token,
+// then replay the original request. All other requests that arrive while
+// refresh is in flight are queued and replayed once the token arrives.
+
+http.interceptors.response.use(
+  (response: AxiosResponse) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & {
+      _retry?: boolean;
+    };
+
+    // Only intercept 401 responses that haven't already been retried
+    if (
+      error.response?.status !== 401 ||
+      originalRequest._retry ||
+      originalRequest.url === REFRESH_ENDPOINT
+    ) {
+      return Promise.reject(buildApiError(error));
+    }
+
+    if (isRefreshing) {
+      // Queue the request until the current refresh completes
+      return new Promise<AxiosResponse>((resolve, reject) => {
+        refreshQueue.push({
+          resolve: (token: string) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            resolve(http(originalRequest));
+          },
+          reject,
+        });
+      });
+    }
+
+    // Start refresh
+    originalRequest._retry = true;
+    isRefreshing = true;
+
+    try {
+      const { data } = await axios.post<{ data: RefreshTokenResponse }>(
+        `${BASE_URL}${REFRESH_ENDPOINT}`,
+        {},
+        { withCredentials: true },
+      );
+
+      const newToken = data.data.access_token;
+      tokenStore.set(newToken);
+      processQueue(null, newToken);
+
+      // Replay original request with new token
+      originalRequest.headers.Authorization = `Bearer ${newToken}`;
+      return http(originalRequest);
+    } catch (refreshError) {
+      // Refresh failed → clear token and reject all queued requests
+      tokenStore.clear();
+      processQueue(refreshError, null);
+      return Promise.reject(buildApiError(refreshError as AxiosError));
+    } finally {
+      isRefreshing = false;
+    }
+  },
+);
+
+// ─── Helper ───────────────────────────────────────────────────────────────────
+
+function buildApiError(error: AxiosError | unknown): ApiError {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status ?? 0;
+    const message =
+      (error.response?.data as { message?: string })?.message ??
+      error.message ??
+      'An unknown error occurred';
+    return new ApiError(status, message, error.response?.data);
+  }
+  return new ApiError(0, String(error));
+}
