@@ -1,141 +1,215 @@
-# Turborepo starter
+# Ecommerce Base
 
-This Turborepo starter is maintained by the Turborepo core team.
+Monorepo cho hệ thống Ecommerce — bao gồm Backend API, Storefront, và Admin Dashboard.
 
-## Using this example
+## Tech Stack
 
-Run the following command:
+### Apps
 
-```sh
-npx create-turbo@latest
-```
+- **Backend** (`apps/api`): NestJS, Prisma, PostgreSQL, Redis, BullMQ
+- **Storefront** (`apps/main`): Next.js 16, React 19 — Giao diện mua sắm khách hàng
+- **Admin Dashboard** (`apps/admin`): Next.js 16, React 19, TailwindCSS 4, Shadcn UI — Quản trị hệ thống
 
-## What's inside?
+### Shared Packages
 
-This Turborepo includes the following packages/apps:
+- **@repo/ui**: Shared UI Components (Shadcn UI)
+- **@repo/shared**: Shared types, utilities & constants
+- **@repo/eslint-config**: Shared ESLint Configuration
+- **@repo/typescript-config**: Shared TypeScript Configuration
 
-### Apps and Packages
+### DevOps
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+- Turborepo (Monorepo orchestration)
+- pnpm (Package management)
+- Docker Compose (Multi-environment)
+- Make (Command shortcuts)
+- Husky + lint-staged + Commitlint (Git hooks & commit convention)
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
+## Project Structure
 
 ```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+ecommerce-base/
+├── apps/
+│   ├── api/            # @repo/api — NestJS Backend (port 3000)
+│   ├── main/           # @repo/main — Next.js Storefront (port 3001)
+│   └── admin/          # @repo/admin — Next.js Admin Dashboard (port 3002)
+├── packages/
+│   ├── ui/             # @repo/ui — Shared UI Components
+│   ├── shared/         # @repo/shared — Shared types & utilities
+│   ├── eslint-config/  # @repo/eslint-config
+│   └── typescript-config/ # @repo/typescript-config
+├── docs/               # Documentation & Guidelines
+│   ├── application/    # Application docs (API, features)
+│   ├── infrastructure/ # Infrastructure & DevOps docs
+│   └── pattern/        # Architecture & design patterns
+├── .github/
+│   ├── workflows/      # CI/CD Pipelines (ci, cd-staging, cd-production, docker-build)
+│   └── docs/           # GitHub-related documentation
+├── docker-compose.yml       # Production Docker Compose
+├── docker-compose.dev.yml   # Development Docker Compose
+├── pnpm-workspace.yaml      # Workspace config
+└── turbo.json               # Turborepo pipeline
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Getting Started
+
+### Prerequisites
+
+- Node.js ≥ 18
+- pnpm ≥ 9
+- Docker & Docker Compose
+- Make (optional, but recommended)
+
+### Setup
+
+1. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/trh-thanh30/ecommerce-base.git
+   cd ecommerce-base
+   ```
+
+2. **Environment Setup**
+
+   ```bash
+   cp .env.example .env.development
+   # Chỉnh sửa file .env.development theo môi trường của bạn
+   ```
+
+3. **Install Dependencies**
+
+   ```bash
+   pnpm install
+   ```
+
+4. **Database Setup**
+
+   ```bash
+   # Chạy migration và tạo Prisma client
+   pnpm prisma:migrate
+   pnpm prisma:generate
+   ```
+
+5. **Start Application**
+
+   ```bash
+   # Toàn bộ stack (API + Storefront + Admin)
+   pnpm dev
+
+   # Hoặc từng app riêng lẻ
+   pnpm dev:be      # API (port 3000)
+   pnpm dev:main    # Storefront (port 3001)
+   pnpm dev:admin   # Admin Dashboard (port 3002)
+   ```
+
+6. **Access**
+   - Storefront: http://localhost:3001
+   - Admin Dashboard: http://localhost:3002
+   - Backend API: http://localhost:3000
+
+## Command Reference
+
+### Root Scripts
+
+| Command                | Description                        |
+| :--------------------- | :--------------------------------- |
+| `pnpm dev`             | Start all apps in development mode |
+| `pnpm build`           | Build all apps                     |
+| `pnpm lint`            | Lint all apps                      |
+| `pnpm format`          | Format all files with Prettier     |
+| `pnpm check-types`     | Type-check all apps                |
+| `pnpm dev:be`          | Start Backend API only             |
+| `pnpm dev:main`        | Start Storefront only              |
+| `pnpm dev:admin`       | Start Admin Dashboard only         |
+| `pnpm test:be`         | Run backend unit tests             |
+| `pnpm test:be:cov`     | Run backend tests with coverage    |
+| `pnpm prisma:migrate`  | Run database migrations (dev)      |
+| `pnpm prisma:generate` | Generate Prisma client             |
+| `pnpm prisma:studio`   | Open Prisma Studio                 |
+
+### Makefile Commands
+
+| Command              | Description                     |
+| :------------------- | :------------------------------ |
+| `make dev`           | Start development environment   |
+| `make prod`          | Start production environment    |
+| `make down`          | Stop development containers     |
+| `make down-prod`     | Stop production containers      |
+| `make build`         | Rebuild development images      |
+| `make build-prod`    | Rebuild production images       |
+| `make logs`          | View logs                       |
+| `make shell-backend` | Open shell in Backend container |
+
+### Turborepo Commands
+
+```bash
+# Build specific app
+turbo run build --filter=@repo/admin
+
+# Run dev for specific app
+turbo run dev --filter=@repo/main
+
+# Lint all
+turbo run lint
+```
+
+## Git Conventions
+
+Project sử dụng **Conventional Commits** (enforced bởi commitlint + husky).
 
 ```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+<type>: <subject>
 ```
 
-### Develop
+| Type       | Mô tả                |
+| :--------- | :------------------- |
+| `feat`     | Tính năng mới        |
+| `fix`      | Sửa bug              |
+| `docs`     | Thay đổi tài liệu    |
+| `refactor` | Refactor code        |
+| `test`     | Thêm / cập nhật test |
+| `ci`       | Thay đổi CI/CD       |
+| `chore`    | Công việc bảo trì    |
 
-To develop all apps and packages, run the following command:
+**Ví dụ:**
 
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+```bash
+git commit -m "feat: add product search API"
+git commit -m "fix: correct cart total calculation"
+git commit -m "docs: update API authentication guide"
 ```
 
-### Remote Caching
+## CI/CD Pipelines
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+| Workflow            | Trigger                        | Mô tả                         |
+| :------------------ | :----------------------------- | :---------------------------- |
+| `ci.yml`            | Push / PR to `main`, `develop` | Lint, type-check, test, build |
+| `cd-staging.yml`    | Push to `develop`              | Deploy to Staging             |
+| `cd-production.yml` | Push to `main`                 | Deploy to Production          |
+| `docker-build.yml`  | Reusable                       | Build & push Docker image     |
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+## Documentation
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+Tài liệu chi tiết trong thư mục `docs/`:
 
-```
-cd my-turborepo
+- [Infrastructure Guide](./docs/infrastructure/MAKEFILE_GUIDE.md) — Makefile & DevOps
+- [Application Docs](./docs/application/) — API & feature documentation
+- [Architecture Patterns](./docs/pattern/) — Design patterns & best practices
 
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
+## Package Details
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
-```
+### @repo/ui
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+Shared UI component library based on Shadcn UI, dùng chung cho `main` và `admin`.
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
+```tsx
+import { Button, Card, Dialog } from '@repo/ui';
 ```
 
-## Useful Links
+### @repo/shared
 
-Learn more about the power of Turborepo:
+Shared types, constants và utilities dùng chung giữa backend và frontend.
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
-
-## Infrastructure & Automation
-
-For detailed information on managing the project using automation tools, see:
-
-- [Makefile Usage Guide](docs/infrastructure/MAKEFILE_GUIDE.md)
+```tsx
+import { UserRole, ApiResponse } from '@repo/shared';
+```
