@@ -3,11 +3,15 @@ import { user_role } from '@prisma/client';
 import { ApiSuccess } from 'common/decorators';
 import { Public } from 'common/decorators/public.decorator';
 import express from 'express';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { ForgotPasswordUseCase } from './use-cases/forgot-password.usecase';
 import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
+import { ResetPasswordUseCase } from './use-cases/reset-password.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
 
 @Controller('auth')
@@ -16,6 +20,8 @@ export class AuthController {
     private readonly registerUserUseCase: RegisterUserUseCase,
     private readonly loginUserUseCase: LoginUserUseCase,
     private readonly verifyAccountUseCase: VerifyAccountUseCase,
+    private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
+    private readonly resetPasswordUseCase: ResetPasswordUseCase,
   ) {}
 
   @Public()
@@ -25,7 +31,7 @@ export class AuthController {
   )
   async register(@Body() dto: RegisterDto) {
     const result = await this.registerUserUseCase.execute(dto);
-    return result.user;
+    return result;
   }
 
   @Public()
@@ -83,5 +89,20 @@ export class AuthController {
   @ApiSuccess('Account verified successfully')
   async verify(@Body() body: VerifyEmailDto) {
     await this.verifyAccountUseCase.execute(body);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @ApiSuccess('If your email is in our system, you will receive a reset code.')
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    const sessionId = await this.forgotPasswordUseCase.execute(dto);
+    return { sessionId };
+  }
+
+  @Public()
+  @Post('reset-password')
+  @ApiSuccess('Your password has been reset successfully.')
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    await this.resetPasswordUseCase.execute(dto);
   }
 }

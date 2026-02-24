@@ -3,7 +3,10 @@ import { IsNotEmpty, MinLength } from 'class-validator';
 
 export class ResetPasswordDto {
   @IsNotEmpty()
-  resetToken: string;
+  sessionId: string;
+
+  @IsNotEmpty()
+  code: string;
 
   @IsNotEmpty()
   @MinLength(6)

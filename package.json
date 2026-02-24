@@ -59,7 +59,14 @@
     "build:full:dev": "pnpm --filter @repo/api run build:full:dev",
     "test:users:dev": "pnpm --filter @repo/api run test:users:dev",
     "test:users:test": "pnpm --filter @repo/api run test:users:test",
-    "test:users:prod": "pnpm --filter @repo/api run test:users:prod"
+    "test:users:prod": "pnpm --filter @repo/api run test:users:prod",
+    "------ Workers (Jobs) ------": "---",
+    "dev:worker": "pnpm --filter @repo/api run start:worker:email",
+    "start:worker": "pnpm --filter @repo/api run start:worker:email:prod",
+    "------ Infrastructure ------": "---",
+    "infra:up": "docker compose up db redis -d",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f"
   },
   "prisma": {
     "schema": "apps/api/prisma/schema.prisma"
