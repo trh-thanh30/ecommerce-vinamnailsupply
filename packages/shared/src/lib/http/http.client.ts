@@ -69,9 +69,11 @@ http.interceptors.response.use(
     };
 
     // Only intercept 401 responses that haven't already been retried
+    // Do not attempt refresh for login endpoints
     if (
       error.response?.status !== 401 ||
       originalRequest._retry ||
+      originalRequest.url?.includes('/auth/login') ||
       originalRequest.url === REFRESH_ENDPOINT
     ) {
       return Promise.reject(buildApiError(error));
@@ -124,11 +126,13 @@ http.interceptors.response.use(
 function buildApiError(error: AxiosError | unknown): ApiError {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status ?? 0;
+    const resData = error.response?.data as any;
+
+    // The backend returns { success: false, error: { message, code, details }, meta: { ... } }
     const message =
-      (error.response?.data as { message?: string })?.message ??
-      error.message ??
-      'An unknown error occurred';
-    return new ApiError(status, message, error.response?.data);
+      resData?.error?.message ?? resData?.message ?? error.message ?? 'An unknown error occurred';
+
+    return new ApiError(status, message, resData);
   }
   return new ApiError(0, String(error));
 }
