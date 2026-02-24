@@ -1,0 +1,89 @@
+# Asset Management Service - Usage Guide
+
+This guide explains how to use the `AssetsModule` within other modules of the `ecommerce-base` API.
+
+## 1. Import AssetsModule
+
+To use the `AssetsService`, you first need to import the `AssetsModule` into your feature module.
+
+```typescript
+// src/module/product/product.module.ts
+import { Module } from '@nestjs/common';
+import { AssetsModule } from 'app/module/assets/assets.module';
+import { ProductService } from './product.service';
+
+@Module({
+  imports: [AssetsModule], // <-- Import here
+  providers: [ProductService],
+  exports: [ProductService],
+})
+export class ProductModule {}
+```
+
+## 2. Inject and Use AssetsService
+
+Now you can inject `AssetsService` in your service and use its methods.
+
+### Uploading a file programmatically
+
+```typescript
+// src/module/product/product.service.ts
+import { Injectable } from '@nestjs/common';
+import { AssetsService } from 'app/module/assets/assets.service';
+import { User } from '@prisma/client';
+
+@Injectable()
+export class ProductService {
+  constructor(private readonly assetsService: AssetsService) {}
+
+  async addProductImage(user: User, productId: string, file: Express.Multer.File) {
+    // metadata and entity linking
+    const asset = await this.assetsService.uploadFile(user, file, {
+      folder: 'products',
+      entityId: productId,
+      entityType: 'product',
+      accessType: 'PUBLIC', // Use 'PRIVATE' for sensitive files
+    });
+
+    return asset.url; // Resolved CDN URL
+  }
+}
+```
+
+### Retrieving and Enriching Assets
+
+The service provides helper methods to enrich Prisma models with access URLs.
+
+```typescript
+async getProduct(id: string) {
+  const product = await this.prisma.product.findUnique({
+    where: { id },
+    include: { images: true } // Assuming relation "images" exists
+  });
+
+  // Enrich each asset with the correct URL (CDN or API stream)
+  const enrichedImages = product.images.map(img =>
+    this.assetsService.enrichAssetUrl(img)
+  );
+
+  return { ...product, images: enrichedImages };
+}
+```
+
+## 3. Storage Configuration
+
+Configuration is managed via environment variables in `.env.development`:
+
+| Variable              | Description                     | Default                     |
+| :-------------------- | :------------------------------ | :-------------------------- |
+| `STORAGE_ROOT_DIR`    | Base directory for file storage | `./storage`                 |
+| `ASSET_CDN_URL`       | Root URL for public assets      | `http://localhost:3000/cdn` |
+| `ASSET_MAX_FILE_SIZE` | Max file size in bytes          | `10485760` (10MB)           |
+
+## 4. Key Methods
+
+- `uploadFile(user, file, dto)`: Standard file upload with validation.
+- `getAsset(id)`: Get asset metadata and URL.
+- `deleteAsset(id, user)`: Soft delete asset (owner or admin only).
+- `getDownloadStream(id, user)`: For downloading `PRIVATE` assets.
+- `enrichAssetUrl(asset)`: Resolves the `url` field based on `access_type`.

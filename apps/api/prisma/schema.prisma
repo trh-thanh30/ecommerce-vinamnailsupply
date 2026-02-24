@@ -80,6 +80,20 @@ enum inventory_action {
   DAMAGE   // Hàng hư hỏng / xuất hủy
 }
 
+enum asset_type {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  OTHER
+}
+
+enum asset_access_type {
+  PUBLIC   /// Ai cũng có thể truy cập (qua CDN)
+  PRIVATE  /// Chỉ user có quyền mới truy cập
+  TEMP     /// File tạm, có thời gian hết hạn
+}
+
 // ─────────────────────────────────────────────
 // USER
 // ─────────────────────────────────────────────
@@ -104,6 +118,7 @@ model User {
   addresses     Address[]            /// Danh sách địa chỉ giao hàng của user
   orders        Order[]              /// Đơn hàng của user
   reviews       Review[]             /// Đánh giá sản phẩm của user
+  assets        Asset[]              /// File assets do user upload
 
   @@index([role, status])
   @@index([email])
@@ -497,4 +512,53 @@ model Review {
   @@index([product_id])
   @@index([rating])
   @@map("review")
+}
+
+// ─────────────────────────────────────────────
+// ASSETS
+// ─────────────────────────────────────────────
+
+
+
+/// File / Tài nguyên được upload vào hệ thống
+model Asset {
+  id              String            @id @default(uuid()) @db.Uuid
+  original_name   String                                        /// Tên file gốc từ client
+  filename        String                                        /// Tên file sau khi lưu trữ (unique)
+  mime_type       String                                        /// MIME type: image/png, application/pdf...
+  size            Int                                           /// Kích thước file (bytes)
+  path            String                                        /// Đường dẫn tương đối từ storage root
+  access_type     asset_access_type @default(PUBLIC)           /// PUBLIC / PRIVATE / TEMP
+  type            asset_type        @default(OTHER)            /// IMAGE / VIDEO / AUDIO / DOCUMENT / OTHER
+  folder          String?                                       /// Thư mục con do client chỉ định
+  metadata        Json?                                         /// Metadata bổ sung (duration cho audio, v.v.)
+  is_deleted      Boolean           @default(false)            /// Soft delete
+  uploaded_by_id  String?           @db.Uuid                  /// ID user upload (null nếu do hệ thống tạo)
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @updatedAt
+
+  uploaded_by     User?             @relation(fields: [uploaded_by_id], references: [id])
+  links           AssetLink[]       /// Danh sách entity được gắn với file này
+
+  @@index([access_type])
+  @@index([type])
+  @@index([uploaded_by_id])
+  @@index([is_deleted])
+  @@index([created_at])
+  @@map("asset")
+}
+
+/// Liên kết file với entity nghiệp vụ (polymorphic association)
+model AssetLink {
+  id          String   @id @default(uuid()) @db.Uuid
+  asset_id    String   @db.Uuid
+  entity_id   String   @db.Uuid                      /// ID của entity (product, order, user...)
+  entity_type String                                  /// Tên entity: "product", "order", "user"...
+  created_at  DateTime @default(now())
+
+  asset       Asset    @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  @@unique([asset_id, entity_id, entity_type])
+  @@index([entity_id, entity_type])
+  @@map("asset_link")
 }

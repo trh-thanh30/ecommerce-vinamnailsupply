@@ -85,6 +85,24 @@ export const envSchema = z.object({
   // Monitoring
   PROMETHEUS_ENABLED: z.coerce.boolean().default(false),
   METRICS_PORT: z.coerce.number().int().min(1).max(65535).default(9090),
+
+  // Storage Configuration
+  STORAGE_DRIVER: z.enum(['local']).default('local'),
+  STORAGE_ROOT_DIR: z.string().default('/app/storage'),
+  STORAGE_PUBLIC_DIR_NAME: z.string().default('public'),
+  STORAGE_PRIVATE_DIR_NAME: z.string().default('private'),
+  STORAGE_TEMP_DIR_NAME: z.string().default('temp'),
+
+  // CDN / Public Access
+  ASSET_CDN_URL: z.string().default('http://localhost:3000/cdn'),
+
+  // File Upload Limits
+  ASSET_MAX_FILE_SIZE: z.coerce.number().int().positive().default(10485760), // 10 MB
+  ASSET_ALLOWED_MIME_TYPES: z
+    .string()
+    .default(
+      'image/jpeg,image/png,image/gif,image/webp,image/svg+xml,video/mp4,video/quicktime,audio/mpeg,audio/wav,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ),
 });
 
 // define the environment variables type
@@ -102,8 +120,7 @@ export function validateEnv(input: Record<string, unknown>): Env {
     input.DB_NAME &&
     input.DB_SCHEMA
   ) {
-    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-    input.DATABASE_URL = `postgresql://${input.DB_USER}:${input.DB_PASSWORD}@${input.DB_HOST}:${input.DB_PORT}/${input.DB_NAME}?schema=${input.DB_SCHEMA}`;
+    input.DATABASE_URL = `postgresql://${input.DB_USER as string}:${input.DB_PASSWORD as string}@${input.DB_HOST as string}:${input.DB_PORT as string}/${input.DB_NAME as string}?schema=${input.DB_SCHEMA as string}`;
   }
 
   // Construct REDIS_URL if not provided but individual components are
@@ -113,7 +130,7 @@ export function validateEnv(input: Record<string, unknown>): Env {
     input.REDIS_PORT &&
     input.REDIS_PASSWORD
   ) {
-    input.REDIS_URL = `redis://${input.REDIS_PASSWORD}@${input.REDIS_HOST}:${input.REDIS_PORT}`;
+    input.REDIS_URL = `redis://${input.REDIS_PASSWORD as string}@${input.REDIS_HOST as string}:${input.REDIS_PORT as string}`;
   }
 
   // Parse and validate

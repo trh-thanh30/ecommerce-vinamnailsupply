@@ -25,6 +25,12 @@ build
 dist
 *.tsbuildinfo
 
+# Uploads & Storage
+/storage
+/uploads
+/apps/api/storage
+/apps/api/uploads
+
 # Prisma
 /packages/db/src/generated
 /apps/api/prisma/*.db
