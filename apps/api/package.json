@@ -148,6 +148,13 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^app/(.*)$": "<rootDir>/$1",
+      "^common/(.*)$": "<rootDir>/common/$1",
+      "^config/(.*)$": "<rootDir>/config/$1",
+      "^module/(.*)$": "<rootDir>/module/$1",
+      "^shared/(.*)$": "<rootDir>/shared/$1"
+    }
   }
 }

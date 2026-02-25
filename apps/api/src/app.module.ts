@@ -34,9 +34,13 @@ import { RedisModule } from './database/redis/redis.module';
 import { AssetsModule } from './module/assets/assets.module';
 import { AuthModule } from './module/auth/auth.module';
 import { AuthTokenService } from './module/auth/service/auth-token.service';
+import { CategoryModule } from './module/category/category.module';
 import { EmailModule } from './module/email/email.module';
 import { HealthModule } from './module/health/health.module';
+import { InventoryModule } from './module/inventory/inventory.module';
 import { JobsModule } from './module/jobs/jobs.module';
+import { ProductVariantModule } from './module/product-variant/product-variant.module';
+import { ProductModule } from './module/product/product.module';
 
 const rootDir = join(__dirname, '..', '..', '..');
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
@@ -71,11 +75,13 @@ const envPath = join(rootDir, envFile);
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const throttlerConfig = config.get('throttler');
+        const throttlerConfig = config.get<{ ttl: number; limit: number }>(
+          'throttler',
+        );
         return [
           {
-            ttl: throttlerConfig.ttl * 1000,
-            limit: throttlerConfig.limit,
+            ttl: (throttlerConfig?.ttl ?? 60) * 1000,
+            limit: throttlerConfig?.limit ?? 10,
           },
         ];
       },
@@ -90,6 +96,10 @@ const envPath = join(rootDir, envFile);
     JobsModule,
     HealthModule,
     AssetsModule,
+    CategoryModule,
+    ProductModule,
+    ProductVariantModule,
+    InventoryModule,
   ],
   providers: [
     AuthTokenService,

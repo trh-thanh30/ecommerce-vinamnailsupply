@@ -165,6 +165,8 @@ model Category {
   parent_id   String?    @db.Uuid  /// ID danh mục cha (null nếu là danh mục gốc)
   sort_order  Int        @default(0)        /// Thứ tự hiển thị
   is_active   Boolean    @default(true)     /// Danh mục đang hiển thị hay ẩn
+  is_deleted  Boolean    @default(false)    /// Soft delete
+  deleted_at  DateTime?                     /// Thời gian xóa
   created_at  DateTime   @default(now())
   updated_at  DateTime   @updatedAt
 
@@ -204,6 +206,8 @@ model Product {
   is_featured     Boolean        @default(false)     /// Sản phẩm nổi bật (hiển thị trang chủ)
   sold_count      Int            @default(0)         /// Tổng số lượng đã bán
   view_count      Int            @default(0)         /// Số lần xem sản phẩm
+  is_deleted      Boolean        @default(false)     /// Soft delete
+  deleted_at      DateTime?                          /// Thời gian xóa
   created_at      DateTime       @default(now())
   updated_at      DateTime       @updatedAt
 
@@ -237,6 +241,8 @@ model ProductVariant {
   attributes  Json                          /// Thuộc tính biến thể: {"color":"Đỏ","size":"L"}
   image_url   String?                       /// Ảnh riêng của biến thể
   is_active   Boolean   @default(true)      /// Biến thể có đang bán không
+  is_deleted  Boolean   @default(false)     /// Soft delete
+  deleted_at  DateTime?                     /// Thời gian xóa
   created_at  DateTime  @default(now())
   updated_at  DateTime  @updatedAt
 

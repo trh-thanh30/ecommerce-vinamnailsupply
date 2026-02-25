@@ -1,0 +1,108 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { product_status, user_role } from '@prisma/client';
+import {
+  FilterParse,
+  type FilterParseResult,
+} from 'common/decorators/filter-parse.decorator';
+import { Public } from 'common/decorators/public.decorator';
+import { Roles } from 'common/decorators/roles.decorator';
+import { PaginatedResponse } from 'common/response/success/success';
+import { z } from 'zod';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
+import { ProductService } from './product.service';
+
+@ApiTags('Products')
+@Controller('products')
+export class ProductController {
+  constructor(private readonly productService: ProductService) {}
+
+  @Post()
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Create a new product' })
+  @ApiResponse({ status: 201, description: 'Product created successfully' })
+  create(@Body() createProductDto: CreateProductDto) {
+    return this.productService.create(createProductDto);
+  }
+
+  @Get()
+  @Public()
+  @ApiOperation({ summary: 'List products with filters and pagination' })
+  async findAll(
+    @FilterParse({
+      allowPagination: true,
+      allowSorting: true,
+      allowGetBetweenDate: true,
+      defaultSortBy: 'created_at',
+      defaultSort: 'desc',
+      allowedSortBy: ['created_at', 'name', 'base_price', 'view_count'],
+      searchBy: ['name', 'description', 'sku'],
+      searchKey: 'q',
+      rangeFields: ['base_price'],
+      schema: z.object({
+        q: z.string().optional(),
+        sku: z.string().optional(),
+        barcode: z.string().optional(),
+        status: z.nativeEnum(product_status).optional(),
+        category_id: z.string().optional(),
+        is_featured: z.string().optional(),
+      }),
+    })
+    query: FilterParseResult<any>,
+  ) {
+    const { data, total } = await this.productService.findAll(
+      query.prismaQuery,
+    );
+    return PaginatedResponse.from(
+      data,
+      query.page,
+      query.limit,
+      total,
+      'Products retrieved successfully',
+    );
+  }
+
+  @Get(':id')
+  @Public()
+  @ApiOperation({ summary: 'Get product by ID' })
+  async findOne(@Param('id') id: string) {
+    const product = await this.productService.findOne(id);
+    await this.productService.incrementViewCount(id);
+    return product;
+  }
+
+  @Get('slug/:slug')
+  @Public()
+  @ApiOperation({ summary: 'Get product by slug' })
+  async findBySlug(@Param('slug') slug: string) {
+    const product = await this.productService.findBySlug(slug);
+    await this.productService.incrementViewCount(product.id);
+    return product;
+  }
+
+  @Patch(':id')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Update a product' })
+  update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto) {
+    return this.productService.update(id, updateProductDto);
+  }
+
+  @Delete(':id')
+  @Roles([user_role.ADMIN])
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete a product (soft delete)' })
+  remove(@Param('id') id: string) {
+    return this.productService.remove(id);
+  }
+}
