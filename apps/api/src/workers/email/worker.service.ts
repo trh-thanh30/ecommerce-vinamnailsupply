@@ -1,9 +1,9 @@
-import { Injectable, Logger, Inject } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
 import * as fs from 'fs';
-import * as path from 'path';
 import * as Handlebars from 'handlebars';
+import * as nodemailer from 'nodemailer';
+import * as path from 'path';
 import { z } from 'zod';
 
 import EmailConfig from 'config/email.config';
