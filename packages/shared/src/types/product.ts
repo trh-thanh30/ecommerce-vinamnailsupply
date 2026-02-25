@@ -1,0 +1,74 @@
+import { type ProductStatus } from '../constants';
+
+export interface ProductCategory {
+  name: string;
+  slug: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  sku: string | null;
+  barcode: string | null;
+  description: string | null;
+  short_desc: string | null;
+  base_price: number;
+  sale_price: number | null;
+  cost_price: number | null;
+  thumbnail_url: string | null;
+  images: string[];
+  weight: number | null;
+  tags: string[];
+  status: ProductStatus;
+  is_featured: boolean;
+  view_count: number;
+  category_id: string;
+  category?: ProductCategory;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaginatedProductsResponse {
+  data: Product[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  message: string;
+  success: boolean;
+}
+
+export interface ProductQueryParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+  status?: ProductStatus;
+  category_id?: string;
+  is_featured?: boolean;
+  sort_by?: string;
+  sort?: 'asc' | 'desc';
+}
+
+export type CreateProductPayload = {
+  name: string;
+  category_id: string;
+  base_price: number;
+  status?: ProductStatus;
+  is_featured?: boolean;
+  sku?: string;
+  barcode?: string;
+  description?: string;
+  short_desc?: string;
+  sale_price?: number;
+  cost_price?: number;
+  thumbnail_url?: string;
+  images?: string[];
+  weight?: number;
+  tags?: string[];
+  slug?: string;
+};
+
+export type UpdateProductPayload = Partial<CreateProductPayload>;

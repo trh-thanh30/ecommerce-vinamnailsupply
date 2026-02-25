@@ -1,38 +1,69 @@
 'use client';
 
+import { useDeleteProduct, useProduct } from '@/app/features/products/hooks/use-products';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
+import { Skeleton } from '@repo/ui/skeleton';
 import { ChevronLeft, DollarSign, Edit, History, Info, Tag, Trash2, Truck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface ProductDetailsViewProps {
   id: string;
 }
 
 export function ProductDetailsView({ id }: ProductDetailsViewProps) {
-  // Mock data for the product
-  const product = {
-    id,
-    name: 'Classic Leather Jacket',
-    sku: 'JKT-001',
-    barcode: '1234567890123',
-    description:
-      'A timeless classic. This leather jacket is crafted from high-quality lambskin leather and features a sleek, minimalist design. Perfect for both casual and formal occasions.',
-    short_desc: 'Crafted from high-quality lambskin leather.',
-    base_price: 199.0,
-    sale_price: 179.0,
-    cost_price: 90.0,
-    weight: 1.5,
-    status: 'ACTIVE',
-    category: 'Menswear',
-    tags: ['Leather', 'Luxury', 'Outerwear'],
-    stock: 45,
-    images: [
-      'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3',
-      'https://images.unsplash.com/photo-1521223890158-f9f7c3d5d504?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3',
-    ],
+  const router = useRouter();
+  const { data: product, isLoading } = useProduct(id);
+  const deleteProduct = useDeleteProduct();
+
+  const handleDelete = () => {
+    if (!product) return;
+    deleteProduct.mutate(product.id, {
+      onSuccess: () => {
+        router.push('/products');
+      },
+    });
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6 max-w-6xl mx-auto pb-10">
+        <div className="flex items-center gap-4">
+          <Skeleton className="h-8 w-8 rounded-md" />
+          <Skeleton className="h-8 w-64" />
+        </div>
+        <div className="grid gap-6 md:grid-cols-3">
+          <div className="md:col-span-2 space-y-6">
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="h-36 w-full rounded-xl" />
+          </div>
+          <div className="space-y-6">
+            <Skeleton className="h-72 w-full rounded-xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-muted-foreground space-y-4">
+        <p className="text-lg font-medium">Product not found.</p>
+        <Link href="/products">
+          <Button variant="outline">Back to Products</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  const statusClass =
+    product.status === 'ACTIVE'
+      ? 'bg-emerald-100 text-emerald-700'
+      : product.status === 'DRAFT'
+        ? 'bg-blue-100 text-blue-700'
+        : 'bg-amber-100 text-amber-700';
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-10">
@@ -46,12 +77,14 @@ export function ProductDetailsView({ id }: ProductDetailsViewProps) {
           <div className="flex flex-col">
             <div className="flex items-center gap-3">
               <h2 className="text-3xl font-bold tracking-tight">{product.name}</h2>
-              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-700">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusClass}`}
+              >
                 {product.status}
               </span>
             </div>
             <p className="text-muted-foreground font-mono text-sm leading-none mt-1">
-              SKU: {product.sku}
+              SKU: {product.sku ?? '—'}
             </p>
           </div>
         </div>
@@ -59,10 +92,13 @@ export function ProductDetailsView({ id }: ProductDetailsViewProps) {
           <Button
             variant="outline"
             className="text-destructive hover:bg-destructive/10 border-destructive px-3"
+            disabled={deleteProduct.isPending}
+            onClick={handleDelete}
           >
-            <Trash2 className="h-4 w-4 mr-2" /> Delete
+            <Trash2 className="h-4 w-4 mr-2" />
+            {deleteProduct.isPending ? 'Deleting...' : 'Delete'}
           </Button>
-          <Link href={`/products/${product.id}/edit`}>
+          <Link href={`/products/${product.id}`}>
             <Button className="px-6">
               <Edit className="h-4 w-4 mr-2" /> Edit Product
             </Button>
@@ -82,21 +118,23 @@ export function ProductDetailsView({ id }: ProductDetailsViewProps) {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Description
-                </h4>
-                <p className="text-sm leading-relaxed">{product.description}</p>
-              </div>
+              {product.description && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    Description
+                  </h4>
+                  <p className="text-sm leading-relaxed">{product.description}</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-6 pt-2 border-t">
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-muted-foreground uppercase">Barcode</p>
-                  <p className="text-sm font-mono">{product.barcode}</p>
+                  <p className="text-sm font-mono">{product.barcode ?? '—'}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-muted-foreground uppercase">Category</p>
-                  <p className="text-sm">{product.category}</p>
+                  <p className="text-sm">{product.category?.name ?? '—'}</p>
                 </div>
               </div>
             </CardContent>
@@ -106,30 +144,32 @@ export function ProductDetailsView({ id }: ProductDetailsViewProps) {
             <CardHeader className="flex flex-row items-center gap-2">
               <DollarSign className="h-5 w-5 text-emerald-500" />
               <div>
-                <CardTitle>Pricing & Inventory</CardTitle>
+                <CardTitle>Pricing &amp; Inventory</CardTitle>
                 <CardDescription>Financial and stock metrics.</CardDescription>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
                 <div className="p-3 rounded-lg bg-muted/50 border">
                   <p className="text-xs font-medium text-muted-foreground uppercase">Base Price</p>
-                  <p className="text-xl font-bold">${product.base_price.toFixed(2)}</p>
+                  <p className="text-xl font-bold">${Number(product.base_price).toFixed(2)}</p>
                 </div>
-                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100">
-                  <p className="text-xs font-medium text-emerald-700 uppercase">Sale Price</p>
-                  <p className="text-xl font-bold text-emerald-700">
-                    ${product.sale_price.toFixed(2)}
-                  </p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/50 border">
-                  <p className="text-xs font-medium text-muted-foreground uppercase">Cost</p>
-                  <p className="text-xl font-bold font-mono">${product.cost_price.toFixed(2)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
-                  <p className="text-xs font-medium text-primary uppercase">In Stock</p>
-                  <p className="text-xl font-bold text-primary">{product.stock}</p>
-                </div>
+                {product.sale_price != null && (
+                  <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100">
+                    <p className="text-xs font-medium text-emerald-700 uppercase">Sale Price</p>
+                    <p className="text-xl font-bold text-emerald-700">
+                      ${Number(product.sale_price).toFixed(2)}
+                    </p>
+                  </div>
+                )}
+                {product.cost_price != null && (
+                  <div className="p-3 rounded-lg bg-muted/50 border">
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Cost</p>
+                    <p className="text-xl font-bold font-mono">
+                      ${Number(product.cost_price).toFixed(2)}
+                    </p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -144,101 +184,110 @@ export function ProductDetailsView({ id }: ProductDetailsViewProps) {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {[
-                  { event: 'Price Updated', date: '2 hours ago', user: 'Admin' },
-                  { event: 'Stock Restocked (+20)', date: 'Yesterday', user: 'Inventory Mgr' },
-                  { event: 'Product Created', date: '5 days ago', user: 'Admin' },
-                ].map((log, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between text-sm py-2 border-b last:border-0"
-                  >
-                    <div className="flex flex-col">
-                      <span className="font-medium">{log.event}</span>
-                      <span className="text-xs text-muted-foreground">{log.user}</span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">{log.date}</span>
+                <div className="flex items-center justify-between text-sm py-2">
+                  <div className="flex flex-col">
+                    <span className="font-medium">Product Created</span>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(product.created_at).toLocaleDateString()}
+                    </span>
                   </div>
-                ))}
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(product.created_at).toLocaleString()}
+                  </span>
+                </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Sidebar details */}
+        {/* Sidebar */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Media Gallery</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="relative aspect-square rounded-xl overflow-hidden border">
-                <Image
-                  src={product.images[0] ?? ''}
-                  alt={product.name}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {product.images.map((img, i) => (
-                  <div
-                    key={i}
-                    className="relative aspect-square rounded-lg overflow-hidden border hover:ring-2 ring-primary transition-all cursor-zoom-in"
-                  >
-                    <Image
-                      src={img}
-                      alt={`${product.name} ${i}`}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 768px) 50vw, 16vw"
-                    />
+              {product.thumbnail_url ? (
+                <div className="relative aspect-square rounded-xl overflow-hidden border">
+                  <Image
+                    src={product.thumbnail_url}
+                    alt={product.name}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                  />
+                </div>
+              ) : (
+                <div className="aspect-square rounded-xl bg-muted flex items-center justify-center text-muted-foreground text-sm">
+                  No thumbnail
+                </div>
+              )}
+              {product.images && product.images.length > 0 && (
+                <div className="grid grid-cols-2 gap-2">
+                  {product.images.map((img: string, i: number) => (
+                    <div
+                      key={i}
+                      className="relative aspect-square rounded-lg overflow-hidden border hover:ring-2 ring-primary transition-all cursor-zoom-in"
+                    >
+                      <Image
+                        src={img}
+                        alt={`${product.name} ${i}`}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 50vw, 16vw"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {product.tags && product.tags.length > 0 && (
+            <Card>
+              <CardHeader className="flex flex-row items-center gap-2 pb-2">
+                <Tag className="h-4 w-4" />
+                <CardTitle className="text-base">Tags</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap gap-1.5">
+                  {product.tags.map((tag: string) => (
+                    <span
+                      key={tag}
+                      className="px-2 py-0.5 rounded-md bg-muted border text-[10px] font-medium uppercase tracking-tight"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                {product.short_desc && (
+                  <div className="space-y-2 pt-2 border-t text-xs">
+                    <p className="font-semibold uppercase text-muted-foreground">SEO Headline</p>
+                    <p className="italic text-muted-foreground">&quot;{product.short_desc}&quot;</p>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-2 pb-2">
-              <Tag className="h-4 w-4" />
-              <CardTitle className="text-base">Tags & SEO</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap gap-1.5">
-                {product.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-0.5 rounded-md bg-muted border text-[10px] font-medium uppercase tracking-tight"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <div className="space-y-2 pt-2 border-t text-xs">
-                <p className="font-semibold uppercase text-muted-foreground">SEO Headline</p>
-                <p className="italic text-muted-foreground">&quot;{product.short_desc}&quot;</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-2 pb-2">
-              <Truck className="h-4 w-4" />
-              <CardTitle className="text-base">Shipping Info</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm font-medium">
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-muted-foreground font-normal">Weight:</span>
-                <span>{product.weight} kg</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground font-normal">Package Type:</span>
-                <span>Standard Box</span>
-              </div>
-            </CardContent>
-          </Card>
+          {product.weight != null && (
+            <Card>
+              <CardHeader className="flex flex-row items-center gap-2 pb-2">
+                <Truck className="h-4 w-4" />
+                <CardTitle className="text-base">Shipping Info</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm font-medium">
+                <div className="flex justify-between border-b pb-2">
+                  <span className="text-muted-foreground font-normal">Weight:</span>
+                  <span>{product.weight} kg</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-normal">Package Type:</span>
+                  <span>Standard Box</span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>
