@@ -6,7 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { Asset, asset_access_type, asset_type, User } from '@prisma/client';
+import {
+  Asset,
+  asset_access_type,
+  asset_type,
+  User,
+  user_role,
+} from '@prisma/client';
 import { storageConfig } from 'app/config';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import * as path from 'path';
@@ -209,7 +215,7 @@ export class AssetsService {
 
     // Private check: Owner or Admin
     if (asset.access_type === asset_access_type.PRIVATE) {
-      if (asset.uploaded_by_id !== user.id && user.role !== 'ADMIN') {
+      if (asset.uploaded_by_id !== user.id && user.role !== user_role.ADMIN) {
         throw new ForbiddenException(
           'You do not have permission to access this asset',
         );
