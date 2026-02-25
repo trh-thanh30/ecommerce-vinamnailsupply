@@ -69,50 +69,59 @@ export function LoginView() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
           {/* Username / Email */}
           <div className="space-y-1.5">
-            <Label htmlFor="usernameOrEmail">Username/Email</Label>
+            <Label htmlFor="usernameOrEmail" data-invalid={!!errors.usernameOrEmail || undefined}>
+              Username/Email
+            </Label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <User
+                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: errors.usernameOrEmail ? 'rgb(239 68 68)' : undefined }}
+              />
               <Input
                 id="usernameOrEmail"
                 type="text"
                 autoComplete="username"
                 placeholder="Enter your username or email"
-                className="pl-9 rounded-sm"
+                className="pl-9 rounded-sm placeholder:text-sm text-sm"
                 aria-invalid={!!errors.usernameOrEmail}
                 {...register('usernameOrEmail')}
               />
             </div>
             {errors.usernameOrEmail && (
-              <p className="text-xs text-destructive">{errors.usernameOrEmail.message}</p>
+              <p className="text-xs text-red-500">{errors.usernameOrEmail.message}</p>
             )}
           </div>
 
           {/* Password */}
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password" data-invalid={!!errors.password || undefined}>
+              Password
+            </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Lock
+                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: errors.password ? 'rgb(239 68 68)' : undefined }}
+              />
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 placeholder="Enter your password"
-                className="pl-9 pr-10 rounded-sm"
+                className="pl-9 pr-10 rounded-sm placeholder:text-sm text-sm"
                 aria-invalid={!!errors.password}
                 {...register('password')}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((p) => !p)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
+                className="absolute right-3 top-1/2 -translate-y-1/2 transition hover:text-foreground"
+                style={{ color: errors.password ? 'rgb(239 68 68)' : undefined }}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            {errors.password && (
-              <p className="text-xs text-destructive">{errors.password.message}</p>
-            )}
+            {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
           </div>
 
           {/* Forgot password */}
@@ -129,7 +138,7 @@ export function LoginView() {
           <Button
             type="submit"
             disabled={login.isPending}
-            className="w-full rounded-sm cursor-pointer"
+            className="w-full rounded-sm cursor-pointer bg-gray-900 text-white"
             size="lg"
           >
             {login.isPending ? (

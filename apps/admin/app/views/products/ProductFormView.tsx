@@ -1,5 +1,6 @@
 'use client';
 
+import { productSchema, type ProductFormValues } from '@/app/schema/product.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
@@ -9,27 +10,6 @@ import { ChevronLeft, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
-import * as z from 'zod';
-
-const productSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  category_id: z.string().min(1, 'Category is required'),
-  sku: z.string().optional(),
-  barcode: z.string().optional(),
-  description: z.string().optional(),
-  short_desc: z.string().optional(),
-  base_price: z.number().min(0, 'Price must be at least 0'),
-  sale_price: z.number().min(0).optional(),
-  cost_price: z.number().min(0).optional(),
-  weight: z.number().min(0).optional(),
-  status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
-  is_featured: z.boolean(),
-  tags: z.array(z.string()).optional(),
-  thumbnail_url: z.string().optional(),
-  images: z.array(z.string()).optional(),
-});
-
-type ProductFormValues = z.infer<typeof productSchema>;
 
 interface ProductFormViewProps {
   initialData?: Partial<ProductFormValues>;
@@ -89,14 +69,17 @@ export function ProductFormView({ initialData, mode = 'create' }: ProductFormVie
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Product Name *</Label>
+                <Label htmlFor="name" data-invalid={!!form.formState.errors.name || undefined}>
+                  Product Name *
+                </Label>
                 <Input
                   id="name"
                   placeholder="e.g. Classic Leather Jacket"
+                  aria-invalid={!!form.formState.errors.name}
                   {...form.register('name')}
                 />
                 {form.formState.errors.name && (
-                  <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>
+                  <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
                 )}
               </div>
 
@@ -140,16 +123,32 @@ export function ProductFormView({ initialData, mode = 'create' }: ProductFormVie
             </CardHeader>
             <CardContent className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="base_price">Base Price *</Label>
+                <Label
+                  htmlFor="base_price"
+                  data-invalid={!!form.formState.errors.base_price || undefined}
+                >
+                  Base Price *
+                </Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-muted-foreground text-sm">$</span>
+                  <span
+                    className="absolute left-3 top-2.5 text-sm"
+                    style={{
+                      color: form.formState.errors.base_price ? 'rgb(239 68 68)' : undefined,
+                    }}
+                  >
+                    $
+                  </span>
                   <Input
                     id="base_price"
                     type="number"
                     className="pl-7"
+                    aria-invalid={!!form.formState.errors.base_price}
                     {...form.register('base_price', { valueAsNumber: true })}
                   />
                 </div>
+                {form.formState.errors.base_price && (
+                  <p className="text-xs text-red-500">{form.formState.errors.base_price.message}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="sale_price">Sale Price</Label>
@@ -249,10 +248,21 @@ export function ProductFormView({ initialData, mode = 'create' }: ProductFormVie
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="category_id">Category *</Label>
+                <Label
+                  htmlFor="category_id"
+                  data-invalid={!!form.formState.errors.category_id || undefined}
+                >
+                  Category *
+                </Label>
                 <select
                   id="category_id"
                   className="flex h-10 w-full rounded-sm border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                  aria-invalid={!!form.formState.errors.category_id}
+                  style={
+                    form.formState.errors.category_id
+                      ? { borderColor: 'rgb(239 68 68)' }
+                      : undefined
+                  }
                   {...form.register('category_id')}
                 >
                   <option value="">Select Category</option>
@@ -261,7 +271,7 @@ export function ProductFormView({ initialData, mode = 'create' }: ProductFormVie
                   <option value="3">Accessories</option>
                 </select>
                 {form.formState.errors.category_id && (
-                  <p className="text-xs text-destructive">
+                  <p className="text-xs text-red-500">
                     {form.formState.errors.category_id.message}
                   </p>
                 )}
