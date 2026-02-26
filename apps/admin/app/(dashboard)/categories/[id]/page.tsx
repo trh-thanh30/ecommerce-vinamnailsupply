@@ -5,6 +5,7 @@ export const metadata = {
   description: 'Edit product category details',
 };
 
-export default function CategoryDetailPage({ params }: { params: { id: string } }) {
-  return <CategoryDetailsView categoryId={params.id} />;
+export default async function CategoryDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <CategoryDetailsView categoryId={id} />;
 }

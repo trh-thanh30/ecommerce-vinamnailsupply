@@ -80,6 +80,15 @@ export class CategoryController {
     return this.categoryService.getTree();
   }
 
+  @Get('stats')
+  @Public()
+  @ApiOperation({
+    summary: 'Get category statistics (total, active, inactive)',
+  })
+  getStats() {
+    return this.categoryService.getStats();
+  }
+
   @Get(':id')
   @Public()
   @ApiOperation({ summary: 'Get category by ID' })

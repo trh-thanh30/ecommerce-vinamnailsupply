@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type Category,
   type CategoryQueryParams,
+  type CategoryStats,
   type CategoryTree,
   type CreateCategoryPayload,
   type PaginatedCategoriesResponse,
@@ -18,6 +19,16 @@ export function useCategories(params?: CategoryQueryParams) {
   return useQuery<PaginatedCategoriesResponse, ApiError>({
     queryKey: categoryKeys.list(params),
     queryFn: () => categoryApi.getAll(params),
+  });
+}
+
+/**
+ * Fetch category stats (total, active, inactive) from all DB records
+ */
+export function useCategoryStats() {
+  return useQuery<CategoryStats, ApiError>({
+    queryKey: categoryKeys.stats(),
+    queryFn: () => categoryApi.getStats(),
   });
 }
 

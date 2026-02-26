@@ -1,11 +1,16 @@
 'use client';
 
 import { DataTable, type Column } from '@/app/components/data-table/data-table';
-import { useCategories, useDeleteCategory } from '@/app/features/categories/hooks/use-categories';
+import {
+  useCategories,
+  useCategoryStats,
+  useDeleteCategory,
+} from '@/app/features/categories/hooks/use-categories';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, type Category } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Input } from '@repo/ui/input';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
@@ -25,13 +30,13 @@ import { useMemo } from 'react';
 export function CategoryListView() {
   const {
     currentPage,
-    setCurrentPage,
     pageSize,
-    setPageSize,
-    searchQuery,
-    setSearchQuery,
     sortField,
+    searchQuery,
     sortOrder,
+    setCurrentPage,
+    setPageSize,
+    setSearchQuery,
     handleSort,
   } = useTableControls();
 
@@ -45,30 +50,27 @@ export function CategoryListView() {
 
   const deleteCategory = useDeleteCategory();
   const categories = useMemo(() => data?.data ?? [], [data?.data]);
-  const meta = data?.meta;
+  const pagination = data?.pagination;
 
-  // Compute stats for categories
-  const categoryStats = useMemo(() => {
-    const total = meta?.total ?? 0;
-    const active = categories.filter((c) => c.is_active).length;
-    const inactive = categories.filter((c) => !c.is_active).length;
+  const { data: stats, isLoading: isStatsLoading } = useCategoryStats();
 
-    return [
+  const categoryStats = useMemo(
+    () => [
       {
         title: 'Total Categories',
-        value: total.toString(),
+        value: (stats?.data.total ?? 0).toString(),
         icon: Tag,
         description: 'Organized collections',
       },
       {
         title: 'Active',
-        value: active.toString(),
+        value: (stats?.data.active ?? 0).toString(),
         icon: CheckCircle2,
         description: 'Visible to customers',
       },
       {
         title: 'Inactive',
-        value: inactive.toString(),
+        value: (stats?.data.inactive ?? 0).toString(),
         icon: XCircle,
         description: 'Hidden in storefront',
       },
@@ -78,8 +80,9 @@ export function CategoryListView() {
         icon: ListTree,
         description: 'Parent-child support',
       },
-    ];
-  }, [categories, meta?.total]);
+    ],
+    [stats],
+  );
 
   const columns: Column<Category>[] = [
     {
@@ -139,25 +142,33 @@ export function CategoryListView() {
       className: 'text-right',
       cell: (category) => (
         <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-destructive hover:text-destructive hover:cursor-pointer"
-            onClick={() => {
-              if (confirm('Are you sure you want to delete this category?')) {
-                deleteCategory.mutate(category.id);
-              }
-            }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <ConfirmDialog
+            title="Delete Category"
+            description={
+              <>
+                Are you sure you want to delete the category &quot;<strong>{category.name}</strong>
+                &quot;? This action cannot be undone.
+              </>
+            }
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:text-destructive hover:cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            }
+            onConfirm={() => deleteCategory.mutate(category.id)}
+            confirmText="Delete Category"
+          />
         </div>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6 h-[calc(100vh-7rem)] overflow-hidden">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Categories</h2>
@@ -174,7 +185,7 @@ export function CategoryListView() {
 
       {/* Category Stats Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {isLoading
+        {isStatsLoading
           ? Array.from({ length: 4 }).map((_, i) => (
               <Card key={i}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -201,8 +212,8 @@ export function CategoryListView() {
             ))}
       </div>
 
-      <Card>
-        <CardHeader className="pb-3">
+      <Card className="flex flex-col flex-1 min-h-0">
+        <CardHeader className="pb-3 shrink-0">
           <div className="flex items-center justify-between">
             <div className="relative w-full max-sm:max-w-none max-w-sm">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -218,7 +229,7 @@ export function CategoryListView() {
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex-1 min-h-0 overflow-hidden">
           <DataTable
             data={categories}
             columns={columns}
@@ -229,8 +240,8 @@ export function CategoryListView() {
             onSort={handleSort}
             currentPage={currentPage}
             pageSize={pageSize}
-            totalItems={meta?.total ?? 0}
-            totalPages={meta?.totalPages ?? 1}
+            totalItems={pagination?.total ?? 0}
+            totalPages={pagination?.totalPages ?? 1}
             onPageChange={setCurrentPage}
             onPageSizeChange={setPageSize}
           />

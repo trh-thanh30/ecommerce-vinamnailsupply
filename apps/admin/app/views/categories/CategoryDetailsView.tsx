@@ -14,6 +14,7 @@ interface CategoryDetailsViewProps {
 export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
   const router = useRouter();
   const { data: category, isLoading, error } = useCategory(categoryId);
+  console.log(category?.name);
 
   if (isLoading) {
     return (
@@ -35,7 +36,7 @@ export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
 
   if (error || !category) {
     return (
-      <div className="text-center py-20">
+      <div className="text-center py-20 h-screen flex items-center justify-center">
         <h3 className="text-lg font-medium">Category not found</h3>
         <p className="text-muted-foreground mt-1">
           The category you are looking for does not exist or has been deleted.

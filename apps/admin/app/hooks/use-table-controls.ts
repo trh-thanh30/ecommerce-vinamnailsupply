@@ -18,11 +18,21 @@ export interface PaginationConfig {
 
 export function useTableControls() {
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [pageSize, setPageSizeState] = useState(10);
+  const [searchQuery, setSearchQueryState] = useState('');
   const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
   const [filters, setFilters] = useState<FilterConfig>({});
   const [isLoading, setIsLoading] = useState(false);
+
+  const setPageSize = useCallback((size: number) => {
+    setPageSizeState(size);
+    setCurrentPage(1);
+  }, []);
+
+  const setSearchQuery = useCallback((query: string) => {
+    setSearchQueryState(query);
+    setCurrentPage(1);
+  }, []);
 
   const handleSort = useCallback((field: string) => {
     setSortConfig((current) => {
@@ -56,14 +66,14 @@ export function useTableControls() {
   }, []);
 
   const clearSearch = useCallback(() => {
-    setSearchQuery('');
+    setSearchQueryState('');
     setCurrentPage(1);
   }, []);
 
   const resetAll = useCallback(() => {
     setCurrentPage(1);
-    setPageSize(10);
-    setSearchQuery('');
+    setPageSizeState(10);
+    setSearchQueryState('');
     setSortConfig(null);
     setFilters({});
   }, []);

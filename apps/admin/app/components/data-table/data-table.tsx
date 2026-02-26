@@ -1,10 +1,17 @@
-import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Pagination, PaginationContent, PaginationItem } from '@repo/ui/pagination';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@repo/ui/pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import * as React from 'react';
 
 export interface Column<T> {
@@ -42,17 +49,35 @@ export function DataTable<T>({
   emptyMessage = 'No results found.',
   sortField,
   sortOrder,
-  onSort,
   currentPage = 1,
   pageSize = 10,
   totalItems = 0,
   totalPages = 1,
+  onSort,
   onPageChange,
   onPageSizeChange,
 }: DataTableProps<T>) {
+  // Generate sliding window pagination
+  const generatePagination = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, '...', totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+  };
+
+  const pages = generatePagination();
+  console.log(currentPage);
+  console.log(pageSize);
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-md border">
+    <div className="flex flex-col h-full gap-4">
+      <div className="rounded-md border flex-1 min-h-0 overflow-y-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -88,7 +113,7 @@ export function DataTable<T>({
                 <TableRow key={i}>
                   {columns.map((_, j) => (
                     <TableCell key={j}>
-                      <Skeleton className="h-6 w-full max-w-[150px]" />
+                      <Skeleton className="h-6 w-full max-w-37.5" />
                     </TableCell>
                   ))}
                 </TableRow>
@@ -125,7 +150,7 @@ export function DataTable<T>({
               value={pageSize.toString()}
               onValueChange={(value) => onPageSizeChange?.(Number(value))}
             >
-              <SelectTrigger className="h-8 w-[70px]">
+              <SelectTrigger className="h-8 w-17.5">
                 <SelectValue placeholder={pageSize} />
               </SelectTrigger>
               <SelectContent side="top">
@@ -145,32 +170,44 @@ export function DataTable<T>({
           <Pagination className="w-auto mx-0">
             <PaginationContent>
               <PaginationItem>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 p-0"
-                  disabled={currentPage <= 1}
-                  onClick={() => onPageChange?.(currentPage - 1)}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
+                <PaginationPrevious
+                  size={'sm'}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage > 1) onPageChange?.(currentPage - 1);
+                  }}
+                  className={currentPage <= 1 ? 'pointer-events-none opacity-50' : ''}
+                />
               </PaginationItem>
 
-              {/* Simple page info for now, can be expanded to full pagination link list */}
-              <div className="flex items-center px-4 text-sm font-medium">
-                Page {currentPage} of {totalPages}
-              </div>
+              {pages.map((page, index) => (
+                <PaginationItem key={index}>
+                  {page === '...' ? (
+                    <PaginationEllipsis />
+                  ) : (
+                    <PaginationLink
+                      size={'sm'}
+                      isActive={page === currentPage}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onPageChange?.(page as number);
+                      }}
+                    >
+                      {page}
+                    </PaginationLink>
+                  )}
+                </PaginationItem>
+              ))}
 
               <PaginationItem>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 p-0"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => onPageChange?.(currentPage + 1)}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
+                <PaginationNext
+                  size={'sm'}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage < totalPages) onPageChange?.(currentPage + 1);
+                  }}
+                  className={currentPage >= totalPages ? 'pointer-events-none opacity-50' : ''}
+                />
               </PaginationItem>
             </PaginationContent>
           </Pagination>

@@ -23,7 +23,7 @@ export interface CategoryTree extends Category {
 
 export interface PaginatedCategoriesResponse {
   data: Category[];
-  meta: {
+  pagination: {
     page: number;
     limit: number;
     total: number;
@@ -53,3 +53,11 @@ export interface CreateCategoryPayload {
 }
 
 export type UpdateCategoryPayload = Partial<CreateCategoryPayload>;
+
+export interface CategoryStats {
+  data: {
+    total: number;
+    active: number;
+    inactive: number;
+  };
+}

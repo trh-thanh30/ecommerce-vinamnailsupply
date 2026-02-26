@@ -82,6 +82,27 @@ export class CategoryService {
   }
 
   /**
+   * Get category stats (total, active, inactive) from all DB records
+   */
+  async getStats(): Promise<{
+    total: number;
+    active: number;
+    inactive: number;
+  }> {
+    const groups = await this.prisma.category.groupBy({
+      by: ['is_active'],
+      where: { is_deleted: false },
+      _count: { _all: true },
+    });
+
+    const active = groups.find((g) => g.is_active)?._count._all ?? 0;
+    const inactive =
+      groups.find((g) => g.is_active === false)?._count._all ?? 0;
+
+    return { total: active + inactive, active, inactive };
+  }
+
+  /**
    * Get categories as a hierarchical tree
    */
   async getTree(): Promise<any[]> {
