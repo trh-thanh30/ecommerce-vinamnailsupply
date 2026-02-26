@@ -143,10 +143,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
   return (
     <>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-6 max-w-6xl mx-auto pb-10 bg-white p-4 rounded-md"
-      >
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-6xl mx-auto pb-10 ">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-8">
             <Link href="/products">

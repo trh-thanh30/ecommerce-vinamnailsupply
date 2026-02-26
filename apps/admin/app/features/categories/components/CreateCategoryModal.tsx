@@ -32,7 +32,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
     resolver: zodResolver(categorySchema),
     defaultValues: {
       name: '',
-      slug: '',
+
       description: '',
       is_active: true,
     },
@@ -67,11 +67,6 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
             {form.formState.errors.name && (
               <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
             )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="slug">Slug</Label>
-            <Input id="slug" placeholder="e.g. summer-collection" {...form.register('slug')} />
           </div>
 
           <DialogFooter className="pt-4">

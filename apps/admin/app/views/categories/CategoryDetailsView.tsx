@@ -52,7 +52,6 @@ export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
       categoryId={categoryId}
       initialData={{
         name: category.name,
-        slug: category.slug,
         description: category.description ?? '',
         parent_id: category.parent_id,
         is_active: category.is_active,

@@ -15,14 +15,6 @@ export class CreateCategoryDto {
   @IsNotEmpty({ message: 'Category name cannot be empty' })
   name: string;
 
-  @ApiPropertyOptional({
-    description: 'Category slug (auto-generated from name if empty)',
-    example: 't-shirts',
-  })
-  @IsString()
-  @IsOptional()
-  slug?: string;
-
   @ApiPropertyOptional({ description: 'Category description' })
   @IsString()
   @IsOptional()

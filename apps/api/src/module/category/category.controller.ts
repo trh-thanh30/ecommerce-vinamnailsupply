@@ -43,12 +43,20 @@ export class CategoryController {
     @FilterParse({
       allowPagination: true,
       allowSorting: true,
-      defaultSortBy: 'sort_order',
-      defaultSort: 'asc',
-      allowedSortBy: ['sort_order', 'name', 'created_at'],
+      allowGetBetweenDate: true,
+      defaultSortBy: 'created_at',
+      defaultSort: 'desc',
+      allowedSortBy: ['created_at', 'name'],
       searchBy: ['name', 'description', 'slug'],
+      searchKey: 'q',
       schema: z.object({
-        parent_id: z.string().optional(),
+        q: z.string().optional(),
+        createdAt: z
+          .object({
+            gte: z.string().optional(),
+            lte: z.string().optional(),
+          })
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,

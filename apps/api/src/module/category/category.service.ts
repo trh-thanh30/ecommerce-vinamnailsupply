@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Category } from '@prisma/client';
+import { Category, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -18,7 +18,7 @@ export class CategoryService {
    * Create a new category
    */
   async create(dto: CreateCategoryDto): Promise<Category> {
-    const slug = dto.slug || toSlug(dto.name);
+    const slug = toSlug(dto.name);
 
     // check if name exists
     const existingByName = await this.checkNameExists(dto.name);
@@ -60,27 +60,22 @@ export class CategoryService {
   /**
    * List categories with standardized filtering and pagination
    */
-  async findAll(query: {
-    where: Record<string, any>;
-    skip: number;
-    take: number;
-    orderBy: Record<string, 'asc' | 'desc'>;
-  }) {
-    const { where, skip, take, orderBy } = query;
 
-    const finalWhere = {
-      ...where,
-      is_deleted: false,
+  async findAll(query: Prisma.CategoryFindManyArgs) {
+    const where: Prisma.CategoryWhereInput = {
+      AND: [query.where ?? {}, { is_deleted: false }],
     };
 
     const [data, total] = await Promise.all([
       this.prisma.category.findMany({
-        where: finalWhere,
-        skip,
-        take,
-        orderBy,
+        where,
+        skip: query.skip,
+        take: query.take,
+        orderBy: query.orderBy,
       }),
-      this.prisma.category.count({ where: finalWhere }),
+      this.prisma.category.count({
+        where,
+      }),
     ]);
 
     return { data, total };
@@ -132,18 +127,7 @@ export class CategoryService {
    * Update a category
    */
   async update(id: string, dto: UpdateCategoryDto): Promise<Category> {
-    const category = await this.findOne(id);
-
-    if (dto.slug && dto.slug !== category.slug) {
-      const existing = await this.prisma.category.findFirst({
-        where: { slug: dto.slug, is_deleted: false, id: { not: id } },
-      });
-      if (existing) {
-        throw new ConflictException(
-          `Category with slug "${dto.slug}" already exists`,
-        );
-      }
-    }
+    await this.findOne(id);
 
     if (dto.parent_id) {
       if (dto.parent_id === id) {

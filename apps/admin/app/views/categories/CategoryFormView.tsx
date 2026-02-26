@@ -43,7 +43,6 @@ export function CategoryFormView({
     resolver: zodResolver(categorySchema),
     defaultValues: {
       name: initialData?.name || '',
-      slug: initialData?.slug || '',
       description: initialData?.description || '',
       parent_id: initialData?.parent_id || null,
       is_active: initialData?.is_active ?? true,
@@ -88,15 +87,20 @@ export function CategoryFormView({
               <ChevronLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h2 className="text-2xl font-semibold tracking-tight">
             {mode === 'create' ? 'Add Category' : 'Edit Category'}
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" type="button" onClick={() => router.push('/categories')}>
+          <Button
+            variant="outline"
+            className="cursor-pointer"
+            type="button"
+            onClick={() => router.push('/categories')}
+          >
             Discard
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {mode === 'create' ? 'Save Category' : 'Update Category'}
           </Button>
@@ -110,23 +114,36 @@ export function CategoryFormView({
             <CardDescription>Enter the basic category details.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="name">Category Name *</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g. Clothing, Electronics"
-                  {...form.register('name')}
-                />
-                {form.formState.errors.name && (
-                  <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="slug">Slug</Label>
-                <Input id="slug" placeholder="auto-generated-if-empty" {...form.register('slug')} />
-              </div>
+            <div className="space-y-2 w-full">
+              <Label htmlFor="name" data-invalid={!!form.formState.errors.name || undefined}>
+                Category Name *
+              </Label>
+              <Input
+                className="w-full"
+                id="name"
+                placeholder="e.g. Clothing, Electronics"
+                aria-invalid={!!form.formState.errors.name}
+                {...form.register('name')}
+              />
+              {form.formState.errors.name && (
+                <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
+              )}
             </div>
+
+            {/* <div className="space-y-2">
+                  <Label htmlFor="name" data-invalid={!!form.formState.errors.name || undefined}>
+                    Product Name *
+                  </Label>
+                  <Input
+                    id="name"
+                    placeholder="e.g. Classic Leather Jacket"
+                    aria-invalid={!!form.formState.errors.name}
+                    {...form.register('name')}
+                  />
+                  {form.formState.errors.name && (
+                    <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
+                  )}
+                </div> */}
 
             <div className="space-y-2">
               <Label htmlFor="parent_id">Parent Category</Label>
