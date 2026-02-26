@@ -200,4 +200,51 @@ export class InventoryService {
       },
     });
   }
+
+  /**
+   * Get products/variants experiencing low stock.
+   * Returns items where is_tracking is true and quantity <= min_quantity.
+   */
+  async getLowStockAlerts(query?: { skip?: number; take?: number }) {
+    const { skip, take } = query || {};
+
+    // const where = {
+    //   is_tracking: true,
+    // quantity <= min_quantity
+    // Prisma does not directly support field-to-field comparison in simple where clauses like `quantity: { lte: min_quantity }`.
+    // The recommended approach in Prisma > 4 is testing via `$queryRaw` OR fetching locally if dataset is small.
+    // But we can workaround missing feature or assume our Prisma version handles it, wait Prisma actually STILL lacks direct field comparison in where.
+    // So we use an extension or fetch and filter, or a raw query.
+    // };
+
+    // A safer native alternative: we can query where is_tracking is true
+    // and filter in-memory if scaling isn't a massive issue OR use raw for the specific check.
+    // For simplicity, let's use raw SQL for the exact condition.
+
+    // Using raw SQL for field-to-field comparison
+    const rawLimit = take ? `LIMIT ${take}` : '';
+    const rawOffset = skip ? `OFFSET ${skip}` : '';
+
+    const [data, [{ total }]] = await Promise.all([
+      this.prisma.$queryRaw<any[]>`
+        SELECT * FROM "inventories" 
+        WHERE "is_tracking" = true 
+        AND "quantity" <= "min_quantity"
+        ORDER BY "quantity" ASC
+        ${take ? this.prisma.$queryRawUnsafe(rawLimit) : this.prisma.$queryRawUnsafe('')}
+        ${skip ? this.prisma.$queryRawUnsafe(rawOffset) : this.prisma.$queryRawUnsafe('')}
+      `,
+      this.prisma.$queryRaw<[{ total: bigint }]>`
+        SELECT COUNT(*) as total FROM "inventories" 
+        WHERE "is_tracking" = true 
+        AND "quantity" <= "min_quantity"
+      `,
+    ]);
+
+    // Map `bigint` count safely to number
+    return {
+      data,
+      total: Number(total),
+    };
+  }
 }

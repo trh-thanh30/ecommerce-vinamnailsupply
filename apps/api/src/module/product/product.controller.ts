@@ -8,15 +8,24 @@ import {
   Param,
   Patch,
   Post,
+  UploadedFiles,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { product_status, user_role } from '@prisma/client';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import {
+  ApiConsumes,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { product_status, type User, user_role } from '@prisma/client';
 import {
   FilterParse,
   type FilterParseResult,
 } from 'common/decorators/filter-parse.decorator';
 import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
+import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
 import { z } from 'zod';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -29,11 +38,26 @@ export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
   @Post()
-  @Roles([user_role.ADMIN, user_role.STAFF])
-  @ApiOperation({ summary: 'Create a new product' })
+  @Roles([user_role.ADMIN])
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'thumbnail', maxCount: 1 },
+      { name: 'images', maxCount: 10 },
+    ]),
+  )
+  @ApiOperation({ summary: 'Create a new product with images' })
   @ApiResponse({ status: 201, description: 'Product created successfully' })
-  create(@Body() createProductDto: CreateProductDto) {
-    return this.productService.create(createProductDto);
+  create(
+    @Body() createProductDto: CreateProductDto,
+    @CurrentUser() user: User,
+    @UploadedFiles()
+    files: {
+      thumbnail?: Express.Multer.File[];
+      images?: Express.Multer.File[];
+    },
+  ) {
+    return this.productService.create(createProductDto, user, files);
   }
 
   @Get()

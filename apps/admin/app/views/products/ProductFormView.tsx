@@ -2,6 +2,10 @@
 
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
 import { useCategories } from '@/app/features/categories/hooks/use-categories';
+import {
+  type CreateProductFormPayload,
+  type UpdateProductFormPayload,
+} from '@/app/features/products/api/product.api';
 import { useCreateProduct, useUpdateProduct } from '@/app/features/products/hooks/use-products';
 import { productSchema, type ProductFormValues } from '@/app/schema/product.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,7 +28,7 @@ import { ChevronLeft, Loader2, Plus, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 interface ProductFormViewProps {
@@ -54,13 +58,68 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       base_price: initialData?.base_price || 0,
       status: initialData?.status || 'ACTIVE',
       is_featured: initialData?.is_featured || false,
+      is_tracking: initialData?.is_tracking ?? false,
+      min_quantity: initialData?.min_quantity ?? 5,
+      quantity: initialData?.quantity ?? 0,
       ...initialData,
     },
   });
 
+  const initImages = Array.isArray(initialData?.images)
+    ? initialData.images.filter((img): img is string => typeof img === 'string')
+    : [];
+  const [previewImages, setPreviewImages] = useState<string[]>(initImages);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    const newFiles = Array.from(files);
+    const existingFileObjs = form.getValues('image_files') || [];
+
+    // Set for submission
+    form.setValue('image_files', [...existingFileObjs, ...newFiles], { shouldDirty: true });
+
+    // Set for preview
+    const newPreviews = newFiles.map((file) => URL.createObjectURL(file));
+    setPreviewImages((prev) => [...prev, ...newPreviews]);
+  };
+
+  const removeImage = (index: number) => {
+    // Remove from previews
+    const newPreviews = [...previewImages];
+    newPreviews.splice(index, 1);
+    setPreviewImages(newPreviews);
+
+    // Try to remove from form files if it applies to new
+    // Note: It's harder tracking which is "existing URLs" vs "new files" if they are mixed
+    // For simplicity, we just clear everything on X or keep a dedicated separation
+    // We'll reset image_files completely or handle index accurately
+    const currentFiles = form.getValues('image_files') || [];
+    const initialImagesLength = initialData?.images?.length || 0;
+
+    if (index >= initialImagesLength) {
+      // It's a new file
+      const fileIndex = index - initialImagesLength;
+      const newFiles = [...currentFiles];
+      newFiles.splice(fileIndex, 1);
+      form.setValue('image_files', newFiles, { shouldDirty: true });
+    } else {
+      // It's an existing URL, remove from 'images' payload
+      const formImages = form.getValues('images');
+      const existingUrls = Array.isArray(formImages)
+        ? formImages.filter((img): img is string => typeof img === 'string')
+        : initImages;
+      const newUrls = [...existingUrls];
+      newUrls.splice(index, 1);
+      form.setValue('images', newUrls as string[], { shouldDirty: true });
+    }
+  };
+
   const onSubmit = (data: ProductFormValues) => {
     if (mode === 'edit' && productId) {
-      updateProduct.mutate(data, {
+      updateProduct.mutate(data as unknown as UpdateProductFormPayload, {
         onSuccess: () => {
           toast.success('Product updated successfully');
           router.push('/products');
@@ -70,7 +129,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         },
       });
     } else {
-      createProduct.mutate(data, {
+      createProduct.mutate(data as unknown as CreateProductFormPayload, {
         onSuccess: () => {
           toast.success('Product created successfully');
           router.push('/products');
@@ -241,11 +300,22 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-4 gap-4">
-                  <div className="aspect-square border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors">
+                  <div
+                    className="aspect-square border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
                     <Upload className="h-6 w-6 text-muted-foreground" />
                     <span className="text-[10px] text-muted-foreground">Upload</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      className="hidden"
+                      ref={fileInputRef}
+                      onChange={handleImageUpload}
+                    />
                   </div>
-                  {initialData?.images?.map((url, i) => (
+                  {previewImages.map((url, i) => (
                     <div key={i} className="aspect-square rounded-lg bg-muted relative group">
                       <Image
                         src={url}
@@ -256,6 +326,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       />
                       <button
                         type="button"
+                        onClick={() => removeImage(i)}
                         className="absolute top-1 right-1 p-1 bg-background/80 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <X className="h-3 w-3" />
@@ -374,8 +445,68 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
                 <div className="space-y-2">
                   <Label htmlFor="tags">Tags</Label>
-                  <Input id="tags" placeholder="e.g. summer, classic, limited" />
+                  <Input
+                    id="tags"
+                    placeholder="e.g. summer, classic, limited"
+                    {...form.register('tags')}
+                  />
                   <p className="text-[10px] text-muted-foreground">Separate tags with commas</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Inventory Tracking</CardTitle>
+                <CardDescription>
+                  Get low stock alerts when quantity hits threshold.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between space-x-2">
+                  <Label htmlFor="is_tracking" className="cursor-pointer">
+                    Track Inventory Limits
+                  </Label>
+                  <input
+                    type="checkbox"
+                    id="is_tracking"
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    {...form.register('is_tracking')}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="quantity">Stock Quantity</Label>
+                    <Controller
+                      name="quantity"
+                      control={form.control}
+                      render={({ field }) => (
+                        <NumericInput
+                          id="quantity"
+                          placeholder="0"
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="min_quantity">Low Stock Threshold</Label>
+                    <Controller
+                      name="min_quantity"
+                      control={form.control}
+                      render={({ field }) => (
+                        <NumericInput
+                          id="min_quantity"
+                          placeholder="5"
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </div>
                 </div>
               </CardContent>
             </Card>

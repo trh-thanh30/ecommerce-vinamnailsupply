@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { user_role } from '@prisma/client';
 import { Roles } from 'common/decorators/roles.decorator';
@@ -11,6 +11,24 @@ import { InventoryService } from './inventory.service';
 @Roles([user_role.ADMIN, user_role.STAFF])
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
+
+  @Get('alerts/low-stock')
+  @ApiOperation({
+    summary: 'Get low stock alerts (when quantity <= min_quantity)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return paginated low stock inventory items',
+  })
+  getLowStockAlerts(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const skip =
+      page && limit ? (parseInt(page) - 1) * parseInt(limit) : undefined;
+    const take = limit ? parseInt(limit) : undefined;
+    return this.inventoryService.getLowStockAlerts({ skip, take });
+  }
 
   @Get('product/:productId')
   @ApiOperation({ summary: 'Get inventory for a product' })

@@ -9,9 +9,14 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 import { CreateProductVariantDto } from './dto/create-product-variant.dto';
 import { UpdateProductVariantDto } from './dto/update-product-variant.dto';
 
+import { GenerateProductSkuUseCase } from '../product/use-cases/generate-sku.use-case';
+
 @Injectable()
 export class ProductVariantService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly generateSkuUseCase: GenerateProductSkuUseCase,
+  ) {}
 
   /**
    * Create a new product variant
@@ -26,13 +31,16 @@ export class ProductVariantService {
     }
 
     // Check SKU uniqueness
-    const existingSku = await this.prisma.productVariant.findFirst({
-      where: { sku: dto.sku, is_deleted: false },
-    });
-    if (existingSku) {
-      throw new ConflictException(
-        `Variant with SKU "${dto.sku}" already exists`,
-      );
+    let sku = dto.sku?.trim() || null;
+    if (sku) {
+      const existingSku = await this.prisma.productVariant.findFirst({
+        where: { sku, is_deleted: false },
+      });
+      if (existingSku) {
+        throw new ConflictException(`Variant with SKU "${sku}" already exists`);
+      }
+    } else {
+      sku = await this.generateSkuUseCase.generateSku();
     }
 
     // Check barcode uniqueness if provided
@@ -47,10 +55,11 @@ export class ProductVariantService {
       }
     }
 
-    // Create variant with inventory record
     return this.prisma.productVariant.create({
       data: {
         ...dto,
+        sku,
+        barcode: dto.barcode?.trim() || null,
         inventory: {
           create: {
             quantity: 0,

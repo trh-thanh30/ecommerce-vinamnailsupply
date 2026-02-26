@@ -1,11 +1,11 @@
 import { ApiError } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  type CreateProductPayload,
+  type CreateProductFormPayload,
   type PaginatedProductsResponse,
   type Product,
   type ProductQueryParams,
-  type UpdateProductPayload,
+  type UpdateProductFormPayload,
   productApi,
   productKeys,
 } from '../api/product.api';
@@ -42,7 +42,7 @@ export function useProduct(id: string) {
 export function useCreateProduct() {
   const queryClient = useQueryClient();
 
-  return useMutation<Product, ApiError, CreateProductPayload>({
+  return useMutation<Product, ApiError, CreateProductFormPayload>({
     mutationFn: (payload) => productApi.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
@@ -56,7 +56,7 @@ export function useCreateProduct() {
 export function useUpdateProduct(id: string) {
   const queryClient = useQueryClient();
 
-  return useMutation<Product, ApiError, UpdateProductPayload>({
+  return useMutation<Product, ApiError, UpdateProductFormPayload>({
     mutationFn: (payload) => productApi.update(id, payload),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });

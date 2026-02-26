@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+const fileSchema = z.custom<File>((val) => {
+  if (typeof window === 'undefined') return true;
+  return val instanceof File;
+}, 'Must be a File');
+
 export const productSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   category_id: z.string().min(1, 'Category is required'),
@@ -13,9 +18,14 @@ export const productSchema = z.object({
   weight: z.number().min(0).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
   is_featured: z.boolean(),
-  tags: z.array(z.string()).optional(),
-  thumbnail_url: z.string().optional(),
-  images: z.array(z.string()).optional(),
+  is_tracking: z.boolean().optional(),
+  min_quantity: z.number().min(0).optional(),
+  quantity: z.number().min(0).optional(),
+  tags: z.union([z.array(z.string()), z.string()]).optional(),
+  thumbnail_url: z.union([z.string(), fileSchema]).optional(),
+  thumbnail_file: fileSchema.optional(),
+  images: z.union([z.array(z.string()), z.array(fileSchema)]).optional(),
+  image_files: z.array(fileSchema).optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productSchema>;

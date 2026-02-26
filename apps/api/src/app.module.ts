@@ -41,6 +41,7 @@ import { InventoryModule } from './module/inventory/inventory.module';
 import { JobsModule } from './module/jobs/jobs.module';
 import { ProductVariantModule } from './module/product-variant/product-variant.module';
 import { ProductModule } from './module/product/product.module';
+import { TagModule } from './module/tag/tag.module';
 
 const rootDir = join(__dirname, '..', '..', '..');
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
@@ -100,6 +101,7 @@ const envPath = join(rootDir, envFile);
     ProductModule,
     ProductVariantModule,
     InventoryModule,
+    TagModule,
   ],
   providers: [
     AuthTokenService,

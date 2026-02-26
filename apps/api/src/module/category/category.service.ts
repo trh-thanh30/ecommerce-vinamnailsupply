@@ -20,6 +20,14 @@ export class CategoryService {
   async create(dto: CreateCategoryDto): Promise<Category> {
     const slug = dto.slug || toSlug(dto.name);
 
+    // check if name exists
+    const existingByName = await this.checkNameExists(dto.name);
+    if (existingByName) {
+      throw new ConflictException(
+        `Category with name "${dto.name}" already exists`,
+      );
+    }
+
     // Check if slug exists (ignoring soft-deleted ones)
     const existing = await this.prisma.category.findFirst({
       where: { slug, is_deleted: false },
@@ -249,5 +257,23 @@ export class CategoryService {
       if (!parent || !parent.parent_id) break;
       currentParentId = parent.parent_id;
     }
+  }
+
+  /**
+   * Check if category name exists
+   */
+  async checkNameExists(name: string, excludeId?: string): Promise<boolean> {
+    const existing = await this.prisma.category.findFirst({
+      where: {
+        name: {
+          equals: name,
+          mode: 'insensitive',
+        },
+        is_deleted: false,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+
+    return !!existing;
   }
 }
