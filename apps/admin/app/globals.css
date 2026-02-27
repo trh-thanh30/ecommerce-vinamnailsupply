@@ -93,3 +93,41 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Rich Text Editor Styles */
+.rich-text-editor .ql-toolbar {
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+  border-color: var(--border) !important;
+  background-color: var(--muted);
+}
+.rich-text-editor .ql-container {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+  border-color: var(--border) !important;
+  font-family: inherit;
+  background-color: var(--background);
+  min-height: var(--editor-min-height, 150px);
+}
+.rich-text-editor .ql-editor {
+  min-height: var(--editor-min-height, 150px);
+  font-size: 0.875rem;
+}
+.rich-text-editor .ql-editor.ql-blank::before {
+  color: var(--muted-foreground);
+  font-style: normal;
+}
+.rich-text-editor .ql-stroke {
+  stroke: var(--foreground) !important;
+}
+.rich-text-editor .ql-fill {
+  fill: var(--foreground) !important;
+}
+.rich-text-editor .ql-picker {
+  color: var(--foreground) !important;
+}
+.rich-text-editor .ql-picker-options {
+  background-color: var(--popover) !important;
+  border-color: var(--border) !important;
+  color: var(--popover-foreground) !important;
+}

@@ -16,7 +16,13 @@ import {
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Loader2 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import dynamic from 'next/dynamic';
+import { Controller, useForm } from 'react-hook-form';
+
+const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
+  ssr: false,
+  loading: () => <div className="h-24 w-full animate-pulse bg-muted rounded-md" />,
+});
 
 interface CreateCategoryModalProps {
   open: boolean;
@@ -54,7 +60,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-106.25">
+      <DialogContent className="sm:max-w-130">
         <DialogHeader>
           <DialogTitle>Create Category</DialogTitle>
           <DialogDescription>Add a new category to organize your products.</DialogDescription>
@@ -67,6 +73,22 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
             {form.formState.errors.name && (
               <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
             )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Controller
+              name="description"
+              control={form.control}
+              render={({ field }) => (
+                <RichTextEditor
+                  value={field.value || ''}
+                  onChange={field.onChange}
+                  placeholder="Optional description..."
+                  minHeight={120}
+                />
+              )}
+            />
           </div>
 
           <DialogFooter className="pt-4">

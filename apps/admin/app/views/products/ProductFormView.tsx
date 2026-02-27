@@ -25,11 +25,17 @@ import {
   SelectValue,
 } from '@repo/ui/select';
 import { ChevronLeft, Loader2, Plus, Upload, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+
+const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
+  ssr: false,
+  loading: () => <div className="h-32 w-full animate-pulse bg-muted rounded-md" />,
+});
 
 interface ProductFormViewProps {
   productId?: string;
@@ -194,6 +200,9 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                   <div className="space-y-2">
                     <Label htmlFor="sku">SKU</Label>
                     <Input id="sku" placeholder="JKT-001" {...form.register('sku')} />
+                    <span className="text-xs font-medium text-gray-400">
+                      Auto-generated if empty
+                    </span>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="barcode">Barcode (GTIN/EAN/UPC)</Label>
@@ -203,21 +212,33 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
                 <div className="space-y-2">
                   <Label htmlFor="short_desc">Short Description</Label>
-                  <textarea
-                    id="short_desc"
-                    className="flex min-h-15 w-full rounded-sm border border-input bg-background/50 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
-                    placeholder="A brief summary of the product..."
-                    {...form.register('short_desc')}
+                  <Controller
+                    name="short_desc"
+                    control={form.control}
+                    render={({ field }) => (
+                      <RichTextEditor
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="A brief summary of the product..."
+                        minHeight={100}
+                      />
+                    )}
                   />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="description">Full Description</Label>
-                  <textarea
-                    id="description"
-                    className="flex min-h-30 w-full rounded-sm border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
-                    placeholder="Describe your product in detail..."
-                    {...form.register('description')}
+                  <Controller
+                    name="description"
+                    control={form.control}
+                    render={({ field }) => (
+                      <RichTextEditor
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="Describe your product in detail..."
+                        minHeight={300}
+                      />
+                    )}
                   />
                 </div>
               </CardContent>

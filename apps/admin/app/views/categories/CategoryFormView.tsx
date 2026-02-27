@@ -14,10 +14,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { ChevronLeft, Loader2, Plus } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+
+const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
+  ssr: false,
+  loading: () => <div className="h-32 w-full animate-pulse bg-muted rounded-md" />,
+});
 
 interface CategoryFormViewProps {
   categoryId?: string;
@@ -165,11 +171,17 @@ export function CategoryFormView({
 
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>
-                <textarea
-                  id="description"
-                  className="flex min-h-30 w-full rounded-sm border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
-                  placeholder="A brief summary of the category..."
-                  {...form.register('description')}
+                <Controller
+                  name="description"
+                  control={form.control}
+                  render={({ field }) => (
+                    <RichTextEditor
+                      value={field.value || ''}
+                      onChange={field.onChange}
+                      placeholder="A brief summary of the category..."
+                      minHeight={200}
+                    />
+                  )}
                 />
               </div>
 
