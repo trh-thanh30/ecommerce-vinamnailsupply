@@ -28,7 +28,7 @@ export function DataTableCard<T>({
   ...tableProps
 }: DataTableCardProps<T>) {
   return (
-    <Card className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+    <Card className="flex flex-col flex-1 min-h-0">
       <CardHeader className="pb-3 shrink-0">
         <div className="flex items-center justify-between">
           <div className="relative w-full max-sm:max-w-none max-w-sm">
