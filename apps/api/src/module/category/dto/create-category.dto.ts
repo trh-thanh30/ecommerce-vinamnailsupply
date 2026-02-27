@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsArray,
   IsBoolean,
   IsInt,
   IsNotEmpty,
@@ -29,6 +30,16 @@ export class CreateCategoryDto {
   @IsUUID('4', { message: 'Invalid parent category ID' })
   @IsOptional()
   parent_id?: string;
+
+  @ApiPropertyOptional({
+    description: 'Child category IDs',
+    type: [String],
+    example: [],
+  })
+  @IsUUID('4', { each: true, message: 'Invalid child category ID' })
+  @IsArray()
+  @IsOptional()
+  child_ids?: string[];
 
   @ApiPropertyOptional({ description: 'Display order', default: 0 })
   @IsInt()

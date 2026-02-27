@@ -1,26 +1,26 @@
 'use client';
 
+import type { Column } from '@/app/components/data-table/data-table';
+import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import ListLayOut from '@/app/components/layout/list';
 import type { Product, ProductStatus } from '@/app/features/products/api/product.api';
 import { useDeleteProduct, useProducts } from '@/app/features/products/hooks/use-products';
+import { useDebounce } from '@/app/hooks/use-debounce';
+import { useTableControls } from '@/app/hooks/use-table-controls';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { Input } from '@repo/ui/input';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import {
   AlertTriangle,
   CheckCircle2,
-  Filter,
   Image as ImageIcon,
-  MoreHorizontal,
   Package,
   Plus,
-  Search,
   Trash2,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
 
@@ -49,19 +49,35 @@ function getStatusLabel(status: ProductStatus | string) {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function ProductListView() {
-  const [search, setSearch] = useState('');
+  const {
+    currentPage,
+    pageSize,
+    sortField,
+    searchQuery,
+    sortOrder,
+    dateRange,
+    setCurrentPage,
+    setPageSize,
+    setSearchQuery,
+    setDateRange,
+    handleSort,
+  } = useTableControls();
+
+  const debouncedSearch = useDebounce(searchQuery, 500);
 
   const { data, isLoading } = useProducts({
-    q: search || undefined,
-    limit: 50,
-    sort_by: 'created_at',
-    sort: 'desc',
+    q: debouncedSearch || undefined,
+    limit: pageSize,
+    page: currentPage,
+    sort_by: sortField || 'created_at',
+    sort: sortOrder || 'desc',
   });
 
   const deleteProduct = useDeleteProduct();
 
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
-  const total = data?.meta?.total ?? 0;
+  // const total = data?.meta?.total ?? 0;
+  // const totalPages = data?.meta?.last_page ?? 1;
 
   // Compute stats from the full dataset
   const productStats = useMemo(() => {
@@ -71,7 +87,7 @@ export function ProductListView() {
     return [
       {
         title: 'Total Products',
-        value: total.toString(),
+        // value: total.toString(),
         icon: Package,
         description: 'Across all categories',
       },
@@ -94,10 +110,91 @@ export function ProductListView() {
         description: 'Currently unavailable',
       },
     ];
-  }, [products, total]);
+  }, [products]);
+
+  const columns: Column<Product>[] = [
+    {
+      header: 'Product',
+      accessorKey: 'name',
+      sortable: true,
+      cell: (product) => (
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0">
+            {product.thumbnail_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={product.thumbnail_url}
+                alt={product.name}
+                className="h-10 w-10 object-cover rounded"
+              />
+            ) : (
+              <ImageIcon className="h-5 w-5 text-muted-foreground" />
+            )}
+          </div>
+          <Link
+            href={`/products/details/${product.id}`}
+            className="font-medium whitespace-nowrap hover:underline text-primary"
+          >
+            {product.name}
+          </Link>
+        </div>
+      ),
+    },
+    {
+      header: 'SKU',
+      accessorKey: 'sku',
+      sortable: true,
+      cell: (product) => (
+        <span className="text-muted-foreground font-mono text-xs">{product.sku ?? '—'}</span>
+      ),
+    },
+    {
+      header: 'Category',
+      accessorKey: 'category.name',
+      sortable: false,
+      cell: (product) => product.category?.name ?? '—',
+    },
+    {
+      header: 'Price',
+      accessorKey: 'base_price',
+      sortable: true,
+      cell: (product) => (
+        <span className="font-semibold">${Number(product.base_price).toFixed(2)}</span>
+      ),
+    },
+    {
+      header: 'Status',
+      accessorKey: 'status',
+      sortable: true,
+      cell: (product) => (
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(product.status)}`}
+        >
+          {getStatusLabel(product.status)}
+        </span>
+      ),
+    },
+    {
+      header: 'Actions',
+      className: 'text-right',
+      cell: (product) => (
+        <div className="flex items-center justify-start">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive cursor-pointer"
+            disabled={deleteProduct.isPending}
+            onClick={() => deleteProduct.mutate(product.id)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
+    <ListLayOut>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Products</h2>
@@ -139,138 +236,27 @@ export function ProductListView() {
             ))}
       </div>
 
-      {/* Table */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div className="relative w-full max-w-sm">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search products..."
-                className="pl-8"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" className="flex items-center gap-2">
-                <Filter className="h-4 w-4" /> Filters
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>SKU</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 min-w-10" />
-                        <Skeleton className="h-4 w-32" />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-16" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-12" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-5 w-20 rounded-full" />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Skeleton className="h-8 w-8 ml-auto" />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : products.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
-                    No products found.{' '}
-                    <Link href="/products/create" className="text-primary hover:underline">
-                      Create one
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                products.map((product) => (
-                  <TableRow key={product.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0">
-                          {product.thumbnail_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={product.thumbnail_url}
-                              alt={product.name}
-                              className="h-10 w-10 object-cover rounded"
-                            />
-                          ) : (
-                            <ImageIcon className="h-5 w-5 text-muted-foreground" />
-                          )}
-                        </div>
-                        <Link
-                          href={`/products/details/${product.id}`}
-                          className="font-medium whitespace-nowrap hover:underline text-primary"
-                        >
-                          {product.name}
-                        </Link>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground font-mono text-xs">
-                      {product.sku ?? '—'}
-                    </TableCell>
-                    <TableCell>{product.category?.name ?? '—'}</TableCell>
-                    <TableCell className="font-semibold">
-                      ${Number(product.base_price).toFixed(2)}
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(product.status)}`}
-                      >
-                        {getStatusLabel(product.status)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Link href={`/products/${product.id}`}>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </Link>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive hover:text-destructive"
-                          disabled={deleteProduct.isPending}
-                          onClick={() => deleteProduct.mutate(product.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
+      <DataTableCard
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search products..."
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
+        showDatePicker={true}
+        data={products}
+        columns={columns}
+        isLoading={isLoading}
+        emptyMessage="No products found."
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={handleSort}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        // totalItems={total}
+        // totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={setPageSize}
+      />
+    </ListLayOut>
   );
 }

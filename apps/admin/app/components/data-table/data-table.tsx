@@ -33,6 +33,10 @@ export interface DataTableProps<T> {
   sortOrder?: 'asc' | 'desc' | null;
   onSort?: (field: string) => void;
 
+  // Expansion
+  renderSubRow?: (item: T) => React.ReactNode;
+  getRowId?: (item: T) => string;
+
   // Pagination
   currentPage?: number;
   pageSize?: number;
@@ -56,7 +60,22 @@ export function DataTable<T>({
   onSort,
   onPageChange,
   onPageSizeChange,
+  renderSubRow,
+  getRowId,
 }: DataTableProps<T>) {
+  const [expandedRows, setExpandedRows] = React.useState<Set<string>>(new Set());
+
+  const toggleRow = (id: string) => {
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
   // Generate sliding window pagination
   const generatePagination = () => {
     if (totalPages <= 7) {
@@ -70,11 +89,7 @@ export function DataTable<T>({
     }
     return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
   };
-
   const pages = generatePagination();
-  console.log(currentPage);
-  console.log(pageSize);
-
   return (
     <div className="flex flex-col h-full gap-4">
       <div className="rounded-md border flex-1 min-h-0 overflow-y-auto">
@@ -125,17 +140,40 @@ export function DataTable<T>({
                 </TableCell>
               </TableRow>
             ) : (
-              data.map((item, i) => (
-                <TableRow key={i}>
-                  {columns.map((column, j) => (
-                    <TableCell key={j} className={column.className}>
-                      {column.cell
-                        ? column.cell(item)
-                        : (item[column.accessorKey as keyof T] as React.ReactNode)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+              data.map((item, i) => {
+                const rowId = getRowId ? getRowId(item) : i.toString();
+                const isExpanded = expandedRows.has(rowId);
+
+                return (
+                  <React.Fragment key={rowId}>
+                    <TableRow
+                      data-state={isExpanded ? 'expanded' : 'collapsed'}
+                      className={cn(
+                        renderSubRow && 'cursor-pointer select-none',
+                        isExpanded && 'bg-muted/50',
+                      )}
+                      onClick={() => renderSubRow && toggleRow(rowId)}
+                    >
+                      {columns.map((column, j) => (
+                        <TableCell key={j} className={column.className}>
+                          {column.cell
+                            ? column.cell(item)
+                            : (item[column.accessorKey as keyof T] as React.ReactNode)}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {isExpanded && renderSubRow && (
+                      <TableRow className="bg-muted/30 hover:bg-muted/30 border-b-0">
+                        <TableCell colSpan={columns.length} className="p-0 border-b-0">
+                          <div className="animate-in slide-in-from-top-2 duration-200">
+                            {renderSubRow(item)}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </React.Fragment>
+                );
+              })
             )}
           </TableBody>
         </Table>
@@ -186,6 +224,7 @@ export function DataTable<T>({
                     <PaginationEllipsis />
                   ) : (
                     <PaginationLink
+                      className="hover:cursor-pointer"
                       size={'sm'}
                       isActive={page === currentPage}
                       onClick={(e) => {

@@ -18,6 +18,7 @@ export class CategoryService {
    * Create a new category
    */
   async create(dto: CreateCategoryDto): Promise<Category> {
+    const { child_ids, ...data } = dto;
     const slug = toSlug(dto.name);
 
     // check if name exists
@@ -49,12 +50,38 @@ export class CategoryService {
       }
     }
 
-    return this.prisma.category.create({
+    const category = await this.prisma.category.create({
       data: {
-        ...dto,
+        ...data,
         slug,
       },
     });
+
+    if (child_ids && child_ids.length > 0) {
+      // Check for circular dependency and sibling relationship for each child
+      for (const childId of child_ids) {
+        if (dto.parent_id) {
+          await this.checkCircular(childId, dto.parent_id);
+
+          const child = await this.prisma.category.findUnique({
+            where: { id: childId },
+            select: { parent_id: true, name: true },
+          });
+          if (child?.parent_id === dto.parent_id) {
+            throw new BadRequestException(
+              `Category "${child.name}" is already a sibling and cannot be a child`,
+            );
+          }
+        }
+      }
+
+      await this.prisma.category.updateMany({
+        where: { id: { in: child_ids } },
+        data: { parent_id: category.id },
+      });
+    }
+
+    return category;
   }
 
   /**
@@ -69,6 +96,10 @@ export class CategoryService {
     const [data, total] = await Promise.all([
       this.prisma.category.findMany({
         where,
+        include: {
+          parent: true,
+          children: true,
+        },
         skip: query.skip,
         take: query.take,
         orderBy: query.orderBy,
@@ -117,16 +148,26 @@ export class CategoryService {
   /**
    * Find a category by ID
    */
-  async findOne(id: string): Promise<Category> {
+  async findOne(id: string): Promise<Category & { child_ids: string[] }> {
     const category = await this.prisma.category.findUnique({
       where: { id },
+      include: {
+        children: {
+          where: { is_deleted: false },
+          select: { id: true },
+        },
+      },
     });
 
     if (!category || category.is_deleted) {
       throw new NotFoundException('Category not found');
     }
 
-    return category;
+    const { children, ...rest } = category;
+    return {
+      ...rest,
+      child_ids: children.map((c) => c.id),
+    };
   }
 
   /**
@@ -148,6 +189,7 @@ export class CategoryService {
    * Update a category
    */
   async update(id: string, dto: UpdateCategoryDto): Promise<Category> {
+    const { child_ids, ...data } = dto;
     await this.findOne(id);
 
     if (dto.parent_id) {
@@ -166,10 +208,53 @@ export class CategoryService {
       await this.checkCircular(id, dto.parent_id);
     }
 
-    return this.prisma.category.update({
+    const category = await this.prisma.category.update({
       where: { id },
-      data: dto,
+      data,
     });
+
+    const currentCategory = await this.findOne(id);
+
+    if (child_ids !== undefined) {
+      // Check for circular dependency and sibling relationship for each new child
+      for (const childId of child_ids) {
+        if (childId === id) {
+          throw new BadRequestException('A category cannot be its own child');
+        }
+        await this.checkCircular(childId, id);
+
+        const child = await this.prisma.category.findUnique({
+          where: { id: childId },
+          select: { parent_id: true, name: true },
+        });
+
+        if (
+          child?.parent_id === currentCategory.parent_id &&
+          child.parent_id !== null
+        ) {
+          throw new BadRequestException(
+            `Category "${child.name}" is a sibling and cannot be assigned as a child`,
+          );
+        }
+      }
+
+      // Set new children
+      await this.prisma.category.updateMany({
+        where: { id: { in: child_ids } },
+        data: { parent_id: id },
+      });
+
+      // Unset old children that are not in the new list
+      await this.prisma.category.updateMany({
+        where: {
+          parent_id: id,
+          id: { notIn: child_ids },
+        },
+        data: { parent_id: null },
+      });
+    }
+
+    return category;
   }
 
   /**

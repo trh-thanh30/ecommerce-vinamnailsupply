@@ -1,31 +1,34 @@
 'use client';
 
-import { DataTable, type Column } from '@/app/components/data-table/data-table';
+import { cn } from '@repo/ui/lib/utils';
+
+import { type Column } from '@/app/components/data-table/data-table';
+import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import ListLayOut from '@/app/components/layout/list';
 import {
   useCategories,
   useCategoryStats,
   useDeleteCategory,
 } from '@/app/features/categories/hooks/use-categories';
+import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, type Category } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { Input } from '@repo/ui/input';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   CheckCircle2,
+  ChevronRight,
   Folder,
-  Layers,
   ListTree,
   Plus,
-  Search,
   Tag,
   Trash2,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 export function CategoryListView() {
   const {
@@ -34,18 +37,24 @@ export function CategoryListView() {
     sortField,
     searchQuery,
     sortOrder,
+    dateRange,
     setCurrentPage,
     setPageSize,
     setSearchQuery,
+    setDateRange,
     handleSort,
   } = useTableControls();
 
+  const debouncedSearch = useDebounce(searchQuery, 500);
+
   const { data, isLoading } = useCategories({
-    q: searchQuery || undefined,
+    q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
     sort_by: sortField || 'created_at',
     sort: sortOrder || 'desc',
+    startDate: dateRange?.from,
+    endDate: dateRange?.to,
   });
 
   const deleteCategory = useDeleteCategory();
@@ -84,91 +93,170 @@ export function CategoryListView() {
     [stats],
   );
 
-  const columns: Column<Category>[] = [
-    {
-      header: 'Category Name',
-      accessorKey: 'name',
-      sortable: true,
-      cell: (category) => (
-        <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
-            <Folder className="h-4 w-4 text-primary" />
+  const columns = useMemo<Column<Category>[]>(
+    () => [
+      {
+        header: '',
+        accessorKey: 'id',
+        className: 'w-[40px] px-0',
+        cell: (category) => {
+          const hasChildren = category.children && category.children.length > 0;
+          return hasChildren ? (
+            <div className="flex items-center justify-center">
+              <ChevronRight className="h-4 w-4 text-muted-foreground group-data-[state=expanded]:rotate-90 transition-transform" />
+            </div>
+          ) : null;
+        },
+      },
+      {
+        header: 'Category Name',
+        accessorKey: 'name',
+        sortable: true,
+        cell: (category) => (
+          <div className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
+              <Folder className="h-4 w-4 text-primary" />
+            </div>
+            <Link
+              href={`/categories/${category.id}`}
+              className="hover:underline font-medium text-primary"
+            >
+              {category.name}
+            </Link>
           </div>
-          <Link
-            href={`/categories/${category.id}`}
-            className="hover:underline font-medium text-primary"
+        ),
+      },
+      {
+        header: 'Slug',
+        accessorKey: 'slug',
+        sortable: true,
+        cell: (category) => (
+          <span className="text-muted-foreground font-mono text-xs">{category.slug}</span>
+        ),
+      },
+      {
+        header: 'Products',
+        accessorKey: '_count.products',
+        sortable: false,
+        cell: (category) => <span className="font-medium">{category._count?.products ?? 0}</span>,
+      },
+      {
+        header: 'Status',
+        accessorKey: 'is_active',
+        sortable: true,
+        cell: (category) => (
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${category.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
           >
-            {category.name}
-          </Link>
+            {category.is_active ? 'Active' : 'Inactive'}
+          </span>
+        ),
+      },
+      {
+        header: 'Created at',
+        accessorKey: 'created_at',
+        sortable: true,
+        cell: (category) => (
+          <span className="text-sm font-semibold">{formatDate(category.created_at)}</span>
+        ),
+      },
+      {
+        header: 'Actions',
+        className: 'text-left',
+        cell: (category) => (
+          <div className="flex items-center justify-start gap-2">
+            <ConfirmDialog
+              title="Delete Category"
+              description={
+                <>
+                  Are you sure you want to delete the category &quot;
+                  <strong>{category.name}</strong>
+                  &quot;? This action cannot be undone.
+                </>
+              }
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-destructive hover:text-destructive hover:cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              }
+              onConfirm={() => deleteCategory.mutate(category.id)}
+              confirmText="Delete Category"
+            />
+          </div>
+        ),
+      },
+    ],
+    [deleteCategory],
+  );
+
+  const renderSubRow = useCallback(
+    (category: Category) => {
+      const children = category.children ?? [];
+      const hasChildren = children.length > 0;
+
+      return (
+        <div className="p-4 bg-muted/20 border-t border-b overflow-hidden">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <Folder className="h-3 w-3" />
+              <span>
+                Subcategories of <span className="text-primary">{category.name}</span>
+              </span>
+            </div>
+          </div>
+
+          {!hasChildren ? (
+            <div className="py-8 text-center text-sm text-muted-foreground italic">
+              Category has no subcategories
+            </div>
+          ) : (
+            <div className="rounded-md border bg-background overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border-collapse">
+                  <thead className="bg-muted/50 border-b">
+                    <tr>
+                      {columns.slice(1).map((col, idx) => (
+                        <th
+                          key={idx}
+                          className={cn(
+                            'h-10 px-4 text-left align-middle font-semibold text-muted-foreground whitespace-nowrap',
+                            col.className,
+                          )}
+                        >
+                          {col.header}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {children.map((child) => (
+                      <tr key={child.id} className="border-b last:border-0 hover:bg-muted/30">
+                        {columns.slice(1).map((col, idx) => (
+                          <td key={idx} className={cn('p-4 py-3 align-middle', col.className)}>
+                            {col.cell
+                              ? col.cell(child)
+                              : (child[col.accessorKey as keyof Category] as React.ReactNode)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
-      ),
+      );
     },
-    {
-      header: 'Slug',
-      accessorKey: 'slug',
-      sortable: true,
-      cell: (category) => (
-        <span className="text-muted-foreground font-mono text-xs">{category.slug}</span>
-      ),
-    },
-    {
-      header: 'Products',
-      accessorKey: '_count.products',
-      sortable: false,
-      cell: (category) => <span className="font-medium">{category._count?.products ?? 0}</span>,
-    },
-    {
-      header: 'Status',
-      accessorKey: 'is_active',
-      sortable: true,
-      cell: (category) => (
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${category.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
-        >
-          {category.is_active ? 'Active' : 'Inactive'}
-        </span>
-      ),
-    },
-    {
-      header: 'Created at',
-      accessorKey: 'created_at',
-      sortable: true,
-      cell: (category) => (
-        <span className="text-sm font-semibold">{formatDate(category.created_at)}</span>
-      ),
-    },
-    {
-      header: 'Actions',
-      className: 'text-right',
-      cell: (category) => (
-        <div className="flex items-center justify-end gap-2">
-          <ConfirmDialog
-            title="Delete Category"
-            description={
-              <>
-                Are you sure you want to delete the category &quot;<strong>{category.name}</strong>
-                &quot;? This action cannot be undone.
-              </>
-            }
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive hover:cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            }
-            onConfirm={() => deleteCategory.mutate(category.id)}
-            confirmText="Delete Category"
-          />
-        </div>
-      ),
-    },
-  ];
+    [columns],
+  );
 
   return (
-    <div className="flex flex-col gap-6 h-[calc(100vh-7rem)] overflow-hidden">
+    <ListLayOut>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Categories</h2>
@@ -211,42 +299,45 @@ export function CategoryListView() {
               </Card>
             ))}
       </div>
-
-      <Card className="flex flex-col flex-1 min-h-0">
-        <CardHeader className="pb-3 shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="relative w-full max-sm:max-w-none max-w-sm">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search categories..."
-                className="pl-8"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <Button variant="outline" size="sm" className="flex items-center gap-2">
-              <Layers className="h-4 w-4" /> Tree View
-            </Button>
+      {/* 
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xl font-semibold">Category Structure</h3>
+        </div>
+        {isTreeLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
           </div>
-        </CardHeader>
-        <CardContent className="flex-1 min-h-0 overflow-hidden">
-          <DataTable
-            data={categories}
-            columns={columns}
-            isLoading={isLoading}
-            emptyMessage="No categories found."
-            sortField={sortField}
-            sortOrder={sortOrder}
-            onSort={handleSort}
-            currentPage={currentPage}
-            pageSize={pageSize}
-            totalItems={pagination?.total ?? 0}
-            totalPages={pagination?.totalPages ?? 1}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={setPageSize}
-          />
-        </CardContent>
-      </Card>
-    </div>
+        ) : (
+          <CategoryTreeList categories={treeData ?? []} />
+        )}
+      </div> */}
+
+      <DataTableCard
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search categories..."
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
+        showDatePicker={true}
+        data={categories}
+        columns={columns}
+        renderSubRow={renderSubRow}
+        getRowId={(cat) => cat.id}
+        isLoading={isLoading}
+        emptyMessage="No categories found."
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={handleSort}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        totalItems={pagination?.total ?? 0}
+        totalPages={pagination?.totalPages ?? 1}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={setPageSize}
+      />
+    </ListLayOut>
   );
 }

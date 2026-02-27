@@ -15,6 +15,8 @@ export interface Category {
     products: number;
     children: number;
   };
+  children?: Category[];
+  child_ids?: string[];
 }
 
 export interface CategoryTree extends Category {
@@ -40,6 +42,8 @@ export interface CategoryQueryParams {
   parent_id?: string;
   sort_by?: string;
   sort?: 'asc' | 'desc';
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface CreateCategoryPayload {

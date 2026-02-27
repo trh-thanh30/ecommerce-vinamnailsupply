@@ -56,6 +56,7 @@ export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
         description: category.description ?? '',
         parent_id: category.parent_id,
         is_active: category.is_active,
+        child_ids: category.child_ids || [],
       }}
       mode="edit"
     />

@@ -22,6 +22,7 @@ export function useTableControls() {
   const [searchQuery, setSearchQueryState] = useState('');
   const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
   const [filters, setFilters] = useState<FilterConfig>({});
+  const [dateRange, setDateRangeState] = useState<{ from?: string; to?: string } | undefined>();
   const [isLoading, setIsLoading] = useState(false);
 
   const setPageSize = useCallback((size: number) => {
@@ -70,12 +71,18 @@ export function useTableControls() {
     setCurrentPage(1);
   }, []);
 
+  const setDateRange = useCallback((range: { from?: string; to?: string } | undefined) => {
+    setDateRangeState(range);
+    setCurrentPage(1);
+  }, []);
+
   const resetAll = useCallback(() => {
     setCurrentPage(1);
     setPageSizeState(10);
     setSearchQueryState('');
     setSortConfig(null);
     setFilters({});
+    setDateRangeState(undefined);
   }, []);
 
   return {
@@ -101,6 +108,10 @@ export function useTableControls() {
     searchQuery,
     setSearchQuery,
     clearSearch,
+
+    // Date Range
+    dateRange,
+    setDateRange,
 
     // Helper
     isLoading,

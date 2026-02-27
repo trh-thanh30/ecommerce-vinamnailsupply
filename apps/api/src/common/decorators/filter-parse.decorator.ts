@@ -141,7 +141,7 @@ export const FilterParse = <TSchema extends ZodObject<any>>(
           ) &&
           !k.startsWith('min_') &&
           !k.startsWith('max_') &&
-          k !== 'createdAt' &&
+          k !== 'created_at' &&
           k !== qKey
         ) {
           filters[k] = validatedQuery[key];
@@ -176,7 +176,7 @@ export const FilterParse = <TSchema extends ZodObject<any>>(
           dateFilter.lte = dayjs(validatedQuery.endDate).endOf('day').toDate();
         }
         if (Object.keys(dateFilter).length > 0) {
-          filters.createdAt = dateFilter;
+          filters.created_at = dateFilter;
         }
       }
 
