@@ -261,7 +261,7 @@ export class CategoryService {
    * Delete a category (soft delete)
    */
   async remove(id: string): Promise<void> {
-    await this.findOne(id);
+    const category = await this.findOne(id);
 
     // Check if category has products
     const productCount = await this.prisma.product.count({
@@ -285,11 +285,14 @@ export class CategoryService {
       );
     }
 
+    const timestamp = Date.now();
     await this.prisma.category.update({
       where: { id },
       data: {
         is_deleted: true,
         deleted_at: new Date(),
+        name: `${category.name}_deleted_${timestamp}`,
+        slug: `${category.slug}-deleted-${timestamp}`,
       },
     });
   }

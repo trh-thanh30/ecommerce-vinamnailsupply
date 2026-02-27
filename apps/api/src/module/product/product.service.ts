@@ -277,13 +277,16 @@ export class ProductService {
    * Delete product (soft delete)
    */
   async remove(id: string): Promise<void> {
-    await this.findOne(id);
+    const product = await this.findOne(id);
+    const timestamp = Date.now();
 
     await this.prisma.product.update({
       where: { id },
       data: {
         is_deleted: true,
         deleted_at: new Date(),
+        name: `${product.name}_deleted_${timestamp}`,
+        slug: `${product.slug}-deleted-${timestamp}`,
         // Also soft delete variants
         variants: {
           updateMany: {

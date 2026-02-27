@@ -14,15 +14,17 @@ export interface DataTableCardProps<T> extends DataTableProps<T> {
   dateRange?: { from?: string; to?: string };
   onDateRangeChange?: (range?: { from?: string; to?: string }) => void;
   showDatePicker?: boolean;
+  isFetching?: boolean;
 }
 
 export function DataTableCard<T>({
   searchQuery,
-  onSearchChange,
   searchPlaceholder = 'Search...',
   dateRange,
   onDateRangeChange,
   showDatePicker = false,
+  onSearchChange,
+  isFetching,
   ...tableProps
 }: DataTableCardProps<T>) {
   return (
@@ -64,6 +66,7 @@ export function DataTableCard<T>({
         <DataTable
           renderSubRow={tableProps.renderSubRow}
           getRowId={tableProps.getRowId}
+          isFetching={isFetching}
           {...tableProps}
         />
       </CardContent>

@@ -44,9 +44,10 @@ export class CategoryController {
       allowPagination: true,
       allowSorting: true,
       allowGetBetweenDate: true,
-      defaultSortBy: 'created_at',
+      defaultSortBy: 'children_count',
       defaultSort: 'desc',
       allowedSortBy: ['created_at', 'name'],
+      relationCountSorts: { children_count: 'children' },
       searchBy: ['name', 'description', 'slug'],
       searchKey: 'q',
       schema: z.object({

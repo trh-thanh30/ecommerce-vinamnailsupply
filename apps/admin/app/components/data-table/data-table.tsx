@@ -26,6 +26,7 @@ export interface DataTableProps<T> {
   data: T[];
   columns: Column<T>[];
   isLoading?: boolean;
+  isFetching?: boolean;
   emptyMessage?: string;
 
   // Sorting
@@ -50,6 +51,7 @@ export function DataTable<T>({
   data,
   columns,
   isLoading,
+  isFetching,
   emptyMessage = 'No results found.',
   sortField,
   sortOrder,
@@ -90,9 +92,23 @@ export function DataTable<T>({
     return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
   };
   const pages = generatePagination();
+
+  // Determine if we should show skeletons
+  const showSkeletons = isLoading && data.length === 0;
+
   return (
-    <div className="flex flex-col h-full gap-4">
-      <div className="rounded-md border flex-1 min-h-0 overflow-y-auto">
+    <div className="flex flex-col h-full gap-4 relative">
+      <div className="rounded-md border flex-1 min-h-0 overflow-y-auto relative">
+        {/* Progress Bar Loader */}
+        <div
+          className={cn(
+            'absolute top-0 left-0 right-0 h-[2px] bg-primary/20 overflow-hidden z-10 transition-opacity duration-300',
+            isFetching ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          <div className="h-full bg-primary animate-progress-indeterminate origin-left" />
+        </div>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -123,7 +139,7 @@ export function DataTable<T>({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
+            {showSkeletons ? (
               Array.from({ length: pageSize }).map((_, i) => (
                 <TableRow key={i}>
                   {columns.map((_, j) => (
@@ -152,7 +168,14 @@ export function DataTable<T>({
                         renderSubRow && 'cursor-pointer select-none',
                         isExpanded && 'bg-muted/50',
                       )}
-                      onClick={() => renderSubRow && toggleRow(rowId)}
+                      onClick={(e) => {
+                        const target = e.target as HTMLElement;
+                        const isInteractive = !!target.closest(
+                          'button, a, input, select, textarea, [role="button"]',
+                        );
+                        if (isInteractive) return;
+                        if (renderSubRow) toggleRow(rowId);
+                      }}
                     >
                       {columns.map((column, j) => (
                         <TableCell key={j} className={column.className}>

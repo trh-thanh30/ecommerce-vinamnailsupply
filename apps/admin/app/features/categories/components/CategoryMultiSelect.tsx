@@ -82,27 +82,28 @@ export function CategoryMultiSelect({
     if (!treeData || !excludeId) return new Set<string>();
 
     const siblings = new Set<string>();
-    let parentId: string | null | undefined = undefined;
+    let myParentId: string | null | undefined = undefined;
 
-    const findParent = (nodes: CategoryTree[]): boolean => {
+    const findMyParent = (nodes: CategoryTree[]): boolean => {
       for (const node of nodes) {
         if (node.id === excludeId) {
-          parentId = node.parent_id;
+          myParentId = node.parent_id;
           return true;
         }
         if (node.children && node.children.length > 0) {
-          if (findParent(node.children)) return true;
+          if (findMyParent(node.children)) return true;
         }
       }
       return false;
     };
 
-    findParent(treeData);
+    findMyParent(treeData);
 
-    if (parentId !== undefined) {
+    // Only disable siblings if we have a parent (not root)
+    if (myParentId) {
       const collectSiblings = (nodes: CategoryTree[]) => {
         for (const node of nodes) {
-          if (node.parent_id === parentId && node.id !== excludeId) {
+          if (node.parent_id === myParentId && node.id !== excludeId) {
             siblings.add(node.id);
           }
           if (node.children) collectSiblings(node.children);
@@ -182,7 +183,7 @@ export function CategoryMultiSelect({
         </div>
       )}
 
-      <ScrollArea className="h-30">
+      <ScrollArea className={cn('h-48', selectedCategories.length > 0 ? 'h-32' : 'h-48')}>
         <div className="space-y-1 py-1">
           {filteredCategories.length === 0 ? (
             <div className="text-center py-6 text-sm text-muted-foreground">

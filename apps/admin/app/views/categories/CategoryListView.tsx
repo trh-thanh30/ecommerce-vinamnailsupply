@@ -47,7 +47,7 @@ export function CategoryListView() {
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const { data, isLoading } = useCategories({
+  const { data, isLoading, isFetching } = useCategories({
     q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
@@ -299,22 +299,6 @@ export function CategoryListView() {
               </Card>
             ))}
       </div>
-      {/* 
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xl font-semibold">Category Structure</h3>
-        </div>
-        {isTreeLoading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : (
-          <CategoryTreeList categories={treeData ?? []} />
-        )}
-      </div> */}
-
       <DataTableCard
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -327,6 +311,7 @@ export function CategoryListView() {
         renderSubRow={renderSubRow}
         getRowId={(cat) => cat.id}
         isLoading={isLoading}
+        isFetching={isFetching}
         emptyMessage="No categories found."
         sortField={sortField}
         sortOrder={sortOrder}

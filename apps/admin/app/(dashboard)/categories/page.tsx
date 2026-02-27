@@ -1,7 +1,7 @@
 import { CategoryListView } from '@/app/views/categories/CategoryListView';
 
 export const metadata = {
-  title: 'Categories',
+  title: 'Ecommerce | Manage Categories ',
   description: 'Manage your product categories',
 };
 
