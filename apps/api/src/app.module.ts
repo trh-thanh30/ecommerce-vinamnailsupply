@@ -34,6 +34,7 @@ import { RedisModule } from './database/redis/redis.module';
 import { AssetsModule } from './module/assets/assets.module';
 import { AuthModule } from './module/auth/auth.module';
 import { AuthTokenService } from './module/auth/service/auth-token.service';
+import { BrandModule } from './module/brand/brand.module';
 import { CategoryModule } from './module/category/category.module';
 import { EmailModule } from './module/email/email.module';
 import { HealthModule } from './module/health/health.module';
@@ -98,6 +99,7 @@ const envPath = join(rootDir, envFile);
     HealthModule,
     AssetsModule,
     CategoryModule,
+    BrandModule,
     ProductModule,
     ProductVariantModule,
     InventoryModule,

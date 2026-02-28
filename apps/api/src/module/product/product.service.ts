@@ -67,6 +67,18 @@ export class ProductService {
       throw new NotFoundException('Category not found');
     }
 
+    // Check brand exists and get its name for snapshotting
+    let brand_name: string | null = null;
+    if (dto.brand_id) {
+      const brand = await this.prisma.brand.findUnique({
+        where: { id: dto.brand_id },
+      });
+      if (!brand) {
+        throw new NotFoundException('Brand not found');
+      }
+      brand_name = brand.name;
+    }
+
     // Process Tags
     let connectedTags: { id: string }[] = [];
     if (dto.tags && dto.tags.length > 0) {
@@ -109,6 +121,7 @@ export class ProductService {
     return this.prisma.product.create({
       data: {
         ...dtoWithoutTags,
+        brand_name,
         tags: { connect: connectedTags },
         thumbnail_url: finalThumbnailUrl,
         images: finalImagesKeys,
@@ -154,6 +167,9 @@ export class ProductService {
           category: {
             select: { name: true, slug: true },
           },
+          brand: {
+            select: { name: true, slug: true, logo_url: true },
+          },
         },
       }),
       this.prisma.product.count({ where: finalWhere }),
@@ -170,6 +186,7 @@ export class ProductService {
       where: { id },
       include: {
         category: true,
+        brand: true,
         variants: true,
         inventory: true,
       },
@@ -190,6 +207,7 @@ export class ProductService {
       where: { slug, is_deleted: false },
       include: {
         category: true,
+        brand: true,
         variants: true,
         inventory: true,
       },
@@ -237,6 +255,17 @@ export class ProductService {
       }
     }
 
+    let brand_name = product.brand_name;
+    if (dto.brand_id && dto.brand_id !== product.brand_id) {
+      const brand = await this.prisma.brand.findUnique({
+        where: { id: dto.brand_id },
+      });
+      if (!brand) {
+        throw new NotFoundException('Brand not found');
+      }
+      brand_name = brand.name;
+    }
+
     const { tags, is_tracking, min_quantity, quantity, ...dtoWithoutTags } =
       dto;
 
@@ -244,6 +273,7 @@ export class ProductService {
       where: { id },
       data: {
         ...dtoWithoutTags,
+        brand_name,
         // Handle tags if provided
         ...(tags && {
           tags: {

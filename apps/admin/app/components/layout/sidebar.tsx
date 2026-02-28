@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
 import {
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
@@ -19,6 +20,7 @@ const navItems = [
   { label: 'Overview', href: '/', icon: LayoutDashboard },
   { label: 'Products', href: '/products', icon: Package },
   { label: 'Categories', href: '/categories', icon: Tags },
+  { label: 'Brands', href: '/brands', icon: Bookmark },
   { label: 'Orders', href: '/orders', icon: ShoppingCart },
   { label: 'Customers', href: '/customers', icon: Users },
   { label: 'Settings', href: '/settings', icon: Settings },

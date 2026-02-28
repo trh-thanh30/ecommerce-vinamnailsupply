@@ -80,6 +80,11 @@ enum inventory_action {
   DAMAGE   // Hàng hư hỏng / xuất hủy
 }
 
+enum brand_status {
+  ACTIVE
+  INACTIVE
+}
+
 enum asset_type {
   IMAGE
   VIDEO
@@ -230,6 +235,10 @@ model Product {
   created_at      DateTime       @default(now())
   updated_at      DateTime       @updatedAt
 
+  brand_id        String?        @db.Uuid
+  brand_name      String?        /// Snapshot of brand name
+
+  brand           Brand?         @relation(fields: [brand_id], references: [id], onDelete: Restrict)
   category        Category       @relation(fields: [category_id], references: [id])
   variants        ProductVariant[]  /// Các biến thể (màu, size) của sản phẩm
   inventory       Inventory?        /// Tồn kho (nếu không có variant)
@@ -238,10 +247,30 @@ model Product {
   combo_items     ComboItem[]       /// Sản phẩm này có trong combo nào
 
   @@index([category_id])
+  @@index([brand_id])
   @@index([status])
   @@index([slug])
   @@index([is_featured])
   @@map("product")
+}
+
+// ─────────────────────────────────────────────
+// BRAND
+// ─────────────────────────────────────────────
+
+model Brand {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @unique
+  slug        String       @unique
+  description String?      @db.Text
+  logo_url    String?
+  status      brand_status @default(ACTIVE)
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @updatedAt
+
+  products    Product[]
+
+  @@map("brand")
 }
 
 // ─────────────────────────────────────────────
