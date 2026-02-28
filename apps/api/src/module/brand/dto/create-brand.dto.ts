@@ -1,12 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { brand_status } from '@prisma/client';
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsUrl,
-} from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateBrandDto {
   @ApiProperty({ description: 'Brand name', example: 'Nike' })
@@ -31,7 +25,7 @@ export class CreateBrandDto {
     description: 'Logo URL',
     example: 'https://example.com/logo.png',
   })
-  @IsUrl({}, { message: 'Invalid logo URL' })
+  @IsString()
   @IsOptional()
   logo_url?: string;
 

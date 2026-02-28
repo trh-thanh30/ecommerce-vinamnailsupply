@@ -1,5 +1,7 @@
 'use client';
 
+import { BrandSelect } from '@/app/features/brands/components/BrandSelect';
+import { CreateBrandModal } from '@/app/features/brands/components/CreateBrandModal';
 import { CategorySelect } from '@/app/features/categories/components/CategorySelect';
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
 import {
@@ -42,6 +44,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
   const updateProduct = useUpdateProduct(productId ?? '');
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
 
   const isSubmitting = createProduct.isPending || updateProduct.isPending;
 
@@ -50,6 +53,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     defaultValues: {
       name: initialData?.name || '',
       category_id: initialData?.category_id || '',
+      brand_id: initialData?.brand_id || '',
       base_price: initialData?.base_price || 0,
       status: initialData?.status || 'ACTIVE',
       is_featured: initialData?.is_featured || false,
@@ -430,6 +434,42 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                 </div>
 
                 <div className="space-y-2">
+                  <Label
+                    htmlFor="brand_id"
+                    data-invalid={!!form.formState.errors.brand_id || undefined}
+                  >
+                    Brand *
+                  </Label>
+                  <div className="flex gap-2">
+                    <Controller
+                      name="brand_id"
+                      control={form.control}
+                      render={({ field }) => (
+                        <div className="flex-1">
+                          <BrandSelect
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Select Brand"
+                          />
+                        </div>
+                      )}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      className="h-10 w-10 shrink-0"
+                      onClick={() => setIsBrandModalOpen(true)}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {form.formState.errors.brand_id && (
+                    <p className="text-xs text-red-500">{form.formState.errors.brand_id.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="tags">Tags</Label>
                   <Input
                     id="tags"
@@ -527,7 +567,14 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         open={isCategoryModalOpen}
         onOpenChange={setIsCategoryModalOpen}
         onSuccess={(id: string) => {
-          form.setValue('category_id', id);
+          form.setValue('category_id', id, { shouldDirty: true, shouldValidate: true });
+        }}
+      />
+      <CreateBrandModal
+        open={isBrandModalOpen}
+        onOpenChange={setIsBrandModalOpen}
+        onSuccess={(id: string) => {
+          form.setValue('brand_id', id, { shouldDirty: true, shouldValidate: true });
         }}
       />
     </>
