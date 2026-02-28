@@ -1,7 +1,7 @@
 'use client';
 
+import { CategorySelect } from '@/app/features/categories/components/CategorySelect';
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
-import { useCategories } from '@/app/features/categories/hooks/use-categories';
 import {
   type CreateProductFormPayload,
   type UpdateProductFormPayload,
@@ -9,21 +9,13 @@ import {
 import { useCreateProduct, useUpdateProduct } from '@/app/features/products/hooks/use-products';
 import { productSchema, type ProductFormValues } from '@/app/schema/product.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useToast, type Category } from '@repo/shared';
+import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { NumericInput } from '@repo/ui/numeric-input';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { ChevronLeft, Loader2, Plus, Upload, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
@@ -48,9 +40,6 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
   const toast = useToast();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct(productId ?? '');
-
-  const { data: categoriesData } = useCategories({ limit: 100 });
-  const categoriesList = categoriesData?.data ?? [];
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
@@ -414,34 +403,13 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       name="category_id"
                       control={form.control}
                       render={({ field }) => (
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger
-                            id="category_id"
-                            className="flex-1"
-                            aria-invalid={!!form.formState.errors.category_id}
-                            style={
-                              form.formState.errors.category_id
-                                ? { borderColor: 'rgb(239 68 68)' }
-                                : undefined
-                            }
-                          >
-                            <SelectValue placeholder="Select Category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categoriesList.map((cat: Category) => (
-                              <SelectItem key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </SelectItem>
-                            ))}
-                            {categoriesList.length === 0 && (
-                              <SelectGroup>
-                                <SelectLabel className="text-sm font-medium">
-                                  No categories found
-                                </SelectLabel>
-                              </SelectGroup>
-                            )}
-                          </SelectContent>
-                        </Select>
+                        <div className="flex-1">
+                          <CategorySelect
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Select Category"
+                          />
+                        </div>
                       )}
                     />
                     <Button
