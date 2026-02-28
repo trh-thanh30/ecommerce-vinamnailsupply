@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { RedisModule } from 'app/database/redis/redis.module';
 import { ForgotPasswordUseCase } from 'app/module/auth/use-cases/forgot-password.usecase';
+import { RefreshTokenUseCase } from 'app/module/auth/use-cases/refresh-token.usecase';
 import { ResetPasswordUseCase } from 'app/module/auth/use-cases/reset-password.usecase';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CodeService } from 'common/helpers/code.util';
@@ -25,6 +26,7 @@ import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
     ResendVerificationUseCase,
     ForgotPasswordUseCase,
     ResetPasswordUseCase,
+    RefreshTokenUseCase,
     PrismaService,
     CodeService,
     AuthTokenService,
@@ -39,6 +41,7 @@ import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
     ResendVerificationUseCase,
     AuthTokenService,
     VerificationSessionService,
+    RefreshTokenUseCase,
   ],
 })
 export class AuthModule {}

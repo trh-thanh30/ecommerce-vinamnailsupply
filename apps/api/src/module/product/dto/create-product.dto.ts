@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { product_status } from '@prisma/client';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -74,11 +74,12 @@ export class CreateProductDto {
   @IsOptional()
   thumbnail_url?: string;
 
-  @ApiPropertyOptional({ description: 'Additional image URLs', type: [String] })
-  @IsArray()
-  @IsString({ each: true })
+  @ApiPropertyOptional({
+    description: 'Additional image URLs or files',
+    type: [String],
+  })
   @IsOptional()
-  images?: string[];
+  images?: string[] | any[];
 
   @ApiPropertyOptional({ description: 'Weight in kg' })
   @IsNumber()
@@ -86,10 +87,22 @@ export class CreateProductDto {
   @Type(() => Number)
   weight?: number;
 
-  @ApiPropertyOptional({ description: 'Tags', type: [String] })
+  @ApiPropertyOptional({
+    description: 'Tags (array of strings or comma-separated)',
+    type: [String],
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value === 'string') {
+      return value
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean);
+    }
+    return value;
+  })
   @IsArray()
   @IsString({ each: true })
-  @IsOptional()
   tags?: string[];
 
   @ApiPropertyOptional({ enum: product_status, default: product_status.ACTIVE })
@@ -100,5 +113,35 @@ export class CreateProductDto {
   @ApiPropertyOptional({ description: 'Is featured product', default: false })
   @IsBoolean()
   @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
   is_featured?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Track inventory limits',
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  is_tracking?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Minimum quantity for warning',
+    example: 5,
+  })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  min_quantity?: number;
+
+  @ApiPropertyOptional({
+    description: 'Initial stock quantity',
+    example: 0,
+  })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  quantity?: number;
 }

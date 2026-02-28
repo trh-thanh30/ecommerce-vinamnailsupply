@@ -1,0 +1,165 @@
+import {
+  http,
+  type CreateProductPayload,
+  type PaginatedProductsResponse,
+  type Product,
+  type ProductQueryParams,
+  type ProductStatus,
+  type UpdateProductPayload,
+} from '@repo/shared';
+
+export type CreateProductFormPayload = Omit<CreateProductPayload, 'tags'> & {
+  tags?: string | string[];
+  thumbnail_file?: File;
+  image_files?: File[];
+};
+
+export type UpdateProductFormPayload = Omit<UpdateProductPayload, 'tags'> & {
+  tags?: string | string[];
+  thumbnail_file?: File;
+  image_files?: File[];
+};
+
+export type {
+  CreateProductPayload,
+  PaginatedProductsResponse,
+  Product,
+  ProductQueryParams,
+  ProductStatus,
+  UpdateProductPayload,
+};
+
+// ─── Query Keys ───────────────────────────────────────────────────────────────
+
+export const productKeys = {
+  all: ['products'] as const,
+  lists: () => [...productKeys.all, 'list'] as const,
+  list: (params?: ProductQueryParams) => [...productKeys.lists(), params] as const,
+  details: () => [...productKeys.all, 'detail'] as const,
+  detail: (id: string) => [...productKeys.details(), id] as const,
+};
+
+// ─── API ──────────────────────────────────────────────────────────────────────
+
+export const productApi = {
+  /**
+   * Get paginated list of products with optional filters
+   */
+  getAll: async (params?: ProductQueryParams): Promise<PaginatedProductsResponse> => {
+    const { data } = await http.get<PaginatedProductsResponse>('/products', { params });
+    return data;
+  },
+
+  /**
+   * Get a single product by ID
+   */
+  getById: async (id: string): Promise<Product> => {
+    const { data } = await http.get<Product>(`/products/${id}`);
+    return data;
+  },
+
+  /**
+   * Create a new product (handles both JSON and FormData depending on content)
+   */
+  create: async (payload: CreateProductFormPayload): Promise<Product> => {
+    // Check if we need to send as FormData (if it contains File objects)
+    const hasFiles =
+      payload.thumbnail_file || (payload.image_files && payload.image_files.length > 0);
+
+    if (hasFiles) {
+      const formData = new FormData();
+      Object.entries(payload).forEach(([key, value]) => {
+        if (value === undefined || value === null) return;
+
+        if (key === 'thumbnail_file' && value instanceof File) {
+          formData.append('thumbnail', value);
+        } else if (key === 'image_files' && Array.isArray(value)) {
+          value.forEach((file) => {
+            if (file instanceof File) formData.append('images', file);
+          });
+        } else if (key === 'tags' && Array.isArray(value)) {
+          formData.append(key, value.join(','));
+        } else if (Array.isArray(value)) {
+          value.forEach((val) => formData.append(`${key}[]`, String(val)));
+        } else if (key !== 'thumbnail_url' && key !== 'images') {
+          formData.append(key, String(value));
+        }
+      });
+
+      const { data } = await http.post<Product>('/products', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return data;
+    }
+
+    // Fallback to standard JSON payload
+    const dataToSend = { ...payload };
+    delete dataToSend.thumbnail_file;
+    delete dataToSend.image_files;
+
+    // Transform arrays into comma separated for tags
+    if (Array.isArray(dataToSend.tags)) {
+      dataToSend.tags = dataToSend.tags.join(',');
+    }
+
+    const { data } = await http.post<Product>('/products', dataToSend);
+    return data;
+  },
+
+  /**
+   * Update an existing product
+   */
+  update: async (id: string, payload: UpdateProductFormPayload): Promise<Product> => {
+    const hasFiles =
+      payload.thumbnail_file || (payload.image_files && payload.image_files.length > 0);
+
+    if (hasFiles) {
+      const formData = new FormData();
+      Object.entries(payload).forEach(([key, value]) => {
+        if (value === undefined || value === null) return;
+
+        if (key === 'thumbnail_file' && value instanceof File) {
+          formData.append('thumbnail', value);
+        } else if (key === 'image_files' && Array.isArray(value)) {
+          value.forEach((file) => {
+            if (file instanceof File) formData.append('images', file);
+          });
+        } else if (key === 'images' && Array.isArray(value)) {
+          // send existing images string URLs back if possible
+          value.forEach((val) => formData.append(`images[]`, String(val)));
+        } else if (key === 'tags' && Array.isArray(value)) {
+          formData.append(key, value.join(','));
+        } else if (Array.isArray(value) && key !== 'image_files') {
+          value.forEach((val) => formData.append(`${key}[]`, String(val)));
+        } else if (key !== 'thumbnail_url') {
+          formData.append(key, String(value));
+        } else if (key === 'thumbnail_url' && typeof value === 'string') {
+          formData.append(key, value);
+        }
+      });
+
+      const { data } = await http.patch<Product>(`/products/${id}`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return data;
+    }
+
+    const dataToSend = { ...payload };
+    delete dataToSend.thumbnail_file;
+    delete dataToSend.image_files;
+
+    if (Array.isArray(dataToSend.tags)) {
+      dataToSend.tags = dataToSend.tags.join(',');
+    }
+
+    const { data } = await http.patch<Product>(`/products/${id}`, dataToSend);
+    return data;
+  },
+
+  /**
+   * Soft-delete a product
+   */
+  remove: async (id: string): Promise<void> => {
+    await http.delete(`/products/${id}`);
+  },
+};

@@ -29,7 +29,7 @@ export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
   @Post()
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @Roles([user_role.ADMIN])
   @ApiOperation({ summary: 'Create a new category' })
   @ApiResponse({ status: 201, description: 'Category created successfully' })
   create(@Body() createCategoryDto: CreateCategoryDto) {
@@ -43,12 +43,21 @@ export class CategoryController {
     @FilterParse({
       allowPagination: true,
       allowSorting: true,
-      defaultSortBy: 'sort_order',
-      defaultSort: 'asc',
-      allowedSortBy: ['sort_order', 'name', 'created_at'],
+      allowGetBetweenDate: true,
+      defaultSortBy: 'children_count',
+      defaultSort: 'desc',
+      allowedSortBy: ['created_at', 'name'],
+      relationCountSorts: { children_count: 'children' },
       searchBy: ['name', 'description', 'slug'],
+      searchKey: 'q',
       schema: z.object({
-        parent_id: z.string().optional(),
+        q: z.string().optional(),
+        createdAt: z
+          .object({
+            gte: z.string().optional(),
+            lte: z.string().optional(),
+          })
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,
@@ -70,6 +79,15 @@ export class CategoryController {
   @ApiOperation({ summary: 'Get categories in hierarchical tree structure' })
   getTree() {
     return this.categoryService.getTree();
+  }
+
+  @Get('stats')
+  @Public()
+  @ApiOperation({
+    summary: 'Get category statistics (total, active, inactive)',
+  })
+  getStats() {
+    return this.categoryService.getStats();
   }
 
   @Get(':id')

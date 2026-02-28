@@ -24,7 +24,7 @@ export const authApi = {
   },
 
   logout: async (): Promise<void> => {
+    await http.post('/auth/logout');
     tokenStore.clear();
-    // TODO: call logout endpoint if needed
   },
 };

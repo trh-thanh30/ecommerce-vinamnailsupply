@@ -4,47 +4,59 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Product } from '@prisma/client';
+import { Product, User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../assets/assets.service';
+import { TagService } from '../tag/tag.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+
+import { GenerateProductSkuUseCase } from './use-cases/generate-sku.use-case';
 
 @Injectable()
 export class ProductService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly assetsService: AssetsService,
+    private readonly generateSkuUseCase: GenerateProductSkuUseCase,
+    private readonly tagService: TagService,
   ) {}
 
   /**
    * Create a new product
    */
-  async create(dto: CreateProductDto): Promise<Product> {
-    const slug = dto.slug || toSlug(dto.name);
+  async create(
+    dto: CreateProductDto,
+    user: User,
+    files?: {
+      thumbnail?: Express.Multer.File[];
+      images?: Express.Multer.File[];
+    },
+  ): Promise<Product> {
+    const slug = toSlug(dto.name);
+
+    const exitingName = await this.checkNameExists(dto.name);
+    if (exitingName) {
+      throw new ConflictException(
+        `Product with name "${dto.name}" already exists`,
+      );
+    }
 
     // Validate prices
     this.validatePrices(dto.base_price, dto.sale_price, dto.cost_price);
 
-    // Check slug uniqueness
-    const existing = await this.prisma.product.findFirst({
-      where: { slug, is_deleted: false },
-    });
-    if (existing) {
-      throw new ConflictException(`Product with slug "${slug}" already exists`);
-    }
-
-    // Check SKU uniqueness if provided
-    if (dto.sku) {
+    // Check SKU uniqueness if provided, otherwise generate one
+    let sku = dto.sku?.trim() || null;
+    if (sku) {
       const existingSku = await this.prisma.product.findFirst({
-        where: { sku: dto.sku, is_deleted: false },
+        where: { sku, is_deleted: false },
       });
       if (existingSku) {
-        throw new ConflictException(
-          `Product with SKU "${dto.sku}" already exists`,
-        );
+        throw new ConflictException(`Product with SKU "${sku}" already exists`);
       }
+    } else {
+      sku = await this.generateSkuUseCase.generateSku();
     }
 
     // Check category exists
@@ -55,15 +67,61 @@ export class ProductService {
       throw new NotFoundException('Category not found');
     }
 
+    // Process Tags
+    let connectedTags: { id: string }[] = [];
+    if (dto.tags && dto.tags.length > 0) {
+      const tags = await this.tagService.findOrCreateTags(dto.tags);
+      connectedTags = tags.map((t) => ({ id: t.id }));
+    }
+
+    // Process Images
+    let finalThumbnailUrl = dto.thumbnail_url || null;
+    const finalImagesKeys = Array.isArray(dto.images)
+      ? [...dto.images].filter((i) => typeof i === 'string')
+      : [];
+
+    if (files?.thumbnail?.[0]) {
+      const uploadRes = await this.assetsService.uploadFile(
+        user,
+        files.thumbnail[0],
+        {
+          folder: 'products',
+        },
+      );
+      finalThumbnailUrl = uploadRes.url;
+    }
+
+    if (files?.images && files.images.length > 0) {
+      for (const file of files.images) {
+        const uploadRes = await this.assetsService.uploadFile(user, file, {
+          folder: 'products',
+        });
+        finalImagesKeys.push(uploadRes.url);
+      }
+    }
+
+    // Remove tags and inventory fields from the standard dto object spread
+    // to avoid Prisma typing conflict and correctly structure the payload.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { tags, is_tracking, min_quantity, quantity, ...dtoWithoutTags } =
+      dto;
+
     return this.prisma.product.create({
       data: {
-        ...dto,
+        ...dtoWithoutTags,
+        tags: { connect: connectedTags },
+        thumbnail_url: finalThumbnailUrl,
+        images: finalImagesKeys,
         slug,
-        // Auto-create inventory record if no variants (we'll handle variants later)
+        sku,
+        barcode: dto.barcode?.trim() || null,
+        // Auto-create inventory record
         inventory: {
           create: {
-            quantity: 0,
+            quantity: quantity ?? 0,
             reserved: 0,
+            min_quantity: min_quantity ?? 5,
+            is_tracking: is_tracking ?? false,
           },
         },
       },
@@ -179,9 +237,39 @@ export class ProductService {
       }
     }
 
+    const { tags, is_tracking, min_quantity, quantity, ...dtoWithoutTags } =
+      dto;
+
     return this.prisma.product.update({
       where: { id },
-      data: dto,
+      data: {
+        ...dtoWithoutTags,
+        // Handle tags if provided
+        ...(tags && {
+          tags: {
+            set: [], // Clear existing tags
+            connect: (await this.tagService.findOrCreateTags(tags)).map(
+              (t) => ({ id: t.id }),
+            ),
+          },
+        }),
+        // Handle inventory updates
+        inventory: {
+          upsert: {
+            create: {
+              quantity: quantity ?? 0,
+              reserved: 0,
+              min_quantity: min_quantity ?? 5,
+              is_tracking: is_tracking ?? false,
+            },
+            update: {
+              ...(quantity !== undefined && { quantity }),
+              ...(min_quantity !== undefined && { min_quantity }),
+              ...(is_tracking !== undefined && { is_tracking }),
+            },
+          },
+        },
+      },
     });
   }
 
@@ -189,13 +277,16 @@ export class ProductService {
    * Delete product (soft delete)
    */
   async remove(id: string): Promise<void> {
-    await this.findOne(id);
+    const product = await this.findOne(id);
+    const timestamp = Date.now();
 
     await this.prisma.product.update({
       where: { id },
       data: {
         is_deleted: true,
         deleted_at: new Date(),
+        name: `${product.name}_deleted_${timestamp}`,
+        slug: `${product.slug}-deleted-${timestamp}`,
         // Also soft delete variants
         variants: {
           updateMany: {
@@ -220,6 +311,21 @@ export class ProductService {
         view_count: { increment: 1 },
       },
     });
+  }
+
+  /**
+   * Check if product name exists
+   */
+  async checkNameExists(name: string, excludeId?: string): Promise<boolean> {
+    const existing = await this.prisma.product.findFirst({
+      where: {
+        name,
+        is_deleted: false,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+
+    return !!existing;
   }
 
   /**

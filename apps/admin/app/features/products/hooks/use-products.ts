@@ -1,0 +1,80 @@
+import { ApiError } from '@repo/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type CreateProductFormPayload,
+  type PaginatedProductsResponse,
+  type Product,
+  type ProductQueryParams,
+  type UpdateProductFormPayload,
+  productApi,
+  productKeys,
+} from '../api/product.api';
+
+// ─── Query Hooks ──────────────────────────────────────────────────────────────
+
+/**
+ * Fetch paginated product list with optional filters
+ */
+export function useProducts(params?: ProductQueryParams) {
+  return useQuery<PaginatedProductsResponse, ApiError>({
+    queryKey: productKeys.list(params),
+    queryFn: () => productApi.getAll(params),
+  });
+}
+
+/**
+ * Fetch a single product by ID
+ * Only runs when `id` is truthy
+ */
+export function useProduct(id: string) {
+  return useQuery<Product, ApiError>({
+    queryKey: productKeys.detail(id),
+    queryFn: () => productApi.getById(id),
+    enabled: Boolean(id),
+  });
+}
+
+// ─── Mutation Hooks ───────────────────────────────────────────────────────────
+
+/**
+ * Create a new product — invalidates the product list cache on success
+ */
+export function useCreateProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Product, ApiError, CreateProductFormPayload>({
+    mutationFn: (payload) => productApi.create(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+    },
+  });
+}
+
+/**
+ * Update an existing product — invalidates list and detail caches on success
+ */
+export function useUpdateProduct(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<Product, ApiError, UpdateProductFormPayload>({
+    mutationFn: (payload) => productApi.update(id, payload),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+      queryClient.setQueryData(productKeys.detail(updated.id), updated);
+    },
+  });
+}
+
+/**
+ * Delete a product (soft delete) — invalidates list cache on success
+ */
+export function useDeleteProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => productApi.remove(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+    },
+  });
+}

@@ -158,7 +158,7 @@ model Address {
 /// Danh mục sản phẩm (hỗ trợ danh mục cha - con đa cấp)
 model Category {
   id          String     @id @default(uuid()) @db.Uuid
-  name        String               /// Tên danh mục (ví dụ: Áo, Quần)
+  name        String     @unique   /// Tên danh mục (ví dụ: Áo, Quần)
   slug        String     @unique   /// Slug URL-friendly (ví dụ: ao-thun-nam)
   description String?              /// Mô tả ngắn về danh mục
   image_url   String?              /// Ảnh thumbnail của danh mục
@@ -182,6 +182,25 @@ model Category {
 }
 
 // ─────────────────────────────────────────────
+// TAG
+// ─────────────────────────────────────────────
+
+/// Thẻ phân loại sản phẩm (ví dụ: "Bán chạy", "Mùa hè", ...)
+model Tag {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String     @unique   /// Tên thẻ
+  slug        String     @unique   /// Slug URL-friendly
+  description String?              /// Mô tả thẻ
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+
+  products    Product[]  /// Sản phẩm gắn thẻ này
+
+  @@index([slug])
+  @@map("tag")
+}
+
+// ─────────────────────────────────────────────
 // PRODUCT
 // ─────────────────────────────────────────────
 
@@ -189,7 +208,7 @@ model Category {
 model Product {
   id              String         @id @default(uuid()) @db.Uuid
   category_id     String         @db.Uuid           /// ID danh mục sản phẩm thuộc về
-  name            String                             /// Tên sản phẩm
+  name            String         @unique             /// Tên sản phẩm
   slug            String         @unique             /// Slug dùng trên URL (SEO-friendly)
   description     String?        @db.Text            /// Mô tả chi tiết sản phẩm (HTML)
   short_desc      String?                            /// Mô tả ngắn hiển thị trên card
@@ -201,7 +220,7 @@ model Product {
   thumbnail_url   String?                            /// URL ảnh sản phẩm chính
   images          String[]                           /// Danh sách URL ảnh phụ
   weight          Decimal?       @db.Decimal(8, 2)   /// Trọng lượng sản phẩm (kg) — dùng tính phí ship
-  tags            String[]                           /// Nhãn / tags để tìm kiếm
+  tags            Tag[]                              /// Nhãn / tags để tìm kiếm
   status          product_status @default(ACTIVE)    /// Trạng thái: ACTIVE, INACTIVE, DRAFT
   is_featured     Boolean        @default(false)     /// Sản phẩm nổi bật (hiển thị trang chủ)
   sold_count      Int            @default(0)         /// Tổng số lượng đã bán
@@ -266,6 +285,7 @@ model Inventory {
   variant_id      String?  @unique @db.Uuid  /// ID biến thể (null nếu là sản phẩm gốc)
   quantity        Int      @default(0)        /// Số lượng tồn kho hiện tại
   reserved        Int      @default(0)        /// Số lượng đang được giữ cho đơn hàng chưa thanh toán
+  is_tracking     Boolean  @default(false)    /// Có theo dõi giới hạn tồn kho không
   min_quantity    Int      @default(5)        /// Ngưỡng cảnh báo tồn kho thấp
   warehouse_loc   String?                    /// Vị trí trong kho (ví dụ: "Kho A - Kệ B3")
   updated_at      DateTime @updatedAt

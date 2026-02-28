@@ -1,0 +1,53 @@
+'use client';
+
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
+import { cn } from './lib/utils';
+
+interface RichTextEditorProps {
+  value: string;
+  onChange: (content: string) => void;
+  placeholder?: string;
+  className?: string;
+  minHeight?: string | number;
+}
+
+export function RichTextEditor({
+  value,
+  onChange,
+  placeholder,
+  className,
+  minHeight = 200,
+}: RichTextEditorProps) {
+  const modules = {
+    toolbar: [
+      [{ header: [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      ['link', 'clean'],
+    ],
+  };
+
+  const formats = ['header', 'bold', 'italic', 'underline', 'strike', 'list', 'link'];
+
+  return (
+    <div
+      className={cn('rich-text-editor bg-background', className)}
+      style={
+        {
+          '--editor-min-height': typeof minHeight === 'number' ? `${minHeight}px` : minHeight,
+        } as React.CSSProperties
+      }
+    >
+      <ReactQuill
+        theme="snow"
+        value={value}
+        onChange={onChange}
+        modules={modules}
+        formats={formats}
+        placeholder={placeholder}
+        className="h-full"
+      />
+    </div>
+  );
+}

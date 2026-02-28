@@ -1,5 +1,6 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
+import { Body, Controller, Post, Req, Res } from '@nestjs/common';
 import { user_role } from '@prisma/client';
+import { RefreshTokenUseCase } from 'app/module/auth/use-cases/refresh-token.usecase';
 import { ApiSuccess } from 'common/decorators';
 import { Public } from 'common/decorators/public.decorator';
 import express from 'express';
@@ -22,6 +23,7 @@ export class AuthController {
     private readonly verifyAccountUseCase: VerifyAccountUseCase,
     private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
+    private readonly refreshTokenUseCase: RefreshTokenUseCase,
   ) {}
 
   @Public()
@@ -44,8 +46,9 @@ export class AuthController {
     const result = await this.loginUserUseCase.execute(dto, user_role.ADMIN);
     res.cookie('refresh_token', result.refresh_token, {
       httpOnly: true,
-      // secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
+      path: '/',
       maxAge: 1000 * 60 * 60 * 24 * 7,
     });
     return {
@@ -69,8 +72,9 @@ export class AuthController {
     const result = await this.loginUserUseCase.execute(dto);
     res.cookie('refresh_token', result.refresh_token, {
       httpOnly: true,
-      // secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
+      path: '/',
       maxAge: 1000 * 60 * 60 * 24 * 7,
     });
     return {
@@ -82,6 +86,41 @@ export class AuthController {
         role: result.user.role,
       },
     };
+  }
+
+  @Public()
+  @Post('refresh')
+  @ApiSuccess('Token refreshed successfully')
+  async refresh(
+    @Req() req: express.Request,
+    @Res({ passthrough: true }) res: express.Response,
+  ): Promise<{ access_token: string }> {
+    const refreshToken = (req.cookies as Record<string, string>)?.refresh_token;
+    const result = await this.refreshTokenUseCase.execute(refreshToken);
+
+    res.cookie('refresh_token', result.refresh_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+    });
+
+    return {
+      access_token: result.access_token,
+    };
+  }
+
+  @Public()
+  @Post('logout')
+  @ApiSuccess('Logged out successfully')
+  logout(@Res({ passthrough: true }) res: express.Response) {
+    res.clearCookie('refresh_token', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/',
+    });
   }
 
   @Public()
