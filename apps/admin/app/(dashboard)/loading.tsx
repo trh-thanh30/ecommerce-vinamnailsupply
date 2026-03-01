@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react';
 
 export default function Loading() {
   return (
-    <div className="min-h-[60vh] w-full flex flex-col items-center justify-center">
+    <div className="h-screen w-full flex flex-col items-center justify-center bg-gray-50">
       <Loader2 className="h-8 w-8 animate-spin text-primary" />
     </div>
   );
