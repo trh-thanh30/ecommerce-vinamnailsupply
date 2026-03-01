@@ -32,11 +32,27 @@ export class RefreshTokenUseCase extends BaseUseCase<
 
       // 2. Find user and check if token matches
       const user = await this.prismaService.user.findUnique({
-        where: { id: decoded.sub },
+        where: { id: decoded.payload.id },
       });
 
-      if (!user || user.refresh_token !== refreshToken) {
-        throw new UnauthorizedError('Invalid refresh token');
+      if (!user) {
+        throw new UnauthorizedError(
+          'Invalid or expired refresh token.',
+        ).addDetails({
+          reason: 'User not found',
+        });
+      }
+
+      if (user.refresh_token !== refreshToken) {
+        throw new UnauthorizedError(
+          'Invalid or expired refresh token.',
+        ).addDetails({
+          reason: 'Token mismatch in database',
+          dbTokenPreview: user.refresh_token
+            ? user.refresh_token.substring(0, 10) + '...'
+            : 'null',
+          incomingTokenPreview: refreshToken.substring(0, 10) + '...',
+        });
       }
 
       // 3. Generate new token pair

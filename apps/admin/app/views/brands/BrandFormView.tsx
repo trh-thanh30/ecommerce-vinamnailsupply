@@ -193,7 +193,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
                 />
               </div>
 
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label htmlFor="logo_url">Logo URL</Label>
                 <Input
                   id="logo_url"
@@ -204,7 +204,6 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
 
               {form.watch('logo_url') && (
                 <div className="mt-2 flex justify-center p-4 border rounded-md bg-muted/50 overflow-hidden relative min-h-32">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={form.watch('logo_url')}
                     alt="Logo Preview"
@@ -215,7 +214,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
                     }}
                   />
                 </div>
-              )}
+              )} */}
             </CardContent>
           </Card>
         </div>

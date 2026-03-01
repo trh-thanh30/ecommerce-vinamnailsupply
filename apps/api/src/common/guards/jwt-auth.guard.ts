@@ -40,8 +40,12 @@ export class JwtAuthGuard implements CanActivate {
       request.user = payload.payload;
 
       return true;
-    } catch {
-      throw new UnauthorizedError('Invalid or expired access token');
+    } catch (error) {
+      throw new UnauthorizedError('Invalid or expired access token').addDetails(
+        {
+          originalError: error instanceof Error ? error.message : String(error),
+        },
+      );
     }
   }
 }

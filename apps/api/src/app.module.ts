@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { join } from 'node:path';
 
@@ -33,7 +34,6 @@ import { PrismaModule } from './database/prisma/prisma.module';
 import { RedisModule } from './database/redis/redis.module';
 import { AssetsModule } from './module/assets/assets.module';
 import { AuthModule } from './module/auth/auth.module';
-import { AuthTokenService } from './module/auth/service/auth-token.service';
 import { BrandModule } from './module/brand/brand.module';
 import { CategoryModule } from './module/category/category.module';
 import { EmailModule } from './module/email/email.module';
@@ -90,6 +90,10 @@ const envPath = join(rootDir, envFile);
     }),
     LoggerCoreModule,
     LoggerModule.forFeature(['HTTP', 'DATABASE', 'APP', 'EMAIL']),
+    ServeStaticModule.forRoot({
+      rootPath: join(process.cwd(), 'storage', 'public'),
+      serveRoot: '/cdn',
+    }),
     PrismaModule,
     RedisModule,
     EmailModule,
@@ -106,7 +110,6 @@ const envPath = join(rootDir, envFile);
     TagModule,
   ],
   providers: [
-    AuthTokenService,
     HttpLogInterceptor,
     ResponseInterceptor,
     AllExceptionsFilter,

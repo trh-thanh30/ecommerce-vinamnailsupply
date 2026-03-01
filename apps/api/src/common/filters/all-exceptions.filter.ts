@@ -7,24 +7,24 @@ import {
   Inject,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { Request, Response, response } from 'express';
+import { LoggerService } from 'common/logger/logger.service';
+import { CONTEXT_LOGGER_TOKEN } from 'common/logger/logger.token';
 import {
   BadRequestError,
-  NotFoundError,
-  UnauthorizedError,
-  ForbiddenError,
-  ConflictError,
-  ValidationError,
-  RateLimitError,
   BaseClientError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  RateLimitError,
+  UnauthorizedError,
+  ValidationError,
 } from 'common/response/client-errors';
 import {
-  InternalServerError,
   BaseServerError,
+  InternalServerError,
 } from 'common/response/server-errors';
-import { CONTEXT_LOGGER_TOKEN } from 'common/logger/logger.token';
+import { Request, Response } from 'express';
 import { HttpLogInterceptor } from '../interceptors/http-logger.interceptor';
-import { LoggerService } from 'common/logger/logger.service';
 
 @Catch()
 export class AllExceptionsFilter
@@ -52,11 +52,19 @@ export class AllExceptionsFilter
     // Handle different types of exceptions
     if (
       exception instanceof BaseClientError ||
-      exception instanceof BaseServerError
+      exception instanceof BaseServerError ||
+      (typeof exception === 'object' &&
+        exception !== null &&
+        'statusCode' in exception &&
+        'toResponse' in exception)
     ) {
-      // Already using our error classes, use as is
-      error = exception;
-      status = exception.statusCode;
+      // Already using our error classes or duck-typed matching, use as is
+      const duckTypedError = exception as {
+        statusCode: number;
+        toResponse: () => any;
+      };
+      error = duckTypedError as unknown as BaseClientError | BaseServerError;
+      status = duckTypedError.statusCode;
     } else if (exception instanceof HttpException) {
       // Convert NestJS HttpException to our error classes
       status = exception.getStatus();
@@ -156,25 +164,28 @@ export class AllExceptionsFilter
       );
     }
 
-    // Log detailed error information
-    this.logError(request, error, exception);
-
     // Send the error response
-    response.status(status).json(error.toResponse());
+    response.status(status);
+
+    // Log detailed error information
+    this.logError(request, response, error, exception);
+
+    response.json(error.toResponse());
   }
 
   private logError(
     request: Request,
+    response: Response,
     error: BaseClientError | BaseServerError,
     originalException: unknown,
   ): void {
     const requestId = request.requestId;
     const requestMeta = this.getRequestMeta(request, response, requestId);
-    console.log('details', error.details);
     // Client errors (4xx) are logged as warnings, server errors (5xx) as errors
     if (error.statusCode >= 500) {
       this.httpLogger.error(`Server error: ${error.message}`, {
         ...requestMeta,
+        statusCode: error.statusCode, // Added statusCode
         stack:
           originalException instanceof Error
             ? originalException.stack

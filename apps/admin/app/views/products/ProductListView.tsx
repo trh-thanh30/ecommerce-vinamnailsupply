@@ -10,15 +10,8 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Image as ImageIcon,
-  Package,
-  Plus,
-  Trash2,
-  XCircle,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Package, Plus, Trash2, XCircle } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
@@ -76,8 +69,6 @@ export function ProductListView() {
   const deleteProduct = useDeleteProduct();
 
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
-  // const total = data?.meta?.total ?? 0;
-  // const totalPages = data?.meta?.last_page ?? 1;
 
   // Compute stats from the full dataset
   const productStats = useMemo(() => {
@@ -117,28 +108,32 @@ export function ProductListView() {
       header: 'Product',
       accessorKey: 'name',
       sortable: true,
-      cell: (product) => (
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0">
-            {product.thumbnail_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={product.thumbnail_url}
+      cell: (product) => {
+        const imageUrl =
+          product.images && product.images.length > 0
+            ? product.images[0]
+            : product.thumbnail_url || 'https://placehold.co/400x400?text=No+Image';
+
+        return (
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0 relative overflow-hidden">
+              <Image
+                src={imageUrl || ''}
                 alt={product.name}
-                className="h-10 w-10 object-cover rounded"
+                fill
+                className="object-cover"
+                sizes="40px"
               />
-            ) : (
-              <ImageIcon className="h-5 w-5 text-muted-foreground" />
-            )}
+            </div>
+            <Link
+              href={`/products/details/${product.id}`}
+              className="font-medium whitespace-nowrap hover:underline text-primary"
+            >
+              {product.name}
+            </Link>
           </div>
-          <Link
-            href={`/products/details/${product.id}`}
-            className="font-medium whitespace-nowrap hover:underline text-primary"
-          >
-            {product.name}
-          </Link>
-        </div>
-      ),
+        );
+      },
     },
     {
       header: 'SKU',
