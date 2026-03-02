@@ -1,9 +1,11 @@
 import {
   http,
   type CreateProductPayload,
+  type GlobalProductStats,
   type PaginatedProductsResponse,
   type Product,
   type ProductQueryParams,
+  type ProductStats,
   type ProductStatus,
   type UpdateProductPayload,
 } from '@repo/shared';
@@ -22,9 +24,11 @@ export type UpdateProductFormPayload = Omit<UpdateProductPayload, 'tags'> & {
 
 export type {
   CreateProductPayload,
+  GlobalProductStats,
   PaginatedProductsResponse,
   Product,
   ProductQueryParams,
+  ProductStats,
   ProductStatus,
   UpdateProductPayload,
 };
@@ -37,6 +41,8 @@ export const productKeys = {
   list: (params?: ProductQueryParams) => [...productKeys.lists(), params] as const,
   details: () => [...productKeys.all, 'detail'] as const,
   detail: (id: string) => [...productKeys.details(), id] as const,
+  stats: (id: string) => [...productKeys.detail(id), 'stats'] as const,
+  globalStats: () => [...productKeys.all, 'global-stats'] as const,
 };
 
 // ─── API ──────────────────────────────────────────────────────────────────────
@@ -55,6 +61,22 @@ export const productApi = {
    */
   getById: async (id: string): Promise<Product> => {
     const { data } = await http.get<Product>(`/products/${id}`);
+    return data;
+  },
+
+  /**
+   * Get product statistics
+   */
+  getStats: async (id: string): Promise<ProductStats> => {
+    const { data } = await http.get<ProductStats>(`/products/${id}/stats`);
+    return data;
+  },
+
+  /**
+   * Get global product statistics
+   */
+  getGlobalStats: async (): Promise<GlobalProductStats> => {
+    const { data } = await http.get<GlobalProductStats>(`/products/stats/global`);
     return data;
   },
 

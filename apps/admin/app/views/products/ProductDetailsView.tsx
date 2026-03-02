@@ -8,6 +8,7 @@ import { ChevronLeft, DollarSign, Edit, History, Info, Tag, Trash2, Truck } from
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ProductStatsCards } from './components/ProductStatsCards';
 
 interface ProductDetailsViewProps {
   id: string;
@@ -105,6 +106,8 @@ export function ProductDetailsView({ id }: ProductDetailsViewProps) {
           </Link>
         </div>
       </div>
+
+      <ProductStatsCards id={id} />
 
       <div className="grid gap-6 md:grid-cols-3">
         {/* Main Info */}

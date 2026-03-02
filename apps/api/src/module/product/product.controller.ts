@@ -29,6 +29,7 @@ import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
 import { z } from 'zod';
 import { CreateProductDto } from './dto/create-product.dto';
+import { ProductStatsDto } from './dto/product-stats.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductService } from './product.service';
 
@@ -97,6 +98,13 @@ export class ProductController {
     );
   }
 
+  @Get('stats/global')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Get global product statistics' })
+  async getGlobalStats() {
+    return this.productService.getGlobalStats();
+  }
+
   @Get(':id')
   @Public()
   @ApiOperation({ summary: 'Get product by ID' })
@@ -104,6 +112,14 @@ export class ProductController {
     const product = await this.productService.findOne(id);
     await this.productService.incrementViewCount(id);
     return product;
+  }
+
+  @Get(':id/stats')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Get product statistics' })
+  @ApiResponse({ status: 200, type: ProductStatsDto })
+  findStats(@Param('id') id: string) {
+    return this.productService.getProductStats(id);
   }
 
   @Get('slug/:slug')

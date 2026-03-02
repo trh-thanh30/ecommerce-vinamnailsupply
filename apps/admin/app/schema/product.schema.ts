@@ -27,6 +27,7 @@ export const productSchema = z.object({
   thumbnail_file: fileSchema.optional(),
   images: z.union([z.array(z.string()), z.array(fileSchema)]).optional(),
   image_files: z.array(fileSchema).optional(),
+  tag_items: z.array(z.object({ value: z.string() })).optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productSchema>;

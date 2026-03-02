@@ -122,6 +122,7 @@ export class ProductService {
       data: {
         ...dtoWithoutTags,
         brand_name,
+        category_name: category.name,
         tags: { connect: connectedTags },
         thumbnail_url: finalThumbnailUrl,
         images: finalImagesKeys,
@@ -170,6 +171,7 @@ export class ProductService {
           brand: {
             select: { name: true, slug: true, logo_url: true },
           },
+          inventory: true,
         },
       }),
       this.prisma.product.count({ where: finalWhere }),
@@ -246,6 +248,7 @@ export class ProductService {
       }
     }
 
+    let category_name = product.category_name;
     if (dto.category_id && dto.category_id !== product.category_id) {
       const category = await this.prisma.category.findUnique({
         where: { id: dto.category_id },
@@ -253,6 +256,7 @@ export class ProductService {
       if (!category || category.is_deleted) {
         throw new NotFoundException('Category not found');
       }
+      category_name = category.name;
     }
 
     let brand_name = product.brand_name;
@@ -274,6 +278,7 @@ export class ProductService {
       data: {
         ...dtoWithoutTags,
         brand_name,
+        category_name,
         // Handle tags if provided
         ...(tags && {
           tags: {
@@ -344,6 +349,81 @@ export class ProductService {
   }
 
   /**
+   * Get product statistics
+   */
+  async getProductStats(id: string): Promise<any> {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: {
+        inventory: true,
+        variants: {
+          include: {
+            inventory: true,
+          },
+        },
+      },
+    });
+
+    if (!product || product.is_deleted) {
+      throw new NotFoundException('Product not found');
+    }
+
+    // 1. View Count (directly from product)
+    const view_count = product.view_count;
+
+    // 2. Stock Level (sum of all inventories)
+    let stock_level = product.inventory?.quantity || 0;
+    product.variants.forEach((v) => {
+      stock_level += v.inventory?.quantity || 0;
+    });
+
+    // 3. Sold Count & Total Revenue (from OrderItems)
+    const orderItems = await this.prisma.orderItem.aggregate({
+      where: {
+        product_id: id,
+        order: {
+          status: {
+            in: ['DELIVERED', 'SHIPPING', 'PROCESSING', 'CONFIRMED'],
+          },
+        },
+      },
+      _sum: {
+        quantity: true,
+        total_price: true,
+      },
+    });
+
+    const sold_count = orderItems._sum.quantity || 0;
+    const total_revenue = Number(orderItems._sum.total_price || 0);
+
+    // 4. Rating Statistics (from Reviews)
+    const reviews = await this.prisma.review.aggregate({
+      where: {
+        product_id: id,
+        is_approved: true,
+      },
+      _avg: {
+        rating: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+
+    const avg_rating = reviews._avg.rating || 0;
+    const total_reviews = reviews._count.id;
+
+    return {
+      view_count,
+      sold_count,
+      total_revenue,
+      stock_level,
+      avg_rating,
+      total_reviews,
+    };
+  }
+
+  /**
    * Check if product name exists
    */
   async checkNameExists(name: string, excludeId?: string): Promise<boolean> {
@@ -373,5 +453,47 @@ export class ProductService {
         'Cost price cannot be higher than base price',
       );
     }
+  }
+
+  /**
+   * Get global product statistics (summary for list view)
+   */
+  async getGlobalStats() {
+    const [totalProducts, activeProducts, inventoryStats] = await Promise.all([
+      this.prisma.product.count({ where: { is_deleted: false } }),
+      this.prisma.product.count({
+        where: { is_deleted: false, status: 'ACTIVE' },
+      }),
+      this.prisma.inventory.aggregate({
+        _sum: {
+          quantity: true,
+        },
+      }),
+    ]);
+
+    // Low stock count: products with total quantity < min_quantity
+    // This is more complex since inventory is per-variant.
+    // Simplifying for now: count inventory records where quantity < min_quantity
+    const lowStockCount = await this.prisma.inventory.count({
+      where: {
+        quantity: { lt: this.prisma.inventory.fields.min_quantity },
+        is_tracking: true,
+      },
+    });
+
+    const outOfStockCount = await this.prisma.inventory.count({
+      where: {
+        quantity: 0,
+        is_tracking: true,
+      },
+    });
+
+    return {
+      total_products: totalProducts,
+      active_products: activeProducts,
+      low_stock_count: lowStockCount,
+      out_of_stock_count: outOfStockCount,
+      total_inventory: inventoryStats._sum.quantity || 0,
+    };
   }
 }

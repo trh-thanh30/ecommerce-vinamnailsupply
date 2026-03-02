@@ -8,6 +8,7 @@ import {
   type CreateProductFormPayload,
   type UpdateProductFormPayload,
 } from '@/app/features/products/api/product.api';
+import { DynamicTagInput } from '@/app/features/products/components/DynamicTagInput';
 import { useCreateProduct, useUpdateProduct } from '@/app/features/products/hooks/use-products';
 import { productSchema, type ProductFormValues } from '@/app/schema/product.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -48,6 +49,12 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
   const isSubmitting = createProduct.isPending || updateProduct.isPending;
 
+  const initialTags = Array.isArray(initialData?.tags)
+    ? initialData.tags
+    : typeof initialData?.tags === 'string'
+      ? (initialData.tags as string).split(',').map((t) => t.trim())
+      : [];
+
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
@@ -60,6 +67,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       is_tracking: initialData?.is_tracking ?? false,
       min_quantity: initialData?.min_quantity ?? 5,
       quantity: initialData?.quantity ?? 0,
+      tag_items: initialTags.map((v) => ({ value: v })),
       ...initialData,
     },
   });
@@ -117,8 +125,16 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
   };
 
   const onSubmit = (data: ProductFormValues) => {
+    // Ensure tags are always an array of strings
+    const formattedTags = (data.tag_items || []).map((item) => item.value.trim()).filter(Boolean);
+
+    // Destructure to remove tag_items and then add formatted tags to payload
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { tag_items: _tag_items, ...rest } = data;
+    const payload = { ...rest, tags: formattedTags };
+
     if (mode === 'edit' && productId) {
-      updateProduct.mutate(data as unknown as UpdateProductFormPayload, {
+      updateProduct.mutate(payload as unknown as UpdateProductFormPayload, {
         onSuccess: () => {
           toast.success('Product updated successfully');
           router.push('/products');
@@ -128,7 +144,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         },
       });
     } else {
-      createProduct.mutate(data as unknown as CreateProductFormPayload, {
+      createProduct.mutate(payload as unknown as CreateProductFormPayload, {
         onSuccess: () => {
           toast.success('Product created successfully');
           router.push('/products');
@@ -139,6 +155,8 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       });
     }
   };
+
+  const isTracking = form.watch('is_tracking');
 
   return (
     <>
@@ -471,12 +489,14 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
                 <div className="space-y-2">
                   <Label htmlFor="tags">Tags</Label>
-                  <Input
-                    id="tags"
-                    placeholder="e.g. summer, classic, limited"
-                    {...form.register('tags')}
+                  <DynamicTagInput
+                    control={form.control}
+                    register={form.register}
+                    name="tag_items"
                   />
-                  <p className="text-[10px] text-muted-foreground">Separate tags with commas</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Add tags to help customers find this product.
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -501,39 +521,41 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="quantity">Stock Quantity</Label>
-                    <Controller
-                      name="quantity"
-                      control={form.control}
-                      render={({ field }) => (
-                        <NumericInput
-                          id="quantity"
-                          placeholder="0"
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        />
-                      )}
-                    />
-                  </div>
+                {isTracking && (
+                  <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className="space-y-2">
+                      <Label htmlFor="quantity">Stock Quantity</Label>
+                      <Controller
+                        name="quantity"
+                        control={form.control}
+                        render={({ field }) => (
+                          <NumericInput
+                            id="quantity"
+                            placeholder="0"
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          />
+                        )}
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="min_quantity">Low Stock Threshold</Label>
-                    <Controller
-                      name="min_quantity"
-                      control={form.control}
-                      render={({ field }) => (
-                        <NumericInput
-                          id="min_quantity"
-                          placeholder="5"
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        />
-                      )}
-                    />
+                    <div className="space-y-2">
+                      <Label htmlFor="min_quantity">Low Stock Threshold</Label>
+                      <Controller
+                        name="min_quantity"
+                        control={form.control}
+                        render={({ field }) => (
+                          <NumericInput
+                            id="min_quantity"
+                            placeholder="5"
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          />
+                        )}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </CardContent>
             </Card>
 

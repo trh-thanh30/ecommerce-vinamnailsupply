@@ -2,9 +2,11 @@ import { ApiError } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type CreateProductFormPayload,
+  type GlobalProductStats,
   type PaginatedProductsResponse,
   type Product,
   type ProductQueryParams,
+  type ProductStats,
   type UpdateProductFormPayload,
   productApi,
   productKeys,
@@ -31,6 +33,27 @@ export function useProduct(id: string) {
     queryKey: productKeys.detail(id),
     queryFn: () => productApi.getById(id),
     enabled: Boolean(id),
+  });
+}
+
+/**
+ * Fetch product statistics by ID
+ */
+export function useProductStats(id: string) {
+  return useQuery<ProductStats, ApiError>({
+    queryKey: productKeys.stats(id),
+    queryFn: () => productApi.getStats(id),
+    enabled: Boolean(id),
+  });
+}
+
+/**
+ * Fetch global product statistics
+ */
+export function useGlobalProductStats() {
+  return useQuery<GlobalProductStats, ApiError>({
+    queryKey: productKeys.globalStats(),
+    queryFn: () => productApi.getGlobalStats(),
   });
 }
 

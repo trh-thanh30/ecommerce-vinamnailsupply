@@ -8,6 +8,8 @@ export interface ProductCategory {
 export interface Product {
   id: string;
   name: string;
+  category_name: string;
+  brand_name: string;
   slug: string;
   sku: string | null;
   barcode: string | null;
@@ -72,3 +74,21 @@ export type CreateProductPayload = {
 };
 
 export type UpdateProductPayload = Partial<CreateProductPayload>;
+
+export interface ProductStats {
+  view_count: number;
+  sold_count: number;
+  total_revenue: number;
+  stock_level: number;
+  avg_rating: number;
+  total_reviews: number;
+}
+export interface GlobalProductStats {
+  data: {
+    total_products: number;
+    active_products: number;
+    low_stock_count: number;
+    out_of_stock_count: number;
+    total_inventory: number;
+  };
+}

@@ -51,10 +51,12 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <Button variant="outline">{cancelText}</Button>
+            <Button className="cursor-pointer" variant="outline">
+              {cancelText}
+            </Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant={variant} onClick={handleConfirm}>
+            <Button className="cursor-pointer" variant={variant} onClick={handleConfirm}>
               {confirmText}
             </Button>
           </AlertDialogAction>

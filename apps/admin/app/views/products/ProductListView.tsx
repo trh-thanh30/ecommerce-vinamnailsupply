@@ -4,13 +4,27 @@ import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
 import type { Product, ProductStatus } from '@/app/features/products/api/product.api';
-import { useDeleteProduct, useProducts } from '@/app/features/products/hooks/use-products';
+import {
+  useDeleteProduct,
+  useGlobalProductStats,
+  useProducts,
+} from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
+import { formatDate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Skeleton } from '@repo/ui/skeleton';
-import { AlertTriangle, CheckCircle2, Package, Plus, Trash2, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  BarChart3,
+  CheckCircle2,
+  Package,
+  Plus,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -66,42 +80,48 @@ export function ProductListView() {
     sort: sortOrder || 'desc',
   });
 
+  const { data: stats, isLoading: isStatsLoading } = useGlobalProductStats();
+
   const deleteProduct = useDeleteProduct();
 
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
 
-  // Compute stats from the full dataset
+  // Compute stats from the real backend data
   const productStats = useMemo(() => {
-    const active = products.filter((p) => p.status === 'ACTIVE').length;
-    const lowStock = 0; // inventory info not included in list — placeholder
-    const outOfStock = 0;
     return [
       {
         title: 'Total Products',
-        // value: total.toString(),
+        value: stats?.data?.total_products.toLocaleString() ?? '—',
         icon: Package,
         description: 'Across all categories',
       },
       {
-        title: 'Active',
-        value: active.toString(),
+        title: 'Active Products',
+        value: stats?.data?.active_products.toLocaleString() ?? '—',
         icon: CheckCircle2,
         description: 'Available for purchase',
       },
       {
         title: 'Low Stock',
-        value: lowStock.toString(),
+        value: stats?.data?.low_stock_count.toLocaleString() ?? '—',
         icon: AlertTriangle,
-        description: 'Needs reordering soon',
+        description: 'Inventory below threshold',
       },
       {
         title: 'Out of Stock',
-        value: outOfStock.toString(),
+        value: stats?.data?.out_of_stock_count.toLocaleString() ?? '—',
         icon: XCircle,
         description: 'Currently unavailable',
       },
+      {
+        title: 'Total Items',
+        value: stats?.data?.total_inventory.toLocaleString() ?? '—',
+        icon: BarChart3,
+        description: 'Total stock units',
+      },
     ];
-  }, [products]);
+  }, [stats]);
+  console.log(stats?.data);
 
   const columns: Column<Product>[] = [
     {
@@ -140,14 +160,32 @@ export function ProductListView() {
       accessorKey: 'sku',
       sortable: true,
       cell: (product) => (
-        <span className="text-muted-foreground font-mono text-xs">{product.sku ?? '—'}</span>
+        <span className="text-muted-foreground font-semibold text-xs">{product.sku ?? '—'}</span>
       ),
     },
     {
       header: 'Category',
       accessorKey: 'category.name',
       sortable: false,
-      cell: (product) => product.category?.name ?? '—',
+      cell: (product) => (
+        <span
+          className={`text-muted-foreground font-semibold text-xs ${product?.category_name ? 'bg-gray-100 py-1 px-2 rounded-md' : ''}`}
+        >
+          {product?.category_name ?? <span className="text-xs">No category in the product</span>}
+        </span>
+      ),
+    },
+    {
+      header: 'Brand',
+      accessorKey: 'brand.name',
+      sortable: false,
+      cell: (product) => (
+        <span
+          className={`text-muted-foreground font-semibold text-xs ${product?.brand_name ? 'bg-gray-100 py-1 px-2 rounded-md' : ''}`}
+        >
+          {product?.brand_name ?? <span className="text-xs">No brand in the product</span>}
+        </span>
+      ),
     },
     {
       header: 'Price',
@@ -170,19 +208,41 @@ export function ProductListView() {
       ),
     },
     {
-      header: 'Actions',
-      className: 'text-right',
+      header: 'Created At',
+      accessorKey: 'created_at',
+      sortable: true,
       cell: (product) => (
-        <div className="flex items-center justify-start">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-destructive hover:text-destructive cursor-pointer"
-            disabled={deleteProduct.isPending}
-            onClick={() => deleteProduct.mutate(product.id)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+        <span className="text-muted-foreground font-semibold text-xs">
+          {formatDate(product.created_at, { showTime: true })}
+        </span>
+      ),
+    },
+    {
+      header: 'Actions',
+      className: 'text-left',
+      cell: (product) => (
+        <div className="flex items-center justify-start gap-2">
+          <ConfirmDialog
+            title="Delete Product"
+            description={
+              <>
+                Are you sure you want to delete the product &quot;
+                <strong>{product.name}</strong>
+                &quot;? This action cannot be undone.
+              </>
+            }
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:text-destructive hover:cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            }
+            onConfirm={() => deleteProduct.mutate(product.id)}
+            confirmText="Delete Product"
+          />
         </div>
       ),
     },
@@ -203,9 +263,9 @@ export function ProductListView() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {isLoading
-          ? Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+        {isStatsLoading
+          ? Array.from({ length: 5 }).map((_, i) => (
               <Card key={i}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <Skeleton className="h-4 w-24" />

@@ -6,7 +6,7 @@ import ListLayOut from '@/app/components/layout/list';
 import { useBrands, useBrandStats, useDeleteBrand } from '@/app/features/brands/hooks/use-brands';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import type { Brand, BrandStatus } from '@repo/shared';
+import { useToast, type Brand, type BrandStatus } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -70,8 +70,9 @@ export function BrandListView() {
         : undefined,
   });
 
-  const { data: stats, isLoading: isLoadingStats } = useBrandStats();
   const deleteBrand = useDeleteBrand();
+  const { data: stats, isLoading: isLoadingStats } = useBrandStats();
+  const { error: toastError, success: toastSuccess } = useToast();
 
   const brands = useMemo<Brand[]>(() => data?.data ?? [], [data?.data]);
   const pagination = data?.pagination;
@@ -166,7 +167,16 @@ export function BrandListView() {
                 <Trash2 className="h-4 w-4" />
               </Button>
             }
-            onConfirm={() => deleteBrand.mutate(brand.id)}
+            onConfirm={() => {
+              deleteBrand.mutate(brand.id, {
+                onSuccess: () => {
+                  toastSuccess('Brand deleted successfully');
+                },
+                onError: (error) => {
+                  toastError(error.message);
+                },
+              });
+            }}
             confirmText="Delete Brand"
           />
         </div>
