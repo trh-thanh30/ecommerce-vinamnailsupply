@@ -4,8 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductVariant } from '@prisma/client';
+import { Prisma, ProductVariant } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { InventoryService } from '../inventory/inventory.service';
 import { CreateProductVariantDto } from './dto/create-product-variant.dto';
 import { UpdateProductVariantDto } from './dto/update-product-variant.dto';
 
@@ -16,68 +17,154 @@ export class ProductVariantService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly generateSkuUseCase: GenerateProductSkuUseCase,
+    private readonly inventoryService: InventoryService,
   ) {}
 
   /**
    * Create a new product variant
    */
-  async create(dto: CreateProductVariantDto): Promise<ProductVariant> {
-    // Check if product exists
-    const product = await this.prisma.product.findUnique({
-      where: { id: dto.product_id },
+  async create(
+    dto: CreateProductVariantDto,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ProductVariant> {
+    const {
+      product_id,
+      quantity = 0,
+      min_quantity = 5,
+      is_tracking = true,
+      options,
+      ...variantData
+    } = dto;
+
+    const client = tx || this.prisma;
+
+    // 1. Check if product exists
+    const product = await client.product.findUnique({
+      where: { id: product_id },
+      include: { inventory: true },
     });
+
     if (!product || product.is_deleted) {
       throw new NotFoundException('Product not found');
     }
 
-    // Check SKU uniqueness
-    let sku = dto.sku?.trim() || null;
-    if (sku) {
-      const existingSku = await this.prisma.productVariant.findFirst({
-        where: { sku, is_deleted: false },
-      });
-      if (existingSku) {
-        throw new ConflictException(`Variant with SKU "${sku}" already exists`);
-      }
-    } else {
-      sku = await this.generateSkuUseCase.generateSku();
-    }
-
-    // Check barcode uniqueness if provided
-    if (dto.barcode) {
-      const existingBarcode = await this.prisma.productVariant.findFirst({
-        where: { barcode: dto.barcode, is_deleted: false },
-      });
-      if (existingBarcode) {
-        throw new ConflictException(
-          `Variant with barcode "${dto.barcode}" already exists`,
-        );
-      }
-    }
-
-    return this.prisma.productVariant.create({
-      data: {
-        ...dto,
-        sku,
-        barcode: dto.barcode?.trim() || null,
-        inventory: {
-          create: {
-            quantity: 0,
-            reserved: 0,
-          },
-        },
+    const existingVariantInProduct = await client.productVariant.findFirst({
+      where: {
+        product_id,
+        name: dto.name,
+        is_deleted: false,
       },
     });
+
+    if (existingVariantInProduct) {
+      throw new ConflictException(
+        `Variant name ${dto.name} already exists in product`,
+      );
+    }
+
+    // 2. Handle SKU uniqueness
+    let sku = variantData.sku?.trim() || null;
+    if (sku) {
+      // Check SKU uniqueness vs variants
+      const existingVariantSku = await client.productVariant.findFirst({
+        where: { sku, is_deleted: false },
+      });
+      // Check SKU uniqueness vs products
+      const existingProductSku = await client.product.findFirst({
+        where: { sku, is_deleted: false },
+      });
+
+      if (existingVariantSku || existingProductSku) {
+        throw new ConflictException(`SKU "${sku}" already exists in system`);
+      }
+    } else {
+      sku = tx
+        ? await this.generateSkuUseCase.generateSkuWithTransaction(tx)
+        : await this.generateSkuUseCase.generateSku();
+    }
+
+    const attributes: Record<string, string> = {};
+    if (options && options.length > 0) {
+      for (const opt of options) {
+        if (opt.name && opt.value) {
+          attributes[opt.name] = opt.value;
+        }
+      }
+    }
+
+    const execute = async (client: Prisma.TransactionClient) => {
+      // a. Create Variant
+      const variant = await client.productVariant.create({
+        data: {
+          ...variantData,
+          product_id,
+          sku,
+          attributes,
+          barcode: variantData.barcode?.trim() || null,
+        },
+      });
+
+      // b. Create Inventory via InventoryService
+      await this.inventoryService.create(
+        {
+          variant_id: variant.id,
+          product_name: product.name,
+          variant_name: variant.name,
+          quantity,
+          min_quantity,
+          is_tracking,
+        },
+        client,
+      );
+
+      // c. Clear Product-level Inventory if it exists
+      if (product.inventory) {
+        await client.inventory.delete({
+          where: { id: product.inventory.id },
+        });
+      }
+
+      return variant;
+    };
+
+    return tx ? execute(tx) : this.prisma.$transaction(execute);
   }
 
   /**
-   * Get all variants for a product
+   * Get all variants for a product with pagination and filters
    */
-  async findAll(productId: string): Promise<ProductVariant[]> {
-    return this.prisma.productVariant.findMany({
-      where: { product_id: productId, is_deleted: false },
-      orderBy: { created_at: 'asc' },
-    });
+  async findAllByProduct(
+    productId: string,
+    prismaQuery: {
+      where: Prisma.ProductVariantWhereInput;
+      skip: number;
+      take: number;
+      orderBy: Prisma.ProductVariantOrderByWithRelationInput[];
+    },
+  ) {
+    const { where, skip, take, orderBy } = prismaQuery;
+
+    const finalWhere: Prisma.ProductVariantWhereInput = {
+      ...where,
+      product_id: productId,
+      is_deleted: false,
+    };
+
+    const [items, total] = await Promise.all([
+      this.prisma.productVariant.findMany({
+        where: finalWhere,
+        skip,
+        take,
+        orderBy,
+        include: { inventory: true },
+      }),
+      this.prisma.productVariant.count({ where: finalWhere }),
+    ]);
+
+    return {
+      items,
+      total,
+    };
   }
 
   /**
@@ -108,53 +195,92 @@ export class ProductVariantService {
   ): Promise<ProductVariant> {
     const variant = await this.findOne(id);
 
-    // Validate prices if updated
-    if (dto.price !== undefined && dto.price < 0) {
-      throw new BadRequestException('Price must be at least 0');
-    }
-    if (dto.cost_price !== undefined && dto.cost_price < 0) {
-      throw new BadRequestException('Cost price must be at least 0');
+    // Business Logic: SKU/Barcode uniqueness check
+    const existingVariantInProduct = await this.prisma.productVariant.findFirst(
+      {
+        where: {
+          product_id: variant.product_id,
+          name: dto.name,
+          is_deleted: false,
+          id: { not: id },
+        },
+      },
+    );
+
+    if (existingVariantInProduct) {
+      throw new ConflictException(
+        `Variant name ${dto.name} already exists in product`,
+      );
     }
 
     if (dto.sku && dto.sku !== variant.sku) {
-      const existingSku = await this.prisma.productVariant.findFirst({
+      const existing = await this.prisma.productVariant.findFirst({
         where: { sku: dto.sku, is_deleted: false, id: { not: id } },
       });
-      if (existingSku) {
-        throw new ConflictException(
-          `Variant with SKU "${dto.sku}" already exists`,
-        );
-      }
+      if (existing) throw new ConflictException(`SKU "${dto.sku}" is taken`);
     }
 
-    if (dto.barcode && dto.barcode !== variant.barcode) {
-      const existingBarcode = await this.prisma.productVariant.findFirst({
-        where: { barcode: dto.barcode, is_deleted: false, id: { not: id } },
-      });
-      if (existingBarcode) {
-        throw new ConflictException(
-          `Variant with barcode "${dto.barcode}" already exists`,
-        );
-      }
-    }
+    const { quantity, min_quantity, is_tracking, options, ...updateData } = dto;
+
+    // Map options to attributes if provided
+    const attributesUpdate: Record<string, string> | undefined =
+      options !== undefined
+        ? options.reduce<Record<string, string>>((acc, opt) => {
+            if (opt.name && opt.value) {
+              acc[opt.name] = opt.value;
+            }
+            return acc;
+          }, {})
+        : undefined;
 
     return this.prisma.productVariant.update({
       where: { id },
-      data: dto,
+      data: {
+        ...updateData,
+        ...(attributesUpdate !== undefined && { attributes: attributesUpdate }),
+        ...((quantity !== undefined ||
+          min_quantity !== undefined ||
+          is_tracking !== undefined) && {
+          inventory: {
+            update: {
+              ...(quantity !== undefined && { quantity }),
+              ...(min_quantity !== undefined && { min_quantity }),
+              ...(is_tracking !== undefined && { is_tracking }),
+            },
+          },
+        }),
+      },
+      include: { inventory: true },
     });
   }
 
   /**
    * Delete a variant (soft delete)
+   * Requirement: Cannot delete if exists in OrderItem
    */
   async remove(id: string): Promise<void> {
-    await this.findOne(id);
+    const variant = await this.findOne(id);
 
+    // Check if used in any OrderItem
+    const orderItemCount = await this.prisma.orderItem.count({
+      where: { variant_id: id },
+    });
+
+    if (orderItemCount > 0) {
+      throw new BadRequestException(
+        'Cannot delete variant that exists in orders',
+      );
+    }
+
+    const timestamp = Date.now();
     await this.prisma.productVariant.update({
       where: { id },
       data: {
         is_deleted: true,
         deleted_at: new Date(),
+        // Append tag to avoid uniqueness conflicts later
+        sku: `${variant.sku}_del_${timestamp}`,
+        name: `${variant.name} (DELETED)`,
       },
     });
   }

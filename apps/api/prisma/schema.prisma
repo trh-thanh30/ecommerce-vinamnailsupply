@@ -312,6 +312,8 @@ model ProductVariant {
 /// Tồn kho sản phẩm (hoặc biến thể)
 model Inventory {
   id              String   @id @default(uuid()) @db.Uuid
+  product_name    String?
+  variant_name    String?
   product_id      String?  @unique @db.Uuid  /// ID sản phẩm (null nếu là biến thể)
   variant_id      String?  @unique @db.Uuid  /// ID biến thể (null nếu là sản phẩm gốc)
   quantity        Int      @default(0)        /// Số lượng tồn kho hiện tại

@@ -60,16 +60,16 @@ export const productApi = {
    * Get a single product by ID
    */
   getById: async (id: string): Promise<Product> => {
-    const { data } = await http.get<Product>(`/products/${id}`);
-    return data;
+    const { data } = await http.get<{ data: Product }>(`/products/${id}`);
+    return data.data;
   },
 
   /**
    * Get product statistics
    */
   getStats: async (id: string): Promise<ProductStats> => {
-    const { data } = await http.get<ProductStats>(`/products/${id}/stats`);
-    return data;
+    const { data } = await http.get<{ data: ProductStats }>(`/products/${id}/stats`);
+    return data.data;
   },
 
   /**
@@ -80,9 +80,6 @@ export const productApi = {
     return data;
   },
 
-  /**
-   * Create a new product (handles both JSON and FormData depending on content)
-   */
   create: async (payload: CreateProductFormPayload): Promise<Product> => {
     // Check if we need to send as FormData (if it contains File objects)
     const hasFiles =
@@ -101,6 +98,9 @@ export const productApi = {
           });
         } else if (key === 'tags' && Array.isArray(value)) {
           formData.append(key, value.join(','));
+        } else if (key === 'variants' && Array.isArray(value)) {
+          // JSON stringify nested variants for multipart/form-data
+          formData.append(key, JSON.stringify(value));
         } else if (Array.isArray(value)) {
           value.forEach((val) => formData.append(`${key}[]`, String(val)));
         } else if (key !== 'thumbnail_url' && key !== 'images') {
@@ -108,10 +108,12 @@ export const productApi = {
         }
       });
 
-      const { data } = await http.post<Product>('/products', formData, {
+      // The global ResponseInterceptor wraps all responses as { success, data: T, message }
+      // so response.data is the envelope and response.data.data is the actual product
+      const { data } = await http.post<{ data: Product }>('/products', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      return data;
+      return data.data;
     }
 
     // Fallback to standard JSON payload
@@ -124,8 +126,8 @@ export const productApi = {
       dataToSend.tags = dataToSend.tags.join(',');
     }
 
-    const { data } = await http.post<Product>('/products', dataToSend);
-    return data;
+    const { data } = await http.post<{ data: Product }>('/products', dataToSend);
+    return data.data;
   },
 
   /**
@@ -151,6 +153,9 @@ export const productApi = {
           value.forEach((val) => formData.append(`images[]`, String(val)));
         } else if (key === 'tags' && Array.isArray(value)) {
           formData.append(key, value.join(','));
+        } else if (key === 'variants' && Array.isArray(value)) {
+          // JSON stringify nested variants for multipart/form-data
+          formData.append(key, JSON.stringify(value));
         } else if (Array.isArray(value) && key !== 'image_files') {
           value.forEach((val) => formData.append(`${key}[]`, String(val)));
         } else if (key !== 'thumbnail_url') {
@@ -160,10 +165,10 @@ export const productApi = {
         }
       });
 
-      const { data } = await http.patch<Product>(`/products/${id}`, formData, {
+      const { data } = await http.patch<{ data: Product }>(`/products/${id}`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      return data;
+      return data.data;
     }
 
     const dataToSend = { ...payload };
@@ -174,8 +179,8 @@ export const productApi = {
       dataToSend.tags = dataToSend.tags.join(',');
     }
 
-    const { data } = await http.patch<Product>(`/products/${id}`, dataToSend);
-    return data;
+    const { data } = await http.patch<{ data: Product }>(`/products/${id}`, dataToSend);
+    return data.data;
   },
 
   /**

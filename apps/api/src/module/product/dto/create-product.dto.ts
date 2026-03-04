@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { product_status } from '@prisma/client';
-import { Transform, Type } from 'class-transformer';
+import { Transform, Type, plainToInstance } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -11,7 +11,10 @@ import {
   IsString,
   IsUUID,
   Min,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+import { InlineCreateVariantDto } from './inline-create-variant.dto';
 
 export class CreateProductDto {
   @ApiProperty({ description: 'Category ID', example: 'uuid' })
@@ -97,14 +100,14 @@ export class CreateProductDto {
     type: [String],
   })
   @IsOptional()
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }): unknown => {
     if (typeof value === 'string') {
       return value
         .split(',')
         .map((v) => v.trim())
         .filter(Boolean);
     }
-    return value;
+    return Array.isArray(value) ? value : [];
   })
   @IsArray()
   @IsString({ each: true })
@@ -131,22 +134,56 @@ export class CreateProductDto {
   is_tracking?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Minimum quantity for warning',
+    description:
+      'Minimum quantity for low-stock alert (required when is_tracking=true)',
     example: 5,
   })
-  @IsNumber()
-  @Min(0)
+  @ValidateIf((o: CreateProductDto) => o.is_tracking === true)
+  @IsNumber(
+    {},
+    { message: 'Low stock threshold is required when tracking is enabled' },
+  )
+  @Min(0, { message: 'Low stock threshold must be at least 0' })
   @IsOptional()
   @Type(() => Number)
   min_quantity?: number;
 
   @ApiPropertyOptional({
-    description: 'Initial stock quantity',
+    description: 'Initial stock quantity (required when is_tracking=true)',
     example: 0,
   })
-  @IsNumber()
-  @Min(0)
+  @ValidateIf((o: CreateProductDto) => o.is_tracking === true)
+  @IsNumber(
+    {},
+    { message: 'Stock quantity is required when tracking is enabled' },
+  )
+  @Min(0, { message: 'Stock quantity must be at least 0' })
   @IsOptional()
   @Type(() => Number)
   quantity?: number;
+
+  @ApiPropertyOptional({
+    description: 'Variants to create atomically with the product',
+    type: [InlineCreateVariantDto],
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }): unknown => {
+    let parsedValue = value;
+    if (typeof value === 'string') {
+      try {
+        parsedValue = JSON.parse(value);
+      } catch {
+        return [];
+      }
+    }
+    if (Array.isArray(parsedValue)) {
+      // Must return instances so validationpipe/class-validator knows their types
+      return plainToInstance(InlineCreateVariantDto, parsedValue);
+    }
+    return [];
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => InlineCreateVariantDto)
+  variants?: InlineCreateVariantDto[];
 }

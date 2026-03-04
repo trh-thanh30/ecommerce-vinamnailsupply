@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   Tags,
   Users,
+  Warehouse,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -23,6 +24,7 @@ import { isSidebarCollapsedAtom } from '../../store/sidebar';
 const navItems = [
   { label: 'Overview', href: '/', icon: LayoutDashboard },
   { label: 'Products', href: '/products', icon: Package },
+  { label: 'Inventory', href: '/inventory', icon: Warehouse },
   { label: 'Categories', href: '/categories', icon: Tags },
   { label: 'Brands', href: '/brands', icon: Bookmark },
   { label: 'Orders', href: '/orders', icon: ShoppingCart },

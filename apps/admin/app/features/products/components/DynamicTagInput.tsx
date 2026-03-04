@@ -13,12 +13,13 @@ interface DynamicTagInputProps<
   control: Control<TFieldValues>;
   register: UseFormRegister<TFieldValues>;
   name: TName;
+  readOnly?: boolean;
 }
 
 export function DynamicTagInput<
   TFieldValues extends FieldValues = FieldValues,
   TName extends ArrayPath<TFieldValues> = ArrayPath<TFieldValues>,
->({ control, register, name }: DynamicTagInputProps<TFieldValues, TName>) {
+>({ control, register, name, readOnly = false }: DynamicTagInputProps<TFieldValues, TName>) {
   const { fields, append, remove } = useFieldArray<TFieldValues, TName>({
     control,
     name,
@@ -44,32 +45,35 @@ export function DynamicTagInput<
             {...register(`${name}.${index}.value` as any)}
             placeholder="Enter tag..."
             className="flex-1 h-10"
+            disabled={readOnly}
           />
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              className="h-10 w-10 shrink-0 border-dashed hover:border-primary hover:text-primary transition-all"
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              onClick={() => append({ value: '' } as any)}
-              title="Add another tag"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-            {fields.length > 1 && (
+          {!readOnly && (
+            <div className="flex items-center gap-1">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="icon-sm"
-                className="h-10 w-10 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                onClick={() => remove(index)}
-                title="Remove tag"
+                className="h-10 w-10 shrink-0 border-dashed hover:border-primary hover:text-primary transition-all"
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                onClick={() => append({ value: '' } as any)}
+                title="Add another tag"
               >
-                <X className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
               </Button>
-            )}
-          </div>
+              {fields.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="h-10 w-10 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                  onClick={() => remove(index)}
+                  title="Remove tag"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       ))}
     </div>

@@ -11,7 +11,7 @@ import {
 } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate } from '@repo/shared';
+import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -20,6 +20,7 @@ import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
+  ChevronRight,
   Package,
   Plus,
   Trash2,
@@ -27,7 +28,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
 
@@ -83,6 +84,7 @@ export function ProductListView() {
   const { data: stats, isLoading: isStatsLoading } = useGlobalProductStats();
 
   const deleteProduct = useDeleteProduct();
+  const { success: toastSuccess } = useToast();
 
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
 
@@ -121,9 +123,21 @@ export function ProductListView() {
       },
     ];
   }, [stats]);
-  console.log(stats?.data);
-
+  console.log(products);
   const columns: Column<Product>[] = [
+    {
+      header: '',
+      accessorKey: 'id',
+      className: 'w-[40px] px-0',
+      cell: (product) => {
+        const hasChildren = product.variants && product.variants.length > 0;
+        return hasChildren ? (
+          <div className="flex items-center justify-center">
+            <ChevronRight className="h-4 w-4 text-muted-foreground group-data-[state=expanded]:rotate-90 transition-transform" />
+          </div>
+        ) : null;
+      },
+    },
     {
       header: 'Product',
       accessorKey: 'name',
@@ -188,6 +202,26 @@ export function ProductListView() {
       ),
     },
     {
+      header: 'Tags',
+      accessorKey: 'tags',
+      sortable: false,
+      cell: (product) =>
+        product?.tags?.length ? (
+          <div className="flex whitespace-nowrap gap-1">
+            {product.tags.map((tag) => (
+              <span
+                key={tag.name}
+                className="bg-gray-100 text-muted-foreground font-semibold text-xs py-0.5 px-2 rounded-md"
+              >
+                {tag.name}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">No tags</span>
+        ),
+    },
+    {
       header: 'Price',
       accessorKey: 'base_price',
       sortable: true,
@@ -240,13 +274,94 @@ export function ProductListView() {
                 <Trash2 className="h-4 w-4" />
               </Button>
             }
-            onConfirm={() => deleteProduct.mutate(product.id)}
+            onConfirm={() => {
+              deleteProduct.mutate(product.id);
+              if (!deleteProduct.isPending) {
+                toastSuccess('Product deleted successfully');
+              }
+            }}
             confirmText="Delete Product"
           />
         </div>
       ),
     },
   ];
+  const renderSubRow = useCallback((product: Product) => {
+    const variants = product.variants ?? [];
+    const hasVariants = variants.length > 0;
+
+    return (
+      <div className="p-4 bg-muted/20 border-t border-b overflow-hidden">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Package className="h-3 w-3" />
+            <span>
+              Variants of <span className="text-primary">{product.name}</span>
+            </span>
+          </div>
+        </div>
+
+        {!hasVariants ? (
+          <div className="py-8 text-center text-sm text-muted-foreground italic">
+            Product has no variants
+          </div>
+        ) : (
+          <div className="rounded-md border bg-background overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse">
+                <thead className="bg-muted/50 border-b">
+                  <tr>
+                    <th className="h-10 px-4 text-left align-middle font-semibold text-muted-foreground">
+                      Variant Name
+                    </th>
+                    <th className="h-10 px-4 text-left align-middle font-semibold text-muted-foreground">
+                      SKU
+                    </th>
+                    <th className="h-10 px-4 text-left align-middle font-semibold text-muted-foreground">
+                      Price
+                    </th>
+                    <th className="h-10 px-4 text-left align-middle font-semibold text-muted-foreground">
+                      Stock
+                    </th>
+                    <th className="h-10 px-4 text-left align-middle font-semibold text-muted-foreground">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {variants.map((variant) => (
+                    <tr key={variant.id} className="border-b last:border-0 hover:bg-muted/30">
+                      <td className="p-4 py-2 align-middle font-medium">{variant.name}</td>
+                      <td className="p-4 py-2 align-middle text-muted-foreground text-xs font-mono">
+                        {variant.sku}
+                      </td>
+                      <td className="p-4 py-2 align-middle font-semibold">
+                        ${Number(variant.price).toFixed(2)}
+                      </td>
+                      <td className="p-4 py-2 align-middle">
+                        <span
+                          className={`font-semibold ${variant.quantity <= variant.min_quantity ? 'text-destructive' : 'text-emerald-600'}`}
+                        >
+                          {variant.quantity || 0}
+                        </span>
+                      </td>
+                      <td className="p-4 py-2 align-middle">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${variant.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
+                        >
+                          {variant.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }, []);
 
   return (
     <ListLayOut>
@@ -300,6 +415,8 @@ export function ProductListView() {
         showDatePicker={true}
         data={products}
         columns={columns}
+        renderSubRow={renderSubRow}
+        getRowId={(p) => p.id}
         isLoading={isLoading}
         emptyMessage="No products found."
         sortField={sortField}

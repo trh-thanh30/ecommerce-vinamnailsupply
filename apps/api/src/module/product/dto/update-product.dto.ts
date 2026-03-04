@@ -3,22 +3,26 @@ import { Transform } from 'class-transformer';
 import { IsArray, IsOptional, IsString } from 'class-validator';
 import { CreateProductDto } from './create-product.dto';
 
+/**
+ * UpdateProductDto — only updates product-level fields.
+ * Variant management is handled via /products/:id/variants endpoints.
+ */
 export class UpdateProductDto extends PartialType(
-  OmitType(CreateProductDto, ['tags'] as const),
+  OmitType(CreateProductDto, ['tags', 'variants'] as const),
 ) {
   @ApiPropertyOptional({
     description: 'Tags (array of strings or comma-separated)',
     type: [String],
   })
   @IsOptional()
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }) => {
     if (typeof value === 'string') {
       return value
         .split(',')
         .map((v) => v.trim())
         .filter(Boolean);
     }
-    return value;
+    return Array.isArray(value) ? (value as string[]) : [];
   })
   @IsArray()
   @IsString({ each: true })

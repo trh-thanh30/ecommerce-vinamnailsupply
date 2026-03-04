@@ -11,6 +11,8 @@ interface CategorySelectProps {
   onChange: (value: string | null) => void;
   excludeId?: string;
   placeholder?: string;
+  'aria-invalid'?: boolean;
+  disabled?: boolean;
 }
 
 interface FlatCategoryOption {
@@ -26,6 +28,8 @@ export function CategorySelect({
   onChange,
   excludeId,
   placeholder = 'None (Top Level)',
+  'aria-invalid': ariaInvalid,
+  disabled = false,
 }: CategorySelectProps) {
   const { data: tree, isLoading } = useCategoryTree();
 
@@ -59,9 +63,9 @@ export function CategorySelect({
     <Select
       value={value || 'none'}
       onValueChange={(val) => onChange(val === 'none' ? null : val)}
-      disabled={isLoading}
+      disabled={isLoading || disabled}
     >
-      <SelectTrigger className="w-full">
+      <SelectTrigger className="w-full" aria-invalid={ariaInvalid}>
         <SelectValue placeholder={placeholder}>{selectedName || placeholder}</SelectValue>
       </SelectTrigger>
       <SelectContent className="max-h-75">

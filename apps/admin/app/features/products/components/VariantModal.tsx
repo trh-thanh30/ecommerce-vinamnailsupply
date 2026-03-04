@@ -1,0 +1,315 @@
+'use client';
+
+import { variantSchema, type VariantFormValues } from '@/app/schema/variant.schema';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Button } from '@repo/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/dialog';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
+import { NumericInput } from '@repo/ui/numeric-input';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { useEffect } from 'react';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
+
+interface VariantModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (data: VariantFormValues) => void;
+  initialData?: Partial<VariantFormValues>;
+  title?: string;
+  isSubmitting?: boolean;
+}
+
+export function VariantModal({
+  open,
+  onOpenChange,
+  onSubmit,
+  initialData,
+  title = 'Add Variant',
+  isSubmitting = false,
+}: VariantModalProps) {
+  const form = useForm<VariantFormValues>({
+    resolver: zodResolver(variantSchema),
+    defaultValues: {
+      name: '',
+      sku: '',
+      price: 0,
+      cost_price: undefined,
+      options: [{ name: '', value: '' }],
+      is_active: true,
+      quantity: 0,
+      min_quantity: 5,
+      is_tracking: false,
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'options',
+  });
+
+  useEffect(() => {
+    if (open && initialData) {
+      form.reset({
+        name: initialData.name || '',
+        sku: initialData.sku || '',
+        price: initialData.price || 0,
+        cost_price: initialData.cost_price,
+        options: initialData.options?.length ? initialData.options : [{ name: '', value: '' }],
+        is_active: initialData.is_active ?? true,
+        is_tracking: initialData.is_tracking ?? false,
+        quantity: initialData.quantity ?? 0,
+        min_quantity: initialData.min_quantity ?? 5,
+      });
+    } else if (open) {
+      form.reset({
+        name: '',
+        sku: '',
+        price: 0,
+        cost_price: undefined,
+        options: [{ name: '', value: '' }],
+        is_active: true,
+        is_tracking: false,
+        quantity: 0,
+        min_quantity: 5,
+      });
+    }
+  }, [open, initialData, form]);
+
+  const isTracking = form.watch('is_tracking');
+
+  // Strip empty option rows before submitting
+  const handleSubmit = (data: VariantFormValues) => {
+    const cleanedData: VariantFormValues = {
+      ...data,
+      options: (data.options ?? []).filter(
+        (opt) => opt.name.trim() !== '' || opt.value.trim() !== '',
+      ),
+    };
+    onSubmit(cleanedData);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-150 max-h-[90vh] overflow-y-auto">
+        <form
+          onSubmit={(e) => {
+            e.stopPropagation();
+            void form.handleSubmit(handleSubmit)(e);
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>Only Variant Name and Price are required.</DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            {/* Row 1: Name + SKU */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="v_name">Variant Name *</Label>
+                <Input id="v_name" placeholder="e.g. Red - XL" {...form.register('name')} />
+                {form.formState.errors.name && (
+                  <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="v_sku">
+                  SKU{' '}
+                  <span className="text-[10px] text-muted-foreground font-normal">
+                    (auto-generated if empty)
+                  </span>
+                </Label>
+                <Input id="v_sku" placeholder="SKU-123" {...form.register('sku')} />
+              </div>
+            </div>
+
+            {/* Row 2: Price + Cost Price */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="v_price">Price *</Label>
+                <Controller
+                  name="price"
+                  control={form.control}
+                  render={({ field }) => (
+                    <NumericInput
+                      id="v_price"
+                      prefix="$"
+                      allowDecimals
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    />
+                  )}
+                />
+                {form.formState.errors.price && (
+                  <p className="text-xs text-red-500">{form.formState.errors.price.message}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="v_cost_price">
+                  Cost Price{' '}
+                  <span className="text-[10px] text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <Controller
+                  name="cost_price"
+                  control={form.control}
+                  render={({ field }) => (
+                    <NumericInput
+                      id="v_cost_price"
+                      prefix="$"
+                      allowDecimals
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    />
+                  )}
+                />
+              </div>
+            </div>
+
+            {/* Row 3: Active status */}
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="v_is_active"
+                className="h-4 w-4 rounded border-gray-300"
+                {...form.register('is_active')}
+              />
+              <Label htmlFor="v_is_active" className="cursor-pointer">
+                Active
+              </Label>
+            </div>
+
+            {/* Options */}
+            <div className="space-y-3">
+              <div>
+                <Label>Options</Label>
+                <p className="text-[10px] text-muted-foreground">
+                  Optional — e.g. Color: Red, Size: L. Leave all empty to skip.
+                </p>
+              </div>
+              <div className="space-y-2">
+                {fields.map((field, index) => (
+                  <div key={field.id} className="flex gap-2 items-center">
+                    <div className="flex-1">
+                      <Input
+                        placeholder="Name (e.g. Color)"
+                        {...form.register(`options.${index}.name` as const)}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <Input
+                        placeholder="Value (e.g. Red)"
+                        {...form.register(`options.${index}.value` as const)}
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => remove(index)}
+                      disabled={fields.length === 1}
+                    >
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => append({ name: '', value: '' })}
+                >
+                  <Plus className="h-4 w-4 mr-2" /> Add Option
+                </Button>
+              </div>
+            </div>
+
+            {/* Inventory tracking */}
+            <div className="pt-4 border-t space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="v_is_tracking">Track Inventory</Label>
+                  <p className="text-[10px] text-muted-foreground">
+                    Monitor stock levels for this variant.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  id="v_is_tracking"
+                  className="h-4 w-4 rounded border-gray-300"
+                  {...form.register('is_tracking')}
+                />
+              </div>
+
+              {isTracking && (
+                <div className="grid grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1 duration-200">
+                  <div className="space-y-2">
+                    <Label htmlFor="v_quantity">Stock Quantity</Label>
+                    <Controller
+                      name="quantity"
+                      control={form.control}
+                      render={({ field }) => (
+                        <NumericInput
+                          id="v_quantity"
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        />
+                      )}
+                    />
+                    {form.formState.errors.quantity && (
+                      <p className="text-xs text-red-500">
+                        {form.formState.errors.quantity.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="v_min_quantity">Low Stock Threshold</Label>
+                    <Controller
+                      name="min_quantity"
+                      control={form.control}
+                      render={({ field }) => (
+                        <NumericInput
+                          id="v_min_quantity"
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        />
+                      )}
+                    />
+                    {form.formState.errors.min_quantity && (
+                      <p className="text-xs text-red-500">
+                        {form.formState.errors.min_quantity.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Save Variant
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

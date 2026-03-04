@@ -9,6 +9,7 @@ import {
   type UpdateProductFormPayload,
 } from '@/app/features/products/api/product.api';
 import { DynamicTagInput } from '@/app/features/products/components/DynamicTagInput';
+import { VariantSection } from '@/app/features/products/components/VariantSection';
 import { useCreateProduct, useUpdateProduct } from '@/app/features/products/hooks/use-products';
 import { productSchema, type ProductFormValues } from '@/app/schema/product.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,7 +25,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -35,10 +36,11 @@ const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod
 interface ProductFormViewProps {
   productId?: string;
   initialData?: Partial<ProductFormValues>;
-  mode?: 'create' | 'edit';
+  mode?: 'create' | 'edit' | 'details';
 }
 
 export function ProductFormView({ productId, initialData, mode = 'create' }: ProductFormViewProps) {
+  console.log(initialData?.images);
   const router = useRouter();
   const toast = useToast();
   const createProduct = useCreateProduct();
@@ -49,16 +51,19 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
   const isSubmitting = createProduct.isPending || updateProduct.isPending;
 
-  const initialTags = Array.isArray(initialData?.tags)
-    ? initialData.tags
-    : typeof initialData?.tags === 'string'
-      ? (initialData.tags as string).split(',').map((t) => t.trim())
-      : [];
+  const initialTags = useMemo(() => {
+    return Array.isArray(initialData?.tags)
+      ? initialData.tags
+      : typeof initialData?.tags === 'string'
+        ? (initialData.tags as string).split(',').map((t) => t.trim())
+        : [];
+  }, [initialData?.tags]);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: initialData?.name || '',
+      images: initialData?.images || [],
       category_id: initialData?.category_id || '',
       brand_id: initialData?.brand_id || '',
       base_price: initialData?.base_price || 0,
@@ -68,14 +73,45 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       min_quantity: initialData?.min_quantity ?? 5,
       quantity: initialData?.quantity ?? 0,
       tag_items: initialTags.map((v) => ({ value: v })),
+      variants: initialData?.variants || [],
       ...initialData,
     },
   });
 
-  const initImages = Array.isArray(initialData?.images)
-    ? initialData.images.filter((img): img is string => typeof img === 'string')
-    : [];
+  // Keep form in sync with initialData, especially for 'details' mode where data might load async
+  useEffect(() => {
+    if (initialData && Object.keys(initialData).length > 0) {
+      form.reset({
+        ...form.getValues(),
+        ...initialData,
+        tag_items: initialData.tag_items || initialTags.map((v) => ({ value: v })),
+      });
+    }
+  }, [initialData, form, initialTags]);
+
+  const initImages = useMemo(() => {
+    const urls: string[] = [];
+    if (typeof initialData?.thumbnail_url === 'string' && initialData.thumbnail_url) {
+      urls.push(initialData.thumbnail_url);
+    }
+    if (Array.isArray(initialData?.images)) {
+      initialData.images.forEach((img) => {
+        if (typeof img === 'string' && img && !urls.includes(img)) {
+          urls.push(img);
+        }
+      });
+    }
+    return urls;
+  }, [initialData?.thumbnail_url, initialData?.images]);
   const [previewImages, setPreviewImages] = useState<string[]>(initImages);
+
+  useEffect(() => {
+    setPreviewImages(initImages);
+    if (initImages.length > 0) {
+      // Sync back to form to treat all initial images uniformly
+      form.setValue('images', initImages, { shouldDirty: false });
+    }
+  }, [initImages, form]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,25 +164,87 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     // Ensure tags are always an array of strings
     const formattedTags = (data.tag_items || []).map((item) => item.value.trim()).filter(Boolean);
 
-    // Destructure to remove tag_items and then add formatted tags to payload
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { tag_items: _tag_items, ...rest } = data;
-    const payload = { ...rest, tags: formattedTags };
+    // Build the product payload explicitly to satisfy the API types.
+    // - `thumbnail_url` in ProductFormValues can be `string | File | undefined`; the API only takes `string`.
+    // - `images` in ProductFormValues can be `string[] | File[]`; the API only takes `string[]`.
+    // - `variants` and `tag_items` are FE-only and must be excluded.
+    // - `variants` and `tag_items` are FE-only and must be excluded.
+    // - File uploads go through `thumbnail_file` and `image_files` fields instead.
 
-    if (mode === 'edit' && productId) {
-      updateProduct.mutate(payload as unknown as UpdateProductFormPayload, {
+    // We merged thumbnail into images for display, so let's separate them again
+    const allStringUrls = (data.images ?? []).filter(
+      (img): img is string => typeof img === 'string',
+    );
+    const thumbnailUrl = allStringUrls.length > 0 ? allStringUrls[0] : undefined;
+    const imageUrls = allStringUrls.length > 1 ? allStringUrls.slice(1) : [];
+
+    // For new files, the first file will be the thumbnail if no existing string URL is present
+    let thumbnailFile = data.thumbnail_file;
+    let imageFiles = data.image_files || [];
+
+    if (!thumbnailUrl && imageFiles.length > 0) {
+      thumbnailFile = imageFiles[0];
+      imageFiles = imageFiles.slice(1);
+    }
+
+    const productPayload: CreateProductFormPayload = {
+      name: data.name,
+      category_id: data.category_id,
+      brand_id: data.brand_id,
+      base_price: data.base_price,
+      sku: data.sku,
+      barcode: data.barcode,
+      description: data.description,
+      short_desc: data.short_desc,
+      sale_price: data.sale_price,
+      cost_price: data.cost_price,
+      weight: data.weight,
+      status: data.status,
+      is_featured: data.is_featured,
+      is_tracking: data.is_tracking,
+      min_quantity: data.min_quantity,
+      quantity: data.quantity,
+      tags: formattedTags,
+      thumbnail_url: thumbnailUrl,
+      thumbnail_file: thumbnailFile,
+      images: imageUrls,
+      image_files: imageFiles,
+      variants: (data.variants || []).map((v) => ({
+        name: v.name,
+        sku: v.sku,
+        barcode: v.barcode,
+        price: v.price,
+        cost_price: v.cost_price,
+        options: (v.options || [])
+          .filter((opt) => opt.name && opt.value)
+          .map((opt) => ({ name: opt.name, value: opt.value })),
+        image_url: v.image_url,
+        is_active: v.is_active,
+        quantity: v.quantity,
+        min_quantity: v.min_quantity,
+        is_tracking: v.is_tracking,
+      })),
+    };
+
+    if ((mode === 'edit' || mode === 'details') && productId) {
+      // Omit variants from update payload as they are handled separately in edit mode
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { variants: _, ...updatePayload } = productPayload;
+      updateProduct.mutate(updatePayload as UpdateProductFormPayload, {
         onSuccess: () => {
           toast.success('Product updated successfully');
-          router.push('/products');
+          if (!productId) {
+            router.push('/products');
+          }
         },
         onError: (error) => {
           toast.error(error?.message || 'Failed to update product');
         },
       });
     } else {
-      createProduct.mutate(payload as unknown as CreateProductFormPayload, {
+      createProduct.mutate(productPayload, {
         onSuccess: () => {
-          toast.success('Product created successfully');
+          toast.success('Product and variants created successfully');
           router.push('/products');
         },
         onError: (error) => {
@@ -157,6 +255,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
   };
 
   const isTracking = form.watch('is_tracking');
+  const isReadOnly = false; // Form is always editable in this view
 
   return (
     <>
@@ -169,13 +268,18 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </Button>
             </Link>
             <h2 className="text-2xl font-semibold tracking-tight">
-              {mode === 'create' ? 'Add Product' : 'Edit Product'}
+              {mode === 'create'
+                ? 'Add Product'
+                : mode === 'edit'
+                  ? 'Edit Product'
+                  : 'Product Details'}
             </h2>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" type="button" onClick={() => router.push('/products')}>
               Discard
             </Button>
+
             <Button type="submit" disabled={isSubmitting} className="cursor-pointer">
               {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {mode === 'create' ? 'Save Product' : 'Update Product'}
@@ -201,6 +305,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                     placeholder="e.g. Classic Leather Jacket"
                     aria-invalid={!!form.formState.errors.name}
                     {...form.register('name')}
+                    disabled={isReadOnly}
                   />
                   {form.formState.errors.name && (
                     <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
@@ -210,14 +315,26 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="sku">SKU</Label>
-                    <Input id="sku" placeholder="JKT-001" {...form.register('sku')} />
-                    <span className="text-xs font-medium text-gray-400">
-                      Auto-generated if empty
-                    </span>
+                    <Input
+                      id="sku"
+                      placeholder="JKT-001"
+                      {...form.register('sku')}
+                      disabled={isReadOnly}
+                    />
+                    {!isReadOnly && (
+                      <span className="text-xs font-medium text-gray-400">
+                        Auto-generated if empty
+                      </span>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="barcode">Barcode (GTIN/EAN/UPC)</Label>
-                    <Input id="barcode" placeholder="123456789" {...form.register('barcode')} />
+                    <Input
+                      id="barcode"
+                      placeholder="123456789"
+                      {...form.register('barcode')}
+                      disabled={isReadOnly}
+                    />
                   </div>
                 </div>
 
@@ -232,6 +349,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                         onChange={field.onChange}
                         placeholder="A brief summary of the product..."
                         minHeight={100}
+                        readOnly={isReadOnly}
                       />
                     )}
                   />
@@ -248,6 +366,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                         onChange={field.onChange}
                         placeholder="Describe your product in detail..."
                         minHeight={300}
+                        readOnly={isReadOnly}
                       />
                     )}
                   />
@@ -276,9 +395,11 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                         <NumericInput
                           id="base_price"
                           prefix="$"
+                          allowDecimals
                           aria-invalid={!!form.formState.errors.base_price}
                           value={field.value}
                           onValueChange={field.onChange}
+                          disabled={isReadOnly}
                         />
                       )}
                     />
@@ -298,8 +419,10 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       <NumericInput
                         id="sale_price"
                         prefix="$"
+                        allowDecimals
                         value={field.value}
                         onValueChange={field.onChange}
+                        disabled={isReadOnly}
                       />
                     )}
                   />
@@ -313,8 +436,10 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       <NumericInput
                         id="cost_price"
                         prefix="$"
+                        allowDecimals
                         value={field.value}
                         onValueChange={field.onChange}
+                        disabled={isReadOnly}
                       />
                     )}
                   />
@@ -325,46 +450,75 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
             <Card>
               <CardHeader>
                 <CardTitle>Media</CardTitle>
-                <CardDescription>Upload images for your product.</CardDescription>
+                <CardDescription>
+                  {isReadOnly ? 'Product images.' : 'Upload images for your product.'}
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-4 gap-4">
-                  <div
-                    className="aspect-square border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Upload className="h-6 w-6 text-muted-foreground" />
-                    <span className="text-[10px] text-muted-foreground">Upload</span>
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/*"
-                      className="hidden"
-                      ref={fileInputRef}
-                      onChange={handleImageUpload}
-                    />
-                  </div>
+                  {!isReadOnly && (
+                    <div
+                      className="aspect-square border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload className="h-6 w-6 text-muted-foreground" />
+                      <span className="text-[10px] text-muted-foreground">Upload</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        className="hidden"
+                        ref={fileInputRef}
+                        onChange={handleImageUpload}
+                      />
+                    </div>
+                  )}
                   {previewImages.map((url, i) => (
                     <div key={i} className="aspect-square rounded-lg bg-muted relative group">
                       <Image
-                        src={url}
+                        src={
+                          url.startsWith('/') || url.startsWith('http') || url.startsWith('blob:')
+                            ? url
+                            : `/${url}`
+                        }
                         alt={`Product ${i}`}
                         fill
+                        unoptimized
                         className="object-cover rounded-lg"
                         sizes="(max-width: 768px) 25vw, 10vw"
                       />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(i)}
-                        className="absolute top-1 right-1 p-1 bg-background/80 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => removeImage(i)}
+                          className="absolute top-1 right-1 p-1 bg-background/80 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
                   ))}
+                  {isReadOnly && previewImages.length === 0 && (
+                    <div className="col-span-4 py-8 text-center text-muted-foreground italic text-sm">
+                      No images uploaded
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
+
+            <Controller
+              name="variants"
+              control={form.control}
+              render={({ field }) => (
+                <VariantSection
+                  variants={field.value || []}
+                  onChange={field.onChange}
+                  readOnly={isReadOnly}
+                  productId={productId}
+                />
+              )}
+            />
           </div>
 
           {/* Right Column: Sidebar Options */}
@@ -380,7 +534,11 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                     name="status"
                     control={form.control}
                     render={({ field }) => (
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        disabled={isReadOnly}
+                      >
                         <SelectTrigger id="status">
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
@@ -401,8 +559,9 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                   <input
                     type="checkbox"
                     id="is_featured"
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
                     {...form.register('is_featured')}
+                    disabled={isReadOnly}
                   />
                 </div>
               </CardContent>
@@ -427,22 +586,27 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       render={({ field }) => (
                         <div className="flex-1">
                           <CategorySelect
+                            data-invalid={!!form.formState.errors.category_id}
+                            aria-invalid={!!form.formState.errors.category_id}
                             value={field.value}
                             onChange={field.onChange}
                             placeholder="Select Category"
+                            disabled={isReadOnly}
                           />
                         </div>
                       )}
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      className="h-10 w-10 shrink-0"
-                      onClick={() => setIsCategoryModalOpen(true)}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
+                    {!isReadOnly && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        className="h-10 w-10 shrink-0"
+                        onClick={() => setIsCategoryModalOpen(true)}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                   {form.formState.errors.category_id && (
                     <p className="text-xs text-red-500">
@@ -465,22 +629,27 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       render={({ field }) => (
                         <div className="flex-1">
                           <BrandSelect
+                            data-invalid={!!form.formState.errors.brand_id}
+                            aria-invalid={!!form.formState.errors.brand_id}
                             value={field.value}
                             onChange={field.onChange}
                             placeholder="Select Brand"
+                            disabled={isReadOnly}
                           />
                         </div>
                       )}
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      className="h-10 w-10 shrink-0"
-                      onClick={() => setIsBrandModalOpen(true)}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
+                    {!isReadOnly && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        className="h-10 w-10 shrink-0"
+                        onClick={() => setIsBrandModalOpen(true)}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                   {form.formState.errors.brand_id && (
                     <p className="text-xs text-red-500">{form.formState.errors.brand_id.message}</p>
@@ -493,10 +662,13 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                     control={form.control}
                     register={form.register}
                     name="tag_items"
+                    readOnly={isReadOnly}
                   />
-                  <p className="text-[10px] text-muted-foreground">
-                    Add tags to help customers find this product.
-                  </p>
+                  {!isReadOnly && (
+                    <p className="text-[10px] text-muted-foreground">
+                      Add tags to help customers find this product.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -505,54 +677,88 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               <CardHeader>
                 <CardTitle>Inventory Tracking</CardTitle>
                 <CardDescription>
-                  Get low stock alerts when quantity hits threshold.
+                  {isReadOnly
+                    ? 'Inventory tracking settings.'
+                    : 'Get low stock alerts when quantity hits threshold.'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between space-x-2">
-                  <Label htmlFor="is_tracking" className="cursor-pointer">
-                    Track Inventory Limits
-                  </Label>
+                  <div>
+                    <Label htmlFor="is_tracking" className="cursor-pointer">
+                      Track Inventory Limits
+                    </Label>
+                    {!isReadOnly && (
+                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                        Get low stock alerts when quantity hits threshold.
+                      </p>
+                    )}
+                  </div>
                   <input
                     type="checkbox"
                     id="is_tracking"
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
                     {...form.register('is_tracking')}
+                    disabled={isReadOnly}
                   />
                 </div>
 
                 {isTracking && (
-                  <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                  <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-300 border-t pt-4">
                     <div className="space-y-2">
-                      <Label htmlFor="quantity">Stock Quantity</Label>
+                      <Label
+                        htmlFor="quantity"
+                        data-invalid={!!form.formState.errors.quantity || undefined}
+                      >
+                        Stock Quantity *
+                      </Label>
                       <Controller
                         name="quantity"
                         control={form.control}
                         render={({ field }) => (
                           <NumericInput
                             id="quantity"
-                            placeholder="0"
+                            placeholder="Enter current stock..."
+                            aria-invalid={!!form.formState.errors.quantity}
                             value={field.value}
                             onValueChange={field.onChange}
+                            disabled={isReadOnly}
                           />
                         )}
                       />
+                      {form.formState.errors.quantity && (
+                        <p className="text-xs text-red-500">
+                          {form.formState.errors.quantity.message}
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="min_quantity">Low Stock Threshold</Label>
+                      <Label
+                        htmlFor="min_quantity"
+                        data-invalid={!!form.formState.errors.min_quantity || undefined}
+                      >
+                        Low Stock Threshold *
+                      </Label>
                       <Controller
                         name="min_quantity"
                         control={form.control}
                         render={({ field }) => (
                           <NumericInput
                             id="min_quantity"
-                            placeholder="5"
+                            placeholder="e.g. 5 — alert when stock drops below this"
+                            aria-invalid={!!form.formState.errors.min_quantity}
                             value={field.value}
                             onValueChange={field.onChange}
+                            disabled={isReadOnly}
                           />
                         )}
                       />
+                      {form.formState.errors.min_quantity && (
+                        <p className="text-xs text-red-500">
+                          {form.formState.errors.min_quantity.message}
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -573,9 +779,11 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       <NumericInput
                         id="weight"
                         suffix="kg"
-                        placeholder="0.00"
+                        allowDecimals
+                        placeholder="0,00"
                         value={field.value}
                         onValueChange={field.onChange}
+                        disabled={isReadOnly}
                       />
                     )}
                   />

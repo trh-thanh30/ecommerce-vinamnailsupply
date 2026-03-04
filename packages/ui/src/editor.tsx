@@ -10,6 +10,7 @@ interface RichTextEditorProps {
   placeholder?: string;
   className?: string;
   minHeight?: string | number;
+  readOnly?: boolean;
 }
 
 export function RichTextEditor({
@@ -18,14 +19,17 @@ export function RichTextEditor({
   placeholder,
   className,
   minHeight = 200,
+  readOnly = false,
 }: RichTextEditorProps) {
   const modules = {
-    toolbar: [
-      [{ header: [1, 2, 3, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      [{ list: 'ordered' }, { list: 'bullet' }],
-      ['link', 'clean'],
-    ],
+    toolbar: readOnly
+      ? false
+      : [
+          [{ header: [1, 2, 3, false] }],
+          ['bold', 'italic', 'underline', 'strike'],
+          [{ list: 'ordered' }, { list: 'bullet' }],
+          ['link', 'clean'],
+        ],
   };
 
   const formats = ['header', 'bold', 'italic', 'underline', 'strike', 'list', 'link'];
@@ -40,13 +44,14 @@ export function RichTextEditor({
       }
     >
       <ReactQuill
-        theme="snow"
+        theme={readOnly ? 'bubble' : 'snow'}
         value={value}
         onChange={onChange}
         modules={modules}
         formats={formats}
         placeholder={placeholder}
         className="h-full"
+        readOnly={readOnly}
       />
     </div>
   );

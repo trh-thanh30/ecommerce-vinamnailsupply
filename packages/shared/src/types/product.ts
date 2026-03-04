@@ -1,4 +1,6 @@
 import { type ProductStatus } from '../constants';
+import { type InventoryItem } from './inventory';
+import { type CreateProductVariantPayload, type ProductVariant } from './variant';
 
 export interface ProductCategory {
   name: string;
@@ -21,12 +23,15 @@ export interface Product {
   thumbnail_url: string | null;
   images: string[];
   weight: number | null;
-  tags: string[];
+  tags: { name: string }[];
   status: ProductStatus;
   is_featured: boolean;
   view_count: number;
   category_id: string;
   category?: ProductCategory;
+  brand_id: string | null;
+  inventory?: InventoryItem;
+  variants: ProductVariant[];
   created_at: string;
   updated_at: string;
 }
@@ -57,6 +62,7 @@ export interface ProductQueryParams {
 export type CreateProductPayload = {
   name: string;
   category_id: string;
+  brand_id?: string;
   base_price: number;
   status?: ProductStatus;
   is_featured?: boolean;
@@ -71,6 +77,10 @@ export type CreateProductPayload = {
   weight?: number;
   tags?: string[];
   slug?: string;
+  is_tracking?: boolean;
+  min_quantity?: number;
+  quantity?: number;
+  variants?: Omit<CreateProductVariantPayload, 'product_id'>[];
 };
 
 export type UpdateProductPayload = Partial<CreateProductPayload>;

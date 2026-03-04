@@ -97,12 +97,12 @@ export function DataTable<T>({
   const showSkeletons = isLoading && data.length === 0;
 
   return (
-    <div className="flex flex-col h-full gap-4 relative">
+    <div className="flex flex-col h-full gap-4 relative text-nowrap">
       <div className="rounded-md border flex-1 min-h-0 overflow-y-auto relative">
         {/* Progress Bar Loader */}
         <div
           className={cn(
-            'absolute top-0 left-0 right-0 h-[2px] bg-primary/20 overflow-hidden z-10 transition-opacity duration-300',
+            'absolute top-0 left-0 right-0 h-0.5 bg-primary/20 overflow-hidden z-10 transition-opacity duration-300',
             isFetching ? 'opacity-100' : 'opacity-0',
           )}
         >

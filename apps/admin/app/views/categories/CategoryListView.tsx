@@ -12,7 +12,7 @@ import {
 } from '@/app/features/categories/hooks/use-categories';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, type Category } from '@repo/shared';
+import { formatDate, useToast, type Category } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -62,6 +62,7 @@ export function CategoryListView() {
   const pagination = data?.pagination;
 
   const { data: stats, isLoading: isStatsLoading } = useCategoryStats();
+  const { success: toastSuccess } = useToast();
 
   const categoryStats = useMemo(
     () => [
@@ -183,14 +184,19 @@ export function CategoryListView() {
                   <Trash2 className="h-4 w-4" />
                 </Button>
               }
-              onConfirm={() => deleteCategory.mutate(category.id)}
+              onConfirm={() => {
+                deleteCategory.mutate(category.id);
+                if (!deleteCategory.isPending) {
+                  toastSuccess('Category deleted successfully');
+                }
+              }}
               confirmText="Delete Category"
             />
           </div>
         ),
       },
     ],
-    [deleteCategory],
+    [deleteCategory, toastSuccess],
   );
 
   const renderSubRow = useCallback(

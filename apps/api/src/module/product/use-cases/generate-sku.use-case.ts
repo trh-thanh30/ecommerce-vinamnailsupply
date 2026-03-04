@@ -9,6 +9,7 @@ export interface IGenerateSkuUseCase {
     tx: Prisma.TransactionClient,
     count: number,
   ): Promise<string[]>;
+  generateSkuWithTransaction(tx: Prisma.TransactionClient): Promise<string>;
 }
 
 @Injectable()
@@ -108,5 +109,15 @@ export class GenerateProductSkuUseCase implements IGenerateSkuUseCase {
     }
 
     return skus;
+  }
+
+  /**
+   * Generate a single SKU within a transaction
+   */
+  async generateSkuWithTransaction(
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
+    const skus = await this.generateSkuBatchWithTransaction(tx, 1);
+    return skus[0];
   }
 }
