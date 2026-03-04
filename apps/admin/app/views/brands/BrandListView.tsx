@@ -11,7 +11,15 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Bookmark, CheckCircle2, Image as ImageIcon, Plus, Trash2, XCircle } from 'lucide-react';
+import {
+  Bookmark,
+  CheckCircle2,
+  Image as ImageIcon,
+  Plus,
+  RefreshCw,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
@@ -55,7 +63,11 @@ export function BrandListView() {
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const { data, isLoading } = useBrands({
+  const {
+    data,
+    isLoading,
+    refetch: refetchBrands,
+  } = useBrands({
     q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
@@ -71,11 +83,12 @@ export function BrandListView() {
   });
 
   const deleteBrand = useDeleteBrand();
-  const { data: stats, isLoading: isLoadingStats } = useBrandStats();
+  const { data: stats, isLoading: isLoadingStats, refetch: refetchStats } = useBrandStats();
   const { error: toastError, success: toastSuccess } = useToast();
 
   const brands = useMemo<Brand[]>(() => data?.data ?? [], [data?.data]);
   const pagination = data?.pagination;
+  console.log(pagination);
 
   const brandStats = useMemo(() => {
     return [
@@ -191,11 +204,23 @@ export function BrandListView() {
           <h2 className="text-3xl font-bold tracking-tight">Brands</h2>
           <p className="text-muted-foreground">Manage your product brands.</p>
         </div>
-        <Link href="/brands/create">
-          <Button className="flex items-center gap-2 cursor-pointer">
-            <Plus className="h-4 w-4" /> Add Brand
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="flex items-center gap-2 cursor-pointer"
+            onClick={() => {
+              refetchBrands();
+              refetchStats();
+            }}
+          >
+            <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
-        </Link>
+          <Link href="/brands/create">
+            <Button className="flex items-center gap-2 cursor-pointer">
+              <Plus className="h-4 w-4" /> Add Brand
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -243,6 +268,7 @@ export function BrandListView() {
         currentPage={currentPage}
         pageSize={pageSize}
         totalItems={pagination?.total ?? 0}
+        totalPages={pagination?.totalPages ?? 0}
         onPageChange={setCurrentPage}
         onPageSizeChange={setPageSize}
       />

@@ -1,3 +1,5 @@
+import { type PaginatedResponse } from './common';
+
 export type BrandStatus = 'ACTIVE' | 'INACTIVE';
 
 export interface Brand {
@@ -34,17 +36,7 @@ export interface BrandQueryParams {
   };
 }
 
-export interface PaginatedBrandsResponse {
-  data: Brand[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  success: boolean;
-  message: string;
-}
+export interface PaginatedBrandsResponse extends PaginatedResponse<Brand> {}
 
 export interface BrandStats {
   data: {

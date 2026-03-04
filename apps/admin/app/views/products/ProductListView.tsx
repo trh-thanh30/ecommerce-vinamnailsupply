@@ -23,6 +23,7 @@ import {
   ChevronRight,
   Package,
   Plus,
+  RefreshCw,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -73,7 +74,11 @@ export function ProductListView() {
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const { data, isLoading } = useProducts({
+  const {
+    data,
+    isLoading,
+    refetch: refetchProducts,
+  } = useProducts({
     q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
@@ -81,12 +86,16 @@ export function ProductListView() {
     sort: sortOrder || 'desc',
   });
 
-  const { data: stats, isLoading: isStatsLoading } = useGlobalProductStats();
+  const { data: stats, isLoading: isStatsLoading, refetch: refetchStats } = useGlobalProductStats();
 
   const deleteProduct = useDeleteProduct();
   const { success: toastSuccess } = useToast();
 
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
+  const totalItems = data?.pagination?.total ?? 0;
+  const totalPages = data?.pagination?.totalPages ?? 1;
+
+  console.log(data);
 
   // Compute stats from the real backend data
   const productStats = useMemo(() => {
@@ -123,7 +132,7 @@ export function ProductListView() {
       },
     ];
   }, [stats]);
-  console.log(products);
+  console.log(stats);
   const columns: Column<Product>[] = [
     {
       header: '',
@@ -370,11 +379,23 @@ export function ProductListView() {
           <h2 className="text-3xl font-bold tracking-tight">Products</h2>
           <p className="text-muted-foreground">Manage your product catalog and inventory.</p>
         </div>
-        <Link href="/products/create">
-          <Button className="flex items-center gap-2 cursor-pointer">
-            <Plus className="h-4 w-4" /> Add Product
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="flex items-center gap-2 cursor-pointer"
+            onClick={() => {
+              refetchProducts();
+              refetchStats();
+            }}
+          >
+            <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
-        </Link>
+          <Link href="/products/create">
+            <Button className="flex items-center gap-2 cursor-pointer">
+              <Plus className="h-4 w-4" /> Add Product
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -424,8 +445,8 @@ export function ProductListView() {
         onSort={handleSort}
         currentPage={currentPage}
         pageSize={pageSize}
-        // totalItems={total}
-        // totalPages={totalPages}
+        totalItems={totalItems}
+        totalPages={totalPages}
         onPageChange={setCurrentPage}
         onPageSizeChange={setPageSize}
       />

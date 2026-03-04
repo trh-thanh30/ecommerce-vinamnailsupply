@@ -1,4 +1,5 @@
 import { type ProductStatus } from '../constants';
+import { type PaginatedResponse } from './common';
 import { type InventoryItem } from './inventory';
 import { type CreateProductVariantPayload, type ProductVariant } from './variant';
 
@@ -36,17 +37,7 @@ export interface Product {
   updated_at: string;
 }
 
-export interface PaginatedProductsResponse {
-  data: Product[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  message: string;
-  success: boolean;
-}
+export interface PaginatedProductsResponse extends PaginatedResponse<Product> {}
 
 export interface ProductQueryParams {
   page?: number;
@@ -93,6 +84,7 @@ export interface ProductStats {
   avg_rating: number;
   total_reviews: number;
 }
+
 export interface GlobalProductStats {
   data: {
     total_products: number;

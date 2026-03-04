@@ -1,3 +1,5 @@
+import { type PaginatedResponse } from './common';
+
 export interface InventoryItem {
   id: string;
   product_name: string | null;
@@ -16,6 +18,7 @@ export interface InventoryItem {
     status: string;
     base_price: number;
     thumbnail_url: string | null;
+    images: string[];
     category?: { name: string } | null;
     brand?: { name: string } | null;
   } | null;
@@ -39,14 +42,4 @@ export interface InventoryQueryParams {
   low_stock?: boolean;
 }
 
-export interface PaginatedInventoryResponse {
-  data: InventoryItem[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  success: boolean;
-  message: string;
-}
+export interface PaginatedInventoryResponse extends PaginatedResponse<InventoryItem> {}

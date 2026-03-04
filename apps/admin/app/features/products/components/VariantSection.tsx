@@ -11,6 +11,7 @@ import { useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { Edit2, Loader2, Package, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -29,8 +30,10 @@ export function VariantSection({
   readOnly = false,
   productId,
 }: VariantSectionProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
   const toast = useToast();
   const queryClient = useQueryClient();
 
@@ -100,8 +103,6 @@ export function VariantSection({
       if (!variant) return;
       const variantId = variant.id;
       if (!variantId) return;
-
-      if (!confirm('Are you sure you want to delete this variant?')) return;
 
       try {
         await removeVariant.mutateAsync(variantId);
@@ -210,6 +211,7 @@ export function VariantSection({
                         {showActions && (
                           <td className="px-4 py-3 text-right space-x-1">
                             <Button
+                              className="cursor-pointer"
                               type="button"
                               variant="ghost"
                               size="icon-sm"
@@ -219,13 +221,17 @@ export function VariantSection({
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
                             <Button
+                              className="cursor-pointer"
                               type="button"
                               variant="ghost"
                               size="icon-sm"
-                              onClick={() => handleDeleteVariant(i)}
+                              onClick={() => {
+                                setDeletingIndex(i);
+                                setIsDeleteModalOpen(true);
+                              }}
                               disabled={isPending || removeVariant.isPending}
                             >
-                              {removeVariant.isPending ? (
+                              {removeVariant.isPending && deletingIndex === i ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
                                 <Trash2 className="h-3.5 w-3.5 text-red-500" />
@@ -249,6 +255,29 @@ export function VariantSection({
         initialData={editingIndex !== null ? variants[editingIndex] : undefined}
         title={editingIndex !== null ? 'Edit Variant' : 'Add Variant'}
         isSubmitting={isPending}
+      />
+      <ConfirmDialog
+        open={isDeleteModalOpen}
+        onOpenChange={(open) => {
+          setIsDeleteModalOpen(open);
+          if (!open) setDeletingIndex(null);
+        }}
+        title="Delete Variant"
+        description={
+          <>
+            Are you sure you want to delete variant{' '}
+            <strong>{deletingIndex !== null ? (variants[deletingIndex]?.name ?? '') : ''}</strong>?
+            This action cannot be undone.
+          </>
+        }
+        onConfirm={async () => {
+          if (deletingIndex !== null) {
+            await handleDeleteVariant(deletingIndex);
+            setDeletingIndex(null);
+            setIsDeleteModalOpen(false);
+          }
+        }}
+        confirmText="Delete"
       />
     </>
   );

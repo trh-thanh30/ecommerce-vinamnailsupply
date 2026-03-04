@@ -91,9 +91,6 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
   const initImages = useMemo(() => {
     const urls: string[] = [];
-    if (typeof initialData?.thumbnail_url === 'string' && initialData.thumbnail_url) {
-      urls.push(initialData.thumbnail_url);
-    }
     if (Array.isArray(initialData?.images)) {
       initialData.images.forEach((img) => {
         if (typeof img === 'string' && img && !urls.includes(img)) {
@@ -102,7 +99,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       });
     }
     return urls;
-  }, [initialData?.thumbnail_url, initialData?.images]);
+  }, [initialData?.images]);
   const [previewImages, setPreviewImages] = useState<string[]>(initImages);
 
   useEffect(() => {
@@ -135,12 +132,8 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     newPreviews.splice(index, 1);
     setPreviewImages(newPreviews);
 
-    // Try to remove from form files if it applies to new
-    // Note: It's harder tracking which is "existing URLs" vs "new files" if they are mixed
-    // For simplicity, we just clear everything on X or keep a dedicated separation
-    // We'll reset image_files completely or handle index accurately
     const currentFiles = form.getValues('image_files') || [];
-    const initialImagesLength = initialData?.images?.length || 0;
+    const initialImagesLength = (initialData?.images || []).length;
 
     if (index >= initialImagesLength) {
       // It's a new file
@@ -165,26 +158,34 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     const formattedTags = (data.tag_items || []).map((item) => item.value.trim()).filter(Boolean);
 
     // Build the product payload explicitly to satisfy the API types.
-    // - `thumbnail_url` in ProductFormValues can be `string | File | undefined`; the API only takes `string`.
-    // - `images` in ProductFormValues can be `string[] | File[]`; the API only takes `string[]`.
-    // - `variants` and `tag_items` are FE-only and must be excluded.
-    // - `variants` and `tag_items` are FE-only and must be excluded.
-    // - File uploads go through `thumbnail_file` and `image_files` fields instead.
-
-    // We merged thumbnail into images for display, so let's separate them again
+    // The first image in previewImages is the de-facto thumbnail.
     const allStringUrls = (data.images ?? []).filter(
       (img): img is string => typeof img === 'string',
     );
-    const thumbnailUrl = allStringUrls.length > 0 ? allStringUrls[0] : undefined;
-    const imageUrls = allStringUrls.length > 1 ? allStringUrls.slice(1) : [];
+    const allFiles = data.image_files || [];
 
-    // For new files, the first file will be the thumbnail if no existing string URL is present
-    let thumbnailFile = data.thumbnail_file;
-    let imageFiles = data.image_files || [];
+    let thumbnailUrl: string | undefined;
+    let thumbnailFile: File | undefined;
+    const imageUrls: string[] = [];
+    const imageFiles: File[] = [];
 
-    if (!thumbnailUrl && imageFiles.length > 0) {
-      thumbnailFile = imageFiles[0];
-      imageFiles = imageFiles.slice(1);
+    if (previewImages.length > 0) {
+      const firstPreview = previewImages[0];
+      if (firstPreview && (firstPreview.startsWith('blob:') || firstPreview.startsWith('data:'))) {
+        // The first image is a new file
+        thumbnailFile = allFiles[0];
+        // The rest of the files
+        imageFiles.push(...allFiles.slice(1));
+        // All existing URLs are gallery images
+        imageUrls.push(...allStringUrls);
+      } else {
+        // The first image is an existing URL
+        thumbnailUrl = firstPreview;
+        // The rest of the existing URLs
+        imageUrls.push(...allStringUrls.filter((url) => url !== firstPreview));
+        // All new files are gallery images
+        imageFiles.push(...allFiles);
+      }
     }
 
     const productPayload: CreateProductFormPayload = {
@@ -233,9 +234,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       updateProduct.mutate(updatePayload as UpdateProductFormPayload, {
         onSuccess: () => {
           toast.success('Product updated successfully');
-          if (!productId) {
-            router.push('/products');
-          }
+          router.push('/products');
         },
         onError: (error) => {
           toast.error(error?.message || 'Failed to update product');
@@ -484,8 +483,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                         alt={`Product ${i}`}
                         fill
                         unoptimized
-                        className="object-cover rounded-lg"
-                        sizes="(max-width: 768px) 25vw, 10vw"
+                        className="object-contain rounded-lg "
                       />
                       {!isReadOnly && (
                         <button

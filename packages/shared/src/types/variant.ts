@@ -1,3 +1,5 @@
+import { type PaginatedResponse } from './common';
+
 export interface ProductVariant {
   id: string;
   product_id: string;
@@ -16,7 +18,7 @@ export interface ProductVariant {
   updated_at: string;
 }
 
-export type CreateProductVariantPayload = {
+export interface CreateProductVariantPayload {
   product_id: string;
   name: string;
   sku?: string; // optional — backend auto-generates if not provided
@@ -30,18 +32,8 @@ export type CreateProductVariantPayload = {
   quantity?: number;
   min_quantity?: number;
   is_tracking?: boolean;
-};
+}
 
 export type UpdateProductVariantPayload = Partial<CreateProductVariantPayload>;
 
-export interface PaginatedVariantsResponse {
-  data: ProductVariant[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  message: string;
-  success: boolean;
-}
+export interface PaginatedVariantsResponse extends PaginatedResponse<ProductVariant> {}

@@ -1,3 +1,5 @@
+import { type PaginatedResponse } from './common';
+
 export interface Category {
   id: string;
   name: string;
@@ -23,17 +25,7 @@ export interface CategoryTree extends Category {
   children: CategoryTree[];
 }
 
-export interface PaginatedCategoriesResponse {
-  data: Category[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  message: string;
-  success: boolean;
-}
+export interface PaginatedCategoriesResponse extends PaginatedResponse<Category> {}
 
 export interface CategoryQueryParams {
   page?: number;

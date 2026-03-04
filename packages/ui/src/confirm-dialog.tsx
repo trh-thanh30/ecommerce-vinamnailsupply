@@ -17,11 +17,15 @@ import { Button } from './button';
 interface ConfirmDialogProps {
   title: string;
   description: string | React.ReactNode;
-  trigger: React.ReactNode;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   confirmText?: string;
   cancelText?: string;
   variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  // Controlled mode
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  // Uncontrolled mode (trigger-based)
+  trigger?: React.ReactNode;
 }
 
 export function ConfirmDialog({
@@ -32,18 +36,24 @@ export function ConfirmDialog({
   confirmText = 'Confirm',
   cancelText = 'Cancel',
   variant = 'destructive',
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: ConfirmDialogProps) {
-  const [open, setOpen] = React.useState(false);
+  const [internalOpen, setInternalOpen] = React.useState(false);
 
-  const handleConfirm = (e: React.MouseEvent) => {
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = isControlled ? (controlledOnOpenChange ?? setInternalOpen) : setInternalOpen;
+
+  const handleConfirm = async (e: React.MouseEvent) => {
     e.preventDefault();
-    onConfirm();
+    await onConfirm();
     setOpen(false);
   };
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>

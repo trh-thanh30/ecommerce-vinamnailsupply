@@ -23,6 +23,7 @@ import {
   Folder,
   ListTree,
   Plus,
+  RefreshCw,
   Tag,
   Trash2,
   XCircle,
@@ -47,7 +48,12 @@ export function CategoryListView() {
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const { data, isLoading, isFetching } = useCategories({
+  const {
+    data,
+    isLoading,
+    isFetching,
+    refetch: refetchCategories,
+  } = useCategories({
     q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
@@ -61,7 +67,7 @@ export function CategoryListView() {
   const categories = useMemo(() => data?.data ?? [], [data?.data]);
   const pagination = data?.pagination;
 
-  const { data: stats, isLoading: isStatsLoading } = useCategoryStats();
+  const { data: stats, isLoading: isStatsLoading, refetch: refetchStats } = useCategoryStats();
   const { success: toastSuccess } = useToast();
 
   const categoryStats = useMemo(
@@ -270,11 +276,23 @@ export function CategoryListView() {
             Organize your products into hierarchical collections.
           </p>
         </div>
-        <Link href="/categories/create">
-          <Button className="flex items-center gap-2 cursor-pointer">
-            <Plus className="h-4 w-4" /> Create Category
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="flex items-center gap-2 cursor-pointer"
+            onClick={() => {
+              refetchCategories();
+              refetchStats();
+            }}
+          >
+            <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
-        </Link>
+          <Link href="/categories/create">
+            <Button className="flex items-center gap-2 cursor-pointer">
+              <Plus className="h-4 w-4" /> Create Category
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Category Stats Cards */}

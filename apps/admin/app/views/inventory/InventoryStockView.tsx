@@ -37,6 +37,7 @@ import {
   Layers,
   Package,
   RefreshCcw,
+  RefreshCw as RefreshCwIcon,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -299,7 +300,12 @@ export function InventoryStockView() {
   const [showLowStock, setShowLowStock] = useState(false);
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const { data, isLoading, isFetching } = useInventory({
+  const {
+    data,
+    isLoading,
+    isFetching,
+    refetch: refetchInventory,
+  } = useInventory({
     q: debouncedSearch || undefined,
     page: currentPage,
     limit: pageSize,
@@ -308,7 +314,7 @@ export function InventoryStockView() {
     low_stock: showLowStock || undefined,
   });
 
-  const { data: statsData, isLoading: isStatsLoading } = useInventoryStats();
+  const { data: statsData, isLoading: isStatsLoading, refetch: refetchStats } = useInventoryStats();
 
   const items = useMemo<InventoryItem[]>(() => {
     if (!data) return [];
@@ -376,7 +382,10 @@ export function InventoryStockView() {
       sortable: true,
       cell: (item) => {
         const product = item.product;
-        const imageUrl = product?.thumbnail_url || 'https://placehold.co/400x400?text=No+Image';
+        const imageUrl =
+          (product?.images && product.images.length > 0 ? product.images[0] : null) ||
+          product?.thumbnail_url ||
+          'https://placehold.co/400x400?text=No+Image';
 
         return (
           <div className="flex items-center gap-3">
@@ -501,6 +510,16 @@ export function InventoryStockView() {
           <p className="text-muted-foreground">Monitor and manage your product stock levels.</p>
         </div>
         <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            className="flex items-center gap-2 cursor-pointer"
+            onClick={() => {
+              refetchInventory();
+              refetchStats();
+            }}
+          >
+            <RefreshCwIcon className="h-4 w-4" /> Refresh
+          </Button>
           <div className="flex items-center gap-2 text-sm">
             <Checkbox
               id="low-stock-filter"
