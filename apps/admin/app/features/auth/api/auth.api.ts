@@ -4,12 +4,14 @@ import { http, tokenStore } from '@repo/shared';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface LoginResponse {
-  access_token: string;
-  user: {
-    id: string;
-    email: string;
-    username: string;
-    role: string;
+  data: {
+    access_token: string;
+    user: {
+      id: string;
+      email: string;
+      username: string;
+      role: string;
+    };
   };
 }
 
@@ -19,7 +21,7 @@ export const authApi = {
   login: async (payload: LoginFormValues): Promise<LoginResponse> => {
     const { data } = await http.post<LoginResponse>('/auth/login-admin', payload);
     // Store the access token in memory
-    tokenStore.set(data.access_token);
+    tokenStore.set(data.data.access_token);
     return data;
   },
 

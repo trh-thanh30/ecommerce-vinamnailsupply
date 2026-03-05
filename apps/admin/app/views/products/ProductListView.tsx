@@ -95,8 +95,6 @@ export function ProductListView() {
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
 
-  console.log(data);
-
   // Compute stats from the real backend data
   const productStats = useMemo(() => {
     return [
@@ -132,7 +130,6 @@ export function ProductListView() {
       },
     ];
   }, [stats]);
-  console.log(stats);
   const columns: Column<Product>[] = [
     {
       header: '',

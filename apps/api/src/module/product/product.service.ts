@@ -34,7 +34,6 @@ export class ProductService {
     dto: CreateProductDto,
     user: User,
     files?: {
-      thumbnail?: Express.Multer.File[];
       images?: Express.Multer.File[];
     },
   ): Promise<Product & { variants: ProductVariant[] }> {
@@ -79,15 +78,6 @@ export class ProductService {
       ? [...dto.images].filter((i) => typeof i === 'string')
       : [];
 
-    if (files?.thumbnail?.[0]) {
-      const uploadRes = await this.assetsService.uploadFile(
-        user,
-        files.thumbnail[0],
-        { folder: 'products' },
-      );
-      finalThumbnailUrl = uploadRes.url;
-    }
-
     if (files?.images && files.images.length > 0) {
       for (const file of files.images) {
         const uploadRes = await this.assetsService.uploadFile(user, file, {
@@ -95,6 +85,11 @@ export class ProductService {
         });
         finalImagesKeys.push(uploadRes.url);
       }
+    }
+
+    // Auto-set thumbnail if not provided
+    if (!finalThumbnailUrl && finalImagesKeys.length > 0) {
+      finalThumbnailUrl = finalImagesKeys[0];
     }
 
     // 5. Atomic transaction
@@ -249,7 +244,6 @@ export class ProductService {
     dto: UpdateProductDto,
     user: User,
     files?: {
-      thumbnail?: Express.Multer.File[];
       images?: Express.Multer.File[];
     },
   ): Promise<Product> {
@@ -340,19 +334,10 @@ export class ProductService {
     }
 
     // 3. Handle file uploads (only if files are provided)
-    let finalThumbnailUrl = dto.thumbnail_url;
+    let finalThumbnailUrl: string | null = dto.thumbnail_url ?? null;
     const finalImagesKeys = Array.isArray(dto.images)
       ? [...dto.images].filter((i) => typeof i === 'string')
       : [];
-
-    if (files?.thumbnail?.[0]) {
-      const uploadRes = await this.assetsService.uploadFile(
-        user,
-        files.thumbnail[0],
-        { folder: 'products' },
-      );
-      finalThumbnailUrl = uploadRes.url;
-    }
 
     if (files?.images && files.images.length > 0) {
       for (const file of files.images) {
@@ -361,6 +346,12 @@ export class ProductService {
         });
         finalImagesKeys.push(uploadRes.url);
       }
+    }
+
+    // Auto-set thumbnail if not provided
+    if (!finalThumbnailUrl) {
+      finalThumbnailUrl =
+        finalImagesKeys.length > 0 ? finalImagesKeys[0] : null;
     }
 
     const resolvedTags = dto.tags

@@ -88,7 +88,6 @@ export function BrandListView() {
 
   const brands = useMemo<Brand[]>(() => data?.data ?? [], [data?.data]);
   const pagination = data?.pagination;
-  console.log(pagination);
 
   const brandStats = useMemo(() => {
     return [

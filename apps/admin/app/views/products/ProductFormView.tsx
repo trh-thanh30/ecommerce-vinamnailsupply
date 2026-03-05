@@ -40,7 +40,6 @@ interface ProductFormViewProps {
 }
 
 export function ProductFormView({ productId, initialData, mode = 'create' }: ProductFormViewProps) {
-  console.log(initialData?.images);
   const router = useRouter();
   const toast = useToast();
   const createProduct = useCreateProduct();
@@ -164,30 +163,6 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     );
     const allFiles = data.image_files || [];
 
-    let thumbnailUrl: string | undefined;
-    let thumbnailFile: File | undefined;
-    const imageUrls: string[] = [];
-    const imageFiles: File[] = [];
-
-    if (previewImages.length > 0) {
-      const firstPreview = previewImages[0];
-      if (firstPreview && (firstPreview.startsWith('blob:') || firstPreview.startsWith('data:'))) {
-        // The first image is a new file
-        thumbnailFile = allFiles[0];
-        // The rest of the files
-        imageFiles.push(...allFiles.slice(1));
-        // All existing URLs are gallery images
-        imageUrls.push(...allStringUrls);
-      } else {
-        // The first image is an existing URL
-        thumbnailUrl = firstPreview;
-        // The rest of the existing URLs
-        imageUrls.push(...allStringUrls.filter((url) => url !== firstPreview));
-        // All new files are gallery images
-        imageFiles.push(...allFiles);
-      }
-    }
-
     const productPayload: CreateProductFormPayload = {
       name: data.name,
       category_id: data.category_id,
@@ -206,10 +181,8 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       min_quantity: data.min_quantity,
       quantity: data.quantity,
       tags: formattedTags,
-      thumbnail_url: thumbnailUrl,
-      thumbnail_file: thumbnailFile,
-      images: imageUrls,
-      image_files: imageFiles,
+      images: allStringUrls,
+      image_files: allFiles,
       variants: (data.variants || []).map((v) => ({
         name: v.name,
         sku: v.sku,

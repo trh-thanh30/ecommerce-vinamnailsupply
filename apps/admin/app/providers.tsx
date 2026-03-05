@@ -1,8 +1,24 @@
 'use client';
 
-import { Toaster } from '@repo/shared';
+import { Toaster, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useAtomValue } from 'jotai';
+import { useEffect, useState } from 'react';
+import { accessTokenAtom } from './store/auth';
+
+function AuthInitializer() {
+  const token = useAtomValue(accessTokenAtom);
+
+  useEffect(() => {
+    if (token) {
+      tokenStore.set(token);
+    } else {
+      tokenStore.clear();
+    }
+  }, [token]);
+
+  return null;
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -20,6 +36,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <AuthInitializer />
       {children}
       <Toaster position="top-right" />
     </QueryClientProvider>

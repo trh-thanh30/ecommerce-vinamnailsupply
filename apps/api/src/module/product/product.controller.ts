@@ -41,12 +41,7 @@ export class ProductController {
   @Post()
   @Roles([user_role.ADMIN])
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'thumbnail', maxCount: 1 },
-      { name: 'images', maxCount: 10 },
-    ]),
-  )
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
   @ApiOperation({ summary: 'Create a new product with images' })
   @ApiResponse({ status: 201, description: 'Product created successfully' })
   create(
@@ -54,7 +49,6 @@ export class ProductController {
     @CurrentUser() user: User,
     @UploadedFiles()
     files: {
-      thumbnail?: Express.Multer.File[];
       images?: Express.Multer.File[];
     },
   ) {
@@ -134,12 +128,7 @@ export class ProductController {
   @Patch(':id')
   @Roles([user_role.ADMIN, user_role.STAFF])
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'thumbnail', maxCount: 1 },
-      { name: 'images', maxCount: 10 },
-    ]),
-  )
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
   @ApiOperation({ summary: 'Update a product' })
   update(
     @Param('id') id: string,
@@ -147,7 +136,6 @@ export class ProductController {
     @CurrentUser() user: User,
     @UploadedFiles()
     files: {
-      thumbnail?: Express.Multer.File[];
       images?: Express.Multer.File[];
     },
   ) {

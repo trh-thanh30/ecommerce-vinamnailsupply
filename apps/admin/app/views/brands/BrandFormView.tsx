@@ -57,8 +57,6 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
     }
   }, [brand, isEdit, form]);
 
-  console.log(brand);
-
   const onSubmit = async (data: BrandFormData) => {
     try {
       if (isEdit && id) {

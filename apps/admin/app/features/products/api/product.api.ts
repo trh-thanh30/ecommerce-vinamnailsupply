@@ -12,13 +12,11 @@ import {
 
 export type CreateProductFormPayload = Omit<CreateProductPayload, 'tags'> & {
   tags?: string | string[];
-  thumbnail_file?: File;
   image_files?: File[];
 };
 
 export type UpdateProductFormPayload = Omit<UpdateProductPayload, 'tags'> & {
   tags?: string | string[];
-  thumbnail_file?: File;
   image_files?: File[];
 };
 
@@ -82,17 +80,14 @@ export const productApi = {
 
   create: async (payload: CreateProductFormPayload): Promise<Product> => {
     // Check if we need to send as FormData (if it contains File objects)
-    const hasFiles =
-      payload.thumbnail_file || (payload.image_files && payload.image_files.length > 0);
+    const hasFiles = payload.image_files && payload.image_files.length > 0;
 
     if (hasFiles) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, value]) => {
         if (value === undefined || value === null) return;
 
-        if (key === 'thumbnail_file' && value instanceof File) {
-          formData.append('thumbnail', value);
-        } else if (key === 'image_files' && Array.isArray(value)) {
+        if (key === 'image_files' && Array.isArray(value)) {
           value.forEach((file) => {
             if (file instanceof File) formData.append('images', file);
           });
@@ -118,7 +113,6 @@ export const productApi = {
 
     // Fallback to standard JSON payload
     const dataToSend = { ...payload };
-    delete dataToSend.thumbnail_file;
     delete dataToSend.image_files;
 
     // Transform arrays into comma separated for tags
@@ -134,17 +128,14 @@ export const productApi = {
    * Update an existing product
    */
   update: async (id: string, payload: UpdateProductFormPayload): Promise<Product> => {
-    const hasFiles =
-      payload.thumbnail_file || (payload.image_files && payload.image_files.length > 0);
+    const hasFiles = payload.image_files && payload.image_files.length > 0;
 
     if (hasFiles) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, value]) => {
         if (value === undefined || value === null) return;
 
-        if (key === 'thumbnail_file' && value instanceof File) {
-          formData.append('thumbnail', value);
-        } else if (key === 'image_files' && Array.isArray(value)) {
+        if (key === 'image_files' && Array.isArray(value)) {
           value.forEach((file) => {
             if (file instanceof File) formData.append('images', file);
           });
@@ -160,8 +151,6 @@ export const productApi = {
           value.forEach((val) => formData.append(`${key}[]`, String(val)));
         } else if (key !== 'thumbnail_url') {
           formData.append(key, String(value));
-        } else if (key === 'thumbnail_url' && typeof value === 'string') {
-          formData.append(key, value);
         }
       });
 
@@ -172,7 +161,6 @@ export const productApi = {
     }
 
     const dataToSend = { ...payload };
-    delete dataToSend.thumbnail_file;
     delete dataToSend.image_files;
 
     if (Array.isArray(dataToSend.tags)) {

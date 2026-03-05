@@ -115,7 +115,12 @@ export function VariantModal({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="v_name">Variant Name *</Label>
-                <Input id="v_name" placeholder="e.g. Red - XL" {...form.register('name')} />
+                <Input
+                  id="v_name"
+                  placeholder="e.g. Red - XL"
+                  {...form.register('name')}
+                  aria-invalid={!!form.formState.errors.name}
+                />
                 {form.formState.errors.name && (
                   <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
                 )}

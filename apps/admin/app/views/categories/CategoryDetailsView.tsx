@@ -14,7 +14,6 @@ interface CategoryDetailsViewProps {
 export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
   const router = useRouter();
   const { data: category, isLoading, error } = useCategory(categoryId);
-  console.log(category?.name);
 
   if (isLoading) {
     return (
