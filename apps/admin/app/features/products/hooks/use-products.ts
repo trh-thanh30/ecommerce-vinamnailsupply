@@ -36,6 +36,13 @@ export function useProduct(id: string) {
   });
 }
 
+export function useGetProductBySlug(slug: string) {
+  return useQuery<Product, ApiError>({
+    queryKey: productKeys.detail(slug),
+    queryFn: () => productApi.getBySlug(slug),
+    enabled: Boolean(slug),
+  });
+}
 /**
  * Fetch product statistics by ID
  */

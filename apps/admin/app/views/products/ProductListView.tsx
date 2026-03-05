@@ -166,7 +166,7 @@ export function ProductListView() {
               />
             </div>
             <Link
-              href={`/products/details/${product.id}`}
+              href={`/products/details/${product.slug}`}
               className="font-medium whitespace-nowrap hover:underline text-primary"
             >
               {product.name}

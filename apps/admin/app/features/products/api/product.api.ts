@@ -61,6 +61,14 @@ export const productApi = {
     const { data } = await http.get<{ data: Product }>(`/products/${id}`);
     return data.data;
   },
+  /**
+   * Get a single product by slug
+   */
+
+  getBySlug: async (slug: string): Promise<Product> => {
+    const { data } = await http.get<{ data: Product }>(`/products/slug/${slug}`);
+    return data.data;
+  },
 
   /**
    * Get product statistics

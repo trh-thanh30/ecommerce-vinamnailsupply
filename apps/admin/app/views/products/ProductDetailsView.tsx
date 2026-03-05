@@ -1,6 +1,6 @@
 'use client';
 
-import { useProduct } from '@/app/features/products/hooks/use-products';
+import { useGetProductBySlug } from '@/app/features/products/hooks/use-products';
 import { type ProductFormValues } from '@/app/schema/product.schema';
 import { Button } from '@repo/ui/button';
 import { Skeleton } from '@repo/ui/skeleton';
@@ -8,11 +8,11 @@ import Link from 'next/link';
 import { ProductFormView } from './ProductFormView';
 
 interface ProductDetailsViewProps {
-  id: string;
+  slug: string;
 }
 
-export function ProductDetailsView({ id }: ProductDetailsViewProps) {
-  const { data: product, isLoading } = useProduct(id);
+export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
+  const { data: product, isLoading } = useGetProductBySlug(slug);
 
   if (isLoading) {
     return (
@@ -84,5 +84,5 @@ export function ProductDetailsView({ id }: ProductDetailsViewProps) {
     is_tracking: product.inventory?.is_tracking ?? false,
   };
 
-  return <ProductFormView productId={id} initialData={initialData} mode="details" />;
+  return <ProductFormView productId={product?.id} initialData={initialData} mode="details" />;
 }
