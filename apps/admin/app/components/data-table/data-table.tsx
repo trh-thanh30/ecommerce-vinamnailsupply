@@ -109,8 +109,8 @@ export function DataTable<T>({
           <div className="h-full bg-primary animate-progress-indeterminate origin-left" />
         </div>
 
-        <Table>
-          <TableHeader>
+        <Table className="border-separate border-spacing-0" wrapperClassName="overflow-visible">
+          <TableHeader className="sticky top-0 z-10 bg-background shadow-sm">
             <TableRow>
               {columns.map((column, index) => (
                 <TableHead
