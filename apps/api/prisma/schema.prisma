@@ -141,6 +141,8 @@ model Customer {
   user User? @relation(fields: [user_id], references: [id])
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  @@map("customer")
 }
 
 // ─────────────────────────────────────────────
@@ -237,7 +239,6 @@ model Product {
   base_price      Decimal        @db.Decimal(12, 0)  /// Giá gốc (đồng)
   sale_price      Decimal?       @db.Decimal(12, 0)  /// Giá khuyến mãi (null = không giảm giá)
   cost_price      Decimal?       @db.Decimal(12, 0)  /// Giá vốn (chỉ admin nhìn thấy)
-  thumbnail_url   String?                            /// URL ảnh sản phẩm chính
   images          String[]                           /// Danh sách URL ảnh phụ
   weight          Decimal?       @db.Decimal(8, 2)   /// Trọng lượng sản phẩm (kg) — dùng tính phí ship
   tags            Tag[]                              /// Nhãn / tags để tìm kiếm
@@ -247,6 +248,7 @@ model Product {
   view_count      Int            @default(0)         /// Số lần xem sản phẩm
   is_deleted      Boolean        @default(false)     /// Soft delete
   deleted_at      DateTime?                          /// Thời gian xóa
+  quantity        Int            @default(0)         /// Snapshot of inventory quantity
   created_at      DateTime       @default(now())
   updated_at      DateTime       @updatedAt
 
@@ -306,6 +308,7 @@ model ProductVariant {
   is_active   Boolean   @default(true)      /// Biến thể có đang bán không
   is_deleted  Boolean   @default(false)     /// Soft delete
   deleted_at  DateTime?                     /// Thời gian xóa
+  quantity    Int       @default(0)         /// Snapshot of inventory quantity
   created_at  DateTime  @default(now())
   updated_at  DateTime  @updatedAt
 
@@ -332,7 +335,7 @@ model Inventory {
   quantity        Int      @default(0)        /// Số lượng tồn kho hiện tại
   reserved        Int      @default(0)        /// Số lượng đang được giữ cho đơn hàng chưa thanh toán
   is_tracking     Boolean  @default(false)    /// Có theo dõi giới hạn tồn kho không
-  min_quantity    Int      @default(5)        /// Ngưỡng cảnh báo tồn kho thấp
+  min_quantity    Int      @default(0)        /// Ngưỡng cảnh báo tồn kho thấp
   warehouse_loc   String?                    /// Vị trí trong kho (ví dụ: "Kho A - Kệ B3")
   updated_at      DateTime @updatedAt
 

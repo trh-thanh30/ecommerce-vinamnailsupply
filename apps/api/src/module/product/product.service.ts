@@ -73,7 +73,6 @@ export class ProductService {
 
     // 3. Handle file uploads
     const slug = toSlug(dto.name);
-    let finalThumbnailUrl = dto.thumbnail_url || null;
     const finalImagesKeys = Array.isArray(dto.images)
       ? [...dto.images].filter((i) => typeof i === 'string')
       : [];
@@ -85,11 +84,6 @@ export class ProductService {
         });
         finalImagesKeys.push(uploadRes.url);
       }
-    }
-
-    // Auto-set thumbnail if not provided
-    if (!finalThumbnailUrl && finalImagesKeys.length > 0) {
-      finalThumbnailUrl = finalImagesKeys[0];
     }
 
     // 5. Atomic transaction
@@ -118,44 +112,54 @@ export class ProductService {
           brand_name,
           category_name: category.name,
           tags: { connect: connectedTags },
-          thumbnail_url: finalThumbnailUrl,
           images: finalImagesKeys,
           slug,
           sku: productSku,
           barcode: dto.barcode?.trim() || null,
+          quantity: dto.quantity ?? 0,
         },
       });
 
       // c. Handle Inventory / Variants
       const createdVariants: ProductVariant[] = [];
 
-      if (variantDtos.length === 0) {
-        // Create product-level inventory if no variants
-        await this.inventoryService.create(
+      await this.inventoryService.create(
+        {
+          product_id: product.id,
+          product_name: product.name,
+          quantity: dto.quantity ?? 0,
+          min_quantity: dto.min_quantity ?? 0,
+          is_tracking: dto.is_tracking ?? false,
+        },
+        tx,
+      );
+
+      // Create variants via ProductVariantService
+      for (const vDto of variantDtos) {
+        const variant = await this.variantService.create(
           {
+            ...vDto,
             product_id: product.id,
-            product_name: product.name,
-            quantity: dto.quantity ?? 0,
-            min_quantity: dto.min_quantity ?? 0,
-            is_tracking: dto.is_tracking ?? false,
           },
           tx,
         );
-      } else {
-        // Create variants via ProductVariantService
-        for (const vDto of variantDtos) {
-          const variant = await this.variantService.create(
-            {
-              ...vDto,
-              product_id: product.id,
-            },
-            tx,
-          );
-          createdVariants.push(variant);
-        }
+        createdVariants.push(variant);
       }
 
-      return { ...product, variants: createdVariants };
+      const fullProduct = await tx.product.findUnique({
+        where: { id: product.id },
+        include: {
+          category: true,
+          brand: true,
+          variants: {
+            where: { is_deleted: false },
+            include: { inventory: true },
+          },
+          inventory: true,
+        },
+      });
+
+      return fullProduct!;
     });
   }
 
@@ -203,7 +207,10 @@ export class ProductService {
       include: {
         category: true,
         brand: true,
-        variants: { where: { is_deleted: false } },
+        variants: {
+          where: { is_deleted: false },
+          include: { inventory: true },
+        },
         inventory: true,
       },
     });
@@ -224,7 +231,10 @@ export class ProductService {
       include: {
         category: true,
         brand: true,
-        variants: { where: { is_deleted: false } },
+        variants: {
+          where: { is_deleted: false },
+          include: { inventory: true },
+        },
         inventory: true,
       },
     });
@@ -334,7 +344,6 @@ export class ProductService {
     }
 
     // 3. Handle file uploads (only if files are provided)
-    let finalThumbnailUrl: string | null = dto.thumbnail_url ?? null;
     const finalImagesKeys = Array.isArray(dto.images)
       ? [...dto.images].filter((i) => typeof i === 'string')
       : [];
@@ -348,49 +357,76 @@ export class ProductService {
       }
     }
 
-    // Auto-set thumbnail if not provided
-    if (!finalThumbnailUrl) {
-      finalThumbnailUrl =
-        finalImagesKeys.length > 0 ? finalImagesKeys[0] : null;
-    }
-
     const resolvedTags = dto.tags
       ? (await this.tagService.findOrCreateTags(dto.tags)).map((t) => ({
           id: t.id,
         }))
       : undefined;
 
-    return this.prisma.product.update({
-      where: { id },
-      data: {
-        name,
-        base_price: dto.base_price,
-        sale_price: dto.sale_price,
-        cost_price: dto.cost_price,
-        description: dto.description,
-        short_desc: dto.short_desc,
-        weight: dto.weight,
-        status: dto.status,
-        is_featured: dto.is_featured,
-        thumbnail_url: finalThumbnailUrl,
-        ...((dto.images || (files?.images && files.images.length > 0)) && {
-          images: finalImagesKeys,
-        }),
-        slug,
-        sku,
-        barcode,
-        ...(dto.category_id && { category_id: dto.category_id, category_name }),
-        ...(dto.brand_id && { brand_id: dto.brand_id, brand_name }),
-        ...(resolvedTags && {
-          tags: { set: [], connect: resolvedTags },
-        }),
-      },
-      include: {
-        category: true,
-        brand: true,
-        variants: { where: { is_deleted: false } },
-        inventory: true,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      // 4. Update Product
+      await tx.product.update({
+        where: { id },
+        data: {
+          name,
+          base_price: dto.base_price,
+          sale_price: dto.sale_price,
+          cost_price: dto.cost_price,
+          description: dto.description,
+          short_desc: dto.short_desc,
+          weight: dto.weight,
+          status: dto.status,
+          is_featured: dto.is_featured,
+          ...((dto.images || (files?.images && files.images.length > 0)) && {
+            images: finalImagesKeys,
+          }),
+          slug,
+          sku,
+          barcode,
+          ...(dto.category_id && {
+            category_id: dto.category_id,
+            category_name,
+          }),
+          ...(dto.brand_id && { brand_id: dto.brand_id, brand_name }),
+          ...(resolvedTags && {
+            tags: { set: [], connect: resolvedTags },
+          }),
+          ...(dto.quantity !== undefined && { quantity: dto.quantity }),
+        },
+      });
+
+      // 5. Update Inventory (Injected via Service)
+      if (
+        dto.is_tracking !== undefined ||
+        dto.quantity !== undefined ||
+        dto.min_quantity !== undefined
+      ) {
+        await this.inventoryService.updateSettingsByProductId(
+          id,
+          {
+            is_tracking: dto.is_tracking,
+            quantity: dto.quantity,
+            min_quantity: dto.min_quantity,
+          },
+          tx,
+        );
+      }
+
+      // 6. Return fresh product with all relations
+      const freshProduct = await tx.product.findUnique({
+        where: { id },
+        include: {
+          category: true,
+          brand: true,
+          variants: {
+            where: { is_deleted: false },
+            include: { inventory: true },
+          },
+          inventory: true,
+        },
+      });
+
+      return freshProduct!;
     });
   }
 
@@ -469,9 +505,9 @@ export class ProductService {
       throw new NotFoundException('Product not found');
     }
 
-    let stock_level = product.inventory?.quantity || 0;
+    let stock_level = product.quantity || 0;
     product.variants.forEach((v) => {
-      stock_level += v.inventory?.quantity || 0;
+      stock_level += v.quantity || 0;
     });
 
     const orderItems = await this.prisma.orderItem.aggregate({

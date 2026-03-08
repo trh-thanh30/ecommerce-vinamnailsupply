@@ -123,6 +123,8 @@ export function VariantSection({
   const showActions = !readOnly || isLive;
   const isPending = createVariant.isPending || updateVariant.isPending;
 
+  console.log(variants);
+
   return (
     <>
       <Card>
@@ -192,21 +194,15 @@ export function VariantSection({
                           ${v.price.toFixed(2)}
                         </td>
                         <td className="px-4 py-3">
-                          {v.is_tracking ? (
-                            <span
-                              className={
-                                (v.quantity ?? 0) <= (v.min_quantity ?? 0)
-                                  ? 'text-red-500 font-medium'
-                                  : ''
-                              }
-                            >
-                              {v.quantity}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground italic text-xs">
-                              Not tracked
-                            </span>
-                          )}
+                          <span
+                            className={
+                              (v.quantity ?? 0) <= (v.min_quantity ?? 0)
+                                ? 'text-red-500 font-medium'
+                                : ''
+                            }
+                          >
+                            {v.quantity}
+                          </span>
                         </td>
                         {showActions && (
                           <td className="px-4 py-3 text-right space-x-1">

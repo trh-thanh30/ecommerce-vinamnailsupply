@@ -36,7 +36,7 @@ export class InventoryController {
         'min_quantity',
         'updated_at',
       ],
-      searchBy: ['product_name'],
+      searchBy: ['product_name', 'variant_name'],
       schema: z.object({
         is_tracking: z
           .string()
