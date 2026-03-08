@@ -3,7 +3,7 @@
 import { useCart } from '@/app/hooks/useCart';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm, SubmitHandler, SubmitErrorHandler } from 'react-hook-form';
+import { useForm, SubmitHandler, SubmitErrorHandler, Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { checkoutSchema, CheckoutFormData } from '@/app/schema/billingform.schema';
 import CheckoutSteps from '@/app/checkout/components/CheckoutSteps';
@@ -26,7 +26,7 @@ export default function CheckOutView() {
     setValue,
     formState: { errors },
   } = useForm<CheckoutFormData>({
-    resolver: zodResolver(checkoutSchema) as any,
+    resolver: zodResolver(checkoutSchema) as Resolver<CheckoutFormData>,
     mode: 'onTouched', // Báo lỗi khi chạm vào rồi bỏ qua
     reValidateMode: 'onChange', // Xóa lỗi NGAY LẬP TỨC khi đang gõ đúng
     defaultValues: {
@@ -151,7 +151,7 @@ export default function CheckOutView() {
                     </span>
 
                     {/* Decorative Shine Effect */}
-                    <div className="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-gradient-to-r from-transparent to-white/10 opacity-40 group-hover:animate-shine" />
+                    <div className="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-linear-to-r from-transparent to-white/10 opacity-40 group-hover:animate-shine" />
                   </>
                 )}
               </button>
