@@ -1,35 +1,28 @@
-import { Button } from '@repo/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/select';
+import HeroBanner from './views/home/components/HeroBanner';
+import HighlightCategory from './views/home/components/HighlightCategory';
+import SectionDivider from './components/ui/SectionDivider';
+import { LayoutGrid, Sparkles, ShoppingBag } from 'lucide-react';
+import ProductCard from './components/products/ProductCard';
+import CampaignSection from './views/home/components/CampaignSection';
+import MiniHero from './views/home/components/MiniHero';
 
 export default function Page() {
   return (
-    <div className="flex items-center justify-center h-screen">
-      <Button variant="default" type="submit" className="rounded-xs cursor-pointer" size="lg">
-        Sign in
-      </Button>
-      <Select>
-        <SelectTrigger className="w-full max-w-48">
-          <SelectValue placeholder="Select a fruit" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectLabel>Fruits</SelectLabel>
-            <SelectItem value="apple">Apple</SelectItem>
-            <SelectItem value="banana">Banana</SelectItem>
-            <SelectItem value="blueberry">Blueberry</SelectItem>
-            <SelectItem value="grapes">Grapes</SelectItem>
-            <SelectItem value="pineapple">Pineapple</SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </div>
+    <main>
+      <HeroBanner />
+      <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
+      <ProductCard />
+      <SectionDivider title="SHOP BY CATEGORY" icon={LayoutGrid} />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16">
+        <HighlightCategory backgroundColor="bg-white" textAlign="center" />
+      </div>
+
+      <div className="space-y-16 pb-20">
+        <CampaignSection />
+        <SectionDivider title="LASTEST PRODUCTS" icon={Sparkles} />
+        <ProductCard />
+        <MiniHero />
+      </div>
+    </main>
   );
 }
