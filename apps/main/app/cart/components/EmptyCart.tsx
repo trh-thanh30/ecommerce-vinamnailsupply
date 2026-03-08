@@ -15,7 +15,7 @@ export default function EmptyCart() {
       </div>
       <h1 className="text-2xl font-bold text-zinc-900 mb-4 uppercase">Your basket is empty</h1>
       <p className="text-gray-500 mb-8">
-        Looks like you haven't added anything to your basket yet.
+        Looks like you haven&apos;t added anything to your basket yet.
       </p>
       <ContinueShoppingButton variant="solid" className="px-8 py-4 !text-[12px] rounded-full" />
     </div>

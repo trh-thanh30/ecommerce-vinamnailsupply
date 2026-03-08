@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { CreditCard, CheckCircle2, Circle } from 'lucide-react';
+import Image from 'next/image';
 import { cn } from '../../../lib/utils';
 
 interface ToggleCardProps {
@@ -91,15 +92,15 @@ export default function ToggleCard({
             <div className="overflow-hidden">
               <div className="flex gap-2">
                 {icons?.map((icon, idx) => (
-                  <img
+                  <div
                     key={idx}
-                    src={icon}
-                    alt="card-icon"
                     className={cn(
-                      'h-5 opacity-80 transition-all duration-700 delay-100',
+                      'h-5 w-8 relative opacity-80 transition-all duration-700 delay-100',
                       isSelected ? 'translate-y-0 scale-100' : 'translate-y-4 scale-90',
                     )}
-                  />
+                  >
+                    <Image src={icon} alt="card-icon" fill className="object-contain" />
+                  </div>
                 ))}
               </div>
             </div>

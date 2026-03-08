@@ -13,7 +13,7 @@ export const useAuth = () => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       alert('Login successful!');
       return true;
-    } catch (err) {
+    } catch {
       setError('Invalid email or password. Please try again.');
       return false;
     } finally {
@@ -29,7 +29,7 @@ export const useAuth = () => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       alert('Registration successful! You can now sign in.');
       return true;
-    } catch (err) {
+    } catch {
       setError('Registration failed. Email might already be in use.');
       return false;
     } finally {
@@ -45,7 +45,7 @@ export const useAuth = () => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       alert('Recovery instructions sent to your email!');
       return true;
-    } catch (err) {
+    } catch {
       setError("We couldn't find an account with that email address.");
       return false;
     } finally {

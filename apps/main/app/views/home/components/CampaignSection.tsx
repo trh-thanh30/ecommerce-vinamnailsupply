@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 interface CampaignSectionProps {
   title?: string;
   description?: string;
@@ -24,11 +26,12 @@ export default function CampaignSection() {
         <div className="flex flex-col md:flex-row gap-0">
           {campaigns.map((campaign, index) => (
             <div key={index} className="relative flex-1 overflow-hidden cursor-pointer group">
-              <div className="aspect-21/9 md:aspect-16/7 overflow-hidden">
-                <img
+              <div className="aspect-21/9 md:aspect-16/7 overflow-hidden relative">
+                <Image
                   src={campaign.image}
                   alt={campaign.description || 'Campaign image'}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105"
+                  fill
+                  className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-105"
                 />
               </div>
               {campaign.description && (

@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
+import Image from 'next/image';
 
 interface HighlightItem {
   name: string;
@@ -116,11 +117,12 @@ export default function HighlightCategory({
       <div key={index} className="w-1/3 md:w-full shrink-0 flex justify-center px-1">
         <div className="flex flex-col items-center w-full cursor-pointer group">
           <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-32 md:h-32 rounded-full border border-pink-500 flex items-center justify-center group-hover:bg-pink-500 transition-all duration-500 ease-in-out">
-            <div className="w-14 h-14 sm:w-18 sm:h-18 md:w-28 md:h-28 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out">
-              <img
+            <div className="w-14 h-14 sm:w-18 sm:h-18 md:w-28 md:h-28 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out relative">
+              <Image
                 src={category.image}
                 alt={category.name || 'View all'}
-                className="w-full h-full object-cover"
+                fill
+                className="object-cover"
               />
             </div>
           </div>
@@ -164,8 +166,8 @@ export default function HighlightCategory({
                 className={`flex flex-col ${textAlign === 'center' ? 'items-center' : 'items-start'} w-full cursor-pointer`}
               >
                 <div className="w-24 h-24 lg:w-28 lg:h-28 xl:w-32 xl:h-32 rounded-full border border-pink-500 flex items-center justify-center group-hover:bg-pink-500 transition-all duration-500 ease-in-out">
-                  <div className="w-20 h-20 lg:w-24 lg:h-24 xl:w-28 xl:h-28 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out">
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                  <div className="w-20 h-20 lg:w-24 lg:h-24 xl:w-28 xl:h-28 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out relative">
+                    <Image src={item.image} alt={item.name} fill className="object-cover" />
                   </div>
                 </div>
                 {item.name && (

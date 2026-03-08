@@ -3,7 +3,6 @@
 import React from 'react';
 import Image from 'next/image';
 import { useCart } from '@/app/hooks/useCart';
-import { cn } from '@/lib/utils';
 
 export default function OrderReview() {
   const { items, getTotalPrice } = useCart();

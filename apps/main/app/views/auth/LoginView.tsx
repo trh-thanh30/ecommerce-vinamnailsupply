@@ -92,7 +92,7 @@ export function LoginView() {
               {isLoading ? 'Signing in...' : 'Sign In'}
             </Button>
             <div className="text-center text-sm text-zinc-600">
-              Don't have an account ?{' '}
+              Don&apos;t have an account ?{' '}
               <Link
                 href="/register"
                 className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"

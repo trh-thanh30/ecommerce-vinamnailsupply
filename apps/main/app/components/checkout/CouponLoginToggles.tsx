@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { User, Tag, ChevronDown, ChevronUp } from 'lucide-react';
+import { User, Tag, ChevronDown } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 
 const CustomToggleCard = ({
@@ -12,7 +12,7 @@ const CustomToggleCard = ({
   isOpen,
   onToggle,
 }: {
-  icon: any;
+  icon: React.ElementType;
   title: string;
   linkText: string;
   children: React.ReactNode;

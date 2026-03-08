@@ -1,5 +1,5 @@
-'use client';
 import { useState } from 'react';
+import Image from 'next/image';
 import SaleBadge from './SaleBadge';
 
 export default function ProductGallery({
@@ -16,9 +16,11 @@ export default function ProductGallery({
       <div className="w-full max-w-[320px] aspect-square bg-white border border-zinc-100 relative group overflow-hidden">
         <SaleBadge discount={discount} />
         {/* Main Image */}
-        <img
-          src={activeImage}
+        <Image
+          src={activeImage || images[0] || ''}
           alt="Product Gallery Main"
+          width={320}
+          height={320}
           className="w-full h-full object-contain p-1 transition-all hover:scale-105 duration-700"
         />
         {/* Zoom Button */}
@@ -47,7 +49,13 @@ export default function ProductGallery({
             onClick={() => setActiveImage(img)}
             className={`w-12 h-12 border overflow-hidden transition-all bg-white p-1 ${activeImage === img ? 'border-pink-500 scale-105' : 'border-zinc-100 opacity-60 hover:opacity-100'}`}
           >
-            <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-contain" />
+            <Image
+              src={img}
+              alt={`Thumbnail ${idx}`}
+              width={48}
+              height={48}
+              className="w-full h-full object-contain"
+            />
           </button>
         ))}
       </div>

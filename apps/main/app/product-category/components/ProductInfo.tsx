@@ -3,7 +3,7 @@ import { useState } from 'react';
 import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '../../components/products/AddToBasketButton';
 import { Product } from '../schema/product';
-import { CheckCircle2, Facebook, Twitter, Mail, Instagram } from 'lucide-react';
+import { Facebook, Twitter, Mail, Instagram } from 'lucide-react';
 
 export default function ProductInfo({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);

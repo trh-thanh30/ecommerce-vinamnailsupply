@@ -1,22 +1,39 @@
 import { z } from 'zod';
 
 /**
- * Schema for checkout form validation
+ * Schema for checkout form validation - Strict Version
  */
 export const checkoutSchema = z
   .object({
     // Billing Details
-    billing_email: z.string().min(1, 'Email is required').email('Invalid email address'),
-    billing_first_name: z.string().min(1, 'First name is required'),
-    billing_last_name: z.string().min(1, 'Last name is required'),
+    billing_email: z
+      .string()
+      .trim()
+      .min(1, 'Email is required')
+      .email('Please enter a valid email address'),
+
+    billing_first_name: z.string().trim().min(2, 'First name must be at least 2 characters'),
+
+    billing_last_name: z.string().trim().min(2, 'Last name must be at least 2 characters'),
+
     billing_company: z.string().optional(),
+
     billing_country: z.string().min(1, 'Please select a country'),
-    billing_address_1: z.string().min(1, 'Address is required'),
+
+    billing_address_1: z.string().trim().min(5, 'Please enter a complete street address'),
+
     billing_address_2: z.string().optional(),
-    billing_city: z.string().min(1, 'City is required'),
+
+    billing_city: z.string().trim().min(2, 'City name is too short'),
+
     billing_state: z.string().optional(),
-    billing_postcode: z.string().min(1, 'Postcode is required'),
-    billing_phone: z.string().min(1, 'Phone number is required'),
+
+    billing_postcode: z.string().trim().min(4, 'Invalid postcode').max(10, 'Postcode too long'),
+
+    billing_phone: z
+      .string()
+      .trim()
+      .regex(/^[0-9+\s-]{10,15}$/, 'Invalid phone number (min 10 digits)'),
 
     // Account Logic
     create_account: z.boolean().default(false),
@@ -37,10 +54,18 @@ export const checkoutSchema = z
   .superRefine((data, ctx) => {
     // Validate password if create_account is checked
     if (data.create_account) {
-      if (!data.account_password || data.account_password.length < 6) {
+      const pass = data.account_password || '';
+      if (pass.length < 8) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'Password must be at least 6 characters',
+          message: 'Password must be at least 8 characters',
+          path: ['account_password'],
+        });
+      }
+      if (!/[A-Z]/.test(pass) || !/[0-9]/.test(pass)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Password must include uppercase and number',
           path: ['account_password'],
         });
       }
@@ -48,22 +73,22 @@ export const checkoutSchema = z
 
     // Validate shipping fields if ship_to_different is checked
     if (data.ship_to_different) {
-      const requiredShippingFields = [
-        'shipping_first_name',
-        'shipping_last_name',
-        'shipping_country',
-        'shipping_address_1',
-        'shipping_city',
-        'shipping_postcode',
+      const fields = [
+        { key: 'shipping_first_name', label: 'First name', min: 2 },
+        { key: 'shipping_last_name', label: 'Last name', min: 2 },
+        { key: 'shipping_country', label: 'Country', min: 1 },
+        { key: 'shipping_address_1', label: 'Address', min: 5 },
+        { key: 'shipping_city', label: 'City', min: 2 },
+        { key: 'shipping_postcode', label: 'Postcode', min: 4 },
       ];
 
-      requiredShippingFields.forEach((field) => {
-        const val = (data as any)[field];
-        if (!val || val.length === 0) {
+      fields.forEach((f) => {
+        const val = data[f.key as keyof typeof data] || '';
+        if (typeof val === 'string' && val.trim().length < f.min) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: 'Required field',
-            path: [field],
+            message: `${f.label} is too short or missing`,
+            path: [f.key],
           });
         }
       });

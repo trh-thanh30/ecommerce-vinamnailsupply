@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import SaleBtn from '../ui/SaleBtn';
 import AddToBasketButton from './AddToBasketButton';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import Image from 'next/image';
 
 interface ProductData {
   id: string;
@@ -77,9 +78,11 @@ function CardItem({ id, img, link, productName, category, originPrice, priceNow 
     <div className="group bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full relative">
       {originPrice > priceNow && <SaleBtn />}
       <a href={link} className="relative block overflow-hidden aspect-square bg-zinc-50">
-        <img
+        <Image
           src={img}
           alt={productName}
+          width={300}
+          height={360}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
       </a>

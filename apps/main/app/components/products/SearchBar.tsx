@@ -1,10 +1,19 @@
 'use client';
 import { Search, X, Loader2, Clock, Trash2 } from 'lucide-react';
+import Image from 'next/image';
 import useSearch from '../../hooks/useSearch';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 
-const MOCK_RESULTS = [
+interface SearchResult {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  category: string;
+}
+
+const MOCK_RESULTS: SearchResult[] = [
   {
     id: '1',
     name: 'CND Shellac Base Coat',
@@ -33,7 +42,7 @@ const MOCK_RESULTS = [
 
 export default function SearchBar({ className = '' }: { className?: string }) {
   const { query, setQuery, debouncedQuery, clearSearch } = useSearch();
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<SearchResult[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -218,11 +227,12 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                       }}
                       className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-xl transition-colors group"
                     >
-                      <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-50 flex-shrink-0">
-                        <img
+                      <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-50 shrink-0 relative">
+                        <Image
                           src={product.image}
                           alt={product.name}
-                          className="object-cover w-full h-full"
+                          fill
+                          className="object-cover"
                         />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -239,7 +249,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                 </>
               ) : (
                 <div className="p-6 text-center text-sm text-gray-500">
-                  No results for "{debouncedQuery}"
+                  No results for &quot;{debouncedQuery}&quot;
                 </div>
               ))}
 

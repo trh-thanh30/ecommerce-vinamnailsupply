@@ -1,6 +1,7 @@
 'use client';
 import { RELATED_PRODUCTS } from '../schema/product';
 import AddToBasketButton from '../../components/products/AddToBasketButton';
+import Image from 'next/image';
 
 export default function RelatedProducts() {
   return (
@@ -15,10 +16,11 @@ export default function RelatedProducts() {
             className="group bg-white rounded-xl border border-zinc-100 overflow-hidden hover:shadow-xl transition-all duration-500 flex flex-col h-full relative p-3 text-center"
           >
             <div className="relative aspect-square rounded-lg overflow-hidden bg-zinc-50 mb-4">
-              <img
+              <Image
                 src={product.img}
                 alt={product.name}
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                fill
+                className="object-cover group-hover:scale-110 transition-transform duration-700"
               />
             </div>
             <h3 className="text-[10px] font-black text-zinc-800 uppercase line-clamp-2 min-h-[30px] mb-2 tracking-tight">

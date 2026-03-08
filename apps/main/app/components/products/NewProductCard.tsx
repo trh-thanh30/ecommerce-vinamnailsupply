@@ -1,6 +1,7 @@
 import React from 'react';
 import AddToBasketButton from './AddToBasketButton';
 import SaleBtn from '../ui/SaleBtn';
+import Image from 'next/image';
 
 interface NewProductProps {
   id: string;
@@ -31,16 +32,18 @@ export default function NewProductCard({
       {/* Image Section */}
       <div className="relative block overflow-hidden aspect-square bg-zinc-50">
         <a href={link} className="block w-full h-full relative group">
-          <img
+          <Image
             src={mainImage}
             alt={name}
-            className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-0 group-hover:scale-105"
+            fill
+            className="object-cover transition-opacity duration-500 group-hover:opacity-0 group-hover:scale-105"
           />
           {hoverImage && (
-            <img
+            <Image
               src={hoverImage}
               alt={`${name} alternative`}
-              className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 scale-110 group-hover:scale-100"
+              fill
+              className="absolute inset-0 object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 scale-110 group-hover:scale-100"
             />
           )}
         </a>

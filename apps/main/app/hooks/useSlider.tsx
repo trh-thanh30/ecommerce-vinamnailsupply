@@ -63,19 +63,25 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
     return () => clearInterval(timer);
   }, [totalSlides, isPaused, isDragging, isTransitioning, nextSlide, autoplayInterval]);
 
-  const handleDragStart = (clientX: number) => {
-    if (isTransitioning) return;
-    setIsDragging(true);
-    setIsPaused(true);
-    setStartX(clientX);
-  };
+  const handleDragStart = useCallback(
+    (clientX: number) => {
+      if (isTransitioning) return;
+      setIsDragging(true);
+      setIsPaused(true);
+      setStartX(clientX);
+    },
+    [isTransitioning],
+  );
 
-  const handleDragMove = (clientX: number) => {
-    if (!isDragging) return;
-    setDragOffset(clientX - startX);
-  };
+  const handleDragMove = useCallback(
+    (clientX: number) => {
+      if (!isDragging) return;
+      setDragOffset(clientX - startX);
+    },
+    [isDragging, startX],
+  );
 
-  const handleDragEnd = () => {
+  const handleDragEnd = useCallback(() => {
     if (!isDragging) return;
 
     const threshold = 100;
@@ -96,7 +102,7 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
       setIsTransitioning(true);
     }
     setDragOffset(0);
-  };
+  }, [isDragging, dragOffset, displayIndex, updateIndexes]);
 
   const onTransitionEnd = useCallback(() => {
     setIsTransitioning(false);
@@ -119,8 +125,14 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
       onMouseDown: (e: React.MouseEvent) => handleDragStart(e.clientX),
       onMouseMove: (e: React.MouseEvent) => handleDragMove(e.clientX),
       onMouseUp: handleDragEnd,
-      onTouchStart: (e: React.TouchEvent) => handleDragStart(e.touches[0].clientX),
-      onTouchMove: (e: React.TouchEvent) => handleDragMove(e.touches[0].clientX),
+      onTouchStart: (e: React.TouchEvent) => {
+        const touch = e.touches[0];
+        if (touch) handleDragStart(touch.clientX);
+      },
+      onTouchMove: (e: React.TouchEvent) => {
+        const touch = e.touches[0];
+        if (touch) handleDragMove(touch.clientX);
+      },
       onTouchEnd: handleDragEnd,
     }),
     [handleDragStart, handleDragMove, handleDragEnd, isDragging],

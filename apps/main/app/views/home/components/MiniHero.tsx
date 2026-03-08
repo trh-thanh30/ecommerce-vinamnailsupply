@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 const miniHeroes = [
   {
     name: 'OPI Infinite Shine 2',
@@ -31,10 +33,11 @@ export default function MiniHero() {
               key={index}
               className="relative aspect-video overflow-hidden cursor-pointer group rounded-sm"
             >
-              <img
+              <Image
                 src={hero.image}
                 alt={hero.name}
-                className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
+                fill
+                className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
               />
               <div className="absolute inset-0 bg-black/30 md:bg-black/20 md:group-hover:bg-black/40 transition-colors duration-500 flex flex-col items-center justify-center p-4 text-center">
                 <div

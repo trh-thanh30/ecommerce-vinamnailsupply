@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { ChevronRight, Grid2X2, List } from 'lucide-react';
 import ProductSort, { SortType } from '@/app/product-category/components/ProductSort';
@@ -202,9 +203,10 @@ export default function SubCategoryView() {
               href={product.link}
               className="relative block overflow-hidden aspect-square bg-zinc-50 rounded-lg"
             >
-              <img
+              <Image
                 src={product.img}
                 alt={product.productName}
+                fill
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
               />
             </Link>

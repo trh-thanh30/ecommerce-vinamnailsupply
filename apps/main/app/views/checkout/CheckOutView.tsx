@@ -27,6 +27,8 @@ export default function CheckOutView() {
     formState: { errors },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
+    mode: 'onTouched', // Báo lỗi khi chạm vào rồi bỏ qua
+    reValidateMode: 'onChange', // Xóa lỗi NGAY LẬP TỨC khi đang gõ đúng
     defaultValues: {
       create_account: false,
       ship_to_different: false,
@@ -62,28 +64,16 @@ export default function CheckOutView() {
     router.push('/checkout/order');
   };
 
-  const handleInvalidForm = (e: React.FormEvent) => {
-    // Chặn hành vi cuộn mặc định của trình duyệt để tránh giật màn hình
-    e.preventDefault();
+  const onError = (formErrors: import('react-hook-form').FieldErrors<CheckoutFormData>) => {
+    console.log('Validation Errors:', formErrors);
 
-    const target = e.target as HTMLInputElement;
-    const form = target.form;
-    if (!form) return;
+    // Ưu tiên cuộn đến Billing Container nếu có lỗi trong đó
+    const hasBillingErrors = Object.keys(formErrors).some(
+      (key) =>
+        key.startsWith('billing_') || key === 'account_password' || key.startsWith('shipping_'),
+    );
 
-    // Tìm ô lỗi ĐẦU TIÊN
-    const firstInvalid =
-      (form.querySelector(':invalid') as HTMLElement) ||
-      form.querySelector('[aria-invalid="true"]');
-
-    // Chỉ chạy logic cho ô lỗi đầu tiên
-    if (target !== firstInvalid) return;
-
-    // Kiểm tra xem ô lỗi có nằm trong phần Billing Details không
-    const isInsideBilling = firstInvalid.closest('.billing-form-container');
-    const billingHeader = document.getElementById('billing-details-header');
-
-    if (isInsideBilling && billingHeader) {
-      // Cuộn đến Container của Billing Form để hiển thị trọn vẹn
+    if (hasBillingErrors) {
       setTimeout(() => {
         const container = document.querySelector('.billing-form-container');
         container?.scrollIntoView({
@@ -92,19 +82,16 @@ export default function CheckOutView() {
         });
       }, 50);
     } else {
-      // Nếu lỗi ở phần khác, cuộn trực tiếp đến ô đó
-      firstInvalid.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    }
-
-    // Focus vào ô lỗi mà không gây giật màn hình
-    setTimeout(() => {
-      if (firstInvalid instanceof HTMLElement) {
-        firstInvalid.focus({ preventScroll: true });
+      // Tìm ô lỗi đầu tiên theo name attribute để cuộn đến
+      const firstErrorKey = Object.keys(formErrors)[0];
+      if (firstErrorKey) {
+        const errorElements = document.getElementsByName(firstErrorKey);
+        const errorElement = errorElements[0];
+        if (errorElement) {
+          errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       }
-    }, 600);
+    }
   };
 
   return (
@@ -121,8 +108,8 @@ export default function CheckOutView() {
 
             <form
               id="checkout-form"
-              onSubmit={handleSubmit(onSubmit)}
-              onInvalid={handleInvalidForm}
+              onSubmit={handleSubmit(onSubmit, onError)}
+              noValidate
               className="space-y-10"
             >
               <BillingForm

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
+import Image from 'next/image';
 
 interface DropdownItem {
   label: string;
@@ -124,11 +125,12 @@ export default function NailPolishDropdown({ showIcon }: NailPolishDropdownProps
                     href={collection.href}
                     className="group/item block space-y-3"
                   >
-                    <div className="aspect-[3/2] overflow-hidden rounded-md border border-zinc-800 bg-zinc-900">
-                      <img
+                    <div className="aspect-[3/2] overflow-hidden rounded-md border border-zinc-800 bg-zinc-900 relative">
+                      <Image
                         src={collection.image}
                         alt={collection.title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover/item:scale-110"
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover/item:scale-110"
                       />
                     </div>
                     <h4 className="text-zinc-200 group-hover/item:text-pink-500 text-sm font-medium transition-colors">

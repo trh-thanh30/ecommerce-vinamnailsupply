@@ -1,7 +1,7 @@
 'use client';
-import { useState, useEffect } from 'react';
+
 import Link from 'next/link';
-import { LucideIcon, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { getCategoryUrl } from '../../../lib/utils';
 
 interface NavBarProps {
@@ -17,7 +17,7 @@ function NavLink({
 }: {
   href: string;
   label: string;
-  icon?: any;
+  icon?: React.ElementType;
   showIcon?: boolean;
 }) {
   return (

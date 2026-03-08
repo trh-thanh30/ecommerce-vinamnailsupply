@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useCart } from '@/app/hooks/useCart';
 
 const OFFERS = [

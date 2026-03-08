@@ -50,7 +50,7 @@ export default function OrderSuccessView() {
 
           <div className="bg-gray-50 rounded-2xl p-6 mb-10 border border-gray-100 inline-block text-left w-full max-w-md">
             <h3 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400 mb-4">
-              What's next?
+              What&apos;s next?
             </h3>
             <ul className="space-y-4">
               <li className="flex gap-3 items-start">
@@ -72,7 +72,7 @@ export default function OrderSuccessView() {
                   <CheckCircle2 size={14} />
                 </div>
                 <p className="text-sm text-zinc-600">
-                  You'll receive a tracking number within 24 hours.
+                  You&apos;ll receive a tracking number within 24 hours.
                 </p>
               </li>
             </ul>

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import HighlightCategory from '@/app/views/home/components/HighlightCategory';
 import {
@@ -238,9 +239,10 @@ export default function CategoryView() {
                   href={product.link}
                   className="relative block overflow-hidden aspect-square bg-zinc-50"
                 >
-                  <img
+                  <Image
                     src={product.img}
                     alt={product.productName}
+                    fill
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </Link>

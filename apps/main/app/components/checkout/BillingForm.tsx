@@ -3,9 +3,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { cn } from '../../../lib/utils';
 import { ChevronDown, MapPin, Check } from 'lucide-react';
+import { UseFormRegister, FieldErrors } from 'react-hook-form';
+import { CheckoutFormData } from '@/app/schema/billingform.schema';
 
 interface BillingFormProps {
   className?: string;
+  register: UseFormRegister<CheckoutFormData>;
+  errors: FieldErrors<CheckoutFormData>;
+  shipToDifferent: boolean;
+  setShipToDifferent: (val: boolean) => void;
+  createAccount: boolean;
+  setCreateAccount: (val: boolean) => void;
 }
 
 const InputField = ({
@@ -15,13 +23,17 @@ const InputField = ({
   placeholder,
   containerClassName,
   name,
+  register,
+  error,
 }: {
   label: string;
   required?: boolean;
   type?: string;
   placeholder?: string;
   containerClassName?: string;
-  name?: string;
+  name: keyof CheckoutFormData;
+  register: UseFormRegister<CheckoutFormData>;
+  error?: string;
 }) => (
   <div className={cn('space-y-1 scroll-mt-32', containerClassName)}>
     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1">
@@ -30,18 +42,31 @@ const InputField = ({
     </label>
     <input
       type={type}
-      name={name}
+      {...register(name)}
       placeholder={placeholder}
-      required={required}
-      className="w-full bg-white border border-gray-200 p-2.5 rounded-none focus:outline-none focus:border-zinc-900 transition-all text-xs font-medium placeholder:text-gray-300"
+      className={cn(
+        'w-full bg-white border p-2.5 rounded-none focus:outline-none transition-all text-xs font-medium placeholder:text-gray-300',
+        error ? 'border-zinc-900 focus:border-zinc-900' : 'border-gray-200 focus:border-zinc-900',
+      )}
     />
+    {error && (
+      <p className="text-[10px] text-zinc-900 font-bold uppercase tracking-tight mt-1 animate-in fade-in slide-in-from-top-1 duration-300">
+        {error}
+      </p>
+    )}
   </div>
 );
 
-export default function BillingForm({ className }: BillingFormProps) {
+export default function BillingForm({
+  className,
+  register,
+  errors,
+  shipToDifferent,
+  setShipToDifferent,
+  createAccount,
+  setCreateAccount,
+}: BillingFormProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [shipToDifferent, setShipToDifferent] = useState(false);
-  const [createAccount, setCreateAccount] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -49,24 +74,17 @@ export default function BillingForm({ className }: BillingFormProps) {
   const createAccountRef = useRef<HTMLDivElement>(null);
   const shippingToggleRef = useRef<HTMLDivElement>(null);
 
-  // Tự động mở form nếu có lỗi bên trong (event bubbling)
+  // Tự động mở form nếu có bất kỳ lỗi nào bên trong phần Billing
   useEffect(() => {
-    const handleInvalid = (e: Event) => {
-      if (!isOpen) {
-        setIsOpen(true);
-      }
-    };
+    const hasBillingErrors = Object.keys(errors).some(
+      (key) =>
+        key.startsWith('billing_') || key === 'account_password' || key.startsWith('shipping_'),
+    );
 
-    const current = containerRef.current;
-    if (current) {
-      current.addEventListener('invalid', handleInvalid, true);
+    if (hasBillingErrors && !isOpen) {
+      setIsOpen(true);
     }
-    return () => {
-      if (current) {
-        current.removeEventListener('invalid', handleInvalid, true);
-      }
-    };
-  }, [isOpen]);
+  }, [errors, isOpen]);
 
   const toggleOpen = () => {
     const nextState = !isOpen;
@@ -74,21 +92,18 @@ export default function BillingForm({ className }: BillingFormProps) {
 
     if (!nextState) return;
 
-    // Cuộn đến TOÀN BỘ CONTAINER (khung viền ngoài cùng) để hiển thị đầy đủ bối cảnh
-    // Dùng scrollIntoView giúp trình duyệt tự căn chỉnh theo scroll-mt-32 của container
     setTimeout(() => {
       containerRef.current?.scrollIntoView({
         behavior: 'smooth',
         block: 'start',
       });
-    }, 350); // Đợi form bắt đầu mở rộng để cuộn chính xác
+    }, 350);
   };
 
   const handleCreateAccountToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
     const isChecked = e.target.checked;
     setCreateAccount(isChecked);
 
-    // Đồng bộ logic cuộn chuẩn xác 15px cho phần Create Account
     setTimeout(
       () => {
         if (createAccountRef.current) {
@@ -112,8 +127,6 @@ export default function BillingForm({ className }: BillingFormProps) {
     const isChecked = e.target.checked;
     setShipToDifferent(isChecked);
 
-    // Dù bật hay tắt, chúng ta đều cuộn để giữ ô tích chọn ở vị trí chuẩn (cách Header 15px)
-    // Điều này giúp người dùng không bị "hẫng" khi nội dung co giãn đột ngột
     setTimeout(
       () => {
         if (shippingToggleRef.current) {
@@ -130,11 +143,10 @@ export default function BillingForm({ className }: BillingFormProps) {
         }
       },
       isChecked ? 100 : 300,
-    ); // Khi tắt (isChecked=false) đợi lâu hơn một chút để animation co lại bắt đầu
+    );
   };
 
   return (
-    /* Đặt scroll-mt-32 ở đây để khi Place Order, nó cuộn đến cả cái khung này */
     <div
       id="billing-form-section"
       ref={containerRef}
@@ -189,7 +201,7 @@ export default function BillingForm({ className }: BillingFormProps) {
         className={cn(
           'overflow-hidden transition-all duration-500 ease-in-out border-x border-b border-gray-100 bg-white',
           isOpen
-            ? 'max-h-[3000px] opacity-100 p-6 visible'
+            ? 'max-h-[5000px] opacity-100 p-6 visible'
             : 'max-h-0 opacity-0 p-0 invisible border-none',
         )}
       >
@@ -200,6 +212,8 @@ export default function BillingForm({ className }: BillingFormProps) {
             required
             name="billing_email"
             placeholder="Email address"
+            register={register}
+            error={errors.billing_email?.message}
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -208,12 +222,16 @@ export default function BillingForm({ className }: BillingFormProps) {
               required
               name="billing_first_name"
               placeholder="First name"
+              register={register}
+              error={errors.billing_first_name?.message}
             />
             <InputField
               label="Last name"
               required
               name="billing_last_name"
               placeholder="Last name"
+              register={register}
+              error={errors.billing_last_name?.message}
             />
           </div>
 
@@ -221,6 +239,7 @@ export default function BillingForm({ className }: BillingFormProps) {
             label="Company name (optional)"
             name="billing_company"
             placeholder="Company name"
+            register={register}
           />
 
           <div className="space-y-1 scroll-mt-32">
@@ -228,14 +247,23 @@ export default function BillingForm({ className }: BillingFormProps) {
               Country / Region <span className="text-pink-500 font-bold">*</span>
             </label>
             <select
-              name="billing_country"
-              required
-              className="w-full bg-white border border-gray-200 p-2.5 rounded-none focus:outline-none focus:border-zinc-900 transition-all text-xs font-medium appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_1rem_center] bg-no-repeat pr-12"
+              {...register('billing_country')}
+              className={cn(
+                "w-full bg-white border p-2.5 rounded-none focus:outline-none transition-all text-xs font-medium appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_1rem_center] bg-no-repeat pr-12",
+                errors.billing_country
+                  ? 'border-zinc-900 focus:border-zinc-900'
+                  : 'border-gray-200 focus:border-zinc-900',
+              )}
             >
               <option value="GB">United Kingdom (UK)</option>
               <option value="US">United States (US)</option>
               <option value="VN">Vietnam</option>
             </select>
+            {errors.billing_country && (
+              <p className="text-[10px] text-zinc-900 font-bold uppercase tracking-tight mt-1 animate-in fade-in slide-in-from-top-1 duration-300">
+                {errors.billing_country?.message}
+              </p>
+            )}
           </div>
 
           <InputField
@@ -243,11 +271,14 @@ export default function BillingForm({ className }: BillingFormProps) {
             required
             name="billing_address_1"
             placeholder="House number and street name"
+            register={register}
+            error={errors.billing_address_1?.message}
           />
           <InputField
             label="Street address line 2 (optional)"
             name="billing_address_2"
             placeholder="Apartment, suite, unit, etc."
+            register={register}
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -256,9 +287,23 @@ export default function BillingForm({ className }: BillingFormProps) {
               required
               name="billing_city"
               placeholder="Town / City"
+              register={register}
+              error={errors.billing_city?.message}
             />
-            <InputField label="County (Optional)" name="billing_state" placeholder="County" />
-            <InputField label="Postcode" required name="billing_postcode" placeholder="Postcode" />
+            <InputField
+              label="County (Optional)"
+              name="billing_state"
+              placeholder="County"
+              register={register}
+            />
+            <InputField
+              label="Postcode"
+              required
+              name="billing_postcode"
+              placeholder="Postcode"
+              register={register}
+              error={errors.billing_postcode?.message}
+            />
           </div>
 
           <InputField
@@ -267,6 +312,8 @@ export default function BillingForm({ className }: BillingFormProps) {
             required
             name="billing_phone"
             placeholder="Phone number"
+            register={register}
+            error={errors.billing_phone?.message}
           />
 
           {/* Checkboxes */}
@@ -299,6 +346,8 @@ export default function BillingForm({ className }: BillingFormProps) {
                   required
                   name="account_password"
                   placeholder="Password"
+                  register={register}
+                  error={errors.account_password?.message}
                 />
               </div>
             )}
@@ -339,12 +388,16 @@ export default function BillingForm({ className }: BillingFormProps) {
                     required={shipToDifferent}
                     name="shipping_first_name"
                     placeholder="First name"
+                    register={register}
+                    error={errors.shipping_first_name?.message}
                   />
                   <InputField
                     label="Last name"
                     required={shipToDifferent}
                     name="shipping_last_name"
                     placeholder="Last name"
+                    register={register}
+                    error={errors.shipping_last_name?.message}
                   />
                 </div>
 
@@ -352,6 +405,7 @@ export default function BillingForm({ className }: BillingFormProps) {
                   label="Company name (optional)"
                   name="shipping_company"
                   placeholder="Company name"
+                  register={register}
                 />
 
                 <div className="space-y-1 scroll-mt-32">
@@ -362,14 +416,23 @@ export default function BillingForm({ className }: BillingFormProps) {
                     </span>
                   </label>
                   <select
-                    name="shipping_country"
-                    required={shipToDifferent}
-                    className="w-full bg-white border border-gray-200 p-2.5 rounded-none focus:outline-none focus:border-zinc-900 transition-all text-xs font-medium appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_1rem_center] bg-no-repeat pr-12"
+                    {...register('shipping_country')}
+                    className={cn(
+                      "w-full bg-white border p-2.5 rounded-none focus:outline-none transition-all text-xs font-medium appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_1rem_center] bg-no-repeat pr-12",
+                      shipToDifferent && errors.shipping_country
+                        ? 'border-zinc-900 focus:border-zinc-900'
+                        : 'border-gray-200 focus:border-zinc-900',
+                    )}
                   >
                     <option value="GB">United Kingdom (UK)</option>
                     <option value="US">United States (US)</option>
                     <option value="VN">Vietnam</option>
                   </select>
+                  {shipToDifferent && errors.shipping_country && (
+                    <p className="text-[10px] text-zinc-900 font-bold uppercase tracking-tight mt-1 animate-in fade-in slide-in-from-top-1 duration-300">
+                      {errors.shipping_country?.message}
+                    </p>
+                  )}
                 </div>
 
                 <InputField
@@ -377,11 +440,14 @@ export default function BillingForm({ className }: BillingFormProps) {
                   required={shipToDifferent}
                   name="shipping_address_1"
                   placeholder="House number and street name"
+                  register={register}
+                  error={errors.shipping_address_1?.message}
                 />
                 <InputField
                   label="Street address line 2 (optional)"
                   name="shipping_address_2"
                   placeholder="Apartment, suite, unit, etc."
+                  register={register}
                 />
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -390,17 +456,22 @@ export default function BillingForm({ className }: BillingFormProps) {
                     required={shipToDifferent}
                     name="shipping_city"
                     placeholder="Town / City"
+                    register={register}
+                    error={errors.shipping_city?.message}
                   />
                   <InputField
                     label="County (optional)"
                     name="shipping_state"
                     placeholder="County"
+                    register={register}
                   />
                   <InputField
                     label="Postcode"
                     required={shipToDifferent}
                     name="shipping_postcode"
                     placeholder="Postcode"
+                    register={register}
+                    error={errors.shipping_postcode?.message}
                   />
                 </div>
               </div>

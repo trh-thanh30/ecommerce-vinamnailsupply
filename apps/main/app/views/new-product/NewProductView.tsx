@@ -88,15 +88,15 @@ export default function NewProductView() {
 
         <div className="bg-zinc-50 border-l-4 border-pink-500 p-8 rounded-r-xl shadow-sm">
           <p className="text-[13px] leading-relaxed text-zinc-600 font-medium max-w-4xl italic">
-            "At Hollywood Nails Supply, we strive to bring you the latest products needed for your
-            business to succeed. Where we differ from other online retailers is that we are active
-            within the nail tech community due to our presence in a real physical retail store in
-            the heart of London.
+            &quot;At Hollywood Nails Supply, we strive to bring you the latest products needed for
+            your business to succeed. Where we differ from other online retailers is that we are
+            active within the nail tech community due to our presence in a real physical retail
+            store in the heart of London.
             <br />
             <br />
-            Whether it’s the latest colours from top gel polishes brands such as OPI, Gelish,
+            Whether it&apos;s the latest colours from top gel polishes brands such as OPI, Gelish,
             Shellac or the latest improved nail strengthener formula… we listen to the requests of
-            our customers."
+            our customers.&quot;
           </p>
         </div>
       </div>

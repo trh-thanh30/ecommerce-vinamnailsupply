@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ShoppingBasket, ArrowRight } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { useCart } from '../../hooks/useCart';

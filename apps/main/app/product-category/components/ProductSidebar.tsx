@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Search, ChevronRight, ChevronDown, Check } from 'lucide-react';
+import Image from 'next/image';
 
 const CATEGORIES = [
   { name: 'Acrylic Nails system', count: 187, subcategories: [] },
@@ -278,8 +279,8 @@ export default function ProductSidebar() {
         <div className="space-y-4">
           {RECENTLY_VIEWED.map((item) => (
             <div key={item.id} className="flex gap-3 group">
-              <div className="w-16 h-16 bg-white border border-zinc-50 rounded p-1 flex-shrink-0 group-hover:border-pink-100 transition-colors">
-                <img src={item.image} alt={item.name} className="w-full h-full object-contain" />
+              <div className="w-16 h-16 bg-white border border-zinc-50 rounded p-1 flex-shrink-0 group-hover:border-pink-100 transition-colors relative">
+                <Image src={item.image} alt={item.name} fill className="object-contain p-1" />
               </div>
               <div className="flex flex-col justify-center gap-1">
                 <h4 className="text-[9px] font-black text-zinc-800 uppercase tracking-tight leading-tight line-clamp-2 group-hover:text-pink-500 transition-colors">
