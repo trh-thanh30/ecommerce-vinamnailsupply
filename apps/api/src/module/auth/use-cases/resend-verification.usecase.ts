@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
-import { VerificationService } from 'module/verification/verification.service';
-import { VerificationSessionService } from '../service/verification-session.service';
+import { BadRequestError } from 'common/response/client-errors/bad-request';
+import { NotFoundError } from 'common/response/client-errors/not-found';
+import TooManyRequestsError from 'common/response/client-errors/too-many-requests';
+import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
 import { SendVerificationEmailUseCase } from 'module/email/use-cases/send-verification-email.usecase';
 import { UsersService } from 'module/user/user.service';
-import { NotFoundError } from 'common/response/client-errors/not-found';
-import { BadRequestError } from 'common/response/client-errors/bad-request';
-import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
-import TooManyRequestsError from 'common/response/client-errors/too-many-requests';
+import { VerificationService } from 'module/verification/verification.service';
+import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
+import { VerificationSessionService } from '../service/verification-session.service';
 
 export interface ResendVerificationDto {
   sessionId: string;
@@ -58,12 +58,6 @@ export class ResendVerificationUseCase implements BaseUseCase<
       });
 
       const ttl = expiresAt - Date.now(); // in milliseconds
-
-      console.log('Resend verification code', {
-        to: email,
-        code,
-        ttl,
-      });
 
       // Send verification email
       await this.sendVerificationEmailUseCase.execute({

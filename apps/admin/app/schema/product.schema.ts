@@ -1,21 +1,54 @@
+import { variantSchema } from '@/app/schema/variant.schema';
 import { z } from 'zod';
 
-export const productSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  category_id: z.string().min(1, 'Category is required'),
-  sku: z.string().optional(),
-  barcode: z.string().optional(),
-  description: z.string().optional(),
-  short_desc: z.string().optional(),
-  base_price: z.number().min(0, 'Price must be at least 0'),
-  sale_price: z.number().min(0).optional(),
-  cost_price: z.number().min(0).optional(),
-  weight: z.number().min(0).optional(),
-  status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
-  is_featured: z.boolean(),
-  tags: z.array(z.string()).optional(),
-  thumbnail_url: z.string().optional(),
-  images: z.array(z.string()).optional(),
-});
+const fileSchema = z.custom<File>((val) => {
+  if (typeof window === 'undefined') return true;
+  return val instanceof File;
+}, 'Must be a File');
+
+export const productSchema = z
+  .object({
+    name: z.string().min(2, 'Name must be at least 2 characters'),
+    category_id: z.string().min(1, 'Category is required'),
+    brand_id: z.string().min(1, 'Brand is required'),
+    sku: z.string().optional(),
+    barcode: z.string().optional(),
+    description: z.string().optional(),
+    short_desc: z.string().optional(),
+    base_price: z.number().min(0, 'Price must be at least 0'),
+    sale_price: z.number().min(0).optional(),
+    cost_price: z.number().min(0).optional(),
+    weight: z.number().min(0).optional(),
+    status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
+    is_featured: z.boolean(),
+    is_tracking: z.boolean().optional(),
+    min_quantity: z.number().min(0).optional(),
+    quantity: z.number().min(0).optional(),
+    tags: z.union([z.array(z.string()), z.string()]).optional(),
+    thumbnail_url: z.union([z.string(), fileSchema]).optional(),
+    thumbnail_file: fileSchema.optional(),
+    images: z.union([z.array(z.string()), z.array(fileSchema)]).optional(),
+    image_files: z.array(fileSchema).optional(),
+    tag_items: z.array(z.object({ value: z.string() })).optional(),
+    variants: z.array(variantSchema).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.is_tracking) {
+      if (data.quantity === undefined || data.quantity === null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Stock quantity is required when tracking is enabled',
+          path: ['quantity'],
+        });
+      }
+      if (data.min_quantity === undefined || data.min_quantity === null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Low stock threshold is required when tracking is enabled',
+          path: ['min_quantity'],
+        });
+      }
+    }
+  });
 
 export type ProductFormValues = z.infer<typeof productSchema>;

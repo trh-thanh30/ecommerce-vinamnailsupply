@@ -45,12 +45,6 @@ export class ForgotPasswordUseCase implements BaseUseCase<
       });
       const ttl = new Date(expiresAt);
 
-      console.log('Password reset code', {
-        to: email,
-        code,
-        expiresAt: ttl.toISOString(),
-      });
-
       // Send forgot password email asynchronously
       await this.sendForgotPasswordEmailUseCase.execute({
         to: email,

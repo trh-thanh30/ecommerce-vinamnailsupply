@@ -1,32 +1,56 @@
+'use client';
+import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import { cn } from '@/lib/utils';
+import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
 import {
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
+  LogOutIcon,
   Package,
   Settings,
   ShoppingCart,
   Tags,
   Users,
+  Warehouse,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { isSidebarCollapsedAtom } from '../../store/sidebar';
 
 const navItems = [
   { label: 'Overview', href: '/', icon: LayoutDashboard },
   { label: 'Products', href: '/products', icon: Package },
+  { label: 'Inventory', href: '/inventory', icon: Warehouse },
   { label: 'Categories', href: '/categories', icon: Tags },
+  { label: 'Brands', href: '/brands', icon: Bookmark },
   { label: 'Orders', href: '/orders', icon: ShoppingCart },
   { label: 'Customers', href: '/customers', icon: Users },
   { label: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export function Sidebar() {
+  const { logout } = useAuth();
+  const { error, success } = useToast();
   const pathname = usePathname();
+  const router = useRouter();
+
   const [isCollapsed, setIsCollapsed] = useAtom(isSidebarCollapsedAtom);
+
+  const handleLogout = () => {
+    logout.mutate(undefined, {
+      onSuccess: () => {
+        success('Logout success');
+        router.push('/login');
+      },
+      onError: (err) => {
+        error(err.message || 'Logout failed');
+      },
+    });
+  };
 
   return (
     <aside
@@ -98,6 +122,22 @@ export function Sidebar() {
               </span>
             )}
           </Link>
+
+          <button
+            onClick={() => handleLogout()}
+            className={cn(
+              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm cursor-pointer font-medium duration-300  text-gray-500 transition-all hover:bg-red-50 hover:text-red-500',
+              isCollapsed && 'justify-center px-2',
+            )}
+            title={isCollapsed ? 'Logout' : undefined}
+          >
+            <LogOutIcon className="h-4 w-4 shrink-0" />
+            {!isCollapsed && (
+              <span className="truncate animate-in fade-in slide-in-from-left-2 duration-300">
+                Logout
+              </span>
+            )}
+          </button>
 
           <div className={cn('flex', isCollapsed ? 'justify-center' : 'px-1')}>
             <Button

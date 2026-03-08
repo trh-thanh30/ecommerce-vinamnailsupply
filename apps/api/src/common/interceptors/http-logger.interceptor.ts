@@ -1,16 +1,16 @@
 import {
+  CallHandler,
+  ExecutionContext,
+  Inject,
   Injectable,
   NestInterceptor,
-  ExecutionContext,
-  CallHandler,
-  Inject,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
-import { tap, catchError } from 'rxjs/operators';
+import { LoggerService } from 'common/logger/logger.service';
 import { CONTEXT_LOGGER_TOKEN } from 'common/logger/logger.token';
 import { RequestMeta } from 'common/types/request.type';
-import { LoggerService } from 'common/logger/logger.service';
 import { Request, Response } from 'express';
+import { Observable } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
 
 @Injectable()
 export class HttpLogInterceptor implements NestInterceptor {
@@ -67,7 +67,7 @@ export class HttpLogInterceptor implements NestInterceptor {
         // Log error response
         this.logger.error(`Request failed ${error.message}`, {
           ...requestMeta,
-          statusCode: error.status || 500,
+          statusCode: error.statusCode || error.status || 500,
           error: error.message,
           durationMs: `${ms.toFixed(2)}ms`,
         });

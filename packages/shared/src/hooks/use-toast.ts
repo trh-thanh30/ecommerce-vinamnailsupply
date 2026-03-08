@@ -17,10 +17,10 @@ const defaultOptions: ToastOptions = {
   },
 };
 
-// ─── useToast Hook ─────────────────────────────────────────────────────────────
+// ─── Styled Toast Functions ──────────────────────────────────────────────────
 
-export const useToast = () => {
-  const success = (message: string, options?: ToastOptions) => {
+export const toastNotify = {
+  success: (message: string, options?: ToastOptions) => {
     toast.success(message, {
       ...defaultOptions,
       ...options,
@@ -30,9 +30,9 @@ export const useToast = () => {
         ...options?.style,
       },
     });
-  };
+  },
 
-  const error = (message: string, options?: ToastOptions) => {
+  error: (message: string, options?: ToastOptions) => {
     toast.error(message, {
       ...defaultOptions,
       ...options,
@@ -42,9 +42,9 @@ export const useToast = () => {
         ...options?.style,
       },
     });
-  };
+  },
 
-  const info = (message: string, options?: ToastOptions) => {
+  info: (message: string, options?: ToastOptions) => {
     toast(message, {
       ...defaultOptions,
       ...options,
@@ -55,9 +55,9 @@ export const useToast = () => {
         ...options?.style,
       },
     });
-  };
+  },
 
-  const warning = (message: string, options?: ToastOptions) => {
+  warning: (message: string, options?: ToastOptions) => {
     toast(message, {
       ...defaultOptions,
       ...options,
@@ -68,9 +68,9 @@ export const useToast = () => {
         ...options?.style,
       },
     });
-  };
+  },
 
-  const loading = (message: string, options?: ToastOptions) => {
+  loading: (message: string, options?: ToastOptions) => {
     return toast.loading(message, {
       ...defaultOptions,
       ...options,
@@ -80,9 +80,9 @@ export const useToast = () => {
         ...options?.style,
       },
     });
-  };
+  },
 
-  const promise = <T>(
+  promise: <T>(
     promiseFn: Promise<T>,
     messages: {
       loading: string;
@@ -99,25 +99,23 @@ export const useToast = () => {
         ...options?.style,
       },
     });
-  };
+  },
 
-  const dismiss = (id?: string) => {
+  dismiss: (id?: string) => {
     toast.dismiss(id);
-  };
+  },
 
-  return {
-    success,
-    error,
-    info,
-    warning,
-    loading,
-    promise,
-    dismiss,
-    toast, // expose raw toast for advanced usage
-  };
+  raw: toast,
 };
 
-// ─── Re-export Toaster component for use in root layout ───────────────────────
+// ─── useToast Hook ─────────────────────────────────────────────────────────────
 
+export const useToast = () => {
+  return toastNotify;
+};
+
+// ─── Exports ──────────────────────────────────────────────────────────────────
+
+export default toastNotify;
 export { Toaster };
 export type { ToastOptions };

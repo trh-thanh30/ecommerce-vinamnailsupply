@@ -1,6 +1,7 @@
 import * as dotenv from 'dotenv';
 import * as fs from 'fs';
 import * as path from 'path';
+import 'reflect-metadata';
 
 // Load environment variables and log which file was used
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;

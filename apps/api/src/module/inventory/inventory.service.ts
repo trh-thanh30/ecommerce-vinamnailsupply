@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Inventory, inventory_action } from '@prisma/client';
+import { Inventory, inventory_action, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { UpdateStockDto } from './dto/update-stock.dto';
 
@@ -12,12 +12,97 @@ export class InventoryService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * List all inventory records with product info and pagination
+   */
+  async findAll(query: {
+    where: Record<string, any>;
+    skip: number;
+    take: number;
+    orderBy: any;
+  }) {
+    const { where, skip, take, orderBy } = query;
+
+    // Handle custom filters not in Prisma schema
+    const low_stock = where.low_stock;
+    delete where.low_stock;
+
+    if (low_stock) {
+      // Fetch IDs that meet the condition
+      const allTracked = await this.prisma.inventory.findMany({
+        where: { is_tracking: true },
+        select: { id: true, quantity: true, min_quantity: true },
+      });
+      const lowStockIds = allTracked
+        .filter((i) => i.quantity <= i.min_quantity)
+        .map((i) => i.id);
+
+      where.id = { in: lowStockIds };
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.inventory.findMany({
+        where,
+        skip,
+        take,
+        orderBy,
+        include: {
+          product: {
+            select: {
+              id: true,
+              name: true,
+              sku: true,
+              status: true,
+              base_price: true,
+              thumbnail_url: true,
+              category: { select: { name: true } },
+              brand: { select: { name: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.inventory.count({ where }),
+    ]);
+
+    return { data, total };
+  }
+
+  /**
+   * Create an inventory record. Accepts an optional transaction client.
+   */
+  async create(
+    data: {
+      product_id?: string;
+      variant_id?: string;
+      product_name: string;
+      variant_name?: string;
+      quantity?: number;
+      min_quantity?: number;
+      is_tracking?: boolean;
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<Inventory> {
+    const client = tx || this.prisma;
+
+    return client.inventory.create({
+      data: {
+        product_id: data.product_id,
+        variant_id: data.variant_id,
+        product_name: data.product_name,
+        variant_name: data.variant_name,
+        quantity: data.quantity ?? 0,
+        min_quantity: data.min_quantity ?? 5,
+        is_tracking: data.is_tracking ?? false,
+        reserved: 0,
+      },
+    });
+  }
+
+  /**
    * Get inventory for a product
    */
   async getByProduct(productId: string): Promise<Inventory> {
     const inventory = await this.prisma.inventory.findUnique({
       where: { product_id: productId },
-      include: { transactions: { take: 10, orderBy: { created_at: 'desc' } } },
     });
 
     if (!inventory) {
@@ -35,7 +120,6 @@ export class InventoryService {
   async getByVariant(variantId: string): Promise<Inventory> {
     const inventory = await this.prisma.inventory.findUnique({
       where: { variant_id: variantId },
-      include: { transactions: { take: 10, orderBy: { created_at: 'desc' } } },
     });
 
     if (!inventory) {
@@ -76,11 +160,7 @@ export class InventoryService {
         change = -quantity;
         break;
       case inventory_action.ADJUST:
-        // For ADJUST, quantity in DTO acts as the change value (can be positive or negative)
-        // Actually, in the prompt it says absolute value. I'll stick to absolute and use note to explain.
-        // Or if I want more flexibility, I'll allow negative in adjustment but my DTO validation says Min(1).
-        // Let's assume ADJUST provides the target delta.
-        change = quantity; // Should probably allow negative in DTO for ADJUST
+        change = quantity;
         break;
     }
 
@@ -199,5 +279,58 @@ export class InventoryService {
         reserved: { decrement: unreserve },
       },
     });
+  }
+
+  /**
+   * Get products/variants experiencing low stock.
+   */
+  async getLowStockAlerts(query?: { skip?: number; take?: number }) {
+    const { skip = 0, take = 20 } = query || {};
+
+    const allTracked = await this.prisma.inventory.findMany({
+      where: { is_tracking: true },
+      orderBy: { quantity: 'asc' },
+    });
+
+    const lowStockItems = allTracked.filter(
+      (i) => i.quantity <= i.min_quantity,
+    );
+
+    return {
+      data: lowStockItems.slice(skip, skip + take),
+      total: lowStockItems.length,
+    };
+  }
+
+  /**
+   * Get inventory statistics for dashboard cards
+   */
+  async getStats() {
+    const [total_items, tracked_items, total_quantity, allTracked] =
+      await Promise.all([
+        this.prisma.inventory.count(),
+        this.prisma.inventory.count({ where: { is_tracking: true } }),
+        this.prisma.inventory.aggregate({ _sum: { quantity: true } }),
+        this.prisma.inventory.findMany({
+          where: { is_tracking: true },
+          select: { quantity: true, min_quantity: true },
+        }),
+      ]);
+
+    const low_stock_items = allTracked.filter(
+      (i) => i.quantity <= i.min_quantity && i.quantity > 0,
+    ).length;
+    const out_of_stock_items = allTracked.filter((i) => i.quantity <= 0).length;
+
+    return {
+      success: true,
+      data: {
+        total_items,
+        tracked_items,
+        low_stock_items,
+        out_of_stock_items,
+        total_quantity: total_quantity._sum.quantity || 0,
+      },
+    };
   }
 }
