@@ -392,7 +392,6 @@ export function InventoryStockView() {
         const product = item.product;
         const imageUrl =
           (product?.images && product.images.length > 0 ? product.images[0] : null) ||
-          product?.thumbnail_url ||
           'https://placehold.co/400x400?text=No+Image';
 
         return (
@@ -406,16 +405,23 @@ export function InventoryStockView() {
                 sizes="40px"
               />
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col overflow-hidden">
               {product?.id ? (
                 <Link
                   href={`/products/details/${product.id}`}
-                  className="font-medium whitespace-nowrap hover:underline text-primary text-sm"
+                  className="font-semibold whitespace-nowrap hover:underline text-primary text-sm truncate"
                 >
-                  {item.product_name ?? '—'}
+                  {item.variant_name || item.product_name || '—'}
                 </Link>
               ) : (
-                <span className="font-medium text-sm">{item.product_name ?? '—'}</span>
+                <span className="font-semibold text-sm truncate">
+                  {item.variant_name || item.product_name || '—'}
+                </span>
+              )}
+              {item.variant_name && item.product_name && (
+                <span className="text-[10px] text-muted-foreground truncate italic">
+                  - {item.product_name}
+                </span>
               )}
               {product?.sku && (
                 <span className="text-xs text-muted-foreground font-mono">{product.sku}</span>

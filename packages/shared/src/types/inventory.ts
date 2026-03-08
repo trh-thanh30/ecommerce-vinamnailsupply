@@ -3,6 +3,7 @@ import { type PaginatedResponse } from './common';
 export interface InventoryItem {
   id: string;
   product_name: string | null;
+  variant_name: string | null;
   product_id: string | null;
   variant_id: string | null;
   quantity: number;
@@ -17,7 +18,6 @@ export interface InventoryItem {
     sku: string | null;
     status: string;
     base_price: number;
-    thumbnail_url: string | null;
     images: string[];
     category?: { name: string } | null;
     brand?: { name: string } | null;
