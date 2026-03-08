@@ -3,7 +3,7 @@
 import { useCart } from '@/app/hooks/useCart';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, SubmitHandler, SubmitErrorHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { checkoutSchema, CheckoutFormData } from '@/app/schema/billingform.schema';
 import CheckoutSteps from '@/app/checkout/components/CheckoutSteps';
@@ -26,7 +26,7 @@ export default function CheckOutView() {
     setValue,
     formState: { errors },
   } = useForm<CheckoutFormData>({
-    resolver: zodResolver(checkoutSchema),
+    resolver: zodResolver(checkoutSchema) as any,
     mode: 'onTouched', // Báo lỗi khi chạm vào rồi bỏ qua
     reValidateMode: 'onChange', // Xóa lỗi NGAY LẬP TỨC khi đang gõ đúng
     defaultValues: {
@@ -52,7 +52,7 @@ export default function CheckOutView() {
 
   if (!mounted || items.length === 0) return null;
 
-  const onSubmit = async (data: CheckoutFormData) => {
+  const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     setIsSubmitting(true);
     console.log('Form Data Success:', data);
 
@@ -64,7 +64,7 @@ export default function CheckOutView() {
     router.push('/checkout/order');
   };
 
-  const onError = (formErrors: import('react-hook-form').FieldErrors<CheckoutFormData>) => {
+  const onError: SubmitErrorHandler<CheckoutFormData> = (formErrors) => {
     console.log('Validation Errors:', formErrors);
 
     // Ưu tiên cuộn đến Billing Container nếu có lỗi trong đó
