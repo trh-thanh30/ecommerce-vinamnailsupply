@@ -1,0 +1,10 @@
+export * from './auth/LoginView';
+export * from './auth/RegisterView';
+export * from './auth/ForgotPasswordView';
+export { default as CartView } from './cart/CartView';
+export { default as CheckOutView } from './checkout/CheckOutView';
+export { default as OrderSuccessView } from './order/OrderSuccessView';
+export { default as NewProductView } from './new-product/NewProductView';
+export { default as ProductDetailView } from './product/ProductDetailView';
+export { default as CategoryView } from './product-category/CategoryView';
+export { default as SubCategoryView } from './product-category/SubCategoryView';

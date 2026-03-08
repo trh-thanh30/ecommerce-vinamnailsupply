@@ -1,0 +1,95 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { ShoppingBasket, ArrowRight } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import { useCart } from '../../hooks/useCart';
+import { useRouter } from 'next/navigation';
+
+interface AddToBasketButtonProps {
+  product: {
+    id: string;
+    name: string;
+    price: number;
+    image: string;
+  };
+  quantity?: number;
+  className?: string;
+  showIcon?: boolean;
+  variant?: 'solid' | 'outline' | 'minimal';
+}
+
+const AddToBasketButton = ({
+  product,
+  quantity = 1,
+  className,
+  showIcon = false,
+  variant = 'outline',
+}: AddToBasketButtonProps) => {
+  const { addItem } = useCart();
+  const router = useRouter();
+  const [isAddedLocally, setIsAddedLocally] = useState(false);
+
+  const baseStyles =
+    'py-1 text-[11px] uppercase tracking-[0.05em] transition-all duration-300 flex items-center justify-center gap-2 px-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+
+  const variants = {
+    solid:
+      'bg-[var(--primary-color)] text-white border-2 border-solid border-primary-pink hover:bg-[var(--fs-color-secondary)]',
+    outline:
+      'bg-white text-[var(--primary-color)] border-2 border-solid border-primary-pink hover:bg-[var(--primary-color)] hover:text-white',
+    minimal: 'bg-transparent text-zinc-900 border-none hover:text-pink-500',
+  };
+
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (isAddedLocally) {
+      router.push('/cart');
+    } else {
+      addItem(product, quantity);
+      setIsAddedLocally(true);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleClick}
+      className={cn(
+        'relative overflow-hidden transition-all duration-500 ease-in-out',
+        isAddedLocally
+          ? 'flex items-center justify-center text-[11px] font-bold text-[#2d4a8a] hover:text-pink-600 uppercase tracking-widest bg-transparent border-none p-0 h-9 cursor-pointer'
+          : cn(baseStyles, variants[variant === 'minimal' ? 'minimal' : variant], 'h-9'),
+        className,
+      )}
+    >
+      {/* Container cho hiệu ứng trượt */}
+      <div className="relative w-full h-full flex items-center justify-center">
+        {/* Trạng thái ADD TO BASKET */}
+        <div
+          className={cn(
+            'flex items-center justify-center gap-2 transition-all duration-500 absolute inset-0',
+            isAddedLocally ? 'opacity-0 -translate-y-full' : 'opacity-100 translate-y-0',
+          )}
+        >
+          {showIcon && <ShoppingBasket size={14} />}
+          ADD TO BASKET
+        </div>
+
+        {/* Trạng thái VIEW BASKET */}
+        <div
+          className={cn(
+            'flex items-center justify-center gap-2 transition-all duration-500 absolute inset-0',
+            isAddedLocally ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full',
+          )}
+        >
+          VIEW BASKET
+          <ArrowRight size={14} strokeWidth={2.5} />
+        </div>
+      </div>
+    </button>
+  );
+};
+
+export default AddToBasketButton;

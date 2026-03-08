@@ -28,10 +28,23 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-gold: #C5A059;
+  --color-primary-pink: #fd81c0;
+  --color-secondary-pink: #fb2f9a;
+  --font-poppins: var(--font-poppins);
+  --border-2: 2px;
 }
 
 :root {
   --radius: 0.625rem;
+  --primary-color: #fd81c0;
+  --fs-color-primary: #fd81c0;
+  --fs-color-secondary: #fb2f9a;
+  --fs-color-success: #627D47;
+  --fs-color-alert: #b20000;
+  --fs-color-base: #000000;
+  --fs-experimental-link-color: #474747;
+  --fs-experimental-link-color-hover: #fd81c0;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -73,10 +86,54 @@
   --ring: oklch(0.556 0 0);
 }
 
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  @keyframes mobileFloatFade {
+    0%, 100% { 
+      opacity: 0; 
+      transform: translateY(10px); 
+    }
+    15%, 85% { 
+      opacity: 1; 
+      transform: translateY(0); 
+    }
+  }
+  .animate-mobile-info {
+    animation: mobileFloatFade 6s ease-in-out infinite;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #fd81c0;
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #fb2f9a;
+  }
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #fd81c0 #f1f1f1;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
