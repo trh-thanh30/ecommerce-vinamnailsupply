@@ -67,7 +67,14 @@ export function CategoryListView() {
   const categories = useMemo(() => data?.data ?? [], [data?.data]);
   const pagination = data?.pagination;
 
-  const { data: stats, isLoading: isStatsLoading, refetch: refetchStats } = useCategoryStats();
+  const {
+    data: stats,
+    isLoading: isStatsLoading,
+    isFetching: isFetchingStats,
+    refetch: refetchStats,
+  } = useCategoryStats();
+
+  const isRefreshing = isFetching || isFetchingStats;
   const { success: toastSuccess } = useToast();
 
   const categoryStats = useMemo(
@@ -280,12 +287,14 @@ export function CategoryListView() {
           <Button
             variant="outline"
             className="flex items-center gap-2 cursor-pointer"
+            disabled={isRefreshing}
             onClick={() => {
               refetchCategories();
               refetchStats();
             }}
           >
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
           </Button>
           <Link href="/categories/create">
             <Button className="flex items-center gap-2 cursor-pointer">

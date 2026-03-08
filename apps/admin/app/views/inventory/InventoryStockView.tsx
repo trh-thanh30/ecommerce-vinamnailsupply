@@ -27,6 +27,7 @@ import {
 } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
@@ -314,7 +315,14 @@ export function InventoryStockView() {
     low_stock: showLowStock || undefined,
   });
 
-  const { data: statsData, isLoading: isStatsLoading, refetch: refetchStats } = useInventoryStats();
+  const {
+    data: statsData,
+    isLoading: isStatsLoading,
+    isFetching: isFetchingStats,
+    refetch: refetchStats,
+  } = useInventoryStats();
+
+  const isRefreshing = isFetching || isFetchingStats;
 
   const items = useMemo<InventoryItem[]>(() => {
     if (!data) return [];
@@ -513,12 +521,14 @@ export function InventoryStockView() {
           <Button
             variant="outline"
             className="flex items-center gap-2 cursor-pointer"
+            disabled={isRefreshing}
             onClick={() => {
               refetchInventory();
               refetchStats();
             }}
           >
-            <RefreshCwIcon className="h-4 w-4" /> Refresh
+            <RefreshCwIcon className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
           </Button>
           <div className="flex items-center gap-2 text-sm">
             <Checkbox

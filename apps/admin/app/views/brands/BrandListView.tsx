@@ -10,6 +10,7 @@ import { useToast, type Brand, type BrandStatus } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import { cn } from '@repo/ui/lib/utils';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   Bookmark,
@@ -66,6 +67,7 @@ export function BrandListView() {
   const {
     data,
     isLoading,
+    isFetching: isFetchingBrands,
     refetch: refetchBrands,
   } = useBrands({
     q: debouncedSearch || undefined,
@@ -83,7 +85,14 @@ export function BrandListView() {
   });
 
   const deleteBrand = useDeleteBrand();
-  const { data: stats, isLoading: isLoadingStats, refetch: refetchStats } = useBrandStats();
+  const {
+    data: stats,
+    isLoading: isLoadingStats,
+    isFetching: isFetchingStats,
+    refetch: refetchStats,
+  } = useBrandStats();
+
+  const isRefreshing = isFetchingBrands || isFetchingStats;
   const { error: toastError, success: toastSuccess } = useToast();
 
   const brands = useMemo<Brand[]>(() => data?.data ?? [], [data?.data]);
@@ -207,12 +216,14 @@ export function BrandListView() {
           <Button
             variant="outline"
             className="flex items-center gap-2 cursor-pointer"
+            disabled={isRefreshing}
             onClick={() => {
               refetchBrands();
               refetchStats();
             }}
           >
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
           </Button>
           <Link href="/brands/create">
             <Button className="flex items-center gap-2 cursor-pointer">

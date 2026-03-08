@@ -15,6 +15,7 @@ import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import { cn } from '@repo/ui/lib/utils';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertTriangle,
@@ -77,6 +78,7 @@ export function ProductListView() {
   const {
     data,
     isLoading,
+    isFetching: isFetchingProducts,
     refetch: refetchProducts,
   } = useProducts({
     q: debouncedSearch || undefined,
@@ -86,7 +88,14 @@ export function ProductListView() {
     sort: sortOrder || 'desc',
   });
 
-  const { data: stats, isLoading: isStatsLoading, refetch: refetchStats } = useGlobalProductStats();
+  const {
+    data: stats,
+    isLoading: isStatsLoading,
+    isFetching: isFetchingStats,
+    refetch: refetchStats,
+  } = useGlobalProductStats();
+
+  const isRefreshing = isFetchingProducts || isFetchingStats;
 
   const deleteProduct = useDeleteProduct();
   const { success: toastSuccess } = useToast();
@@ -380,12 +389,14 @@ export function ProductListView() {
           <Button
             variant="outline"
             className="flex items-center gap-2 cursor-pointer"
+            disabled={isRefreshing}
             onClick={() => {
               refetchProducts();
               refetchStats();
             }}
           >
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
           </Button>
           <Link href="/products/create">
             <Button className="flex items-center gap-2 cursor-pointer">

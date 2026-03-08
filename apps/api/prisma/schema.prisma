@@ -124,10 +124,23 @@ model User {
   orders        Order[]              /// Đơn hàng của user
   reviews       Review[]             /// Đánh giá sản phẩm của user
   assets        Asset[]              /// File assets do user upload
+  customer      Customer?            /// Thông tin khách hàng
 
   @@index([role, status])
   @@index([email])
   @@map("user")
+}
+
+model Customer {
+  id String @id @default(uuid()) @db.Uuid
+  username String
+  email String
+  phone String
+  user_id String? @db.Uuid @unique
+
+  user User? @relation(fields: [user_id], references: [id])
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 }
 
 // ─────────────────────────────────────────────
@@ -621,3 +634,5 @@ model AssetLink {
   @@index([entity_id, entity_type])
   @@map("asset_link")
 }
+
+
