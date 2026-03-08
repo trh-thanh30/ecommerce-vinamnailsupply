@@ -7,5 +7,5 @@ export default async function ProductDetailsPage({
 }) {
   const { slug } = await params;
 
-  return <ProductDetailsView id={slug} />;
+  return <ProductDetailsView slug={slug} />;
 }

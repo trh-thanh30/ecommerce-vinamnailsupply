@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { product_status } from '@prisma/client';
-import { Type } from 'class-transformer';
+import { Transform, Type, plainToInstance } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -11,13 +11,21 @@ import {
   IsString,
   IsUUID,
   Min,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+import { InlineCreateVariantDto } from './inline-create-variant.dto';
 
 export class CreateProductDto {
   @ApiProperty({ description: 'Category ID', example: 'uuid' })
   @IsUUID('4', { message: 'Invalid category ID' })
   @IsNotEmpty({ message: 'Category ID is required' })
   category_id: string;
+
+  @ApiPropertyOptional({ description: 'Brand ID', example: 'uuid' })
+  @IsUUID('4', { message: 'Invalid brand ID' })
+  @IsOptional()
+  brand_id?: string;
 
   @ApiProperty({ description: 'Product name', example: 'Product A' })
   @IsString()
@@ -74,11 +82,12 @@ export class CreateProductDto {
   @IsOptional()
   thumbnail_url?: string;
 
-  @ApiPropertyOptional({ description: 'Additional image URLs', type: [String] })
-  @IsArray()
-  @IsString({ each: true })
+  @ApiPropertyOptional({
+    description: 'Additional image URLs or files',
+    type: [String],
+  })
   @IsOptional()
-  images?: string[];
+  images?: string[] | any[];
 
   @ApiPropertyOptional({ description: 'Weight in kg' })
   @IsNumber()
@@ -86,10 +95,22 @@ export class CreateProductDto {
   @Type(() => Number)
   weight?: number;
 
-  @ApiPropertyOptional({ description: 'Tags', type: [String] })
+  @ApiPropertyOptional({
+    description: 'Tags (array of strings or comma-separated)',
+    type: [String],
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }): unknown => {
+    if (typeof value === 'string') {
+      return value
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean);
+    }
+    return Array.isArray(value) ? value : [];
+  })
   @IsArray()
   @IsString({ each: true })
-  @IsOptional()
   tags?: string[];
 
   @ApiPropertyOptional({ enum: product_status, default: product_status.ACTIVE })
@@ -100,5 +121,69 @@ export class CreateProductDto {
   @ApiPropertyOptional({ description: 'Is featured product', default: false })
   @IsBoolean()
   @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
   is_featured?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Track inventory limits',
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  is_tracking?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Minimum quantity for low-stock alert (required when is_tracking=true)',
+    example: 5,
+  })
+  @ValidateIf((o: CreateProductDto) => o.is_tracking === true)
+  @IsNumber(
+    {},
+    { message: 'Low stock threshold is required when tracking is enabled' },
+  )
+  @Min(0, { message: 'Low stock threshold must be at least 0' })
+  @IsOptional()
+  @Type(() => Number)
+  min_quantity?: number;
+
+  @ApiPropertyOptional({
+    description: 'Initial stock quantity (required when is_tracking=true)',
+    example: 0,
+  })
+  @ValidateIf((o: CreateProductDto) => o.is_tracking === true)
+  @IsNumber(
+    {},
+    { message: 'Stock quantity is required when tracking is enabled' },
+  )
+  @Min(0, { message: 'Stock quantity must be at least 0' })
+  @IsOptional()
+  @Type(() => Number)
+  quantity?: number;
+
+  @ApiPropertyOptional({
+    description: 'Variants to create atomically with the product',
+    type: [InlineCreateVariantDto],
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }): unknown => {
+    let parsedValue = value;
+    if (typeof value === 'string') {
+      try {
+        parsedValue = JSON.parse(value);
+      } catch {
+        return [];
+      }
+    }
+    if (Array.isArray(parsedValue)) {
+      // Must return instances so validationpipe/class-validator knows their types
+      return plainToInstance(InlineCreateVariantDto, parsedValue);
+    }
+    return [];
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => InlineCreateVariantDto)
+  variants?: InlineCreateVariantDto[];
 }

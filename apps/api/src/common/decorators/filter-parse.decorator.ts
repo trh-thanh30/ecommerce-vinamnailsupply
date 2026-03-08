@@ -36,6 +36,7 @@ interface FilterParseOptions<TSchema extends ZodObject<any>> {
   searchBy?: string[];
   searchKey?: string; // default 'q'
   listFields?: string[];
+  relationCountSorts?: Record<string, string>;
 }
 
 // helpers:
@@ -80,7 +81,7 @@ export interface FilterParseResult<TFilters extends Record<string, any>> {
     where: any;
     skip: number;
     take: number;
-    orderBy: Record<string, 'asc' | 'desc'>;
+    orderBy: any;
   };
 }
 
@@ -141,7 +142,7 @@ export const FilterParse = <TSchema extends ZodObject<any>>(
           ) &&
           !k.startsWith('min_') &&
           !k.startsWith('max_') &&
-          k !== 'createdAt' &&
+          k !== 'created_at' &&
           k !== qKey
         ) {
           filters[k] = validatedQuery[key];
@@ -176,7 +177,7 @@ export const FilterParse = <TSchema extends ZodObject<any>>(
           dateFilter.lte = dayjs(validatedQuery.endDate).endOf('day').toDate();
         }
         if (Object.keys(dateFilter).length > 0) {
-          filters.createdAt = dateFilter;
+          filters.created_at = dateFilter;
         }
       }
 
@@ -211,18 +212,35 @@ export const FilterParse = <TSchema extends ZodObject<any>>(
       //
       // ✅ Sorting
       //
-      const orderBy: Record<string, 'asc' | 'desc'> = {};
-      if (options.allowSorting && validatedQuery.sortBy) {
-        if (options.allowedSortBy?.includes(validatedQuery.sortBy)) {
-          orderBy[validatedQuery.sortBy] =
-            validatedQuery.sort ?? options.defaultSort;
+      const orderBy: any = [];
+      const orderDirection = validatedQuery.sort ?? options.defaultSort;
+      const sortBy = validatedQuery.sortBy ?? options.defaultSortBy;
+
+      if (options.allowSorting && sortBy) {
+        const allowedSorts = [
+          ...(options.allowedSortBy ?? []),
+          ...(options.relationCountSorts
+            ? Object.keys(options.relationCountSorts)
+            : []),
+        ];
+
+        if (allowedSorts.includes(sortBy)) {
+          if (options.relationCountSorts?.[sortBy]) {
+            orderBy.push({
+              [options.relationCountSorts[sortBy]]: {
+                _count: orderDirection,
+              },
+            });
+          } else {
+            orderBy.push({
+              [sortBy]: orderDirection,
+            });
+          }
         } else {
           throw new UnprocessableEntityException(
-            `Invalid sortBy field: ${validatedQuery.sortBy}`,
+            `Invalid sortBy field: ${sortBy}`,
           );
         }
-      } else {
-        orderBy[options.defaultSortBy] = options.defaultSort;
       }
 
       result.filters = filters as Partial<InferFilters<TSchema>>;

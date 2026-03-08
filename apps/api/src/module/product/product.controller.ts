@@ -8,18 +8,28 @@ import {
   Param,
   Patch,
   Post,
+  UploadedFiles,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { product_status, user_role } from '@prisma/client';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import {
+  ApiConsumes,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { product_status, type User, user_role } from '@prisma/client';
 import {
   FilterParse,
   type FilterParseResult,
 } from 'common/decorators/filter-parse.decorator';
 import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
+import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
 import { z } from 'zod';
 import { CreateProductDto } from './dto/create-product.dto';
+import { ProductStatsDto } from './dto/product-stats.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductService } from './product.service';
 
@@ -29,11 +39,20 @@ export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
   @Post()
-  @Roles([user_role.ADMIN, user_role.STAFF])
-  @ApiOperation({ summary: 'Create a new product' })
+  @Roles([user_role.ADMIN])
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
+  @ApiOperation({ summary: 'Create a new product with images' })
   @ApiResponse({ status: 201, description: 'Product created successfully' })
-  create(@Body() createProductDto: CreateProductDto) {
-    return this.productService.create(createProductDto);
+  create(
+    @Body() createProductDto: CreateProductDto,
+    @CurrentUser() user: User,
+    @UploadedFiles()
+    files: {
+      images?: Express.Multer.File[];
+    },
+  ) {
+    return this.productService.create(createProductDto, user, files);
   }
 
   @Get()
@@ -73,6 +92,13 @@ export class ProductController {
     );
   }
 
+  @Get('stats/global')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Get global product statistics' })
+  async getGlobalStats() {
+    return this.productService.getGlobalStats();
+  }
+
   @Get(':id')
   @Public()
   @ApiOperation({ summary: 'Get product by ID' })
@@ -80,6 +106,14 @@ export class ProductController {
     const product = await this.productService.findOne(id);
     await this.productService.incrementViewCount(id);
     return product;
+  }
+
+  @Get(':id/stats')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Get product statistics' })
+  @ApiResponse({ status: 200, type: ProductStatsDto })
+  findStats(@Param('id') id: string) {
+    return this.productService.getProductStats(id);
   }
 
   @Get('slug/:slug')
@@ -93,9 +127,19 @@ export class ProductController {
 
   @Patch(':id')
   @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
   @ApiOperation({ summary: 'Update a product' })
-  update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto) {
-    return this.productService.update(id, updateProductDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateProductDto: UpdateProductDto,
+    @CurrentUser() user: User,
+    @UploadedFiles()
+    files: {
+      images?: Express.Multer.File[];
+    },
+  ) {
+    return this.productService.update(id, updateProductDto, user, files);
   }
 
   @Delete(':id')

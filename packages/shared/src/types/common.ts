@@ -10,10 +10,22 @@ export interface PaginationParams {
   limit: number;
 }
 
-export interface PaginatedResponse<T> {
-  items: T[];
-  total: number;
+export interface ResponseMetadata {
+  timestamp: string;
+  version: string;
+}
+
+export interface PaginationInfo {
   page: number;
   limit: number;
+  total: number;
   totalPages: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  pagination: PaginationInfo;
+  meta: ResponseMetadata;
+  message: string;
+  success: boolean;
 }

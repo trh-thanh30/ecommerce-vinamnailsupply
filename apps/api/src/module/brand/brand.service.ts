@@ -1,0 +1,134 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Brand, brand_status, Prisma } from '@prisma/client';
+import { PrismaService } from 'app/database/prisma/prisma.service';
+import { toSlug } from 'common/helpers/string.util';
+import { CreateBrandDto } from './dto/create-brand.dto';
+import { UpdateBrandDto } from './dto/update-brand.dto';
+
+@Injectable()
+export class BrandService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(dto: CreateBrandDto): Promise<Brand> {
+    const slug = dto.slug || toSlug(dto.name);
+
+    // Check uniqueness
+    const existing = await this.prisma.brand.findFirst({
+      where: {
+        OR: [{ name: dto.name }, { slug }],
+      },
+    });
+
+    if (existing) {
+      throw new ConflictException('Brand name or slug already exists');
+    }
+
+    return this.prisma.brand.create({
+      data: {
+        ...dto,
+        slug,
+      },
+    });
+  }
+
+  async findAll(query: Prisma.BrandFindManyArgs) {
+    const { where, skip, take, orderBy } = query;
+    const [data, total] = await Promise.all([
+      this.prisma.brand.findMany({
+        where: where || {},
+        skip: skip || 0,
+        take: take || 10,
+        orderBy: orderBy || { created_at: 'desc' },
+      }),
+      this.prisma.brand.count({ where: where || {} }),
+    ]);
+
+    return { data, total };
+  }
+
+  async findOne(id: string): Promise<Brand> {
+    const brand = await this.prisma.brand.findUnique({
+      where: { id },
+    });
+
+    if (!brand) {
+      throw new NotFoundException(`Brand with ID "${id}" not found`);
+    }
+
+    return brand;
+  }
+
+  async update(id: string, dto: UpdateBrandDto): Promise<Brand> {
+    const brand = await this.findOne(id);
+
+    if (dto.name || dto.slug) {
+      const slug = dto.slug || (dto.name ? toSlug(dto.name) : brand.slug);
+      const existing = await this.prisma.brand.findFirst({
+        where: {
+          id: { not: id },
+          OR: [{ name: dto.name }, { slug }],
+        },
+      });
+
+      if (existing) {
+        throw new ConflictException('Brand name or slug already exists');
+      }
+
+      return this.prisma.brand.update({
+        where: { id },
+        data: {
+          ...dto,
+          slug,
+        },
+      });
+    }
+
+    return this.prisma.brand.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  async remove(id: string): Promise<void> {
+    const brand = await this.prisma.brand.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { products: true },
+        },
+      },
+    });
+
+    if (!brand) {
+      throw new NotFoundException(`Brand with ID "${id}" not found`);
+    }
+
+    if (brand._count.products > 0) {
+      throw new ConflictException(
+        'Cannot delete brand that has associated products',
+      );
+    }
+
+    await this.prisma.brand.delete({
+      where: { id },
+    });
+  }
+
+  async getStats() {
+    const [total, active, inactive] = await Promise.all([
+      this.prisma.brand.count(),
+      this.prisma.brand.count({ where: { status: brand_status.ACTIVE } }),
+      this.prisma.brand.count({ where: { status: brand_status.INACTIVE } }),
+    ]);
+
+    return {
+      total,
+      active,
+      inactive,
+    };
+  }
+}

@@ -21,10 +21,10 @@ export class CreateProductVariantDto {
   @IsNotEmpty({ message: 'Variant name is required' })
   name: string;
 
-  @ApiProperty({ description: 'SKU', example: 'PRD-RED-L' })
+  @ApiPropertyOptional({ description: 'SKU — auto-generated if not provided' })
   @IsString()
-  @IsNotEmpty({ message: 'SKU is required' })
-  sku: string;
+  @IsOptional()
+  sku?: string;
 
   @ApiPropertyOptional({ description: 'Barcode' })
   @IsString()
@@ -44,12 +44,12 @@ export class CreateProductVariantDto {
   @Type(() => Number)
   cost_price?: number;
 
-  @ApiProperty({
-    description: 'Attributes JSON',
-    example: { color: 'Red', size: 'L' },
+  @ApiPropertyOptional({
+    description: 'Variant options (e.g. [{name: "Color", value: "Red"}])',
+    example: [{ name: 'Color', value: 'Red' }],
   })
-  @IsNotEmpty({ message: 'Attributes are required' })
-  attributes: any;
+  @IsOptional()
+  options?: { name: string; value: string }[];
 
   @ApiPropertyOptional({ description: 'Image URL for this variant' })
   @IsString()
@@ -60,4 +60,29 @@ export class CreateProductVariantDto {
   @IsBoolean()
   @IsOptional()
   is_active?: boolean;
+
+  @ApiPropertyOptional({ description: 'Initial quantity', default: 0 })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  quantity?: number;
+
+  @ApiPropertyOptional({
+    description: 'Min quantity for low stock alert',
+    default: 5,
+  })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  min_quantity?: number;
+
+  @ApiPropertyOptional({
+    description: 'Whether to track inventory',
+    default: true,
+  })
+  @IsBoolean()
+  @IsOptional()
+  is_tracking?: boolean;
 }

@@ -94,12 +94,6 @@ export class RegisterUserUseCase implements BaseUseCase<
       });
       const ttl = expiresAt - Date.now(); // in milliseconds
 
-      console.log('Verification code', {
-        to: email,
-        code,
-        ttl,
-      });
-
       await this.verificationEmailUsecase.execute({
         to: email,
         code,

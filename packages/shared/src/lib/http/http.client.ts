@@ -4,6 +4,7 @@ import axios, {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios';
+import toast from '../../hooks/use-toast';
 import { tokenStore } from './token-store';
 import { ApiError, type RefreshTokenResponse } from './types';
 
@@ -76,7 +77,7 @@ http.interceptors.response.use(
       originalRequest.url?.includes('/auth/login') ||
       originalRequest.url === REFRESH_ENDPOINT
     ) {
-      return Promise.reject(buildApiError(error));
+      return Promise.reject(buildApiError(error, true));
     }
 
     if (isRefreshing) {
@@ -114,6 +115,7 @@ http.interceptors.response.use(
       // Refresh failed → clear token and reject all queued requests
       tokenStore.clear();
       processQueue(refreshError, null);
+      // For refresh failures, we want the toast to show
       return Promise.reject(buildApiError(refreshError as AxiosError));
     } finally {
       isRefreshing = false;
@@ -123,16 +125,25 @@ http.interceptors.response.use(
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
-function buildApiError(error: AxiosError | unknown): ApiError {
+function buildApiError(error: AxiosError | unknown, suppressToast = false): ApiError {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status ?? 0;
-    const resData = error.response?.data as any;
+    const resData = error.response?.data;
 
     // The backend returns { success: false, error: { message, code, details }, meta: { ... } }
     const message =
       resData?.error?.message ?? resData?.message ?? error.message ?? 'An unknown error occurred';
 
+    if (!suppressToast) {
+      toast.error(message);
+    }
+
     return new ApiError(status, message, resData);
   }
-  return new ApiError(0, String(error));
+
+  const unknownMessage = String(error);
+  if (!suppressToast) {
+    toast.error(unknownMessage);
+  }
+  return new ApiError(0, unknownMessage);
 }

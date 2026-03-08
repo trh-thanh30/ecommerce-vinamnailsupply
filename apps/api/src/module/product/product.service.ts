@@ -4,50 +4,51 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Product } from '@prisma/client';
+import { Product, ProductVariant, User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../assets/assets.service';
+import { InventoryService } from '../inventory/inventory.service';
+import { ProductVariantService } from '../product-variant/product-variant.service';
+import { TagService } from '../tag/tag.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+
+import { GenerateProductSkuUseCase } from './use-cases/generate-sku.use-case';
 
 @Injectable()
 export class ProductService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly assetsService: AssetsService,
+    private readonly generateSkuUseCase: GenerateProductSkuUseCase,
+    private readonly tagService: TagService,
+    private readonly variantService: ProductVariantService,
+    private readonly inventoryService: InventoryService,
   ) {}
 
   /**
-   * Create a new product
+   * Create a new product, optionally with variants — fully atomic.
    */
-  async create(dto: CreateProductDto): Promise<Product> {
-    const slug = dto.slug || toSlug(dto.name);
+  async create(
+    dto: CreateProductDto,
+    user: User,
+    files?: {
+      images?: Express.Multer.File[];
+    },
+  ): Promise<Product & { variants: ProductVariant[] }> {
+    const { variants: variantDtos = [] } = dto;
 
-    // Validate prices
+    // 1. Validations
+    const nameExists = await this.checkNameExists(dto.name);
+    if (nameExists) {
+      throw new ConflictException(
+        `Product with name "${dto.name}" already exists`,
+      );
+    }
     this.validatePrices(dto.base_price, dto.sale_price, dto.cost_price);
 
-    // Check slug uniqueness
-    const existing = await this.prisma.product.findFirst({
-      where: { slug, is_deleted: false },
-    });
-    if (existing) {
-      throw new ConflictException(`Product with slug "${slug}" already exists`);
-    }
-
-    // Check SKU uniqueness if provided
-    if (dto.sku) {
-      const existingSku = await this.prisma.product.findFirst({
-        where: { sku: dto.sku, is_deleted: false },
-      });
-      if (existingSku) {
-        throw new ConflictException(
-          `Product with SKU "${dto.sku}" already exists`,
-        );
-      }
-    }
-
-    // Check category exists
+    // 2. Resolve relationships
     const category = await this.prisma.category.findUnique({
       where: { id: dto.category_id },
     });
@@ -55,26 +56,114 @@ export class ProductService {
       throw new NotFoundException('Category not found');
     }
 
-    return this.prisma.product.create({
-      data: {
-        ...dto,
-        slug,
-        // Auto-create inventory record if no variants (we'll handle variants later)
-        inventory: {
-          create: {
-            quantity: 0,
-            reserved: 0,
-          },
+    let brand_name: string | null = null;
+    if (dto.brand_id) {
+      const brand = await this.prisma.brand.findUnique({
+        where: { id: dto.brand_id },
+      });
+      if (!brand) throw new NotFoundException('Brand not found');
+      brand_name = brand.name;
+    }
+
+    let connectedTags: { id: string }[] = [];
+    if (dto.tags && dto.tags.length > 0) {
+      const tags = await this.tagService.findOrCreateTags(dto.tags);
+      connectedTags = tags.map((t) => ({ id: t.id }));
+    }
+
+    // 3. Handle file uploads
+    const slug = toSlug(dto.name);
+    let finalThumbnailUrl = dto.thumbnail_url || null;
+    const finalImagesKeys = Array.isArray(dto.images)
+      ? [...dto.images].filter((i) => typeof i === 'string')
+      : [];
+
+    if (files?.images && files.images.length > 0) {
+      for (const file of files.images) {
+        const uploadRes = await this.assetsService.uploadFile(user, file, {
+          folder: 'products',
+        });
+        finalImagesKeys.push(uploadRes.url);
+      }
+    }
+
+    // Auto-set thumbnail if not provided
+    if (!finalThumbnailUrl && finalImagesKeys.length > 0) {
+      finalThumbnailUrl = finalImagesKeys[0];
+    }
+
+    // 5. Atomic transaction
+    return this.prisma.$transaction(async (tx) => {
+      // a. SKU Handling
+      let productSku = dto.sku?.trim() || null;
+      if (!productSku) {
+        productSku =
+          await this.generateSkuUseCase.generateSkuWithTransaction(tx);
+      }
+
+      // b. Create the Product
+      const product = await tx.product.create({
+        data: {
+          name: dto.name,
+          base_price: dto.base_price,
+          sale_price: dto.sale_price,
+          cost_price: dto.cost_price,
+          description: dto.description,
+          short_desc: dto.short_desc,
+          weight: dto.weight,
+          status: dto.status,
+          is_featured: dto.is_featured,
+          brand_id: dto.brand_id,
+          category_id: dto.category_id,
+          brand_name,
+          category_name: category.name,
+          tags: { connect: connectedTags },
+          thumbnail_url: finalThumbnailUrl,
+          images: finalImagesKeys,
+          slug,
+          sku: productSku,
+          barcode: dto.barcode?.trim() || null,
         },
-      },
+      });
+
+      // c. Handle Inventory / Variants
+      const createdVariants: ProductVariant[] = [];
+
+      if (variantDtos.length === 0) {
+        // Create product-level inventory if no variants
+        await this.inventoryService.create(
+          {
+            product_id: product.id,
+            product_name: product.name,
+            quantity: dto.quantity ?? 0,
+            min_quantity: dto.min_quantity ?? 0,
+            is_tracking: dto.is_tracking ?? false,
+          },
+          tx,
+        );
+      } else {
+        // Create variants via ProductVariantService
+        for (const vDto of variantDtos) {
+          const variant = await this.variantService.create(
+            {
+              ...vDto,
+              product_id: product.id,
+            },
+            tx,
+          );
+          createdVariants.push(variant);
+        }
+      }
+
+      return { ...product, variants: createdVariants };
     });
   }
 
   /**
-   * List products with standardized filtering and pagination
+   * List products with standardized filtering and pagination.
    */
   async findAll(query: {
-    where: Record<string, any>;
+    where: Record<string, unknown>;
     skip: number;
     take: number;
     orderBy: Record<string, 'asc' | 'desc'>;
@@ -93,9 +182,10 @@ export class ProductService {
         skip,
         orderBy,
         include: {
-          category: {
-            select: { name: true, slug: true },
-          },
+          category: { select: { name: true, slug: true } },
+          brand: { select: { name: true, slug: true, logo_url: true } },
+          tags: { select: { name: true } },
+          variants: { where: { is_deleted: false } },
         },
       }),
       this.prisma.product.count({ where: finalWhere }),
@@ -105,14 +195,15 @@ export class ProductService {
   }
 
   /**
-   * Get product by ID
+   * Get product by ID — excludes deleted products.
    */
   async findOne(id: string): Promise<Product> {
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
         category: true,
-        variants: true,
+        brand: true,
+        variants: { where: { is_deleted: false } },
         inventory: true,
       },
     });
@@ -132,7 +223,8 @@ export class ProductService {
       where: { slug, is_deleted: false },
       include: {
         category: true,
-        variants: true,
+        brand: true,
+        variants: { where: { is_deleted: false } },
         inventory: true,
       },
     });
@@ -147,10 +239,17 @@ export class ProductService {
   /**
    * Update product
    */
-  async update(id: string, dto: UpdateProductDto): Promise<Product> {
+  async update(
+    id: string,
+    dto: UpdateProductDto,
+    user: User,
+    files?: {
+      images?: Express.Multer.File[];
+    },
+  ): Promise<Product> {
     const product = await this.findOne(id);
 
-    // Validate prices if updated
+    // Business Logic: Price & Conflict validation
     this.validatePrices(
       dto.base_price ?? Number(product.base_price),
       dto.sale_price ??
@@ -159,17 +258,62 @@ export class ProductService {
         (product.cost_price ? Number(product.cost_price) : undefined),
     );
 
-    if (dto.slug && dto.slug !== product.slug) {
+    // Sanitize unique fields: treat empty strings as null
+    const name = dto.name?.trim() || undefined;
+    const sku = dto.sku?.trim() || null;
+    const barcode = dto.barcode?.trim() || null;
+    let slug = dto.slug?.trim() || undefined;
+
+    // If name changed but slug didn't come from DTO, regenerate slug
+    if (name && name !== product.name && !dto.slug) {
+      slug = toSlug(name);
+    }
+
+    // Comprehensive Conflict Checks
+    if (name && name !== product.name) {
       const existing = await this.prisma.product.findFirst({
-        where: { slug: dto.slug, is_deleted: false, id: { not: id } },
+        where: { name, is_deleted: false, id: { not: id } },
       });
       if (existing) {
         throw new ConflictException(
-          `Product with slug "${dto.slug}" already exists`,
+          `Product with name "${name}" already exists`,
         );
       }
     }
 
+    if (slug && slug !== product.slug) {
+      const existing = await this.prisma.product.findFirst({
+        where: { slug, is_deleted: false, id: { not: id } },
+      });
+      if (existing) {
+        throw new ConflictException(
+          `Product with slug "${slug}" already exists`,
+        );
+      }
+    }
+
+    if (sku && sku !== product.sku) {
+      const existing = await this.prisma.product.findFirst({
+        where: { sku, is_deleted: false, id: { not: id } },
+      });
+      if (existing) {
+        throw new ConflictException(`Product with sku "${sku}" already exists`);
+      }
+    }
+
+    if (barcode && barcode !== product.barcode) {
+      const existing = await this.prisma.product.findFirst({
+        where: { barcode, is_deleted: false, id: { not: id } },
+      });
+      if (existing) {
+        throw new ConflictException(
+          `Product with barcode "${barcode}" already exists`,
+        );
+      }
+    }
+
+    // Resolve relationships
+    let category_name = product.category_name;
     if (dto.category_id && dto.category_id !== product.category_id) {
       const category = await this.prisma.category.findUnique({
         where: { id: dto.category_id },
@@ -177,36 +321,119 @@ export class ProductService {
       if (!category || category.is_deleted) {
         throw new NotFoundException('Category not found');
       }
+      category_name = category.name;
     }
+
+    let brand_name = product.brand_name;
+    if (dto.brand_id && dto.brand_id !== product.brand_id) {
+      const brand = await this.prisma.brand.findUnique({
+        where: { id: dto.brand_id },
+      });
+      if (!brand) throw new NotFoundException('Brand not found');
+      brand_name = brand.name;
+    }
+
+    // 3. Handle file uploads (only if files are provided)
+    let finalThumbnailUrl: string | null = dto.thumbnail_url ?? null;
+    const finalImagesKeys = Array.isArray(dto.images)
+      ? [...dto.images].filter((i) => typeof i === 'string')
+      : [];
+
+    if (files?.images && files.images.length > 0) {
+      for (const file of files.images) {
+        const uploadRes = await this.assetsService.uploadFile(user, file, {
+          folder: 'products',
+        });
+        finalImagesKeys.push(uploadRes.url);
+      }
+    }
+
+    // Auto-set thumbnail if not provided
+    if (!finalThumbnailUrl) {
+      finalThumbnailUrl =
+        finalImagesKeys.length > 0 ? finalImagesKeys[0] : null;
+    }
+
+    const resolvedTags = dto.tags
+      ? (await this.tagService.findOrCreateTags(dto.tags)).map((t) => ({
+          id: t.id,
+        }))
+      : undefined;
 
     return this.prisma.product.update({
       where: { id },
-      data: dto,
+      data: {
+        name,
+        base_price: dto.base_price,
+        sale_price: dto.sale_price,
+        cost_price: dto.cost_price,
+        description: dto.description,
+        short_desc: dto.short_desc,
+        weight: dto.weight,
+        status: dto.status,
+        is_featured: dto.is_featured,
+        thumbnail_url: finalThumbnailUrl,
+        ...((dto.images || (files?.images && files.images.length > 0)) && {
+          images: finalImagesKeys,
+        }),
+        slug,
+        sku,
+        barcode,
+        ...(dto.category_id && { category_id: dto.category_id, category_name }),
+        ...(dto.brand_id && { brand_id: dto.brand_id, brand_name }),
+        ...(resolvedTags && {
+          tags: { set: [], connect: resolvedTags },
+        }),
+      },
+      include: {
+        category: true,
+        brand: true,
+        variants: { where: { is_deleted: false } },
+        inventory: true,
+      },
     });
   }
 
   /**
-   * Delete product (soft delete)
+   * Soft-delete a product
    */
   async remove(id: string): Promise<void> {
-    await this.findOne(id);
+    const product = await this.findOne(id);
+    const deletedAt = new Date();
+    const tag = `_del_${Date.now()}`;
 
-    await this.prisma.product.update({
-      where: { id },
-      data: {
-        is_deleted: true,
-        deleted_at: new Date(),
-        // Also soft delete variants
-        variants: {
-          updateMany: {
-            where: { is_deleted: false },
+    await this.prisma.$transaction(async (tx) => {
+      // 1. Product
+      await tx.product.update({
+        where: { id },
+        data: {
+          is_deleted: true,
+          deleted_at: deletedAt,
+          name: `${product.name}${tag}`,
+          slug: `${product.slug}${tag}`,
+          sku: product.sku ? `${product.sku}${tag}` : undefined,
+        },
+      });
+
+      // 2. Variants (modular deletion logic)
+      const activeVariants = await tx.productVariant.findMany({
+        where: { product_id: id, is_deleted: false },
+        select: { id: true, sku: true, name: true },
+      });
+
+      await Promise.all(
+        activeVariants.map((v) =>
+          tx.productVariant.update({
+            where: { id: v.id },
             data: {
               is_deleted: true,
-              deleted_at: new Date(),
+              deleted_at: deletedAt,
+              sku: `${v.sku}${tag}`,
+              name: `${v.name} (DELETED)`,
             },
-          },
-        },
-      },
+          }),
+        ),
+      );
     });
   }
 
@@ -223,7 +450,85 @@ export class ProductService {
   }
 
   /**
-   * Price validation logic
+   * Get product statistics
+   */
+  async getProductStats(id: string): Promise<any> {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: {
+        inventory: true,
+        variants: {
+          include: {
+            inventory: true,
+          },
+        },
+      },
+    });
+
+    if (!product || product.is_deleted) {
+      throw new NotFoundException('Product not found');
+    }
+
+    let stock_level = product.inventory?.quantity || 0;
+    product.variants.forEach((v) => {
+      stock_level += v.inventory?.quantity || 0;
+    });
+
+    const orderItems = await this.prisma.orderItem.aggregate({
+      where: {
+        product_id: id,
+        order: {
+          status: {
+            in: ['DELIVERED', 'SHIPPING', 'PROCESSING', 'CONFIRMED'],
+          },
+        },
+      },
+      _sum: {
+        quantity: true,
+        total_price: true,
+      },
+    });
+
+    const reviews = await this.prisma.review.aggregate({
+      where: {
+        product_id: id,
+        is_approved: true,
+      },
+      _avg: {
+        rating: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+
+    return {
+      view_count: product.view_count,
+      sold_count: orderItems._sum.quantity || 0,
+      total_revenue: Number(orderItems._sum.total_price || 0),
+      stock_level,
+      avg_rating: reviews._avg.rating || 0,
+      total_reviews: reviews._count.id,
+    };
+  }
+
+  /**
+   * Check if product name exists
+   */
+  async checkNameExists(name: string, excludeId?: string): Promise<boolean> {
+    const existing = await this.prisma.product.findFirst({
+      where: {
+        name,
+        is_deleted: false,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+
+    return !!existing;
+  }
+
+  /**
+   * Price validation
    */
   private validatePrices(base: number, sale?: number, cost?: number) {
     if (base < 0) {
@@ -237,5 +542,27 @@ export class ProductService {
         'Cost price cannot be higher than base price',
       );
     }
+  }
+
+  /**
+   * Get global product statistics (summary for list view)
+   */
+  async getGlobalStats() {
+    const stats = await this.inventoryService.getStats();
+
+    const [totalProducts, activeProducts] = await Promise.all([
+      this.prisma.product.count({ where: { is_deleted: false } }),
+      this.prisma.product.count({
+        where: { is_deleted: false, status: 'ACTIVE' },
+      }),
+    ]);
+
+    return {
+      total_products: totalProducts,
+      active_products: activeProducts,
+      low_stock_count: stats.data.low_stock_items,
+      out_of_stock_count: stats.data.out_of_stock_items,
+      total_inventory: stats.data.total_quantity,
+    };
   }
 }

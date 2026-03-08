@@ -42,6 +42,12 @@ export class AuthTokenService {
     this.refreshSecret = this.jwtCfg.refreshSecret;
     this.accessExpiresIn = this.jwtCfg.accessExpiresIn;
     this.refreshExpiresIn = this.jwtCfg.refreshExpiresIn;
+
+    const mask = (s: string) =>
+      s.substring(0, 3) + '...' + s.substring(s.length - 3);
+    console.log(
+      `[AuthTokenService] Instance created. RefreshSecret: ${mask(this.refreshSecret)}`,
+    );
   }
 
   /**
@@ -110,8 +116,13 @@ export class AuthTokenService {
         throw new UnauthorizedError('Invalid or expired refresh token.');
       }
       return decoded;
-    } catch {
-      throw new UnauthorizedError('Invalid or expired refresh token.');
+    } catch (error) {
+      // Include original error in details for debugging
+      throw new UnauthorizedError(
+        'Invalid or expired refresh token.',
+      ).addDetails({
+        originalError: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }

@@ -3,16 +3,20 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { user_role } from '@prisma/client';
+import {
+  FilterParse,
+  type FilterParseResult,
+} from 'common/decorators/filter-parse.decorator';
 import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
+import { PaginatedResponse } from 'common/response/success/success';
+import { z } from 'zod';
 import { CreateProductVariantDto } from './dto/create-product-variant.dto';
 import { UpdateProductVariantDto } from './dto/update-product-variant.dto';
 import { ProductVariantService } from './product-variant.service';
@@ -25,40 +29,81 @@ export class ProductVariantController {
   @Post()
   @Roles([user_role.ADMIN, user_role.STAFF])
   @ApiOperation({ summary: 'Create a new product variant' })
-  @ApiResponse({ status: 201, description: 'Variant created successfully' })
-  create(@Body() createVariantDto: CreateProductVariantDto) {
-    return this.variantService.create(createVariantDto);
+  async create(@Body() createVariantDto: CreateProductVariantDto) {
+    const data = await this.variantService.create(createVariantDto);
+    return {
+      success: true,
+      message: 'Product variant created successfully',
+      data,
+    };
   }
 
   @Get('product/:productId')
   @Public()
   @ApiOperation({ summary: 'List all variants for a product' })
-  findAll(@Param('productId') productId: string) {
-    return this.variantService.findAll(productId);
+  async findAll(
+    @Param('productId') productId: string,
+    @FilterParse({
+      allowPagination: true,
+      allowSorting: true,
+      defaultSortBy: 'created_at',
+      defaultSort: 'desc',
+      allowedSortBy: ['created_at', 'name', 'sku', 'price'],
+      searchBy: ['name', 'sku', 'barcode'],
+      schema: z.object({
+        is_active: z.coerce.boolean().optional(),
+      }),
+    })
+    query: FilterParseResult<{ is_active?: boolean }>,
+  ) {
+    const { items, total } = await this.variantService.findAllByProduct(
+      productId,
+      query.prismaQuery,
+    );
+    return PaginatedResponse.from(
+      items,
+      query.page,
+      query.limit,
+      total,
+      'Product variants fetched successfully',
+    );
   }
 
   @Get(':id')
   @Public()
   @ApiOperation({ summary: 'Get variant by ID' })
-  findOne(@Param('id') id: string) {
-    return this.variantService.findOne(id);
+  async findOne(@Param('id') id: string) {
+    const data = await this.variantService.findOne(id);
+    return {
+      success: true,
+      message: 'Product variant details fetched successfully',
+      data,
+    };
   }
 
   @Patch(':id')
   @Roles([user_role.ADMIN, user_role.STAFF])
   @ApiOperation({ summary: 'Update a variant' })
-  update(
+  async update(
     @Param('id') id: string,
     @Body() updateVariantDto: UpdateProductVariantDto,
   ) {
-    return this.variantService.update(id, updateVariantDto);
+    const data = await this.variantService.update(id, updateVariantDto);
+    return {
+      success: true,
+      message: 'Product variant updated successfully',
+      data,
+    };
   }
 
   @Delete(':id')
   @Roles([user_role.ADMIN])
-  @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a variant (soft delete)' })
-  remove(@Param('id') id: string) {
-    return this.variantService.remove(id);
+  async remove(@Param('id') id: string) {
+    await this.variantService.remove(id);
+    return {
+      success: true,
+      message: 'Product variant deleted successfully',
+    };
   }
 }
