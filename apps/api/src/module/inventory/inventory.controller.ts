@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { user_role } from '@prisma/client';
+import { type User as IUser, user_role } from '@prisma/client';
 import type { FilterParseResult } from 'common/decorators/filter-parse.decorator';
 import { FilterParse } from 'common/decorators/filter-parse.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
@@ -81,8 +81,13 @@ export class InventoryController {
   updateStock(
     @Param('id') id: string,
     @Body() updateStockDto: UpdateStockDto,
-    @User('id') userId: string,
+    @User() user: IUser,
   ) {
-    return this.inventoryService.updateStock(id, updateStockDto, userId);
+    return this.inventoryService.updateStock(id, updateStockDto, user.id);
+  }
+  @Get(':id/logs')
+  @ApiOperation({ summary: 'Get history logs for an inventory item' })
+  getLogs(@Param('id') id: string) {
+    return this.inventoryService.getLogs(id);
   }
 }

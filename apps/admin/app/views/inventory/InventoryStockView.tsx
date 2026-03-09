@@ -6,6 +6,7 @@ import ListLayOut from '@/app/components/layout/list';
 import type { InventoryItem } from '@/app/features/inventory/api/inventory.api';
 import {
   useInventory,
+  useInventoryLogs,
   useInventoryStats,
   useUpdateStock,
 } from '@/app/features/inventory/hooks/use-inventory';
@@ -35,6 +36,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   BarChart3,
+  History,
   Layers,
   Package,
   RefreshCcw,
@@ -122,7 +124,7 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
           Update
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Update Stock — {item.product_name ?? 'Unknown'}</DialogTitle>
         </DialogHeader>
@@ -189,6 +191,118 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
             className="cursor-pointer"
           >
             {updateStock.isPending ? 'Updating...' : 'Confirm Update'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Inventory Log Dialog ─────────────────────────────────────────────────────
+
+function InventoryLogDialog({ item }: { item: InventoryItem }) {
+  const [open, setOpen] = useState(false);
+  const { data: logs, isLoading } = useInventoryLogs(item.id);
+
+  const getActionColor = (action: string) => {
+    switch (action) {
+      case 'IMPORT':
+        return 'text-emerald-600 bg-emerald-50';
+      case 'EXPORT':
+        return 'text-blue-600 bg-blue-50';
+      case 'ADJUST':
+        return 'text-amber-600 bg-amber-50';
+      case 'DAMAGE':
+        return 'text-red-600 bg-red-50';
+      case 'RETURN':
+        return 'text-purple-600 bg-purple-50';
+      default:
+        return 'text-gray-600 bg-gray-50';
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="h-7 px-2 text-xs cursor-pointer ml-1">
+          <History className="h-3 w-3 mr-1" />
+          Logs
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Inventory History — {item.variant_name || item.product_name}</DialogTitle>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-auto py-4">
+          {isLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : !logs || logs.length === 0 ? (
+            <div className="text-center py-10 text-muted-foreground">
+              No history found for this item.
+            </div>
+          ) : (
+            <div className="border rounded-md">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-muted/50 border-b">
+                    <th className="px-3 py-2 text-left font-medium">Date</th>
+                    <th className="px-3 py-2 text-left font-medium">Action</th>
+                    <th className="px-3 py-2 text-right font-medium">Change</th>
+                    <th className="px-3 py-2 text-right font-medium">Before</th>
+                    <th className="px-3 py-2 text-right font-medium">After</th>
+                    <th className="px-3 py-2 text-left font-medium">Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {logs.map((log) => (
+                    <tr key={log.id} className="hover:bg-muted/30">
+                      <td className="px-3 py-2 whitespace-nowrap text-xs text-muted-foreground">
+                        {formatDate(log.created_at, { showTime: true })}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span
+                          className={cn(
+                            'text-[10px] uppercase font-bold px-1.5 py-0.5 rounded',
+                            getActionColor(log.action),
+                          )}
+                        >
+                          {log.action}
+                        </span>
+                      </td>
+                      <td
+                        className={cn(
+                          'px-3 py-2 text-right font-semibold',
+                          log.quantity > 0 ? 'text-emerald-600' : 'text-red-600',
+                        )}
+                      >
+                        {log.quantity > 0 ? `+${log.quantity}` : log.quantity}
+                      </td>
+                      <td className="px-3 py-2 text-right text-muted-foreground">
+                        {log.before_qty}
+                      </td>
+                      <td className="px-3 py-2 text-right font-medium">{log.after_qty}</td>
+                      <td
+                        className="px-3 py-2 text-xs max-w-[200px] truncate"
+                        title={log.note || ''}
+                      >
+                        {log.note || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Close
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -511,7 +625,12 @@ export function InventoryStockView() {
     {
       header: 'Actions',
       className: 'text-left',
-      cell: (item) => <UpdateStockDialog item={item} />,
+      cell: (item) => (
+        <div className="flex items-center">
+          <UpdateStockDialog item={item} />
+          <InventoryLogDialog item={item} />
+        </div>
+      ),
     },
   ];
 

@@ -43,3 +43,20 @@ export interface InventoryQueryParams {
 }
 
 export interface PaginatedInventoryResponse extends PaginatedResponse<InventoryItem> {}
+
+export interface InventoryLog {
+  id: string;
+  inventory_id: string;
+  action: 'IMPORT' | 'EXPORT' | 'ADJUST' | 'RETURN' | 'DAMAGE';
+  quantity: number;
+  before_qty: number;
+  after_qty: number;
+  note: string | null;
+  ref_id: string | null;
+  created_by: string | null;
+  created_at: string | Date;
+  inventory?: {
+    product_name: string | null;
+    variant_name: string | null;
+  };
+}
