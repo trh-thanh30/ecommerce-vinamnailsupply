@@ -454,4 +454,23 @@ export class InventoryService {
       },
     };
   }
+
+  /**
+   * Get logs for an inventory record
+   */
+  async getLogs(inventoryId: string) {
+    return this.prisma.inventoryLog.findMany({
+      where: { inventory_id: inventoryId },
+      orderBy: { created_at: 'desc' },
+      include: {
+        inventory: {
+          select: {
+            product_name: true,
+            variant_name: true,
+          },
+        },
+      },
+      take: 100,
+    });
+  }
 }

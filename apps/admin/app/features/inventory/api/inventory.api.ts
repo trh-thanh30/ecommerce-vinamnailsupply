@@ -4,9 +4,16 @@ import {
   type InventoryQueryParams,
   type InventoryStats,
   type PaginatedInventoryResponse,
+  type InventoryLog,
 } from '@repo/shared';
 
-export type { InventoryItem, InventoryQueryParams, InventoryStats, PaginatedInventoryResponse };
+export type {
+  InventoryItem,
+  InventoryQueryParams,
+  InventoryStats,
+  PaginatedInventoryResponse,
+  InventoryLog,
+};
 
 export type UpdateStockPayload = {
   id: string;
@@ -36,5 +43,10 @@ export const inventoryApi = {
   getStats: async (): Promise<InventoryStats> => {
     const { data } = await http.get<{ data: { data: InventoryStats } }>('/inventory/stats');
     return data.data.data;
+  },
+
+  getLogs: async (id: string): Promise<InventoryLog[]> => {
+    const { data } = await http.get<{ data: InventoryLog[] }>(`/inventory/${id}/logs`);
+    return data.data;
   },
 };
