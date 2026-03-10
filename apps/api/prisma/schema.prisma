@@ -125,6 +125,7 @@ model User {
   reviews       Review[]             /// Đánh giá sản phẩm của user
   assets        Asset[]              /// File assets do user upload
   customer      Customer?            /// Thông tin khách hàng
+  cart          Cart?                /// Giỏ hàng của user
 
   @@index([role, status])
   @@index([email])
@@ -262,6 +263,7 @@ model Product {
   order_items     OrderItem[]
   reviews         Review[]
   combo_items     ComboItem[]       /// Sản phẩm này có trong combo nào
+  cart_items      CartItem[]
 
   @@index([category_id])
   @@index([brand_id])
@@ -315,6 +317,7 @@ model ProductVariant {
   product     Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
   inventory   Inventory?
   order_items OrderItem[]
+  cart_items  CartItem[]
 
   @@index([product_id])
   @@index([sku])
@@ -636,6 +639,40 @@ model AssetLink {
   @@unique([asset_id, entity_id, entity_type])
   @@index([entity_id, entity_type])
   @@map("asset_link")
+}
+
+// ─────────────────────────────────────────────
+// CART
+// ─────────────────────────────────────────────
+
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  user_id   String?    @unique @db.Uuid // Nullable for guest users
+  guest_id  String?    @unique // Unique identifier for guests (from cookie)
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+
+  user      User?      @relation(fields: [user_id], references: [id])
+  items     CartItem[]
+
+  @@map("cart")
+}
+
+model CartItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  cart_id    String   @db.Uuid
+  product_id String   @db.Uuid
+  variant_id String?  @db.Uuid
+  quantity   Int      @default(1)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  cart       Cart            @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  product    Product         @relation(fields: [product_id], references: [id])
+  variant    ProductVariant? @relation(fields: [variant_id], references: [id])
+
+  @@unique([cart_id, product_id, variant_id]) // Ensure unique product/variant in a cart
+  @@map("cart_item")
 }
 
 
