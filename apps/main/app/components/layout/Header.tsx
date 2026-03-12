@@ -8,17 +8,14 @@ import MobileMenu from './MobileMenu';
 export default function Header({ isScrolled }: { isScrolled?: boolean }) {
   return (
     <header
-      className={`sticky top-0 z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
-        isScrolled
+      className={`sticky top-0 z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${isScrolled
           ? 'h-14 bg-white/90 backdrop-blur-md shadow-sm border-b-0'
           : 'h-20 bg-white border-b-gray-100'
-      }`}
+        }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
         <div className="flex items-center justify-between h-full gap-4 md:gap-8 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1)">
           {/*Mobile Menu Button*/}
-          <MobileMenu />
-
           {/*Logo*/}
           <div
             className={`transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${isScrolled ? 'scale-90 origin-left' : 'scale-100 origin-left'}`}
@@ -46,6 +43,9 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
               </div>
             </div>
           </div>
+
+          {/*Mobile Menu*/}
+          <MobileMenu />
         </div>
       </div>
       {isScrolled && (
