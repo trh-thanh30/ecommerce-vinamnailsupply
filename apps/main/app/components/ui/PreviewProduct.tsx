@@ -15,6 +15,7 @@ import { Star, Truck, ShieldCheck, Minus, Plus } from 'lucide-react';
 import SaleBtn from './SaleBtn';
 import { useImageZoom } from '../../product-category/hooks/useImageZoom';
 import { FULL_MOCK_PRODUCT } from '../../product-category/schema/product';
+import { formatPrice } from '@/lib/utils';
 interface PreviewProductProps {
     isOpen: boolean;
     onClose: () => void;
@@ -225,8 +226,8 @@ export default function PreviewProduct({ isOpen, onClose, product }: PreviewProd
                                                     key={tIdx}
                                                     onClick={() => handleAttributeSelect(attr.name, term.name)}
                                                     className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all border 
-                                                        ${selectedAttributes[attr.name] === term.name 
-                                                            ? 'border-zinc-900 bg-zinc-900 text-white' 
+                                                        ${selectedAttributes[attr.name] === term.name
+                                                            ? 'border-zinc-900 bg-zinc-900 text-white'
                                                             : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400'}`}
                                                 >
                                                     {term.name}
@@ -242,7 +243,7 @@ export default function PreviewProduct({ isOpen, onClose, product }: PreviewProd
                                     product={{
                                         id: product.id,
                                         name: FULL_MOCK_PRODUCT.name,
-                                        price: Math.floor(parseInt(FULL_MOCK_PRODUCT.prices.price) / 100),
+                                        price: parseFloat(formatPrice(FULL_MOCK_PRODUCT.prices.price)),
                                         image: FULL_MOCK_PRODUCT.images[0]?.src || '',
                                     }}
                                     quantity={quantity}
@@ -253,7 +254,7 @@ export default function PreviewProduct({ isOpen, onClose, product }: PreviewProd
                                     product={{
                                         id: product.id,
                                         name: FULL_MOCK_PRODUCT.name,
-                                        price: Math.floor(parseInt(FULL_MOCK_PRODUCT.prices.price) / 100),
+                                        price: parseFloat(formatPrice(FULL_MOCK_PRODUCT.prices.price)),
                                         image: FULL_MOCK_PRODUCT.images[0]?.src || '',
                                     }}
                                     className="w-full h-11"

@@ -20,7 +20,7 @@ import { forgotPasswordSchema, ForgotPasswordInput } from '../../schema/auth.sch
 import { useAuth } from '../../hooks/useAuth';
 
 export function ForgotPasswordView() {
-  const { forgotPassword, isLoading, error: authError } = useAuth();
+  const { forgotPassword, isLoading } = useAuth();
 
   const {
     register,
@@ -56,11 +56,6 @@ export function ForgotPasswordView() {
         </CardHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
-            {authError && (
-              <div className="p-3 text-sm text-red-500 bg-red-50 rounded-md border border-red-100">
-                {authError}
-              </div>
-            )}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-zinc-700">
                 Email Address

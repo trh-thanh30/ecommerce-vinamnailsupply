@@ -14,6 +14,7 @@
     "@hookform/resolvers": "^5.2.2",
     "@repo/shared": "workspace:*",
     "@repo/ui": "workspace:*",
+    "@tanstack/react-query": "^5.90.21",
     "lucide-react": "^0.575.0",
     "next": "16.1.5",
     "react": "^19.2.0",

@@ -1,5 +1,4 @@
 'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -17,9 +16,11 @@ import {
 } from '@repo/ui/card';
 import { loginSchema, LoginInput } from '../../schema/auth.schema';
 import { useAuth } from '../../hooks/useAuth';
+import { useRouter } from 'next/navigation';
 
 export function LoginView() {
-  const { login, isLoading, error: authError } = useAuth();
+  const { login, isLoading } = useAuth();
+  const router = useRouter();
 
   const {
     register,
@@ -30,7 +31,10 @@ export function LoginView() {
   });
 
   const onSubmit = async (data: LoginInput) => {
-    await login(data);
+    const success = await login(data);
+    if (success) {
+      router.push('/');
+    }
   };
 
   return (
@@ -44,11 +48,6 @@ export function LoginView() {
         </CardHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
-            {authError && (
-              <div className="p-3 text-sm text-red-500 bg-red-50 rounded-md border border-red-100">
-                {authError}
-              </div>
-            )}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-zinc-700">
                 Email

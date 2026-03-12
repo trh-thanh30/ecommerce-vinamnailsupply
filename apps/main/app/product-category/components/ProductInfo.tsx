@@ -57,7 +57,7 @@ export default function ProductInfo({ product }: { product: Product }) {
 
       {product.usageSteps && product.usageSteps.length > 0 && (
         <div className="space-y-5 pt-2">
-          <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-900 border-b-2 border-zinc-50 pb-3">
+          <h3 className="text-[15px] font-black uppercase tracking-[0.2em] text-zinc-900 border-b-2 border-zinc-50 pb-3">
             Direction:
           </h3>
           <ul className="space-y-3.5">
