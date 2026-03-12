@@ -82,12 +82,12 @@ export default function NewProductView() {
     <div className="bg-white min-h-screen pb-20">
       {/* Header Section */}
       <div className="max-w-7xl mx-auto px-4 pt-12 pb-8">
-        <h1 className="text-3xl font-black uppercase tracking-widest text-zinc-900 mb-6 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl font-black uppercase tracking-widest text-zinc-900 mb-6 flex items-center gap-3">
           NEW NAIL PRODUCTS
         </h1>
 
         <div className="bg-zinc-50 border-l-4 border-pink-500 p-8 rounded-r-xl shadow-sm">
-          <p className="text-[13px] leading-relaxed text-zinc-600 font-medium max-w-4xl italic">
+          <p className="text-[13px] leading-relaxed text-zinc-600 font-medium max-w-4xl">
             &quot;At Hollywood Nails Supply, we strive to bring you the latest products needed for
             your business to succeed. Where we differ from other online retailers is that we are
             active within the nail tech community due to our presence in a real physical retail

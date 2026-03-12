@@ -49,12 +49,12 @@ export default function HeroSection() {
   return (
     <section
       {...dragHandlers}
-      className="relative h-[450px] sm:h-[400px] md:h-[450px] lg:h-[500px] bg-secondary overflow-hidden group cursor-grab active:cursor-grabbing select-none"
+      className="relative h-[450px] sm:h-[400px] md:h-[450px] lg:h-[500px] bg-secondary overflow-hidden group cursor-grab active:cursor-grabbing select-none touch-pan-y"
     >
       {/* Slides Wrapper */}
       <div
         onTransitionEnd={onTransitionEnd}
-        className={`flex h-full ${isTransitioning && !isDragging ? 'transition-all duration-700 cubic-bezier(0.4, 0, 0.2, 1)' : ''}`}
+        className={`flex h-full will-change-transform ${isTransitioning && !isDragging ? 'transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]' : ''}`}
         style={{
           transform: `translateX(calc(-${displayIndex * 100}% + ${dragOffset}px))`,
         }}

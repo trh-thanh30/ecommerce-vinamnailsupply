@@ -17,6 +17,7 @@ import {
 } from '@/app/components/ui/Pagination-Shadcn';
 import SaleBtn from '@/app/components/ui/SaleBtn';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
+import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
 
 interface Product {
   id: string;
@@ -190,61 +191,67 @@ export default function SubCategoryView() {
         </div>
       </div>
 
-      {/* Product Grid - 6 columns */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6 md:gap-y-10">
+      {/* Product Grid - 5 columns refined for professional boutique look */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-y-10">
         {currentProducts.map((product) => (
           <div
             key={product.id}
-            className="group bg-white border border-zinc-100 rounded-xl overflow-hidden hover:shadow-xl transition-all duration-500 flex flex-col h-full relative p-2"
+            className="group bg-white border border-zinc-100 hover:border-zinc-300 transition-all duration-300 flex flex-col h-full relative"
           >
             {product.originPrice > product.priceNow && <SaleBtn />}
 
             <Link
               href={product.link}
-              className="relative block overflow-hidden aspect-square bg-zinc-50 rounded-lg"
+              className="relative block overflow-hidden aspect-square bg-zinc-50"
             >
               <Image
                 src={product.img}
                 alt={product.productName}
                 fill
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
+
+              {/* Floating Wishlist Button */}
+              <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <AddToWishlistButton
+                  product={{
+                    id: product.id,
+                    name: product.productName,
+                    price: product.priceNow,
+                    image: product.img,
+                  }}
+                  variant="minimal"
+                  className="bg-white/80 backdrop-blur-sm rounded-full shadow-sm"
+                />
+              </div>
             </Link>
 
-            <div className="p-3 flex flex-col flex-grow text-center">
-              <span className="text-[8px] font-bold text-pink-500 mb-1 uppercase tracking-[0.15em]">
+            <div className="p-3 flex flex-col flex-grow text-left">
+              <span className="text-[9px] font-bold text-pink-500 mb-1.5 uppercase tracking-widest leading-none">
                 {product.category}
               </span>
 
               <Link
                 href={product.link}
-                className="hover:text-pink-500 transition-colors duration-200"
+                className="hover:text-pink-500 transition-colors duration-200 block mb-3"
               >
-                <h3 className="text-[10px] font-black text-zinc-800 line-clamp-2 min-h-[28px] mb-3 uppercase tracking-tight leading-tight">
+                <h3 className="text-[11px] font-black text-zinc-900 line-clamp-3 min-h-[42px] uppercase tracking-tight leading-[1.3]">
                   {product.productName}
                 </h3>
               </Link>
 
-              <div className="mt-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <div className="flex items-center gap-1.5">
-                    {product.originPrice > product.priceNow && (
-                      <span className="text-[9px] text-zinc-300 line-through font-bold">
-                        £{product.originPrice.toFixed(2)}
-                      </span>
-                    )}
-                    <span className="text-[15px] font-black text-zinc-900">
-                      £{product.priceNow.toFixed(2)}
-                    </span>
-                  </div>
-                  <span className="text-[8px] font-bold text-zinc-400 uppercase tracking-tighter opacity-70">
-                    inc VAT:{' '}
-                    <span className="text-zinc-600">£{(product.priceNow * 1.2).toFixed(2)}</span>
+              <div className="mt-auto pt-3 border-t border-zinc-50">
+                <div className="flex items-baseline justify-center gap-1.5">
+                  <span className="text-[14px] font-black text-zinc-900">
+                    £{product.priceNow.toFixed(2)}
+                  </span>
+                  <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">
+                    inc VAT
                   </span>
                 </div>
                 <AddToBasketButton
                   variant="outline"
-                  className="mt-4 w-full"
+                  className="mt-4 w-full h-9 font-bold rounded-none"
                   product={{
                     id: product.id,
                     name: product.productName,
