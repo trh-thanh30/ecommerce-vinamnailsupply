@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { useToast } from '@repo/shared';
 import { Eye, EyeOff } from 'lucide-react';
 import {
   Card,
@@ -23,6 +24,7 @@ export function RegisterView() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register: signup, isLoading } = useAuth();
+  const toast = useToast();
 
   const {
     register,
@@ -33,7 +35,14 @@ export function RegisterView() {
   });
 
   const onSubmit = async (data: RegisterInput) => {
-    await signup(data);
+    try {
+      await signup(data);
+      toast.success('Registration successful! Redirecting to verification...');
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Registration failed. Please try again.';
+      toast.error(message);
+    }
   };
 
   return (
@@ -47,35 +56,17 @@ export function RegisterView() {
         </CardHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="firstName" className="text-zinc-700">
-                  First Name
-                </Label>
-                <Input
-                  id="firstName"
-                  placeholder="John"
-                  {...register('firstName')}
-                  className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.firstName ? 'border-red-500' : ''}`}
-                />
-                {errors.firstName && (
-                  <p className="text-xs text-red-500">{errors.firstName.message}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName" className="text-zinc-700">
-                  Last Name
-                </Label>
-                <Input
-                  id="lastName"
-                  placeholder="Doe"
-                  {...register('lastName')}
-                  className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.lastName ? 'border-red-500' : ''}`}
-                />
-                {errors.lastName && (
-                  <p className="text-xs text-red-500">{errors.lastName.message}</p>
-                )}
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="username" className="text-zinc-700">
+                Username
+              </Label>
+              <Input
+                id="username"
+                placeholder="johndoe"
+                {...register('username')}
+                className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.username ? 'border-red-500' : ''}`}
+              />
+              {errors.username && <p className="text-xs text-red-500">{errors.username.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="email" className="text-zinc-700">

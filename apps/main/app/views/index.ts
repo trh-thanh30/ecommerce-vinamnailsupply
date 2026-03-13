@@ -1,6 +1,7 @@
 export * from './auth/LoginView';
 export * from './auth/RegisterView';
 export * from './auth/ForgotPasswordView';
+export * from './auth/VerifyView';
 export { default as CartView } from './cart/CartView';
 export { default as CheckOutView } from './checkout/CheckOutView';
 export { default as OrderSuccessView } from './order/OrderSuccessView';

@@ -13,8 +13,7 @@ export const loginSchema = z.object({
  */
 export const registerSchema = z
   .object({
-    firstName: z.string().min(2, 'First name must be at least 2 characters'),
-    lastName: z.string().min(2, 'Last name must be at least 2 characters'),
+    username: z.string().min(3, 'Username must be at least 3 characters'),
     email: z.string().min(1, 'Email is required').email('Invalid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     confirmPassword: z.string().min(6, 'Confirm password must be at least 6 characters'),
@@ -31,6 +30,29 @@ export const forgotPasswordSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Invalid email address'),
 });
 
+/**
+ * Schema for email verification
+ */
+export const verifySchema = z.object({
+  code: z.string().length(6, 'Verification code must be 6 digits'),
+});
+
+/**
+ * Schema for password reset
+ */
+export const resetPasswordSchema = z
+  .object({
+    code: z.string().length(6, 'Reset code must be 6 digits'),
+    password: z.string().min(6, 'Password must be at least 6 characters'),
+    confirmPassword: z.string().min(6, 'Confirm password must be at least 6 characters'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type VerifyInput = z.infer<typeof verifySchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

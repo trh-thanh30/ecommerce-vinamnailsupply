@@ -38,7 +38,10 @@ export default function WishlistPage() {
                 <Trash2 size={16} />
               </button>
 
-              <Link href={`/product/${product.id}`} className="block aspect-square relative bg-zinc-50 overflow-hidden">
+              <Link
+                href={`/product/${product.id}`}
+                className="block aspect-square relative bg-zinc-50 overflow-hidden"
+              >
                 <Image
                   src={product.image}
                   alt={product.name}
@@ -47,8 +50,11 @@ export default function WishlistPage() {
                 />
               </Link>
 
-              <div className="p-4 flex flex-col flex-grow text-left">
-                <Link href={`/product/${product.id}`} className="hover:text-pink-600 transition-colors">
+              <div className="p-4 flex flex-col grow text-left">
+                <Link
+                  href={`/product/${product.id}`}
+                  className="hover:text-pink-600 transition-colors"
+                >
                   <h3 className="text-[11px] font-black text-zinc-900 uppercase tracking-tight leading-tight line-clamp-2 min-h-[32px] mb-4">
                     {product.name}
                   </h3>
@@ -56,8 +62,12 @@ export default function WishlistPage() {
 
                 <div className="mt-auto pt-4 border-t border-zinc-50 space-y-4">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-base font-black text-zinc-900">£{product.price.toFixed(2)}</span>
-                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">inc VAT</span>
+                    <span className="text-base font-black text-zinc-900">
+                      £{product.price.toFixed(2)}
+                    </span>
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                      inc VAT
+                    </span>
                   </div>
 
                   <AddToBasketButton
@@ -76,7 +86,9 @@ export default function WishlistPage() {
             <Heart size={40} className="text-pink-200 fill-pink-100" />
           </div>
           <h3 className="text-xl font-bold text-zinc-900 mb-2">Your wishlist is empty</h3>
-          <p className="text-zinc-500 max-w-xs mb-8">Save items you like to keep track of them and buy them later!</p>
+          <p className="text-zinc-500 max-w-xs mb-8">
+            Save items you like to keep track of them and buy them later!
+          </p>
           <Link
             href="/"
             className="px-8 py-3 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-black transition-all shadow-lg shadow-zinc-200"

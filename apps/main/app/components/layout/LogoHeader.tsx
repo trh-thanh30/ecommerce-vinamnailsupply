@@ -10,7 +10,7 @@ export default function LogoHeader({ logoUrl, logoAlt }: LogoHeaderProps) {
   const displayLogoUrl = logoUrl || '/logo_pink.jpg';
 
   return (
-    <Link href="/" className="flex-shrink-0 hover:opacity-80 transition-opacity">
+    <Link href="/" className="shrink-0 hover:opacity-80 transition-opacity">
       {displayLogoUrl ? (
         <Image
           src={displayLogoUrl}

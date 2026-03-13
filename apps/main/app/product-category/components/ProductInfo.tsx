@@ -63,7 +63,7 @@ export default function ProductInfo({ product }: { product: Product }) {
           <ul className="space-y-3.5">
             {product.usageSteps.map((step, idx) => (
               <li key={idx} className="flex gap-4 text-[11px] text-zinc-500 items-start">
-                <span className="flex-shrink-0 w-6 h-6 bg-zinc-50 border border-zinc-100 rounded-full flex items-center justify-center font-bold text-[10px] text-zinc-400 mt-0.5">
+                <span className="shrink-0 w-6 h-6 bg-zinc-50 border border-zinc-100 rounded-full flex items-center justify-center font-bold text-[10px] text-zinc-400 mt-0.5">
                   {idx + 1}
                 </span>
                 <span className="leading-6 font-semibold">{step}</span>
