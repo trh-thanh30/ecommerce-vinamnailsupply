@@ -4,7 +4,7 @@ import { Poppins } from 'next/font/google';
 import './globals.css';
 import Footer from './components/layout/Footer';
 import { HeaderWrap } from './components/layout/HeaderWrap';
-
+import type { Viewport } from 'next';
 const poppins = Poppins({
   subsets: ['latin'],
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   title: 'Ecommerce Supplies Product Nails',
   description: 'Welcome to our online store',
 };
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
+import Providers from './providers';
 
 export default function RootLayout({
   children,
@@ -35,11 +40,13 @@ export default function RootLayout({
       <body
         className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins`}
       >
-        <HeaderWrap />
+        <Providers>
+          <HeaderWrap />
 
-        {children}
+          {children}
 
-        <Footer />
+          <Footer />
+        </Providers>
       </body>
     </html>
   );

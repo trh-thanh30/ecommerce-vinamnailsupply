@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { useToast } from '@repo/shared';
 import {
   Card,
   CardContent,
@@ -15,23 +16,70 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
-import { ChevronLeft } from 'lucide-react';
-import { forgotPasswordSchema, ForgotPasswordInput } from '../../schema/auth.schema';
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import {
+  forgotPasswordSchema,
+  ForgotPasswordInput,
+  resetPasswordSchema,
+  ResetPasswordInput,
+} from '../../schema/auth.schema';
 import { useAuth } from '../../hooks/useAuth';
 
 export function ForgotPasswordView() {
-  const { forgotPassword, isLoading, error: authError } = useAuth();
+  const { forgotPassword, resetPassword, isForgotPasswordLoading, isResetPasswordLoading } =
+    useAuth();
+  const toast = useToast();
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ForgotPasswordInput>({
+  // Step management: 'request' or 'reset'
+  const [step, setStep] = useState<'request' | 'reset'>('request');
+  const [sessionId, setSessionId] = useState<string>('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Form for Step 1: Request Reset
+  const requestForm = useForm<ForgotPasswordInput>({
     resolver: zodResolver(forgotPasswordSchema),
   });
 
-  const onSubmit = async (data: ForgotPasswordInput) => {
-    await forgotPassword(data);
+  // Form for Step 2: Reset Password
+  const resetForm = useForm<ResetPasswordInput>({
+    resolver: zodResolver(resetPasswordSchema),
+  });
+
+  // Handle Step 1
+  const onRequestSubmit = async (data: ForgotPasswordInput) => {
+    try {
+      const result = await forgotPassword(data);
+      console.log('Forgot password result:', result);
+
+      // Kiểm tra sessionId trả về từ BE
+      const sId = result?.sessionId || result;
+
+      if (sId && typeof sId === 'string') {
+        setSessionId(sId);
+        setStep('reset');
+        toast.success('Reset code sent! Please check your email.');
+      } else {
+        toast.error('Failed to get session. Please try again.');
+      }
+    } catch (error: unknown) {
+      // Catch error to prevent Next.js overlay.
+      const message =
+        error instanceof Error ? error.message : 'Failed to send reset code. Please try again.';
+      toast.error(message);
+    }
+  };
+
+  // Handle Step 2
+  const onResetSubmit = async (data: ResetPasswordInput) => {
+    try {
+      await resetPassword({ ...data, sessionId });
+      toast.success('Password updated successfully! You can now sign in.');
+      // Redirect handled by useAuth or manually here if needed
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to update password. Please try again.';
+      toast.error(message);
+    }
   };
 
   return (
@@ -48,52 +96,126 @@ export function ForgotPasswordView() {
             </Link>
           </div>
           <CardTitle className="text-2xl font-bold text-center text-zinc-800">
-            Forgot Password ?
+            {step === 'request' ? 'Forgot Password ?' : 'Set New Password'}
           </CardTitle>
           <CardDescription className="text-center text-zinc-500">
-            Enter your email to reset your password !
+            {step === 'request'
+              ? 'Enter your email to receive a 6-digit reset code.'
+              : 'Enter the code from your email and your new password.'}
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <CardContent className="space-y-4">
-            {authError && (
-              <div className="p-3 text-sm text-red-500 bg-red-50 rounded-md border border-red-100">
-                {authError}
+
+        {step === 'request' ? (
+          /* STEP 1: REQUEST FORM */
+          <form onSubmit={requestForm.handleSubmit(onRequestSubmit)}>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-zinc-700">
+                  Email Address
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@example.com"
+                  {...requestForm.register('email')}
+                  className={`focus-visible:border-pink-500 ${requestForm.formState.errors.email ? 'border-red-500' : ''}`}
+                />
+                {requestForm.formState.errors.email && (
+                  <p className="text-xs text-red-500">
+                    {requestForm.formState.errors.email.message}
+                  </p>
+                )}
               </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-zinc-700">
-                Email Address
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="name@example.com"
-                {...register('email')}
-                className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.email ? 'border-red-500' : ''}`}
-              />
-              {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4">
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-pink-600 hover:bg-pink-700 text-white transition-colors h-11"
-            >
-              {isLoading ? 'Sending Request...' : 'Send Request'}
-            </Button>
-            <div className="text-center text-sm text-zinc-600">
-              Still having trouble?{' '}
-              <Link
-                href="/contact"
-                className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"
+            </CardContent>
+            <CardFooter>
+              <Button
+                type="submit"
+                disabled={isForgotPasswordLoading}
+                className="w-full bg-pink-600 hover:bg-pink-700 text-white h-11"
               >
-                Contact Support
-              </Link>
-            </div>
-          </CardFooter>
-        </form>
+                {isForgotPasswordLoading ? 'Sending...' : 'Send Reset Code'}
+              </Button>
+            </CardFooter>
+          </form>
+        ) : (
+          /* STEP 2: RESET FORM */
+          <form onSubmit={resetForm.handleSubmit(onResetSubmit)}>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="code" className="text-zinc-700">
+                  Reset Code
+                </Label>
+                <Input
+                  id="code"
+                  placeholder="123456"
+                  maxLength={6}
+                  {...resetForm.register('code')}
+                  className={`text-center font-bold tracking-widest ${resetForm.formState.errors.code ? 'border-red-500' : ''}`}
+                />
+                {resetForm.formState.errors.code && (
+                  <p className="text-xs text-red-500">{resetForm.formState.errors.code.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password">New Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    {...resetForm.register('password')}
+                    className={resetForm.formState.errors.password ? 'border-red-500' : ''}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                {resetForm.formState.errors.password && (
+                  <p className="text-xs text-red-500">
+                    {resetForm.formState.errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="••••••••"
+                  {...resetForm.register('confirmPassword')}
+                  className={resetForm.formState.errors.confirmPassword ? 'border-red-500' : ''}
+                />
+                {resetForm.formState.errors.confirmPassword && (
+                  <p className="text-xs text-red-500">
+                    {resetForm.formState.errors.confirmPassword.message}
+                  </p>
+                )}
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-2">
+              <Button
+                type="submit"
+                disabled={isResetPasswordLoading}
+                className="w-full bg-pink-600 hover:bg-pink-700 text-white h-11"
+              >
+                {isResetPasswordLoading ? 'Updating...' : 'Update Password'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setStep('request')}
+                className="text-xs text-zinc-500 hover:text-pink-600 underline"
+              >
+                Use a different email
+              </button>
+            </CardFooter>
+          </form>
+        )}
       </Card>
     </div>
   );

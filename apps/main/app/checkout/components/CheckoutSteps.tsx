@@ -15,9 +15,36 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
     { id: 3, label: 'Order Complete', path: '/checkout/order' },
   ];
 
+  const currentStepData = steps.find((s) => s.id === currentStep) || steps[0];
+
   return (
-    <div className="max-w-4xl mx-auto mb-20 px-4">
-      <div className="flex items-center justify-between relative">
+    <div className="max-w-4xl mx-auto mb-12 md:mb-20 px-4">
+      {/* Mobile View: Simple current step indicator */}
+      <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-white border-2 border-pink-500 flex items-center justify-center shadow-sm">
+            <span className="text-pink-600 font-bold text-sm">{currentStep}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
+              Step {currentStep} of {steps.length}
+            </span>
+            <span className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+              {currentStepData?.label}
+            </span>
+          </div>
+        </div>
+        {/* Simple progress bar for mobile */}
+        <div className="w-48 h-1 bg-zinc-200 mt-4 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-pink-500 transition-all duration-700 ease-out"
+            style={{ width: `${(currentStep / steps.length) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Desktop View: Full steps with progress line */}
+      <div className="hidden md:flex items-center justify-between relative">
         {/* Progress Background Track */}
         <div className="absolute top-6 left-0 w-full h-1 bg-zinc-100/50 -translate-y-1/2 z-0 rounded-full overflow-hidden">
           <div className="w-full h-full bg-zinc-200/50" />

@@ -13,11 +13,11 @@ export default function Page() {
       <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
       <ProductCard />
       <SectionDivider title="SHOP BY CATEGORY" icon={LayoutGrid} />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 md:mb-16">
         <HighlightCategory backgroundColor="bg-white" textAlign="center" />
       </div>
 
-      <div className="space-y-16 pb-20">
+      <div className="space-y-8 md:space-y-16 pb-20">
         <CampaignSection />
         <SectionDivider title="LASTEST PRODUCTS" icon={Sparkles} />
         <ProductCard />

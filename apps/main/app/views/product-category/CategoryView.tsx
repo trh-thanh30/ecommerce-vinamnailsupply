@@ -16,6 +16,7 @@ import {
 } from '@/app/components/ui/Pagination-Shadcn';
 import SaleBtn from '@/app/components/ui/SaleBtn';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
+import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
 
 interface Product {
   id: string;
@@ -245,6 +246,20 @@ export default function CategoryView() {
                     fill
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
+
+                  {/* Floating Wishlist Button */}
+                  <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <AddToWishlistButton
+                      product={{
+                        id: product.id,
+                        name: product.productName,
+                        price: product.priceNow,
+                        image: product.img,
+                      }}
+                      variant="minimal"
+                      className="bg-white/80 backdrop-blur-sm rounded-full shadow-sm"
+                    />
+                  </div>
                 </Link>
 
                 <div className="p-3 flex flex-col flex-grow text-left">

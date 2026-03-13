@@ -69,11 +69,12 @@ export default function HighlightCategory({
   textAlign = 'left',
 }: HighlightCategoryProps) {
   const totalItems = items.length;
-  // Current Index in the ribbon
   const [currentIndex, setCurrentIndex] = useState(totalItems);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
 
-  // Ribbon: [Original, Original, Original] to allow seamless wrap
   const ribbonItems = useMemo(() => [...items, ...items, ...items], [items]);
 
   const nextSlide = useCallback(() => {
@@ -82,12 +83,9 @@ export default function HighlightCategory({
 
     setCurrentIndex((prev) => {
       const positionInSet = prev % totalItems;
-      // The magic: if moving from 6 to the next 0, only jump by 1 item!
-      // In our 7-item list: 0,1,2(idx 0) -> 3,4,5(idx 3) -> 6,0,1(idx 6) -> 0,1,2(idx 7)
+      // Logic ban đầu: nếu ở vị trí 6, chỉ nhảy 1 để khớp bộ 3
       if (positionInSet === 6) return prev + 1;
-      if (positionInSet === 3) return prev + 3;
-      if (positionInSet === 0) return prev + 3;
-      return prev + 3; // Fallback
+      return prev + 3;
     });
   }, [isTransitioning, totalItems]);
 
@@ -97,43 +95,80 @@ export default function HighlightCategory({
 
     setCurrentIndex((prev) => {
       const positionInSet = prev % totalItems;
-      if (positionInSet === 0) return prev - 1; // From 0 back to 6
-      if (positionInSet === 3) return prev - 3; // From 3 back to 0
-      if (positionInSet === 6) return prev - 3; // From 6 back to 3
+      if (positionInSet === 0) return prev - 1;
       return prev - 3;
     });
   }, [isTransitioning, totalItems]);
 
   const onTransitionEnd = () => {
     setIsTransitioning(false);
-    // Normalize index to the middle set
+    // Normalize: đưa về bộ ở giữa để đảm bảo vòng lặp vô tận
     const normalized = currentIndex % totalItems;
     setCurrentIndex(totalItems + normalized);
   };
 
-  const renderItemContent = (category: HighlightItem, index: number) => {
+  // Drag Handlers
+  const handleDragStart = (
+    e: React.PointerEvent | React.MouseEvent | React.TouchEvent,
+    clientX: number,
+  ) => {
+    // Nếu click vào nút điều hướng, không bắt đầu drag
+    if ((e.target as HTMLElement).closest('button')) return;
+
+    setIsTransitioning(false);
+    setIsDragging(true);
+    setStartX(clientX);
+    setDragOffset(0);
+
+    // Sync về vị trí thật ngay khi chạm
+    const normalized = currentIndex % totalItems;
+    setCurrentIndex(totalItems + normalized);
+  };
+
+  const handleDragMove = (clientX: number) => {
+    if (!isDragging) return;
+    const currentOffset = clientX - startX;
+    setDragOffset(currentOffset);
+  };
+
+  const handleDragEnd = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+
+    const threshold = 50;
+    if (Math.abs(dragOffset) > threshold) {
+      if (dragOffset < 0) {
+        nextSlide();
+      } else {
+        prevSlide();
+      }
+    } else {
+      setIsTransitioning(true);
+    }
+    setDragOffset(0);
+  };
+
+  const renderItemContent = (category: HighlightItem) => {
     const isViewAll = category.name === '';
     return (
-      <div key={index} className="w-1/3 md:w-full shrink-0 flex justify-center px-1">
-        <div className="flex flex-col items-center w-full cursor-pointer group">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-32 md:h-32 rounded-full border border-pink-500 flex items-center justify-center group-hover:bg-pink-500 transition-all duration-500 ease-in-out">
-            <div className="w-14 h-14 sm:w-18 sm:h-18 md:w-28 md:h-28 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out relative">
-              <Image
-                src={category.image}
-                alt={category.name || 'View all'}
-                fill
-                className="object-cover"
-              />
-            </div>
+      <div className="flex flex-col items-center w-full cursor-pointer group">
+        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border border-pink-500 flex items-center justify-center group-hover:bg-pink-500 transition-all duration-500 ease-in-out">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out relative">
+            <Image
+              src={category.image}
+              alt={category.name || 'View all'}
+              fill
+              className="object-cover"
+            />
           </div>
-          {!isViewAll && (
-            <div className="text-center mt-3 px-0.5 space-y-1 w-full overflow-hidden">
-              <p className="text-[7px] sm:text-[9px] md:text-xs tracking-tighter leading-tight line-clamp-2 uppercase font-bold text-zinc-800">
-                {category.name}
-              </p>
-            </div>
-          )}
         </div>
+        {!isViewAll && (
+          <div className="text-center mt-3 px-1 space-y-1 w-full overflow-hidden">
+            <p className="text-[10px] sm:text-[11px] tracking-tighter leading-tight line-clamp-2 uppercase font-bold text-zinc-800">
+              {category.name}
+            </p>
+          </div>
+        )}
       </div>
     );
   };
@@ -185,27 +220,62 @@ export default function HighlightCategory({
         </div>
 
         {/* Mobile Ribbon Slider */}
-        <div className="md:hidden relative">
-          <div
-            className={`flex transition-transform duration-500 ease-in-out ${!isTransitioning ? 'transition-none' : ''}`}
-            style={{ transform: `translateX(-${currentIndex * 33.333}%)` }}
-            onTransitionEnd={onTransitionEnd}
-          >
-            {ribbonItems.map((item, idx) => renderItemContent(item, idx))}
-          </div>
+        <div
+          className="md:hidden relative select-none touch-pan-y overflow-visible"
+          onPointerDown={(e) => handleDragStart(e, e.clientX)}
+          onPointerMove={(e) => handleDragMove(e.clientX)}
+          onPointerUp={handleDragEnd}
+          onPointerLeave={handleDragEnd}
+        >
+          {totalItems > 3 ? (
+            <>
+              <div
+                className={`flex will-change-transform ${isTransitioning && !isDragging ? 'transition-transform duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]' : 'transition-none'}`}
+                style={{
+                  transform: `translateX(calc(-${currentIndex * 33.333}% + ${dragOffset}px))`,
+                }}
+                onTransitionEnd={onTransitionEnd}
+              >
+                {ribbonItems.map((item, idx) => (
+                  <Link
+                    key={idx}
+                    href={isDragging ? '#' : item.href || '#'}
+                    onClick={(e) => isDragging && e.preventDefault()}
+                    className="w-1/3 shrink-0 px-1"
+                  >
+                    {renderItemContent(item)}
+                  </Link>
+                ))}
+              </div>
 
-          <button
-            onClick={prevSlide}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-1 bg-white/80 rounded-full shadow-md text-pink-500 -ml-2"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <button
-            onClick={nextSlide}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-1 bg-white/80 rounded-full shadow-md text-pink-500 -mr-2"
-          >
-            <ChevronRight size={20} />
-          </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  prevSlide();
+                }}
+                className="absolute left-0 top-[40%] -translate-y-1/2 z-10 p-1.5 bg-white/90 rounded-full shadow-md text-pink-500 -ml-2 border border-pink-100 active:scale-95 transition-transform"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  nextSlide();
+                }}
+                className="absolute right-0 top-[40%] -translate-y-1/2 z-10 p-1.5 bg-white/90 rounded-full shadow-md text-pink-500 -mr-2 border border-pink-100 active:scale-95 transition-transform"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </>
+          ) : (
+            <div className="flex justify-center gap-2">
+              {items.map((item, idx) => (
+                <Link key={idx} href={item.href || '#'} className="w-1/3 shrink-0 px-1">
+                  {renderItemContent(item)}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

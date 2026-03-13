@@ -1,5 +1,4 @@
 'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -7,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { useToast } from '@repo/shared';
 import {
   Card,
   CardContent,
@@ -19,7 +19,8 @@ import { loginSchema, LoginInput } from '../../schema/auth.schema';
 import { useAuth } from '../../hooks/useAuth';
 
 export function LoginView() {
-  const { login, isLoading, error: authError } = useAuth();
+  const { login, isLoginLoading } = useAuth();
+  const toast = useToast();
 
   const {
     register,
@@ -30,7 +31,20 @@ export function LoginView() {
   });
 
   const onSubmit = async (data: LoginInput) => {
-    await login(data);
+    try {
+      const result = await login(data);
+      if (result?.user?.username) {
+        toast.success(`Welcome back, ${result.user.username}!`);
+      } else {
+        toast.success('Welcome back!');
+      }
+    } catch (error: unknown) {
+      // Bắt lỗi và hiện Toast thủ công để đảm bảo 100% hiện ra
+      const message =
+        error instanceof Error ? error.message : 'Login failed. Please check your credentials.';
+      toast.error(message);
+      // Không ném lỗi ra ngoài nữa để tránh màn hình đỏ Next.js
+    }
   };
 
   return (
@@ -44,11 +58,6 @@ export function LoginView() {
         </CardHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
-            {authError && (
-              <div className="p-3 text-sm text-red-500 bg-red-50 rounded-md border border-red-100">
-                {authError}
-              </div>
-            )}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-zinc-700">
                 Email
@@ -86,10 +95,10 @@ export function LoginView() {
           <CardFooter className="flex flex-col space-y-4">
             <Button
               type="submit"
-              disabled={isLoading}
-              className="w-full bg-pink-600 hover:bg-pink-700 text-white transition-colors"
+              disabled={isLoginLoading}
+              className="w-full bg-pink-600 hover:bg-pink-700 text-white transition-colors h-11"
             >
-              {isLoading ? 'Signing in...' : 'Sign In'}
+              {isLoginLoading ? 'Signing in...' : 'Sign In'}
             </Button>
             <div className="text-center text-sm text-zinc-600">
               Don&apos;t have an account ?{' '}

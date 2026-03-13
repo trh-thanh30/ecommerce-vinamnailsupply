@@ -39,24 +39,24 @@ export default function ProductDetailView() {
         <span className="text-zinc-900">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Main Content Area: Gallery & Info */}
         <div className="lg:col-span-9">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
             <ProductGallery images={product.images} discount={product.discount} />
             <ProductInfo product={product} />
           </div>
 
           <AdditionalInfo product={product} />
-
-          <RelatedProducts />
         </div>
 
         {/* Sidebar Area */}
-        <div className="lg:col-span-3">
+        <div className="hidden lg:block lg:col-span-3">
           <ProductSidebar />
         </div>
       </div>
+
+      <RelatedProducts />
     </div>
   );
 }

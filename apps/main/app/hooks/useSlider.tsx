@@ -65,17 +65,25 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
 
   const handleDragStart = useCallback(
     (clientX: number) => {
-      if (isTransitioning) return;
+      // Nếu đang ở slide clone, nhảy về slide thật tương ứng trước khi bắt đầu drag mới
+      if (displayIndex === 0) {
+        setDisplayIndex(totalSlides);
+      } else if (displayIndex === totalSlides + 1) {
+        setDisplayIndex(1);
+      }
+
       setIsDragging(true);
       setIsPaused(true);
+      setIsTransitioning(false);
       setStartX(clientX);
     },
-    [isTransitioning],
+    [displayIndex, totalSlides],
   );
 
   const handleDragMove = useCallback(
     (clientX: number) => {
       if (!isDragging) return;
+      // Thêm một chút resistance (độ kháng) nếu muốn, nhưng ở đây ta để 1:1 cho mượt
       setDragOffset(clientX - startX);
     },
     [isDragging, startX],
@@ -84,7 +92,7 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
   const handleDragEnd = useCallback(() => {
     if (!isDragging) return;
 
-    const threshold = 100;
+    const threshold = 50; // Giảm từ 100 xuống 50 để nhạy hơn
     const magnitude = Math.abs(dragOffset);
 
     setIsDragging(false);

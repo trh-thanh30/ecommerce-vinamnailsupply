@@ -629,6 +629,9 @@ importers:
       '@repo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@tanstack/react-query':
+        specifier: ^5.90.21
+        version: 5.90.21(react@19.2.0)
       lucide-react:
         specifier: ^0.575.0
         version: 0.575.0(react@19.2.0)
