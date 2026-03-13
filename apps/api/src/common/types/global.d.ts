@@ -4,6 +4,7 @@ declare global {
       requestId: string;
       session?: any;
       user?: any;
+      guestId?: string;
     }
   }
 }

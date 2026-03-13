@@ -25,7 +25,6 @@ export const productSchema = z
     min_quantity: z.number().min(0).optional(),
     quantity: z.number().min(0).optional(),
     tags: z.union([z.array(z.string()), z.string()]).optional(),
-    thumbnail_url: z.union([z.string(), fileSchema]).optional(),
     thumbnail_file: fileSchema.optional(),
     images: z.union([z.array(z.string()), z.array(fileSchema)]).optional(),
     image_files: z.array(fileSchema).optional(),

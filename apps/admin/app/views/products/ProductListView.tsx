@@ -161,7 +161,7 @@ export function ProductListView() {
         const imageUrl =
           product.images && product.images.length > 0
             ? product.images[0]
-            : product.thumbnail_url || 'https://placehold.co/400x400?text=No+Image';
+            : 'https://placehold.co/400x400?text=No+Image';
 
         return (
           <div className="flex items-center gap-3">

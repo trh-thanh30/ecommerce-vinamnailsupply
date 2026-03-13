@@ -80,7 +80,7 @@ export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
       is_tracking: v.is_tracking ?? false,
     })),
     quantity: product.inventory?.quantity ?? 0,
-    min_quantity: product.inventory?.min_quantity ?? 5,
+    min_quantity: product.inventory?.min_quantity ?? 0,
     is_tracking: product.inventory?.is_tracking ?? false,
   };
 

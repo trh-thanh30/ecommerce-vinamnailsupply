@@ -45,7 +45,7 @@ export function VariantModal({
       options: [{ name: '', value: '' }],
       is_active: true,
       quantity: 0,
-      min_quantity: 5,
+      min_quantity: 0,
       is_tracking: false,
     },
   });
@@ -66,7 +66,7 @@ export function VariantModal({
         is_active: initialData.is_active ?? true,
         is_tracking: initialData.is_tracking ?? false,
         quantity: initialData.quantity ?? 0,
-        min_quantity: initialData.min_quantity ?? 5,
+        min_quantity: initialData.min_quantity ?? 0,
       });
     } else if (open) {
       form.reset({
@@ -78,7 +78,7 @@ export function VariantModal({
         is_active: true,
         is_tracking: false,
         quantity: 0,
-        min_quantity: 5,
+        min_quantity: 0,
       });
     }
   }, [open, initialData, form]);
@@ -254,28 +254,27 @@ export function VariantModal({
                 />
               </div>
 
-              {isTracking && (
-                <div className="grid grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1 duration-200">
-                  <div className="space-y-2">
-                    <Label htmlFor="v_quantity">Stock Quantity</Label>
-                    <Controller
-                      name="quantity"
-                      control={form.control}
-                      render={({ field }) => (
-                        <NumericInput
-                          id="v_quantity"
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        />
-                      )}
-                    />
-                    {form.formState.errors.quantity && (
-                      <p className="text-xs text-red-500">
-                        {form.formState.errors.quantity.message}
-                      </p>
+              <div className={isTracking ? 'grid grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4'}>
+                <div className="space-y-2">
+                  <Label htmlFor="v_quantity">Stock Quantity</Label>
+                  <Controller
+                    name="quantity"
+                    control={form.control}
+                    render={({ field }) => (
+                      <NumericInput
+                        id="v_quantity"
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      />
                     )}
-                  </div>
-                  <div className="space-y-2">
+                  />
+                  {form.formState.errors.quantity && (
+                    <p className="text-xs text-red-500">{form.formState.errors.quantity.message}</p>
+                  )}
+                </div>
+
+                {isTracking && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
                     <Label htmlFor="v_min_quantity">Low Stock Threshold</Label>
                     <Controller
                       name="min_quantity"
@@ -294,8 +293,8 @@ export function VariantModal({
                       </p>
                     )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
 

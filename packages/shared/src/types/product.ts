@@ -21,7 +21,6 @@ export interface Product {
   base_price: number;
   sale_price: number | null;
   cost_price: number | null;
-  thumbnail_url: string | null;
   images: string[];
   weight: number | null;
   tags: { name: string }[];
@@ -63,7 +62,6 @@ export type CreateProductPayload = {
   short_desc?: string;
   sale_price?: number;
   cost_price?: number;
-  thumbnail_url?: string;
   images?: string[];
   weight?: number;
   tags?: string[];
