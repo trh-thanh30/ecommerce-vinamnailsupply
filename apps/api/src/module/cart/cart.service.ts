@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AddCartItemDto, UpdateCartItemDto } from './dto/cart.dto';
@@ -46,14 +50,43 @@ export class CartService {
 
   async addItem(dto: AddCartItemDto, userId?: string, guestId?: string) {
     const cart = await this.getCart(userId, guestId);
+    const product = await this.prisma.product.findUnique({
+      where: { id: dto.product_id },
+      include: {
+        variants: true,
+      },
+    });
+
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    const hasVariants = product.variants && product.variants.length > 0;
+    let variantId: string | null = null;
+
+    if (hasVariants) {
+      if (!dto.variant_id) {
+        throw new BadRequestException(
+          'This product has variants. Please select a variant.',
+        );
+      }
+      const variant = product.variants.find((v) => v.id === dto.variant_id);
+      if (!variant) {
+        throw new NotFoundException('Variant not found');
+      }
+      variantId = variant.id;
+    } else {
+      // If product has no variants, ensure variant_id is null even if provided
+      variantId = null;
+    }
 
     const existingItem = await this.prisma.cartItem.findUnique({
       where: {
         cart_id_product_id_variant_id: {
           cart_id: cart.id,
-          product_id: dto.product_id,
-          variant_id: dto.variant_id ?? null,
-        } as Prisma.CartItemCart_idProduct_idVariant_idCompoundUniqueInput,
+          product_id: product.id,
+          variant_id: variantId || '',
+        },
       },
     });
 
@@ -67,8 +100,8 @@ export class CartService {
     return this.prisma.cartItem.create({
       data: {
         cart_id: cart.id,
-        product_id: dto.product_id,
-        variant_id: dto.variant_id,
+        product_id: product.id,
+        variant_id: variantId as string | null, // Ensure compatibility
         quantity: dto.quantity,
       },
     });
@@ -139,8 +172,8 @@ export class CartService {
           cart_id_product_id_variant_id: {
             cart_id: userCart.id,
             product_id: guestItem.product_id,
-            variant_id: guestItem.variant_id ?? null,
-          } as Prisma.CartItemCart_idProduct_idVariant_idCompoundUniqueInput,
+            variant_id: guestItem.variant_id || '',
+          },
         },
       });
 
@@ -154,7 +187,7 @@ export class CartService {
           data: {
             cart_id: userCart.id,
             product_id: guestItem.product_id,
-            variant_id: guestItem.variant_id,
+            variant_id: guestItem.variant_id ?? null,
             quantity: guestItem.quantity,
           },
         });

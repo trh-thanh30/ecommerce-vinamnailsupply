@@ -24,6 +24,7 @@ export class CartController {
     return this.cartService.getCart(user?.id, guestId);
   }
 
+  @Public()
   @Post('add')
   async addItem(
     @Body() dto: AddCartItemDto,
@@ -33,6 +34,7 @@ export class CartController {
     return this.cartService.addItem(dto, user?.id, guestId);
   }
 
+  @Public()
   @Patch('item/:id')
   async updateItem(
     @Param('id') itemId: string,
@@ -43,6 +45,7 @@ export class CartController {
     return this.cartService.updateItem(itemId, dto, user?.id, guestId);
   }
 
+  @Public()
   @Delete('item/:id')
   async removeItem(
     @Param('id') itemId: string,
@@ -52,6 +55,7 @@ export class CartController {
     return this.cartService.removeItem(itemId, user?.id, guestId);
   }
 
+  @Public()
   @Post('merge')
   async mergeCart(@User() user: UserEntity, @GuestId() guestId: string) {
     return this.cartService.mergeCart(user.id, guestId);
