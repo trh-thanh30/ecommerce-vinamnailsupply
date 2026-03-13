@@ -17,7 +17,10 @@ interface ProductData {
 function CardItem({ id, name, price, img }: ProductData) {
   return (
     <div className="group bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex grow flex-col h-full relative">
-      <Link href={`/product/${id}`} className="relative block overflow-hidden aspect-square bg-zinc-50">
+      <Link
+        href={`/product/${id}`}
+        className="relative block overflow-hidden aspect-square bg-zinc-50"
+      >
         <Image
           src={img}
           alt={name}
@@ -77,7 +80,7 @@ export default function RelatedProducts() {
 
     for (let i = 0; i < products.length; i += 2) {
       const set = products.slice(i, i + 2);
-      if (set.length === 1 && products.length > 1) {
+      if (set.length === 1 && products.length > 1 && products[0]) {
         set.push(products[0]);
       }
       result.push(set);
@@ -194,13 +197,19 @@ export default function RelatedProducts() {
         {totalSets > 1 && (
           <>
             <button
-              onClick={(e) => { e.stopPropagation(); prevSlide(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                prevSlide();
+              }}
               className="absolute left-[-10px] top-[40%] -translate-y-1/2 z-10 p-2 bg-white rounded-full shadow-xl text-pink-500 border border-zinc-100 active:scale-90 transition-all"
             >
               <ChevronLeft size={18} />
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); nextSlide(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                nextSlide();
+              }}
               className="absolute right-[-10px] top-[40%] -translate-y-1/2 z-10 p-2 bg-white rounded-full shadow-xl text-pink-500 border border-zinc-100 active:scale-90 transition-all"
             >
               <ChevronRight size={18} />

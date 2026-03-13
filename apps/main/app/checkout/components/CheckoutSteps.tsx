@@ -30,7 +30,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
               Step {currentStep} of {steps.length}
             </span>
             <span className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
-              {currentStepData.label}
+              {currentStepData?.label}
             </span>
           </div>
         </div>

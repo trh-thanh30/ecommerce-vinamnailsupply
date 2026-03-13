@@ -41,13 +41,12 @@ export default function UserMenu() {
     );
   }
 
-  const userInitials = user?.name
-    ? user.name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-    : 'U';
+  const userName = user?.full_name || user?.username || 'User';
+  const userInitials = userName
+    .split(' ')
+    .map((n: string) => n[0])
+    .join('')
+    .toUpperCase();
 
   return (
     <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} className="relative">
@@ -55,7 +54,7 @@ export default function UserMenu() {
         <PopoverTrigger asChild>
           <button className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500">
             <Avatar className="h-9 w-9 border-2 border-transparent group-hover:border-pink-500 group-hover:shadow-md group-hover:shadow-pink-500/20 transition-all duration-300">
-              <AvatarImage src={user?.avatar} alt={user?.name} className="object-cover" />
+              <AvatarImage src={user?.avatar_url} alt={userName} className="object-cover" />
               <AvatarFallback className="bg-pink-100 text-pink-600 font-bold text-xs">
                 {userInitials}
               </AvatarFallback>
@@ -69,7 +68,7 @@ export default function UserMenu() {
           align="end"
         >
           <div className="p-3 mb-2 border-b border-zinc-50">
-            <p className="text-sm font-bold text-zinc-900 truncate">{user?.name}</p>
+            <p className="text-sm font-bold text-zinc-900 truncate">{userName}</p>
             <p className="text-xs text-zinc-500 truncate">{user?.email}</p>
           </div>
 
