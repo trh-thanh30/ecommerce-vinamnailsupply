@@ -145,20 +145,20 @@ export default function SearchBar({ className = '' }: { className?: string }) {
 
   const searchContent = (
     <div
-      className={`${isMobileSearch ? 'fixed inset-0 z-[10002] bg-white flex flex-col animate-in slide-in-from-bottom duration-300' : 'relative w-full'}`}
+      className={`${isMobileSearch ? 'fixed inset-0 z-10002 bg-[#fff9f3] flex flex-col animate-in slide-in-from-bottom duration-300' : 'relative w-full'}`}
     >
       {/* Search Header (Input Area) */}
-      <div className={`${isMobileSearch ? 'p-4 border-b border-gray-100' : ''}`}>
+      <div className={`${isMobileSearch ? 'p-4 border-b border-[#eaddcf]' : ''}`}>
         <form
           ref={formRef}
           onSubmit={handleSubmit}
-          className={`flex items-center bg-secondary rounded-full transition-all hover:ring-2 hover:ring-pink-200 group relative ${className} ${isMobileSearch ? 'ring-2 ring-pink-500 bg-white shadow-sm h-12' : ''}`}
+          className={`flex items-center bg-white border border-[#eaddcf] rounded-full transition-all hover:ring-2 hover:ring-emerald/10 group relative ${className} ${isMobileSearch ? 'ring-2 ring-emerald bg-white shadow-sm h-12' : ''}`}
         >
           {isMobileSearch && (
             <button
               type="button"
               onClick={closeMobileSearch}
-              className="pl-4 text-gray-500 hover:text-primary transition-colors shrink-0"
+              className="pl-4 text-emerald/60 hover:text-emerald transition-colors shrink-0"
             >
               <ArrowLeft size={20} />
             </button>
@@ -175,7 +175,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
             }}
             onFocus={handleFocus}
             placeholder="Search products..."
-            className="flex-1 min-w-0 px-4 py-2.5 bg-transparent outline-none text-primary text-base font-medium"
+            className="flex-1 min-w-0 px-5 py-2.5 bg-transparent outline-none text-emerald text-sm font-semibold placeholder:text-emerald/30"
           />
 
           <div className="flex items-center shrink-0 pr-2">
@@ -187,7 +187,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                   setResults([]);
                   inputRef.current?.focus();
                 }}
-                className="p-2 text-gray-400 hover:text-primary transition-colors"
+                className="p-2 text-emerald/30 hover:text-emerald transition-colors"
               >
                 <X size={16} />
               </button>
@@ -195,10 +195,10 @@ export default function SearchBar({ className = '' }: { className?: string }) {
 
             <button
               type="submit"
-              className="p-2 text-primary transition-all duration-500 ease-in-out hover:scale-110 cursor-pointer"
+              className="p-2 text-emerald transition-all duration-500 ease-in-out hover:scale-110 cursor-pointer"
             >
               {isLoading ? (
-                <Loader2 size={20} className="animate-spin text-pink-500" />
+                <Loader2 size={20} className="animate-spin text-emerald" />
               ) : (
                 <Search size={20} />
               )}
@@ -210,7 +210,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
       {/* Results / Suggestions Area */}
       {(isOpen || isMobileSearch) && (
         <div
-          className={`${isMobileSearch ? 'flex-1 bg-white' : 'absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden'}`}
+          className={`${isMobileSearch ? 'flex-1 bg-[#fff9f3]' : 'absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-[#eaddcf] z-50 overflow-hidden'}`}
         >
           <div
             className={`${isMobileSearch ? 'h-full' : 'max-h-[400px]'} overflow-y-auto p-4 scrollbar-hide`}
@@ -219,14 +219,14 @@ export default function SearchBar({ className = '' }: { className?: string }) {
             {query.trim().length <= 1 && history.length > 0 && (
               <div className="mb-8">
                 <div className="flex items-center justify-between py-2 mb-2">
-                  <span className="text-[11px]  text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <Clock size={14} className="text-pink-500" />
+                  <span className="text-[11px]  text-emerald/40 uppercase tracking-widest flex items-center gap-1.5 font-bold">
+                    <Clock size={14} className="text-emerald" />
                     Recent Searches
                   </span>
                   <button
                     type="button"
                     onClick={clearAllHistory}
-                    className="text-[11px]  text-pink-500 flex items-center gap-1"
+                    className="text-[11px]  text-emerald flex items-center gap-1 font-black"
                   >
                     <Trash2 size={12} />
                     CLEAR
@@ -236,7 +236,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                   {history.map((term, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-2 bg-gray-50 border border-gray-100 rounded-full px-4 py-2 transition-all active:scale-95"
+                      className="flex items-center gap-2 bg-[#fff9f3]/50 border border-[#eaddcf] rounded-full px-4 py-2 transition-all active:scale-95"
                     >
                       <button
                         type="button"
@@ -244,14 +244,14 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                           setQuery(term);
                           saveToHistory(term);
                         }}
-                        className="text-sm text-gray-700 font-semibold"
+                        className="text-sm text-emerald font-bold"
                       >
                         {term}
                       </button>
                       <button
                         type="button"
                         onClick={() => removeFromHistory(term)}
-                        className="text-gray-300 hover:text-red-500"
+                        className="text-emerald/30 hover:text-red-500"
                       >
                         <X size={14} />
                       </button>
@@ -265,8 +265,8 @@ export default function SearchBar({ className = '' }: { className?: string }) {
             {(query.trim().length <= 1 || results.length > 0) && (
               <div className="mb-8">
                 <div className="py-2 mb-3">
-                  <span className="text-[11px]  text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <TrendingUp size={14} className="text-pink-500" />
+                  <span className="text-[11px]  text-emerald/40 uppercase tracking-widest flex items-center gap-1.5 font-bold">
+                    <TrendingUp size={14} className="text-emerald" />
                     Popular Suggestions
                   </span>
                 </div>
@@ -280,7 +280,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                         saveToHistory(suggestion);
                         inputRef.current?.focus();
                       }}
-                      className="px-5 py-2 bg-white border border-gray-200 hover:border-pink-300 rounded-full text-sm text-gray-600 font-medium transition-all shadow-sm active:bg-pink-50 active:scale-95"
+                      className="px-5 py-2 bg-white border border-[#eaddcf] hover:border-emerald rounded-full text-sm text-emerald/70 font-bold transition-all shadow-sm active:bg-emerald/5 active:scale-95"
                     >
                       {suggestion}
                     </button>
@@ -294,15 +294,15 @@ export default function SearchBar({ className = '' }: { className?: string }) {
               <div className="pb-20">
                 {isLoading ? (
                   <div className="py-20 text-center flex flex-col items-center justify-center gap-4">
-                    <Loader2 size={40} className="animate-spin text-pink-500" />
-                    <span className="text-sm font-bold text-gray-400 animate-pulse">
-                      SEARCHING...
+                    <Loader2 size={40} className="animate-spin text-emerald" />
+                    <span className="text-sm font-black text-emerald/40 animate-pulse uppercase tracking-widest">
+                      Searching...
                     </span>
                   </div>
                 ) : results.length > 0 ? (
                   <>
-                    <div className="py-2 mb-4 text-[11px]  text-gray-400 uppercase tracking-widest border-b border-gray-50 flex items-center gap-1.5">
-                      <Package size={14} className="text-pink-500" />
+                    <div className="py-2 mb-4 text-[11px]  text-emerald/40 uppercase tracking-widest border-b border-[#eaddcf] flex items-center gap-1.5 font-bold">
+                      <Package size={14} className="text-emerald" />
                       Product Results ({results.length})
                     </div>
                     <div className="space-y-4">
@@ -313,7 +313,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                           onClick={closeMobileSearch}
                           className="flex items-center gap-4 group"
                         >
-                          <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-50 shrink-0 relative shadow-sm border border-gray-100">
+                          <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white shrink-0 relative shadow-sm border border-[#eaddcf]">
                             <Image
                               src={product.image}
                               alt={product.name}
@@ -321,15 +321,15 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                               className="object-cover"
                             />
                           </div>
-                          <div className="flex-1 min-w-0 border-b border-gray-50 pb-4 h-full flex flex-col justify-center">
-                            <h4 className="text-[15px] font-bold text-gray-900 truncate group-active:text-pink-600">
+                          <div className="flex-1 min-w-0 border-b border-[#eaddcf]/50 pb-4 h-full flex flex-col justify-center">
+                            <h4 className="text-[15px] font-black text-emerald truncate group-active:text-primary-pink">
                               {product.name}
                             </h4>
                             <div className="flex items-center justify-between mt-1">
-                              <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter">
+                              <p className="text-[10px] text-emerald/50 font-black uppercase tracking-widest">
                                 {product.category}
                               </p>
-                              <span className="text-sm font-black text-pink-600">
+                              <span className="text-sm font-black text-emerald">
                                 £{product.price.toFixed(2)}
                               </span>
                             </div>
@@ -340,11 +340,13 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                   </>
                 ) : (
                   <div className="py-20 text-center">
-                    <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                      <Search size={40} className="text-gray-200" />
+                    <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-[#eaddcf]">
+                      <Search size={40} className="text-emerald/20" />
                     </div>
-                    <p className="text-base font-bold text-gray-900">No results found</p>
-                    <p className="text-sm text-gray-500 mt-2 px-10">
+                    <p className="text-base font-black text-emerald uppercase tracking-widest">
+                      No results found
+                    </p>
+                    <p className="text-sm text-emerald/50 mt-2 px-10 font-medium">
                       We couldn&apos;t find anything for &quot;{debouncedQuery}&quot;
                     </p>
                   </div>
@@ -369,7 +371,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
       <form
         ref={formRef}
         onSubmit={handleSubmit}
-        className={`flex items-center bg-zinc-100 border border-zinc-200 rounded-full transition-all hover:border-zinc-300 group relative ${className}`}
+        className={`flex items-center bg-white border border-[#eaddcf] rounded-full transition-all hover:border-emerald/50 group relative ${className}`}
       >
         <input
           ref={inputRef}
@@ -381,7 +383,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
           }}
           onFocus={handleFocus}
           placeholder="Search products..."
-          className="flex-1 min-w-0 px-5 py-2 bg-transparent outline-none text-zinc-800 text-sm font-medium"
+          className="flex-1 min-w-0 px-5 py-2.5 bg-transparent outline-none text-emerald text-sm font-bold placeholder:text-emerald/30"
         />
         <div className="flex items-center shrink-0 pr-3">
           {query && (
@@ -391,12 +393,12 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                 clearSearch();
                 setResults([]);
               }}
-              className="p-2 text-gray-400"
+              className="p-2 text-emerald/30 hover:text-emerald"
             >
               <X size={16} />
             </button>
           )}
-          <button type="submit" className="p-2 text-pink-500">
+          <button type="submit" className="p-2 text-emerald hover:scale-110 transition-transform">
             <Search size={20} />
           </button>
         </div>
@@ -404,21 +406,20 @@ export default function SearchBar({ className = '' }: { className?: string }) {
 
       {/* Desktop Dropdown */}
       {isOpen && !isMobileSearch && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
-          <div className="max-h-[400px] overflow-y-auto p-2">
-            {/* Simplified desktop results for brevity, same logic as above */}
+        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-[#eaddcf] z-50 overflow-hidden">
+          <div className="max-h-[400px] overflow-y-auto p-3 scrollbar-hide">
             {query.trim().length <= 1 && history.length > 0 && (
-              <div className="p-2 border-b border-gray-50 mb-2">
-                <span className="text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1.5">
-                  <Clock size={12} className="text-pink-500" />
+              <div className="p-2 border-b border-[#eaddcf]/30 mb-2">
+                <span className="text-[10px] font-black text-emerald/40 uppercase tracking-widest flex items-center gap-1.5">
+                  <Clock size={12} className="text-emerald" />
                   Recent
                 </span>
-                <div className="flex flex-wrap gap-1 mt-2">
+                <div className="flex flex-wrap gap-1.5 mt-2">
                   {history.map((h) => (
                     <button
                       key={h}
                       onClick={() => setQuery(h)}
-                      className="text-xs bg-gray-50 px-2 py-1 rounded-md"
+                      className="text-xs bg-[#fff9f3]/50 border border-[#eaddcf] px-3 py-1.5 rounded-full text-emerald font-bold hover:bg-[#fff9f3] transition-colors"
                     >
                       {h}
                     </button>
@@ -428,26 +429,42 @@ export default function SearchBar({ className = '' }: { className?: string }) {
             )}
             {results.length > 0 ? (
               <>
-                <div className="px-2 py-1 text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1.5">
-                  <Package size={12} className="text-pink-500" />
-                  Results
+                <div className="px-2 py-2 text-[10px] font-black text-emerald/40 uppercase tracking-widest flex items-center gap-1.5">
+                  <Package size={12} className="text-emerald" />
+                  Quick Results
                 </div>
-                {results.map((p) => (
-                  <Link
-                    key={p.id}
-                    href={`/product/${p.id}`}
-                    className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg"
-                  >
-                    <div className="w-10 h-10 relative bg-gray-100 rounded-md overflow-hidden">
-                      <Image src={p.image} alt={p.name} fill className="object-cover" />
-                    </div>
-                    <span className="text-sm font-medium truncate">{p.name}</span>
-                  </Link>
-                ))}
+                <div className="space-y-1">
+                  {results.slice(0, 5).map((p) => (
+                    <Link
+                      key={p.id}
+                      href={`/product/${p.id}`}
+                      className="flex items-center gap-3 p-2 hover:bg-[#fff9f3]/50 rounded-xl transition-colors group"
+                    >
+                      <div className="w-12 h-12 relative bg-white border border-[#eaddcf] rounded-lg overflow-hidden shrink-0 shadow-sm">
+                        <Image src={p.image} alt={p.name} fill className="object-cover" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-black text-emerald truncate group-hover:text-primary-pink transition-colors">
+                          {p.name}
+                        </div>
+                        <div className="text-[10px] font-bold text-emerald/40 uppercase tracking-widest">
+                          {p.category}
+                        </div>
+                      </div>
+                      <div className="text-sm font-black text-emerald pr-1">£{p.price}</div>
+                    </Link>
+                  ))}
+                </div>
               </>
             ) : (
               debouncedQuery.length > 1 &&
-              !isLoading && <div className="p-4 text-center text-sm text-gray-500">No results</div>
+              !isLoading && (
+                <div className="p-8 text-center">
+                  <p className="text-sm font-black text-emerald/40 uppercase tracking-widest">
+                    No results found
+                  </p>
+                </div>
+              )
             )}
           </div>
         </div>

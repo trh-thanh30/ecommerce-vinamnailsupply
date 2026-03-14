@@ -28,8 +28,8 @@ function NavLink({
     <Link
       href={href}
       className={cn(
-        'relative flex items-center gap-1.5 py-2 text-[13px] font-semibold tracking-wider transition-all duration-300 group whitespace-nowrap uppercase',
-        isActive ? 'text-pink-600' : 'text-zinc-800 hover:text-pink-500',
+        'relative flex items-center gap-1.5 py-2 text-[12px] font-bold tracking-[0.1em] transition-all duration-300 group whitespace-nowrap uppercase',
+        isActive ? 'text-emerald' : 'text-emerald/70 hover:text-emerald',
       )}
     >
       {label}
@@ -38,14 +38,13 @@ function NavLink({
           size={14}
           className={cn(
             'transition-transform duration-300 group-hover:rotate-180',
-            isActive ? 'text-pink-500' : 'text-zinc-400 group-hover:text-pink-500',
+            isActive ? 'text-emerald' : 'text-emerald/40 group-hover:text-emerald',
           )}
         />
       )}
-      {/* Animated Underline */}
       <span
         className={cn(
-          'absolute bottom-0 left-0 h-0.5 bg-pink-500 transition-all duration-300 ease-out',
+          'absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-emerald transition-all duration-300 ease-out',
           isActive ? 'w-full' : 'w-0 group-hover:w-full',
         )}
       />
@@ -71,23 +70,20 @@ export default function NavBar({ showIcons = false, isScrolled = false }: NavBar
       className={cn(
         'hidden md:block sticky z-40 transition-all duration-500 ease-in-out',
         isScrolled
-          ? 'top-14 bg-white/80 backdrop-blur-lg border-b border-zinc-200 shadow-sm'
-          : 'top-20 bg-white border-y border-zinc-200',
+          ? 'top-16 bg-[#fff9f3]/95 backdrop-blur-md border-b border-[#eaddcf] shadow-sm'
+          : 'top-24 bg-[#fff9f3] border-b border-[#eaddcf]',
       )}
       aria-label="Main Navigation"
     >
       <div
         className={cn(
           'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 transition-all duration-500',
-          isScrolled ? 'py-1.5' : 'py-3',
+          isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="flex items-center justify-start list-none p-0 m-0">
-          {navLinks.map((link, index) => (
+        <ul className="flex items-center justify-center list-none p-0 m-0 space-x-8 lg:space-x-12">
+          {navLinks.map((link) => (
             <li key={link.label} className="flex items-center">
-              {index !== 0 && (
-                <span className="h-3 w-px bg-zinc-300 mx-4 md:mx-6" aria-hidden="true" />
-              )}
               <NavLink
                 href={link.href}
                 label={link.label}

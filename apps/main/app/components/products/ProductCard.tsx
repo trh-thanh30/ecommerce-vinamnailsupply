@@ -20,14 +20,17 @@ interface ProductData {
 }
 
 const generateLink = (id: string, name: string) => {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
   return `/product/${slug}`;
 };
 
 const DUMMY_PRODUCTS: ProductData[] = [
   {
     id: '1',
-    productName: 'CND Shellac – Base Coat 12.5ml & Top Coat 15ml COMBO',
+    productName: 'CND Shellac – COMBO',
     category: 'CND Shellac Essentials',
     img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-300x360.jpg',
     originPrice: 15.5,
@@ -70,15 +73,6 @@ const DUMMY_PRODUCTS: ProductData[] = [
     priceNow: 39.0,
     link: generateLink('5', 'DND Latex Gloves - 10 Boxes'),
   },
-  // {
-  //   id: '6',
-  //   productName: 'CND Led Lamp',
-  //   category: 'UV & LED Lamps',
-  //   img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2020/03/CND-Led-Lamp-300x360.jpg',
-  //   originPrice: 45.0,
-  //   priceNow: 39.0,
-  //   link: generateLink('6', 'CND Led Lamp'),
-  // },
 ];
 
 function CardItem(product: ProductData) {
@@ -87,84 +81,115 @@ function CardItem(product: ProductData) {
 
   return (
     <>
-      <div className="group bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full relative">
+      <div className="group bg-white rounded-none border border-[#eaddcf] hover:shadow-2xl transition-all duration-500 flex flex-col h-full relative shadow-sm overflow-hidden text-center">
         {originPrice > priceNow && <SaleBtn />}
-        
-        {/* Quick View Button - Desktop Only */}
-        <button 
-          onClick={() => setIsPreviewOpen(true)}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 bg-white/95 text-zinc-800 p-3 rounded-full shadow-xl opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 hover:bg-primary-pink hover:text-white hidden md:flex items-center gap-2 font-bold text-[10px] uppercase tracking-tighter"
-        >
-          <Eye size={16} />
-          Quick View
-        </button>
 
-        <Link href={link} className="relative block overflow-hidden aspect-square bg-zinc-50">
-          <Image
-            src={img}
-            alt={productName}
-            width={300}
-            height={360}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-
-          {/* Floating Wishlist Button */}
-          <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <AddToWishlistButton 
-              product={{
-                id,
-                name: productName,
-                price: priceNow,
-                image: img
-              }}
-              variant="minimal"
-              className="bg-white/80 backdrop-blur-sm rounded-full shadow-sm"
+        <div className="relative block overflow-hidden aspect-4/5 bg-[#fff9f3] border-b border-[#eaddcf]/30">
+          <Link href={link}>
+            <Image
+              src={img}
+              alt={productName}
+              width={300}
+              height={360}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
             />
-          </div>
-        </Link>
-        <div className="p-2 md:p-3 flex flex-col flex-grow text-center">
-          {/* Product Card Category */}
-          <span className="text-[8px] md:text-[9px] font-bold text-primary-pink/70 group-hover:text-primary-pink mb-1 uppercase tracking-widest transition-colors duration-300">
-            {category}
-          </span>
-          <Link href={link} className="block">
-            <h3 className="text-[10px] md:text-[11px] font-bold text-zinc-800 group-hover:text-primary-pink line-clamp-2 min-h-[24px] md:min-h-[30px] mb-2 uppercase tracking-tight leading-tight transition-colors duration-300">
-              {productName}
-            </h3>
           </Link>
-          {/* Product Card Price */}
-          <div className="mt-auto">
-            <div className="flex items-baseline justify-center gap-x-2 md:gap-x-3 mb-1">
-              {originPrice > priceNow && (
-                <span className="text-[9px] md:text-[11px] text-zinc-400 line-through font-medium">
-                  £{originPrice.toFixed(2)}
-                </span>
-              )}
-              <span className="text-[18px] md:text-[22px] font-black text-zinc-900 whitespace-nowrap tracking-tighter leading-none">
-                £{priceNow.toFixed(2)}
-              </span>
-              <span className="text-[8px] md:text-[9px] font-bold text-zinc-400 uppercase tracking-tighter whitespace-nowrap">
-                inc. VAT
-              </span>
-            </div>
-            <AddToBasketButton
+
+          {/* QUICK VIEW BUTTON - Thuôn dài, sát đáy ảnh hơn (bottom-3) */}
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsPreviewOpen(true);
+            }}
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 text-zinc-800 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-pink hover:text-white border border-[#eaddcf]/30 font-bold text-[9px] uppercase tracking-[0.25em] hidden md:flex items-center gap-3 whitespace-nowrap"
+          >
+            <Eye size={14} />
+            Quick View
+          </button>
+
+          <div className="absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 scale-90 group-hover:scale-100">
+            <AddToWishlistButton
               product={{
                 id,
                 name: productName,
                 price: priceNow,
                 image: img,
               }}
-              variant="outline"
-              className="mt-2 md:mt-3 w-full py-1.5 md:py-2 text-[11px]"
+              variant="minimal"
+              className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
             />
+          </div>
+        </div>
+
+        <div className="p-4 md:p-5 flex flex-col grow relative">
+          <span className="text-[9px] font-black text-primary-pink mb-1.5 uppercase tracking-[0.2em] transition-colors duration-300">
+            {category}
+          </span>
+          <Link href={link} className="block mb-3">
+            <h3 className="text-[12px] md:text-[14px] font-bold text-emerald group-hover:text-primary-pink line-clamp-2 min-h-[36px] md:min-h-[40px] uppercase tracking-wide leading-tight transition-colors duration-300">
+              {productName}
+            </h3>
+          </Link>
+
+          <div className="mt-auto pt-2">
+            <div className="relative h-12 overflow-hidden">
+              <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
+                <div className="flex items-baseline justify-center gap-x-2 md:gap-x-3">
+                  {originPrice > priceNow && (
+                    <span className="text-[10px] md:text-[12px] text-emerald/30 line-through font-bold">
+                      £{originPrice.toFixed(2)}
+                    </span>
+                  )}
+                  <span className="text-[18px] md:text-[20px] font-black text-emerald whitespace-nowrap tracking-tighter leading-none">
+                    £{priceNow.toFixed(2)}
+                  </span>
+                  <span className="text-[8px] font-black text-emerald/30 uppercase tracking-tighter whitespace-nowrap">
+                    inc. VAT
+                  </span>
+                </div>
+              </div>
+
+              <div className="hidden md:flex absolute inset-0 translate-y-full group-hover:translate-y-0 transition-all duration-500 items-center justify-center">
+                <AddToBasketButton
+                  product={{
+                    id,
+                    name: productName,
+                    price: priceNow,
+                    image: img,
+                  }}
+                  variant="outline"
+                  className="w-full h-10 text-[11px] font-bold shadow-sm"
+                />
+              </div>
+
+              <div className="md:hidden absolute inset-0 flex items-center justify-center">
+                <div className="flex items-baseline justify-center gap-x-2">
+                  <span className="text-[16px] font-black text-emerald">
+                    £{priceNow.toFixed(2)}
+                  </span>
+                  <AddToBasketButton
+                    product={{
+                      id,
+                      name: productName,
+                      price: priceNow,
+                      image: img,
+                    }}
+                    variant="minimal"
+                    className="p-0 text-primary-pink"
+                    showIcon
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <PreviewProduct 
-        isOpen={isPreviewOpen} 
-        onClose={() => setIsPreviewOpen(false)} 
-        product={product} 
+      <PreviewProduct
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        product={product}
       />
     </>
   );
@@ -204,7 +229,6 @@ export default function ProductCard() {
     else if (displayIndex === totalSets + 1) setDisplayIndex(1);
   };
 
-  // Drag Handlers
   const handleDragStart = (e: React.PointerEvent, clientX: number) => {
     if ((e.target as HTMLElement).closest('button')) return;
 
@@ -213,7 +237,6 @@ export default function ProductCard() {
     setStartX(clientX);
     setDragOffset(0);
 
-    // Sync position if at clones
     if (displayIndex === 0) setDisplayIndex(totalSets);
     else if (displayIndex === totalSets + 1) setDisplayIndex(1);
   };
@@ -239,10 +262,9 @@ export default function ProductCard() {
   };
 
   return (
-    <div className="w-full mb-12">
+    <div className="w-full mb-12 md:mb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Desktop Grid */}
-        <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-5  gap-4">
+        <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-5 gap-4">
           {DUMMY_PRODUCTS.map((product) => (
             <CardItem key={product.id} {...product} />
           ))}
@@ -265,27 +287,33 @@ export default function ProductCard() {
               {sets.map((set, setIndex) => (
                 <div key={setIndex} className="min-w-full flex gap-3 px-1 py-4">
                   {set?.map((product) => (
-                    <div key={product.id} className="w-[calc(50%-6px)] flex-shrink-0">
+                    <div key={product.id} className="w-[calc(50%-8px)] shrink-0">
                       <CardItem {...product} />
                     </div>
                   ))}
-                  {set?.length === 1 && <div className="w-[calc(50%-6px)] flex-shrink-0" />}
+                  {set?.length === 1 && <div className="w-[calc(50%-8px)] shrink-0" />}
                 </div>
               ))}
             </div>
           </div>
 
           <button
-            onClick={(e) => { e.stopPropagation(); prevSlide(); }}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg text-pink-500 -ml-2 border border-pink-100 active:scale-95 transition-transform"
+            onClick={(e) => {
+              e.stopPropagation();
+              prevSlide();
+            }}
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-white/95 rounded-full shadow-lg text-emerald -ml-3 border border-[#eaddcf] active:scale-90 transition-all"
           >
-            <ChevronLeft size={24} />
+            <ChevronLeft size={20} />
           </button>
           <button
-            onClick={(e) => { e.stopPropagation(); nextSlide(); }}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg text-pink-500 -mr-2 border border-pink-100 active:scale-95 transition-transform"
+            onClick={(e) => {
+              e.stopPropagation();
+              nextSlide();
+            }}
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-white/95 rounded-full shadow-lg text-emerald -mr-3 border border-[#eaddcf] active:scale-90 transition-all"
           >
-            <ChevronRight size={24} />
+            <ChevronRight size={20} />
           </button>
         </div>
       </div>

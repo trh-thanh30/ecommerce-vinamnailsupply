@@ -49,7 +49,7 @@ export default function HeroSection() {
   return (
     <section
       {...dragHandlers}
-      className="relative h-[450px] sm:h-[400px] md:h-[450px] lg:h-[500px] bg-secondary overflow-hidden group cursor-grab active:cursor-grabbing select-none touch-pan-y"
+      className="relative h-[450px] sm:h-[400px] md:h-[450px] lg:h-[500px] bg-[#fcead8] overflow-hidden group cursor-grab active:cursor-grabbing select-none touch-pan-y"
     >
       {/* Slides Wrapper */}
       <div
@@ -92,7 +92,7 @@ export default function HeroSection() {
             }}
             onMouseDown={(e) => e.stopPropagation()}
             className={`w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-              index === activeIndex ? 'bg-[#FF81C1] w-8' : 'bg-[#FF81C1]/30 hover:bg-[#FF81C1]/60'
+              index === activeIndex ? 'bg-emerald w-8' : 'bg-emerald/30 hover:bg-emerald/60'
             }`}
             aria-label={`Go to slide ${index + 1}`}
           />

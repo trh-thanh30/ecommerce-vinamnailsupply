@@ -30,6 +30,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-gold: #C5A059;
+  --color-emerald: #064e3b;
+  --color-emerald-light: #065f46;
   --color-primary-pink: #fd81c0;
   --color-secondary-pink: #fb2f9a;
   --font-poppins: var(--font-poppins);
@@ -41,7 +43,9 @@
   --primary-color: #fd81c0;
   --fs-color-primary: #fd81c0;
   --fs-color-secondary: #fb2f9a;
-  --fs-color-success: #627D47;
+  --fs-color-emerald: #064e3b;
+  --fs-color-gold: #C5A059;
+  --fs-color-success: #8ba88e;
   --fs-color-alert: #b20000;
   --fs-color-base: #000000;
   --fs-experimental-link-color: #474747;
