@@ -63,3 +63,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 .cursorignore
 
 /public/css/tailwind.css
+
+/data
+/prisma/data

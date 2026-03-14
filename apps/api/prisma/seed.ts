@@ -2,6 +2,13 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, user_role, user_status } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { Pool } from 'pg';
+import * as fs from 'fs';
+import * as path from 'path';
+
+import { seedBrands } from './seed-brands';
+import { seedCategoriesJSON } from './seed-categories';
+import { seedTags } from './seed-tags';
+import { seedProductsJSON } from './seed-products';
 
 let prisma: PrismaClient;
 
@@ -75,7 +82,6 @@ async function main() {
     },
   });
 
-  // Create inactive user
   const inactiveUser = await prisma.user.upsert({
     where: { email: 'inactive@example.com' },
     update: {},
@@ -89,7 +95,22 @@ async function main() {
     },
   });
 
-  console.log('✅ Database seeded successfully!');
+  // ----------------------------------------------------------------------
+  // PRODUCT SEEDING FROM JSON
+  // ----------------------------------------------------------------------
+  const dataDir = path.join(__dirname, 'data');
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+
+  await seedBrands(prisma, dataDir);
+  await seedCategoriesJSON(prisma, dataDir);
+  await seedTags(prisma, dataDir);
+
+  // 7. Seed products
+  await seedProductsJSON(prisma, dataDir);
+
+  console.log('\n✅ Global database seed completed successfully!');
   console.log('📊 Created users:');
   console.log(`   - Admin: ${adminUser.email} (${adminUser.role})`);
   console.log(`   - Staff: ${staffUser.email} (${staffUser.role})`);

@@ -101,7 +101,7 @@ export class CartService {
       data: {
         cart_id: cart.id,
         product_id: product.id,
-        variant_id: variantId as string | null, // Ensure compatibility
+        variant_id: variantId, // Ensure compatibility
         quantity: dto.quantity,
       },
     });

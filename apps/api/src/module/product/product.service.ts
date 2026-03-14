@@ -156,6 +156,7 @@ export class ProductService {
             include: { inventory: true },
           },
           inventory: true,
+          tags: true,
         },
       });
 
@@ -212,6 +213,7 @@ export class ProductService {
           include: { inventory: true },
         },
         inventory: true,
+        tags: true,
       },
     });
 
@@ -236,6 +238,7 @@ export class ProductService {
           include: { inventory: true },
         },
         inventory: true,
+        tags: true,
       },
     });
 
@@ -423,6 +426,7 @@ export class ProductService {
             include: { inventory: true },
           },
           inventory: true,
+          tags: true,
         },
       });
 
