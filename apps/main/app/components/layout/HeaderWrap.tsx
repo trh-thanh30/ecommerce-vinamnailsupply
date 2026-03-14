@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Header from './Header';
 import NavBar from './NavBar';
-import TrustBar from './TrustBar';
+// import TrustBar from './TrustBar';
 import { usePathname } from 'next/navigation';
 
 export function HeaderWrap() {
@@ -38,7 +38,8 @@ export function HeaderWrap() {
         pathName === '/register' ||
         pathName === '/forgot-password' ||
         pathName === '/cart' ? null : (
-          <TrustBar />
+          // <TrustBar />
+          <></>
         )}
       </div>
     </div>

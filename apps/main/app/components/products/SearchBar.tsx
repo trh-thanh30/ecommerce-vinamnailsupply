@@ -144,7 +144,9 @@ export default function SearchBar({ className = '' }: { className?: string }) {
   };
 
   const searchContent = (
-    <div className={`${isMobileSearch ? 'fixed inset-0 z-[10002] bg-white flex flex-col animate-in slide-in-from-bottom duration-300' : 'relative w-full'}`}>
+    <div
+      className={`${isMobileSearch ? 'fixed inset-0 z-[10002] bg-white flex flex-col animate-in slide-in-from-bottom duration-300' : 'relative w-full'}`}
+    >
       {/* Search Header (Input Area) */}
       <div className={`${isMobileSearch ? 'p-4 border-b border-gray-100' : ''}`}>
         <form
@@ -207,9 +209,12 @@ export default function SearchBar({ className = '' }: { className?: string }) {
 
       {/* Results / Suggestions Area */}
       {(isOpen || isMobileSearch) && (
-        <div className={`${isMobileSearch ? 'flex-1 bg-white' : 'absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden'}`}>
-          <div className={`${isMobileSearch ? 'h-full' : 'max-h-[400px]'} overflow-y-auto p-4 scrollbar-hide`}>
-
+        <div
+          className={`${isMobileSearch ? 'flex-1 bg-white' : 'absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden'}`}
+        >
+          <div
+            className={`${isMobileSearch ? 'h-full' : 'max-h-[400px]'} overflow-y-auto p-4 scrollbar-hide`}
+          >
             {/* 1. Recent Searches */}
             {query.trim().length <= 1 && history.length > 0 && (
               <div className="mb-8">
@@ -290,7 +295,9 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                 {isLoading ? (
                   <div className="py-20 text-center flex flex-col items-center justify-center gap-4">
                     <Loader2 size={40} className="animate-spin text-pink-500" />
-                    <span className="text-sm font-bold text-gray-400 animate-pulse">SEARCHING...</span>
+                    <span className="text-sm font-bold text-gray-400 animate-pulse">
+                      SEARCHING...
+                    </span>
                   </div>
                 ) : results.length > 0 ? (
                   <>
@@ -319,8 +326,12 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                               {product.name}
                             </h4>
                             <div className="flex items-center justify-between mt-1">
-                              <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter">{product.category}</p>
-                              <span className="text-sm font-black text-pink-600">£{product.price.toFixed(2)}</span>
+                              <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter">
+                                {product.category}
+                              </p>
+                              <span className="text-sm font-black text-pink-600">
+                                £{product.price.toFixed(2)}
+                              </span>
                             </div>
                           </div>
                         </Link>
@@ -333,7 +344,9 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                       <Search size={40} className="text-gray-200" />
                     </div>
                     <p className="text-base font-bold text-gray-900">No results found</p>
-                    <p className="text-sm text-gray-500 mt-2 px-10">We couldn&apos;t find anything for &quot;{debouncedQuery}&quot;</p>
+                    <p className="text-sm text-gray-500 mt-2 px-10">
+                      We couldn&apos;t find anything for &quot;{debouncedQuery}&quot;
+                    </p>
                   </div>
                 )}
               </div>
@@ -356,7 +369,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
       <form
         ref={formRef}
         onSubmit={handleSubmit}
-        className={`flex items-center bg-secondary rounded-full transition-all hover:ring-2 hover:ring-pink-200 group relative ${className}`}
+        className={`flex items-center bg-zinc-100 border border-zinc-200 rounded-full transition-all hover:border-zinc-300 group relative ${className}`}
       >
         <input
           ref={inputRef}
@@ -368,9 +381,9 @@ export default function SearchBar({ className = '' }: { className?: string }) {
           }}
           onFocus={handleFocus}
           placeholder="Search products..."
-          className="flex-1 min-w-0 px-4 py-2 bg-transparent outline-none text-primary"
+          className="flex-1 min-w-0 px-5 py-2 bg-transparent outline-none text-zinc-800 text-sm font-medium"
         />
-        <div className="flex items-center shrink-0 pr-2">
+        <div className="flex items-center shrink-0 pr-3">
           {query && (
             <button
               type="button"
@@ -383,7 +396,7 @@ export default function SearchBar({ className = '' }: { className?: string }) {
               <X size={16} />
             </button>
           )}
-          <button type="submit" className="p-2 text-primary">
+          <button type="submit" className="p-2 text-pink-500">
             <Search size={20} />
           </button>
         </div>
@@ -401,8 +414,14 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                   Recent
                 </span>
                 <div className="flex flex-wrap gap-1 mt-2">
-                  {history.map(h => (
-                    <button key={h} onClick={() => setQuery(h)} className="text-xs bg-gray-50 px-2 py-1 rounded-md">{h}</button>
+                  {history.map((h) => (
+                    <button
+                      key={h}
+                      onClick={() => setQuery(h)}
+                      className="text-xs bg-gray-50 px-2 py-1 rounded-md"
+                    >
+                      {h}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -413,8 +432,12 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                   <Package size={12} className="text-pink-500" />
                   Results
                 </div>
-                {results.map(p => (
-                  <Link key={p.id} href={`/product/${p.id}`} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg">
+                {results.map((p) => (
+                  <Link
+                    key={p.id}
+                    href={`/product/${p.id}`}
+                    className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg"
+                  >
                     <div className="w-10 h-10 relative bg-gray-100 rounded-md overflow-hidden">
                       <Image src={p.image} alt={p.name} fill className="object-cover" />
                     </div>
@@ -422,8 +445,9 @@ export default function SearchBar({ className = '' }: { className?: string }) {
                   </Link>
                 ))}
               </>
-            ) : debouncedQuery.length > 1 && !isLoading && (
-              <div className="p-4 text-center text-sm text-gray-500">No results</div>
+            ) : (
+              debouncedQuery.length > 1 &&
+              !isLoading && <div className="p-4 text-center text-sm text-gray-500">No results</div>
             )}
           </div>
         </div>
