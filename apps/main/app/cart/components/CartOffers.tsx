@@ -27,7 +27,7 @@ export default function CartOffers() {
   const { addItem, items } = useCart();
 
   return (
-    <div className="bg-pink-50/40 rounded-[2rem] p-6 border border-pink-100/50 shadow-sm">
+    <div className="bg-pink-50/40 rounded-4xl p-6 border border-pink-100/50 shadow-sm">
       <div className="flex items-center justify-center gap-2 mb-4">
         <h3 className="text-lg uppercase tracking-tighter text-zinc-900 font-bold">
           Exclusive Offers
@@ -43,7 +43,7 @@ export default function CartOffers() {
               key={product.id}
               className="bg-white p-4 rounded-3xl flex items-center gap-5 border border-white shadow-sm hover:shadow-md transition-all group"
             >
-              <div className="relative h-20 w-20 flex-shrink-0 bg-zinc-50 rounded-2xl overflow-hidden group-hover:scale-105 transition-transform duration-500">
+              <div className="relative h-20 w-20 shrink-0 bg-zinc-50 rounded-2xl overflow-hidden group-hover:scale-105 transition-transform duration-500">
                 <Image src={product.image} alt={product.name} fill className="object-contain p-2" />
               </div>
               <div className="flex-1">

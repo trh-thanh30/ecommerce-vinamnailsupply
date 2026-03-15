@@ -42,7 +42,7 @@ export default function ToggleCard({
           <CreditCard size={20} />
         </div>
 
-        <div className="flex-grow">
+        <div className="grow">
           <div className="flex items-center justify-between mb-1">
             <p
               className={cn(

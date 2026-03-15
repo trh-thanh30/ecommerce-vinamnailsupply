@@ -121,7 +121,7 @@ export default function CouponLoginToggles() {
         onToggle={() => setIsCouponOpen(!isCouponOpen)}
       >
         <div className="flex gap-3 max-w-md">
-          <div className="flex-grow space-y-1">
+          <div className="grow space-y-1">
             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
               Coupon code
             </label>

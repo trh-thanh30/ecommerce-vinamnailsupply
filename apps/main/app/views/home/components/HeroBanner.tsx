@@ -54,7 +54,7 @@ export default function HeroSection() {
       {/* Slides Wrapper */}
       <div
         onTransitionEnd={onTransitionEnd}
-        className={`flex h-full will-change-transform ${isTransitioning && !isDragging ? 'transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]' : ''}`}
+        className={`flex h-full will-change-transform ${isTransitioning && !isDragging ? 'transition-transform duration-500 ease-in-out' : ''}`}
         style={{
           transform: `translateX(calc(-${displayIndex * 100}% + ${dragOffset}px))`,
         }}

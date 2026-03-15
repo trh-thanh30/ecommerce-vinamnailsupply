@@ -164,7 +164,7 @@ export default function SubCategoryView() {
       {/* Header with Pink Line */}
       <div className="flex items-center gap-4 border-b border-zinc-100 pb-8">
         <div className="h-8 w-1.5 bg-pink-500 rounded-full" />
-        <h1 className="text-3xl font-black text-zinc-900 uppercase tracking-[0.1em]">
+        <h1 className="text-3xl font-black text-zinc-900 uppercase tracking-widest">
           {subCategoryTitle}
         </h1>
       </div>
@@ -226,7 +226,7 @@ export default function SubCategoryView() {
               </div>
             </Link>
 
-            <div className="p-3 flex flex-col flex-grow text-left">
+            <div className="p-3 flex flex-col grow text-left">
               <span className="text-[9px] font-bold text-pink-500 mb-1.5 uppercase tracking-widest leading-none">
                 {product.category}
               </span>

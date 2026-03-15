@@ -211,7 +211,7 @@ export default function CategoryView() {
           <form className="flex items-center gap-2">
             <select
               name="orderby"
-              className="bg-white border-2 border-zinc-100 text-[10px] font-black uppercase tracking-widest py-2.5 pl-4 pr-10 focus:outline-none focus:border-zinc-900 transition-colors appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_0.75rem_center] bg-no-repeat cursor-pointer"
+              className="bg-white border-2 border-zinc-100 text-[10px] font-black uppercase tracking-widest py-2.5 pl-4 pr-10 focus:outline-none focus:border-zinc-900 transition-colors appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-size-[1rem_1rem] bg-position-[right_0.75rem_center] bg-no-repeat cursor-pointer"
             >
               <option value="menu_order">Default sorting</option>
               <option value="popularity">Sort by popularity</option>
@@ -262,7 +262,7 @@ export default function CategoryView() {
                   </div>
                 </Link>
 
-                <div className="p-3 flex flex-col flex-grow text-left">
+                <div className="p-3 flex flex-col grow text-left">
                   <span className="text-[9px] font-bold text-pink-500 mb-1.5 uppercase tracking-widest leading-none">
                     {product.category}
                   </span>

@@ -28,7 +28,7 @@ function NavLink({
     <Link
       href={href}
       className={cn(
-        'relative flex items-center gap-1.5 py-2 text-[12px] font-bold tracking-[0.1em] transition-all duration-300 group whitespace-nowrap uppercase',
+        'relative flex items-center gap-1.5 py-2 text-[14px] font-bold tracking-widest transition-all duration-300 group whitespace-nowrap uppercase',
         isActive ? 'text-emerald' : 'text-emerald/70 hover:text-emerald',
       )}
     >

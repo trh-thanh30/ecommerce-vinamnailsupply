@@ -11,7 +11,7 @@ export default function ShippingOptions() {
           <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
             Additional Information
           </h3>
-          <div className="h-px flex-grow bg-zinc-100" />
+          <div className="h-px grow bg-zinc-100" />
         </div>
 
         <div className="space-y-1">

@@ -24,7 +24,7 @@ export default function MiniCart() {
             key={item.id}
             className="group/item flex gap-3 p-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors relative"
           >
-            <div className="relative h-12 w-12 flex-shrink-0 bg-white border border-gray-100 rounded overflow-hidden">
+            <div className="relative h-12 w-12 shrink-0 bg-white border border-gray-100 rounded overflow-hidden">
               <Image
                 src={item.image || 'https://placehold.co/100x100?text=No+Image'}
                 alt={item.name}

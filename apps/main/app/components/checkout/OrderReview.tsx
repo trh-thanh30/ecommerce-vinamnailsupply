@@ -27,7 +27,7 @@ export default function OrderReview() {
           {items.map((item) => (
             <div key={item.id} className="flex justify-between items-start gap-4 py-2 group">
               <div className="flex gap-4">
-                <div className="relative w-16 h-16 bg-zinc-50 rounded-2xl border border-zinc-100 overflow-hidden flex-shrink-0 group-hover:border-pink-200 transition-colors duration-300">
+                <div className="relative w-16 h-16 bg-zinc-50 rounded-2xl border border-zinc-100 overflow-hidden shrink-0 group-hover:border-pink-200 transition-colors duration-300">
                   <Image
                     src={item.image || 'https://placehold.co/200x200?text=No+Image'}
                     alt={item.name}

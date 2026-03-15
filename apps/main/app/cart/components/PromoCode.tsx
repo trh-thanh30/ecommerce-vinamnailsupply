@@ -23,7 +23,7 @@ export default function PromoCode() {
 
   return (
     <div className="mt-8 pt-2">
-      <h3 className="text-zinc-900 mb-4 uppercase font-bold border-b-2 border-zinc-300 pb-2 tracking-[0.1em]">
+      <h3 className="text-zinc-900 mb-4 uppercase font-bold border-b-2 border-zinc-300 pb-2 tracking-widest">
         Have a promo code?
       </h3>
 
@@ -41,7 +41,7 @@ export default function PromoCode() {
         <button
           type="submit"
           disabled={status === 'loading'}
-          className="bg-white text-[var(--primary-color)] px-4 py-2 border-2 border-solid border-primary-pink rounded-none font-black text-[10px] uppercase tracking-widest hover:bg-[var(--primary-color)] hover:text-white transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
+          className="bg-white text-(--primary-color) px-4 py-2 border-2 border-solid border-primary-pink rounded-none font-black text-[10px] uppercase tracking-widest hover:bg-(--primary-color) hover:text-white transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
         >
           {status === 'loading' ? '...' : 'Apply'}
         </button>
