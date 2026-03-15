@@ -96,7 +96,7 @@ function CategoryCard({
     <Link
       href={item.href}
       className={cn(
-        'group relative overflow-hidden rounded-[2rem] border-2 shadow-sm transition-all duration-700 hover:shadow-2xl hover:scale-[1.01]',
+        'group relative overflow-hidden rounded-4xl border-2 shadow-sm transition-all duration-700 hover:shadow-2xl hover:scale-[1.01]',
         item.borderColor || 'border-[#eaddcf]',
         className,
       )}
@@ -109,7 +109,7 @@ function CategoryCard({
           className="object-cover transition-transform duration-1000 group-hover:scale-110"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent group-hover:from-black/70 transition-colors" />
+        <div className="absolute inset-0 bg-linear-to-r from-black/60 via-black/20 to-transparent group-hover:from-black/70 transition-colors" />
       </div>
 
       <div className="relative h-full p-6 md:p-8 flex flex-col justify-center items-start text-white">
@@ -132,7 +132,21 @@ function CategoryCard({
   );
 }
 
-export default function HighlightCategory() {
+export interface HighlightCategoryProps {
+  items?: HighlightItem[];
+  backgroundColor?: string;
+  className?: string;
+  gridCols?: number;
+  textAlign?: 'left' | 'center' | 'right';
+}
+
+export default function HighlightCategory({
+  items,
+  backgroundColor,
+  className,
+  gridCols,
+  textAlign,
+}: HighlightCategoryProps = {}) {
   const {
     activeIndex,
     displayIndex,
@@ -146,45 +160,92 @@ export default function HighlightCategory() {
     autoplayInterval: 8000,
   });
 
+  const getGridColsClass = (cols?: number) => {
+    switch (cols) {
+      case 2:
+        return 'grid-cols-2';
+      case 3:
+        return 'grid-cols-2 md:grid-cols-3';
+      case 4:
+        return 'grid-cols-2 lg:grid-cols-4';
+      case 5:
+        return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5';
+      case 6:
+        return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6';
+      default:
+        return 'grid-cols-1 lg:grid-cols-2';
+    }
+  };
+
+  if (items && items.length > 0) {
+    return (
+      <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className={cn('grid gap-4', getGridColsClass(gridCols))}>
+            {items.map((item, idx) => (
+              <CategoryCard
+                key={idx}
+                item={item}
+                className={cn('h-[250px] md:h-[300px]', textAlign ? `text-${textAlign}` : '')}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="w-full py-8 md:py-12 group/slider">
+    <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         <div className="overflow-hidden select-none">
           <div
             onTransitionEnd={onTransitionEnd}
             className={cn(
               'flex h-full will-change-transform',
-              isTransitioning &&
-                'transition-transform duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]',
+              isTransitioning && 'transition-transform duration-700 ease-in-out',
             )}
             style={{
               transform: `translateX(-${displayIndex * 100}%)`,
             }}
           >
-            {slides.map((set, setIndex) => (
-              <div key={setIndex} className="w-full shrink-0 px-1">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-auto lg:h-[600px]">
-                  {/* Left Side: Large Card */}
-                  <CategoryCard
-                    item={set[0]}
-                    isLarge
-                    className="h-[300px] md:h-[450px] lg:h-full"
-                  />
+            {slides.map((set, setIndex) => {
+              if (!set || set.length < 4) return null;
 
-                  {/* Right Side: Grid of smaller cards */}
-                  <div className="grid grid-cols-2 grid-rows-2 gap-4 h-[400px] md:h-[500px] lg:h-full">
-                    <CategoryCard item={set[1]} className="col-span-1 row-span-1" />
-                    <CategoryCard item={set[2]} className="col-span-1 row-span-1" />
-                    <CategoryCard item={set[3]} className="col-span-2 row-span-1" />
+              return (
+                <div key={setIndex} className="w-full shrink-0 px-1">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-auto lg:h-[600px]">
+                    {/* Left Side: Large Card */}
+                    <CategoryCard
+                      item={set[0] as HighlightItem}
+                      isLarge
+                      className="h-[300px] md:h-[450px] lg:h-full"
+                    />
+
+                    {/* Right Side: Grid of smaller cards */}
+                    <div className="grid grid-cols-2 grid-rows-2 gap-4 h-[400px] md:h-[500px] lg:h-full">
+                      <CategoryCard
+                        item={set[1] as HighlightItem}
+                        className="col-span-1 row-span-1"
+                      />
+                      <CategoryCard
+                        item={set[2] as HighlightItem}
+                        className="col-span-1 row-span-1"
+                      />
+                      <CategoryCard
+                        item={set[3] as HighlightItem}
+                        className="col-span-2 row-span-1"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         {/* Navigation Arrows */}
-        <div className="hidden lg:block">
+        <div className="block">
           <NavigationArrow direction="left" onClick={prevSlide} />
           <NavigationArrow direction="right" onClick={nextSlide} />
         </div>
