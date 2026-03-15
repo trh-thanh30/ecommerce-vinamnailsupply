@@ -18,6 +18,7 @@ import {
   jwtConfig,
   rateLimitConfig,
   storageConfig,
+  stripeConfig,
   validateEnv,
 } from './config';
 
@@ -68,6 +69,7 @@ const envPath = join(rootDir, envFile);
         rateLimitConfig,
         bullConfig,
         storageConfig,
+        stripeConfig,
       ],
     }),
     BullModule.forRootAsync({
