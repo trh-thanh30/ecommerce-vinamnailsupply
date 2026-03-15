@@ -17,6 +17,7 @@ interface ProductData {
   category: string;
   originPrice: number;
   priceNow: number;
+  isNew?: boolean;
 }
 
 const generateLink = (id: string, name: string) => {
@@ -76,13 +77,25 @@ const DUMMY_PRODUCTS: ProductData[] = [
 ];
 
 function CardItem(product: ProductData) {
-  const { id, img, link, productName, category, originPrice, priceNow } = product;
+  const { id, img, link, productName, category, originPrice, priceNow, isNew } = product;
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   return (
     <>
       <div className="group bg-white rounded-none border border-[#eaddcf] hover:shadow-2xl transition-all duration-500 flex flex-col h-full relative shadow-sm overflow-hidden text-center">
-        {originPrice > priceNow && <SaleBtn />}
+        {/* Container cho badges - dùng flex-col để chúng tự xếp chồng */}
+        <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
+          {isNew && (
+            <div className="relative h-7 w-20">
+              <SaleBtn text="NEW" className="top-0! left-0!" />
+            </div>
+          )}
+          {originPrice > priceNow && (
+            <div className="relative h-7 w-20">
+              <SaleBtn className="top-0! left-0!" />
+            </div>
+          )}
+        </div>
 
         <div className="relative block overflow-hidden aspect-4/5 bg-[#fff9f3] border-b border-[#eaddcf]/30">
           <Link href={link}>
@@ -195,8 +208,9 @@ function CardItem(product: ProductData) {
   );
 }
 
-export default function ProductCard() {
-  const totalSets = Math.ceil(DUMMY_PRODUCTS.length / 2);
+export default function ProductCard({ products }: { products?: ProductData[] }) {
+  const displayProducts = products || DUMMY_PRODUCTS;
+  const totalSets = Math.ceil(displayProducts.length / 2);
   const [displayIndex, setDisplayIndex] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -205,11 +219,11 @@ export default function ProductCard() {
 
   const sets = useMemo(() => {
     const originalSets = [];
-    for (let i = 0; i < DUMMY_PRODUCTS.length; i += 2) {
-      originalSets.push(DUMMY_PRODUCTS.slice(i, i + 2));
+    for (let i = 0; i < displayProducts.length; i += 2) {
+      originalSets.push(displayProducts.slice(i, i + 2));
     }
     return [originalSets[originalSets.length - 1], ...originalSets, originalSets[0]];
-  }, []);
+  }, [displayProducts]);
 
   const nextSlide = useCallback(() => {
     if (isTransitioning) return;
@@ -264,8 +278,8 @@ export default function ProductCard() {
   return (
     <div className="w-full mb-12 md:mb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {DUMMY_PRODUCTS.map((product) => (
+        <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {displayProducts.map((product) => (
             <CardItem key={product.id} {...product} />
           ))}
         </div>

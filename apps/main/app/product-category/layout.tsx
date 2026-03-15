@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function ProductLayout({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-white">{children}</div>;
+  return <div className="min-h-screen bg-transparent">{children}</div>;
 }

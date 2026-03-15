@@ -213,7 +213,7 @@ export default function HighlightCategory({
               if (!set || set.length < 4) return null;
 
               return (
-                <div key={setIndex} className="w-full shrink-0 px-1">
+                <div key={setIndex} className="w-full shrink-0">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-auto lg:h-[600px]">
                     {/* Left Side: Large Card */}
                     <CategoryCard
