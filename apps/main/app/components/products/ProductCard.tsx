@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState } from 'react';
 import SaleBtn from '../ui/SaleBtn';
 import AddToBasketButton from './AddToBasketButton';
-import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import PreviewProduct from '../ui/PreviewProduct';

@@ -9,7 +9,7 @@ import ProductGallery from '../../product-category/components/ProductGallery';
 import ProductInfo from '../../product-category/components/ProductInfo';
 import AdditionalInfo from '../../product-category/components/AdditionalInfo';
 import RelatedProducts from '../../product-category/components/RelatedProducts';
-import ProductSidebar from '../../product-category/components/ProductSidebar';
+import StickyAddToBasket from '../../product-category/components/StickyAddToBasket';
 import { MOCK_PRODUCT } from '../../product-category/schema/product';
 
 export default function ProductDetailView() {
@@ -21,42 +21,54 @@ export default function ProductDetailView() {
   const product = {
     ...MOCK_PRODUCT,
     id: slug || MOCK_PRODUCT.id,
-    name: slug ? `${MOCK_PRODUCT.name} (Product ${slug})` : MOCK_PRODUCT.name,
+    name: slug ? `${MOCK_PRODUCT.name}` : MOCK_PRODUCT.name,
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 relative">
+      {/* Scroll Sentinel for Sticky Bar */}
+      <div
+        id="top-scroll-sentinel"
+        className="absolute top-[100px] left-0 w-full h-px pointer-events-none invisible"
+      />
+
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-8">
-        <Link href="/" className="hover:text-pink-500 transition-colors">
+      <nav className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-8 lg:mb-12">
+        <Link href="/" className="hover:text-zinc-900 transition-colors">
           Home
         </Link>
         <ChevronRight size={10} />
-        <Link href="/product-category/gel-polish" className="hover:text-pink-500 transition-colors">
+        <Link href="/product-category/gel-polish" className="hover:text-zinc-900 transition-colors">
           Gel Polish
         </Link>
         <ChevronRight size={10} />
-        <span className="text-zinc-900">{product.name}</span>
+        <span className="text-zinc-900 font-black">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Main Content Area: Gallery & Info */}
-        <div className="lg:col-span-9">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+      <div className="flex flex-col gap-16 lg:gap-24">
+        {/* Main Content Area: Gallery & Info (50/50 Split) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start relative">
+          <div className="lg:sticky lg:top-24 z-10">
             <ProductGallery images={product.images} discount={product.discount} />
-            <ProductInfo product={product} />
           </div>
 
-          <AdditionalInfo product={product} />
+          <div className="lg:pl-4 xl:pl-8 flex flex-col">
+            <ProductInfo product={product} />
+          </div>
         </div>
 
-        {/* Sidebar Area */}
-        <div className="hidden lg:block lg:col-span-3">
-          <ProductSidebar />
+        {/* Additional Information (Full Width) */}
+        <div className="border-t border-zinc-100 pt-12 lg:pt-16">
+          <AdditionalInfo product={product} />
         </div>
       </div>
 
-      <RelatedProducts />
+      <div className="mt-16 lg:mt-24 border-t border-zinc-100 pt-12 lg:pt-16">
+        <RelatedProducts />
+      </div>
+
+      {/* Sticky Add to Cart Bar */}
+      <StickyAddToBasket product={product} />
     </div>
   );
 }

@@ -69,7 +69,7 @@ export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
                 {product.currency || '£'}
                 {product.price.toFixed(2)}
               </span>
-              <span className="text-[9px] md:text-[11px] font-black text-zinc-400 uppercase tracking-widest">
+              <span className="text-xs font-black text-zinc-400 uppercase tracking-wide">
                 inc. VAT
               </span>
             </div>
@@ -79,7 +79,7 @@ export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
         {/* Right/Bottom: Actions */}
         <div className="flex items-center gap-2 md:gap-6 w-full md:w-auto shrink-0 border-t md:border-t-0 border-zinc-100 pt-2 md:pt-0">
           <div className="flex items-center gap-3 shrink-0 h-11 md:h-12">
-            <span className="hidden lg:inline-block text-[11px] font-black text-zinc-400 uppercase tracking-[0.2em]">
+            <span className="hidden lg:inline-block text-xs font-black text-zinc-400 uppercase tracking-widest">
               Quantity
             </span>
             <div className="h-full">
@@ -96,7 +96,7 @@ export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
             }}
             quantity={quantity}
             variant="outline"
-            className="flex-1 md:flex-none h-11 md:h-12 px-6 md:px-10 text-[11px] md:text-[13px] font-black uppercase tracking-[0.15em] whitespace-nowrap transition-all active:scale-95 min-w-0 md:min-w-[180px]"
+            className="flex-1 md:flex-none h-11 md:h-12 px-6 md:px-10 text-xs md:text-sm font-black uppercase tracking-widest whitespace-nowrap transition-all active:scale-95 min-w-0 md:min-w-[180px]"
           />
         </div>
       </div>

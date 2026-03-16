@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import SaleBadge from './SaleBadge';
 import { useImageZoom } from '../hooks/useImageZoom';
@@ -14,99 +14,76 @@ export default function ProductGallery({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const { handleMouseMove, handleMouseEnter, handleMouseLeave, zoomStyles } = useImageZoom();
 
   const handleNext = useCallback(() => {
     if (activeIndex < images.length - 1) {
-      setIsTransitioning(true);
       setActiveIndex((prev) => prev + 1);
     }
   }, [activeIndex, images.length]);
 
   const handlePrev = useCallback(() => {
     if (activeIndex > 0) {
-      setIsTransitioning(true);
       setActiveIndex((prev) => prev - 1);
     }
   }, [activeIndex]);
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    // Chỉ kích hoạt drag trên mobile hoặc khi không đang zoom (desktop)
-    if (window.innerWidth < 768) {
-      setIsDragging(true);
-      setStartX(e.clientX);
-      setDragOffset(0);
-      setIsTransitioning(false);
+  // Sync scroll position when activeIndex changes from thumbnails or buttons
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTo({
+        left: activeIndex * containerRef.current.offsetWidth,
+        behavior: 'smooth',
+      });
     }
-  };
+  }, [activeIndex]);
 
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!isDragging) return;
-    setDragOffset(e.clientX - startX);
-  };
-
-  const onPointerUp = () => {
-    if (!isDragging) return;
-
-    setIsDragging(false);
-    const threshold = 60;
-
-    if (dragOffset < -threshold && activeIndex < images.length - 1) {
-      handleNext();
-    } else if (dragOffset > threshold && activeIndex > 0) {
-      handlePrev();
-    } else {
-      setIsTransitioning(true);
+  // Handle manual scroll to update activeIndex
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const scrollLeft = e.currentTarget.scrollLeft;
+    const width = e.currentTarget.offsetWidth;
+    const newIndex = Math.round(scrollLeft / width);
+    if (newIndex !== activeIndex) {
+      setActiveIndex(newIndex);
     }
-    setDragOffset(0);
-  };
-
-  const handleMainImageClick = () => {
-    // Chỉ mở lightbox nếu không phải đang kết thúc một cú kéo
-    if (Math.abs(dragOffset) < 10) {
-      setIsLightboxOpen(true);
-    }
-  };
-
-  const onTransitionEnd = () => {
-    setIsTransitioning(false);
   };
 
   return (
     <div className="flex flex-col gap-3 relative grow">
       <div
-        className="w-full aspect-square bg-white border border-zinc-100 relative group overflow-hidden rounded-xl shrink-0 cursor-zoom-in touch-pan-y"
+        className="w-full aspect-square bg-white border border-zinc-100 relative group overflow-hidden rounded-xl shrink-0 cursor-zoom-in"
         onMouseMove={handleMouseMove}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onClick={handleMainImageClick}
+        onClick={() => setIsLightboxOpen(true)}
       >
         <SaleBadge discount={discount} />
 
-        {/* Main Images Slider */}
+        {/* Main Images Slider with CSS Scroll Snapping */}
         <div
-          className={`flex h-full w-full will-change-transform ${isTransitioning ? 'transition-transform duration-300 ease-out' : 'transition-none'}`}
-          style={{
-            transform: `translateX(calc(-${activeIndex * 100}% + ${dragOffset}px))`,
-          }}
-          onTransitionEnd={onTransitionEnd}
+          ref={containerRef}
+          onScroll={handleScroll}
+          className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
         >
           {images.map((img, idx) => (
-            <div key={idx} className="min-w-full h-full relative">
+            <div key={idx} className="min-w-full h-full relative snap-start shrink-0">
               <div
                 className="w-full h-full transition-transform duration-200 ease-out"
-                style={idx === activeIndex ? {
-                  // Chỉ áp dụng zoom nội tại trên Desktop (md: 768px trở lên)
-                  ...(typeof window !== 'undefined' && window.innerWidth >= 768 ? zoomStyles : {})
-                } : {}}
+                style={
+                  idx === activeIndex &&
+                  isMounted &&
+                  typeof window !== 'undefined' &&
+                  window.innerWidth >= 768
+                    ? zoomStyles
+                    : {}
+                }
               >
                 <Image
                   src={img}
@@ -124,13 +101,19 @@ export default function ProductGallery({
         {images.length > 1 && (
           <div className="hidden md:block">
             <button
-              onClick={(e) => { e.stopPropagation(); handlePrev(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePrev();
+              }}
               className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-pink-500 transition-all ${activeIndex === 0 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
             >
               <ChevronLeft size={20} />
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); handleNext(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleNext();
+              }}
               className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-pink-500 transition-all ${activeIndex === images.length - 1 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
             >
               <ChevronRight size={20} />
@@ -152,12 +135,13 @@ export default function ProductGallery({
       </div>
 
       {/* Thumbnails */}
-      <div className={`flex flex-wrap gap-2 ${images.length > 4 ? 'justify-start' : 'justify-center'}`}>
+      <div
+        className={`flex flex-wrap gap-2 ${images.length > 4 ? 'justify-start' : 'justify-center'}`}
+      >
         {images.map((img, idx) => (
           <button
             key={idx}
             onClick={() => {
-              setIsTransitioning(true);
               setActiveIndex(idx);
             }}
             className={`w-16 h-16 border rounded-md overflow-hidden transition-all bg-white p-1 ${activeIndex === idx ? 'border-pink-500 ring-1 ring-pink-500' : 'border-zinc-200 opacity-70 hover:opacity-100 hover:border-zinc-300'}`}
