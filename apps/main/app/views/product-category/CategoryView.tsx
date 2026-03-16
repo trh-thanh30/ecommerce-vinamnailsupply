@@ -3,9 +3,11 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import { SlidersHorizontal, ChevronDown, LayoutGrid, Sparkles, ShoppingBag } from 'lucide-react';
+import { LayoutGrid, Sparkles, ShoppingBag } from 'lucide-react';
 import HighlightCategory from '@/app/views/home/components/HighlightCategory';
 import SectionDivider from '@/app/components/ui/SectionDivider';
+import FilterButton from '@/app/components/ui/FilterButton';
+import SortSelect from '@/app/components/ui/SortSelect';
 import {
   Pagination,
   PaginationContent,
@@ -228,27 +230,8 @@ export default function CategoryView() {
             </p>
 
             <div className="flex items-center gap-3 w-full md:w-auto">
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2 border border-[#eaddcf] text-emerald hover:text-primary-pink hover:border-primary-pink transition-all rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm bg-white">
-                <SlidersHorizontal size={14} />
-                <span>Filters</span>
-              </button>
-
-              <div className="relative group flex-1 md:flex-none">
-                <select
-                  name="orderby"
-                  className="w-full bg-white border border-[#eaddcf] text-emerald group-hover:text-primary-pink group-hover:border-primary-pink text-[10px] font-black uppercase tracking-widest py-2 pl-4 pr-10 rounded-full appearance-none outline-none transition-colors cursor-pointer shadow-sm"
-                >
-                  <option value="menu_order">Default sorting</option>
-                  <option value="popularity">Sort by popularity</option>
-                  <option value="date">Sort by latest</option>
-                  <option value="price">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                </select>
-                <ChevronDown
-                  size={14}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald group-hover:text-primary-pink pointer-events-none transition-colors"
-                />
-              </div>
+              <FilterButton onClick={() => console.log('Filter clicked')} />
+              <SortSelect />
             </div>
           </div>
 
