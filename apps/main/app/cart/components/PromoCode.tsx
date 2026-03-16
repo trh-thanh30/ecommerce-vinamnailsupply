@@ -22,38 +22,38 @@ export default function PromoCode() {
   };
 
   return (
-    <div className="mt-8 pt-2">
-      <h3 className="text-zinc-900 mb-4 uppercase font-bold border-b-2 border-zinc-300 pb-2 tracking-widest">
+    <div className="mt-8 pt-6 border-t border-zinc-100">
+      <h3 className="text-zinc-500 mb-4 uppercase text-sm tracking-wider font-medium">
         Have a promo code?
       </h3>
 
       <form onSubmit={handleApply} className="flex gap-2">
         <div className="relative flex-1">
-          <Ticket className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-300" size={16} />
+          <Ticket className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
           <input
             type="text"
             placeholder="CODE..."
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className="w-full bg-zinc-50 border border-zinc-100 py-2.5 pl-10 pr-3 rounded-none focus:outline-none focus:ring-1 focus:ring-pink-500 transition-all text-[11px]  uppercase tracking-widest placeholder:text-zinc-300"
+            className="w-full bg-zinc-50 border border-zinc-200 py-3 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-primary-pink/20 focus:border-primary-pink transition-all text-sm uppercase tracking-widest placeholder:text-zinc-400 font-bold text-zinc-900"
           />
         </div>
         <button
           type="submit"
           disabled={status === 'loading'}
-          className="bg-white text-(--primary-color) px-4 py-2 border-2 border-solid border-primary-pink rounded-none font-black text-[10px] uppercase tracking-widest hover:bg-(--primary-color) hover:text-white transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
+          className="bg-zinc-900 text-white px-6 py-3 font-bold text-xs uppercase tracking-widest hover:bg-emerald transition-all disabled:opacity-50 active:scale-95 cursor-pointer shadow-sm"
         >
           {status === 'loading' ? '...' : 'Apply'}
         </button>
       </form>
 
       {status === 'success' && (
-        <p className="text-green-600 text-[9px] font-black mt-2 ml-1 uppercase tracking-widest animate-pulse">
+        <p className="text-emerald text-xs font-bold mt-3 ml-1 uppercase tracking-widest animate-pulse">
           ✓ Applied!
         </p>
       )}
       {status === 'error' && (
-        <p className="text-pink-600 text-[9px] font-black mt-2 ml-1 uppercase tracking-widest animate-pulse">
+        <p className="text-pink-600 text-xs font-bold mt-3 ml-1 uppercase tracking-widest animate-pulse">
           ✕ Invalid code
         </p>
       )}

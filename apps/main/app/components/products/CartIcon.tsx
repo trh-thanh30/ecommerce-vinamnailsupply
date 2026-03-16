@@ -22,19 +22,19 @@ export default function CartIcon() {
         href="/cart"
         className="flex items-center gap-2 cursor-pointer border-none bg-transparent p-0 outline-none decoration-none"
       >
-        <span className="text-[10px] font-black text-emerald/60 group-hover:text-emerald transition-colors uppercase tracking-widest hidden lg:block">
+        <span className="text-[11px] font-black text-emerald/60 group-hover:text-emerald transition-colors uppercase tracking-widest hidden lg:block">
           Basket
         </span>
         <div className="relative">
           <div className="p-2 text-emerald/80 group-hover:text-emerald transition-all duration-500 ease-in-out group-hover:scale-110">
             <ShoppingBag
-              size={24}
+              size={28}
               strokeWidth={1.5}
               className="transition-all duration-500 ease-in-out"
             />
           </div>
           {itemCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 bg-emerald text-[#fff9f3] text-[9px] font-black h-4 w-4 flex items-center justify-center rounded-full shadow-sm transition-all duration-500 ease-in-out group-hover:bg-primary-pink group-hover:scale-110">
+            <span className="absolute top-0.5 right-0.5 bg-emerald text-[#fff9f3] text-[10px] font-black h-5 w-5 flex items-center justify-center rounded-full shadow-sm transition-all duration-500 ease-in-out group-hover:bg-primary-pink group-hover:scale-110">
               {itemCount}
             </span>
           )}

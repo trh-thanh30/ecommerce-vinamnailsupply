@@ -20,7 +20,7 @@ const UpdateBasketButton = ({
   disabled = false,
 }: UpdateBasketButtonProps) => {
   const baseStyles =
-    'py-1 text-[11px] uppercase tracking-[0.05em] transition-all duration-300 flex items-center justify-center gap-2 px-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    'py-2.5 px-6 text-xs font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants = {
     solid:
