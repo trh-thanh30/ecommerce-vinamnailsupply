@@ -9,15 +9,24 @@ import Image from 'next/image';
 import PreviewProduct from '../ui/PreviewProduct';
 import AddToWishlistButton from './AddToWishlistButton';
 
-interface ProductData {
+export interface ProductData {
   id: string;
   img: string;
+  hoverImg?: string;
   link: string;
   productName: string;
   category: string;
   originPrice: number;
   priceNow: number;
   isNew?: boolean;
+}
+
+export type ProductCardVariant = 'default' | 'simple' | 'new';
+
+export interface ProductCardItemProps {
+  product: ProductData;
+  variant?: ProductCardVariant;
+  className?: string;
 }
 
 const generateLink = (id: string, name: string) => {
@@ -76,13 +85,83 @@ const DUMMY_PRODUCTS: ProductData[] = [
   },
 ];
 
-function CardItem(product: ProductData) {
+export function ProductCardItem({
+  product,
+  variant = 'default',
+  className = '',
+}: ProductCardItemProps) {
   const { id, img, link, productName, category, originPrice, priceNow, isNew } = product;
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
+  if (variant === 'new') {
+    return (
+      <div
+        className={`group bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full relative ${className}`}
+      >
+        {isNew && <SaleBtn text="NEW" />}
+
+        {/* Wishlist Button - Visible on mobile, hover on desktop */}
+        <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:scale-90 md:group-hover:scale-100">
+          <AddToWishlistButton
+            product={{ id, name: productName, price: priceNow, image: img }}
+            variant="minimal"
+            className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
+          />
+        </div>
+
+        <div className="relative block overflow-hidden aspect-square bg-zinc-50">
+          <Link href={link} className="block w-full h-full relative group">
+            <Image
+              src={img}
+              alt={productName}
+              fill
+              className={`object-cover transition-all duration-500 ${product.hoverImg ? 'group-hover:opacity-0 group-hover:scale-105' : 'group-hover:scale-105'}`}
+            />
+            {product.hoverImg && (
+              <Image
+                src={product.hoverImg}
+                alt={`${productName} hover`}
+                fill
+                className="absolute inset-0 object-cover opacity-0 transition-all duration-500 group-hover:opacity-100 scale-110 group-hover:scale-100"
+              />
+            )}
+          </Link>
+        </div>
+        <div className="p-3 flex flex-col grow text-center">
+          <span className="text-[10px] font-bold text-primary-pink/70 mb-1 uppercase tracking-widest transition-colors duration-300">
+            {category}
+          </span>
+          <Link href={link} className="block mb-2">
+            <h3 className="text-xs font-bold text-zinc-800 group-hover:text-primary-pink line-clamp-2 min-h-[32px] uppercase tracking-tight leading-tight transition-colors duration-300">
+              {productName}
+            </h3>
+          </Link>
+          <div className="mt-auto">
+            <div className="flex items-baseline justify-center gap-x-2 mb-2">
+              <span className="text-xl font-black text-zinc-900">£{priceNow.toFixed(2)}</span>
+              <span className="text-[9px] font-bold text-zinc-400 uppercase">inc. VAT</span>
+            </div>
+            {/* Desktop Button */}
+            <AddToBasketButton
+              product={{ id, name: productName, price: priceNow, image: img }}
+              variant="outline"
+              className="hidden md:flex w-full py-2 text-[11px]"
+            />
+            {/* Mobile Button */}
+            <AddToBasketButton
+              product={{ id, name: productName, price: priceNow, image: img }}
+              variant="solid"
+              className="md:hidden w-full mt-2 rounded-none"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <>
-      <div className="group bg-white rounded-none border border-[#eaddcf] hover:shadow-2xl transition-all duration-500 flex flex-col h-full relative shadow-sm overflow-hidden text-center">
+    <div className={`flex flex-col h-full w-full ${className}`}>
+      <div className="group bg-white rounded-none border border-[#eaddcf] hover:shadow-2xl transition-all duration-500 flex flex-col grow relative shadow-sm overflow-hidden text-center">
         {/* Container cho badges - dùng flex-col để chúng tự xếp chồng */}
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
           {isNew && (
@@ -108,62 +187,68 @@ function CardItem(product: ProductData) {
             />
           </Link>
 
-          {/* QUICK VIEW BUTTON - Thuôn dài, sát đáy ảnh hơn (bottom-3) */}
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setIsPreviewOpen(true);
-            }}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 text-zinc-800 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-pink hover:text-white border border-[#eaddcf]/30 font-bold text-[9px] uppercase tracking-[0.25em] hidden md:flex items-center gap-3 whitespace-nowrap"
-          >
-            <Eye size={14} />
-            Quick View
-          </button>
-
-          <div className="absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 scale-90 group-hover:scale-100">
-            <AddToWishlistButton
-              product={{
-                id,
-                name: productName,
-                price: priceNow,
-                image: img,
+          {variant !== 'simple' && (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsPreviewOpen(true);
               }}
-              variant="minimal"
-              className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
-            />
-          </div>
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 text-zinc-800 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-pink hover:text-white border border-[#eaddcf]/30 font-bold text-[10px] md:text-xs uppercase tracking-widest hidden md:flex items-center gap-3 whitespace-nowrap"
+            >
+              <Eye size={14} />
+              Quick View
+            </button>
+          )}
+
+          {variant !== 'simple' && (
+            <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:scale-90 md:group-hover:scale-100">
+              <AddToWishlistButton
+                product={{
+                  id,
+                  name: productName,
+                  price: priceNow,
+                  image: img,
+                }}
+                variant="minimal"
+                className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
+              />
+            </div>
+          )}
         </div>
 
         <div className="p-4 md:p-5 flex flex-col grow relative">
-          <span className="text-[9px] font-black text-primary-pink mb-1.5 uppercase tracking-[0.2em] transition-colors duration-300">
+          <span className="text-xs font-black text-primary-pink mb-1.5 uppercase tracking-wider transition-colors duration-300">
             {category}
           </span>
           <Link href={link} className="block mb-3">
-            <h3 className="text-[12px] md:text-[14px] font-bold text-emerald group-hover:text-primary-pink line-clamp-2 min-h-[36px] md:min-h-[40px] uppercase tracking-wide leading-tight transition-colors duration-300">
+            <h3 className="text-sm md:text-base font-bold text-emerald group-hover:text-primary-pink line-clamp-2 min-h-[36px] md:min-h-[40px] uppercase tracking-wide leading-tight transition-colors duration-300">
               {productName}
             </h3>
           </Link>
 
           <div className="mt-auto pt-2">
-            <div className="relative h-12 overflow-hidden">
+            {/* ------------------------------------- */}
+            {/* DESKTOP VARIANT (Hover to Add to Cart)*/}
+            {/* ------------------------------------- */}
+            <div className="hidden md:block relative h-12 overflow-hidden">
               <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
-                <div className="flex items-baseline justify-center gap-x-2 md:gap-x-3">
+                <div className="flex items-baseline justify-center gap-x-3">
                   {originPrice > priceNow && (
-                    <span className="text-[10px] md:text-[12px] text-emerald/30 line-through font-bold">
+                    <span className="text-xs text-emerald/30 line-through font-bold">
                       £{originPrice.toFixed(2)}
                     </span>
                   )}
-                  <span className="text-[18px] md:text-[20px] font-black text-emerald whitespace-nowrap tracking-tighter leading-none">
+                  <span className="text-2xl font-black text-emerald whitespace-nowrap tracking-tighter leading-none">
                     £{priceNow.toFixed(2)}
                   </span>
-                  <span className="text-[8px] font-black text-emerald/30 uppercase tracking-tighter whitespace-nowrap">
+                  <span className="text-[10px] font-black text-emerald/30 uppercase tracking-tighter whitespace-nowrap">
                     inc. VAT
                   </span>
                 </div>
               </div>
 
-              <div className="hidden md:flex absolute inset-0 translate-y-full group-hover:translate-y-0 transition-all duration-500 items-center justify-center">
+              <div className="absolute inset-0 translate-y-full group-hover:translate-y-0 transition-all duration-500 flex items-center justify-center">
                 <AddToBasketButton
                   product={{
                     id,
@@ -175,25 +260,35 @@ function CardItem(product: ProductData) {
                   className="w-full h-10 text-[11px] font-bold shadow-sm"
                 />
               </div>
+            </div>
 
-              <div className="md:hidden absolute inset-0 flex items-center justify-center">
-                <div className="flex items-baseline justify-center gap-x-2">
-                  <span className="text-[16px] font-black text-emerald">
-                    £{priceNow.toFixed(2)}
+            {/* ------------------------------------- */}
+            {/* MOBILE VARIANT (Always visible)       */}
+            {/* ------------------------------------- */}
+            <div className="md:hidden flex flex-col gap-2">
+              <div className="flex items-center justify-center gap-x-2">
+                {originPrice > priceNow && (
+                  <span className="text-[10px] text-emerald/40 line-through font-bold">
+                    £{originPrice.toFixed(2)}
                   </span>
-                  <AddToBasketButton
-                    product={{
-                      id,
-                      name: productName,
-                      price: priceNow,
-                      image: img,
-                    }}
-                    variant="minimal"
-                    className="p-0 text-primary-pink"
-                    showIcon
-                  />
-                </div>
+                )}
+                <span className="text-lg font-black text-emerald leading-none">
+                  £{priceNow.toFixed(2)}
+                </span>
+                <span className="text-[8px] font-black text-emerald/30 uppercase tracking-tighter">
+                  inc. VAT
+                </span>
               </div>
+              <AddToBasketButton
+                product={{
+                  id,
+                  name: productName,
+                  price: priceNow,
+                  image: img,
+                }}
+                variant="solid"
+                className="w-full rounded-none"
+              />
             </div>
           </div>
         </div>
@@ -204,131 +299,40 @@ function CardItem(product: ProductData) {
         onClose={() => setIsPreviewOpen(false)}
         product={product}
       />
-    </>
+    </div>
   );
 }
 
-export default function ProductCard({ products }: { products?: ProductData[] }) {
+export default function ProductCard({
+  products,
+  variant = 'default',
+}: {
+  products?: ProductData[];
+  variant?: ProductCardVariant;
+}) {
   const displayProducts = products || DUMMY_PRODUCTS;
-  const totalSets = Math.ceil(displayProducts.length / 2);
-  const [displayIndex, setDisplayIndex] = useState(1);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
-
-  const sets = useMemo(() => {
-    const originalSets = [];
-    for (let i = 0; i < displayProducts.length; i += 2) {
-      originalSets.push(displayProducts.slice(i, i + 2));
-    }
-    return [originalSets[originalSets.length - 1], ...originalSets, originalSets[0]];
-  }, [displayProducts]);
-
-  const nextSlide = useCallback(() => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setDisplayIndex((prev) => prev + 1);
-  }, [isTransitioning]);
-
-  const prevSlide = useCallback(() => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setDisplayIndex((prev) => prev - 1);
-  }, [isTransitioning]);
-
-  const onTransitionEnd = () => {
-    setIsTransitioning(false);
-    if (displayIndex === 0) setDisplayIndex(totalSets);
-    else if (displayIndex === totalSets + 1) setDisplayIndex(1);
-  };
-
-  const handleDragStart = (e: React.PointerEvent, clientX: number) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-
-    setIsTransitioning(false);
-    setIsDragging(true);
-    setStartX(clientX);
-    setDragOffset(0);
-
-    if (displayIndex === 0) setDisplayIndex(totalSets);
-    else if (displayIndex === totalSets + 1) setDisplayIndex(1);
-  };
-
-  const handleDragMove = (clientX: number) => {
-    if (!isDragging) return;
-    setDragOffset(clientX - startX);
-  };
-
-  const handleDragEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-
-    const threshold = 50;
-    setIsTransitioning(true);
-
-    if (dragOffset < -threshold) {
-      nextSlide();
-    } else if (dragOffset > threshold) {
-      prevSlide();
-    }
-    setDragOffset(0);
-  };
 
   return (
     <div className="w-full mb-12 md:mb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {displayProducts.map((product) => (
-            <CardItem key={product.id} {...product} />
+            <ProductCardItem key={product.id} product={product} variant={variant} />
           ))}
         </div>
 
-        {/* Mobile Infinite Slider */}
-        <div
-          className="md:hidden relative overflow-visible select-none touch-pan-y"
-          onPointerDown={(e) => handleDragStart(e, e.clientX)}
-          onPointerMove={(e) => handleDragMove(e.clientX)}
-          onPointerUp={handleDragEnd}
-          onPointerLeave={handleDragEnd}
-        >
-          <div className="overflow-hidden">
-            <div
-              className={`flex will-change-transform ${isTransitioning && !isDragging ? 'transition-transform duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]' : 'transition-none'}`}
-              style={{ transform: `translateX(calc(-${displayIndex * 100}% + ${dragOffset}px))` }}
-              onTransitionEnd={onTransitionEnd}
-            >
-              {sets.map((set, setIndex) => (
-                <div key={setIndex} className="min-w-full flex gap-3 px-1 py-4">
-                  {set?.map((product) => (
-                    <div key={product.id} className="w-[calc(50%-8px)] shrink-0">
-                      <CardItem {...product} />
-                    </div>
-                  ))}
-                  {set?.length === 1 && <div className="w-[calc(50%-8px)] shrink-0" />}
-                </div>
-              ))}
-            </div>
+        {/* Mobile Slider using CSS Scroll Snapping */}
+        <div className="md:hidden relative group">
+          <div
+            className="grid grid-flow-col auto-cols-[75%] sm:auto-cols-[45%] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            {displayProducts.map((product) => (
+              <div key={product.id} className="snap-start h-full flex flex-col">
+                <ProductCardItem product={product} variant={variant} />
+              </div>
+            ))}
           </div>
-
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              prevSlide();
-            }}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-white/95 rounded-full shadow-lg text-emerald -ml-3 border border-[#eaddcf] active:scale-90 transition-all"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              nextSlide();
-            }}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-white/95 rounded-full shadow-lg text-emerald -mr-3 border border-[#eaddcf] active:scale-90 transition-all"
-          >
-            <ChevronRight size={20} />
-          </button>
         </div>
       </div>
     </div>
