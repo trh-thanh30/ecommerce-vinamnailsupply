@@ -32,7 +32,7 @@ export default function UserMenu() {
       >
         <div className="p-2 text-emerald/40 group-hover:text-emerald transition-all ease-in-out group-hover:scale-110 rounded-full group-hover:bg-emerald/5">
           <UserIcon
-            size={24}
+            size={28}
             strokeWidth={1.5}
             className="group-hover:fill-emerald/10 transition-all ease-in-out"
           />
@@ -53,9 +53,9 @@ export default function UserMenu() {
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500">
-            <Avatar className="h-9 w-9 border-2 border-[#eaddcf] group-hover:border-emerald/50 group-hover:shadow-md group-hover:shadow-emerald/10 transition-all duration-300">
+            <Avatar className="h-10 w-10 border-2 border-[#eaddcf] group-hover:border-emerald/50 group-hover:shadow-md group-hover:shadow-emerald/10 transition-all duration-300">
               <AvatarImage src={user?.avatar_url} alt={userName} className="object-cover" />
-              <AvatarFallback className="bg-[#fff9f3] text-emerald/70 font-bold text-xs border border-[#eaddcf]">
+              <AvatarFallback className="bg-[#fff9f3] text-emerald/70 font-bold text-sm border border-[#eaddcf]">
                 {userInitials}
               </AvatarFallback>
             </Avatar>

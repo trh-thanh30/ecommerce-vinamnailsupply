@@ -76,10 +76,17 @@ export default function CheckOutView() {
     if (hasBillingErrors) {
       setTimeout(() => {
         const container = document.querySelector('.billing-form-container');
-        container?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
+        if (container) {
+          const headerHeight =
+            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
+          const elementPosition = container.getBoundingClientRect().top + window.scrollY;
+          const offsetPosition = elementPosition - headerHeight - 20;
+
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth',
+          });
+        }
       }, 50);
     } else {
       // Tìm ô lỗi đầu tiên theo name attribute để cuộn đến
@@ -88,52 +95,70 @@ export default function CheckOutView() {
         const errorElements = document.getElementsByName(firstErrorKey);
         const errorElement = errorElements[0];
         if (errorElement) {
-          errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const headerHeight =
+            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
+          const elementPosition = errorElement.getBoundingClientRect().top + window.scrollY;
+          const offsetPosition = elementPosition - headerHeight - 100; // Cuộn sâu hơn để thấy label
+
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth',
+          });
         }
       }
     }
   };
 
   return (
-    <div className="bg-white min-h-screen">
+    <div className="bg-[#fcfaf8] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="mb-10">
+        <div className="mb-12">
           <CheckoutSteps currentStep={2} />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Column: Form Details */}
-          <div className="lg:col-span-7 space-y-10">
+          <div className="lg:col-span-7 space-y-8">
             <CouponLoginToggles />
 
             <form
               id="checkout-form"
               onSubmit={handleSubmit(onSubmit, onError)}
               noValidate
-              className="space-y-10"
+              className="space-y-8"
             >
-              <BillingForm
-                register={register}
-                errors={errors}
-                shipToDifferent={shipToDifferent}
-                setShipToDifferent={(val) => setValue('ship_to_different', val)}
-                createAccount={createAccount}
-                setCreateAccount={(val) => setValue('create_account', val)}
-              />
-              <ShippingOptions />
+              <div className="bg-white border border-zinc-100 shadow-sm overflow-hidden">
+                <BillingForm
+                  register={register}
+                  errors={errors}
+                  shipToDifferent={shipToDifferent}
+                  setShipToDifferent={(val) => setValue('ship_to_different', val)}
+                  createAccount={createAccount}
+                  setCreateAccount={(val) => setValue('create_account', val)}
+                />
+              </div>
+
+              <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
+                <ShippingOptions />
+              </div>
             </form>
           </div>
           {/* Right Column: Order Summary & Review */}
           <div className="lg:col-span-5 relative">
             <div className="sticky top-10 space-y-6">
-              <OrderReview />
-              <PaymentSection />
+              <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
+                <OrderReview />
+              </div>
+
+              <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
+                <PaymentSection />
+              </div>
 
               <button
                 type="submit"
                 form="checkout-form"
                 disabled={isSubmitting}
-                className="w-full bg-zinc-900 text-white py-5 rounded-none font-bold text-sm hover:bg-pink-600 transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-10 overflow-hidden relative group shadow-xl hover:shadow-pink-200"
+                className="w-full bg-zinc-900 text-white py-5 rounded-none font-bold text-sm hover:bg-emerald transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-10 overflow-hidden relative group shadow-xl hover:shadow-emerald/20"
               >
                 {isSubmitting ? (
                   <div className="flex items-center justify-center w-full gap-3">
