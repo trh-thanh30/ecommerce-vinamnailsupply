@@ -1,17 +1,9 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import {
-  SlidersHorizontal,
-  ChevronDown,
-  LayoutGrid,
-  Sparkles,
-  ShoppingBag,
-  Eye,
-} from 'lucide-react';
+import { SlidersHorizontal, ChevronDown, LayoutGrid, Sparkles, ShoppingBag } from 'lucide-react';
 import HighlightCategory from '@/app/views/home/components/HighlightCategory';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import {
@@ -23,10 +15,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/app/components/ui/Pagination-Shadcn';
-import SaleBtn from '@/app/components/ui/SaleBtn';
-import AddToBasketButton from '@/app/components/products/AddToBasketButton';
-import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
-import PreviewProduct from '@/app/components/ui/PreviewProduct';
+import { ProductCardItem } from '@/app/components/products/ProductCard';
 
 interface Product {
   id: string;
@@ -136,8 +125,6 @@ export default function CategoryView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
   const [currentPage, setCurrentPage] = useState(1);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const itemsPerPage = 25;
 
   const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
@@ -268,121 +255,9 @@ export default function CategoryView() {
           {/* Product Grid matching home page ProductCard styling - Gap changed to gap-4 */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {currentProducts.map((product) => (
-              <div
-                key={product.id}
-                className="group bg-white border border-[#eaddcf] hover:shadow-2xl transition-all duration-500 flex flex-col h-full relative shadow-sm overflow-hidden text-center"
-              >
-                {product.originPrice > product.priceNow && <SaleBtn />}
-
-                <div className="relative block overflow-hidden aspect-4/5 bg-[#fff9f3] border-b border-[#eaddcf]/30">
-                  <Link href={product.link}>
-                    <Image
-                      src={product.img}
-                      alt={product.productName}
-                      fill
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
-                    />
-                  </Link>
-
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setSelectedProduct(product);
-                      setIsPreviewOpen(true);
-                    }}
-                    className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 text-zinc-800 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-pink hover:text-white border border-[#eaddcf]/30 font-bold text-[9px] uppercase tracking-[0.25em] hidden md:flex items-center gap-3 whitespace-nowrap"
-                  >
-                    <Eye size={14} />
-                    Quick View
-                  </button>
-
-                  <div className="absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 scale-90 group-hover:scale-100">
-                    <AddToWishlistButton
-                      product={{
-                        id: product.id,
-                        name: product.productName,
-                        price: product.priceNow,
-                        image: product.img,
-                      }}
-                      variant="minimal"
-                      className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
-                    />
-                  </div>
-                </div>
-
-                <div className="p-4 md:p-5 flex flex-col grow relative">
-                  <span className="text-[9px] font-black text-primary-pink mb-1.5 uppercase tracking-[0.2em] transition-colors duration-300">
-                    {product.category}
-                  </span>
-
-                  <Link href={product.link} className="block mb-3">
-                    <h3 className="text-[12px] md:text-[14px] font-bold text-emerald group-hover:text-primary-pink line-clamp-2 min-h-[36px] md:min-h-[40px] uppercase tracking-wide leading-tight transition-colors duration-300">
-                      {product.productName}
-                    </h3>
-                  </Link>
-
-                  <div className="mt-auto pt-2 border-t border-[#eaddcf]/30">
-                    <div className="relative h-12 overflow-hidden">
-                      <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
-                        <div className="flex items-baseline justify-center gap-x-2 md:gap-x-3">
-                          {product.originPrice > product.priceNow && (
-                            <span className="text-[10px] md:text-[12px] text-emerald/30 line-through font-bold">
-                              £{product.originPrice.toFixed(2)}
-                            </span>
-                          )}
-                          <span className="text-[18px] md:text-[20px] font-black text-emerald whitespace-nowrap tracking-tighter leading-none">
-                            £{product.priceNow.toFixed(2)}
-                          </span>
-                          <span className="text-[8px] font-black text-emerald/30 uppercase tracking-tighter whitespace-nowrap">
-                            inc. VAT
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="hidden md:flex absolute inset-0 translate-y-full group-hover:translate-y-0 transition-all duration-500 items-center justify-center">
-                        <AddToBasketButton
-                          product={{
-                            id: product.id,
-                            name: product.productName,
-                            price: product.priceNow,
-                            image: product.img,
-                          }}
-                          variant="outline"
-                          className="w-full h-10 text-[11px] font-bold shadow-sm"
-                        />
-                      </div>
-
-                      <div className="md:hidden absolute inset-0 flex items-center justify-center">
-                        <div className="flex items-baseline justify-center gap-x-2">
-                          <span className="text-[16px] font-black text-emerald">
-                            £{product.priceNow.toFixed(2)}
-                          </span>
-                          <AddToBasketButton
-                            product={{
-                              id: product.id,
-                              name: product.productName,
-                              price: product.priceNow,
-                              image: product.img,
-                            }}
-                            variant="minimal"
-                            className="p-0 text-primary-pink"
-                            showIcon
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <ProductCardItem key={product.id} product={product} />
             ))}
           </div>
-
-          <PreviewProduct
-            isOpen={isPreviewOpen}
-            onClose={() => setIsPreviewOpen(false)}
-            product={selectedProduct}
-          />
 
           <div className="mt-16 flex flex-col items-center gap-4 pt-12">
             <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
