@@ -57,27 +57,6 @@ export default function ProductInfo({ product }: { product: Product }) {
         <p>{product.description}</p>
       </div>
 
-      {product.usageSteps && product.usageSteps.length > 0 && (
-        <div className="space-y-5 pt-2">
-          <h3 className="text-[16px] font-black uppercase tracking-[0.2em] text-zinc-900 border-b-2 border-zinc-50 pb-3">
-            Direction:
-          </h3>
-          <ul className="space-y-4">
-            {product.usageSteps.map((step, idx) => (
-              <li
-                key={idx}
-                className="flex gap-4 text-[13px] md:text-[14px] text-zinc-600 items-start"
-              >
-                <span className="shrink-0 w-8 h-8 bg-zinc-50 border border-zinc-200 flex items-center justify-center font-black text-[12px] text-zinc-900 mt-0.5">
-                  {idx + 1}
-                </span>
-                <span className="leading-relaxed font-medium pt-1">{step}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       <div className="bg-zinc-50/50 border border-zinc-200 p-6 md:p-8 space-y-6 mt-4">
         <div
           id="main-add-to-cart"

@@ -6,7 +6,6 @@ import { useParams } from 'next/navigation';
 import { LayoutGrid, Sparkles, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import HighlightCategory from '@/app/views/home/components/HighlightCategory';
 import SectionDivider from '@/app/components/ui/SectionDivider';
-import FilterButton from '@/app/components/ui/FilterButton';
 import SortSelect from '@/app/components/ui/SortSelect';
 import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
