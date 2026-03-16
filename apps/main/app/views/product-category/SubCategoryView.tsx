@@ -4,8 +4,10 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import { ChevronRight, Grid2X2, List } from 'lucide-react';
-import ProductSort, { SortType } from '@/app/product-category/components/ProductSort';
+import { ChevronRight, Grid2X2, List, SlidersHorizontal } from 'lucide-react';
+import SortSelect from '@/app/components/ui/SortSelect';
+import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
+import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import {
   Pagination,
@@ -28,6 +30,28 @@ interface Product {
   popularity: number;
   createdAt: string;
 }
+
+const BRAND_OPTIONS = [
+  { label: 'OPI', value: 'opi' },
+  { label: 'CND', value: 'cnd' },
+  { label: 'Essie', value: 'essie' },
+  { label: 'Gelish', value: 'gelish' },
+  { label: 'DND', value: 'dnd' },
+];
+
+const COLOR_OPTIONS = [
+  { label: 'Red', value: 'red', colorHex: '#ef4444' },
+  { label: 'Pink', value: 'pink', colorHex: '#ec4899' },
+  { label: 'Nude', value: 'nude', colorHex: '#fcd34d' },
+  { label: 'Black', value: 'black', colorHex: '#000000' },
+  { label: 'White', value: 'white', colorHex: '#ffffff' },
+];
+
+const PRICE_OPTIONS = [
+  { label: 'Under £10', value: 'under-10' },
+  { label: '£10 - £20', value: '10-20' },
+  { label: 'Over £20', value: 'over-20' },
+];
 
 const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
   {
@@ -89,8 +113,17 @@ export default function SubCategoryView() {
   const slug = (params?.slug as string) || '';
   const subslug = (params?.subslug as string) || '';
 
-  const [sortBy, setSortBy] = useState<SortType>('default');
+  const [sortBy, setSortBy] = useState('menu_order');
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
+  const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
+    finishes: [],
+    sizes: [],
+    inStockOnly: false,
+  });
 
   const itemsPerPage = 25;
 
@@ -100,13 +133,13 @@ export default function SubCategoryView() {
   const sortedProducts = useMemo(() => {
     const productsCopy = [...ALL_PRODUCTS];
     switch (sortBy) {
-      case 'price-low':
+      case 'price':
         return productsCopy.sort((a, b) => a.priceNow - b.priceNow);
-      case 'price-high':
+      case 'price-desc':
         return productsCopy.sort((a, b) => b.priceNow - a.priceNow);
       case 'popularity':
         return productsCopy.sort((a, b) => b.popularity - a.popularity);
-      case 'latest':
+      case 'date':
         return productsCopy.sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         );
@@ -181,27 +214,112 @@ export default function SubCategoryView() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Toolbar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 bg-white p-4 rounded-xl border border-[#eaddcf]/50 shadow-sm">
-          <p className="text-[10px] font-black text-primary-pink uppercase tracking-[0.2em]">
-            <span className="text-zinc-400 mr-2">SHOWING</span>
-            {(currentPage - 1) * itemsPerPage + 1}–
-            {Math.min(currentPage * itemsPerPage, ALL_PRODUCTS.length)}
-            <span className="text-zinc-400 mx-2">OF</span>
-            {ALL_PRODUCTS.length} <span className="text-zinc-400 ml-1">RESULTS</span>
-          </p>
+        <div className="flex flex-col gap-4 mb-8 bg-white p-4 rounded-xl border border-[#eaddcf]/50 shadow-sm">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <p className="text-[10px] font-black text-primary-pink uppercase tracking-[0.2em]">
+              <span className="text-zinc-400 mr-2">SHOWING</span>
+              {(currentPage - 1) * itemsPerPage + 1}–
+              {Math.min(currentPage * itemsPerPage, ALL_PRODUCTS.length)}
+              <span className="text-zinc-400 mx-2">OF</span>
+              {ALL_PRODUCTS.length} <span className="text-zinc-400 ml-1">RESULTS</span>
+            </p>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden md:flex items-center gap-2 pr-4 border-r border-zinc-100">
-              <button className="p-2 text-primary-pink bg-primary-pink/5 rounded-full transition-colors">
-                <Grid2X2 size={16} />
-              </button>
-              <button className="p-2 text-zinc-400 hover:text-primary-pink transition-colors">
-                <List size={16} />
-              </button>
+            <div className="flex items-center gap-4">
+              <div className="hidden md:flex items-center gap-2 pr-4 border-r border-zinc-100">
+                <button className="p-2 text-primary-pink bg-primary-pink/5 rounded-full transition-colors">
+                  <Grid2X2 size={16} />
+                </button>
+                <button className="p-2 text-zinc-400 hover:text-primary-pink transition-colors">
+                  <List size={16} />
+                </button>
+              </div>
+              <SortSelect value={sortBy} onSelect={setSortBy} />
             </div>
-            <ProductSort sortBy={sortBy} onSortChange={setSortBy} />
+          </div>
+
+          {/* Quick Filters Toolbar */}
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-100 w-full">
+            <QuickFilterDropdown
+              label="Brand"
+              options={BRAND_OPTIONS}
+              selectedValue={selectedBrand}
+              onSelect={setSelectedBrand}
+            />
+            <QuickFilterDropdown
+              label="Color"
+              options={COLOR_OPTIONS}
+              selectedValue={selectedColor}
+              onSelect={setSelectedColor}
+              isColorMode
+            />
+            <QuickFilterDropdown
+              label="Price"
+              options={PRICE_OPTIONS}
+              selectedValue={selectedPrice}
+              onSelect={setSelectedPrice}
+            />
+
+            <button
+              onClick={() => setIsMoreFiltersOpen(true)}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all shadow-sm
+                ${
+                  advancedFilters.finishes.length > 0 ||
+                  advancedFilters.sizes.length > 0 ||
+                  advancedFilters.inStockOnly
+                    ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300'
+                }
+              `}
+            >
+              <SlidersHorizontal
+                size={14}
+                className={
+                  advancedFilters.finishes.length > 0 ||
+                  advancedFilters.sizes.length > 0 ||
+                  advancedFilters.inStockOnly
+                    ? 'text-zinc-300'
+                    : 'text-zinc-500'
+                }
+              />
+              Filters
+              {(advancedFilters.finishes.length > 0 ||
+                advancedFilters.sizes.length > 0 ||
+                advancedFilters.inStockOnly) && (
+                <span className="ml-1 bg-white text-zinc-900 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold">
+                  {(advancedFilters.finishes.length > 0 ? 1 : 0) +
+                    (advancedFilters.sizes.length > 0 ? 1 : 0) +
+                    (advancedFilters.inStockOnly ? 1 : 0)}
+                </span>
+              )}
+            </button>
+
+            {(selectedBrand ||
+              selectedColor ||
+              selectedPrice ||
+              advancedFilters.finishes.length > 0 ||
+              advancedFilters.sizes.length > 0 ||
+              advancedFilters.inStockOnly) && (
+              <button
+                onClick={() => {
+                  setSelectedBrand(null);
+                  setSelectedColor(null);
+                  setSelectedPrice(null);
+                  setAdvancedFilters({ finishes: [], sizes: [], inStockOnly: false });
+                }}
+                className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 ml-2 whitespace-nowrap transition-colors"
+              >
+                Clear all
+              </button>
+            )}
           </div>
         </div>
+
+        <MoreFiltersSidebar
+          isOpen={isMoreFiltersOpen}
+          onClose={() => setIsMoreFiltersOpen(false)}
+          initialFilters={advancedFilters}
+          onApply={(filters) => setAdvancedFilters(filters)}
+        />
 
         {/* Product Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-x-4 md:gap-y-8">

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 export interface SortOption {
@@ -9,11 +9,10 @@ export interface SortOption {
 }
 
 interface SortSelectProps {
-  value?: string;
-  onChange?: (event: React.ChangeEvent<HTMLSelectElement>) => void;
+  value: string;
+  onSelect: (value: string) => void;
   options?: SortOption[];
   className?: string;
-  name?: string;
 }
 
 const DEFAULT_OPTIONS: SortOption[] = [
@@ -26,29 +25,72 @@ const DEFAULT_OPTIONS: SortOption[] = [
 
 const SortSelect = ({
   value,
-  onChange,
+  onSelect,
   options = DEFAULT_OPTIONS,
   className = '',
-  name = 'orderby',
 }: SortSelectProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const activeOption = options.find((o) => o.value === value) || options[0];
+
   return (
-    <div className={`relative group flex-1 md:flex-none ${className}`}>
-      <select
-        name={name}
-        value={value}
-        onChange={onChange}
-        className="w-full bg-white border border-[#eaddcf] text-emerald group-hover:text-primary-pink group-hover:border-primary-pink text-[10px] font-black uppercase tracking-widest py-2 pl-4 pr-10 rounded-full appearance-none outline-none transition-colors cursor-pointer shadow-sm"
+    <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition-all shadow-sm whitespace-nowrap"
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        size={14}
-        className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald group-hover:text-primary-pink pointer-events-none transition-colors"
-      />
+        <span className="text-zinc-400 mr-0.5 font-normal">Sort by:</span>
+        {activeOption?.label}
+        <ChevronDown
+          size={14}
+          className={`text-zinc-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-black/5 focus:outline-none animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="space-y-0.5 p-1">
+            {options.map((option) => (
+              <button
+                key={option.value}
+                onClick={() => {
+                  onSelect(option.value);
+                  setIsOpen(false);
+                }}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors
+                  ${value === option.value ? 'bg-zinc-50 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}
+                `}
+              >
+                <span className="truncate">{option.label}</span>
+                {value === option.value && (
+                  <svg
+                    className="ml-auto h-4 w-4 text-zinc-900"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
