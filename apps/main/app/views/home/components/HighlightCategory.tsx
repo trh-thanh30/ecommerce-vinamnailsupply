@@ -96,7 +96,7 @@ function CategoryCard({
     <Link
       href={item.href}
       className={cn(
-        'group relative overflow-hidden rounded-4xl border-2 shadow-sm transition-all duration-700 hover:shadow-2xl hover:scale-[1.01]',
+        'group relative block overflow-hidden rounded-4xl border-2 shadow-sm transition-all duration-700 hover:shadow-2xl hover:scale-[1.01]',
         item.borderColor || 'border-[#eaddcf]',
         className,
       )}
@@ -114,7 +114,7 @@ function CategoryCard({
 
       <div className="relative h-full p-6 md:p-8 flex flex-col justify-center items-start text-white">
         {item.subtitle && (
-          <span className="text-[8px] md:text-[10px] font-bold tracking-[0.3em] opacity-80 mb-2">
+          <span className="text-xs font-black tracking-widest opacity-80 mb-2 uppercase">
             {item.subtitle}
           </span>
         )}
@@ -160,6 +160,8 @@ export default function HighlightCategory({
     autoplayInterval: 8000,
   });
 
+  const allCategories = [...CATEGORIES_SET_1, ...CATEGORIES_SET_2];
+
   const getGridColsClass = (cols?: number) => {
     switch (cols) {
       case 2:
@@ -198,7 +200,19 @@ export default function HighlightCategory({
   return (
     <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <div className="overflow-hidden select-none">
+        {/* Mobile View: Horizontal Scroll Snapping */}
+        <div className="lg:hidden">
+          <div className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-4 py-4 -mx-4 px-4">
+            {allCategories.map((item, idx) => (
+              <div key={idx} className="min-w-[80%] snap-start shrink-0">
+                <CategoryCard item={item} className="h-[300px] md:h-[350px]" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Desktop View: Existing Slider Grid */}
+        <div className="hidden lg:block overflow-hidden select-none">
           <div
             onTransitionEnd={onTransitionEnd}
             className={cn(
@@ -244,14 +258,14 @@ export default function HighlightCategory({
           </div>
         </div>
 
-        {/* Navigation Arrows */}
-        <div className="block">
+        {/* Navigation Arrows (Desktop Only) */}
+        <div className="hidden lg:block">
           <NavigationArrow direction="left" onClick={prevSlide} />
           <NavigationArrow direction="right" onClick={nextSlide} />
         </div>
 
-        {/* Bottom Pagination Pill */}
-        <div className="mt-12 flex justify-center items-center gap-2">
+        {/* Bottom Pagination Pill (Desktop Only) */}
+        <div className="hidden lg:flex mt-12 justify-center items-center gap-2">
           {ALL_SETS.map((_, index) => (
             <button
               key={index}
