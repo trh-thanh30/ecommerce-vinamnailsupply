@@ -4,10 +4,13 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import { ChevronRight, Grid2X2, List, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import SortSelect from '@/app/components/ui/SortSelect';
 import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
+import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import {
   Pagination,
@@ -29,6 +32,7 @@ interface Product {
   link: string;
   popularity: number;
   createdAt: string;
+  description?: string;
 }
 
 const BRAND_OPTIONS = [
@@ -62,6 +66,8 @@ const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
     priceNow: 12.95,
     popularity: 85,
     createdAt: '2024-01-01',
+    description:
+      'THE HARDEST PART IS CHOOSING WHICH TIPS YOU WANT TO GO WITH? FOUR OF THE SIZES ARE SCULPTED and 10 are Natural! CHOOSE YOUR CHOICE OF TIPS 600 PCS 14 SIZES AND HALF SIZES INLCUDED ULTRA THIN CUTICLE EDGE',
   },
   {
     productName: 'Gelish – Top and Base Coat Combo',
@@ -71,6 +77,8 @@ const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
     priceNow: 19.99,
     popularity: 92,
     createdAt: '2024-01-15',
+    description:
+      "Create your custom 8 piece bundle. Choose any 8 out of our 48 stunning shades crafted with a brand-new formula that's TPO free and HEMA free for a safer, cleaner application.",
   },
   {
     productName: 'DND DC Gel Base Coat – 500ml',
@@ -80,6 +88,8 @@ const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
     priceNow: 18.0,
     popularity: 78,
     createdAt: '2023-12-10',
+    description:
+      'The ultimate 4-piece top coat gel polish collection. Designed to finish your manicure with style and durability.',
   },
   {
     productName: 'DND DC Gel Top Coat No Cleanser – 500ml',
@@ -89,6 +99,8 @@ const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
     priceNow: 10.5,
     popularity: 95,
     createdAt: '2024-02-01',
+    description:
+      'High quality gel top coat for a long-lasting and super shiny finish. No cleansing needed after curing.',
   },
 ];
 
@@ -125,7 +137,14 @@ export default function SubCategoryView() {
     inStockOnly: false,
   });
 
-  const itemsPerPage = 25;
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [gridCols, setGridCols] = useState(3);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setGridCols(2);
+    }
+  }, []);
 
   const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
   const subCategoryTitle = subslug.replace(/-/g, ' ').toUpperCase();
@@ -151,7 +170,7 @@ export default function SubCategoryView() {
   const currentProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     return sortedProducts.slice(startIndex, startIndex + itemsPerPage);
-  }, [sortedProducts, currentPage]);
+  }, [sortedProducts, currentPage, itemsPerPage]);
 
   const totalPages = Math.ceil(ALL_PRODUCTS.length / itemsPerPage);
 
@@ -180,7 +199,7 @@ export default function SubCategoryView() {
   return (
     <div className="relative min-h-screen pb-16 bg-[#fcfaf8]">
       {/* Hero Banner for Sub-Category */}
-      <div className="relative w-full h-[200px] md:h-[280px] flex items-center justify-center overflow-hidden mb-8 md:mb-12 rounded-b-[2rem] md:rounded-b-[3rem] shadow-sm z-10">
+      <div className="relative w-full h-[200px] md:h-[280px] flex items-center justify-center overflow-hidden mb-8 md:mb-12 rounded-b-4xl md:rounded-b-[3rem] shadow-sm z-10">
         <Image
           src="https://images.unsplash.com/photo-1604902396830-aca29e19b067?q=80&w=2000&auto=format&fit=crop"
           alt={`${subCategoryTitle} Background`}
@@ -213,32 +232,49 @@ export default function SubCategoryView() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Toolbar */}
-        <div className="flex flex-col gap-4 mb-8 bg-white p-4 rounded-xl border border-[#eaddcf]/50 shadow-sm">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <p className="text-[10px] font-black text-primary-pink uppercase tracking-[0.2em]">
+        {/* New Shopify-style Box Toolbar */}
+        <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-8">
+          {/* Top Row: Showing & Display Controls */}
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
+            <p className="text-[11px] font-black text-primary-pink uppercase tracking-[0.2em] w-full md:w-auto text-center md:text-left">
               <span className="text-zinc-400 mr-2">SHOWING</span>
               {(currentPage - 1) * itemsPerPage + 1}–
               {Math.min(currentPage * itemsPerPage, ALL_PRODUCTS.length)}
               <span className="text-zinc-400 mx-2">OF</span>
               {ALL_PRODUCTS.length} <span className="text-zinc-400 ml-1">RESULTS</span>
             </p>
-
-            <div className="flex items-center gap-4">
-              <div className="hidden md:flex items-center gap-2 pr-4 border-r border-zinc-100">
-                <button className="p-2 text-primary-pink bg-primary-pink/5 rounded-full transition-colors">
-                  <Grid2X2 size={16} />
-                </button>
-                <button className="p-2 text-zinc-400 hover:text-primary-pink transition-colors">
-                  <List size={16} />
-                </button>
+            <div className="w-full md:w-auto overflow-visible">
+              {/* Desktop Controls */}
+              <div className="hidden md:flex items-center justify-end gap-4 min-w-max pb-2 md:pb-0">
+                <ViewAsSelector current={gridCols} onChange={setGridCols} />
+                <div className="h-6 w-px bg-zinc-200" />
+                <ItemsPerPageSelector value={itemsPerPage} onChange={setItemsPerPage} />
+                <div className="h-6 w-px bg-zinc-200" />
+                <SortSelect value={sortBy} onSelect={setSortBy} />
               </div>
-              <SortSelect value={sortBy} onSelect={setSortBy} />
+
+              {/* Mobile Controls */}
+              <div className="flex md:hidden items-center justify-between w-full pb-2">
+                <button
+                  onClick={() => setIsMoreFiltersOpen(true)}
+                  className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-800 bg-white px-3 py-1.5 rounded-full border border-zinc-200 shadow-sm"
+                >
+                  <SlidersHorizontal size={14} />
+                  Filter
+                </button>
+
+                <ViewAsSelector current={gridCols} onChange={setGridCols} />
+
+                <SortSelect value={sortBy} onSelect={setSortBy} />
+              </div>
             </div>
           </div>
 
-          {/* Quick Filters Toolbar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-100 w-full">
+          {/* Separator Line */}
+          <div className="h-px bg-[#eaddcf]/40 mx-5 md:mx-8 hidden md:block" />
+
+          {/* Bottom Row: Quick Filters */}
+          <div className="hidden md:flex flex-wrap items-center gap-2 p-5 md:px-8 md:py-5">
             <QuickFilterDropdown
               label="Brand"
               options={BRAND_OPTIONS}
@@ -261,7 +297,7 @@ export default function SubCategoryView() {
 
             <button
               onClick={() => setIsMoreFiltersOpen(true)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all shadow-sm
+              className={`hidden md:inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-sm
                 ${
                   advancedFilters.finishes.length > 0 ||
                   advancedFilters.sizes.length > 0 ||
@@ -322,9 +358,27 @@ export default function SubCategoryView() {
         />
 
         {/* Product Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-x-4 md:gap-y-8">
+        <div
+          className={cn(
+            'grid gap-4 w-full',
+            gridCols === 1
+              ? 'grid-cols-1'
+              : gridCols === 2
+                ? 'grid-cols-2'
+                : gridCols === 3
+                  ? 'grid-cols-2 md:grid-cols-3'
+                  : gridCols === 4
+                    ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'
+                    : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
+          )}
+        >
           {currentProducts.map((product) => (
-            <ProductCardItem key={product.id} product={product} />
+            <ProductCardItem
+              key={product.id}
+              product={product}
+              variant={gridCols === 1 ? 'list' : 'default'}
+              className={gridCols === 1 ? 'max-w-full' : ''}
+            />
           ))}
         </div>
 

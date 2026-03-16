@@ -50,7 +50,7 @@ const SortSelect = ({
         onClick={() => setIsOpen(!isOpen)}
         className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition-all shadow-sm whitespace-nowrap"
       >
-        <span className="text-zinc-400 mr-0.5 font-normal">Sort by:</span>
+        <span className="text-zinc-400 mr-0.5 font-normal hidden md:inline">Sort by:</span>
         {activeOption?.label}
         <ChevronDown
           size={14}

@@ -4,11 +4,14 @@ import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { LayoutGrid, Sparkles, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import HighlightCategory from '@/app/views/home/components/HighlightCategory';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import SortSelect from '@/app/components/ui/SortSelect';
 import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
+import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import {
   Pagination,
   PaginationContent,
@@ -143,6 +146,8 @@ const ALL_PRODUCTS: Product[] = Array.from({ length: 100 }, (_, i) => {
     id: `${i + 1}`,
     productName: fullProductName,
     link: `/product/${productSlug}`,
+    description:
+      'THE HARDEST PART IS CHOOSING WHICH TIPS YOU WANT TO GO WITH? FOUR OF THE SIZES ARE SCULPTED and 10 are Natural! CHOOSE YOUR CHOICE OF TIPS 600 PCS 14 SIZES AND HALF SIZES INLCUDED ULTRA THIN CUTICLE EDGE',
   };
 });
 
@@ -161,14 +166,21 @@ export default function CategoryView() {
     inStockOnly: false,
   });
 
-  const itemsPerPage = 25;
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [gridCols, setGridCols] = useState(3);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setGridCols(2);
+    }
+  }, []);
 
   const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
 
   const currentProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     return ALL_PRODUCTS.slice(startIndex, startIndex + itemsPerPage);
-  }, [currentPage]);
+  }, [currentPage, itemsPerPage]);
 
   const totalPages = Math.ceil(ALL_PRODUCTS.length / itemsPerPage);
 
@@ -252,11 +264,12 @@ export default function CategoryView() {
 
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Simple & Clean Filter/Sort Bar */}
-          <div className="flex flex-col gap-4 mb-6">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <p className="text-[11px] font-black text-primary-pink uppercase tracking-[0.2em]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          {/* New Shopify-style Box Toolbar */}
+          <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-8">
+            {/* Top Row: Showing & Display Controls */}
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
+              <p className="text-[11px] font-black text-primary-pink uppercase tracking-[0.2em] w-full md:w-auto text-center md:text-left">
                 <span className="text-zinc-400 mr-2">SHOWING</span>
                 {(currentPage - 1) * itemsPerPage + 1}–
                 {Math.min(currentPage * itemsPerPage, ALL_PRODUCTS.length)}
@@ -264,16 +277,44 @@ export default function CategoryView() {
                 {ALL_PRODUCTS.length} <span className="text-zinc-400 ml-1">RESULTS</span>
               </p>
 
-              <div className="flex items-center gap-3 w-full md:w-auto">
-                <SortSelect
-                  value="menu_order"
-                  onSelect={(v) => console.log('Sort changed to:', v)}
-                />
+              <div className="w-full md:w-auto overflow-visible">
+                {/* Desktop Controls */}
+                <div className="hidden md:flex items-center justify-end gap-4 min-w-max pb-2 md:pb-0">
+                  <ViewAsSelector current={gridCols} onChange={setGridCols} />
+                  <div className="h-6 w-px bg-zinc-200" />
+                  <ItemsPerPageSelector value={itemsPerPage} onChange={setItemsPerPage} />
+                  <div className="h-6 w-px bg-zinc-200" />
+                  <SortSelect
+                    value="menu_order"
+                    onSelect={(v) => console.log('Sort changed to:', v)}
+                  />
+                </div>
+
+                {/* Mobile Controls */}
+                <div className="flex md:hidden items-center justify-between w-full pb-2">
+                  <button
+                    onClick={() => setIsMoreFiltersOpen(true)}
+                    className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-800 bg-white px-3 py-1.5 rounded-full border border-zinc-200 shadow-sm"
+                  >
+                    <SlidersHorizontal size={14} />
+                    Filter
+                  </button>
+
+                  <ViewAsSelector current={gridCols} onChange={setGridCols} />
+
+                  <SortSelect
+                    value="menu_order"
+                    onSelect={(v) => console.log('Sort changed to:', v)}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Quick Filters Toolbar */}
-            <div className="flex flex-wrap items-center gap-2 pb-2 w-full">
+            {/* Separator Line Inside the Box */}
+            <div className="h-px bg-[#eaddcf]/40 mx-5 md:mx-8 hidden md:block" />
+
+            {/* Bottom Row: Quick Filters */}
+            <div className="hidden md:flex flex-wrap items-center gap-2 p-5 md:px-8 md:py-5">
               <QuickFilterDropdown
                 label="Brand"
                 options={BRAND_OPTIONS}
@@ -296,7 +337,7 @@ export default function CategoryView() {
 
               <button
                 onClick={() => setIsMoreFiltersOpen(true)}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all shadow-sm
+                className={`hidden md:inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-sm
                   ${
                     advancedFilters.finishes.length > 0 ||
                     advancedFilters.sizes.length > 0 ||
@@ -356,10 +397,28 @@ export default function CategoryView() {
             onApply={(filters) => setAdvancedFilters(filters)}
           />
 
-          {/* Product Grid matching home page ProductCard styling - Gap changed to gap-4 */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {/* Product Grid matching home page ProductCard styling */}
+          <div
+            className={cn(
+              'grid w-full',
+              gridCols === 1
+                ? 'grid-cols-1 gap-4'
+                : gridCols === 2
+                  ? 'grid-cols-2 gap-4 md:gap-6'
+                  : gridCols === 3
+                    ? 'grid-cols-2 md:grid-cols-3 gap-4 md:gap-6'
+                    : gridCols === 4
+                      ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6'
+                      : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6',
+            )}
+          >
             {currentProducts.map((product) => (
-              <ProductCardItem key={product.id} product={product} />
+              <ProductCardItem
+                key={product.id}
+                product={product}
+                variant={gridCols === 1 ? 'list' : 'default'}
+                className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+              />
             ))}
           </div>
 
