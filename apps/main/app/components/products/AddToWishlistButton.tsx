@@ -68,7 +68,7 @@ const AddToWishlistButton = ({
       <button
         onClick={toggleWishlist}
         className={cn(
-          'p-2 transition-all duration-300 hover:scale-110 active:scale-95',
+          'flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95',
           isFavorite ? 'text-pink-500' : 'text-zinc-400 hover:text-pink-400',
           className,
         )}
