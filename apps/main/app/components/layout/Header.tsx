@@ -2,6 +2,7 @@
 import SearchBar from '../products/SearchBar';
 import UserMenu from '../navigation/UserMenu';
 import CartIcon from '../products/CartIcon';
+import WishlistIcon from '../products/WishlistIcon';
 import LogoHeader from './LogoHeader';
 import MobileMenu from './MobileMenu';
 
@@ -16,11 +17,16 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
         <div className="flex items-center justify-between h-full gap-4 md:gap-8 transition-all duration-500">
-          <MobileMenu />
+          {/* Left section - Mobile Menu */}
+          <div className="flex-1 flex items-center md:hidden">
+            <MobileMenu />
+          </div>
 
           <div
             className={`transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
-              isScrolled ? 'scale-90 origin-left' : 'scale-105 origin-left'
+              isScrolled
+                ? 'scale-90 origin-center md:origin-left'
+                : 'scale-105 origin-center md:origin-left'
             }`}
           >
             <LogoHeader />
@@ -35,7 +41,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
           </div>
 
           <div
-            className={`flex items-center transition-all duration-500 ${
+            className={`flex-1 md:flex-none flex items-center justify-end transition-all duration-500 ${
               isScrolled ? 'scale-95 origin-right' : 'scale-100 origin-right'
             }`}
           >
@@ -43,6 +49,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
               <div className="hidden md:flex items-center border-r border-[#eaddcf] pr-4 h-8">
                 <UserMenu />
               </div>
+              <WishlistIcon />
               <div className="relative">
                 <CartIcon />
               </div>
