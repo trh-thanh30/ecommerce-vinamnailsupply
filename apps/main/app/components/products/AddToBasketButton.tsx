@@ -16,7 +16,7 @@ interface AddToBasketButtonProps {
   quantity?: number;
   className?: string;
   showIcon?: boolean;
-  variant?: 'solid' | 'outline' | 'minimal';
+  variant?: 'solid' | 'outline' | 'minimal' | 'default';
 }
 
 const AddToBasketButton = ({
@@ -35,10 +35,11 @@ const AddToBasketButton = ({
 
   const variants = {
     solid:
-      'bg-[var(--primary-color)] text-white border-2 border-solid border-primary-pink hover:bg-[var(--fs-color-secondary)]',
+      'bg-primary-pink text-white border-2 border-solid border-primary-pink hover:bg-secondary-pink',
     outline:
-      'bg-white text-[var(--primary-color)] border-2 border-solid border-primary-pink hover:bg-[var(--primary-color)] hover:text-white',
+      'bg-white text-primary-pink border-2 border-solid border-primary-pink hover:bg-primary-pink hover:text-white',
     minimal: 'bg-transparent text-zinc-900 border-none hover:text-pink-500',
+    default: 'bg-emerald text-white border-2 border-emerald hover:bg-emerald-light',
   };
 
   const handleClick = (e: React.MouseEvent) => {
@@ -57,10 +58,10 @@ const AddToBasketButton = ({
     <button
       onClick={handleClick}
       className={cn(
-        'relative overflow-hidden transition-all duration-500 ease-in-out',
+        'relative overflow-hidden transition-all duration-500 ease-in-out px-6',
         isAddedLocally
-          ? 'flex items-center justify-center text-[11px] font-bold text-[#2d4a8a] hover:text-pink-600 uppercase tracking-widest bg-transparent border-none shadow-none p-0 h-9 cursor-pointer'
-          : cn(baseStyles, variants[variant === 'minimal' ? 'minimal' : variant], 'h-9'),
+          ? 'flex items-center justify-center text-[11px] font-bold text-[#2d4a8a] hover:text-pink-600 uppercase tracking-widest bg-transparent border-none shadow-none p-0 cursor-pointer'
+          : cn(baseStyles, variants[variant as keyof typeof variants] || variants.outline),
         className,
       )}
     >

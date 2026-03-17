@@ -87,6 +87,9 @@ const DUMMY_PRODUCTS: ProductData[] = [
   },
 ];
 
+import ProductInfo from '../../product-category/components/ProductInfo';
+import { Product } from '../../product-category/schema/product';
+
 export function ProductCardItem({
   product,
   variant = 'default',
@@ -97,14 +100,37 @@ export function ProductCardItem({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   if (variant === 'list') {
+    // Map ProductData to Product schema for ProductInfo component
+    const mappedProduct: Product = {
+      id: id,
+      name: productName,
+      price: priceNow,
+      originalPrice: originPrice,
+      currency: '£',
+      stockStatus: 'In Stock',
+      dispatchTime: 'Usually dispatched within 24 hours',
+      category: category,
+      collection: 'Professional Series',
+      description: description || '',
+      images: [img],
+      usageSteps: [
+        'Apply Base Coat, cure 10s',
+        'Apply Color Coat (x2), cure 2m',
+        'Apply Top Coat, cure 2m',
+        'Wipe Off Top Stick',
+      ],
+      rating: 5,
+      reviewCount: 1200,
+    };
+
     return (
       <div
         className={cn(
-          'group bg-transparent border-b border-[#eaddcf] flex flex-col md:flex-row w-full h-auto py-10 md:py-14 last:border-0',
+          'group bg-transparent border-b border-[#eaddcf] flex flex-col md:flex-row w-full h-auto py-10 md:py-14 last:border-0 items-start',
           className,
         )}
       >
-        <div className="relative w-full md:w-[280px] aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0">
+        <div className="relative w-full md:w-[280px] aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-[#eaddcf]/30">
           <Link href={link} className="block w-full h-full">
             <Image
               src={img}
@@ -119,46 +145,10 @@ export function ProductCardItem({
           </div>
         </div>
 
-        <div className="flex-1 md:pl-12 flex flex-col justify-start text-left">
-          <Link href={link} className="block mb-3">
-            <h3 className="text-[16px] md:text-[18px] font-bold text-emerald group-hover:text-primary-pink uppercase tracking-tight leading-tight transition-colors">
-              {productName}
-            </h3>
-          </Link>
-
-          {description && (
-            <p className="text-[14px] text-zinc-500 mb-8 font-medium leading-relaxed max-w-3xl">
-              {description}
-            </p>
-          )}
-
-          <div className="flex flex-col gap-6 mt-auto">
-            <div className="flex items-baseline gap-2">
-              <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">
-                From
-              </span>
-              <span className="text-2xl font-black text-emerald">£{priceNow.toFixed(2)}</span>
-              {originPrice > priceNow && (
-                <span className="text-sm text-zinc-300 line-through font-bold">
-                  £{originPrice.toFixed(2)}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-4">
-              <AddToBasketButton
-                product={{ id, name: productName, price: priceNow, image: img }}
-                variant="solid"
-                className="w-full md:w-52 bg-emerald hover:bg-emerald/90 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]"
-              />
-              <AddToWishlistButton
-                product={{ id, name: productName, price: priceNow, image: img }}
-                variant="minimal"
-                className="w-12 h-12 border border-[#eaddcf] rounded-none hover:bg-zinc-50 transition-colors"
-              />
-            </div>
-          </div>
+        <div className="flex-1 md:pl-12 w-full">
+          <ProductInfo product={mappedProduct} layout="list" />
         </div>
+
         <PreviewProduct
           isOpen={isPreviewOpen}
           onClose={() => setIsPreviewOpen(false)}
@@ -362,7 +352,7 @@ export function ProductCardItem({
                   image: img,
                 }}
                 variant="solid"
-                className="w-full rounded-none"
+                className="w-full rounded-none h-10 py-2 text-[10px] font-bold"
               />
             </div>
           </div>
