@@ -22,8 +22,8 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
       {/* Mobile View: Simple current step indicator */}
       <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-white border-2 border-pink-500 flex items-center justify-center shadow-sm">
-            <span className="text-pink-600 font-bold text-sm">{currentStep}</span>
+          <div className="w-10 h-10 rounded-full bg-white border-2 border-emerald flex items-center justify-center shadow-sm">
+            <span className="text-emerald font-bold text-sm">{currentStep}</span>
           </div>
           <div className="flex flex-col">
             <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
@@ -37,7 +37,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
         {/* Simple progress bar for mobile */}
         <div className="w-48 h-1 bg-zinc-200 mt-4 rounded-full overflow-hidden">
           <div
-            className="h-full bg-pink-500 transition-all duration-700 ease-out"
+            className="h-full bg-emerald transition-all duration-700 ease-out"
             style={{ width: `${(currentStep / steps.length) * 100}%` }}
           />
         </div>
@@ -52,7 +52,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
 
         {/* Animated Progress Fill */}
         <div
-          className="absolute top-6 left-0 h-1 bg-linear-to-r from-pink-400 to-pink-600 -translate-y-1/2 z-0 transition-all duration-1000 cubic-bezier(0.4, 0, 0.2, 1) rounded-full shadow-[0_0_15px_rgba(236,72,153,0.3)]"
+          className="absolute top-6 left-0 h-1 bg-emerald -translate-y-1/2 z-0 transition-all duration-1000 cubic-bezier(0.4, 0, 0.2, 1) rounded-full shadow-[0_0_10px_rgba(6,78,59,0.3)]"
           style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
         />
 
@@ -67,15 +67,15 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                 className={cn(
                   'w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] relative z-10',
                   isActive
-                    ? 'bg-white border-pink-500 text-pink-500 shadow-[0_10px_25px_-5px_rgba(236,72,153,0.2)]'
+                    ? 'bg-white border-emerald text-emerald shadow-[0_4px_15px_-4px_rgba(6,78,59,0.1)]'
                     : 'bg-white border-zinc-100 text-zinc-300',
-                  isClickable && 'group-hover:bg-pink-50 group-hover:scale-110 cursor-pointer',
+                  isClickable && 'group-hover:bg-zinc-50 group-hover:scale-110 cursor-pointer',
                 )}
               >
                 <div
                   className={cn(
                     'absolute inset-0 rounded-full transition-all duration-700',
-                    isCurrent ? 'bg-pink-500/10 blur-md scale-125' : 'opacity-0',
+                    isCurrent ? 'bg-emerald/5 blur-md scale-125' : 'opacity-0',
                   )}
                 />
 
@@ -102,13 +102,13 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                   className={cn(
                     'whitespace-nowrap text-[15px] font-bold uppercase tracking-[0.2em] transition-all duration-500',
                     isActive ? 'text-zinc-900' : 'text-zinc-400',
-                    isClickable && 'group-hover:text-pink-600 cursor-pointer',
+                    isClickable && 'group-hover:text-emerald cursor-pointer',
                   )}
                 >
                   {step.label}
                 </span>
                 {isCurrent && (
-                  <div className="w-1 h-1 bg-pink-500 rounded-full mt-1 animate-pulse" />
+                  <div className="w-1 h-1 bg-emerald rounded-full mt-1 animate-pulse" />
                 )}
               </div>
             </>

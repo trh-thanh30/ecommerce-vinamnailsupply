@@ -19,7 +19,7 @@ export interface Product {
 
 export const MOCK_PRODUCT: Product = {
   id: 'CNDS-BT-COMBO',
-  name: 'CND Shellac – Base Coat 12.5ml & Top Coat 15ml COMBO',
+  name: 'CND Shellac – COMBO',
   price: 32.0,
   originalPrice: 38.0,
   discount: 15,

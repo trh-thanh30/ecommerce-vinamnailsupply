@@ -81,7 +81,7 @@ export default function OrderSuccessView() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <ContinueShoppingButton
               variant="solid"
-              className="px-8 py-4 rounded-2xl !text-[12px] shadow-xl"
+              className="px-8 py-4 rounded-2xl text-[12px]! shadow-xl"
             />
           </div>
         </div>

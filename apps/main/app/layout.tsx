@@ -38,12 +38,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins`}
+        className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins bg-[#fff9f3] min-h-screen flex flex-col`}
       >
         <Providers>
           <HeaderWrap />
 
-          {children}
+          <main className="grow">{children}</main>
 
           <Footer />
         </Providers>

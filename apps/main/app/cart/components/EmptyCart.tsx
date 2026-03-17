@@ -8,16 +8,23 @@ export default function EmptyCart() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
       <CheckoutSteps currentStep={1} />
-      <div className="flex justify-center mb-6 mt-10">
-        <div className="p-8 bg-gray-50 rounded-full">
-          <ShoppingCartIcon size={64} className="text-gray-300" />
+      <div className="flex justify-center mb-8 mt-16">
+        <div className="p-10 bg-zinc-50 rounded-full border border-zinc-100 shadow-sm">
+          <ShoppingCartIcon size={72} className="text-zinc-300" strokeWidth={1.5} />
         </div>
       </div>
-      <h1 className="text-2xl font-bold text-zinc-900 mb-4 uppercase">Your basket is empty</h1>
-      <p className="text-gray-500 mb-8">
+      <h1 className="text-3xl font-black text-emerald mb-4 uppercase tracking-tight">
+        Your basket is empty
+      </h1>
+      <p className="text-zinc-500 mb-10 text-base">
         Looks like you haven&apos;t added anything to your basket yet.
       </p>
-      <ContinueShoppingButton variant="solid" className="px-8 py-4 !text-[12px] rounded-full" />
+      <div className="flex justify-center">
+        <ContinueShoppingButton
+          variant="solid"
+          className="px-10 py-4 !text-sm rounded-full shadow-md hover:shadow-lg hover:-translate-y-0.5"
+        />
+      </div>
     </div>
   );
 }

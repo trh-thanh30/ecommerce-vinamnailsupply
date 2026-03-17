@@ -1,283 +1,285 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
+import useSlider from '@/app/hooks/useSlider';
+import NavigationArrow from '@/app/components/ui/NavigationArrow';
 
 interface HighlightItem {
   name: string;
   image: string;
-  href?: string;
-  count?: number;
+  href: string;
+  subtitle?: string;
+  borderColor?: string;
 }
 
-const DEFAULT_CATEGORIES: HighlightItem[] = [
+const CATEGORIES_SET_1: HighlightItem[] = [
   {
-    name: 'HAND & BODY LOTIONS',
+    name: 'HAND\n&\nBODY\nLOTIONS',
+    subtitle: 'COLLECTION',
     image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/hand-lotions.jpg',
     href: '/product-category/hand-body-lotions',
+    borderColor: 'border-pink-200',
   },
   {
-    name: 'NAIL SALON ESSENTIALS',
+    name: 'NAIL\nSALON\nESSENTIALS',
+    subtitle: 'COLLECTION',
     image:
       'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2023/01/essentials-thumb-300x360.jpg',
     href: '/product-category/nail-salon-essentials',
+    borderColor: 'border-emerald-200',
   },
   {
-    name: 'ACRYLIC POWDERS',
+    name: 'ACRYLIC\nPOWDERS',
+    subtitle: 'COLLECTION',
     image:
       'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/thumbnail_acrylic-powders.jpg',
     href: '/product-category/acrylic-powders',
+    borderColor: 'border-pink-200',
   },
   {
-    name: 'GEL POLISH',
+    name: 'GEL\nPOLISH',
+    subtitle: 'COLLECTION',
     image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/cat-gel-polish.jpg',
     href: '/product-category/gel-polish',
-  },
-  {
-    name: 'ELECTRICAL',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/electricals.jpg',
-    href: '/product-category/electrical',
-  },
-  {
-    name: 'NAIL BRUSHES',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/brush.jpg',
-    href: '/product-category/nail-brushes',
-  },
-  {
-    name: '',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/see-all-cats-300x314.jpg',
-    href: '/product-category',
+    borderColor: 'border-gold/30',
   },
 ];
 
-interface HighlightCategoryProps {
+const CATEGORIES_SET_2: HighlightItem[] = [
+  {
+    name: 'ELECTRICAL\nEQUIPMENT',
+    subtitle: 'PROFESSIONAL',
+    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/electricals.jpg',
+    href: '/product-category/electrical',
+    borderColor: 'border-emerald-200',
+  },
+  {
+    name: 'NAIL\nBRUSHES',
+    subtitle: 'COLLECTION',
+    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/brush.jpg',
+    href: '/product-category/nail-brushes',
+    borderColor: 'border-gold/30',
+  },
+  {
+    name: 'NAIL\nART',
+    subtitle: 'CREATIVE',
+    image:
+      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2023/01/essentials-thumb-300x360.jpg',
+    href: '/product-category/nail-art',
+    borderColor: 'border-pink-200',
+  },
+  {
+    name: 'SEE\nALL\nCATEGORIES',
+    subtitle: 'EXPLORE',
+    image:
+      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/see-all-cats-300x314.jpg',
+    href: '/product-category',
+    borderColor: 'border-emerald-200',
+  },
+];
+
+const ALL_SETS = [CATEGORIES_SET_1, CATEGORIES_SET_2];
+const slides = [ALL_SETS[ALL_SETS.length - 1], ...ALL_SETS, ALL_SETS[0]];
+
+function CategoryCard({
+  item,
+  className,
+  isLarge = false,
+}: {
+  item: HighlightItem;
+  className?: string;
+  isLarge?: boolean;
+}) {
+  return (
+    <Link
+      href={item.href}
+      className={cn(
+        'group relative block overflow-hidden rounded-4xl border-2 shadow-sm transition-all duration-700 hover:shadow-2xl hover:scale-[1.01]',
+        item.borderColor || 'border-[#eaddcf]',
+        className,
+      )}
+    >
+      <div className="absolute inset-0">
+        <Image
+          src={item.image}
+          alt={item.name.replace(/\n/g, ' ')}
+          fill
+          className="object-cover transition-transform duration-1000 group-hover:scale-110"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+        />
+        <div className="absolute inset-0 bg-linear-to-r from-black/60 via-black/20 to-transparent group-hover:from-black/70 transition-colors" />
+      </div>
+
+      <div className="relative h-full p-6 md:p-8 flex flex-col justify-center items-start text-white">
+        {item.subtitle && (
+          <span className="text-xs font-black tracking-widest opacity-80 mb-2 uppercase">
+            {item.subtitle}
+          </span>
+        )}
+        <h3
+          className={cn(
+            'font-black leading-[1.1] uppercase tracking-tighter whitespace-pre-line',
+            isLarge ? 'text-3xl md:text-5xl' : 'text-xl md:text-2xl',
+          )}
+        >
+          {item.name}
+        </h3>
+        <div className="mt-4 w-0 h-1 bg-white transition-all duration-500 group-hover:w-12" />
+      </div>
+    </Link>
+  );
+}
+
+export interface HighlightCategoryProps {
   items?: HighlightItem[];
   backgroundColor?: string;
   className?: string;
   gridCols?: number;
-  textAlign?: 'left' | 'center';
+  textAlign?: 'left' | 'center' | 'right';
 }
 
 export default function HighlightCategory({
-  items = DEFAULT_CATEGORIES,
-  backgroundColor = 'bg-[#efefef]',
-  className = '',
-  gridCols = 7,
-  textAlign = 'left',
-}: HighlightCategoryProps) {
-  const totalItems = items.length;
-  const [currentIndex, setCurrentIndex] = useState(totalItems);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
+  items,
+  backgroundColor,
+  className,
+  gridCols,
+  textAlign,
+}: HighlightCategoryProps = {}) {
+  const {
+    activeIndex,
+    displayIndex,
+    isTransitioning,
+    onTransitionEnd,
+    nextSlide,
+    prevSlide,
+    goToSlide,
+  } = useSlider({
+    totalSlides: ALL_SETS.length,
+    autoplayInterval: 8000,
+  });
 
-  const ribbonItems = useMemo(() => [...items, ...items, ...items], [items]);
+  const allCategories = [...CATEGORIES_SET_1, ...CATEGORIES_SET_2];
 
-  const nextSlide = useCallback(() => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-
-    setCurrentIndex((prev) => {
-      const positionInSet = prev % totalItems;
-      // Logic ban đầu: nếu ở vị trí 6, chỉ nhảy 1 để khớp bộ 3
-      if (positionInSet === 6) return prev + 1;
-      return prev + 3;
-    });
-  }, [isTransitioning, totalItems]);
-
-  const prevSlide = useCallback(() => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-
-    setCurrentIndex((prev) => {
-      const positionInSet = prev % totalItems;
-      if (positionInSet === 0) return prev - 1;
-      return prev - 3;
-    });
-  }, [isTransitioning, totalItems]);
-
-  const onTransitionEnd = () => {
-    setIsTransitioning(false);
-    // Normalize: đưa về bộ ở giữa để đảm bảo vòng lặp vô tận
-    const normalized = currentIndex % totalItems;
-    setCurrentIndex(totalItems + normalized);
-  };
-
-  // Drag Handlers
-  const handleDragStart = (
-    e: React.PointerEvent | React.MouseEvent | React.TouchEvent,
-    clientX: number,
-  ) => {
-    // Nếu click vào nút điều hướng, không bắt đầu drag
-    if ((e.target as HTMLElement).closest('button')) return;
-
-    setIsTransitioning(false);
-    setIsDragging(true);
-    setStartX(clientX);
-    setDragOffset(0);
-
-    // Sync về vị trí thật ngay khi chạm
-    const normalized = currentIndex % totalItems;
-    setCurrentIndex(totalItems + normalized);
-  };
-
-  const handleDragMove = (clientX: number) => {
-    if (!isDragging) return;
-    const currentOffset = clientX - startX;
-    setDragOffset(currentOffset);
-  };
-
-  const handleDragEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-
-    const threshold = 50;
-    if (Math.abs(dragOffset) > threshold) {
-      if (dragOffset < 0) {
-        nextSlide();
-      } else {
-        prevSlide();
-      }
-    } else {
-      setIsTransitioning(true);
+  const getGridColsClass = (cols?: number) => {
+    switch (cols) {
+      case 2:
+        return 'grid-cols-2';
+      case 3:
+        return 'grid-cols-2 md:grid-cols-3';
+      case 4:
+        return 'grid-cols-2 lg:grid-cols-4';
+      case 5:
+        return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5';
+      case 6:
+        return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6';
+      default:
+        return 'grid-cols-1 lg:grid-cols-2';
     }
-    setDragOffset(0);
   };
 
-  const renderItemContent = (category: HighlightItem) => {
-    const isViewAll = category.name === '';
+  if (items && items.length > 0) {
     return (
-      <div className="flex flex-col items-center w-full cursor-pointer group">
-        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border border-pink-500 flex items-center justify-center group-hover:bg-pink-500 transition-all duration-500 ease-in-out">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out relative">
-            <Image
-              src={category.image}
-              alt={category.name || 'View all'}
-              fill
-              className="object-cover"
-            />
+      <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className={cn('grid gap-4', getGridColsClass(gridCols))}>
+            {items.map((item, idx) => (
+              <CategoryCard
+                key={idx}
+                item={item}
+                className={cn('h-[250px] md:h-[300px]', textAlign ? `text-${textAlign}` : '')}
+              />
+            ))}
           </div>
         </div>
-        {!isViewAll && (
-          <div className="text-center mt-3 px-1 space-y-1 w-full overflow-hidden">
-            <p className="text-[10px] sm:text-[11px] tracking-tighter leading-tight line-clamp-2 uppercase font-bold text-zinc-800">
-              {category.name}
-            </p>
-          </div>
-        )}
-      </div>
+      </section>
     );
-  };
-
-  const gridColsMap: Record<number, string> = {
-    2: 'md:grid-cols-2',
-    3: 'md:grid-cols-3',
-    4: 'md:grid-cols-4',
-    5: 'md:grid-cols-5',
-    6: 'md:grid-cols-6',
-    7: 'md:grid-cols-7',
-    8: 'md:grid-cols-8',
-  };
-  const gridColsClass = gridColsMap[gridCols] || 'md:grid-cols-7';
+  }
 
   return (
-    <div className={`${backgroundColor} ${className} relative overflow-hidden`}>
-      <div className="w-full">
-        {/* Desktop Grid */}
-        <div
-          className={`hidden md:grid ${gridColsClass} gap-6 md:gap-x-4 md:gap-y-6 pt-4 ${textAlign === 'center' ? 'justify-items-center' : ''}`}
-        >
-          {items.map((item, index) => (
-            <Link
-              key={index}
-              href={item.href || '#'}
-              className={`w-full group ${textAlign === 'center' ? 'flex justify-center' : ''}`}
-            >
-              <div
-                className={`flex flex-col ${textAlign === 'center' ? 'items-center' : 'items-start'} w-full cursor-pointer`}
-              >
-                <div className="w-24 h-24 lg:w-28 lg:h-28 xl:w-32 xl:h-32 rounded-full border border-pink-500 flex items-center justify-center group-hover:bg-pink-500 transition-all duration-500 ease-in-out">
-                  <div className="w-20 h-20 lg:w-24 lg:h-24 xl:w-28 xl:h-28 rounded-full border border-pink-500 overflow-hidden bg-white group-hover:scale-110 transition-transform duration-500 ease-in-out relative">
-                    <Image src={item.image} alt={item.name} fill className="object-cover" />
+    <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        {/* Mobile View: Horizontal Scroll Snapping */}
+        <div className="lg:hidden">
+          <div className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-4 py-4 -mx-4 px-4">
+            {allCategories.map((item, idx) => (
+              <div key={idx} className="min-w-[80%] snap-start shrink-0">
+                <CategoryCard item={item} className="h-[300px] md:h-[350px]" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Desktop View: Existing Slider Grid */}
+        <div className="hidden lg:block overflow-hidden select-none">
+          <div
+            onTransitionEnd={onTransitionEnd}
+            className={cn(
+              'flex h-full will-change-transform',
+              isTransitioning && 'transition-transform duration-700 ease-in-out',
+            )}
+            style={{
+              transform: `translateX(-${displayIndex * 100}%)`,
+            }}
+          >
+            {slides.map((set, setIndex) => {
+              if (!set || set.length < 4) return null;
+
+              return (
+                <div key={setIndex} className="w-full shrink-0">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-auto lg:h-[600px]">
+                    {/* Left Side: Large Card */}
+                    <CategoryCard
+                      item={set[0] as HighlightItem}
+                      isLarge
+                      className="h-[300px] md:h-[450px] lg:h-full"
+                    />
+
+                    {/* Right Side: Grid of smaller cards */}
+                    <div className="grid grid-cols-2 grid-rows-2 gap-4 h-[400px] md:h-[500px] lg:h-full">
+                      <CategoryCard
+                        item={set[1] as HighlightItem}
+                        className="col-span-1 row-span-1"
+                      />
+                      <CategoryCard
+                        item={set[2] as HighlightItem}
+                        className="col-span-1 row-span-1"
+                      />
+                      <CategoryCard
+                        item={set[3] as HighlightItem}
+                        className="col-span-2 row-span-1"
+                      />
+                    </div>
                   </div>
                 </div>
-                {item.name && (
-                  <div
-                    className={`mt-3 ${textAlign === 'center' ? 'text-center' : 'text-left pr-2'} w-full`}
-                  >
-                    <p className="text-[9px] lg:text-xs tracking-tight uppercase font-bold text-zinc-800 line-clamp-2 leading-tight">
-                      {item.name}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Navigation Arrows (Desktop Only) */}
+        <div className="hidden lg:block">
+          <NavigationArrow direction="left" onClick={prevSlide} />
+          <NavigationArrow direction="right" onClick={nextSlide} />
+        </div>
+
+        {/* Bottom Pagination Pill (Desktop Only) */}
+        <div className="hidden lg:flex mt-12 justify-center items-center gap-2">
+          {ALL_SETS.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => goToSlide(index)}
+              className={cn(
+                'transition-all duration-500 rounded-full cursor-pointer',
+                index === activeIndex
+                  ? 'w-8 h-2 bg-emerald'
+                  : 'w-2 h-2 bg-zinc-300 hover:bg-zinc-400',
+              )}
+            />
           ))}
         </div>
-
-        {/* Mobile Ribbon Slider */}
-        <div
-          className="md:hidden relative select-none touch-pan-y overflow-visible"
-          onPointerDown={(e) => handleDragStart(e, e.clientX)}
-          onPointerMove={(e) => handleDragMove(e.clientX)}
-          onPointerUp={handleDragEnd}
-          onPointerLeave={handleDragEnd}
-        >
-          {totalItems > 3 ? (
-            <>
-              <div
-                className={`flex will-change-transform ${isTransitioning && !isDragging ? 'transition-transform duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]' : 'transition-none'}`}
-                style={{
-                  transform: `translateX(calc(-${currentIndex * 33.333}% + ${dragOffset}px))`,
-                }}
-                onTransitionEnd={onTransitionEnd}
-              >
-                {ribbonItems.map((item, idx) => (
-                  <Link
-                    key={idx}
-                    href={isDragging ? '#' : item.href || '#'}
-                    onClick={(e) => isDragging && e.preventDefault()}
-                    className="w-1/3 shrink-0 px-1"
-                  >
-                    {renderItemContent(item)}
-                  </Link>
-                ))}
-              </div>
-
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  prevSlide();
-                }}
-                className="absolute left-0 top-[40%] -translate-y-1/2 z-10 p-1.5 bg-white/90 rounded-full shadow-md text-pink-500 -ml-2 border border-pink-100 active:scale-95 transition-transform"
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  nextSlide();
-                }}
-                className="absolute right-0 top-[40%] -translate-y-1/2 z-10 p-1.5 bg-white/90 rounded-full shadow-md text-pink-500 -mr-2 border border-pink-100 active:scale-95 transition-transform"
-              >
-                <ChevronRight size={18} />
-              </button>
-            </>
-          ) : (
-            <div className="flex justify-center gap-2">
-              {items.map((item, idx) => (
-                <Link key={idx} href={item.href || '#'} className="w-1/3 shrink-0 px-1">
-                  {renderItemContent(item)}
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
-    </div>
+    </section>
   );
 }

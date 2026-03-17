@@ -1,73 +1,192 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import {
+  Instagram,
+  Facebook,
+  Twitter,
+  Youtube,
+  Mail,
+  MapPin,
+  Phone,
+  Clock,
+  Heart,
+} from 'lucide-react';
+
 export default function Footer() {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <footer className="bg-black text-white py-16">
+    <footer className="bg-[#fff9f3] text-emerald pt-16 pb-8 border-t border-[#eaddcf]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 lg:gap-24">
-          {/* ABOUT Section */}
-          <div className="flex flex-col">
-            <h3 className="text-xl font-bold mb-6 tracking-wider uppercase">ABOUT</h3>
-            <div className="space-y-4 text-sm text-zinc-400 leading-relaxed">
-              <p>
-                Ecommerce Supplies Product Nail is the leading UK distributor of professional nail
-                products, bringing you the best brands and latest innovations in the nail industry.
-              </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16 items-start">
+          {/* Column 1: Brand & Social */}
+          <div className="flex flex-col space-y-4">
+            <Link href="/" className="inline-block -mt-2">
+              <Image
+                src="/logo_black.png"
+                alt="Logo"
+                width={200}
+                height={200}
+                className="h-28 w-auto object-contain mix-blend-multiply"
+              />
+            </Link>
+            <p className="text-emerald/80 text-sm leading-relaxed font-medium pr-4">
+              Elevating the nail industry with premium supplies and artistic innovation. Discover
+              the emerald standard of professional beauty.
+            </p>
+            <div className="flex space-x-3 pt-2">
+              <a
+                href="#"
+                className="p-2.5 bg-emerald text-[#fff9f3] rounded-full shadow-md hover:bg-primary-pink hover:text-white transition-all duration-300"
+              >
+                <Instagram size={18} />
+              </a>
+              <a
+                href="#"
+                className="p-2.5 bg-emerald text-[#fff9f3] rounded-full shadow-md hover:bg-primary-pink hover:text-white transition-all duration-300"
+              >
+                <Facebook size={18} />
+              </a>
+              <a
+                href="#"
+                className="p-2.5 bg-emerald text-[#fff9f3] rounded-full shadow-md hover:bg-primary-pink hover:text-white transition-all duration-300"
+              >
+                <Twitter size={18} />
+              </a>
+              <a
+                href="#"
+                className="p-2.5 bg-emerald text-[#fff9f3] rounded-full shadow-md hover:bg-primary-pink hover:text-white transition-all duration-300"
+              >
+                <Youtube size={18} />
+              </a>
             </div>
           </div>
 
-          {/* ENQUIRES Section */}
-          <div className="flex flex-col">
-            <h3 className="text-xl font-bold mb-6 tracking-wider uppercase">ENQUIRES</h3>
-            <ul className="space-y-4 text-sm text-zinc-400">
+          {/* Column 2: Quick Links */}
+          <div className="pt-2">
+            <h3 className="text-emerald font-black text-sm mb-7 uppercase tracking-[0.2em] relative inline-block">
+              Explore
+              <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-gold"></span>
+            </h3>
+            <ul className="space-y-4">
               <li>
-                <a href="#" className="hover:text-white transition-colors">
+                <Link
+                  href="/contact"
+                  className="text-emerald/70 hover:text-primary-pink transition-colors text-sm flex items-center group font-medium"
+                >
                   Contact Us
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="hover:text-white transition-colors">
+                <Link
+                  href="/shipping"
+                  className="text-emerald/70 hover:text-primary-pink transition-colors text-sm flex items-center group font-medium"
+                >
                   Shipping & Returns
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="hover:text-white transition-colors">
+                <Link
+                  href="/terms"
+                  className="text-emerald/70 hover:text-primary-pink transition-colors text-sm flex items-center group font-medium"
+                >
                   Terms & Conditions
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="hover:text-white transition-colors">
+                <Link
+                  href="/privacy"
+                  className="text-emerald/70 hover:text-primary-pink transition-colors text-sm flex items-center group font-medium"
+                >
                   Privacy Policy
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className="hover:text-white transition-colors">
+                <Link
+                  href="/faqs"
+                  className="text-emerald/70 hover:text-primary-pink transition-colors text-sm flex items-center group font-medium"
+                >
                   FAQs
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* SIGNUP FOR NEWSLETTER Section */}
-          <div className="flex flex-col">
-            <h3 className="text-xl font-bold mb-6 tracking-wider uppercase">
-              SIGNUP FOR NEWSLETTER
+          {/* Column 3: Contact Info */}
+          <div className="pt-2">
+            <h3 className="text-emerald font-black text-sm mb-7 uppercase tracking-[0.2em] relative inline-block">
+              Information
+              <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-gold"></span>
             </h3>
-            <p className="text-sm text-zinc-400 mb-6 leading-relaxed">
-              Keep up to date on our new products and latest offers.
+            <ul className="space-y-4 text-sm text-emerald/70 font-medium">
+              <li className="flex items-start space-x-3">
+                <MapPin size={18} className="text-gold shrink-0 mt-0.5" />
+                <span>123 Nail Avenue, Fashion District, London, UK</span>
+              </li>
+              <li className="flex items-center space-x-3">
+                <Phone size={18} className="text-gold shrink-0" />
+                <span>+44 20 1234 5678</span>
+              </li>
+              <li className="flex items-center space-x-3">
+                <Mail size={18} className="text-gold shrink-0" />
+                <span>hello@nailsupplies.co.uk</span>
+              </li>
+              <li className="flex items-start space-x-3 pt-2">
+                <Clock size={18} className="text-gold shrink-0 mt-0.5" />
+                <div>
+                  <p>Mon - Fri: 9am - 6pm</p>
+                  <p>Sat: 10am - 4pm</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 4: Newsletter */}
+          <div className="pt-2 flex flex-col">
+            <h3 className="text-emerald font-black text-sm mb-7 uppercase tracking-[0.2em] relative inline-block">
+              Newsletter
+              <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-gold"></span>
+            </h3>
+            <p className="text-sm text-emerald/70 mb-6 leading-relaxed font-medium">
+              Join our exclusive list for the latest trends and professional offers.
             </p>
-            <form className="flex flex-col space-y-4 max-w-sm">
+            <form className="flex flex-col space-y-3">
               <input
                 type="email"
                 placeholder="Email Address"
-                className="bg-transparent border border-zinc-700 px-4 py-3 focus:outline-none focus:border-white transition-colors text-sm"
+                className="w-full bg-white/50 border border-emerald/10 px-4 py-3 rounded-full focus:outline-none focus:border-emerald transition-all text-sm placeholder:text-emerald/30 text-emerald"
                 required
               />
               <button
                 type="submit"
-                className="bg-white text-black py-3 px-8 text-sm font-bold hover:bg-zinc-200 transition-colors uppercase tracking-widest"
+                className="w-full bg-emerald text-[#fff9f3] py-3 rounded-full text-sm font-bold hover:bg-emerald-light transition-all duration-300 uppercase tracking-widest shadow-lg shadow-emerald/20"
               >
-                SUBSCRIBE
+                Subscribe
               </button>
             </form>
+          </div>
+        </div>
+
+        {/* Bottom Bar */}
+        <div className="pt-8 border-t border-emerald/5 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+          <p className="text-emerald/40 text-xs flex items-center font-medium">
+            &copy; {currentYear} Nail Supplies. <span className="mx-2 text-gold">|</span> Made with{' '}
+            <Heart size={12} className="mx-1 text-primary-pink fill-primary-pink" /> for the nail
+            industry.
+          </p>
+          <div className="flex items-center space-x-2 opacity-50 grayscale hover:grayscale-0 transition-all duration-500 hover:opacity-100">
+            <div className="w-10 h-6 bg-white/50 rounded border border-[#eaddcf] flex items-center justify-center text-[8px] font-bold text-emerald">
+              VISA
+            </div>
+            <div className="w-10 h-6 bg-white/50 rounded border border-[#eaddcf] flex items-center justify-center text-[8px] font-bold text-emerald">
+              MC
+            </div>
+            <div className="w-10 h-6 bg-white/50 rounded border border-[#eaddcf] flex items-center justify-center text-[8px] font-bold text-emerald">
+              PP
+            </div>
+            <div className="w-10 h-6 bg-white/50 rounded border border-[#eaddcf] flex items-center justify-center text-[8px] font-bold text-emerald">
+              AP
+            </div>
           </div>
         </div>
       </div>

@@ -123,7 +123,7 @@ export default function DropDownMenu({ showIcon }: DropDownMenuProps) {
                     href={collection.href}
                     className="group/item block space-y-3"
                   >
-                    <div className="aspect-[3/2] overflow-hidden rounded-md border border-zinc-800 bg-zinc-900 relative">
+                    <div className="aspect-3/2 overflow-hidden rounded-md border border-zinc-800 bg-zinc-900 relative">
                       <Image
                         src={collection.image}
                         alt={collection.title}

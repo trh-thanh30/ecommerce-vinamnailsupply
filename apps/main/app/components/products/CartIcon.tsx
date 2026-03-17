@@ -22,19 +22,19 @@ export default function CartIcon() {
         href="/cart"
         className="flex items-center gap-2 cursor-pointer border-none bg-transparent p-0 outline-none decoration-none"
       >
-        <span className="text-xs font-medium text-gray-500 group-hover:text-black transition-colors uppercase tracking-wider hidden sm:block">
+        <span className="text-[11px] font-black text-emerald/60 group-hover:text-emerald transition-colors uppercase tracking-widest hidden lg:block">
           Basket
         </span>
         <div className="relative">
-          <div className="p-2 text-pink-500 group-hover:text-pink-600 transition-all duration-500 ease-in-out group-hover:scale-110">
+          <div className="p-2 text-emerald/80 group-hover:text-emerald transition-all duration-500 ease-in-out group-hover:scale-110">
             <ShoppingBag
-              size={24}
+              size={28}
               strokeWidth={1.5}
               className="transition-all duration-500 ease-in-out"
             />
           </div>
           {itemCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-white border border-pink-500 text-pink-500 text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full group-hover:bg-pink-500 group-hover:text-white transition-all duration-500 ease-in-out">
+            <span className="absolute top-0.5 right-0.5 bg-emerald text-[#fff9f3] text-[10px] font-black h-5 w-5 flex items-center justify-center rounded-full shadow-sm transition-all duration-500 ease-in-out group-hover:bg-primary-pink group-hover:scale-110">
               {itemCount}
             </span>
           )}
@@ -42,7 +42,7 @@ export default function CartIcon() {
       </Link>
 
       {/* MiniCart Dropdown */}
-      <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-lg shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right scale-95 group-hover:scale-100 z-50">
+      <div className="absolute top-full right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-[#eaddcf] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right scale-95 group-hover:scale-100 z-50 overflow-hidden">
         <div className="p-1">
           <MiniCart />
         </div>

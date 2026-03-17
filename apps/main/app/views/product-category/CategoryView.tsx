@@ -1,10 +1,17 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
+import { LayoutGrid, Sparkles, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import HighlightCategory from '@/app/views/home/components/HighlightCategory';
+import SectionDivider from '@/app/components/ui/SectionDivider';
+import SortSelect from '@/app/components/ui/SortSelect';
+import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
+import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
+import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import {
   Pagination,
   PaginationContent,
@@ -14,9 +21,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/app/components/ui/Pagination-Shadcn';
-import SaleBtn from '@/app/components/ui/SaleBtn';
-import AddToBasketButton from '@/app/components/products/AddToBasketButton';
-import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
+import { ProductCardItem } from '@/app/components/products/ProductCard';
 
 interface Product {
   id: string;
@@ -27,6 +32,28 @@ interface Product {
   priceNow: number;
   link: string;
 }
+
+const BRAND_OPTIONS = [
+  { label: 'OPI', value: 'opi' },
+  { label: 'CND', value: 'cnd' },
+  { label: 'Essie', value: 'essie' },
+  { label: 'Gelish', value: 'gelish' },
+  { label: 'DND', value: 'dnd' },
+];
+
+const COLOR_OPTIONS = [
+  { label: 'Red', value: 'red', colorHex: '#ef4444' },
+  { label: 'Pink', value: 'pink', colorHex: '#ec4899' },
+  { label: 'Nude', value: 'nude', colorHex: '#fcd34d' },
+  { label: 'Black', value: 'black', colorHex: '#000000' },
+  { label: 'White', value: 'white', colorHex: '#ffffff' },
+];
+
+const PRICE_OPTIONS = [
+  { label: 'Under £10', value: 'under-10' },
+  { label: '£10 - £20', value: '10-20' },
+  { label: 'Over £20', value: 'over-20' },
+];
 
 const BRANDS = [
   {
@@ -114,12 +141,13 @@ const ALL_PRODUCTS: Product[] = Array.from({ length: 100 }, (_, i) => {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
-
   return {
     ...baseProduct!,
     id: `${i + 1}`,
     productName: fullProductName,
     link: `/product/${productSlug}`,
+    description:
+      'THE HARDEST PART IS CHOOSING WHICH TIPS YOU WANT TO GO WITH? FOUR OF THE SIZES ARE SCULPTED and 10 are Natural! CHOOSE YOUR CHOICE OF TIPS 600 PCS 14 SIZES AND HALF SIZES INLCUDED ULTRA THIN CUTICLE EDGE',
   };
 });
 
@@ -127,14 +155,32 @@ export default function CategoryView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 25;
+  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
+
+  const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
+    finishes: [],
+    sizes: [],
+    inStockOnly: false,
+  });
+
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [gridCols, setGridCols] = useState(3);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setGridCols(2);
+    }
+  }, []);
 
   const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
 
   const currentProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     return ALL_PRODUCTS.slice(startIndex, startIndex + itemsPerPage);
-  }, [currentPage]);
+  }, [currentPage, itemsPerPage]);
 
   const totalPages = Math.ceil(ALL_PRODUCTS.length / itemsPerPage);
 
@@ -161,147 +207,222 @@ export default function CategoryView() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-y-12 pb-8">
-      {/* Brands Section */}
-      <section className="grid grid-cols-1 gap-1">
-        <div className="w-full">
-          <div className="flex items-center gap-6 mb-1 pt-0">
-            <h2 className="text-base uppercase tracking-[0.2em] font-black text-zinc-900 leading-none">
-              {categoryTitle} BY BRAND
-            </h2>
-          </div>
+    <div className="relative min-h-screen pb-16 bg-[#fcfaf8]">
+      {/* Subtle Page Texture */}
+      <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.02]">
+        <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/clean-textile.png')]"></div>
+      </div>
+
+      {/* Gorgeous Hero Banner for Category */}
+      <div className="relative w-full h-[280px] md:h-[380px] flex items-center justify-center overflow-hidden mb-12 rounded-b-[2.5rem] md:rounded-b-[4rem] shadow-sm z-10">
+        <Image
+          src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?q=80&w=2069&auto=format&fit=crop"
+          alt={`${categoryTitle} Background`}
+          fill
+          className="object-cover"
+          priority
+        />
+        <div className="absolute inset-0 bg-emerald/10 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
+
+        <div className="relative z-10 text-center px-4 mt-8">
+          <span className="inline-block py-1.5 px-6 bg-white/40 backdrop-blur-md border border-white/50 text-emerald font-black text-[10px] uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
+            Premium Collection
+          </span>
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-emerald uppercase tracking-tighter drop-shadow-sm">
+            {categoryTitle}
+          </h1>
         </div>
+      </div>
+
+      <div className="relative z-10">
+        <SectionDivider title={`${categoryTitle} BY BRAND`} icon={LayoutGrid} />
 
         <HighlightCategory
           items={BRANDS.map((brand) => ({
             ...brand,
             href: `/product-category/${slug}/${brand.name.toLowerCase().replace(/\s+/g, '-')}`,
           }))}
-          backgroundColor="bg-white"
-          className="py-0"
+          backgroundColor="transparent"
+          className="py-0 mb-4 md:mb-8"
           gridCols={6}
+          textAlign="center"
         />
-      </section>
 
-      {/* Essentials Section */}
-      <section className="grid grid-cols-1 gap-1">
-        <div className="w-full">
-          <div className="flex items-center gap-6 mb-1 pt-0">
-            <h2 className="text-base uppercase tracking-[0.2em] font-black text-zinc-900 leading-none">
-              {categoryTitle} BY BRAND
-            </h2>
-          </div>
-        </div>
+        <SectionDivider title="CORE ESSENTIALS" icon={Sparkles} />
 
         <HighlightCategory
           items={ESSENTIALS.map((item) => ({
             ...item,
             href: `/product-category/${slug}/${item.name.toLowerCase().replace(/\s+/g, '-')}`,
           }))}
-          backgroundColor="bg-white"
-          className="py-0"
+          backgroundColor="transparent"
+          className="py-0 mb-4 md:mb-8"
           gridCols={6}
+          textAlign="center"
         />
 
-        {/* Toolbar: Result Count & Sorting */}
-        <div className="w-full mt-12 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">
-            Showing 1–25 of {ALL_PRODUCTS.length} results
-          </p>
-          <form className="flex items-center gap-2">
-            <select
-              name="orderby"
-              className="bg-white border-2 border-zinc-100 text-[10px] font-black uppercase tracking-widest py-2.5 pl-4 pr-10 focus:outline-none focus:border-zinc-900 transition-colors appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_0.75rem_center] bg-no-repeat cursor-pointer"
-            >
-              <option value="menu_order">Default sorting</option>
-              <option value="popularity">Sort by popularity</option>
-              <option value="date">Sort by latest</option>
-              <option value="price">Sort by price: low to high</option>
-              <option value="price-desc">Sort by price: high to low</option>
-            </select>
-          </form>
-        </div>
+        <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
-        {/* Divider */}
-        <div className="w-full mt-4 mb-0">
-          <div className="border-t-2 border-zinc-300"></div>
-        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          {/* New Shopify-style Box Toolbar */}
+          <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-8">
+            {/* Top Row: Showing & Display Controls */}
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
+              <p className="text-[11px] font-black text-primary-pink uppercase tracking-[0.2em] w-full md:w-auto text-center md:text-left">
+                <span className="text-zinc-400 mr-2">SHOWING</span>
+                {(currentPage - 1) * itemsPerPage + 1}–
+                {Math.min(currentPage * itemsPerPage, ALL_PRODUCTS.length)}
+                <span className="text-zinc-400 mx-2">OF</span>
+                {ALL_PRODUCTS.length} <span className="text-zinc-400 ml-1">RESULTS</span>
+              </p>
 
-        <div className="w-full mt-0">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {currentProducts.map((product) => (
-              <div
-                key={product.id}
-                className="group bg-white border border-zinc-100 hover:border-zinc-300 transition-all duration-300 flex flex-col h-full relative"
-              >
-                {product.originPrice > product.priceNow && <SaleBtn />}
-
-                <Link
-                  href={product.link}
-                  className="relative block overflow-hidden aspect-square bg-zinc-50"
-                >
-                  <Image
-                    src={product.img}
-                    alt={product.productName}
-                    fill
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              <div className="w-full md:w-auto overflow-visible">
+                {/* Desktop Controls */}
+                <div className="hidden md:flex items-center justify-end gap-4 min-w-max pb-2 md:pb-0">
+                  <ViewAsSelector current={gridCols} onChange={setGridCols} />
+                  <div className="h-6 w-px bg-zinc-200" />
+                  <ItemsPerPageSelector value={itemsPerPage} onChange={setItemsPerPage} />
+                  <div className="h-6 w-px bg-zinc-200" />
+                  <SortSelect
+                    value="menu_order"
+                    onSelect={(v) => console.log('Sort changed to:', v)}
                   />
+                </div>
 
-                  {/* Floating Wishlist Button */}
-                  <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <AddToWishlistButton
-                      product={{
-                        id: product.id,
-                        name: product.productName,
-                        price: product.priceNow,
-                        image: product.img,
-                      }}
-                      variant="minimal"
-                      className="bg-white/80 backdrop-blur-sm rounded-full shadow-sm"
-                    />
-                  </div>
-                </Link>
-
-                <div className="p-3 flex flex-col flex-grow text-left">
-                  <span className="text-[9px] font-bold text-pink-500 mb-1.5 uppercase tracking-widest leading-none">
-                    {product.category}
-                  </span>
-
-                  <Link
-                    href={product.link}
-                    className="hover:text-pink-500 transition-colors duration-200 block mb-3"
+                {/* Mobile Controls */}
+                <div className="flex md:hidden items-center justify-between w-full pb-2">
+                  <button
+                    onClick={() => setIsMoreFiltersOpen(true)}
+                    className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-800 bg-white px-3 py-1.5 rounded-full border border-zinc-200 shadow-sm"
                   >
-                    <h3 className="text-[11px] font-black text-zinc-900 line-clamp-3 min-h-[42px] uppercase tracking-tight leading-[1.3]">
-                      {product.productName}
-                    </h3>
-                  </Link>
+                    <SlidersHorizontal size={14} />
+                    Filter
+                  </button>
 
-                  <div className="mt-auto pt-3 border-t border-zinc-50">
-                    <div className="flex items-baseline justify-center gap-1.5">
-                      <span className="text-[14px] font-black text-zinc-900">
-                        £{product.priceNow.toFixed(2)}
-                      </span>
-                      <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">
-                        inc VAT
-                      </span>
-                    </div>
-                    <AddToBasketButton
-                      variant="outline"
-                      className="mt-4 w-full"
-                      product={{
-                        id: product.id,
-                        name: product.productName,
-                        price: product.priceNow,
-                        image: product.img,
-                      }}
-                    />
-                  </div>
+                  <ViewAsSelector current={gridCols} onChange={setGridCols} />
+
+                  <SortSelect
+                    value="menu_order"
+                    onSelect={(v) => console.log('Sort changed to:', v)}
+                  />
                 </div>
               </div>
+            </div>
+
+            {/* Separator Line Inside the Box */}
+            <div className="h-px bg-[#eaddcf]/40 mx-5 md:mx-8 hidden md:block" />
+
+            {/* Bottom Row: Quick Filters */}
+            <div className="hidden md:flex flex-wrap items-center gap-2 p-5 md:px-8 md:py-5">
+              <QuickFilterDropdown
+                label="Brand"
+                options={BRAND_OPTIONS}
+                selectedValue={selectedBrand}
+                onSelect={setSelectedBrand}
+              />
+              <QuickFilterDropdown
+                label="Color"
+                options={COLOR_OPTIONS}
+                selectedValue={selectedColor}
+                onSelect={setSelectedColor}
+                isColorMode
+              />
+              <QuickFilterDropdown
+                label="Price"
+                options={PRICE_OPTIONS}
+                selectedValue={selectedPrice}
+                onSelect={setSelectedPrice}
+              />
+
+              <button
+                onClick={() => setIsMoreFiltersOpen(true)}
+                className={`hidden md:inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-sm
+                  ${
+                    advancedFilters.finishes.length > 0 ||
+                    advancedFilters.sizes.length > 0 ||
+                    advancedFilters.inStockOnly
+                      ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800'
+                      : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300'
+                  }
+                `}
+              >
+                <SlidersHorizontal
+                  size={14}
+                  className={
+                    advancedFilters.finishes.length > 0 ||
+                    advancedFilters.sizes.length > 0 ||
+                    advancedFilters.inStockOnly
+                      ? 'text-zinc-300'
+                      : 'text-zinc-500'
+                  }
+                />
+                Filters
+                {(advancedFilters.finishes.length > 0 ||
+                  advancedFilters.sizes.length > 0 ||
+                  advancedFilters.inStockOnly) && (
+                  <span className="ml-1 bg-white text-zinc-900 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold">
+                    {(advancedFilters.finishes.length > 0 ? 1 : 0) +
+                      (advancedFilters.sizes.length > 0 ? 1 : 0) +
+                      (advancedFilters.inStockOnly ? 1 : 0)}
+                  </span>
+                )}
+              </button>
+
+              {(selectedBrand ||
+                selectedColor ||
+                selectedPrice ||
+                advancedFilters.finishes.length > 0 ||
+                advancedFilters.sizes.length > 0 ||
+                advancedFilters.inStockOnly) && (
+                <button
+                  onClick={() => {
+                    setSelectedBrand(null);
+                    setSelectedColor(null);
+                    setSelectedPrice(null);
+                    setAdvancedFilters({ finishes: [], sizes: [], inStockOnly: false });
+                  }}
+                  className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 ml-2 whitespace-nowrap transition-colors"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+          </div>
+
+          <MoreFiltersSidebar
+            isOpen={isMoreFiltersOpen}
+            onClose={() => setIsMoreFiltersOpen(false)}
+            initialFilters={advancedFilters}
+            onApply={(filters) => setAdvancedFilters(filters)}
+          />
+
+          {/* Product Grid matching home page ProductCard styling */}
+          <div
+            className={cn(
+              'grid w-full',
+              gridCols === 1
+                ? 'grid-cols-1 gap-4'
+                : gridCols === 2
+                  ? 'grid-cols-2 gap-4 md:gap-6'
+                  : gridCols === 3
+                    ? 'grid-cols-2 md:grid-cols-3 gap-4 md:gap-6'
+                    : gridCols === 4
+                      ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6'
+                      : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6',
+            )}
+          >
+            {currentProducts.map((product) => (
+              <ProductCardItem
+                key={product.id}
+                product={product}
+                variant={gridCols === 1 ? 'list' : 'default'}
+                className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+              />
             ))}
           </div>
 
-          <div className="mt-12 flex flex-col items-center gap-4 border-t border-zinc-100 pt-12">
+          <div className="mt-16 flex flex-col items-center gap-4 pt-12">
             <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
               Page {currentPage} of {totalPages}
             </p>
@@ -328,7 +449,7 @@ export default function CategoryView() {
             </Pagination>
           </div>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

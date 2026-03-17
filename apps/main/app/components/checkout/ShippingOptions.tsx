@@ -8,25 +8,26 @@ export default function ShippingOptions() {
       {/* Additional Info Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-4 mb-2">
-          <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
+          <h3 className="text-base lg:text-lg font-black text-emerald uppercase tracking-tight">
             Additional Information
           </h3>
-          <div className="h-px flex-grow bg-zinc-100" />
+          <div className="h-px grow bg-zinc-100" />
         </div>
 
-        <div className="space-y-1">
-          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+        <div className="space-y-1.5">
+          <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest">
             Order notes (optional)
           </label>
           <textarea
-            className="w-full bg-white border border-gray-200 p-3 rounded-none focus:outline-none focus:border-zinc-900 transition-all text-xs font-medium placeholder:text-gray-300 min-h-[100px] resize-none"
+            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-emerald focus:ring-1 focus:ring-emerald/20 transition-all text-sm font-medium placeholder:text-zinc-300 min-h-[100px] resize-none"
             placeholder="Notes about your order, e.g. special notes for delivery."
           />
         </div>
 
-        <div className="space-y-4 p-5 border border-dashed border-gray-200 bg-zinc-50/50">
-          <p className="text-[10px] font-bold text-zinc-900 uppercase tracking-widest">
-            What should we do if an item is out of stock? <span className="text-pink-500">*</span>
+        <div className="space-y-4 p-5 border border-dashed border-zinc-200 bg-zinc-50/50">
+          <p className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
+            What should we do if an item is out of stock?{' '}
+            <span className="text-primary-pink">*</span>
           </p>
           <div className="space-y-3">
             {[
@@ -40,8 +41,8 @@ export default function ShippingOptions() {
                   className="peer sr-only"
                   defaultChecked={opt.id === 'refund'}
                 />
-                <div className="h-4 w-4 border border-zinc-300 rounded-full peer-checked:border-pink-600 peer-checked:border-[5px] transition-all duration-200 bg-white" />
-                <span className="text-[10px] font-bold uppercase tracking-tight text-zinc-500 group-hover:text-pink-600 transition-colors">
+                <div className="h-4 w-4 border border-zinc-300 rounded-full peer-checked:border-emerald peer-checked:border-[5px] transition-all duration-200 bg-white" />
+                <span className="text-xs font-bold uppercase tracking-tight text-zinc-500 group-hover:text-emerald transition-colors">
                   {opt.label}
                 </span>
               </label>

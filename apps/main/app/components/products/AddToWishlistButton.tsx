@@ -23,7 +23,7 @@ const AddToWishlistButton = ({
 }: AddToWishlistButtonProps) => {
   const [mounted, setMounted] = useState(false);
   const { addItem, removeItem, isInWishlist } = useWishlist();
-  
+
   // Ensure the client-side store is loaded before showing the state
   useEffect(() => {
     setMounted(true);
@@ -51,10 +51,12 @@ const AddToWishlistButton = ({
       );
     }
     return (
-      <div className={cn(
-        'w-full h-11 text-[11px] font-bold uppercase tracking-wider border-2 border-solid bg-white text-[var(--primary-color)] border-primary-pink flex items-center justify-center gap-2',
-        className
-      )}>
+      <div
+        className={cn(
+          'w-full h-11 text-[11px] font-bold uppercase tracking-wider border-2 border-solid bg-white text-(--primary-color) border-primary-pink flex items-center justify-center gap-2',
+          className,
+        )}
+      >
         <Star size={14} fill="none" />
         Add to Wishlist
       </div>
@@ -66,12 +68,16 @@ const AddToWishlistButton = ({
       <button
         onClick={toggleWishlist}
         className={cn(
-          'p-2 transition-all duration-300 hover:scale-110 active:scale-95',
+          'flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95',
           isFavorite ? 'text-pink-500' : 'text-zinc-400 hover:text-pink-400',
-          className
+          className,
         )}
       >
-        <Star size={20} fill={isFavorite ? 'currentColor' : 'none'} strokeWidth={isFavorite ? 0 : 2} />
+        <Star
+          size={20}
+          fill={isFavorite ? 'currentColor' : 'none'}
+          strokeWidth={isFavorite ? 0 : 2}
+        />
       </button>
     );
   }
@@ -83,8 +89,8 @@ const AddToWishlistButton = ({
         'w-full h-11 transition-all duration-300 text-[11px] font-bold uppercase tracking-wider rounded-none flex items-center justify-center gap-2 border-2 border-solid',
         isFavorite
           ? 'bg-pink-50 text-pink-600 border-pink-200 hover:bg-white hover:border-pink-500'
-          : 'bg-white text-[var(--primary-color)] border-primary-pink hover:bg-[var(--primary-color)] hover:text-white',
-        className
+          : 'bg-white text-(--primary-color) border-primary-pink hover:bg-(--primary-color) hover:text-white',
+        className,
       )}
     >
       <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />

@@ -59,7 +59,7 @@ const AddToBasketButton = ({
       className={cn(
         'relative overflow-hidden transition-all duration-500 ease-in-out',
         isAddedLocally
-          ? 'flex items-center justify-center text-[11px] font-bold text-[#2d4a8a] hover:text-pink-600 uppercase tracking-widest bg-transparent border-none p-0 h-9 cursor-pointer'
+          ? 'flex items-center justify-center text-[11px] font-bold text-[#2d4a8a] hover:text-pink-600 uppercase tracking-widest bg-transparent border-none shadow-none p-0 h-9 cursor-pointer'
           : cn(baseStyles, variants[variant === 'minimal' ? 'minimal' : variant], 'h-9'),
         className,
       )}

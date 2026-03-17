@@ -66,7 +66,7 @@ export default function ProductSidebar() {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full py-3 px-4 text-[11px] font-bold text-zinc-900 focus:outline-none placeholder:text-zinc-400 bg-transparent"
           />
-          <button className="bg-zinc-900 hover:bg-black p-3.5 text-white transition-colors duration-300 flex-shrink-0">
+          <button className="bg-zinc-900 hover:bg-black p-3.5 text-white transition-colors duration-300 shrink-0">
             <Search size={14} />
           </button>
         </div>
@@ -80,7 +80,7 @@ export default function ProductSidebar() {
               <div key={idx} className="group border-b border-zinc-100 last:border-0">
                 <button className="w-full flex items-start justify-between py-3 text-[11px] font-black text-zinc-900 hover:text-pink-600 transition-colors uppercase tracking-widest gap-2">
                   <span className="text-left flex-1 leading-tight pt-0.5">{cat.name}</span>
-                  <div className="flex items-center gap-1.5 flex-shrink-0 pt-0.5">
+                  <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                     <span className="text-[9px] font-bold text-zinc-400">({cat.count})</span>
                     {cat.subcategories.length > 0 ? (
                       <ChevronDown size={11} className="text-zinc-500" />
@@ -258,7 +258,7 @@ export default function ProductSidebar() {
                 </span>
                 <div className="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" className="sr-only peer" />
-                  <div className="w-8 h-4.5 bg-zinc-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-zinc-900"></div>
+                  <div className="w-8 h-4.5 bg-zinc-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-zinc-900"></div>
                 </div>
               </label>
             ))}
@@ -279,7 +279,7 @@ export default function ProductSidebar() {
         <div className="space-y-4">
           {RECENTLY_VIEWED.map((item) => (
             <div key={item.id} className="flex gap-3 group">
-              <div className="w-16 h-16 bg-white border border-zinc-50 rounded p-1 flex-shrink-0 group-hover:border-pink-100 transition-colors relative">
+              <div className="w-16 h-16 bg-white border border-zinc-50 rounded p-1 shrink-0 group-hover:border-pink-100 transition-colors relative">
                 <Image src={item.image} alt={item.name} fill className="object-contain p-1" />
               </div>
               <div className="flex flex-col justify-center gap-1">

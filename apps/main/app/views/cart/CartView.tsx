@@ -2,9 +2,7 @@
 import { useCart } from '@/app/hooks/useCart';
 import { useEffect, useState } from 'react';
 import CheckoutSteps from '@/app/checkout/components/CheckoutSteps';
-import CartOffers from '@/app/cart/components/CartOffers';
 import ShoppingCart from '@/app/cart/components/ShoppingCart';
-import CartActions from '@/app/cart/components/CartActions';
 import BasketTotals from '@/app/cart/components/BasketTotals';
 import EmptyCart from '@/app/cart/components/EmptyCart';
 
@@ -28,25 +26,15 @@ export default function CartView() {
         <CheckoutSteps currentStep={1} />
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-10 lg:gap-0">
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 lg:items-stretch lg:h-[640px]">
         {/* Product List Section */}
-        <div className="lg:w-[60%] lg:pr-12">
+        <div className="lg:w-[70%] flex flex-col h-full">
           <ShoppingCart />
-          <CartActions />
         </div>
 
-        {/* Vertical Divider */}
-        <div className="hidden lg:block w-px bg-zinc-100 self-stretch" />
-
         {/* Sidebar Section */}
-        <div className="lg:w-[40%] lg:pl-12">
-          <div className="space-y-4 sticky top-8">
-            {/* Upsell Offer */}
-            <CartOffers />
-
-            {/* Order Summary */}
-            <BasketTotals />
-          </div>
+        <div className="lg:w-[30%] flex flex-col h-full">
+          <BasketTotals />
         </div>
       </div>
     </div>
