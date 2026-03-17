@@ -115,6 +115,8 @@ model CartItem {
 
 ### Cart Interaction Flow
 
+- [Detailed Use Case: Add to Cart (UC-CART-001)](./FEAT-E02-cart-management-use-case-add-to-cart.md)
+
 ```mermaid
 sequenceDiagram
     participant User

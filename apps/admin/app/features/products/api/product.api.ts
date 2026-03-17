@@ -106,7 +106,7 @@ export const productApi = {
           formData.append(key, JSON.stringify(value));
         } else if (Array.isArray(value)) {
           value.forEach((val) => formData.append(`${key}[]`, String(val)));
-        } else if (key !== 'thumbnail_url' && key !== 'images') {
+        } else if (key !== 'images') {
           formData.append(key, String(value));
         }
       });
@@ -157,7 +157,7 @@ export const productApi = {
           formData.append(key, JSON.stringify(value));
         } else if (Array.isArray(value) && key !== 'image_files') {
           value.forEach((val) => formData.append(`${key}[]`, String(val)));
-        } else if (key !== 'thumbnail_url') {
+        } else {
           formData.append(key, String(value));
         }
       });

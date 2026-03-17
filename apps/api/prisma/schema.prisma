@@ -125,6 +125,7 @@ model User {
   reviews       Review[]             /// Đánh giá sản phẩm của user
   assets        Asset[]              /// File assets do user upload
   customer      Customer?            /// Thông tin khách hàng
+  cart          Cart?                /// Giỏ hàng của user
 
   @@index([role, status])
   @@index([email])
@@ -141,6 +142,8 @@ model Customer {
   user User? @relation(fields: [user_id], references: [id])
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  @@map("customer")
 }
 
 // ─────────────────────────────────────────────
@@ -237,7 +240,6 @@ model Product {
   base_price      Decimal        @db.Decimal(12, 0)  /// Giá gốc (đồng)
   sale_price      Decimal?       @db.Decimal(12, 0)  /// Giá khuyến mãi (null = không giảm giá)
   cost_price      Decimal?       @db.Decimal(12, 0)  /// Giá vốn (chỉ admin nhìn thấy)
-  thumbnail_url   String?                            /// URL ảnh sản phẩm chính
   images          String[]                           /// Danh sách URL ảnh phụ
   weight          Decimal?       @db.Decimal(8, 2)   /// Trọng lượng sản phẩm (kg) — dùng tính phí ship
   tags            Tag[]                              /// Nhãn / tags để tìm kiếm
@@ -247,6 +249,7 @@ model Product {
   view_count      Int            @default(0)         /// Số lần xem sản phẩm
   is_deleted      Boolean        @default(false)     /// Soft delete
   deleted_at      DateTime?                          /// Thời gian xóa
+  quantity        Int            @default(0)         /// Snapshot of inventory quantity
   created_at      DateTime       @default(now())
   updated_at      DateTime       @updatedAt
 
@@ -260,6 +263,7 @@ model Product {
   order_items     OrderItem[]
   reviews         Review[]
   combo_items     ComboItem[]       /// Sản phẩm này có trong combo nào
+  cart_items      CartItem[]
 
   @@index([category_id])
   @@index([brand_id])
@@ -306,12 +310,14 @@ model ProductVariant {
   is_active   Boolean   @default(true)      /// Biến thể có đang bán không
   is_deleted  Boolean   @default(false)     /// Soft delete
   deleted_at  DateTime?                     /// Thời gian xóa
+  quantity    Int       @default(0)         /// Snapshot of inventory quantity
   created_at  DateTime  @default(now())
   updated_at  DateTime  @updatedAt
 
   product     Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
   inventory   Inventory?
   order_items OrderItem[]
+  cart_items  CartItem[]
 
   @@index([product_id])
   @@index([sku])
@@ -332,7 +338,7 @@ model Inventory {
   quantity        Int      @default(0)        /// Số lượng tồn kho hiện tại
   reserved        Int      @default(0)        /// Số lượng đang được giữ cho đơn hàng chưa thanh toán
   is_tracking     Boolean  @default(false)    /// Có theo dõi giới hạn tồn kho không
-  min_quantity    Int      @default(5)        /// Ngưỡng cảnh báo tồn kho thấp
+  min_quantity    Int      @default(0)        /// Ngưỡng cảnh báo tồn kho thấp
   warehouse_loc   String?                    /// Vị trí trong kho (ví dụ: "Kho A - Kệ B3")
   updated_at      DateTime @updatedAt
 
@@ -633,6 +639,40 @@ model AssetLink {
   @@unique([asset_id, entity_id, entity_type])
   @@index([entity_id, entity_type])
   @@map("asset_link")
+}
+
+// ─────────────────────────────────────────────
+// CART
+// ─────────────────────────────────────────────
+
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  user_id   String?    @unique @db.Uuid // Nullable for guest users
+  guest_id  String?    @unique // Unique identifier for guests (from cookie)
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+
+  user      User?      @relation(fields: [user_id], references: [id])
+  items     CartItem[]
+
+  @@map("cart")
+}
+
+model CartItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  cart_id    String   @db.Uuid
+  product_id String   @db.Uuid
+  variant_id String?  @db.Uuid
+  quantity   Int      @default(1)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  cart       Cart            @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  product    Product         @relation(fields: [product_id], references: [id])
+  variant    ProductVariant? @relation(fields: [variant_id], references: [id])
+
+  @@unique([cart_id, product_id, variant_id]) // Ensure unique product/variant in a cart
+  @@map("cart_item")
 }
 
 

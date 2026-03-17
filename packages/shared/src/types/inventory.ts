@@ -3,6 +3,7 @@ import { type PaginatedResponse } from './common';
 export interface InventoryItem {
   id: string;
   product_name: string | null;
+  variant_name: string | null;
   product_id: string | null;
   variant_id: string | null;
   quantity: number;
@@ -17,7 +18,6 @@ export interface InventoryItem {
     sku: string | null;
     status: string;
     base_price: number;
-    thumbnail_url: string | null;
     images: string[];
     category?: { name: string } | null;
     brand?: { name: string } | null;
@@ -43,3 +43,20 @@ export interface InventoryQueryParams {
 }
 
 export interface PaginatedInventoryResponse extends PaginatedResponse<InventoryItem> {}
+
+export interface InventoryLog {
+  id: string;
+  inventory_id: string;
+  action: 'IMPORT' | 'EXPORT' | 'ADJUST' | 'RETURN' | 'DAMAGE';
+  quantity: number;
+  before_qty: number;
+  after_qty: number;
+  note: string | null;
+  ref_id: string | null;
+  created_by: string | null;
+  created_at: string | Date;
+  inventory?: {
+    product_name: string | null;
+    variant_name: string | null;
+  };
+}

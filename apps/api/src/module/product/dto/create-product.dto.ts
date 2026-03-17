@@ -77,11 +77,6 @@ export class CreateProductDto {
   @Type(() => Number)
   cost_price?: number;
 
-  @ApiPropertyOptional({ description: 'Thumbnail URL' })
-  @IsString()
-  @IsOptional()
-  thumbnail_url?: string;
-
   @ApiPropertyOptional({
     description: 'Additional image URLs or files',
     type: [String],

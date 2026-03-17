@@ -30,8 +30,8 @@ export class ProductVariantService {
     const {
       product_id,
       quantity = 0,
-      min_quantity = 5,
-      is_tracking = true,
+      min_quantity = 0,
+      is_tracking = false,
       options,
       ...variantData
     } = dto;
@@ -101,6 +101,7 @@ export class ProductVariantService {
           sku,
           attributes,
           barcode: variantData.barcode?.trim() || null,
+          quantity,
         },
       });
 
@@ -116,13 +117,6 @@ export class ProductVariantService {
         },
         client,
       );
-
-      // c. Clear Product-level Inventory if it exists
-      if (product.inventory) {
-        await client.inventory.delete({
-          where: { id: product.inventory.id },
-        });
-      }
 
       return variant;
     };
@@ -249,6 +243,7 @@ export class ProductVariantService {
             },
           },
         }),
+        ...(quantity !== undefined && { quantity }),
       },
       include: { inventory: true },
     });

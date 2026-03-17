@@ -7,6 +7,7 @@ import {
   type InventoryStats,
   type PaginatedInventoryResponse,
   type UpdateStockPayload,
+  type InventoryLog,
 } from '../api/inventory.api';
 
 export function useInventory(params?: InventoryQueryParams) {
@@ -31,5 +32,13 @@ export function useUpdateStock() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
     },
+  });
+}
+
+export function useInventoryLogs(id: string) {
+  return useQuery<InventoryLog[], ApiError>({
+    queryKey: [...inventoryKeys.all, 'logs', id],
+    queryFn: () => inventoryApi.getLogs(id),
+    enabled: !!id,
   });
 }

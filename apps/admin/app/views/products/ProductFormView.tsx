@@ -69,7 +69,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       status: initialData?.status || 'ACTIVE',
       is_featured: initialData?.is_featured || false,
       is_tracking: initialData?.is_tracking ?? false,
-      min_quantity: initialData?.min_quantity ?? 5,
+      min_quantity: initialData?.min_quantity ?? 0,
       quantity: initialData?.quantity ?? 0,
       tag_items: initialTags.map((v) => ({ value: v })),
       variants: initialData?.variants || [],
@@ -654,57 +654,57 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between space-x-2">
-                  <div>
-                    <Label htmlFor="is_tracking" className="cursor-pointer">
-                      Track Inventory Limits
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="quantity"
+                      data-invalid={!!form.formState.errors.quantity || undefined}
+                    >
+                      Stock Quantity *
                     </Label>
-                    {!isReadOnly && (
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
-                        Get low stock alerts when quantity hits threshold.
+                    <Controller
+                      name="quantity"
+                      control={form.control}
+                      render={({ field }) => (
+                        <NumericInput
+                          id="quantity"
+                          placeholder="Enter current stock..."
+                          aria-invalid={!!form.formState.errors.quantity}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isReadOnly}
+                        />
+                      )}
+                    />
+                    {form.formState.errors.quantity && (
+                      <p className="text-xs text-red-500">
+                        {form.formState.errors.quantity.message}
                       </p>
                     )}
                   </div>
-                  <input
-                    type="checkbox"
-                    id="is_tracking"
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                    {...form.register('is_tracking')}
-                    disabled={isReadOnly}
-                  />
-                </div>
 
-                {isTracking && (
-                  <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-300 border-t pt-4">
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="quantity"
-                        data-invalid={!!form.formState.errors.quantity || undefined}
-                      >
-                        Stock Quantity *
+                  <div className="flex items-center justify-between space-x-2 border-t pt-4">
+                    <div>
+                      <Label htmlFor="is_tracking" className="cursor-pointer">
+                        Track Inventory Limits
                       </Label>
-                      <Controller
-                        name="quantity"
-                        control={form.control}
-                        render={({ field }) => (
-                          <NumericInput
-                            id="quantity"
-                            placeholder="Enter current stock..."
-                            aria-invalid={!!form.formState.errors.quantity}
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            disabled={isReadOnly}
-                          />
-                        )}
-                      />
-                      {form.formState.errors.quantity && (
-                        <p className="text-xs text-red-500">
-                          {form.formState.errors.quantity.message}
+                      {!isReadOnly && (
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          Get low stock alerts when quantity hits threshold.
                         </p>
                       )}
                     </div>
+                    <input
+                      type="checkbox"
+                      id="is_tracking"
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                      {...form.register('is_tracking')}
+                      disabled={isReadOnly}
+                    />
+                  </div>
 
-                    <div className="space-y-2">
+                  {isTracking && (
+                    <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300 border-t pt-4">
                       <Label
                         htmlFor="min_quantity"
                         data-invalid={!!form.formState.errors.min_quantity || undefined}
@@ -731,8 +731,8 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                         </p>
                       )}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </CardContent>
             </Card>
 
