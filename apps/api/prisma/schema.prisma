@@ -728,3 +728,5 @@ model ShippingFee {
 
   @@map("shipping_fee")
 }
+
+

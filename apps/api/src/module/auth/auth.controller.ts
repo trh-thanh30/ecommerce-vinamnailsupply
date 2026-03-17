@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Inject, Post, Req, Res } from '@nestjs/common';
 import { user_role } from '@prisma/client';
 import { RefreshTokenUseCase } from 'app/module/auth/use-cases/refresh-token.usecase';
 import { ApiSuccess } from 'common/decorators';
@@ -14,6 +14,8 @@ import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
 import { ResetPasswordUseCase } from './use-cases/reset-password.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
+import { cookieConfig } from 'app/config';
+import { type ConfigType } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
@@ -24,6 +26,8 @@ export class AuthController {
     private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
+    @Inject(cookieConfig.KEY)
+    private readonly configCookie: ConfigType<typeof cookieConfig>,
   ) {}
 
   @Public()
@@ -45,11 +49,11 @@ export class AuthController {
   ) {
     const result = await this.loginUserUseCase.execute(dto, user_role.ADMIN);
     res.cookie('refresh_token', result.refresh_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 1000 * 60 * 60 * 24 * 7,
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
     });
     return {
       access_token: result.access_token,
@@ -71,11 +75,11 @@ export class AuthController {
   ) {
     const result = await this.loginUserUseCase.execute(dto);
     res.cookie('refresh_token', result.refresh_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 1000 * 60 * 60 * 24 * 7,
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
     });
     return {
       access_token: result.access_token,
@@ -99,11 +103,11 @@ export class AuthController {
     const result = await this.refreshTokenUseCase.execute(refreshToken);
 
     res.cookie('refresh_token', result.refresh_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 1000 * 60 * 60 * 24 * 7,
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
     });
 
     return {
@@ -116,10 +120,10 @@ export class AuthController {
   @ApiSuccess('Logged out successfully')
   logout(@Res({ passthrough: true }) res: express.Response) {
     res.clearCookie('refresh_token', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
     });
   }
 

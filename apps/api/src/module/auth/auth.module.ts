@@ -1,3 +1,4 @@
+import { cookieConfig } from 'app/config';
 import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { RedisModule } from 'app/database/redis/redis.module';
@@ -16,6 +17,7 @@ import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
 import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
+import { ConfigModule } from '@nestjs/config';
 
 @Module({
   controllers: [AuthController],
@@ -33,7 +35,13 @@ import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
     VerificationSessionService,
     BcryptService,
   ],
-  imports: [UsersModule, EmailModule, VerificationModule, RedisModule],
+  imports: [
+    UsersModule,
+    EmailModule,
+    VerificationModule,
+    RedisModule,
+    ConfigModule.forFeature(cookieConfig),
+  ],
   exports: [
     RegisterUserUseCase,
     LoginUserUseCase,

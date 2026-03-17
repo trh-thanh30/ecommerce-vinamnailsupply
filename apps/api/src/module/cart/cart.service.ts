@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AddCartItemDto, UpdateCartItemDto } from './dto/cart.dto';
@@ -12,15 +8,10 @@ import { BadRequestError, NotFoundError } from 'app/common/response';
 export class CartService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getCart(
-    userId?: string,
-    guestId?: string,
-    tx?: Prisma.TransactionClient,
-  ) {
+  async getCart(userId?: string, tx?: Prisma.TransactionClient) {
     const client = tx || this.prisma;
     const orConditions: Prisma.CartWhereInput[] = [];
     if (userId) orConditions.push({ user_id: userId });
-    if (guestId) orConditions.push({ guest_id: guestId });
 
     const cart = await client.cart.findFirst({
       where: {
@@ -35,7 +26,7 @@ export class CartService {
 
     if (!cart) {
       // ✅ truyền client (có thể là tx) vào createCart
-      return this.createCart(userId, guestId, client);
+      return this.createCart(userId, client);
     }
 
     return cart;
@@ -44,13 +35,11 @@ export class CartService {
   // ✅ nhận client thay vì luôn dùng this.prisma
   private async createCart(
     userId?: string,
-    guestId?: string,
     client: Prisma.TransactionClient | PrismaService = this.prisma,
   ) {
     return client.cart.create({
       data: {
         user_id: userId ?? null,
-        guest_id: userId ? null : (guestId ?? null),
       },
       include: {
         items: {
@@ -60,12 +49,8 @@ export class CartService {
     });
   }
 
-  async getCartWithTotals(
-    userId?: string,
-    guestId?: string,
-    tx?: Prisma.TransactionClient,
-  ) {
-    const cart = await this.getCart(userId, guestId, tx);
+  async getCartWithTotals(userId?: string, tx?: Prisma.TransactionClient) {
+    const cart = await this.getCart(userId, tx);
 
     const subtotal = cart.items.reduce((sum, item) => {
       const price =
@@ -80,12 +65,11 @@ export class CartService {
 
   async getSelectedItemsWithTotals(
     userId: string,
-    guestId: string | undefined,
     selectedItemIds: string[],
     tx?: Prisma.TransactionClient,
   ) {
     // ✅ check cart trước khi dùng
-    const cart = await this.getCart(userId, guestId, tx);
+    const cart = await this.getCart(userId, tx);
 
     if (!cart || !cart.items.length) {
       throw new NotFoundError('Cart is empty');
@@ -96,9 +80,7 @@ export class CartService {
     const invalidIds = selectedItemIds.filter((id) => !cartItemIds.has(id));
 
     if (invalidIds.length > 0) {
-      throw new BadRequestError(
-        `Cart item không hợp lệ: ${invalidIds.join(', ')}`,
-      );
+      throw new BadRequestError(`Cart is not valid: ${invalidIds.join(', ')}`);
     }
 
     // Filter chỉ lấy items được chọn
@@ -136,30 +118,26 @@ export class CartService {
   }
 
   // ✅ xoá items thay vì xoá cart record
-  async clearCart(
-    userId?: string,
-    guestId?: string,
-    tx?: Prisma.TransactionClient,
-  ) {
+  async clearCart(userId?: string, tx?: Prisma.TransactionClient) {
     const client = tx || this.prisma;
-    const cart = await this.getCart(userId, guestId, tx);
+    const cart = await this.getCart(userId, tx);
 
     return client.cartItem.deleteMany({
       where: { cart_id: cart.id },
     });
   }
 
-  async addItem(dto: AddCartItemDto, userId?: string, guestId?: string) {
+  async addItem(dto: AddCartItemDto, userId?: string) {
     // ✅ guard ngay đầu — không thể add item mà không có userId hoặc guestId
-    if (!userId && !guestId) {
-      throw new BadRequestException('userId hoặc guestId là bắt buộc');
+    if (!userId) {
+      throw new BadRequestError('userId is required');
     }
 
-    const cart = await this.getCart(userId, guestId);
+    const cart = await this.getCart(userId);
 
     // ✅ thêm guard sau getCart
     if (!cart?.id) {
-      throw new Error('Không thể tạo hoặc tìm cart');
+      throw new NotFoundError('Cart is not found');
     }
 
     const product = await this.prisma.product.findUnique({
@@ -167,23 +145,23 @@ export class CartService {
       include: { variants: true },
     });
 
-    if (!product) throw new NotFoundException('Product not found');
+    if (!product) throw new NotFoundError('Product not found');
 
     const hasVariants = product.variants?.length > 0;
     let variantId: string | null = null;
 
     if (hasVariants) {
       if (!dto.variant_id) {
-        throw new BadRequestException(
-          'Sản phẩm này có biến thể, vui lòng chọn biến thể.',
+        throw new BadRequestError(
+          'Product has variants, please select a variant',
         );
       }
       const variant = product.variants.find((v) => v.id === dto.variant_id);
-      if (!variant) throw new NotFoundException('Variant not found');
+      if (!variant) throw new NotFoundError('Variant not found');
 
       // ✅ check variant có active không
       if (!variant.is_active) {
-        throw new BadRequestException('Biến thể này hiện không còn bán');
+        throw new BadRequestError('Variant is not active ');
       }
 
       variantId = variant.id;
@@ -216,18 +194,13 @@ export class CartService {
     });
   }
 
-  async updateItem(
-    itemId: string,
-    dto: UpdateCartItemDto,
-    userId?: string,
-    guestId?: string,
-  ) {
-    const cart = await this.getCart(userId, guestId);
+  async updateItem(itemId: string, dto: UpdateCartItemDto, userId?: string) {
+    const cart = await this.getCart(userId);
 
     const item = await this.prisma.cartItem.findFirst({
       where: { id: itemId, cart_id: cart.id },
     });
-    if (!item) throw new NotFoundException('Cart item not found');
+    if (!item) throw new NotFoundError('Cart item not found');
 
     return this.prisma.cartItem.update({
       where: { id: itemId },
@@ -235,13 +208,13 @@ export class CartService {
     });
   }
 
-  async removeItem(itemId: string, userId?: string, guestId?: string) {
-    const cart = await this.getCart(userId, guestId);
+  async removeItem(itemId: string, userId?: string) {
+    const cart = await this.getCart(userId);
 
     const item = await this.prisma.cartItem.findFirst({
       where: { id: itemId, cart_id: cart.id },
     });
-    if (!item) throw new NotFoundException('Cart item not found');
+    if (!item) throw new NotFoundError('Cart item not found');
 
     return this.prisma.cartItem.delete({ where: { id: itemId } });
   }

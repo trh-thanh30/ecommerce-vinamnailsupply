@@ -1,3 +1,4 @@
+import { OrderService } from './../order/order.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PrismaService } from 'app/database/prisma/prisma.service';
@@ -5,9 +6,8 @@ import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service';
 import { AddressService } from 'app/module/address/address.service';
-import { Coupon, order_status, payment_status, Prisma } from '@prisma/client';
+import { Coupon, payment_status, Prisma } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import { GenerateOrderCodeUseCase } from 'app/module/order/use-case/gen-code.usercase';
 import Stripe from 'stripe';
 // stripeConfig import removed as it is now unused in this service.
 
@@ -19,7 +19,7 @@ export class PaymentService {
     private readonly couponService: CouponService,
     private readonly shippingFeeService: ShippingFeeService,
     private readonly addressService: AddressService,
-    private readonly generateCodeOrder: GenerateOrderCodeUseCase,
+    private readonly orderService: OrderService,
     private readonly stripe: Stripe,
     private readonly logger: Logger,
   ) {}
@@ -81,51 +81,17 @@ export class PaymentService {
     // ── Phase 3: Persist vào DB trong transaction ─────────────────
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const order = await tx.order.create({
-          data: {
-            order_code: await this.generateCodeOrder.generateOrderCode(),
-            user_id: userId,
-            address_id: address.id,
-            coupon_id: coupon?.id ?? null,
-            status: order_status.PENDING,
-            receiver_name: address.receiver_name,
-            receiver_phone: address.phone || '',
-            shipping_address: [
-              address.city,
-              address.state,
-              address.postal_code,
-              address.country,
-            ]
-              .filter(Boolean)
-              .join(', '),
-            zip_code: address.postal_code,
-            subtotal: new Prisma.Decimal(subtotal),
-            discount_amount: new Prisma.Decimal(discountAmount),
-            shipping_fee: new Prisma.Decimal(finalShippingFee),
-            total_amount: new Prisma.Decimal(totalAmount),
-            items: {
-              create: selectedItems.map((item) => {
-                const unitPrice = Number(
-                  item.variant?.price ?? item.product.base_price,
-                );
-                return {
-                  product_id: item.product_id,
-                  variant_id: item.variant_id ?? null,
-                  name: item.variant
-                    ? `${item.product.name} - ${item.variant.name}`
-                    : item.product.name,
-                  sku: item.variant?.sku ?? item.product.sku ?? null,
-                  attributes: item.variant?.attributes ?? {},
-                  image_url:
-                    item.variant?.image_url ?? item.product.images?.[0] ?? null,
-                  unit_price: new Prisma.Decimal(unitPrice),
-                  quantity: item.quantity,
-                  total_price: new Prisma.Decimal(unitPrice * item.quantity),
-                };
-              }),
-            },
-          },
-        });
+        const order = await this.orderService.createOrder(
+          userId,
+          address,
+          selectedItems,
+          coupon,
+          subtotal,
+          discountAmount,
+          finalShippingFee,
+          totalAmount,
+          tx,
+        );
 
         // Gắn order_id vào intent sau khi có order
         await this.stripe.paymentIntents.update(intent.id, {

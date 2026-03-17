@@ -6,18 +6,23 @@ import { CartModule } from 'app/module/cart/cart.module';
 import { CouponModule } from 'app/module/coupon/coupon.module';
 import { ShippingFeeModule } from 'app/module/shipping-fee/shipping-fee.module';
 import { AddressModule } from 'app/module/address/address.module';
-import { GenerateOrderCodeUseCase } from 'app/module/order/use-case/gen-code.usercase';
 import { stripeConfig } from 'app/config';
 import { ConfigType } from '@nestjs/config';
 import Stripe from 'stripe';
+import { OrderModule } from 'app/module/order/order.module';
 
 @Module({
-  imports: [CartModule, CouponModule, ShippingFeeModule, AddressModule],
+  imports: [
+    CartModule,
+    CouponModule,
+    ShippingFeeModule,
+    AddressModule,
+    OrderModule,
+  ],
   controllers: [PaymentController],
   providers: [
     PaymentService,
     PrismaService,
-    GenerateOrderCodeUseCase,
     Logger,
     {
       provide: Stripe,
