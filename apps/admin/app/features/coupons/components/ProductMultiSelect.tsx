@@ -1,0 +1,138 @@
+'use client';
+
+import { useProducts } from '@/app/features/products/hooks/use-products';
+import { Badge } from '@repo/ui/badge';
+import { Input } from '@repo/ui/input';
+import { cn } from '@repo/ui/lib/utils';
+import { ScrollArea } from '@repo/ui/scroll-area';
+import { Skeleton } from '@repo/ui/skeleton';
+import { Check, Package, Search, X } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { useDebounce } from '@/app/hooks/use-debounce';
+
+interface ProductMultiSelectProps {
+  value?: string[];
+  onChange: (value: string[]) => void;
+  placeholder?: string;
+}
+
+export function ProductMultiSelect({
+  value = [],
+  onChange,
+  placeholder = 'Search products...',
+}: ProductMultiSelectProps) {
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
+
+  const { data, isLoading } = useProducts({
+    q: debouncedSearch || undefined,
+    limit: 50,
+  });
+
+  const products = useMemo(() => data?.data ?? [], [data]);
+
+  const handleToggle = useCallback(
+    (productId: string) => {
+      onChange(
+        value.includes(productId) ? value.filter((id) => id !== productId) : [...value, productId],
+      );
+    },
+    [value, onChange],
+  );
+
+  const selectedProducts = useMemo(() => {
+    // We might not have all products loaded if they are deleted or not in current search
+    // But for Coupon editing, we need the names.
+    // Simplifying for now: only show currently loaded or "ID"
+    return value.map((id) => {
+      const found = products.find((p) => p.id === id);
+      return { id, name: found?.name || `Product ${id.substring(0, 8)}` };
+    });
+  }, [value, products]);
+
+  if (isLoading && !products.length) {
+    return (
+      <div className="space-y-2 border rounded-md p-4">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 border rounded-md p-2 bg-card">
+      <div className="relative">
+        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder={placeholder}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-8 h-9 text-sm"
+        />
+      </div>
+
+      {selectedProducts.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 p-1 max-h-24 overflow-y-auto scrollbar-thin">
+          {selectedProducts.map((product) => (
+            <Badge
+              key={product.id}
+              variant="secondary"
+              className="pl-2 pr-1 h-6 flex items-center gap-1 text-xs font-normal"
+            >
+              <span className="truncate max-w-[150px]">{product.name}</span>
+              <button
+                type="button"
+                onClick={() => handleToggle(product.id)}
+                className="hover:bg-muted-foreground/20 rounded-full p-0.5 transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      <ScrollArea className={cn('h-48', selectedProducts.length > 0 ? 'h-32' : 'h-48')}>
+        <div className="space-y-1 py-1">
+          {products.length === 0 ? (
+            <div className="text-center py-6 text-sm text-muted-foreground">No products found.</div>
+          ) : (
+            <div className="divide-y divide-border/50">
+              {products.map((product) => {
+                const isSelected = value.includes(product.id);
+                return (
+                  <div
+                    key={product.id}
+                    className={cn(
+                      'flex items-center gap-2 py-1.5 px-2 hover:bg-muted/50 rounded-sm transition-colors cursor-pointer group',
+                      isSelected && 'bg-primary/5',
+                    )}
+                    onClick={() => handleToggle(product.id)}
+                  >
+                    <div className="flex items-center justify-center w-4 h-4 border rounded-sm">
+                      {isSelected && <Check className="h-3 w-3 text-primary" />}
+                    </div>
+                    <Package
+                      className={cn(
+                        'h-3.5 w-3.5 shrink-0',
+                        isSelected ? 'text-primary' : 'text-muted-foreground',
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        'text-sm truncate',
+                        isSelected ? 'font-medium text-primary' : 'text-foreground',
+                      )}
+                    >
+                      {product.name}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}

@@ -5,3 +5,5 @@ export * from './inventory';
 export * from './product';
 export * from './user';
 export * from './variant';
+export * from './coupon';
+export * from './shipping-fee';

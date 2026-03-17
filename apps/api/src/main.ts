@@ -47,6 +47,7 @@ async function bootstrap() {
   try {
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {
       bufferLogs: true,
+      rawBody: true,
     });
 
     // Get app config

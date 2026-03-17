@@ -24,7 +24,6 @@ export class CartController {
     return this.cartService.getCart(user?.id, guestId);
   }
 
-  @Public()
   @Post('add')
   async addItem(
     @Body() dto: AddCartItemDto,

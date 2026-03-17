@@ -46,6 +46,13 @@ import { ProductModule } from './module/product/product.module';
 import { TagModule } from './module/tag/tag.module';
 import { CustomerModule } from './module/customer/customer.module';
 import { CartModule } from './module/cart/cart.module';
+import { OrderModule } from './module/order/order.module';
+import { PaymentModule } from './module/payment/payment.module';
+import { AddressModule } from './module/address/address.module';
+import { CouponModule } from './module/coupon/coupon.module';
+import { ShippingFeeModule } from './module/shipping-fee/shipping-fee.module';
+import { CommonModule } from './module/common/common.module';
+import { WebhookModule } from './module/webhook/webhook.module';
 
 const rootDir = join(__dirname, '..', '..', '..');
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
@@ -114,6 +121,13 @@ const envPath = join(rootDir, envFile);
     TagModule,
     CustomerModule,
     CartModule,
+    OrderModule,
+    PaymentModule,
+    AddressModule,
+    CouponModule,
+    ShippingFeeModule,
+    CommonModule,
+    WebhookModule,
   ],
   providers: [
     HttpLogInterceptor,

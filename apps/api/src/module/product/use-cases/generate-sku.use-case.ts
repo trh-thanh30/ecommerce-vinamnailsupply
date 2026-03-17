@@ -14,8 +14,8 @@ export interface IGenerateSkuUseCase {
 
 @Injectable()
 export class GenerateProductSkuUseCase implements IGenerateSkuUseCase {
-  private prefix = 'SP';
-  private padLength = 5;
+  private prefix = 'SKU';
+  private padLength = 6;
 
   constructor(private readonly prisma: PrismaService) {}
 
