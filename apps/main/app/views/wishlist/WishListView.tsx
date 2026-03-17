@@ -123,7 +123,7 @@ export default function WishListView() {
       {items.length > 0 ? (
         <>
           {/* Enhanced Toolbar */}
-          <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-10 overflow-hidden">
+          <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-10">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-5 md:px-8 md:py-5">
               <div className="flex items-center gap-1 text-[11px] font-black uppercase tracking-[0.2em] text-emerald/40">
                 <span className="text-zinc-400 mr-2">SHOWING</span>
