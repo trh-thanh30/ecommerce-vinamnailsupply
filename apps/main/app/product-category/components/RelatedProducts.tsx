@@ -1,9 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { RELATED_PRODUCTS } from '../schema/product';
-import ProductCard from '../../components/products/ProductCard';
-import Link from 'next/link';
+import { RELATED_PRODUCTS } from '@/app/product-category/schema/product';
+import ProductCard from '@/app/components/products/ProductCard';
 
 export default function RelatedProducts() {
   const mappedProducts = useMemo(() => {
@@ -24,12 +23,6 @@ export default function RelatedProducts() {
         <h2 className="text-[16px] md:text-[20px] font-black uppercase tracking-[0.2em] text-zinc-900">
           Related Products
         </h2>
-        <Link
-          href="/product-category/gel-polish"
-          className="text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-zinc-900 border-b border-zinc-200 pb-1 transition-colors"
-        >
-          View All
-        </Link>
       </div>
 
       {/* Negative margins to counter the parent padding, since ProductCard has its own max-w-7xl wrapper */}

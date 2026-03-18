@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import SaleBtn from '../ui/SaleBtn';
+import SaleBtn from '@/app/components/ui/SaleBtn';
 import AddToBasketButton from './AddToBasketButton';
 import { Eye } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
-import PreviewProduct from '../ui/PreviewProduct';
+import PreviewProduct from '@/app/components/ui/PreviewProduct';
 import AddToWishlistButton from './AddToWishlistButton';
 import { cn } from '@/lib/utils';
 
@@ -87,8 +87,8 @@ const DUMMY_PRODUCTS: ProductData[] = [
   },
 ];
 
-import ProductInfo from '../../product-category/components/ProductInfo';
-import { Product } from '../../product-category/schema/product';
+import ProductInfo from '@/app/product-category/components/ProductInfo';
+import { Product } from '@/app/product-category/schema/product';
 
 export function ProductCardItem({
   product,
@@ -140,8 +140,8 @@ export function ProductCardItem({
             />
           </Link>
           <div className="absolute top-3 left-3 z-10 flex flex-col gap-2">
-            {isNew && <SaleBtn text="NEW" className="relative! top-0! left-0!" />}
-            {originPrice > priceNow && <SaleBtn className="relative! top-0! left-0!" />}
+            {isNew && <SaleBtn text="NEW" className="!relative !top-0 !left-0" />}
+            {originPrice > priceNow && <SaleBtn className="!relative !top-0 !left-0" />}
           </div>
         </div>
 
@@ -231,12 +231,12 @@ export function ProductCardItem({
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
           {isNew && (
             <div className="relative h-7 w-20">
-              <SaleBtn text="NEW" className="top-0! left-0!" />
+              <SaleBtn text="NEW" className="!top-0 !left-0" />
             </div>
           )}
           {originPrice > priceNow && (
             <div className="relative h-7 w-20">
-              <SaleBtn className="top-0! left-0!" />
+              <SaleBtn className="!top-0 !left-0" />
             </div>
           )}
         </div>
