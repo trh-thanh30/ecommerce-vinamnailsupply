@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
-import { getCategoryUrl } from '../../../lib/utils';
+import { getCategoryUrl } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
-import { cn } from '../../../lib/utils';
+import { cn } from '@/lib/utils';
 
 interface NavBarProps {
   showIcons?: boolean;

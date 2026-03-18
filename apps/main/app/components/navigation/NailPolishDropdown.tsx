@@ -50,7 +50,7 @@ const FEATURED_COLLECTIONS: FeaturedCollection[] = [
   },
 ];
 
-import { getCategoryUrl } from '../../../lib/utils';
+import { getCategoryUrl } from '@/lib/utils';
 
 export default function NailPolishDropdown({ showIcon }: NailPolishDropdownProps) {
   return (

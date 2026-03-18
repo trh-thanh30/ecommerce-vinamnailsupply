@@ -3,7 +3,7 @@ import { ShoppingBag } from 'lucide-react';
 import { useCart } from '@/app/hooks/useCart';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import MiniCart from '../cart/MiniCart';
+import MiniCart from '@/app/components/cart/MiniCart';
 
 export default function CartIcon() {
   const { getItemCount } = useCart();

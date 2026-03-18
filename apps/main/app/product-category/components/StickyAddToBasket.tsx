@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Product } from '../schema/product';
+import { Product } from '@/app/product-category/schema/product';
 import QuantitySelector from './QuantitySelector';
-import AddToBasketButton from '../../components/products/AddToBasketButton';
+import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 
 interface StickyAddToBasketProps {
   product: Product;

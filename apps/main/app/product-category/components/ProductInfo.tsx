@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
 import QuantitySelector from './QuantitySelector';
-import AddToBasketButton from '../../components/products/AddToBasketButton';
-import { Product } from '../schema/product';
+import AddToBasketButton from '@/app/components/products/AddToBasketButton';
+import { Product } from '@/app/product-category/schema/product';
 import { Facebook, Twitter, Mail, Instagram, Truck, ShieldCheck, RefreshCw } from 'lucide-react';
 
 export default function ProductInfo({

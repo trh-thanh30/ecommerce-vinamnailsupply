@@ -140,7 +140,7 @@ export function ProductCardItem({
             />
           </Link>
           <div className="absolute top-3 left-3 z-10 flex flex-col gap-2">
-            {isNew && <SaleBtn text="NEW" className="!relative !top-0 !left-0" />}
+            {isNew && <SaleBtn text="NEW" className="relative! !top-0 !left-0" />}
             {originPrice > priceNow && <SaleBtn className="!relative !top-0 !left-0" />}
           </div>
         </div>

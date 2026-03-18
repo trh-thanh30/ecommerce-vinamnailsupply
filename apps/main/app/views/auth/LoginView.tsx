@@ -15,8 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
-import { loginSchema, LoginInput } from '../../schema/auth.schema';
-import { useAuth } from '../../hooks/useAuth';
+import { loginSchema, LoginInput } from '@/app/schema/auth.schema';
+import { useAuth } from '@/app/hooks/useAuth';
 
 export function LoginView() {
   const { login, isLoginLoading } = useAuth();

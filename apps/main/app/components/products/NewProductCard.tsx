@@ -1,6 +1,6 @@
 import React from 'react';
 import AddToBasketButton from './AddToBasketButton';
-import SaleBtn from '../ui/SaleBtn';
+import SaleBtn from '@/app/components/ui/SaleBtn';
 import Image from 'next/image';
 
 interface NewProductProps {

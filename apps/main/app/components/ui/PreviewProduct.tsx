@@ -4,12 +4,12 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@repo/ui/dialog';
 import Image from 'next/image';
 import Link from 'next/link';
-import AddToBasketButton from '../products/AddToBasketButton';
-import AddToWishlistButton from '../products/AddToWishlistButton';
+import AddToBasketButton from '@/app/components/products/AddToBasketButton';
+import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
 import { Star, Truck, ShieldCheck, Minus, Plus } from 'lucide-react';
 import SaleBtn from './SaleBtn';
-import { useImageZoom } from '../../product-category/hooks/useImageZoom';
-import { FULL_MOCK_PRODUCT } from '../../product-category/schema/product';
+import { useImageZoom } from '@/app/product-category/hooks/useImageZoom';
+import { FULL_MOCK_PRODUCT } from '@/app/product-category/schema/product';
 import { formatPrice } from '@/lib/utils';
 
 interface PreviewProductProps {

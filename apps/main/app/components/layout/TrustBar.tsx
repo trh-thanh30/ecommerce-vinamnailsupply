@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Star, Users, Truck, ShieldCheck } from 'lucide-react';
-import { useNativeSlider } from '../../hooks/useNativeSlider';
+import { useNativeSlider } from '@/app/hooks/useNativeSlider';
 
 const baseItems = [
   // ... (items remain same)

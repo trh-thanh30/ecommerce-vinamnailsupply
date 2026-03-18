@@ -28,3 +28,20 @@ export function formatPrice(price: string | number): string {
 
   return numericPrice.toFixed(2);
 }
+
+/**
+ * Trả về các class grid/flex dựa trên số lượng cột (gridCols)
+ * Dùng cho các view danh sách sản phẩm (Wishlist, Category, v.v.)
+ */
+export const getGridClasses = (gridCols: number) => {
+  if (gridCols === 1) return 'flex flex-col gap-0';
+
+  return cn(
+    'grid gap-4 md:gap-6',
+    gridCols === 2 && 'grid-cols-2',
+    gridCols === 3 && 'grid-cols-2 md:grid-cols-3',
+    gridCols === 4 && 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
+    gridCols === 5 && 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
+    gridCols === 6 && 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6',
+  );
+};

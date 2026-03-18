@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
+import { cn, getGridClasses } from '@/lib/utils';
 import useSlider from '@/app/hooks/useSlider';
 import NavigationArrow from '@/app/components/ui/NavigationArrow';
 
@@ -162,28 +162,11 @@ export default function HighlightCategory({
 
   const allCategories = [...CATEGORIES_SET_1, ...CATEGORIES_SET_2];
 
-  const getGridColsClass = (cols?: number) => {
-    switch (cols) {
-      case 2:
-        return 'grid-cols-2';
-      case 3:
-        return 'grid-cols-2 md:grid-cols-3';
-      case 4:
-        return 'grid-cols-2 lg:grid-cols-4';
-      case 5:
-        return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5';
-      case 6:
-        return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6';
-      default:
-        return 'grid-cols-1 lg:grid-cols-2';
-    }
-  };
-
   if (items && items.length > 0) {
     return (
       <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className={cn('grid gap-4', getGridColsClass(gridCols))}>
+          <div className={cn(getGridClasses(gridCols || 2))}>
             {items.map((item, idx) => (
               <CategoryCard
                 key={idx}

@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 
-import ProductGallery from '../../product-category/components/ProductGallery';
-import ProductInfo from '../../product-category/components/ProductInfo';
-import AdditionalInfo from '../../product-category/components/AdditionalInfo';
-import RelatedProducts from '../../product-category/components/RelatedProducts';
-import StickyAddToBasket from '../../product-category/components/StickyAddToBasket';
-import { MOCK_PRODUCT } from '../../product-category/schema/product';
+import ProductGallery from '@/app/product-category/components/ProductGallery';
+import ProductInfo from '@/app/product-category/components/ProductInfo';
+import AdditionalInfo from '@/app/product-category/components/AdditionalInfo';
+import RelatedProducts from '@/app/product-category/components/RelatedProducts';
+import StickyAddToBasket from '@/app/product-category/components/StickyAddToBasket';
+import { MOCK_PRODUCT } from '@/app/product-category/schema/product';
 
 export default function ProductDetailView() {
   const params = useParams();

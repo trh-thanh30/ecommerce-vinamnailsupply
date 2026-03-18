@@ -1,0 +1,38 @@
+import React from 'react';
+import { Trash2 } from 'lucide-react';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+
+interface WishlistHeaderProps {
+  itemCount: number;
+  onClear: () => void;
+}
+
+export function WishlistHeader({ itemCount, onClear }: WishlistHeaderProps) {
+  return (
+    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+      <div>
+        <h1 className="text-3xl font-bold text-emerald tracking-tight">My Wishlist</h1>
+        <p className="text-[11px] font-bold text-emerald/40 uppercase tracking-[0.2em] mt-2">
+          Keep track of your favorite items
+        </p>
+      </div>
+
+      {itemCount > 0 && (
+        <ConfirmDialog
+          title="Clear Wishlist"
+          description="Are you sure you want to clear all items from your wishlist? This action cannot be undone."
+          onConfirm={onClear}
+          confirmText="Clear All"
+          cancelText="Cancel"
+          variant="destructive"
+          trigger={
+            <button className="flex items-center gap-2 px-4 py-2 text-[11px] font-bold text-emerald/60 hover:text-red-500 bg-white hover:bg-red-50 border border-[#eaddcf]/60 hover:border-red-200 rounded-xl transition-all uppercase tracking-widest group shadow-sm">
+              <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
+              Clear Wishlist
+            </button>
+          }
+        />
+      )}
+    </div>
+  );
+}

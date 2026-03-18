@@ -1,4 +1,4 @@
-import { Product } from '../schema/product';
+import { Product } from '@/app/product-category/schema/product';
 
 export default function AdditionalInfo({ product }: { product: Product }) {
   const infoData = [

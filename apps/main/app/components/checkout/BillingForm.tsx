@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { cn } from '../../../lib/utils';
+import { cn } from '@/lib/utils';
 import { ChevronDown, MapPin, Check } from 'lucide-react';
 import { UseFormRegister, FieldErrors } from 'react-hook-form';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
