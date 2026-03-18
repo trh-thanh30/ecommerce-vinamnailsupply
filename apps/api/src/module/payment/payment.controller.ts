@@ -12,13 +12,8 @@ export class PaymentController {
   create(
     @Body() createPaymentDto: CreatePaymentDto,
     @User() user: CurrentUser,
-    guestId?: string,
   ) {
-    return this.paymentService.createPaymentIntent(
-      createPaymentDto,
-      user.id,
-      guestId,
-    );
+    return this.paymentService.createPaymentIntent(createPaymentDto, user.id);
   }
 
   @Get()

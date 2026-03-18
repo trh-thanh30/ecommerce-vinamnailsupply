@@ -123,6 +123,7 @@ model User {
   customer      Customer?            /// Thông tin khách hàng
   cart          Cart?                /// Giỏ hàng của user
   coupon_usages CouponUsage[]        /// Lịch sử dùng coupon
+  wishlist      Wishlist?           /// Danh sách yêu thích của user
 
   @@index([role, status])
   @@index([email])
@@ -269,7 +270,8 @@ model Product {
   reviews         Review[]
   combo_items     ComboItem[]       /// Sản phẩm này có trong combo nào
   cart_items      CartItem[]
-    coupons  Coupon[] @relation("coupon_products")
+  coupons         Coupon[] @relation("coupon_products")
+  wish_items      WishItem[]    /// Items trong wishlist
 
   @@index([category_id])
   @@index([brand_id])
@@ -324,6 +326,7 @@ model ProductVariant {
   inventory   Inventory?
   order_items OrderItem[]
   cart_items  CartItem[]
+  wish_items  WishItem[]  /// Items trong wishlist
 
   @@index([product_id])
   @@index([sku])
@@ -729,4 +732,38 @@ model ShippingFee {
   @@map("shipping_fee")
 }
 
+model Wishlist {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String?  @unique @db.Uuid
+  guest_id   String?  @unique  
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
+  items      WishItem[]
+  user       User?       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+ 
+  @@index([user_id])
+  @@index([guest_id])
+  @@map("wishlist")
+}
+
+model WishItem{
+  id          String          @id @default(uuid()) @db.Uuid
+  product_name String 
+  variant_name String? 
+  price Decimal @db.Decimal(12, 0)
+  wishlist_id String          @db.Uuid
+  product_id  String          @db.Uuid
+  variant_id  String?         @db.Uuid  // Bắt buộc nếu product có variants
+  added_at    DateTime        @default(now())
+
+  wishlist    Wishlist        @relation(fields: [wishlist_id], references: [id], onDelete: Cascade)
+  product     Product         @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  variant     ProductVariant? @relation(fields: [variant_id], references: [id], onDelete: Cascade)
+
+  // Unique: mỗi (wishlist, product, variant) chỉ xuất hiện 1 lần
+  @@unique([wishlist_id, product_id, variant_id])
+  @@index([wishlist_id])
+  @@index([product_id])
+  @@map("wish_item")
+}

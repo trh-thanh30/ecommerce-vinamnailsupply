@@ -23,16 +23,11 @@ export class PaymentService {
     private readonly stripe: Stripe,
     private readonly logger: Logger,
   ) {}
-  async createPaymentIntent(
-    dto: CreatePaymentDto,
-    userId: string,
-    guestId?: string,
-  ) {
+  async createPaymentIntent(dto: CreatePaymentDto, userId: string) {
     // ── Phase 1: Tính toán trước transaction ──────────────────────
     const { cart, selectedItems, subtotal } =
       await this.cartService.getSelectedItemsWithTotals(
         userId,
-        guestId,
         dto.selected_item_ids,
       );
 
