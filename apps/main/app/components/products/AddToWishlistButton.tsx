@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Star } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { useWishlist } from '../../hooks/useWishlist';
 
@@ -24,7 +24,6 @@ const AddToWishlistButton = ({
   const [mounted, setMounted] = useState(false);
   const { addItem, removeItem, isInWishlist } = useWishlist();
 
-  // Ensure the client-side store is loaded before showing the state
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -45,19 +44,19 @@ const AddToWishlistButton = ({
   if (!mounted) {
     if (variant === 'minimal') {
       return (
-        <div className={cn('p-2 text-zinc-400', className)}>
-          <Star size={20} fill="none" strokeWidth={2} />
+        <div className={cn('p-2 text-emerald/30', className)}>
+          <Heart size={20} fill="none" strokeWidth={1.5} />
         </div>
       );
     }
     return (
       <div
         className={cn(
-          'w-full h-11 text-[11px] font-bold uppercase tracking-wider border-2 border-solid bg-white text-(--primary-color) border-primary-pink flex items-center justify-center gap-2',
+          'w-full h-11 text-[11px] font-bold uppercase tracking-widest border-2 border-emerald/20 bg-[#fff9f3] text-emerald/40 flex items-center justify-center gap-2 rounded-2xl',
           className,
         )}
       >
-        <Star size={14} fill="none" />
+        <Heart size={16} fill="none" />
         Add to Wishlist
       </div>
     );
@@ -68,15 +67,19 @@ const AddToWishlistButton = ({
       <button
         onClick={toggleWishlist}
         className={cn(
-          'flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95',
-          isFavorite ? 'text-pink-500' : 'text-zinc-400 hover:text-pink-400',
+          'w-9 h-9 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-md shadow-sm border border-[#eaddcf]/30 transition-all duration-300 hover:scale-110 active:scale-90 group/heart',
+          isFavorite ? 'text-emerald' : 'text-emerald/40 hover:text-emerald',
           className,
         )}
       >
-        <Star
-          size={20}
+        <Heart
+          size={18}
           fill={isFavorite ? 'currentColor' : 'none'}
-          strokeWidth={isFavorite ? 0 : 2}
+          strokeWidth={1.2}
+          className={cn(
+            'transition-all duration-300',
+            isFavorite ? 'fill-current' : 'group-hover/heart:fill-emerald/5',
+          )}
         />
       </button>
     );
@@ -86,14 +89,18 @@ const AddToWishlistButton = ({
     <button
       onClick={toggleWishlist}
       className={cn(
-        'w-full h-11 transition-all duration-300 text-[11px] font-bold uppercase tracking-wider rounded-none flex items-center justify-center gap-2 border-2 border-solid',
+        'w-full h-11 transition-all duration-500 text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-2 border-2',
         isFavorite
-          ? 'bg-pink-50 text-pink-600 border-pink-200 hover:bg-white hover:border-pink-500'
-          : 'bg-white text-(--primary-color) border-primary-pink hover:bg-(--primary-color) hover:text-white',
+          ? 'bg-emerald/5 text-emerald border-emerald/20 hover:bg-emerald/10'
+          : 'bg-white text-emerald border-emerald/10 hover:border-emerald/40 hover:shadow-lg hover:shadow-emerald/5',
         className,
       )}
     >
-      <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
+      <Heart
+        size={14}
+        fill={isFavorite ? 'currentColor' : 'none'}
+        className={isFavorite ? 'fill-current' : ''}
+      />
       {isFavorite ? 'In Wishlist' : 'Add to Wishlist'}
     </button>
   );
