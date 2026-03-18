@@ -1,4 +1,12 @@
-import { Controller, Post, Body, Res, Inject } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Res,
+  Inject,
+  Get,
+  Delete,
+} from '@nestjs/common';
 import { type Response } from 'express';
 import { WishlistService } from './wishlist.service';
 import { GuestId } from 'app/common/decorators/guest.decorator';
@@ -24,11 +32,19 @@ export class WishlistController {
   async create(
     @Body() createWishlistDto: AddWishListDto,
     @GuestId() guestId: string | null,
-    @User() user: CurrentUser,
+    @User() user: CurrentUser | null,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { guestId: newGuestId, wishItem } =
-      await this.wishlistService.addItem(createWishlistDto, user?.id, guestId);
+    const {
+      guestId: newGuestId,
+      wishItem,
+      action,
+    } = await this.wishlistService.addItem(
+      createWishlistDto,
+      user?.id ?? null,
+      guestId,
+    );
+
     if (newGuestId) {
       res.cookie('guest_id', newGuestId, {
         httpOnly: this.configCookie.httpOnly,
@@ -38,6 +54,48 @@ export class WishlistController {
         domain: this.configCookie.domain,
       });
     }
-    return wishItem;
+
+    return { action, wishItem };
+  }
+
+  @Get()
+  @OptionalAuth()
+  @ApiSuccess('Get wishlist successfully')
+  async findAll(
+    @GuestId() guestId: string | null,
+    @User() user: CurrentUser | null,
+  ) {
+    return this.wishlistService.findAll(user?.id ?? null, guestId);
+  }
+
+  @Delete()
+  @OptionalAuth()
+  @ApiSuccess('Remove all wishlist successfully')
+  async removeAll(
+    @GuestId() guestId: string | null,
+    @User() user: CurrentUser | null,
+  ) {
+    return this.wishlistService.removeAll(user?.id ?? null, guestId);
+  }
+
+  @Post('merge')
+  // ✅ Fix: merge yêu cầu phải login — không dùng @OptionalAuth()
+  @ApiSuccess('Merge guest wishlist successfully')
+  async mergeGuestWishList(
+    @GuestId() guestId: string | null,
+    @User() user: CurrentUser,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (!guestId) return true; // Không có guest cookie → không cần merge
+
+    await this.wishlistService.mergeGuestWishList(user.id, guestId);
+
+    // ✅ Clear guest cookie sau khi merge
+    res.clearCookie('guest_id', {
+      path: this.configCookie.path,
+      domain: this.configCookie.domain,
+    });
+
+    return true;
   }
 }

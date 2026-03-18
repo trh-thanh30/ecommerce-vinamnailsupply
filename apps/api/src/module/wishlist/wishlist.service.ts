@@ -10,6 +10,7 @@ interface AddWishlistResult {
   wishItem: WishItem | null;
   action: 'ADDED' | 'REMOVED';
 }
+
 @Injectable()
 export class WishlistService {
   constructor(private readonly prisma: PrismaService) {}
@@ -19,13 +20,10 @@ export class WishlistService {
     userId: string | null,
     guestId: string | null,
   ): Promise<AddWishlistResult> {
-    // ─── 1. Validate product ───────────────────────────────────────
     const product = await this.prisma.product.findUnique({
       where: { id: dto.product_id },
       include: {
-        variants: {
-          where: { is_active: true, is_deleted: false },
-        },
+        variants: { where: { is_active: true, is_deleted: false } },
       },
     });
 
@@ -37,53 +35,39 @@ export class WishlistService {
       throw new NotFoundError('Product not found');
     }
 
-    // ─── 2. Check variant requirement ─────────────────────────────
     const hasVariants = product.variants.length > 0;
-
     if (hasVariants && !dto.variant_id) {
       throw new BadRequestError(
         'Product has variants, please select a specific variant',
       );
     }
 
-    // ─── 3. Validate variant (chỉ khi được cung cấp) ──────────────
-    // FIX: không gọi findUnique khi variant_id = undefined/null
     let variantName: string | null = null;
     let itemPrice = product.sale_price ?? product.base_price;
 
     if (dto.variant_id) {
       const variant = product.variants.find((v) => v.id === dto.variant_id);
-      // Dùng data đã include sẵn — không cần thêm query DB
-
       if (!variant) {
         throw new BadRequestError(
           'Variant not found or does not belong to this product',
         );
       }
-
       variantName = variant.name;
       itemPrice = variant.price;
     }
 
-    // ─── 4. Find or create wishlist ────────────────────────────────
     let newGuestId: string | null = null;
 
     const wishlist = await (async () => {
       if (userId) {
-        // Logged-in user: upsert by user_id
         return this.prisma.wishlist.upsert({
           where: { user_id: userId },
           create: { user_id: userId },
           update: {},
         });
       }
-
-      // Guest: tạo guest_id mới nếu chưa có
       const resolvedGuestId = guestId ?? uuidv4();
-      if (!guestId) {
-        newGuestId = resolvedGuestId;
-      }
-
+      if (!guestId) newGuestId = resolvedGuestId;
       return this.prisma.wishlist.upsert({
         where: { guest_id: resolvedGuestId },
         create: { guest_id: resolvedGuestId },
@@ -91,24 +75,19 @@ export class WishlistService {
       });
     })();
 
-    // ─── 5. Toggle wish item (add nếu chưa có, remove nếu đã có) ──
     const existing = await this.prisma.wishItem.findFirst({
       where: {
         wishlist_id: wishlist.id,
         product_id: dto.product_id,
-        variant_id: dto.variant_id ?? null, // ← filter đúng item
+        variant_id: dto.variant_id ?? null,
       },
     });
 
     if (existing) {
-      // Toggle off — xóa item
-      await this.prisma.wishItem.delete({
-        where: { id: existing.id }, // ← chỉ cần PK
-      });
+      await this.prisma.wishItem.delete({ where: { id: existing.id } });
       return { guestId: newGuestId, wishItem: null, action: 'REMOVED' };
     }
 
-    // Toggle on — thêm item mới
     const wishItem = await this.prisma.wishItem.create({
       data: {
         wishlist_id: wishlist.id,
@@ -123,6 +102,67 @@ export class WishlistService {
     return { guestId: newGuestId, wishItem, action: 'ADDED' };
   }
 
-  async findAll() {}
-  async removeAll() {}
+  async findAll(userId: string | null, guestId: string | null) {
+    //  Fix: OR logic thay vì AND
+    const where = userId ? { user_id: userId } : { guest_id: guestId };
+
+    return this.prisma.wishlist.findFirst({
+      where,
+      include: {
+        items: {
+          orderBy: { added_at: 'desc' },
+        },
+      },
+    });
+  }
+
+  async removeAll(userId: string | null, guestId: string | null) {
+    const where = userId ? { user_id: userId } : { guest_id: guestId };
+
+    const wishlist = await this.prisma.wishlist.findFirst({ where });
+    if (!wishlist) throw new NotFoundError('Wishlist not found');
+
+    await this.prisma.wishItem.deleteMany({
+      where: { wishlist_id: wishlist.id },
+    });
+
+    return true;
+  }
+
+  async mergeGuestWishList(userId: string, guestId: string) {
+    const guestWishlist = await this.prisma.wishlist.findUnique({
+      where: { guest_id: guestId },
+      include: { items: true },
+    });
+
+    // Không có guest wishlist hoặc rỗng → không cần merge
+    if (!guestWishlist || guestWishlist.items.length === 0) return true;
+
+    //  Upsert user wishlist
+    const userWishlist = await this.prisma.wishlist.upsert({
+      where: { user_id: userId },
+      create: { user_id: userId },
+      update: {},
+    });
+
+    //  Fix: chỉ map các field cần thiết, thêm skipDuplicates
+    await this.prisma.wishItem.createMany({
+      data: guestWishlist.items.map((item) => ({
+        wishlist_id: userWishlist.id,
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        product_name: item.product_name,
+        variant_name: item.variant_name,
+        price: item.price,
+      })),
+      skipDuplicates: true, //  bỏ qua item đã tồn tại trong user wishlist
+    });
+
+    //  Xóa guest wishlist (cascade xóa items)
+    await this.prisma.wishlist.delete({
+      where: { id: guestWishlist.id }, // dùng PK thay vì guest_id
+    });
+
+    return true;
+  }
 }
