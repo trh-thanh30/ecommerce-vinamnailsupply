@@ -6,3 +6,5 @@ export * from './inventory/InventoryStockView';
 export * from './products/ProductDetailsView';
 export * from './products/ProductFormView';
 export * from './products/ProductListView';
+export * from './shipping-fees/ShippingFeeListView';
+export * from './shipping-fees/ShippingFeeFormView';

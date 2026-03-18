@@ -12,12 +12,14 @@ import {
   appConfig,
   bullConfig,
   bullConfigFactory,
+  cookieConfig,
   databaseConfig,
   emailConfig,
   jobsConfig,
   jwtConfig,
   rateLimitConfig,
   storageConfig,
+  stripeConfig,
   validateEnv,
 } from './config';
 
@@ -45,6 +47,15 @@ import { ProductModule } from './module/product/product.module';
 import { TagModule } from './module/tag/tag.module';
 import { CustomerModule } from './module/customer/customer.module';
 import { CartModule } from './module/cart/cart.module';
+import { OrderModule } from './module/order/order.module';
+import { PaymentModule } from './module/payment/payment.module';
+import { AddressModule } from './module/address/address.module';
+import { CouponModule } from './module/coupon/coupon.module';
+import { ShippingFeeModule } from './module/shipping-fee/shipping-fee.module';
+import { CommonModule } from './module/common/common.module';
+import { WebhookModule } from './module/webhook/webhook.module';
+import { WishlistModule } from './module/wishlist/wishlist.module';
+import { OptionalAuthGuard } from 'app/common/guards/optional-auth.guard';
 
 const rootDir = join(__dirname, '..', '..', '..');
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
@@ -68,6 +79,8 @@ const envPath = join(rootDir, envFile);
         rateLimitConfig,
         bullConfig,
         storageConfig,
+        stripeConfig,
+        cookieConfig,
       ],
     }),
     BullModule.forRootAsync({
@@ -112,6 +125,14 @@ const envPath = join(rootDir, envFile);
     TagModule,
     CustomerModule,
     CartModule,
+    OrderModule,
+    PaymentModule,
+    AddressModule,
+    CouponModule,
+    ShippingFeeModule,
+    CommonModule,
+    WebhookModule,
+    WishlistModule,
   ],
   providers: [
     HttpLogInterceptor,
@@ -124,6 +145,10 @@ const envPath = join(rootDir, envFile);
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: OptionalAuthGuard,
     },
     {
       provide: APP_GUARD,

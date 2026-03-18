@@ -14,6 +14,7 @@ import {
   Settings,
   ShoppingCart,
   Tags,
+  Truck,
   Users,
   Warehouse,
 } from 'lucide-react';
@@ -27,7 +28,9 @@ const navItems = [
   { label: 'Inventory', href: '/inventory', icon: Warehouse },
   { label: 'Categories', href: '/categories', icon: Tags },
   { label: 'Brands', href: '/brands', icon: Bookmark },
+  { label: 'Coupons', href: '/coupons', icon: Tags },
   { label: 'Orders', href: '/orders', icon: ShoppingCart },
+  { label: 'Shipping', href: '/shipping-fees', icon: Truck },
   { label: 'Customers', href: '/customers', icon: Users },
   { label: 'Settings', href: '/settings', icon: Settings },
 ];

@@ -4,7 +4,15 @@ import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Plus, X } from 'lucide-react';
 import { useEffect } from 'react';
-import { ArrayPath, Control, FieldValues, useFieldArray, UseFormRegister } from 'react-hook-form';
+import {
+  ArrayPath,
+  Control,
+  FieldArray,
+  FieldValues,
+  Path,
+  useFieldArray,
+  UseFormRegister,
+} from 'react-hook-form';
 
 interface DynamicTagInputProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -28,8 +36,7 @@ export function DynamicTagInput<
   // Ensure there's at least one field on mount
   useEffect(() => {
     if (fields.length === 0) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      append({ value: '' } as any);
+      append({ value: '' } as FieldArray<TFieldValues, TName>);
     }
   }, [fields.length, append]);
 
@@ -41,8 +48,7 @@ export function DynamicTagInput<
           className="flex items-center gap-2 group animate-in fade-in slide-in-from-top-1 duration-200"
         >
           <Input
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            {...register(`${name}.${index}.value` as any)}
+            {...register(`${name}.${index}.value` as Path<TFieldValues>)}
             placeholder="Enter tag..."
             className="flex-1 h-10"
             disabled={readOnly}
@@ -54,8 +60,7 @@ export function DynamicTagInput<
                 variant="outline"
                 size="icon-sm"
                 className="h-10 w-10 shrink-0 border-dashed hover:border-primary hover:text-primary transition-all"
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                onClick={() => append({ value: '' } as any)}
+                onClick={() => append({ value: '' } as FieldArray<TFieldValues, TName>)}
                 title="Add another tag"
               >
                 <Plus className="h-4 w-4" />

@@ -103,6 +103,17 @@ export const envSchema = z.object({
     .default(
       'image/jpeg,image/png,image/gif,image/webp,image/svg+xml,video/mp4,video/quicktime,audio/mpeg,audio/wav,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ),
+
+  // Stripe Configuration
+  STRIPE_SECRET_KEY: z.string(),
+  STRIPE_WEBHOOK_SECRET: z.string(),
+
+  // Cookie Configuration
+  COOKIE_DOMAIN: z.string().default('localhost'),
+  COOKIE_SECURE: z.coerce.boolean().default(false),
+  COOKIE_HTTP_ONLY: z.coerce.boolean().default(true),
+  COOKIE_MAX_AGE: z.coerce.number().int().positive().default(604800000),
+  COOKIE_PATH: z.string().default('/'),
 });
 
 // define the environment variables type

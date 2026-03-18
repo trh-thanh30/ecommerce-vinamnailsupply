@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from 'app/common/decorators/public.decorator';
 import { UnauthorizedError } from 'app/common/response';
 import { AuthTokenService } from '../../module/auth/service/auth-token.service';
+import { IS_OPTIONAL_AUTH_KEY } from 'app/common/decorators/option-auth.decorator';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -21,6 +22,13 @@ export class JwtAuthGuard implements CanActivate {
     if (isPublic) {
       return true;
     }
+
+    // Nếu route dùng @OptionalAuth() → skip JwtAuthGuard, để OptionalAuthGuard xử lý
+    const isOptional = this.reflector.getAllAndOverride<boolean>(
+      IS_OPTIONAL_AUTH_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (isOptional) return true;
 
     const request = context.switchToHttp().getRequest();
 
