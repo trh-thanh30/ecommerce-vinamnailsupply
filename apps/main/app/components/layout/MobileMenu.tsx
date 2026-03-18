@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Menu, X, ChevronRight, User, UserPlus } from 'lucide-react';
-import { getCategoryUrl } from '../../../lib/utils';
-import SearchBar from '../products/SearchBar';
+import { getCategoryUrl } from '@/lib/utils';
+import SearchBar from '@/app/components/products/SearchBar';
 
 export default function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -62,8 +62,9 @@ export default function MobileMenu() {
 
             {/* Side Menu */}
             <div
-              className={`fixed top-0 left-0 bottom-0 w-[280px] bg-white z-10000 shadow-2xl transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'
-                }`}
+              className={`fixed top-0 left-0 bottom-0 w-[280px] bg-white z-10000 shadow-2xl transform transition-transform duration-300 ease-in-out ${
+                isOpen ? 'translate-x-0' : '-translate-x-full'
+              }`}
             >
               <div className="flex flex-col h-full">
                 <div className="flex items-center justify-between p-4 border-b border-gray-100">
@@ -78,7 +79,7 @@ export default function MobileMenu() {
                 </div>
 
                 <div className="p-4 border-b border-gray-100">
-                  <SearchBar className="bg-gray-100" />
+                  <SearchBar className="bg-gray-100" onClose={() => setIsOpen(false)} />
                 </div>
 
                 <nav className="flex-1 overflow-y-auto py-4">
