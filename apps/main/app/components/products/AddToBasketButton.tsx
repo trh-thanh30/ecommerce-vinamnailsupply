@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import { ShoppingBasket, ArrowRight } from 'lucide-react';
-import { cn } from '../../../lib/utils';
-import { useCart } from '../../hooks/useCart';
+import { cn } from '@/lib/utils';
+import { useCart } from '@/app/hooks/useCart';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@repo/shared';
 
 interface AddToBasketButtonProps {
   product: {
@@ -28,6 +29,7 @@ const AddToBasketButton = ({
 }: AddToBasketButtonProps) => {
   const { addItem } = useCart();
   const router = useRouter();
+  const toast = useToast();
   const [isAddedLocally, setIsAddedLocally] = useState(false);
 
   const baseStyles =
@@ -51,6 +53,7 @@ const AddToBasketButton = ({
     } else {
       addItem(product, quantity);
       setIsAddedLocally(true);
+      toast.success(`${product.name} added to basket`);
     }
   };
 

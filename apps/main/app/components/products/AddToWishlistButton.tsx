@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { Heart } from 'lucide-react';
-import { cn } from '../../../lib/utils';
-import { useWishlist } from '../../hooks/useWishlist';
+import { cn } from '@/lib/utils';
+import { useWishlist } from '@/app/hooks/useWishlist';
 
 interface AddToWishlistButtonProps {
   product: {

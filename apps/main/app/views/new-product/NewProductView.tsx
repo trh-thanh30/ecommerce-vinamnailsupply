@@ -1,5 +1,5 @@
 import React from 'react';
-import ProductCard from '../../components/products/ProductCard';
+import ProductCard from '@/app/components/products/ProductCard';
 
 const NEW_PRODUCTS = [
   {

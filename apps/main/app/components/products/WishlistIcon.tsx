@@ -3,7 +3,7 @@ import { Heart } from 'lucide-react';
 import { useWishlist } from '@/app/hooks/useWishlist';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useAuthStore } from '../../store/useAuthStore';
+import { useAuthStore } from '@/app/store/useAuthStore';
 
 export default function WishlistIcon() {
   const { getItemCount } = useWishlist();

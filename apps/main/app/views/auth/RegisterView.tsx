@@ -17,8 +17,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
-import { registerSchema, RegisterInput } from '../../schema/auth.schema';
-import { useAuth } from '../../hooks/useAuth';
+import { registerSchema, RegisterInput } from '@/app/schema/auth.schema';
+import { useAuth } from '@/app/hooks/useAuth';
 
 export function RegisterView() {
   const [showPassword, setShowPassword] = useState(false);

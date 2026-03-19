@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import SaleBadge from './SaleBadge';
-import { useImageZoom } from '../hooks/useImageZoom';
+import { useImageZoom } from '@/app/product-category/hooks/useImageZoom';
 import ProductLightbox from './ProductLightbox';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 

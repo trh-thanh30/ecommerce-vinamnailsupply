@@ -7,7 +7,7 @@ import {
   VerifyInput,
   ResetPasswordInput,
 } from '../schema/auth.schema';
-import { useAuthStore } from '../store/useAuthStore';
+import { useAuthStore } from '@/app/store/useAuthStore';
 import { useRouter } from 'next/navigation';
 
 export const useAuth = () => {

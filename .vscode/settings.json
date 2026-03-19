@@ -4,5 +4,8 @@
       "mode": "auto"
     }
   ],
-  "cSpell.words": ["Ecommerce"]
+  "cSpell.words": [
+    "Ecommerce"
+  ],
+  "makefile.configureOnOpen": false
 }

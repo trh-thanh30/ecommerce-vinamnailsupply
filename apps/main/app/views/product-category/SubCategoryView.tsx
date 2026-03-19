@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, getGridClasses } from '@/lib/utils';
 import SortSelect from '@/app/components/ui/SortSelect';
 import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
@@ -21,6 +21,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/app/components/ui/Pagination-Shadcn';
+import ShowingResults from '@/app/components/ui/ShowingResults';
 
 interface Product {
   id: string;
@@ -236,13 +237,13 @@ export default function SubCategoryView() {
         <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-8">
           {/* Top Row: Showing & Display Controls */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
-            <p className="text-[11px] font-black text-primary-pink uppercase tracking-[0.2em] w-full md:w-auto text-center md:text-left">
-              <span className="text-zinc-400 mr-2">SHOWING</span>
-              {(currentPage - 1) * itemsPerPage + 1}–
-              {Math.min(currentPage * itemsPerPage, ALL_PRODUCTS.length)}
-              <span className="text-zinc-400 mx-2">OF</span>
-              {ALL_PRODUCTS.length} <span className="text-zinc-400 ml-1">RESULTS</span>
-            </p>
+            <ShowingResults
+              currentPage={currentPage}
+              itemsPerPage={itemsPerPage}
+              totalItems={ALL_PRODUCTS.length}
+              className="w-full md:w-auto justify-center md:justify-start"
+              textClassName="text-primary-pink"
+            />
             <div className="w-full md:w-auto overflow-visible">
               {/* Desktop Controls */}
               <div className="hidden md:flex items-center justify-end gap-4 min-w-max pb-2 md:pb-0">
@@ -358,20 +359,7 @@ export default function SubCategoryView() {
         />
 
         {/* Product Grid */}
-        <div
-          className={cn(
-            'grid gap-4 w-full',
-            gridCols === 1
-              ? 'grid-cols-1'
-              : gridCols === 2
-                ? 'grid-cols-2'
-                : gridCols === 3
-                  ? 'grid-cols-2 md:grid-cols-3'
-                  : gridCols === 4
-                    ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'
-                    : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
-          )}
-        >
+        <div className={cn('w-full', getGridClasses(gridCols))}>
           {currentProducts.map((product) => (
             <ProductCardItem
               key={product.id}

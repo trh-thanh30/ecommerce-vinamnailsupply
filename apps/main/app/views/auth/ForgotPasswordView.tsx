@@ -23,7 +23,7 @@ import {
   resetPasswordSchema,
   ResetPasswordInput,
 } from '../../schema/auth.schema';
-import { useAuth } from '../../hooks/useAuth';
+import { useAuth } from '@/app/hooks/useAuth';
 
 export function ForgotPasswordView() {
   const { forgotPassword, resetPassword, isForgotPasswordLoading, isResetPasswordLoading } =

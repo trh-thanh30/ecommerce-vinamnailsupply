@@ -15,8 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
-import { verifySchema, VerifyInput } from '../../schema/auth.schema';
-import { useAuth } from '../../hooks/useAuth';
+import { verifySchema, VerifyInput } from '@/app/schema/auth.schema';
+import { useAuth } from '@/app/hooks/useAuth';
 import { useToast } from '@repo/shared';
 
 export function VerifyView() {

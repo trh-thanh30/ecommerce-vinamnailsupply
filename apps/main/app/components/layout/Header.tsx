@@ -1,8 +1,8 @@
 'use client';
-import SearchBar from '../products/SearchBar';
-import UserMenu from '../navigation/UserMenu';
-import CartIcon from '../products/CartIcon';
-import WishlistIcon from '../products/WishlistIcon';
+import SearchBar from '@/app/components/products/SearchBar';
+import UserMenu from '@/app/components/navigation/UserMenu';
+import CartIcon from '@/app/components/products/CartIcon';
+import WishlistIcon from '@/app/components/products/WishlistIcon';
 import LogoHeader from './LogoHeader';
 import MobileMenu from './MobileMenu';
 

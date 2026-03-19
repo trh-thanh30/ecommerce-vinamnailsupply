@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { User, Tag, ChevronDown } from 'lucide-react';
-import { cn } from '../../../lib/utils';
+import { cn } from '@/lib/utils';
 
 const CustomToggleCard = ({
   icon: Icon,

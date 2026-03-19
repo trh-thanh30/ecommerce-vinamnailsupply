@@ -3,7 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserCircle, Package, Settings, ChevronRight, Star } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn } from '@/lib/utils';
 
 const sidebarItems = [
   {
@@ -49,14 +49,17 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                         'flex items-center justify-between px-4 py-3 rounded-2xl transition-all duration-300 group',
                         isActive
                           ? 'bg-pink-50 text-pink-600 font-bold shadow-sm shadow-pink-100/50'
-                          : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'
+                          : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900',
                       )}
                     >
                       <div className="flex items-center gap-3">
-                        <item.icon size={20} className={cn(
-                          'transition-colors',
-                          isActive ? 'text-pink-600' : 'text-zinc-400 group-hover:text-zinc-600'
-                        )} />
+                        <item.icon
+                          size={20}
+                          className={cn(
+                            'transition-colors',
+                            isActive ? 'text-pink-600' : 'text-zinc-400 group-hover:text-zinc-600',
+                          )}
+                        />
                         <span className="text-sm">{item.title}</span>
                       </div>
                       {isActive && <ChevronRight size={16} />}
@@ -68,9 +71,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
           </aside>
 
           {/* Main Content */}
-          <main className="flex-1 min-w-0">
-            {children}
-          </main>
+          <main className="flex-1 min-w-0">{children}</main>
         </div>
       </div>
     </div>
