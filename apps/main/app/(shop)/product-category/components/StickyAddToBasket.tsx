@@ -2,9 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Product } from '@/app/product-category/schema/product';
+import { type Product } from '@repo/shared';
 import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
+import { formatPrice } from '@/lib/utils';
+import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 
 interface StickyAddToBasketProps {
   product: Product;
@@ -13,6 +15,8 @@ interface StickyAddToBasketProps {
 export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const priceNow = product.sale_price ?? product.base_price;
+  const currency = CURRENCY_SYMBOL;
 
   useEffect(() => {
     const sentinel = document.getElementById('top-scroll-sentinel');
@@ -66,8 +70,8 @@ export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
             </h4>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span className="text-[14px] md:text-[18px] font-black text-zinc-900 leading-none">
-                {product.currency || '£'}
-                {product.price.toFixed(2)}
+                {currency}
+                {formatPrice(priceNow)}
               </span>
               <span className="text-xs font-black text-zinc-400 uppercase tracking-wide">
                 inc. VAT
@@ -91,12 +95,12 @@ export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
             product={{
               id: product.id,
               name: product.name,
-              price: product.price,
+              price: priceNow,
               image: product.images[0] || '',
             }}
             quantity={quantity}
             variant="outline"
-            className="flex-1 md:flex-none h-11 md:h-12 px-6 md:px-10 text-xs md:text-sm font-black uppercase tracking-widest whitespace-nowrap transition-all active:scale-95 min-w-0 md:min-w-[180px]"
+            className="flex-1 md:flex-none h-11 md:h-12 px-6 md:px-10 text-xs md:text-sm font-black uppercase tracking-widest whitespace-nowrap transition-all active:scale-95 min-w-0 md:min-w-45"
           />
         </div>
       </div>

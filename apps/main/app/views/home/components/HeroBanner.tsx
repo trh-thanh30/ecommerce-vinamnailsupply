@@ -72,7 +72,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative h-[300px] md:h-[450px] bg-[#fcead8] overflow-hidden group select-none">
+    <section className="relative h-screen w-full bg-[#fcead8] overflow-hidden group select-none">
       {/* =========================================
           MOBILE VIEW: Native CSS Scroll Snapping
           ========================================= */}
@@ -89,14 +89,14 @@ export default function HeroSection() {
                   src={slide.mobileImage}
                   alt="Hero Banner Mobile"
                   fill
-                  className="md:hidden object-cover pointer-events-none"
+                  className="md:hidden object-contain pointer-events-none"
                   priority
                 />
                 <Image
                   src={slide.desktopImage}
                   alt="Hero Banner Decor"
                   fill
-                  className="hidden md:block object-cover pointer-events-none"
+                  className="hidden md:block object-contain pointer-events-none"
                   priority
                 />
               </div>

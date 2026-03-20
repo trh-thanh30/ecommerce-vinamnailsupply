@@ -10,119 +10,34 @@ import PreviewProduct from '@/app/components/ui/PreviewProduct';
 import AddToWishlistButton from './AddToWishlistButton';
 import { cn } from '@/lib/utils';
 
-export interface ProductData {
-  id: string;
-  img: string;
-  hoverImg?: string;
-  link: string;
-  productName: string;
-  category: string;
-  originPrice: number;
-  priceNow: number;
-  isNew?: boolean;
-  description?: string;
-}
+import { type Product } from '@repo/shared';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
 export interface ProductCardItemProps {
-  product: ProductData;
+  product: Product;
   variant?: ProductCardVariant;
   className?: string;
 }
 
-const generateLink = (id: string, name: string) => {
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  return `/product/${slug}`;
-};
-
-const DUMMY_PRODUCTS: ProductData[] = [
-  {
-    id: '1',
-    productName: 'CND Shellac – COMBO',
-    category: 'CND Shellac Essentials',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-300x360.jpg',
-    originPrice: 15.5,
-    priceNow: 12.95,
-    link: generateLink('1', 'CND Shellac – Base Coat 12.5ml & Top Coat 15ml COMBO'),
-  },
-  {
-    id: '2',
-    productName: 'Gelish – Top and Base Coat Combo',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2017/05/81AijtuhAL._SY355_-300x355.jpg',
-    originPrice: 30.0,
-    priceNow: 19.99,
-    link: generateLink('2', 'Gelish – Top and Base Coat Combo'),
-  },
-  {
-    id: '3',
-    productName: 'DND DC Gel Base Coat – 500ml',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DND-DC-Gel-Base-Coat-–-500ml--300x360.jpg',
-    originPrice: 24.0,
-    priceNow: 18.0,
-    link: generateLink('3', 'DND DC Gel Base Coat – 500ml'),
-  },
-  {
-    id: '4',
-    productName: 'DND DC Gel Top Coat No Cleanser – 500ml',
-    category: 'GEL POLISH TOP COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DC-900-500ml-300x360.png',
-    originPrice: 12.0,
-    priceNow: 10.5,
-    link: generateLink('4', 'DND DC Gel Top Coat No Cleanser – 500ml'),
-  },
-  {
-    id: '5',
-    productName: 'DND Latex Gloves - 10 Boxes',
-    category: 'Hygiene & Safety',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/11/dnd-glovebox-1-300x360.jpg',
-    originPrice: 45.0,
-    priceNow: 39.0,
-    link: generateLink('5', 'DND Latex Gloves - 10 Boxes'),
-  },
-];
-
-import ProductInfo from '@/app/product-category/components/ProductInfo';
-import { Product } from '@/app/product-category/schema/product';
+import ProductInfo from '@/app/(shop)/product-category/components/ProductInfo';
 
 export function ProductCardItem({
   product,
   variant = 'default',
   className = '',
 }: ProductCardItemProps) {
-  const { id, img, link, productName, category, originPrice, priceNow, isNew, description } =
-    product;
+  const { id, images, slug, name, category_name, base_price, sale_price, is_featured } = product;
+
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
+  const img = images?.[0] || PLACEHOLDER_IMAGE;
+  const link = `/product/${slug}`;
+  const priceNow = Number(sale_price || base_price);
+  const originPrice = Number(base_price);
+  const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
 
   if (variant === 'list') {
-    // Map ProductData to Product schema for ProductInfo component
-    const mappedProduct: Product = {
-      id: id,
-      name: productName,
-      price: priceNow,
-      originalPrice: originPrice,
-      currency: '£',
-      stockStatus: 'In Stock',
-      dispatchTime: 'Usually dispatched within 24 hours',
-      category: category,
-      collection: 'Professional Series',
-      description: description || '',
-      images: [img],
-      usageSteps: [
-        'Apply Base Coat, cure 10s',
-        'Apply Color Coat (x2), cure 2m',
-        'Apply Top Coat, cure 2m',
-        'Wipe Off Top Stick',
-      ],
-      rating: 5,
-      reviewCount: 1200,
-    };
-
     return (
       <div
         className={cn(
@@ -130,11 +45,11 @@ export function ProductCardItem({
           className,
         )}
       >
-        <div className="relative w-full md:w-[280px] aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-[#eaddcf]/30">
+        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-[#eaddcf]/30 mx-auto">
           <Link href={link} className="block w-full h-full">
             <Image
               src={img}
-              alt={productName}
+              alt={name}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
             />
@@ -146,13 +61,13 @@ export function ProductCardItem({
         </div>
 
         <div className="flex-1 md:pl-12 w-full">
-          <ProductInfo product={mappedProduct} layout="list" />
+          <ProductInfo product={product} layout="list" />
         </div>
 
         <PreviewProduct
           isOpen={isPreviewOpen}
           onClose={() => setIsPreviewOpen(false)}
-          product={product}
+          slug={product.slug}
         />
       </div>
     );
@@ -168,7 +83,7 @@ export function ProductCardItem({
         {/* Wishlist Button - Visible on mobile, hover on desktop */}
         <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:scale-90 md:group-hover:scale-100">
           <AddToWishlistButton
-            product={{ id, name: productName, price: priceNow, image: img }}
+            product={{ id, name: name, price: priceNow, image: img }}
             variant="minimal"
             className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
           />
@@ -178,14 +93,14 @@ export function ProductCardItem({
           <Link href={link} className="block w-full h-full relative group">
             <Image
               src={img}
-              alt={productName}
+              alt={name}
               fill
-              className={`object-cover transition-all duration-500 ${product.hoverImg ? 'group-hover:opacity-0 group-hover:scale-105' : 'group-hover:scale-105'}`}
+              className="object-cover transition-all duration-500 group-hover:scale-105"
             />
-            {product.hoverImg && (
+            {images?.[1] && (
               <Image
-                src={product.hoverImg}
-                alt={`${productName} hover`}
+                src={images[1]}
+                alt={`${name} hover`}
                 fill
                 className="absolute inset-0 object-cover opacity-0 transition-all duration-500 group-hover:opacity-100 scale-110 group-hover:scale-100"
               />
@@ -194,11 +109,11 @@ export function ProductCardItem({
         </div>
         <div className="p-3 flex flex-col grow text-center">
           <span className="text-[10px] font-bold text-primary-pink/70 mb-1 uppercase tracking-widest transition-colors duration-300">
-            {category}
+            {category_name}
           </span>
           <Link href={link} className="block mb-2">
-            <h3 className="text-xs font-bold text-zinc-800 group-hover:text-primary-pink line-clamp-2 min-h-[32px] uppercase tracking-tight leading-tight transition-colors duration-300">
-              {productName}
+            <h3 className="text-xs font-bold text-zinc-800 group-hover:text-primary-pink line-clamp-2 min-h-8 uppercase tracking-tight leading-tight transition-colors duration-300">
+              {name}
             </h3>
           </Link>
           <div className="mt-auto">
@@ -208,13 +123,13 @@ export function ProductCardItem({
             </div>
             {/* Desktop Button */}
             <AddToBasketButton
-              product={{ id, name: productName, price: priceNow, image: img }}
+              product={{ id, name: name, price: priceNow, image: img }}
               variant="outline"
               className="hidden md:flex w-full py-2 text-[11px]"
             />
             {/* Mobile Button */}
             <AddToBasketButton
-              product={{ id, name: productName, price: priceNow, image: img }}
+              product={{ id, name: name, price: priceNow, image: img }}
               variant="solid"
               className="md:hidden w-full mt-2 rounded-none"
             />
@@ -226,29 +141,29 @@ export function ProductCardItem({
 
   return (
     <div className={`flex flex-col h-full w-full ${className}`}>
-      <div className="group bg-white rounded-none border border-[#eaddcf] hover:shadow-2xl transition-all duration-500 flex flex-col grow relative shadow-sm overflow-hidden text-center">
+      <div className="group bg-white rounded-none border hover:shadow-md transition-all duration-500 flex flex-col grow relative shadow-sm overflow-hidden text-center">
         {/* Container cho badges - dùng flex-col để chúng tự xếp chồng */}
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
           {isNew && (
             <div className="relative h-7 w-20">
-              <SaleBtn text="NEW" className="!top-0 !left-0" />
+              <SaleBtn text="NEW" className="top-0! left-0!" />
             </div>
           )}
           {originPrice > priceNow && (
             <div className="relative h-7 w-20">
-              <SaleBtn className="!top-0 !left-0" />
+              <SaleBtn className="top-0! left-0!" />
             </div>
           )}
         </div>
 
-        <div className="relative block overflow-hidden aspect-4/5 md:max-h-[480px] bg-[#fff9f3] border-b border-[#eaddcf]/30">
+        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-[#eaddcf]/30 mx-auto">
           <Link href={link}>
             <Image
               src={img}
-              alt={productName}
+              alt={name}
               width={300}
               height={360}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
+              className="w-full h-full object-cover  transition-transform duration-700 ease-in-out"
             />
           </Link>
 
@@ -271,7 +186,7 @@ export function ProductCardItem({
               <AddToWishlistButton
                 product={{
                   id,
-                  name: productName,
+                  name: name,
                   price: priceNow,
                   image: img,
                 }}
@@ -284,11 +199,11 @@ export function ProductCardItem({
 
         <div className="p-4 md:p-5 flex flex-col grow relative">
           <span className="text-xs font-black text-primary-pink mb-1.5 uppercase tracking-wider transition-colors duration-300">
-            {category}
+            {category_name}
           </span>
           <Link href={link} className="block mb-3">
-            <h3 className="text-sm md:text-base font-bold text-emerald group-hover:text-primary-pink line-clamp-2 min-h-[36px] md:min-h-[40px] uppercase tracking-wide leading-tight transition-colors duration-300">
-              {productName}
+            <h3 className="text-sm md:text-base font-bold text-emerald group-hover:text-primary-pink line-clamp-2 min-h-9 md:min-h-10 uppercase tracking-wide leading-tight transition-colors duration-300">
+              {name}
             </h3>
           </Link>
 
@@ -317,7 +232,7 @@ export function ProductCardItem({
                 <AddToBasketButton
                   product={{
                     id,
-                    name: productName,
+                    name: name,
                     price: priceNow,
                     image: img,
                   }}
@@ -347,7 +262,7 @@ export function ProductCardItem({
               <AddToBasketButton
                 product={{
                   id,
-                  name: productName,
+                  name: name,
                   price: priceNow,
                   image: img,
                 }}
@@ -362,26 +277,28 @@ export function ProductCardItem({
       <PreviewProduct
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
-        product={product}
+        slug={product.slug}
       />
     </div>
   );
 }
 
 export default function ProductCard({
-  products,
+  products = [],
   variant = 'default',
 }: {
-  products?: ProductData[];
+  products?: Product[];
   variant?: ProductCardVariant;
 }) {
-  const displayProducts = products || DUMMY_PRODUCTS;
+  if (!products || products.length === 0) {
+    return null;
+  }
 
   return (
     <div className="w-full mb-12 md:mb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {displayProducts.map((product) => (
+          {products.map((product) => (
             <ProductCardItem key={product.id} product={product} variant={variant} />
           ))}
         </div>
@@ -392,7 +309,7 @@ export default function ProductCard({
             className="grid grid-flow-col auto-cols-[75%] sm:auto-cols-[45%] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
-            {displayProducts.map((product) => (
+            {products.map((product) => (
               <div key={product.id} className="snap-start h-full flex flex-col">
                 <ProductCardItem product={product} variant={variant} />
               </div>

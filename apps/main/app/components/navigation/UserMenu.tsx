@@ -2,7 +2,7 @@
 import { User as UserIcon, LogOut, UserCircle, Package, Settings, Star } from 'lucide-react';
 import Link from 'next/link';
 import React, { useState } from 'react';
-import { useAuthStore } from '@/app/store/useAuthStore';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';

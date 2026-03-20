@@ -23,6 +23,7 @@ export interface Product {
   cost_price: number | null;
   images: string[];
   weight: number | null;
+  quantity: number;
   tags: { name: string }[];
   status: ProductStatus;
   is_featured: boolean;

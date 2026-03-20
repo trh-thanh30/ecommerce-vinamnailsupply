@@ -14,9 +14,6 @@ CREATE TYPE "order_status" AS ENUM ('PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPP
 CREATE TYPE "payment_status" AS ENUM ('PENDING', 'PAID', 'FAILED', 'REFUNDED');
 
 -- CreateEnum
-CREATE TYPE "payment_method" AS ENUM ('CASH', 'BANK_TRANSFER', 'CREDIT_CARD', 'MOMO', 'ZALOPAY', 'VNPAY', 'COD');
-
--- CreateEnum
 CREATE TYPE "coupon_type" AS ENUM ('PERCENTAGE', 'FIXED', 'FREE_SHIP');
 
 -- CreateEnum
@@ -33,6 +30,9 @@ CREATE TYPE "asset_type" AS ENUM ('IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER'
 
 -- CreateEnum
 CREATE TYPE "asset_access_type" AS ENUM ('PUBLIC', 'PRIVATE', 'TEMP');
+
+-- CreateEnum
+CREATE TYPE "payment_method" AS ENUM ('STRIPE', 'PAYPAL', 'BANK_TRANSFER', 'CASH_ON_DELIVERY');
 
 -- CreateTable
 CREATE TABLE "user" (
@@ -54,7 +54,7 @@ CREATE TABLE "user" (
 );
 
 -- CreateTable
-CREATE TABLE "Customer" (
+CREATE TABLE "customer" (
     "id" UUID NOT NULL,
     "username" TEXT NOT NULL,
     "email" TEXT NOT NULL,
@@ -63,7 +63,7 @@ CREATE TABLE "Customer" (
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "Customer_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "customer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -71,11 +71,13 @@ CREATE TABLE "address" (
     "id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
     "receiver_name" TEXT NOT NULL,
-    "phone" TEXT NOT NULL,
-    "province" TEXT NOT NULL,
-    "district" TEXT NOT NULL,
-    "ward" TEXT NOT NULL,
-    "street" TEXT NOT NULL,
+    "phone" TEXT,
+    "address_line1" TEXT NOT NULL,
+    "address_line2" TEXT,
+    "city" TEXT NOT NULL,
+    "state" TEXT,
+    "postal_code" TEXT NOT NULL,
+    "country" TEXT NOT NULL,
     "note" TEXT,
     "is_default" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -128,7 +130,6 @@ CREATE TABLE "product" (
     "base_price" DECIMAL(12,0) NOT NULL,
     "sale_price" DECIMAL(12,0),
     "cost_price" DECIMAL(12,0),
-    "thumbnail_url" TEXT,
     "images" TEXT[],
     "weight" DECIMAL(8,2),
     "status" "product_status" NOT NULL DEFAULT 'ACTIVE',
@@ -137,6 +138,7 @@ CREATE TABLE "product" (
     "view_count" INTEGER NOT NULL DEFAULT 0,
     "is_deleted" BOOLEAN NOT NULL DEFAULT false,
     "deleted_at" TIMESTAMP(3),
+    "quantity" INTEGER NOT NULL DEFAULT 0,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
     "brand_id" UUID,
@@ -173,6 +175,7 @@ CREATE TABLE "product_variant" (
     "is_active" BOOLEAN NOT NULL DEFAULT true,
     "is_deleted" BOOLEAN NOT NULL DEFAULT false,
     "deleted_at" TIMESTAMP(3),
+    "quantity" INTEGER NOT NULL DEFAULT 0,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -189,7 +192,7 @@ CREATE TABLE "inventory" (
     "quantity" INTEGER NOT NULL DEFAULT 0,
     "reserved" INTEGER NOT NULL DEFAULT 0,
     "is_tracking" BOOLEAN NOT NULL DEFAULT false,
-    "min_quantity" INTEGER NOT NULL DEFAULT 5,
+    "min_quantity" INTEGER NOT NULL DEFAULT 0,
     "warehouse_loc" TEXT,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -282,6 +285,17 @@ CREATE TABLE "coupon" (
 );
 
 -- CreateTable
+CREATE TABLE "coupon_usage" (
+    "id" UUID NOT NULL,
+    "coupon_id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "order_id" UUID NOT NULL,
+    "used_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "coupon_usage_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "order" (
     "id" UUID NOT NULL,
     "order_code" TEXT NOT NULL,
@@ -292,6 +306,7 @@ CREATE TABLE "order" (
     "receiver_name" TEXT NOT NULL,
     "receiver_phone" TEXT NOT NULL,
     "shipping_address" TEXT NOT NULL,
+    "zip_code" TEXT NOT NULL,
     "subtotal" DECIMAL(12,0) NOT NULL,
     "discount_amount" DECIMAL(12,0) NOT NULL DEFAULT 0,
     "shipping_fee" DECIMAL(12,0) NOT NULL DEFAULT 0,
@@ -329,9 +344,11 @@ CREATE TABLE "order_item" (
 CREATE TABLE "payment" (
     "id" UUID NOT NULL,
     "order_id" UUID NOT NULL,
-    "method" "payment_method" NOT NULL,
     "status" "payment_status" NOT NULL DEFAULT 'PENDING',
+    "payment_method" "payment_method" NOT NULL DEFAULT 'STRIPE',
     "amount" DECIMAL(12,0) NOT NULL,
+    "payment_intent_id" TEXT,
+    "client_secret" TEXT,
     "transaction_id" TEXT,
     "gateway_ref" TEXT,
     "gateway_data" JSONB,
@@ -392,11 +409,92 @@ CREATE TABLE "asset_link" (
 );
 
 -- CreateTable
+CREATE TABLE "cart" (
+    "id" UUID NOT NULL,
+    "user_id" UUID,
+    "guest_id" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "cart_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "cart_item" (
+    "id" UUID NOT NULL,
+    "cart_id" UUID NOT NULL,
+    "product_id" UUID NOT NULL,
+    "variant_id" UUID,
+    "quantity" INTEGER NOT NULL DEFAULT 1,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "cart_item_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "shipping_fee" (
+    "id" UUID NOT NULL,
+    "country" TEXT NOT NULL DEFAULT 'UK',
+    "area" TEXT,
+    "min_distance" DOUBLE PRECISION,
+    "max_distance" DOUBLE PRECISION,
+    "base_fee" DECIMAL(12,0) NOT NULL,
+    "per_km_fee" DECIMAL(12,0),
+    "free_above" DECIMAL(12,0),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "shipping_fee_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "wishlist" (
+    "id" UUID NOT NULL,
+    "user_id" UUID,
+    "guest_id" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "wishlist_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "wish_item" (
+    "id" UUID NOT NULL,
+    "product_name" TEXT NOT NULL,
+    "variant_name" TEXT,
+    "price" DECIMAL(12,0) NOT NULL,
+    "wishlist_id" UUID NOT NULL,
+    "product_id" UUID NOT NULL,
+    "variant_id" UUID,
+    "added_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "wish_item_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "_coupon_categories" (
+    "A" UUID NOT NULL,
+    "B" UUID NOT NULL,
+
+    CONSTRAINT "_coupon_categories_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateTable
 CREATE TABLE "_ProductToTag" (
     "A" UUID NOT NULL,
     "B" UUID NOT NULL,
 
     CONSTRAINT "_ProductToTag_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateTable
+CREATE TABLE "_coupon_products" (
+    "A" UUID NOT NULL,
+    "B" UUID NOT NULL,
+
+    CONSTRAINT "_coupon_products_AB_pkey" PRIMARY KEY ("A","B")
 );
 
 -- CreateIndex
@@ -415,7 +513,7 @@ CREATE INDEX "user_role_status_idx" ON "user"("role", "status");
 CREATE INDEX "user_email_idx" ON "user"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Customer_user_id_key" ON "Customer"("user_id");
+CREATE UNIQUE INDEX "customer_user_id_key" ON "customer"("user_id");
 
 -- CreateIndex
 CREATE INDEX "address_user_id_idx" ON "address"("user_id");
@@ -526,6 +624,12 @@ CREATE INDEX "coupon_code_idx" ON "coupon"("code");
 CREATE INDEX "coupon_is_active_idx" ON "coupon"("is_active");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "coupon_usage_order_id_key" ON "coupon_usage"("order_id");
+
+-- CreateIndex
+CREATE INDEX "coupon_usage_coupon_id_user_id_idx" ON "coupon_usage"("coupon_id", "user_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "order_order_code_key" ON "order"("order_code");
 
 -- CreateIndex
@@ -550,13 +654,16 @@ CREATE INDEX "order_item_product_id_idx" ON "order_item"("product_id");
 CREATE UNIQUE INDEX "payment_order_id_key" ON "payment"("order_id");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "payment_payment_intent_id_key" ON "payment"("payment_intent_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "payment_transaction_id_key" ON "payment"("transaction_id");
 
 -- CreateIndex
 CREATE INDEX "payment_status_idx" ON "payment"("status");
 
 -- CreateIndex
-CREATE INDEX "payment_method_idx" ON "payment"("method");
+CREATE INDEX "payment_payment_intent_id_idx" ON "payment"("payment_intent_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "review_order_item_id_key" ON "review"("order_item_id");
@@ -592,10 +699,46 @@ CREATE INDEX "asset_link_entity_id_entity_type_idx" ON "asset_link"("entity_id",
 CREATE UNIQUE INDEX "asset_link_asset_id_entity_id_entity_type_key" ON "asset_link"("asset_id", "entity_id", "entity_type");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "cart_user_id_key" ON "cart"("user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "cart_guest_id_key" ON "cart"("guest_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "cart_item_cart_id_product_id_variant_id_key" ON "cart_item"("cart_id", "product_id", "variant_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "wishlist_user_id_key" ON "wishlist"("user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "wishlist_guest_id_key" ON "wishlist"("guest_id");
+
+-- CreateIndex
+CREATE INDEX "wishlist_user_id_idx" ON "wishlist"("user_id");
+
+-- CreateIndex
+CREATE INDEX "wishlist_guest_id_idx" ON "wishlist"("guest_id");
+
+-- CreateIndex
+CREATE INDEX "wish_item_wishlist_id_idx" ON "wish_item"("wishlist_id");
+
+-- CreateIndex
+CREATE INDEX "wish_item_product_id_idx" ON "wish_item"("product_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "wish_item_wishlist_id_product_id_variant_id_key" ON "wish_item"("wishlist_id", "product_id", "variant_id");
+
+-- CreateIndex
+CREATE INDEX "_coupon_categories_B_index" ON "_coupon_categories"("B");
+
+-- CreateIndex
 CREATE INDEX "_ProductToTag_B_index" ON "_ProductToTag"("B");
 
+-- CreateIndex
+CREATE INDEX "_coupon_products_B_index" ON "_coupon_products"("B");
+
 -- AddForeignKey
-ALTER TABLE "Customer" ADD CONSTRAINT "Customer_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "customer" ADD CONSTRAINT "customer_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "address" ADD CONSTRAINT "address_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -629,6 +772,15 @@ ALTER TABLE "combo_item" ADD CONSTRAINT "combo_item_combo_id_fkey" FOREIGN KEY (
 
 -- AddForeignKey
 ALTER TABLE "combo_item" ADD CONSTRAINT "combo_item_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "product"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "coupon_usage" ADD CONSTRAINT "coupon_usage_coupon_id_fkey" FOREIGN KEY ("coupon_id") REFERENCES "coupon"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "coupon_usage" ADD CONSTRAINT "coupon_usage_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "coupon_usage" ADD CONSTRAINT "coupon_usage_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "order" ADD CONSTRAINT "order_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -670,7 +822,43 @@ ALTER TABLE "asset" ADD CONSTRAINT "asset_uploaded_by_id_fkey" FOREIGN KEY ("upl
 ALTER TABLE "asset_link" ADD CONSTRAINT "asset_link_asset_id_fkey" FOREIGN KEY ("asset_id") REFERENCES "asset"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "cart" ADD CONSTRAINT "cart_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "cart_item" ADD CONSTRAINT "cart_item_cart_id_fkey" FOREIGN KEY ("cart_id") REFERENCES "cart"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "cart_item" ADD CONSTRAINT "cart_item_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "product"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "cart_item" ADD CONSTRAINT "cart_item_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "product_variant"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "wishlist" ADD CONSTRAINT "wishlist_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "wish_item" ADD CONSTRAINT "wish_item_wishlist_id_fkey" FOREIGN KEY ("wishlist_id") REFERENCES "wishlist"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "wish_item" ADD CONSTRAINT "wish_item_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "product"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "wish_item" ADD CONSTRAINT "wish_item_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "product_variant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_coupon_categories" ADD CONSTRAINT "_coupon_categories_A_fkey" FOREIGN KEY ("A") REFERENCES "category"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_coupon_categories" ADD CONSTRAINT "_coupon_categories_B_fkey" FOREIGN KEY ("B") REFERENCES "coupon"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "_ProductToTag" ADD CONSTRAINT "_ProductToTag_A_fkey" FOREIGN KEY ("A") REFERENCES "product"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "_ProductToTag" ADD CONSTRAINT "_ProductToTag_B_fkey" FOREIGN KEY ("B") REFERENCES "tag"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_coupon_products" ADD CONSTRAINT "_coupon_products_A_fkey" FOREIGN KEY ("A") REFERENCES "coupon"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_coupon_products" ADD CONSTRAINT "_coupon_products_B_fkey" FOREIGN KEY ("B") REFERENCES "product"("id") ON DELETE CASCADE ON UPDATE CASCADE;

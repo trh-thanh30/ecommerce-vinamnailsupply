@@ -14,7 +14,7 @@ import {
   PaginationPrevious,
 } from '@/app/components/ui/Pagination-Shadcn';
 import { cn, getGridClasses } from '@/lib/utils';
-import { useToast } from '@repo/shared';
+import { useToast, type Product } from '@repo/shared';
 
 import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { EmptyWishlist } from '@/app/components/wishlist/EmptyWishlist';
@@ -106,15 +106,17 @@ export default function WishListView() {
               <ProductCardItem
                 key={item.id}
                 variant={gridCols === 1 ? 'list' : 'default'}
-                product={{
-                  id: item.id,
-                  img: item.image,
-                  link: `/product/${item.id}`,
-                  productName: item.name,
-                  category: 'Wishlist Item',
-                  originPrice: item.price,
-                  priceNow: item.price,
-                }}
+                product={
+                  {
+                    id: item.id,
+                    images: [item.image],
+                    slug: item.id, // Assuming id can be used as slug for wishlist items if slug is missing
+                    name: item.name,
+                    category_name: 'Wishlist Item',
+                    base_price: item.price,
+                    sale_price: item.price,
+                  } as unknown as Product
+                }
               />
             ))}
           </div>

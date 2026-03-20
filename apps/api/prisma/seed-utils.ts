@@ -1,3 +1,7 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import * as https from 'https';
+
 export const decodeHtmlEntities = (str: string) => {
   if (!str) return str;
   return str
@@ -15,4 +19,44 @@ export const replaceCdnUrl = (url: string) => {
   if (!url) return url;
   const cdnUrl = process.env.ASSET_CDN_URL || 'http://localhost:3000/cdn';
   return url.replace('https://www.hollywoodnailssupply.co.uk', cdnUrl);
+};
+
+export const downloadFile = (url: string, dest: string): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    if (fs.existsSync(dest)) {
+      // Skip if already downloaded
+      return resolve();
+    }
+
+    // Ensure directory exists
+    const dir = path.dirname(dest);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    const file = fs.createWriteStream(dest);
+    https
+      .get(url, (response) => {
+        if (response.statusCode === 200) {
+          response.pipe(file);
+          file.on('finish', () => {
+            file.close();
+            resolve();
+          });
+        } else {
+          file.close();
+          fs.unlinkSync(dest);
+          reject(
+            new Error(
+              `Server responded with ${response.statusCode}: ${response.statusMessage}`,
+            ),
+          );
+        }
+      })
+      .on('error', (err) => {
+        file.close();
+        fs.unlinkSync(dest);
+        reject(err);
+      });
+  });
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { LayoutGrid, Sparkles, ShoppingBag, SlidersHorizontal } from 'lucide-react';
@@ -23,16 +23,7 @@ import {
 } from '@/app/components/ui/Pagination-Shadcn';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ShowingResults from '@/app/components/ui/ShowingResults';
-
-interface Product {
-  id: string;
-  productName: string;
-  category: string;
-  img: string;
-  originPrice: number;
-  priceNow: number;
-  link: string;
-}
+import { useProducts } from '@/app/hooks/useProduct';
 
 const BRAND_OPTIONS = [
   { label: 'OPI', value: 'opi' },
@@ -104,54 +95,6 @@ const ESSENTIALS = [
   },
 ];
 
-const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
-  {
-    productName: 'CND Shellac – Base Coat 12.5ml & Top Coat 15ml COMBO',
-    category: 'CND Shellac Essentials',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-300x360.jpg',
-    originPrice: 15.5,
-    priceNow: 12.95,
-  },
-  {
-    productName: 'Gelish – Top and Base Coat Combo',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2017/05/81AijtuhAL._SY355_-300x355.jpg',
-    originPrice: 30.0,
-    priceNow: 19.99,
-  },
-  {
-    productName: 'DND DC Gel Base Coat – 500ml',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DND-DC-Gel-Base-Coat-–-500ml--300x360.jpg',
-    originPrice: 24.0,
-    priceNow: 18.0,
-  },
-  {
-    productName: 'DND DC Gel Top Coat No Cleanser – 500ml',
-    category: 'GEL POLISH TOP COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DC-900-500ml-300x360.png',
-    originPrice: 12.0,
-    priceNow: 10.5,
-  },
-];
-
-const ALL_PRODUCTS: Product[] = Array.from({ length: 100 }, (_, i) => {
-  const baseProduct = BASE_PRODUCTS[i % BASE_PRODUCTS.length];
-  const fullProductName = `${baseProduct!.productName} #${i + 1}`;
-  const productSlug = fullProductName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  return {
-    ...baseProduct!,
-    id: `${i + 1}`,
-    productName: fullProductName,
-    link: `/product/${productSlug}`,
-    description:
-      'THE HARDEST PART IS CHOOSING WHICH TIPS YOU WANT TO GO WITH? FOUR OF THE SIZES ARE SCULPTED and 10 are Natural! CHOOSE YOUR CHOICE OF TIPS 600 PCS 14 SIZES AND HALF SIZES INLCUDED ULTRA THIN CUTICLE EDGE',
-  };
-});
-
 export default function CategoryView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
@@ -178,15 +121,19 @@ export default function CategoryView() {
 
   const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
 
-  const currentProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return ALL_PRODUCTS.slice(startIndex, startIndex + itemsPerPage);
-  }, [currentPage, itemsPerPage]);
+  const { data: productsData, isLoading } = useProducts({
+    limit: itemsPerPage,
+    page: currentPage,
+    category_id: slug, // Assuming slug matches category_id or we filter by category
+  });
 
-  const totalPages = Math.ceil(ALL_PRODUCTS.length / itemsPerPage);
+  const currentProducts = productsData?.data || [];
+  const totalItems = productsData?.pagination.total || 0;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   const renderPageButtons = () => {
-    const buttons = [];
+    const buttons: React.ReactNode[] = [];
+    if (totalPages <= 1) return buttons;
     for (let i = 1; i <= totalPages; i++) {
       if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
         buttons.push(
@@ -208,14 +155,14 @@ export default function CategoryView() {
   };
 
   return (
-    <div className="relative min-h-screen pb-16 bg-[#fcfaf8]">
+    <div className="relative min-h-screen pb-16 bg-white">
       {/* Subtle Page Texture */}
       <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.02]">
         <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/clean-textile.png')]"></div>
       </div>
 
       {/* Gorgeous Hero Banner for Category */}
-      <div className="relative w-full h-[280px] md:h-[380px] flex items-center justify-center overflow-hidden mb-12 rounded-b-[2.5rem] md:rounded-b-[4rem] shadow-sm z-10">
+      <div className="relative w-full h-70 md:h-95 flex items-center justify-center overflow-hidden mb-12 rounded-b-[2.5rem] md:rounded-b-[4rem] shadow-sm z-10">
         <Image
           src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?q=80&w=2069&auto=format&fit=crop"
           alt={`${categoryTitle} Background`}
@@ -273,7 +220,7 @@ export default function CategoryView() {
               <ShowingResults
                 currentPage={currentPage}
                 itemsPerPage={itemsPerPage}
-                totalItems={ALL_PRODUCTS.length}
+                totalItems={totalItems}
                 className="w-full md:w-auto justify-center md:justify-start"
                 textClassName="text-primary-pink"
               />
@@ -399,14 +346,20 @@ export default function CategoryView() {
 
           {/* Product Grid matching home page ProductCard styling */}
           <div className={cn('w-full', getGridClasses(gridCols))}>
-            {currentProducts.map((product) => (
-              <ProductCardItem
-                key={product.id}
-                product={product}
-                variant={gridCols === 1 ? 'list' : 'default'}
-                className={gridCols === 1 ? 'max-w-full' : 'w-full'}
-              />
-            ))}
+            {isLoading ? (
+              <div className="col-span-full flex justify-center py-20">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-pink"></div>
+              </div>
+            ) : (
+              currentProducts.map((product) => (
+                <ProductCardItem
+                  key={product.id}
+                  product={product}
+                  variant={gridCols === 1 ? 'list' : 'default'}
+                  className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+                />
+              ))
+            )}
           </div>
 
           <div className="mt-16 flex flex-col items-center gap-4 pt-12">

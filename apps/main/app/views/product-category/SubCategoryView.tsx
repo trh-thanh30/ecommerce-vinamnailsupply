@@ -198,7 +198,7 @@ export default function SubCategoryView() {
   };
 
   return (
-    <div className="relative min-h-screen pb-16 bg-[#fcfaf8]">
+    <div className="relative min-h-screen pb-16 bg-white">
       {/* Hero Banner for Sub-Category */}
       <div className="relative w-full h-[200px] md:h-[280px] flex items-center justify-center overflow-hidden mb-8 md:mb-12 rounded-b-4xl md:rounded-b-[3rem] shadow-sm z-10">
         <Image

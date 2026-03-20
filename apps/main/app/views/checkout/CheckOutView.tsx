@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, SubmitHandler, SubmitErrorHandler, Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { checkoutSchema, CheckoutFormData } from '@/app/schema/billingform.schema';
-import CheckoutSteps from '@/app/checkout/components/CheckoutSteps';
+import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
 import BillingForm from '@/app/components/checkout/BillingForm';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
@@ -111,7 +111,7 @@ export default function CheckOutView() {
   };
 
   return (
-    <div className="bg-[#fcfaf8] min-h-screen">
+    <div className="bg-white min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="mb-12">
           <CheckoutSteps currentStep={2} />

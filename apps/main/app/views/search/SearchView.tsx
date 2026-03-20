@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SlidersHorizontal, Search } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
@@ -11,16 +11,7 @@ import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
 import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import SearchBar from '@/app/components/products/SearchBar';
-
-interface Product {
-  id: string;
-  productName: string;
-  category: string;
-  img: string;
-  originPrice: number;
-  priceNow: number;
-  link: string;
-}
+import { useProducts } from '@/app/hooks/useProduct';
 
 const BRAND_OPTIONS = [
   { label: 'OPI', value: 'opi' },
@@ -43,53 +34,6 @@ const PRICE_OPTIONS = [
   { label: '£10 - £20', value: '10-20' },
   { label: 'Over £20', value: 'over-20' },
 ];
-
-const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
-  {
-    productName: 'CND Shellac – Base Coat 12.5ml & Top Coat 15ml COMBO',
-    category: 'CND Shellac Essentials',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-300x360.jpg',
-    originPrice: 15.5,
-    priceNow: 12.95,
-  },
-  {
-    productName: 'Gelish – Top and Base Coat Combo',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2017/05/81AijtuhAL._SY355_-300x355.jpg',
-    originPrice: 30.0,
-    priceNow: 19.99,
-  },
-  {
-    productName: 'DND DC Gel Base Coat – 500ml',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DND-DC-Gel-Base-Coat-–-500ml--300x360.jpg',
-    originPrice: 24.0,
-    priceNow: 18.0,
-  },
-  {
-    productName: 'DND DC Gel Top Coat No Cleanser – 500ml',
-    category: 'GEL POLISH TOP COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DC-900-500ml-300x360.png',
-    originPrice: 12.0,
-    priceNow: 10.5,
-  },
-];
-
-const ALL_PRODUCTS: Product[] = Array.from({ length: 120 }, (_, i) => {
-  const baseProduct = BASE_PRODUCTS[i % BASE_PRODUCTS.length];
-  const fullProductName = `${baseProduct!.productName} #${i + 1}`;
-  const productSlug = fullProductName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  return {
-    ...baseProduct!,
-    id: `${i + 1}`,
-    productName: fullProductName,
-    link: `/product/${productSlug}`,
-    description: 'Sample description for search results.',
-  };
-});
 
 function SearchResultsContent() {
   const searchParams = useSearchParams();
@@ -125,33 +69,25 @@ function SearchResultsContent() {
     }
   }, []);
 
-  // Mock search logic
-  const filteredProducts = useMemo(() => {
-    let filtered = ALL_PRODUCTS;
-    if (query) {
-      filtered = filtered.filter(
-        (p) =>
-          p.productName.toLowerCase().includes(query.toLowerCase()) ||
-          p.category.toLowerCase().includes(query.toLowerCase()),
-      );
-    }
-    // Simulate real search by shuffling or limiting results if needed.
-    // Here we just return the filtered list to allow pagination to handle the rest.
-    return filtered;
-  }, [query]);
+  // Logic to fetch products from API based on query
+  const { data: productsData, isLoading } = useProducts({
+    limit: visibleCount,
+    q: query,
+  });
 
-  const currentProducts = useMemo(() => {
-    return filteredProducts.slice(0, visibleCount);
-  }, [visibleCount, filteredProducts]);
+  const filteredProducts = productsData?.data || [];
+  const totalItems = productsData?.pagination.total || 0;
 
-  const hasMore = visibleCount < filteredProducts.length;
+  const currentProducts = filteredProducts;
+
+  const hasMore = visibleCount < totalItems;
 
   const handleLoadMore = () => {
     setVisibleCount((prev) => prev + itemsPerPage);
   };
 
   return (
-    <div className="relative min-h-screen pb-16 bg-[#fcfaf8]">
+    <div className="relative min-h-screen pb-16 bg-white">
       {/* Subtle Page Texture */}
       <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.02]">
         <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/clean-textile.png')]"></div>
@@ -176,7 +112,7 @@ function SearchResultsContent() {
               </h1>
             </div>
             <p className="text-emerald/60 text-sm font-medium bg-emerald/5 px-4 py-2 rounded-full w-fit mx-auto md:mx-0">
-              Found <span className="font-bold text-emerald">{filteredProducts.length}</span> items
+              Found <span className="font-bold text-emerald">{totalItems}</span> items
             </p>
           </div>
 
@@ -191,7 +127,7 @@ function SearchResultsContent() {
               <div className="text-sm font-medium text-zinc-500">
                 Showing{' '}
                 <span className="text-primary-pink font-bold">{currentProducts.length}</span> of{' '}
-                <span className="font-bold">{filteredProducts.length}</span> results
+                <span className="font-bold">{totalItems}</span> results
               </div>
               <div className="w-full md:w-auto overflow-visible">
                 {/* Desktop Controls */}
@@ -315,16 +251,22 @@ function SearchResultsContent() {
 
           {filteredProducts.length > 0 ? (
             <div className={cn('w-full', getGridClasses(gridCols))}>
-              {currentProducts.map((product) => (
-                <ProductCardItem
-                  key={product.id}
-                  product={product}
-                  variant={gridCols === 1 ? 'list' : 'default'}
-                  className={gridCols === 1 ? 'max-w-full' : 'w-full'}
-                />
-              ))}
+              {isLoading ? (
+                <div className="col-span-full flex justify-center py-20">
+                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-pink"></div>
+                </div>
+              ) : (
+                currentProducts.map((product) => (
+                  <ProductCardItem
+                    key={product.id}
+                    product={product}
+                    variant={gridCols === 1 ? 'list' : 'default'}
+                    className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+                  />
+                ))
+              )}
             </div>
-          ) : (
+          ) : !isLoading ? (
             <div className="py-24 text-center bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm">
               <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
                 <Search size={40} className="text-gray-300" />
@@ -343,12 +285,12 @@ function SearchResultsContent() {
                 Continue Shopping
               </button>
             </div>
-          )}
+          ) : null}
 
           {filteredProducts.length > 0 && hasMore && (
             <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-[#eaddcf]/60">
               <p className="text-sm font-medium text-zinc-500 mb-2">
-                Showing {currentProducts.length} of {filteredProducts.length} products
+                Showing {currentProducts.length} of {totalItems} products
               </p>
               <button
                 onClick={handleLoadMore}

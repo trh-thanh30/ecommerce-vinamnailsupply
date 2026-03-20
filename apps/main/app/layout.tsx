@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { Poppins } from 'next/font/google';
 import './globals.css';
-import Footer from './components/layout/Footer';
-import { HeaderWrap } from './components/layout/HeaderWrap';
 import type { Viewport } from 'next';
 const poppins = Poppins({
   subsets: ['latin'],
@@ -38,15 +36,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins bg-[#fff9f3] min-h-screen flex flex-col`}
+        className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins bg-white min-h-screen flex flex-col`}
       >
-        <Providers>
-          <HeaderWrap />
-
-          <main className="grow">{children}</main>
-
-          <Footer />
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

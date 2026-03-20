@@ -29,7 +29,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-gold: #C5A059;
+  --color-gold: #c5a059;
   --color-emerald: #064e3b;
   --color-emerald-light: #065f46;
   --color-primary-pink: #fd81c0;
@@ -44,7 +44,7 @@
   --fs-color-primary: #fd81c0;
   --fs-color-secondary: #fb2f9a;
   --fs-color-emerald: #064e3b;
-  --fs-color-gold: #C5A059;
+  --fs-color-gold: #c5a059;
   --fs-color-success: #8ba88e;
   --fs-color-alert: #b20000;
   --fs-color-base: #000000;
@@ -101,13 +101,15 @@
   }
 
   @keyframes mobileFloatFade {
-    0%, 100% { 
-      opacity: 0; 
-      transform: translateY(10px); 
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateY(10px);
     }
-    15%, 85% { 
-      opacity: 1; 
-      transform: translateY(0); 
+    15%,
+    85% {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
   .animate-mobile-info {
@@ -118,19 +120,19 @@
     width: 4px;
   }
   .custom-scrollbar::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: #fff;
     border-radius: 10px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #fd81c0;
+    background: #fff;
     border-radius: 10px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #fb2f9a;
+    background: #fff;
   }
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: #fd81c0 #f1f1f1;
+    scrollbar-color: #fff #fff;
   }
 }
 

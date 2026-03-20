@@ -1,10 +1,10 @@
 'use client';
 import { useCart } from '@/app/hooks/useCart';
 import { useEffect, useState } from 'react';
-import CheckoutSteps from '@/app/checkout/components/CheckoutSteps';
-import ShoppingCart from '@/app/cart/components/ShoppingCart';
-import BasketTotals from '@/app/cart/components/BasketTotals';
-import EmptyCart from '@/app/cart/components/EmptyCart';
+import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
+import ShoppingCart from '@/app/(shop)/cart/components/ShoppingCart';
+import BasketTotals from '@/app/(shop)/cart/components/BasketTotals';
+import EmptyCart from '@/app/(shop)/cart/components/EmptyCart';
 
 export default function CartView() {
   const { items } = useCart();

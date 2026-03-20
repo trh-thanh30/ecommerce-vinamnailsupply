@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { formatPrice } from '@/lib/utils';
 import { useCart } from '@/app/hooks/useCart';
 import { X } from 'lucide-react';
 
@@ -17,7 +18,7 @@ export default function MiniCart() {
   }
 
   return (
-    <div className="flex flex-col max-h-[450px]">
+    <div className="flex flex-col max-h-112.5">
       <div className="overflow-y-auto flex-1 custom-scrollbar">
         {items.map((item) => (
           <div
@@ -50,9 +51,7 @@ export default function MiniCart() {
               </div>
               <div className="flex justify-between items-center mt-1">
                 <span className="text-[11px] text-gray-400">Qty: {item.quantity}</span>
-                <span className="text-xs font-bold text-zinc-900">
-                  £{(item.price || 0).toFixed(2)}
-                </span>
+                <span className="text-xs font-bold text-zinc-900">£{formatPrice(item.price)}</span>
               </div>
             </div>
           </div>
@@ -64,7 +63,7 @@ export default function MiniCart() {
           <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Total
           </span>
-          <span className="text-base font-bold text-zinc-900">£{getTotalPrice().toFixed(2)}</span>
+          <span className="text-base font-bold text-zinc-900">£{formatPrice(getTotalPrice())}</span>
         </div>
         <div className="flex gap-2">
           <Link

@@ -23,7 +23,9 @@ export default function SettingsPage() {
             <div className="p-6 flex items-center justify-between group hover:bg-zinc-50 transition-colors">
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-zinc-900">Change Password</p>
-                <p className="text-xs text-zinc-400">Update your account password regularly for security</p>
+                <p className="text-xs text-zinc-400">
+                  Update your account password regularly for security
+                </p>
               </div>
               <button className="px-4 py-2 text-xs font-bold text-zinc-900 border border-zinc-200 rounded-xl hover:bg-white hover:border-zinc-400 transition-all">
                 Update
@@ -33,7 +35,9 @@ export default function SettingsPage() {
             <div className="p-6 flex items-center justify-between group hover:bg-zinc-50 transition-colors">
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-zinc-900">Two-Factor Authentication</p>
-                <p className="text-xs text-zinc-400">Add an extra layer of security to your account</p>
+                <p className="text-xs text-zinc-400">
+                  Add an extra layer of security to your account
+                </p>
               </div>
               <div className="w-10 h-5 bg-zinc-200 rounded-full relative cursor-pointer">
                 <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-all" />
@@ -54,7 +58,9 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-zinc-900">Order Updates</p>
-                <p className="text-xs text-zinc-400">Receive emails about your order status and shipping</p>
+                <p className="text-xs text-zinc-400">
+                  Receive emails about your order status and shipping
+                </p>
               </div>
               <div className="w-10 h-5 bg-pink-600 rounded-full relative cursor-pointer">
                 <div className="absolute right-1 top-1 w-3 h-3 bg-white rounded-full transition-all" />
@@ -64,7 +70,9 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-zinc-900">Promotions & News</p>
-                <p className="text-xs text-zinc-400">Stay updated with our latest offers and boutique news</p>
+                <p className="text-xs text-zinc-400">
+                  Stay updated with our latest offers and boutique news
+                </p>
               </div>
               <div className="w-10 h-5 bg-zinc-200 rounded-full relative cursor-pointer">
                 <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-all" />

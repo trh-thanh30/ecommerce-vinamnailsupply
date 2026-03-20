@@ -228,25 +228,31 @@ export class ProductService {
    * Get product by slug
    */
   async findBySlug(slug: string): Promise<Product> {
-    const product = await this.prisma.product.findFirst({
-      where: { slug, is_deleted: false },
-      include: {
-        category: true,
-        brand: true,
-        variants: {
-          where: { is_deleted: false },
-          include: { inventory: true },
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.findFirst({
+        where: { slug, is_deleted: false },
+        include: {
+          category: true,
+          brand: true,
+          variants: {
+            where: { is_deleted: false },
+            include: { inventory: true },
+          },
+          inventory: true,
+          tags: true,
         },
-        inventory: true,
-        tags: true,
-      },
+      });
+
+      if (!product) {
+        throw new NotFoundException(`Product with slug "${slug}" not found`);
+      }
+      await tx.product.update({
+        where: { id: product.id },
+        data: { view_count: { increment: 1 } },
+      });
+
+      return product;
     });
-
-    if (!product) {
-      throw new NotFoundException(`Product with slug "${slug}" not found`);
-    }
-
-    return product;
   }
 
   /**

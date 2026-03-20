@@ -87,7 +87,7 @@ export default function ProductLightbox({
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
 
-      setPosition(prev => {
+      setPosition((prev) => {
         const newX = prev.x + dx;
         const newY = prev.y + dy;
 
@@ -97,7 +97,7 @@ export default function ProductLightbox({
 
         return {
           x: Math.max(-maxX, Math.min(maxX, newX)),
-          y: Math.max(-maxY, Math.min(maxY, newY))
+          y: Math.max(-maxY, Math.min(maxY, newY)),
         };
       });
       setStartX(e.clientX);
@@ -126,7 +126,7 @@ export default function ProductLightbox({
     if (e.touches.length === 2 && e.touches[0] && e.touches[1]) {
       const dist = Math.hypot(
         e.touches[0].pageX - e.touches[1].pageX,
-        e.touches[0].pageY - e.touches[1].pageY
+        e.touches[0].pageY - e.touches[1].pageY,
       );
       setLastPinchDistance(dist);
       setIsDragging(false); // Khóa pan khi đang pinch
@@ -137,12 +137,12 @@ export default function ProductLightbox({
     if (e.touches.length === 2 && e.touches[0] && e.touches[1]) {
       const dist = Math.hypot(
         e.touches[0].pageX - e.touches[1].pageX,
-        e.touches[0].pageY - e.touches[1].pageY
+        e.touches[0].pageY - e.touches[1].pageY,
       );
 
       if (lastPinchDistance > 0) {
         const delta = dist / lastPinchDistance;
-        setScale(prev => {
+        setScale((prev) => {
           const newScale = Math.min(Math.max(prev * delta, 1), 8); // Tăng max scale lên 8
           return newScale;
         });
@@ -156,12 +156,12 @@ export default function ProductLightbox({
     if (touchCount.current < 2) {
       setLastPinchDistance(0);
       // Khi nhả pinch, kiểm tra lại vị trí để không bị lệch biên
-      setPosition(prev => {
+      setPosition((prev) => {
         const maxX = (window.innerWidth * (scale - 1)) / 2;
         const maxY = (window.innerHeight * (scale - 1)) / 2;
         return {
           x: Math.max(-maxX, Math.min(maxX, prev.x)),
-          y: Math.max(-maxY, Math.min(maxY, prev.y))
+          y: Math.max(-maxY, Math.min(maxY, prev.y)),
         };
       });
     }
@@ -177,7 +177,9 @@ export default function ProductLightbox({
       onTouchEnd={handleTouchEnd}
     >
       {/* Header UI */}
-      <div className={`flex items-center justify-between p-4 z-10 transition-opacity duration-300 ${scale > 1.2 ? 'opacity-0' : 'opacity-100'}`}>
+      <div
+        className={`flex items-center justify-between p-4 z-10 transition-opacity duration-300 ${scale > 1.2 ? 'opacity-0' : 'opacity-100'}`}
+      >
         <div className="bg-white/10 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
           <span className="text-white text-xs font-bold tracking-widest">
             {currentIndex + 1} / {images.length}
@@ -206,10 +208,15 @@ export default function ProductLightbox({
           }}
         >
           {images.map((img, idx) => (
-            <div key={idx} className="min-w-full h-full relative flex items-center justify-center overflow-hidden">
+            <div
+              key={idx}
+              className="min-w-full h-full relative flex items-center justify-center overflow-hidden"
+            >
               <div
                 className="relative w-full h-full flex items-center justify-center"
-                onClick={() => { if (scale > 1.05) resetZoom(); }}
+                onClick={() => {
+                  if (scale > 1.05) resetZoom();
+                }}
               >
                 <Image
                   src={img}
@@ -217,10 +224,17 @@ export default function ProductLightbox({
                   width={1200}
                   height={1200}
                   className="max-w-full max-h-full object-contain pointer-events-none will-change-transform"
-                  style={idx === currentIndex ? {
-                    transform: `translate3d(${position.x}px, ${position.y}px, 0) scale(${scale})`,
-                    transition: (isTransitioning || (!isDragging && touchCount.current === 0)) ? 'transform 300ms ease-out' : 'none'
-                  } : {}}
+                  style={
+                    idx === currentIndex
+                      ? {
+                          transform: `translate3d(${position.x}px, ${position.y}px, 0) scale(${scale})`,
+                          transition:
+                            isTransitioning || (!isDragging && touchCount.current === 0)
+                              ? 'transform 300ms ease-out'
+                              : 'none',
+                        }
+                      : {}
+                  }
                 />
               </div>
             </div>
@@ -229,7 +243,9 @@ export default function ProductLightbox({
       </div>
 
       {/* Thumbnails */}
-      <div className={`p-6 flex justify-center gap-3 overflow-x-auto scrollbar-hide transition-all duration-500 ${scale > 1.2 ? 'opacity-0 translate-y-20' : 'opacity-100 translate-y-0'}`}>
+      <div
+        className={`p-6 flex justify-center gap-3 overflow-x-auto scrollbar-hide transition-all duration-500 ${scale > 1.2 ? 'opacity-0 translate-y-20' : 'opacity-100 translate-y-0'}`}
+      >
         {images.map((img, idx) => (
           <button
             key={idx}

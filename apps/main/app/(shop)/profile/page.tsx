@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { useAuthStore } from '@/app/store/useAuthStore';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { Camera, User, MapPin, Check, X } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { useForm } from 'react-hook-form';

@@ -1,5 +1,5 @@
 'use client';
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,9 +17,11 @@ import {
 } from '@repo/ui/card';
 import { loginSchema, LoginInput } from '@/app/schema/auth.schema';
 import { useAuth } from '@/app/hooks/useAuth';
+import { Eye, EyeOff } from 'lucide-react';
 
 export function LoginView() {
   const { login, isLoginLoading } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
   const toast = useToast();
 
   const {
@@ -39,17 +41,15 @@ export function LoginView() {
         toast.success('Welcome back!');
       }
     } catch (error: unknown) {
-      // Bắt lỗi và hiện Toast thủ công để đảm bảo 100% hiện ra
       const message =
         error instanceof Error ? error.message : 'Login failed. Please check your credentials.';
       toast.error(message);
-      // Không ném lỗi ra ngoài nữa để tránh màn hình đỏ Next.js
     }
   };
 
   return (
-    <div className="container mx-auto flex items-center justify-center min-h-[calc(100vh-400px)] py-12 px-4">
-      <Card className="w-full max-w-md shadow-lg border-pink-200">
+    <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <Card className="w-full border-pink-100/50 backdrop-blur-sm bg-white/95">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center text-zinc-800">Sign In</CardTitle>
           <CardDescription className="text-center">
@@ -76,6 +76,26 @@ export function LoginView() {
                 <Label htmlFor="password" title="Password" className="text-zinc-700">
                   Password
                 </Label>
+              </div>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  {...register('password')}
+                  className={`pr-10 focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.password ? 'border-red-500' : ''}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-700"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
+              <div className="flex justify-end mt-0.5">
                 <Link
                   href="/forgot-password"
                   className="text-sm font-medium text-pink-600 hover:text-pink-700 hover:underline"
@@ -83,20 +103,13 @@ export function LoginView() {
                   Forgot password ?
                 </Link>
               </div>
-              <Input
-                id="password"
-                type="password"
-                {...register('password')}
-                className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.password ? 'border-red-500' : ''}`}
-              />
-              {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
             </div>
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
             <Button
               type="submit"
               disabled={isLoginLoading}
-              className="w-full bg-pink-600 hover:bg-pink-700 text-white transition-colors h-11"
+              className="w-full cursor-pointer bg-pink-600 hover:bg-pink-700 text-white transition-colors h-11"
             >
               {isLoginLoading ? 'Signing in...' : 'Sign In'}
             </Button>

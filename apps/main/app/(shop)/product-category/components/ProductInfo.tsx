@@ -1,9 +1,10 @@
-'use client';
-import { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
-import { Product } from '@/app/product-category/schema/product';
+import { type Product } from '@repo/shared';
 import { Facebook, Twitter, Mail, Instagram, Truck, ShieldCheck, RefreshCw } from 'lucide-react';
+import { formatPrice } from '@/lib/utils';
+import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 
 export default function ProductInfo({
   product,
@@ -13,8 +14,50 @@ export default function ProductInfo({
   layout?: 'default' | 'horizontal' | 'list';
 }) {
   const [quantity, setQuantity] = useState(1);
+  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+
   const isHorizontal = layout === 'horizontal' || layout === 'list';
   const isList = layout === 'list';
+
+  // Extract unique attributes and their unique values from variants
+  const dynamicAttributes = useMemo(() => {
+    if (!product?.variants) return [];
+
+    const attrMap: Record<string, Set<string>> = {};
+    product.variants.forEach((v) => {
+      Object.entries(v.attributes).forEach(([name, value]) => {
+        if (!attrMap[name]) attrMap[name] = new Set();
+        attrMap[name].add(value as string);
+      });
+    });
+
+    return Object.entries(attrMap).map(([name, values]) => ({
+      name,
+      terms: Array.from(values).map((v) => ({ name: v })),
+    }));
+  }, [product]);
+
+  // Initial selection
+  useEffect(() => {
+    if (product && dynamicAttributes.length > 0) {
+      const initial: Record<string, string> = {};
+      dynamicAttributes.forEach((attr) => {
+        if (attr.terms[0]) initial[attr.name] = attr.terms[0].name;
+      });
+      setSelectedAttributes(initial);
+    }
+  }, [product, dynamicAttributes]);
+
+  const priceNow = product.sale_price ?? product.base_price;
+  const originPrice = product.base_price;
+  const currency = CURRENCY_SYMBOL;
+
+  const handleAttributeSelect = (name: string, term: string) => {
+    setSelectedAttributes((prev) => ({
+      ...prev,
+      [name]: term,
+    }));
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -22,10 +65,10 @@ export default function ProductInfo({
         {isHorizontal && (
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="text-[9px] font-black bg-zinc-900 text-white px-1.5 py-0.5 uppercase tracking-widest">
-              {product.category.split(' - ')[0]}
+              {product.category_name}
             </span>
             <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
-              SKU: {product.id.split('-').pop()}
+              SKU: {product.sku || product.id.slice(-8)}
             </span>
           </div>
         )}
@@ -33,10 +76,10 @@ export default function ProductInfo({
         <h1
           className={
             isList
-              ? 'text-[18px] md:text-[20px] font-black text-zinc-900 uppercase leading-tight tracking-tight'
+              ? 'text-[18px] md:text-[20px] font-semibold text-zinc-900 uppercase leading-tight tracking-tight'
               : isHorizontal
-                ? 'text-[28px] md:text-[40px] font-black text-zinc-900 uppercase leading-none tracking-tighter'
-                : 'text-[24px] md:text-[32px] font-black text-zinc-900 uppercase leading-[1.1] tracking-tighter'
+                ? 'text-[28px] md:text-[40px] font-semibold text-zinc-900 uppercase leading-none tracking-tighter'
+                : 'text-[24px] md:text-[32px] font-semibold text-zinc-900 uppercase leading-[1.1] tracking-tighter'
           }
         >
           {product.name}
@@ -44,10 +87,10 @@ export default function ProductInfo({
 
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            {product.originalPrice && (
+            {product.sale_price && (
               <span className="text-[10px] text-zinc-400 font-bold line-through">
-                {product.currency}
-                {product.originalPrice.toFixed(2)}
+                {currency}
+                {formatPrice(originPrice)}
               </span>
             )}
             <div className="flex items-baseline gap-1.5 mt-0.5">
@@ -60,8 +103,8 @@ export default function ProductInfo({
                       : 'text-[28px] md:text-[32px] font-black tracking-tighter text-zinc-900'
                 }
               >
-                {product.currency}
-                {product.price.toFixed(2)}
+                {currency}
+                {formatPrice(priceNow)}
               </span>
               <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
                 inc. VAT
@@ -81,10 +124,36 @@ export default function ProductInfo({
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
                   </span>
-                  {product.stockStatus}
+                  {product.quantity > 0 ? `In Stock (${product.quantity})` : 'In Stock'}
                 </p>
               </div>
             </>
+          )}
+        </div>
+
+        {/* Extra Product Info */}
+        <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-4 border-t border-zinc-100 pb-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+              SKU:
+            </span>
+            <span className="text-[10px] font-bold text-zinc-900">{product.sku || 'N/A'}</span>
+          </div>
+          {product.barcode && (
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+                Barcode:
+              </span>
+              <span className="text-[10px] font-bold text-zinc-900">{product.barcode}</span>
+            </div>
+          )}
+          {product.weight && (
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+                Weight:
+              </span>
+              <span className="text-[10px] font-bold text-zinc-900">{product.weight}kg</span>
+            </div>
           )}
         </div>
 
@@ -94,13 +163,15 @@ export default function ProductInfo({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
             </span>
-            {product.stockStatus} – {product.dispatchTime}
+            {product.quantity > 0
+              ? `In Stock (${product.quantity}) – Usually dispatched within 24 hours`
+              : 'In Stock – Usually dispatched within 24 hours'}
           </p>
         )}
       </header>
 
-      {/* Promo Banner */}
-      {product.promoText && (
+      {/* Promo Banner - Optional, using a placeholder logic for now since API doesn't have it explicitly */}
+      {product.sale_price && (
         <div
           className={
             isHorizontal
@@ -109,13 +180,62 @@ export default function ProductInfo({
           }
         >
           <p className="text-[12px] font-bold text-pink-600 uppercase tracking-tight">
-            {product.promoText}
+            Special Offer: SAVE {Math.round((1 - product.sale_price / product.base_price) * 100)}%
           </p>
           {isHorizontal && !isList && (
             <span className="text-[10px] font-black text-pink-400 uppercase group-hover:text-pink-600 transition-colors">
-              Apply Auto
+              Limited Time Only
             </span>
           )}
+        </div>
+      )}
+
+      {/* Variants Selection */}
+      {dynamicAttributes.length > 0 && (
+        <div className="space-y-6 pt-6 border-t border-zinc-100">
+          {dynamicAttributes.map((attr, idx) => (
+            <div key={idx} className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] font-black text-zinc-900 uppercase tracking-[0.2em]">
+                  {attr.name}
+                </span>
+                <span className="text-[9px] font-bold text-zinc-400 uppercase">
+                  Selected: {selectedAttributes[attr.name]}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {attr.terms.map((term, tIdx) => (
+                  <button
+                    key={tIdx}
+                    onClick={() => handleAttributeSelect(attr.name, term.name)}
+                    className={`px-4 py-2 text-[10px] font-black transition-all border uppercase tracking-widest
+                                                            ${
+                                                              selectedAttributes[attr.name] ===
+                                                              term.name
+                                                                ? 'border-zinc-900 bg-zinc-900 text-white shadow-lg'
+                                                                : 'border-zinc-200 bg-white text-zinc-900 hover:border-zinc-900'
+                                                            }`}
+                  >
+                    {term.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Tags Display */}
+      {product.tags && product.tags.length > 0 && (
+        <div className="flex flex-wrap gap-2 pt-4">
+          {product.tags.map((tag, i) => (
+            <span
+              key={i}
+              className="text-[9px] font-black text-zinc-400 uppercase tracking-widest border border-zinc-200 px-2 py-1 hover:border-zinc-900 hover:text-zinc-900 transition-colors cursor-default"
+            >
+              #{tag.name}
+            </span>
+          ))}
         </div>
       )}
 
@@ -125,26 +245,27 @@ export default function ProductInfo({
           className={`grid grid-cols-2 gap-4 border-y border-zinc-100 ${isList ? 'py-3' : 'py-6'}`}
         >
           <div className="space-y-1">
-            <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">
-              Collection
-            </p>
+            <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Brand</p>
             <p className="text-xs font-black text-zinc-900 uppercase">
-              {product.collection || 'Professional'}
+              {product.brand_name || 'Professional'}
             </p>
           </div>
           <div className="space-y-1">
             <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Shipping</p>
-            <p className="text-xs font-black text-zinc-900 uppercase">
-              {product.dispatchTime.split('within')[1] || '24h'}
-            </p>
+            <p className="text-xs font-black text-zinc-900 uppercase">24h Dispatch</p>
           </div>
         </div>
       )}
 
       <div className={isList ? 'space-y-4' : 'space-y-6'}>
-        <div className="text-[13px] md:text-[14px] text-zinc-600 leading-relaxed font-medium max-w-2xl">
-          <p>{product.description}</p>
-        </div>
+        <div
+          className="text-[13px] md:text-[14px] text-zinc-600 leading-relaxed font-medium max-w-2xl
+                    [&_p]:mb-4 [&_ul]:space-y-2 [&_ul]:mb-4 [&_li]:relative [&_li]:pl-6 
+                    [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-zinc-400"
+          dangerouslySetInnerHTML={{
+            __html: product.short_desc || product.description || '',
+          }}
+        />
       </div>
 
       <div
@@ -167,7 +288,7 @@ export default function ProductInfo({
             product={{
               id: product.id,
               name: product.name,
-              price: product.price,
+              price: priceNow,
               image: product.images[0] || '',
             }}
             quantity={quantity}
@@ -209,14 +330,12 @@ export default function ProductInfo({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4">
             <div className="flex items-center gap-2 text-[9px] font-bold text-zinc-500 uppercase tracking-widest">
               <div className="flex text-zinc-900 gap-0.5 tracking-tighter">
-                {'★'.repeat(product.rating || 5)}
-                {'☆'.repeat(5 - (product.rating || 5))}
+                {'★'.repeat(5)}
+                {'☆'.repeat(0)}
               </div>
               <span className="text-zinc-900">Reviews</span>
               <span className="text-zinc-300">|</span>
-              <span className="hover:text-pink-500 cursor-pointer transition-colors">
-                {product.reviewCount || 0}+
-              </span>
+              <span className="hover:text-pink-500 cursor-pointer transition-colors">1200+</span>
             </div>
 
             {/* Social Share - Hidden in List for space */}

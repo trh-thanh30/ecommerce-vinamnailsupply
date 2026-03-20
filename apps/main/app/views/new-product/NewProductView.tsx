@@ -1,70 +1,16 @@
 import React from 'react';
 import ProductCard from '@/app/components/products/ProductCard';
-
-const NEW_PRODUCTS = [
-  {
-    id: '196695',
-    productName: 'Art House DIVA #290',
-    category: 'Happy Trails Collection 255-290',
-    priceNow: 8.5,
-    originPrice: 8.5,
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2026/02/DV-290-DOT-300x360.png',
-    link: '#',
-    isNew: true,
-  },
-  {
-    id: '196696',
-    productName: 'Art House DIVA #289',
-    category: 'Happy Trails Collection 255-290',
-    priceNow: 8.5,
-    originPrice: 8.5,
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2026/02/DV-289-DOT-300x360.png',
-    link: '#',
-    isNew: true,
-  },
-  {
-    id: '196697',
-    productName: 'Art House DIVA #288',
-    category: 'Happy Trails Collection 255-290',
-    priceNow: 8.5,
-    originPrice: 8.5,
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2026/02/DV-288-DOT-300x360.png',
-    link: '#',
-    isNew: true,
-  },
-  {
-    id: '196698',
-    productName: 'Art House DIVA #287',
-    category: 'Happy Trails Collection 255-290',
-    priceNow: 8.5,
-    originPrice: 8.5,
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2026/02/DV-287-DOT-300x360.png',
-    link: '#',
-    isNew: true,
-  },
-  {
-    id: '196699',
-    productName: 'Art House DIVA #286',
-    category: 'Happy Trails Collection 255-290',
-    priceNow: 8.5,
-    originPrice: 8.5,
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2026/02/DV-286-DOT-300x360.png',
-    link: '#',
-    isNew: true,
-  },
-  {
-    id: '196700',
-    productName: 'Art House DIVA #285',
-    category: 'Happy Trails Collection 255-290',
-    priceNow: 8.5,
-    originPrice: 8.5,
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2026/02/DV-285-DOT-300x360.png',
-    link: '#',
-    isNew: true,
-  },
-];
+import { useProducts } from '@/app/hooks/useProduct';
 
 export default function NewProductView() {
+  const { data: productsData, isLoading } = useProducts({
+    limit: 12,
+    sort_by: 'created_at',
+    sort: 'desc',
+  });
+
+  const products = productsData?.data;
+
   return (
     <div className="bg-[#fff9f3] min-h-screen pb-20">
       {/* Header Section */}
@@ -89,7 +35,13 @@ export default function NewProductView() {
       </div>
       {/* Product Grid */}
       <div className="mt-12">
-        <ProductCard products={NEW_PRODUCTS} />
+        {isLoading ? (
+          <div className="flex justify-center py-20">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-pink"></div>
+          </div>
+        ) : (
+          <ProductCard products={products} />
+        )}
       </div>
     </div>
   );

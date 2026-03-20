@@ -1,8 +1,8 @@
 'use client';
 
 import { ShoppingCart as ShoppingCartIcon } from 'lucide-react';
-import CheckoutSteps from '@/app/checkout/components/CheckoutSteps';
-import ContinueShoppingButton from '@/app/cart/components/ContinueShoppingButton';
+import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
+import ContinueShoppingButton from '@/app/(shop)/cart/components/ContinueShoppingButton';
 
 export default function EmptyCart() {
   return (

@@ -15,18 +15,29 @@ export function getCategoryUrl(name: string) {
 }
 /**
  * Định dạng giá tiền
- * Chuyển đổi từ cents (string/number) sang decimal string với 2 chữ số sau dấu phẩy
- * Ví dụ: "3000" -> "30.00", 12.95 -> "12.95"
+ * Chuyển đổi từ giá trị (string/number) sang decimal string với 2 chữ số sau dấu phẩy
+ * Ví dụ: "3000" (cents) -> "30.00", 12.95 -> "12.95"
  */
-export function formatPrice(price: string | number): string {
+export function formatPrice(price: string | number | null | undefined): string {
+  if (price === null || price === undefined) return '0.00';
+
   const numericPrice = typeof price === 'string' ? parseFloat(price) : price;
 
-  // Nếu giá trị > 1000 và là số nguyên, có khả năng cao là đơn vị cents (từ mock data)
+  if (isNaN(numericPrice)) return '0.00';
+
+  // Nếu giá trị > 100 và là số nguyên dạng string, có khả năng cao là đơn vị cents (từ mock data)
   if (typeof price === 'string' && !price.includes('.') && numericPrice >= 100) {
     return (numericPrice / 100).toFixed(2);
   }
 
   return numericPrice.toFixed(2);
+}
+
+/**
+ * Định dạng tiền tệ Bảng Anh (GBP)
+ */
+export function formatGBP(price: string | number | null | undefined): string {
+  return `£${formatPrice(price)}`;
 }
 
 /**

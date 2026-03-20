@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
-import { getCategoryUrl } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
@@ -52,26 +51,57 @@ function NavLink({
   );
 }
 
+import { useCategoryTree } from '@/app/hooks/useCategory';
+import { Skeleton } from '@repo/ui/skeleton';
+
 export default function NavBar({ showIcons = false, isScrolled = false }: NavBarProps) {
   const pathname = usePathname();
+  const { data: categories, isLoading } = useCategoryTree();
 
   const navLinks = [
     { label: 'NEW IN', href: '/new-product' },
-    { label: 'NAIL POLISH', href: getCategoryUrl('Nail Polish') },
-    { label: 'GEL POLISH', href: getCategoryUrl('Gel Polish') },
-    { label: 'NAILS', href: getCategoryUrl('Nails') },
-    { label: 'BRANDS', href: '#' },
-    { label: 'BEAUTY', href: getCategoryUrl('Beauty') },
+    ...(categories || [])
+      .filter((cat) => cat.is_active)
+      .slice(0, 8)
+      .map((cat) => ({
+        label: cat.name.toUpperCase(),
+        href: `/product-category/${cat.slug}`,
+      })),
+    // { label: 'BRANDS', href: '#' },
     { label: 'SALE', href: '#' },
   ];
+
+  if (isLoading) {
+    return (
+      <nav
+        className={cn(
+          'hidden md:block sticky z-40 transition-all duration-500 ease-in-out',
+          isScrolled
+            ? 'top-16 bg-white/95 backdrop-blur-md border-b shadow-sm'
+            : 'top-24 bg-white border-b ',
+        )}
+      >
+        <div
+          className={cn(
+            'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center space-x-8 lg:space-x-12',
+            isScrolled ? 'py-2' : 'py-3.5',
+          )}
+        >
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Skeleton key={i} className="h-4 w-24 rounded-full bg-zinc-100" />
+          ))}
+        </div>
+      </nav>
+    );
+  }
 
   return (
     <nav
       className={cn(
         'hidden md:block sticky z-40 transition-all duration-500 ease-in-out',
         isScrolled
-          ? 'top-16 bg-[#fff9f3]/95 backdrop-blur-md border-b border-[#eaddcf] shadow-sm'
-          : 'top-24 bg-[#fff9f3] border-b border-[#eaddcf]',
+          ? 'top-16 bg-white/95 backdrop-blur-md border-b shadow-sm'
+          : 'top-24 bg-white border-b ',
       )}
       aria-label="Main Navigation"
     >
