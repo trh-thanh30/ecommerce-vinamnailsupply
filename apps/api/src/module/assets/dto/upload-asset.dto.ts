@@ -30,4 +30,9 @@ export class UploadAssetDto {
   @IsOptional()
   @IsEnum(AssetAccessTypeDto)
   accessType?: AssetAccessTypeDto;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  type?: string;
 }

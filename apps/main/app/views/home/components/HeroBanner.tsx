@@ -72,7 +72,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative h-screen w-full bg-[#fcead8] overflow-hidden group select-none">
+    <section className="relative h-[400px] w-full  overflow-hidden group select-none">
       {/* =========================================
           MOBILE VIEW: Native CSS Scroll Snapping
           ========================================= */}

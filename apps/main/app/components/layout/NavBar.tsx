@@ -53,22 +53,35 @@ function NavLink({
 
 import { useCategoryTree } from '@/app/hooks/useCategory';
 import { Skeleton } from '@repo/ui/skeleton';
+import { useState, useRef } from 'react';
+import { CategoryMegaMenu } from './CategoryMegaMenu';
+import { BrandDropdown } from './BrandDropdown';
 
 export default function NavBar({ showIcons = false, isScrolled = false }: NavBarProps) {
   const pathname = usePathname();
   const { data: categories, isLoading } = useCategoryTree();
+  const [activeMegaMenu, setActiveMegaMenu] = useState<string | null>(null);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleMouseEnter = (label: string) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setActiveMegaMenu(label);
+  };
+
+  const handleMouseLeave = () => {
+    timeoutRef.current = setTimeout(() => {
+      setActiveMegaMenu(null);
+    }, 150);
+  };
 
   const navLinks = [
     { label: 'NEW IN', href: '/new-product' },
-    ...(categories || [])
-      .filter((cat) => cat.is_active)
-      .slice(0, 8)
-      .map((cat) => ({
-        label: cat.name.toUpperCase(),
-        href: `/product-category/${cat.slug}`,
-      })),
-    // { label: 'BRANDS', href: '#' },
-    { label: 'SALE', href: '#' },
+    { label: 'NAIL POLISH', href: '/product-category/nail-polish', hasMega: true },
+    // { label: 'GEL POLISH', href: '/product-category/gel-polish', hasMega: true },
+    // { label: 'NAILS', href: '#', hasMega: true },
+    { label: 'BRANDS', href: '/#', hasMega: true },
+    { label: 'BEAUTY', href: '/product-category/beauty' },
+    { label: 'SALE', href: '/sale' },
   ];
 
   if (isLoading) {
@@ -87,7 +100,7 @@ export default function NavBar({ showIcons = false, isScrolled = false }: NavBar
             isScrolled ? 'py-2' : 'py-3.5',
           )}
         >
-          {[1, 2, 3, 4, 5, 6].map((i) => (
+          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
             <Skeleton key={i} className="h-4 w-24 rounded-full bg-zinc-100" />
           ))}
         </div>
@@ -113,18 +126,44 @@ export default function NavBar({ showIcons = false, isScrolled = false }: NavBar
       >
         <ul className="flex items-center justify-center list-none p-0 m-0 space-x-8 lg:space-x-12">
           {navLinks.map((link) => (
-            <li key={link.label} className="flex items-center">
+            <li
+              key={link.label}
+              className="flex items-center"
+              onMouseEnter={() => link.hasMega && handleMouseEnter(link.label)}
+              onMouseLeave={handleMouseLeave}
+            >
               <NavLink
                 href={link.href}
                 label={link.label}
                 icon={ChevronDown}
-                showIcon={showIcons}
-                isActive={pathname === link.href}
+                showIcon={link.hasMega || showIcons}
+                isActive={pathname === link.href || (link.hasMega && activeMegaMenu === link.label)}
               />
             </li>
           ))}
         </ul>
       </div>
+
+      <CategoryMegaMenu
+        categories={categories || []}
+        isOpen={
+          activeMegaMenu === 'NAILS' ||
+          activeMegaMenu === 'GEL POLISH' ||
+          activeMegaMenu === 'NAIL POLISH'
+        }
+        onMouseEnter={() => {
+          if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        }}
+        onClose={() => setActiveMegaMenu(null)}
+      />
+
+      <BrandDropdown
+        isOpen={activeMegaMenu === 'BRANDS'}
+        onMouseEnter={() => {
+          if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        }}
+        onClose={() => setActiveMegaMenu(null)}
+      />
     </nav>
   );
 }

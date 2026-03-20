@@ -5,6 +5,7 @@ import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useProducts } from '@/app/hooks/useProduct';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
 import HighlightCategory from '@/app/views/home/components/HighlightCategory';
+import HeroBanner from '@/app/views/home/components/HeroBanner';
 import MiniHero from '@/app/views/home/components/MiniHero';
 import { LayoutGrid, ShoppingBag, Sparkles } from 'lucide-react';
 
@@ -26,7 +27,7 @@ export default function HomePage() {
 
   return (
     <main>
-      {/* <HeroBanner /> */}
+      <HeroBanner />
       <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
       {isBestSellersLoading ? (
         <div className="flex justify-center py-20">

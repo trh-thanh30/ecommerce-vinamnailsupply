@@ -6,7 +6,6 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
-  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -66,27 +65,5 @@ export class AssetsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.assetsService.deleteAsset(id, user);
-  }
-
-  /**
-   * Stream a private file
-   */
-  @Get('private/:id/stream')
-  async streamPrivate(
-    @User() user: UserEntity,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Res() res: Response,
-  ) {
-    const { stream, asset } = await this.assetsService.getDownloadStream(
-      id,
-      user,
-    );
-
-    res.set({
-      'Content-Type': asset.mime_type,
-      'Content-Disposition': `inline; filename="${asset.original_name}"`,
-    });
-
-    stream.pipe(res);
   }
 }
