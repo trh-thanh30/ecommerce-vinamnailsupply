@@ -45,14 +45,14 @@ export default function PromoCode() {
         <button
           type="submit"
           disabled={!code || status === 'loading'}
-          className="bg-zinc-900 text-white px-6 py-3 font-bold text-xs uppercase tracking-widest hover:bg-emerald transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 cursor-pointer shadow-sm"
+          className="bg-zinc-900 text-white px-6 py-3 font-bold text-xs uppercase tracking-widest hover:bg-color-primary-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 cursor-pointer shadow-sm"
         >
           {status === 'loading' ? '...' : 'Apply'}
         </button>
       </form>
 
       {status === 'success' && (
-        <p className="text-emerald text-xs font-bold mt-3 ml-1 uppercase tracking-widest animate-pulse">
+        <p className="text-gray-900 text-xs font-bold mt-3 ml-1 uppercase tracking-widest animate-pulse">
           ✓ Applied!
         </p>
       )}

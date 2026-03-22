@@ -95,7 +95,7 @@ function CategoryTreeItem({ category, level }: CategoryTreeItemProps) {
             className={cn(
               'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
               category.is_active
-                ? 'bg-emerald-100 text-emerald-700'
+                ? 'bg-emerald-100 text-gray-900-700'
                 : 'bg-amber-100 text-amber-700',
             )}
           >

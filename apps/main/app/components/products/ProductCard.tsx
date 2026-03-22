@@ -11,6 +11,7 @@ import AddToWishlistButton from './AddToWishlistButton';
 import { cn } from '@/lib/utils';
 
 import { type Product } from '@repo/shared';
+import { formatPrice } from '@/lib/utils';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -41,11 +42,11 @@ export function ProductCardItem({
     return (
       <div
         className={cn(
-          'group bg-transparent border-b border-[#eaddcf] flex flex-col md:flex-row w-full h-auto py-10 md:py-14 last:border-0 items-start',
+          'group bg-transparent border-b border-gray-400 flex flex-col md:flex-row w-full h-auto py-10 md:py-14 last:border-0 items-start',
           className,
         )}
       >
-        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-[#eaddcf]/30 mx-auto">
+        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-gray-400/30 mx-auto">
           <Link href={link} className="block w-full h-full">
             <Image
               src={img}
@@ -85,7 +86,7 @@ export function ProductCardItem({
           <AddToWishlistButton
             product={{ id, name: name, price: priceNow, image: img }}
             variant="minimal"
-            className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
+            className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-500 hover:bg-primary-500 hover:text-white transition-all duration-300"
           />
         </div>
 
@@ -108,17 +109,17 @@ export function ProductCardItem({
           </Link>
         </div>
         <div className="p-3 flex flex-col grow text-center">
-          <span className="text-[10px] font-bold text-primary-pink/70 mb-1 uppercase tracking-widest transition-colors duration-300">
+          <span className="text-[10px] font-bold text-primary-400 mb-1 uppercase tracking-widest transition-colors duration-300">
             {category_name}
           </span>
           <Link href={link} className="block mb-2">
-            <h3 className="text-xs font-bold text-zinc-800 group-hover:text-primary-pink line-clamp-2 min-h-8 uppercase tracking-tight leading-tight transition-colors duration-300">
+            <h3 className="text-xs font-bold text-zinc-800 group-hover:text-primary-500 line-clamp-2 min-h-8 uppercase tracking-tight leading-tight transition-colors duration-300">
               {name}
             </h3>
           </Link>
           <div className="mt-auto">
             <div className="flex items-baseline justify-center gap-x-2 mb-2">
-              <span className="text-xl font-black text-zinc-900">£{priceNow.toFixed(2)}</span>
+              <span className="text-xl font-black text-zinc-900">£{formatPrice(priceNow)}</span>
               <span className="text-[9px] font-bold text-zinc-400 uppercase">inc. VAT</span>
             </div>
             {/* Desktop Button */}
@@ -141,7 +142,7 @@ export function ProductCardItem({
 
   return (
     <div className={`flex flex-col h-full w-full ${className}`}>
-      <div className="group bg-white rounded-none border hover:shadow-md transition-all duration-500 flex flex-col grow relative shadow-sm overflow-hidden text-center">
+      <div className="group bg-white rounded-none  transition-all duration-500 flex flex-col grow relative shadow-sm overflow-hidden text-center">
         {/* Container cho badges - dùng flex-col để chúng tự xếp chồng */}
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
           {isNew && (
@@ -156,7 +157,7 @@ export function ProductCardItem({
           )}
         </div>
 
-        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-[#eaddcf]/30 mx-auto">
+        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-gray-200 mb-6 md:mb-0 mx-auto">
           <Link href={link}>
             <Image
               src={img}
@@ -174,7 +175,7 @@ export function ProductCardItem({
                 e.stopPropagation();
                 setIsPreviewOpen(true);
               }}
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 text-zinc-800 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-pink hover:text-white border border-[#eaddcf]/30 font-bold text-[10px] md:text-xs uppercase tracking-widest hidden md:flex items-center gap-3 whitespace-nowrap"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white text-gray-600 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-400 cursor-pointer hover:text-white  font-semibold text-[10px] md:text-xs uppercase tracking-widest hidden md:flex items-center gap-3 whitespace-nowrap"
             >
               <Eye size={14} />
               Quick View
@@ -191,18 +192,18 @@ export function ProductCardItem({
                   image: img,
                 }}
                 variant="minimal"
-                className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-pink hover:bg-primary-pink hover:text-white transition-all duration-300"
+                className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-500 hover:bg-primary-500 hover:text-white transition-all duration-300"
               />
             </div>
           )}
         </div>
 
-        <div className="p-4 md:p-5 flex flex-col grow relative">
-          <span className="text-xs font-black text-primary-pink mb-1.5 uppercase tracking-wider transition-colors duration-300">
+        <div className="p-2 md:p-3 flex flex-col grow relative">
+          <span className="text-xs font-black text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300">
             {category_name}
           </span>
           <Link href={link} className="block mb-3">
-            <h3 className="text-sm md:text-base font-bold text-emerald group-hover:text-primary-pink line-clamp-2 min-h-9 md:min-h-10 uppercase tracking-wide leading-tight transition-colors duration-300">
+            <h3 className="text-sm md:text-base font-semibold text-gray-800 group-hover:text-primary-400 line-clamp-2 min-h-9 md:min-h-10 uppercase tracking-wide leading-tight transition-colors duration-300">
               {name}
             </h3>
           </Link>
@@ -215,14 +216,14 @@ export function ProductCardItem({
               <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
                 <div className="flex items-baseline justify-center gap-x-3">
                   {originPrice > priceNow && (
-                    <span className="text-xs text-emerald/30 line-through font-bold">
-                      £{originPrice.toFixed(2)}
+                    <span className="text-xs text-gray-900/30 line-through font-semibold">
+                      £{formatPrice(originPrice)}
                     </span>
                   )}
-                  <span className="text-2xl font-black text-emerald whitespace-nowrap tracking-tighter leading-none">
-                    £{priceNow.toFixed(2)}
+                  <span className="text-xl font-semibold text-gray-900 whitespace-nowrap tracking-tighter leading-none">
+                    £{formatPrice(priceNow)}
                   </span>
-                  <span className="text-[10px] font-black text-emerald/30 uppercase tracking-tighter whitespace-nowrap">
+                  <span className="text-[10px] font-semibold text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
                     inc. VAT
                   </span>
                 </div>
@@ -248,14 +249,14 @@ export function ProductCardItem({
             <div className="md:hidden flex flex-col gap-2">
               <div className="flex items-center justify-center gap-x-2">
                 {originPrice > priceNow && (
-                  <span className="text-[10px] text-emerald/40 line-through font-bold">
-                    £{originPrice.toFixed(2)}
+                  <span className="text-[10px] text-gray-900/40 line-through font-bold">
+                    £{formatPrice(originPrice)}
                   </span>
                 )}
-                <span className="text-lg font-black text-emerald leading-none">
-                  £{priceNow.toFixed(2)}
+                <span className="text-lg font-black text-gray-900 leading-none">
+                  £{formatPrice(priceNow)}
                 </span>
-                <span className="text-[8px] font-black text-emerald/30 uppercase tracking-tighter">
+                <span className="text-[8px] font-black text-gray-900/30 uppercase tracking-tighter">
                   inc. VAT
                 </span>
               </div>

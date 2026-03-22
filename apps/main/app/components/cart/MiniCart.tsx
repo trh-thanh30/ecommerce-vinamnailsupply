@@ -37,7 +37,7 @@ export default function MiniCart() {
               <div className="flex justify-between items-start gap-2">
                 <Link
                   href={`/product/${item.id}`}
-                  className="text-xs font-medium text-zinc-900 hover:text-pink-600 transition-colors truncate"
+                  className="text-xs font-medium text-zinc-900 hover:text-color-primary-600 transition-colors truncate"
                 >
                   {item.name}
                 </Link>

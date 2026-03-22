@@ -159,7 +159,7 @@ export default function CheckOutView() {
                 type="submit"
                 form="checkout-form"
                 disabled={isSubmitting}
-                className="w-full bg-zinc-900 text-white py-5 rounded-none font-bold text-sm hover:bg-emerald transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-10 overflow-hidden relative group shadow-xl hover:shadow-emerald/20"
+                className="w-full bg-zinc-900 text-white py-5 rounded-none font-bold text-sm hover:bg-color-primary-500 transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-10 overflow-hidden relative group shadow-xl hover:shadow-color-primary-500/20"
               >
                 {isSubmitting ? (
                   <div className="flex items-center justify-center w-full gap-3">

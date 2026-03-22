@@ -14,7 +14,7 @@ export default function ShowingResults({
   itemsPerPage,
   totalItems,
   className,
-  textClassName = 'text-emerald',
+  textClassName = 'text-gray-900',
 }: ShowingResultsProps) {
   const showingFrom = totalItems > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
   const showingTo = Math.min(currentPage * itemsPerPage, totalItems);

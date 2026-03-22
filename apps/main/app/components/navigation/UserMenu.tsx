@@ -7,6 +7,28 @@ import { useAuth } from '@/app/hooks/useAuth';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 
+const menuItems = [
+  {
+    href: '/profile',
+    label: 'Profile',
+    icon: UserCircle,
+  },
+  {
+    href: '/profile/orders',
+    label: 'My Orders',
+    icon: Package,
+  },
+  {
+    href: '/profile/wishlist',
+    label: 'My Wishlist',
+    icon: Star,
+  },
+  {
+    href: '/profile/settings',
+    label: 'Settings',
+    icon: Settings,
+  },
+];
 export default function UserMenu() {
   const { user, isAuthenticated } = useAuthStore();
   const { logout } = useAuth();
@@ -30,11 +52,11 @@ export default function UserMenu() {
         href="/login"
         className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none"
       >
-        <div className="p-2 text-emerald/40 group-hover:text-emerald transition-all ease-in-out group-hover:scale-110 rounded-full group-hover:bg-emerald/5">
+        <div className="p-2 text-gray-500 group-hover:text-primary-400 transition-all ease-in-out group-hover:scale-110 rounded-full group-hover:bg-primary-50">
           <UserIcon
-            size={28}
+            size={24}
             strokeWidth={1.5}
-            className="group-hover:fill-emerald/10 transition-all ease-in-out"
+            className="group-hover:fill-primary-50/10 transition-all ease-in-out"
           />
         </div>
       </Link>
@@ -53,9 +75,9 @@ export default function UserMenu() {
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500">
-            <Avatar className="h-10 w-10 border-2 border-[#eaddcf] group-hover:border-emerald/50 group-hover:shadow-md group-hover:shadow-emerald/10 transition-all duration-300">
+            <Avatar className="h-10 w-10  group-hover:border-primary-200 group-hover:shadow-md group-hover:shadow-primary-200/10 transition-all duration-300">
               <AvatarImage src={user?.avatar_url} alt={userName} className="object-cover" />
-              <AvatarFallback className="bg-[#fff9f3] text-emerald/70 font-bold text-sm border border-[#eaddcf]">
+              <AvatarFallback className=" border border-gray-100 bg-white hover:bg-primary-50 hover:text-primary-400 hover:border-primary-50 transition-colors duration-300">
                 {userInitials}
               </AvatarFallback>
             </Avatar>
@@ -64,52 +86,34 @@ export default function UserMenu() {
         <PopoverContent
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
-          className="w-64 p-2 shadow-2xl border-[#eaddcf] bg-white rounded-2xl animate-in fade-in slide-in-from-top-2 duration-300"
+          className="w-74 p-2.5 shadow-2xl border-gray-200 bg-white rounded-md animate-in fade-in slide-in-from-top-2 duration-300"
           align="end"
         >
-          <div className="p-3 mb-2 border-b border-[#eaddcf]/30">
-            <p className="text-sm font-bold text-emerald truncate uppercase tracking-widest">
+          <div className="p-3 mb-2 border-b border-gray-50">
+            <p className="text-sm font-bold text-gray-900 truncate uppercase tracking-widest">
               {userName}
             </p>
-            <p className="text-[10px] text-emerald/40 truncate font-bold uppercase tracking-tighter">
+            <p className="text-[10px] text-gray-500 truncate font-bold uppercase tracking-tighter">
               {user?.email}
             </p>
           </div>
 
           <div className="space-y-1">
-            <Link
-              href="/profile"
-              className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-emerald/60 hover:bg-[#fff9f3] hover:text-emerald rounded-lg transition-colors group"
-            >
-              <UserCircle size={18} className="text-emerald/30 group-hover:text-emerald" />
-              Profile
-            </Link>
-            <Link
-              href="/profile/orders"
-              className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-emerald/60 hover:bg-[#fff9f3] hover:text-emerald rounded-lg transition-colors group"
-            >
-              <Package size={18} className="text-emerald/30 group-hover:text-emerald" />
-              My Orders
-            </Link>
-            <Link
-              href="/profile/wishlist"
-              className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-emerald/60 hover:bg-[#fff9f3] hover:text-emerald rounded-lg transition-colors group"
-            >
-              <Star size={18} className="text-emerald/30 group-hover:text-emerald" />
-              My Wishlist
-            </Link>
-            <Link
-              href="/profile/settings"
-              className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-emerald/60 hover:bg-[#fff9f3] hover:text-emerald rounded-lg transition-colors group"
-            >
-              <Settings size={18} className="text-emerald/30 group-hover:text-emerald" />
-              Settings
-            </Link>
+            {menuItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex items-center gap-5 px-3 py-2 text-sm font-semibold text-gray-900/60 hover:bg-primary-50 hover:text-primary-400 rounded-md transition-colors group"
+              >
+                <item.icon size={18} className="text-gray-900/60 group-hover:text-primary-400" />
+                {item.label}
+              </Link>
+            ))}
           </div>
-          <div className="mt-2 pt-2 border-t border-[#eaddcf]/30">
+          <div className="mt-2 pt-2 border-t border-gray-400/30">
             <button
               onClick={() => logout()}
-              className="flex items-center gap-3 w-full px-3 py-2 text-sm font-bold text-red-500/80 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors group uppercase tracking-widest"
+              className="flex items-center gap-5 w-full px-3 py-2 text-sm font-semibold text-red-500/80 hover:bg-red-50 hover:text-red-600 rounded-md transition-colors group uppercase tracking-widest"
             >
               <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
               Logout

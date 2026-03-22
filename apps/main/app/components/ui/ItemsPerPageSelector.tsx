@@ -52,7 +52,9 @@ export default function ItemsPerPageSelector({ value, onChange }: ItemsPerPageSe
               }}
               className={cn(
                 'w-full text-left px-4 py-2 text-xs font-medium transition-colors hover:bg-zinc-50',
-                value === option ? 'text-emerald bg-emerald/5 font-bold' : 'text-zinc-600',
+                value === option
+                  ? 'text-gray-900 bg-color-primary-500/5 font-bold'
+                  : 'text-zinc-600',
               )}
             >
               {option}

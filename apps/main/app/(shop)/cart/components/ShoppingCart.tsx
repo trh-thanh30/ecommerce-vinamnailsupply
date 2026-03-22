@@ -41,7 +41,7 @@ export default function ShoppingCart() {
                 <div className="flex-1 min-w-0 pr-6 lg:pr-4">
                   <Link
                     href={`/product/${item.id}`}
-                    className="text-[13px] font-bold text-emerald hover:text-primary-pink transition-colors leading-tight block line-clamp-2 uppercase"
+                    className="text-[13px] font-bold text-gray-900 hover:text-color-primary-400 transition-colors leading-tight block line-clamp-2 uppercase"
                   >
                     {item.name}
                   </Link>
@@ -52,7 +52,9 @@ export default function ShoppingCart() {
                   {/* Mobile Price */}
                   <div className="lg:hidden mt-2 text-xs text-zinc-500 font-bold">
                     Price:{' '}
-                    <span className="text-emerald font-black">£{(item.price || 0).toFixed(2)}</span>
+                    <span className="text-gray-900 font-black">
+                      £{(item.price || 0).toFixed(2)}
+                    </span>
                   </div>
                 </div>
 
@@ -67,7 +69,7 @@ export default function ShoppingCart() {
 
               {/* Desktop Price */}
               <div className="hidden lg:flex w-24 justify-center">
-                <span className="font-black text-emerald text-sm tracking-tight">
+                <span className="font-black text-gray-900 text-sm tracking-tight">
                   £{(item.price || 0).toFixed(2)}
                 </span>
               </div>
@@ -116,7 +118,7 @@ export default function ShoppingCart() {
                   <div className="text-[9px] text-zinc-400 uppercase font-black tracking-widest mb-0.5">
                     Subtotal
                   </div>
-                  <div className="font-black text-emerald text-sm">
+                  <div className="font-black text-gray-900 text-sm">
                     £{((item.price || 0) * item.quantity).toFixed(2)}
                   </div>
                 </div>
@@ -124,7 +126,7 @@ export default function ShoppingCart() {
 
               {/* Desktop Subtotal & Remove */}
               <div className="hidden lg:flex items-center justify-center w-24">
-                <span className="font-black text-emerald text-sm tracking-tight">
+                <span className="font-black text-gray-900 text-sm tracking-tight">
                   £{((item.price || 0) * item.quantity).toFixed(2)}
                 </span>
               </div>

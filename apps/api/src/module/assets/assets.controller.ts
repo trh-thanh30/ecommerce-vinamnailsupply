@@ -20,6 +20,7 @@ import { RolesGuard } from 'common/guards/roles.guard';
 import { type Response } from 'express';
 import { AssetsService } from './assets.service';
 import { UploadAssetDto } from './dto/upload-asset.dto';
+import { Public } from 'app/common/decorators/public.decorator';
 
 @Controller('assets')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -37,6 +38,12 @@ export class AssetsController {
     @Query() dto: UploadAssetDto,
   ) {
     return this.assetsService.uploadFile(user, file, dto);
+  }
+
+  @Public()
+  @Get('thumbnail')
+  async findAllThumbnail() {
+    return this.assetsService.listAssetsThumbnail();
   }
 
   /**

@@ -71,7 +71,7 @@ export function ShippingFeeTable() {
         header: 'Free Above',
         accessorKey: 'free_above',
         cell: (fee) => (
-          <span className="text-emerald-600 font-medium">
+          <span className="text-gray-900-600 font-medium">
             {fee.free_above ? `$${fee.free_above}` : 'None'}
           </span>
         ),

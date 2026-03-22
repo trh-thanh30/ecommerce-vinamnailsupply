@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Asset, asset_access_type, User } from '@prisma/client';
+import { Asset, asset_access_type, asset_type, User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AssetWithUrl } from './dto/asset-response.dto';
 import { ListAssetsDto } from './dto/list-assets.dto';
@@ -112,6 +112,28 @@ export class AssetsService {
       total,
       page,
       limit,
+    };
+  }
+
+  async listAssetsThumbnail() {
+    const where = {
+      is_deleted: false,
+      access_type: asset_access_type.PUBLIC,
+      type: asset_type.THUMBNAIL,
+    };
+
+    const [items, total] = await Promise.all([
+      this.prisma.asset.findMany({
+        where,
+        take: 10,
+        orderBy: { created_at: 'desc' },
+      }),
+      this.prisma.asset.count({ where }),
+    ]);
+
+    return {
+      data: items.map((asset) => this.enrichAssetUrl(asset)),
+      total,
     };
   }
 

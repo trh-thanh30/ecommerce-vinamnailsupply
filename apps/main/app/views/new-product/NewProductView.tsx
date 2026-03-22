@@ -19,7 +19,7 @@ export default function NewProductView() {
           NEW NAIL PRODUCTS
         </h1>
 
-        <div className="bg-white border border-[#eaddcf] border-l-4 border-l-primary-pink p-8 rounded-r-xl shadow-sm">
+        <div className="bg-white border border-gray-400 border-l-4 border-l-color-primary-400 p-8 rounded-r-xl shadow-sm">
           <p className="text-[13px] leading-relaxed text-zinc-600 font-medium max-w-4xl">
             &quot;At Hollywood Nails Supply, we strive to bring you the latest products needed for
             your business to succeed. Where we differ from other online retailers is that we are
@@ -37,7 +37,7 @@ export default function NewProductView() {
       <div className="mt-12">
         {isLoading ? (
           <div className="flex justify-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-pink"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-color-primary-400"></div>
           </div>
         ) : (
           <ProductCard products={products} />

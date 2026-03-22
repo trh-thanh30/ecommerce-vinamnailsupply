@@ -26,7 +26,7 @@ export function HeaderWrap() {
   return (
     <div className="sticky top-0 z-50">
       <Header isScrolled={isScrolled} />
-      <NavBar isScrolled={isScrolled} showIcons={true} />
+      <NavBar isScrolled={isScrolled} />
       <div
         className={`overflow-hidden transition-all duration-500 ease-in-out ${
           isScrolled

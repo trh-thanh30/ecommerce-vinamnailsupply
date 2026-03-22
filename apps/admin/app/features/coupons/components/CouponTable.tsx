@@ -113,7 +113,7 @@ export function CouponTable() {
         cell: (coupon) => (
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-              coupon.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+              coupon.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'
             }`}
           >
             {coupon.is_active ? 'Active' : 'Inactive'}

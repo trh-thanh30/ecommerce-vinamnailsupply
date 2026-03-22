@@ -29,14 +29,14 @@ export default function ToggleCard({
         'relative cursor-pointer transition-all duration-500 overflow-hidden border rounded-none group',
         isSelected
           ? 'border-zinc-900 bg-white shadow-sm'
-          : 'bg-white border-zinc-100 text-zinc-600 hover:border-emerald',
+          : 'bg-white border-zinc-100 text-zinc-600 hover:border-color-primary-500',
       )}
     >
       <div className="p-5 flex items-start gap-4">
         <div
           className={cn(
             'p-0 transition-all duration-500',
-            isSelected ? 'text-emerald scale-110' : 'text-zinc-400 group-hover:text-emerald',
+            isSelected ? 'text-gray-900 scale-110' : 'text-zinc-400 group-hover:text-gray-900',
           )}
         >
           <CreditCard size={20} />
@@ -47,7 +47,7 @@ export default function ToggleCard({
             <p
               className={cn(
                 'text-xs font-bold uppercase tracking-widest transition-colors duration-300',
-                isSelected ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-emerald',
+                isSelected ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-gray-900',
               )}
             >
               {title}
@@ -58,14 +58,14 @@ export default function ToggleCard({
                 className={cn(
                   'transition-all duration-500',
                   isSelected
-                    ? 'text-emerald opacity-0 scale-0'
+                    ? 'text-gray-900 opacity-0 scale-0'
                     : 'text-zinc-200 group-hover:text-zinc-400',
                 )}
               />
               <CheckCircle2
                 size={18}
                 className={cn(
-                  'absolute inset-0 text-emerald transition-all duration-500',
+                  'absolute inset-0 text-gray-900 transition-all duration-500',
                   isSelected ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-12',
                 )}
               />

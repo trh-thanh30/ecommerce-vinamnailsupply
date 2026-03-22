@@ -170,14 +170,14 @@ export default function CategoryView() {
           className="object-cover"
           priority
         />
-        <div className="absolute inset-0 bg-emerald/10 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-color-primary-500/10 mix-blend-multiply" />
         <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
 
         <div className="relative z-10 text-center px-4 mt-8">
-          <span className="inline-block py-1.5 px-6 bg-white/40 backdrop-blur-md border border-white/50 text-emerald font-black text-[10px] uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
+          <span className="inline-block py-1.5 px-6 bg-white/40 backdrop-blur-md border border-white/50 text-gray-900 font-black text-[10px] uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
             Premium Collection
           </span>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-emerald uppercase tracking-tighter drop-shadow-sm">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-gray-900 uppercase tracking-tighter drop-shadow-sm">
             {categoryTitle}
           </h1>
         </div>
@@ -214,7 +214,7 @@ export default function CategoryView() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           {/* New Shopify-style Box Toolbar */}
-          <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-8">
+          <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-8">
             {/* Top Row: Showing & Display Controls */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
               <ShowingResults
@@ -222,7 +222,7 @@ export default function CategoryView() {
                 itemsPerPage={itemsPerPage}
                 totalItems={totalItems}
                 className="w-full md:w-auto justify-center md:justify-start"
-                textClassName="text-primary-pink"
+                textClassName="text-color-primary-400"
               />
               <div className="w-full md:w-auto overflow-visible">
                 {/* Desktop Controls */}
@@ -348,7 +348,7 @@ export default function CategoryView() {
           <div className={cn('w-full', getGridClasses(gridCols))}>
             {isLoading ? (
               <div className="col-span-full flex justify-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-pink"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-color-primary-400"></div>
               </div>
             ) : (
               currentProducts.map((product) => (

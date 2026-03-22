@@ -23,9 +23,9 @@ export default function OrderSuccessView() {
         <CheckoutSteps currentStep={3} />
       </div>
 
-      <div className="max-w-3xl mx-auto text-center py-16 px-8 bg-white rounded-[3rem] border-2 border-pink-50 shadow-sm relative overflow-hidden">
+      <div className="max-w-3xl mx-auto text-center py-16 px-8 bg-white rounded-[3rem] border-2 border-color-primary-50 shadow-sm relative overflow-hidden">
         {/* Decorative background element */}
-        <div className="absolute -top-24 -right-24 w-64 h-64 bg-pink-50 rounded-full blur-3xl opacity-50" />
+        <div className="absolute -top-24 -right-24 w-64 h-64 bg-color-primary-50 rounded-full blur-3xl opacity-50" />
         <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-50 rounded-full blur-3xl opacity-50" />
 
         <div className="relative z-10">
@@ -54,13 +54,13 @@ export default function OrderSuccessView() {
             </h3>
             <ul className="space-y-4">
               <li className="flex gap-3 items-start">
-                <div className="bg-pink-100 text-pink-600 p-1 rounded-md mt-0.5">
+                <div className="bg-color-primary-100 text-color-primary-600 p-1 rounded-md mt-0.5">
                   <CheckCircle2 size={14} />
                 </div>
                 <p className="text-sm text-zinc-600">Confirmation email sent to your inbox.</p>
               </li>
               <li className="flex gap-3 items-start">
-                <div className="bg-pink-100 text-pink-600 p-1 rounded-md mt-0.5">
+                <div className="bg-color-primary-100 text-color-primary-600 p-1 rounded-md mt-0.5">
                   <CheckCircle2 size={14} />
                 </div>
                 <p className="text-sm text-zinc-600">

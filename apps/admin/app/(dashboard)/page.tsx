@@ -64,14 +64,14 @@ export default function OverviewPage() {
               <div className="text-2xl font-bold">{stat.value}</div>
               <div className="flex items-center gap-1 mt-1">
                 {stat.trend === 'up' ? (
-                  <ArrowUpRight className="h-3 w-3 text-emerald-500" />
+                  <ArrowUpRight className="h-3 w-3 text-gray-900-500" />
                 ) : (
                   <ArrowDownRight className="h-3 w-3 text-destructive" />
                 )}
                 <span
                   className={
                     stat.trend === 'up'
-                      ? 'text-emerald-500 text-xs font-medium'
+                      ? 'text-gray-900-500 text-xs font-medium'
                       : 'text-destructive text-xs font-medium'
                   }
                 >

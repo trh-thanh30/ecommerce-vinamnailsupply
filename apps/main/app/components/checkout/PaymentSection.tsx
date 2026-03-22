@@ -45,7 +45,7 @@ export default function PaymentSection() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
       <div className="flex items-center gap-4 mb-2">
-        <h3 className="text-base lg:text-lg font-black text-emerald uppercase tracking-tight">
+        <h3 className="text-base lg:text-lg font-black text-gray-900 uppercase tracking-tight">
           Payment Methods
         </h3>
         <div className="h-px grow bg-zinc-100" />
@@ -73,7 +73,7 @@ export default function PaymentSection() {
         <label className="flex items-center gap-3 group cursor-pointer justify-center">
           <div className="relative flex items-center">
             <input type="checkbox" className="peer sr-only" />
-            <div className="h-4 w-4 border border-zinc-200 rounded-none peer-checked:bg-emerald peer-checked:border-emerald transition-all duration-300" />
+            <div className="h-4 w-4 border border-zinc-200 rounded-none peer-checked:bg-color-primary-500 peer-checked:border-color-primary-500 transition-all duration-300" />
             <svg
               className="absolute w-3 h-3 text-white opacity-0 peer-checked:opacity-100 top-0.5 left-0.5 transition-opacity duration-300"
               stroke="currentColor"
@@ -84,7 +84,7 @@ export default function PaymentSection() {
               <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <span className="text-xs font-bold text-zinc-900 group-hover:text-emerald transition-colors uppercase tracking-widest">
+          <span className="text-xs font-bold text-zinc-900 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
             Subscribe to our newsletter
           </span>
         </label>

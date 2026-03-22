@@ -27,9 +27,9 @@ export default function CartOffers() {
   const { addItem, items } = useCart();
 
   return (
-    <div className="bg-[#fff9f3] rounded-3xl p-6 md:p-8 border border-[#eaddcf]/50 shadow-sm">
+    <div className="bg-[#fff9f3] rounded-3xl p-6 md:p-8 border border-gray-400/50 shadow-sm">
       <div className="flex items-center justify-center gap-2 mb-6">
-        <h3 className="text-base uppercase tracking-widest text-emerald font-black">
+        <h3 className="text-base uppercase tracking-widest text-gray-900 font-black">
           Exclusive Offers
         </h3>
       </div>
@@ -47,7 +47,7 @@ export default function CartOffers() {
                 <Image src={product.image} alt={product.name} fill className="object-contain p-2" />
               </div>
               <div className="flex-1">
-                <h4 className="text-xs uppercase tracking-tight text-emerald font-bold line-clamp-2">
+                <h4 className="text-xs uppercase tracking-tight text-gray-900 font-bold line-clamp-2">
                   {product.name}
                 </h4>
                 <div className="flex items-center gap-2 mt-1.5">
@@ -61,7 +61,7 @@ export default function CartOffers() {
                 <button
                   onClick={() => addItem(product)}
                   disabled={isAdded}
-                  className="mt-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-primary-pink hover:text-secondary-pink disabled:text-zinc-300 transition-all"
+                  className="mt-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-color-primary-400 hover:text-color-primary-600 disabled:text-zinc-300 transition-all"
                 >
                   {isAdded ? (
                     '✓ Added'

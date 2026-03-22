@@ -37,7 +37,7 @@ import { useCallback, useMemo } from 'react';
 function getStatusBadgeClass(status: ProductStatus | string) {
   switch (status) {
     case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-700';
+      return 'bg-emerald-100 text-gray-900-700';
     case 'INACTIVE':
       return 'bg-amber-100 text-amber-700';
     case 'DRAFT':
@@ -355,14 +355,14 @@ export function ProductListView() {
                       </td>
                       <td className="p-4 py-2 align-middle">
                         <span
-                          className={`font-semibold ${variant.quantity <= variant.min_quantity ? 'text-destructive' : 'text-emerald-600'}`}
+                          className={`font-semibold ${variant.quantity <= variant.min_quantity ? 'text-destructive' : 'text-gray-900-600'}`}
                         >
                           {variant.quantity || 0}
                         </span>
                       </td>
                       <td className="p-4 py-2 align-middle">
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${variant.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${variant.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'}`}
                         >
                           {variant.is_active ? 'Active' : 'Inactive'}
                         </span>

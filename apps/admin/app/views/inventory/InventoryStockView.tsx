@@ -77,7 +77,7 @@ function StockStatusBadge({ item }: { item: InventoryItem }) {
   }
 
   return (
-    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-700">
+    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-gray-900-700">
       In Stock ({available})
     </span>
   );
@@ -207,7 +207,7 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
   const getActionColor = (action: string) => {
     switch (action) {
       case 'IMPORT':
-        return 'text-emerald-600 bg-emerald-50';
+        return 'text-gray-900-600 bg-emerald-50';
       case 'EXPORT':
         return 'text-blue-600 bg-blue-50';
       case 'ADJUST':
@@ -277,7 +277,7 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
                       <td
                         className={cn(
                           'px-3 py-2 text-right font-semibold',
-                          log.quantity > 0 ? 'text-emerald-600' : 'text-red-600',
+                          log.quantity > 0 ? 'text-gray-900-600' : 'text-red-600',
                         )}
                       >
                         {log.quantity > 0 ? `+${log.quantity}` : log.quantity}
@@ -372,7 +372,7 @@ function InventoryDetailRow({ item }: { item: InventoryItem }) {
           <div className="flex justify-between">
             <span className="text-muted-foreground">Available</span>
             <span
-              className={`font-semibold ${available <= 0 ? 'text-red-600' : 'text-emerald-600'}`}
+              className={`font-semibold ${available <= 0 ? 'text-red-600' : 'text-gray-900-600'}`}
             >
               {available}
             </span>
@@ -591,7 +591,7 @@ export function InventoryStockView() {
         const available = item.quantity - item.reserved;
         return (
           <span
-            className={`font-semibold ${available <= 0 ? 'text-red-600' : available <= item.min_quantity ? 'text-amber-600' : 'text-emerald-600'}`}
+            className={`font-semibold ${available <= 0 ? 'text-red-600' : available <= item.min_quantity ? 'text-amber-600' : 'text-gray-900-600'}`}
           >
             {available}
           </span>

@@ -175,15 +175,15 @@ export default function ProductInfo({
         <div
           className={
             isHorizontal
-              ? 'bg-pink-50/50 border border-pink-100 px-4 py-3 rounded-sm flex items-center justify-between group cursor-default'
-              : 'bg-pink-50/30 border-l-4 border-pink-500 px-5 py-4'
+              ? 'bg-color-primary-50 border border-color-primary-100 px-4 py-3 rounded-sm flex items-center justify-between group cursor-default'
+              : 'bg-color-primary-50 border-l-4 border-color-primary-500 px-5 py-4'
           }
         >
-          <p className="text-[12px] font-bold text-pink-600 uppercase tracking-tight">
+          <p className="text-[12px] font-bold text-color-primary-600 uppercase tracking-tight">
             Special Offer: SAVE {Math.round((1 - product.sale_price / product.base_price) * 100)}%
           </p>
           {isHorizontal && !isList && (
-            <span className="text-[10px] font-black text-pink-400 uppercase group-hover:text-pink-600 transition-colors">
+            <span className="text-[10px] font-black text-color-primary-400 uppercase group-hover:text-color-primary-600 transition-colors">
               Limited Time Only
             </span>
           )}
@@ -295,7 +295,7 @@ export default function ProductInfo({
             variant={isList ? 'solid' : isHorizontal ? 'default' : 'outline'}
             className={
               isList
-                ? 'w-full md:w-52 bg-emerald hover:bg-emerald/90 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
+                ? 'w-full md:w-52 bg-color-primary-500 hover:bg-color-primary-600 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
                 : isHorizontal
                   ? 'flex-1 h-12 text-[12px] font-black uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
                   : 'flex-1 h-12 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-0'
@@ -335,7 +335,9 @@ export default function ProductInfo({
               </div>
               <span className="text-zinc-900">Reviews</span>
               <span className="text-zinc-300">|</span>
-              <span className="hover:text-pink-500 cursor-pointer transition-colors">1200+</span>
+              <span className="hover:text-color-primary-500 cursor-pointer transition-colors">
+                1200+
+              </span>
             </div>
 
             {/* Social Share - Hidden in List for space */}

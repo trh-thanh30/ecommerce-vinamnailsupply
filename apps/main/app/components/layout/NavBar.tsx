@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 interface NavBarProps {
-  showIcons?: boolean;
   isScrolled?: boolean;
 }
 
@@ -27,8 +26,8 @@ function NavLink({
     <Link
       href={href}
       className={cn(
-        'relative flex items-center gap-1.5 py-2 text-[14px] font-bold tracking-widest transition-all duration-300 group whitespace-nowrap uppercase',
-        isActive ? 'text-emerald' : 'text-emerald/70 hover:text-emerald',
+        'relative flex items-center gap-1.5 py-2 text-sm font-semibold tracking-widest transition-all duration-300 group whitespace-nowrap uppercase',
+        isActive ? 'text-primary-400' : 'text-gray-900/70 hover:text-primary-400',
       )}
     >
       {label}
@@ -37,13 +36,13 @@ function NavLink({
           size={14}
           className={cn(
             'transition-transform duration-300 group-hover:rotate-180',
-            isActive ? 'text-emerald' : 'text-emerald/40 group-hover:text-emerald',
+            isActive ? 'text-primary-400' : 'text-gray-900/40 group-hover:text-primary-400',
           )}
         />
       )}
       <span
         className={cn(
-          'absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-emerald transition-all duration-300 ease-out',
+          'absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-primary-500 transition-all duration-300 ease-out',
           isActive ? 'w-full' : 'w-0 group-hover:w-full',
         )}
       />
@@ -57,7 +56,7 @@ import { useState, useRef } from 'react';
 import { CategoryMegaMenu } from './CategoryMegaMenu';
 import { BrandDropdown } from './BrandDropdown';
 
-export default function NavBar({ showIcons = false, isScrolled = false }: NavBarProps) {
+export default function NavBar({ isScrolled = false }: NavBarProps) {
   const pathname = usePathname();
   const { data: categories, isLoading } = useCategoryTree();
   const [activeMegaMenu, setActiveMegaMenu] = useState<string | null>(null);
@@ -136,7 +135,7 @@ export default function NavBar({ showIcons = false, isScrolled = false }: NavBar
                 href={link.href}
                 label={link.label}
                 icon={ChevronDown}
-                showIcon={link.hasMega || showIcons}
+                showIcon={!!link.hasMega}
                 isActive={pathname === link.href || (link.hasMega && activeMegaMenu === link.label)}
               />
             </li>

@@ -72,7 +72,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-[95vw] lg:max-w-[85vw] w-full p-0 overflow-hidden border-[#eaddcf]/30 shadow-[0_0_50px_-12px_rgba(0,0,0,0.25)] rounded-2xl duration-300 ease-out bg-white backdrop-blur-2xl">
+      <DialogContent className="max-w-[95vw] lg:max-w-[85vw] w-full p-0 overflow-hidden border-gray-400/30 shadow-[0_0_50px_-12px_rgba(0,0,0,0.25)] rounded-2xl duration-300 ease-out bg-white backdrop-blur-2xl">
         <DialogTitle className="sr-only">
           {isLoading
             ? 'Loading Product Preview'
@@ -100,7 +100,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
             </div>
 
             {/* Skeleton Info & Actions */}
-            <div className="flex-1 p-12 space-y-10 bg-white border-l border-[#eaddcf]/30">
+            <div className="flex-1 p-12 space-y-10 bg-white border-l border-gray-400/30">
               <div className="space-y-4">
                 <div className="h-4 w-24 bg-zinc-200 rounded-full" />
                 <div className="h-14 w-full bg-zinc-200 rounded-2xl" />
@@ -118,13 +118,13 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
             <motion.h2
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="text-xl font-bold text-emerald uppercase tracking-tighter"
+              className="text-xl font-bold text-gray-900 uppercase tracking-tighter"
             >
               Product Not Found
             </motion.h2>
             <button
               onClick={onClose}
-              className="text-primary-pink uppercase font-black text-[10px] tracking-widest hover:tracking-[0.2em] transition-all duration-300 underline underline-offset-4"
+              className="text-color-primary-400 uppercase font-black text-[10px] tracking-widest hover:tracking-[0.2em] transition-all duration-300 underline underline-offset-4"
             >
               Return to Shop
             </button>
@@ -147,8 +147,8 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     className={cn(
                       'w-16 h-16 md:w-22 md:h-22 relative rounded-xl border-2 cursor-pointer transition-all duration-500 overflow-hidden bg-white shadow-sm',
                       activeImage === imgUrl
-                        ? 'border-primary-pink ring-4 ring-primary-pink/10 shadow-lg shadow-primary-pink/5'
-                        : 'border-white hover:border-[#eaddcf] hover:shadow-md',
+                        ? 'border-color-primary-400 ring-4 ring-color-primary-400/10 shadow-lg shadow-color-primary-400/5'
+                        : 'border-white hover:border-gray-400 hover:shadow-md',
                     )}
                   >
                     <Image
@@ -202,17 +202,17 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
             </div>
 
             {/* Column 2: Product Info & Actions */}
-            <div className="w-full lg:w-[50%] p-8 md:p-12 flex flex-col lg:overflow-y-auto scroll custom-scrollbar bg-white border-l border-[#eaddcf]/30">
+            <div className="w-full lg:w-[50%] p-8 md:p-12 flex flex-col lg:overflow-y-auto scroll custom-scrollbar bg-white border-l border-gray-400/30">
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
                 className="mb-6 flex items-center gap-3"
               >
-                <span className="bg-emerald text-white px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg shadow-emerald/10">
+                <span className="bg-color-primary-500 text-white px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg shadow-color-primary-500/10">
                   PREMIUM
                 </span>
-                <span className="text-primary-pink text-[10px] font-black uppercase tracking-[0.25em]">
+                <span className="text-color-primary-400 text-[10px] font-black uppercase tracking-[0.25em]">
                   {product.category_name}
                 </span>
               </motion.div>
@@ -221,7 +221,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 }}
-                className="text-xl md:text-2xl font-semibold text-emerald leading-[1.1] mb-5 tracking-tight uppercase"
+                className="text-xl md:text-2xl font-semibold text-gray-900 leading-[1.1] mb-5 tracking-tight uppercase"
               >
                 {product.name}
               </motion.h2>
@@ -232,7 +232,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.2 }}
                 className="flex items-center gap-4 mb-8"
               >
-                <div className="flex items-center gap-1 text-primary-pink">
+                <div className="flex items-center gap-1 text-color-primary-400">
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
@@ -240,15 +240,15 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       fill="currentColor"
                       className={
                         i < 5 // Mocking rating for now
-                          ? 'text-primary-pink'
+                          ? 'text-color-primary-400'
                           : 'text-zinc-200'
                       }
                     />
                   ))}
                 </div>
-                <span className="text-emerald font-black text-xs">5.0</span>
+                <span className="text-gray-900 font-black text-xs">5.0</span>
                 <span className="text-[#eaddcf] text-xs">|</span>
-                <span className="text-emerald/40 text-[11px] font-bold uppercase tracking-widest cursor-pointer hover:text-emerald transition-colors">
+                <span className="text-gray-900/40 text-[11px] font-bold uppercase tracking-widest cursor-pointer hover:text-gray-900 transition-colors">
                   1200 Reviews
                 </span>
               </motion.div>
@@ -259,28 +259,28 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.25 }}
                 className="mb-4  flex items-baseline gap-4"
               >
-                <span className="text-xl md:text-2xl font-semibold text-emerald tracking-[calc(-0.05em)] leading-none italic">
+                <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] leading-none italic">
                   £{formatPrice(product.sale_price ?? product.base_price)}
                 </span>
                 {product.sale_price && product.sale_price !== product.base_price && (
                   <div className="flex items-baseline gap-2">
-                    <span className="text-lg text-emerald/10 line-through font-semibold">
+                    <span className="text-lg text-gray-900/10 line-through font-semibold">
                       £{formatPrice(product.base_price)}
                     </span>
                   </div>
                 )}
               </motion.div>
 
-              <div className="space-y-8 pt-4 border-t border-[#eaddcf]/50">
+              <div className="space-y-8 pt-4 border-t border-gray-400/50">
                 {/* Short Description */}
                 <div className="space-y-4">
-                  <h4 className="text-base font-semibold text-emerald uppercase tracking-[0.2em]">
+                  <h4 className="text-base font-semibold text-gray-900 uppercase tracking-[0.2em]">
                     Description
                   </h4>
                   <div
-                    className="text-emerald/70 leading-relaxed text-sm font-medium
+                    className="text-gray-900/70 leading-relaxed text-sm font-medium
                                             [&_p]:mb-4 [&_ul]:space-y-2 [&_ul]:mb-4 [&_li]:relative [&_li]:pl-6 
-                                            [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-primary-pink"
+                                            [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-color-primary-400"
                     dangerouslySetInnerHTML={{
                       __html: product.short_desc || product.description || '',
                     }}
@@ -292,25 +292,25 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   {/* Quantity & Options Row */}
                   <div className="flex flex-col sm:flex-row gap-8 items-start justify-between">
                     <div className="w-full sm:w-auto">
-                      <div className="text-emerald text-base font-semibold uppercase mb-4 tracking-[0.2em]">
+                      <div className="text-gray-900 text-base font-semibold uppercase mb-4 tracking-[0.2em]">
                         Quantity
                       </div>
                       <div className="flex items-center justify-between border border-gray-200 p-1 rounded-full overflow-hidden group/qty relative bg-white shadow-inner min-w-40">
                         <motion.button
                           whileTap={{ scale: 0.8 }}
                           onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                          className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all disabled:opacity-20 text-emerald rounded-full"
+                          className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all disabled:opacity-20 text-gray-900 rounded-full"
                           disabled={quantity <= 1}
                         >
                           <Minus size={12} strokeWidth={3} />
                         </motion.button>
-                        <span className="font-black text-lg tabular-nums text-emerald">
+                        <span className="font-black text-lg tabular-nums text-gray-900">
                           {quantity}
                         </span>
                         <motion.button
                           whileTap={{ scale: 0.8 }}
                           onClick={() => setQuantity(quantity + 1)}
-                          className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all text-emerald rounded-full"
+                          className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all text-gray-900 rounded-full"
                         >
                           <Plus size={12} strokeWidth={3} />
                         </motion.button>
@@ -321,7 +321,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       <div className="w-full flex-1">
                         {dynamicAttributes.map((attr, idx) => (
                           <div key={idx} className="space-y-4">
-                            <span className="text-[9px] font-black text-emerald/40 uppercase tracking-[0.2em] block">
+                            <span className="text-[9px] font-black text-gray-900/40 uppercase tracking-[0.2em] block">
                               Select {attr.name}
                             </span>
                             <div className="flex flex-wrap gap-2">
@@ -334,8 +334,8 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                                   className={cn(
                                     'px-5 py-2 text-[10px] font-black transition-all border-2 uppercase tracking-[0.15em] rounded-xl',
                                     selectedAttributes[attr.name] === term.name
-                                      ? 'border-primary-pink bg-primary-pink text-white shadow-lg shadow-primary-pink/20'
-                                      : 'border-[#eaddcf]/50 bg-white text-emerald hover:border-emerald',
+                                      ? 'border-color-primary-400 bg-color-primary-400 text-white shadow-lg shadow-color-primary-400/20'
+                                      : 'border-gray-400/50 bg-white text-gray-900 hover:border-color-primary-500',
                                   )}
                                 >
                                   {term.name}
@@ -358,7 +358,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       }}
                       quantity={quantity}
                       variant="default"
-                      className="w-full h-12 font-semibold text-base uppercase tracking-[0.25em] bg-linear-to-r from-primary-pink to-secondary-pink border-none shadow-xl shadow-primary-pink/20 hover:shadow-2xl hover:scale-[1.02] transition-all rounded-full"
+                      className="w-full h-12 font-semibold text-base uppercase tracking-[0.25em] bg-linear-to-r from-color-primary-400 to-color-primary-600 border-none shadow-xl shadow-color-primary-400/20 hover:shadow-2xl hover:scale-[1.02] transition-all rounded-full"
                     />
                     <AddToWishlistButton
                       product={{
@@ -368,40 +368,40 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         image: product.images?.[0] || PLACEHOLDER_IMAGE,
                       }}
                       variant="minimal"
-                      className="h-12 w-12 rounded-full border-2 border-gray-200 hover:border-primary-pink transition-all flex items-center justify-center bg-white"
+                      className="h-12 w-12 rounded-full border-2 border-gray-200 hover:border-color-primary-400 transition-all flex items-center justify-center bg-white"
                     />
                   </div>
                 </div>
 
                 {/* Extra Details Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-6 border-y border-[#eaddcf]/30">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-6 border-y border-gray-400/30">
                   <div className="space-y-1">
-                    <span className="text-sm font-semibold text-emerald uppercase tracking-widest">
+                    <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                       SKU
                     </span>
-                    <div className="text-emerald font-bold text-sm">{product.sku || 'N/A'}</div>
+                    <div className="text-gray-900 font-bold text-sm">{product.sku || 'N/A'}</div>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-sm font-semibold text-emerald uppercase tracking-widest">
+                    <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                       Stock Status
                     </span>
-                    <div className="text-emerald font-bold text-sm">
+                    <div className="text-gray-900 font-bold text-sm">
                       {product.quantity > 0 ? `${product.quantity} units` : 'Instock'}
                     </div>
                   </div>
                   {product.weight && (
                     <div className="space-y-1">
-                      <span className="text-sm font-semibold text-emerald uppercase tracking-widest">
+                      <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                         Weight
                       </span>
-                      <div className="text-emerald font-bold text-sm">{product.weight}kg</div>
+                      <div className="text-gray-900 font-bold text-sm">{product.weight}kg</div>
                     </div>
                   )}
                   <div className="space-y-1">
-                    <span className="text-sm font-semibold text-emerald uppercase tracking-widest">
+                    <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                       Category
                     </span>
-                    <div className="text-emerald font-bold text-[10px] truncate">
+                    <div className="text-gray-900 font-bold text-[10px] truncate">
                       {product.category_name}
                     </div>
                   </div>
@@ -410,14 +410,14 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 {/* Trust Badges & Links */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
                   <div className="flex gap-8">
-                    <div className="flex items-center gap-3 text-emerald">
-                      <Truck size={14} className="text-primary-pink" />
+                    <div className="flex items-center gap-3 text-gray-900">
+                      <Truck size={14} className="text-color-primary-400" />
                       <span className="text-xs font-semibold uppercase tracking-widest">
                         Free Delivery
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 text-emerald">
-                      <ShieldCheck size={14} className="text-primary-pink" />
+                    <div className="flex items-center gap-3 text-gray-900">
+                      <ShieldCheck size={14} className="text-color-primary-400" />
                       <span className="text-xs font-semibold uppercase tracking-widest">
                         Certified
                       </span>
@@ -427,7 +427,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   <Link
                     href={`/product/${product.slug}`}
                     onClick={onClose}
-                    className="flex items-center justify-center gap-3 py-2 text-[10px] font-black text-emerald hover:text-primary-pink transition-all uppercase tracking-[0.4em] group"
+                    className="flex items-center justify-center gap-3 py-2 text-[10px] font-black text-gray-900 hover:text-color-primary-400 transition-all uppercase tracking-[0.4em] group"
                   >
                     Details
                     <ArrowRight

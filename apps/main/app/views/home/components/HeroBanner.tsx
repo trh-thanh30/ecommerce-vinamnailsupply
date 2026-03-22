@@ -1,37 +1,34 @@
 'use client';
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import useSlider from '@/app/hooks/useSlider';
 import NavigationArrow from '@/app/components/ui/NavigationArrow';
 import Image from 'next/image';
-
-const originalSlides = [
-  {
-    id: 1,
-    desktopImage:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/11/raise-desktop-new-1400x445.jpg',
-    mobileImage:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/11/raise-mobile-new.jpg',
-  },
-  {
-    id: 2,
-    desktopImage:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/08/Nail-Drill-95-1400x445.jpg',
-    mobileImage:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/10/acrylic-powder-mob.jpg', // Placeholder based on naming pattern
-  },
-  {
-    id: 3,
-    desktopImage:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/10/Acrylic-Powder-desktop-1400x445.jpg',
-    mobileImage:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/03/OPI-gel-mob.jpg',
-  },
-];
-
-// Clone slides for infinite loop (used by desktop JS slider)
-const slides = [originalSlides[originalSlides.length - 1], ...originalSlides, originalSlides[0]];
+import { useMedia } from '@/app/hooks/useMedia';
+import { Skeleton } from '@repo/ui/skeleton';
+import { type Asset } from '@repo/shared';
 
 export default function HeroSection() {
+  const { data: mediaData, isLoading } = useMedia({ type: 'THUMBNAIL', limit: 10 });
+
+  const originalSlides = useMemo(() => {
+    // mediaApi.getAssets returns PaginatedResponse<Asset>
+    // So mediaData.data contains the actual Asset[] array.
+    const assetList = Array.isArray(mediaData?.data) ? mediaData.data : [];
+
+    if (assetList.length === 0) return [];
+
+    return assetList.map((asset: Asset) => ({
+      id: asset.id,
+      desktopImage: asset.url,
+      mobileImage: asset.url,
+    }));
+  }, [mediaData]);
+  // Clone slides for infinite loop (used by desktop JS slider)
+  const slides = useMemo(() => {
+    if (originalSlides.length === 0) return [];
+    return [originalSlides[originalSlides.length - 1], ...originalSlides, originalSlides[0]];
+  }, [originalSlides]);
+
   // Desktop JS Slider State
   const {
     activeIndex,
@@ -45,7 +42,7 @@ export default function HeroSection() {
     prevSlide,
     goToSlide,
   } = useSlider({
-    totalSlides: originalSlides.length,
+    totalSlides: Math.max(originalSlides.length, 1),
     autoplayInterval: 5000,
   });
 
@@ -71,8 +68,16 @@ export default function HeroSection() {
     }
   };
 
+  if (isLoading) {
+    return <Skeleton className="h-100 w-full" />;
+  }
+
+  if (originalSlides.length === 0) {
+    return null;
+  }
+
   return (
-    <section className="relative h-[400px] w-full  overflow-hidden group select-none">
+    <section className="relative h-[50vh] md:h-[60vh] lg:h-[calc(100vh-150px)] w-full overflow-hidden group select-none">
       {/* =========================================
           MOBILE VIEW: Native CSS Scroll Snapping
           ========================================= */}
@@ -82,27 +87,30 @@ export default function HeroSection() {
           onScroll={handleMobileScroll}
           className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
         >
-          {originalSlides.map((slide) => (
-            <div key={slide.id} className="w-full h-full shrink-0 snap-start relative">
-              <div className="absolute inset-0">
-                <Image
-                  src={slide.mobileImage}
-                  alt="Hero Banner Mobile"
-                  fill
-                  className="md:hidden object-contain pointer-events-none"
-                  priority
-                />
-                <Image
-                  src={slide.desktopImage}
-                  alt="Hero Banner Decor"
-                  fill
-                  className="hidden md:block object-contain pointer-events-none"
-                  priority
-                />
+          {originalSlides.map((slide, index) => {
+            const isFirstSlide = index === 0;
+            return (
+              <div key={slide.id} className="w-full h-full shrink-0 snap-start relative">
+                <div className="absolute inset-0">
+                  <Image
+                    src={slide.mobileImage}
+                    alt="Hero Banner Mobile"
+                    fill
+                    className="md:hidden object-cover w-full h-full pointer-events-none"
+                    priority={isFirstSlide}
+                  />
+                  <Image
+                    src={slide.desktopImage}
+                    alt="Hero Banner Decor"
+                    fill
+                    className="hidden md:block object-cover pointer-events-none"
+                    priority={isFirstSlide}
+                  />
+                </div>
+                <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20" />
               </div>
-              <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20" />
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Mobile Dots - Minimal & Refined */}
@@ -133,23 +141,27 @@ export default function HeroSection() {
             transform: `translateX(calc(-${displayIndex * 100}% + ${dragOffset}px))`,
           }}
         >
-          {slides.map((slide, index) => (
-            <div
-              key={`${slide?.id}-${index}`}
-              className="w-full h-full shrink-0 relative overflow-hidden"
-            >
-              <Image
-                src={slide?.desktopImage ?? ''}
-                alt="Banner Image"
-                fill
-                className={`object-cover pointer-events-none transition-transform duration-1000 ease-out ${
-                  isTransitioning ? 'scale-102' : 'scale-100'
-                }`}
-                priority
-              />
-              <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/10" />
-            </div>
-          ))}
+          {slides.map((slide, index) => {
+            // displayIndex 1 is originalSlides[0]. Slides array is [last, 0, 1, ..., last, 0]
+            const isInitialSlide = index === 1;
+            return (
+              <div
+                key={`${slide?.id}-${index}`}
+                className="w-full h-full shrink-0 relative overflow-hidden"
+              >
+                <Image
+                  src={slide?.desktopImage ?? ''}
+                  alt="Banner Image"
+                  fill
+                  className={`object-cover w-full h-full pointer-events-none transition-transform duration-1000 ease-out ${
+                    isTransitioning ? 'scale-102' : 'scale-100'
+                  }`}
+                  priority={isInitialSlide}
+                />
+                <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/10" />
+              </div>
+            );
+          })}
         </div>
 
         {/* Desktop Dots */}
@@ -163,7 +175,7 @@ export default function HeroSection() {
               }}
               onMouseDown={(e) => e.stopPropagation()}
               className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                index === activeIndex ? 'bg-emerald w-6' : 'bg-emerald/30 hover:bg-emerald/60'
+                index === activeIndex ? 'bg-primary-500 w-6' : 'bg-primary-400 hover:bg-primary-500'
               }`}
               aria-label={`Go to slide ${index + 1}`}
             />

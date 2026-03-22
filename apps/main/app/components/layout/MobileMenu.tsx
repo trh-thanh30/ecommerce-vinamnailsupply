@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ChevronDown, Menu, X, User, UserPlus } from 'lucide-react';
 import SearchBar from '@/app/components/products/SearchBar';
 import { cn } from '@/lib/utils';
@@ -13,6 +14,7 @@ export default function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
+  const pathname = usePathname();
 
   const { data: categories } = useCategoryTree();
 
@@ -44,6 +46,7 @@ export default function MobileMenu() {
   const renderCategoryLink = (cat: Category, depth = 0) => {
     const hasChildren = cat.children && cat.children.length > 0;
     const isExpanded = expandedCats[cat.id];
+    const isPathActive = pathname === `/product-category/${cat.slug}`;
 
     return (
       <li key={cat.id} className="w-full">
@@ -52,7 +55,10 @@ export default function MobileMenu() {
             href={`/product-category/${cat.slug}`}
             onClick={() => setIsOpen(false)}
             className={cn(
-              'flex-1 py-4 text-zinc-800 hover:text-emerald transition-colors font-medium text-sm tracking-wide',
+              'flex-1 py-4 transition-colors font-medium text-sm tracking-wide',
+              isPathActive
+                ? 'text-primary-500 bg-primary-50/10'
+                : 'text-zinc-800 hover:text-gray-900',
               depth === 0 ? 'px-6' : depth === 1 ? 'pl-10 pr-6' : 'pl-14 pr-6',
             )}
           >
@@ -61,7 +67,7 @@ export default function MobileMenu() {
           {hasChildren && (
             <button
               onClick={(e) => toggleExpand(cat.id, e)}
-              className="p-4 text-gray-400 hover:text-emerald transition-colors"
+              className="p-4 text-gray-400 hover:text-gray-900 transition-colors"
             >
               <ChevronDown
                 size={18}
@@ -84,7 +90,7 @@ export default function MobileMenu() {
       {/* Hamburger Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="p-2 text-gray-600 hover:text-emerald transition-colors"
+        className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
         aria-label="Open Menu"
       >
         <Menu size={24} />
@@ -97,14 +103,14 @@ export default function MobileMenu() {
             {/* Overlay */}
             {isOpen && (
               <div
-                className="fixed inset-0 bg-black/50 z-[100] transition-opacity duration-300"
+                className="fixed inset-0 bg-black/50 z-100 transition-opacity duration-300"
                 onClick={() => setIsOpen(false)}
               />
             )}
 
             {/* Side Menu */}
             <div
-              className={`fixed top-0 left-0 bottom-0 w-[300px] bg-white z-[101] shadow-2xl transform transition-transform duration-300 ease-in-out ${
+              className={`fixed top-0 left-0 bottom-0 w-[86%] bg-white z-101 shadow-2xl transform transition-transform duration-300 ease-in-out ${
                 isOpen ? 'translate-x-0' : '-translate-x-full'
               }`}
             >
@@ -113,7 +119,7 @@ export default function MobileMenu() {
                   <span className="font-bold text-lg text-zinc-900 tracking-tight">MENU</span>
                   <button
                     onClick={() => setIsOpen(false)}
-                    className="p-2 text-gray-600 hover:text-emerald transition-colors"
+                    className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
                     aria-label="Close Menu"
                   >
                     <X size={24} />
@@ -137,7 +143,7 @@ export default function MobileMenu() {
                       <Link
                         href="/new-product"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center px-6 py-4 text-emerald font-bold text-sm tracking-wide border-b border-gray-50"
+                        className="flex items-center px-6 py-4 text-gray-900 font-bold text-sm tracking-wide border-b border-gray-50"
                       >
                         NEW IN
                       </Link>
@@ -151,7 +157,7 @@ export default function MobileMenu() {
                       <Link
                         href="/brands"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center px-6 py-4 text-zinc-800 hover:text-emerald font-medium text-sm tracking-wide border-b border-gray-50"
+                        className="flex items-center px-6 py-4 text-zinc-800 hover:text-gray-900 font-medium text-sm tracking-wide border-b border-gray-50"
                       >
                         BRANDS
                       </Link>
@@ -175,9 +181,9 @@ export default function MobileMenu() {
                       <Link
                         href="/login"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center gap-4 text-zinc-800 hover:text-emerald transition-colors font-semibold text-sm uppercase tracking-wide"
+                        className="flex items-center gap-4 text-zinc-800 hover:text-gray-900 transition-colors font-semibold text-sm uppercase tracking-wide"
                       >
-                        <div className="w-10 h-10 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-400 group-hover:text-emerald transition-colors">
+                        <div className="w-10 h-10 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-400 group-hover:text-gray-900 transition-colors">
                           <User size={20} />
                         </div>
                         Sign In
@@ -185,7 +191,7 @@ export default function MobileMenu() {
                       <Link
                         href="/register"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center gap-4 text-zinc-800 hover:text-emerald transition-colors font-semibold text-sm uppercase tracking-wide"
+                        className="flex items-center gap-4 text-zinc-800 hover:text-gray-900 transition-colors font-semibold text-sm uppercase tracking-wide"
                       >
                         <div className="w-10 h-10 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-400">
                           <UserPlus size={20} />

@@ -81,13 +81,13 @@ export default function WishListView() {
       ) : (
         <>
           {/* Toolbar */}
-          <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-10">
+          <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-10">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-5 md:px-8 md:py-5">
               <ShowingResults
                 currentPage={currentPage}
                 itemsPerPage={itemsPerPage}
                 totalItems={items.length}
-                className="text-emerald/40"
+                className="text-gray-900/40"
               />
 
               <div className="flex flex-wrap items-center justify-center gap-4 md:gap-8">
@@ -122,7 +122,7 @@ export default function WishListView() {
           </div>
 
           {/* Pagination & Footer Actions */}
-          <div className="mt-16 flex justify-end border-t border-[#eaddcf]/30 pt-10">
+          <div className="mt-16 flex justify-end border-t border-gray-400/30 pt-10">
             {totalPages > 1 && (
               <Pagination>
                 <PaginationContent>

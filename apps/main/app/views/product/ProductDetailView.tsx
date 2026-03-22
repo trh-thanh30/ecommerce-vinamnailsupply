@@ -19,7 +19,7 @@ export default function ProductDetailView() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Loader2 className="w-12 h-12 animate-spin text-primary-pink" />
+        <Loader2 className="w-12 h-12 animate-spin text-color-primary-400" />
         <p className="text-sm font-bold uppercase tracking-widest text-zinc-400">
           Loading Product...
         </p>
@@ -30,13 +30,13 @@ export default function ProductDetailView() {
   if (error || !product) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <h2 className="text-2xl font-black text-emerald uppercase">Product Not Found</h2>
+        <h2 className="text-2xl font-black text-gray-900 uppercase">Product Not Found</h2>
         <p className="text-zinc-500">
           The product you are looking for does not exist or has been removed.
         </p>
         <Link
           href="/"
-          className="mt-4 px-8 py-3 bg-emerald text-white font-black uppercase tracking-widest hover:bg-emerald/90 transition-all"
+          className="mt-4 px-8 py-3 bg-color-primary-500 text-white font-black uppercase tracking-widest hover:bg-color-primary-500/90 transition-all"
         >
           Return to Home
         </Link>

@@ -213,13 +213,13 @@ export default function SubCategoryView() {
 
         <div className="relative z-10 text-center px-4 mt-4">
           <nav className="flex items-center justify-center gap-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-white/90 mb-4">
-            <Link href="/" className="hover:text-primary-pink transition-colors">
+            <Link href="/" className="hover:text-color-primary-400 transition-colors">
               Home
             </Link>
             <ChevronRight size={10} />
             <Link
               href={`/product-category/${slug}`}
-              className="hover:text-primary-pink transition-colors"
+              className="hover:text-color-primary-400 transition-colors"
             >
               {categoryTitle}
             </Link>
@@ -234,7 +234,7 @@ export default function SubCategoryView() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* New Shopify-style Box Toolbar */}
-        <div className="bg-white border border-[#eaddcf]/60 rounded-2xl shadow-sm mb-8">
+        <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-8">
           {/* Top Row: Showing & Display Controls */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
             <ShowingResults
@@ -242,7 +242,7 @@ export default function SubCategoryView() {
               itemsPerPage={itemsPerPage}
               totalItems={ALL_PRODUCTS.length}
               className="w-full md:w-auto justify-center md:justify-start"
-              textClassName="text-primary-pink"
+              textClassName="text-color-primary-400"
             />
             <div className="w-full md:w-auto overflow-visible">
               {/* Desktop Controls */}
@@ -371,7 +371,7 @@ export default function SubCategoryView() {
         </div>
 
         {/* Pagination */}
-        <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-[#eaddcf]/50">
+        <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/50">
           <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
             Page {currentPage} of {totalPages}
           </p>
