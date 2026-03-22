@@ -51,7 +51,7 @@ function FeaturesRow() {
                 <h3 className="text-sm font-bold tracking-wider uppercase text-primary-500">
                   {title}
                 </h3>
-                <p className="text-xs text-secondary-700 mt-1 leading-relaxed max-w-55 mx-auto">
+                <p className="text-xs text-secondary-900 mt-1 leading-relaxed max-w-55 mx-auto">
                   {description}
                 </p>
               </div>

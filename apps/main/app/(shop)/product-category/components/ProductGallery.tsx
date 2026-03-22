@@ -105,7 +105,7 @@ export default function ProductGallery({
                 e.stopPropagation();
                 handlePrev();
               }}
-              className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-pink-500 transition-all ${activeIndex === 0 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
+              className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-primary-500 transition-all ${activeIndex === 0 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
             >
               <ChevronLeft size={20} />
             </button>
@@ -114,7 +114,7 @@ export default function ProductGallery({
                 e.stopPropagation();
                 handleNext();
               }}
-              className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-pink-500 transition-all ${activeIndex === images.length - 1 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
+              className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-primary-500 transition-all ${activeIndex === images.length - 1 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
             >
               <ChevronRight size={20} />
             </button>
@@ -127,7 +127,7 @@ export default function ProductGallery({
             {images.map((_, i) => (
               <div
                 key={i}
-                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === activeIndex ? 'bg-pink-500 w-4' : 'bg-zinc-300'}`}
+                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === activeIndex ? 'bg-primary-500 w-4' : 'bg-zinc-300'}`}
               />
             ))}
           </div>
@@ -144,7 +144,7 @@ export default function ProductGallery({
             onClick={() => {
               setActiveIndex(idx);
             }}
-            className={`w-16 h-16 border rounded-md overflow-hidden transition-all bg-white p-1 ${activeIndex === idx ? 'border-pink-500 ring-1 ring-pink-500' : 'border-zinc-200 opacity-70 hover:opacity-100 hover:border-zinc-300'}`}
+            className={`w-16 h-16 border rounded-md overflow-hidden transition-all bg-white p-1 ${activeIndex === idx ? 'border-primary-500 ring-1 ring-primary-500' : 'border-zinc-200 opacity-70 hover:opacity-100 hover:border-zinc-300'}`}
           >
             <Image
               src={img}

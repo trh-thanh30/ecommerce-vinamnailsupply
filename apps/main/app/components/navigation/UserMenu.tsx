@@ -103,7 +103,7 @@ export default function UserMenu() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center gap-5 px-3 py-2 text-sm font-semibold text-gray-900/60 hover:bg-primary-50 hover:text-primary-400 rounded-md transition-colors group"
+                className="flex outline-none items-center gap-5 px-3 py-2 text-sm font-semibold text-gray-900/60 hover:bg-primary-50 hover:text-primary-400 rounded-md transition-colors group"
               >
                 <item.icon size={18} className="text-gray-900/60 group-hover:text-primary-400" />
                 {item.label}
@@ -113,7 +113,7 @@ export default function UserMenu() {
           <div className="mt-2 pt-2 border-t border-gray-400/30">
             <button
               onClick={() => logout()}
-              className="flex items-center gap-5 w-full px-3 py-2 text-sm font-semibold text-red-500/80 hover:bg-red-50 hover:text-red-600 rounded-md transition-colors group uppercase tracking-widest"
+              className="flex outline-none items-center gap-5 w-full px-3 py-2 text-sm font-semibold text-red-500/80 hover:bg-red-50 hover:text-red-600 rounded-md transition-colors group uppercase tracking-widest"
             >
               <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
               Logout

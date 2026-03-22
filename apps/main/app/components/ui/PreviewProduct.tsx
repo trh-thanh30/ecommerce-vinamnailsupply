@@ -118,13 +118,13 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
             <motion.h2
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="text-xl font-bold text-gray-900 uppercase tracking-tighter"
+              className="text-xl font-semibold text-gray-800 uppercase tracking-tighter"
             >
               Product Not Found
             </motion.h2>
             <button
               onClick={onClose}
-              className="text-color-primary-400 uppercase font-black text-[10px] tracking-widest hover:tracking-[0.2em] transition-all duration-300 underline underline-offset-4"
+              className="text-primary-400 uppercase font-black text-[10px] tracking-widest hover:tracking-[0.2em] transition-all duration-300 underline underline-offset-4"
             >
               Return to Shop
             </button>
@@ -147,7 +147,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     className={cn(
                       'w-16 h-16 md:w-22 md:h-22 relative rounded-xl border-2 cursor-pointer transition-all duration-500 overflow-hidden bg-white shadow-sm',
                       activeImage === imgUrl
-                        ? 'border-color-primary-400 ring-4 ring-color-primary-400/10 shadow-lg shadow-color-primary-400/5'
+                        ? 'border-primary-400 ring-4 ring-primary-400/10 shadow-lg shadow-primary-400/5'
                         : 'border-white hover:border-gray-400 hover:shadow-md',
                     )}
                   >
@@ -209,10 +209,10 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.1 }}
                 className="mb-6 flex items-center gap-3"
               >
-                <span className="bg-color-primary-500 text-white px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg shadow-color-primary-500/10">
+                <span className="bg-primary-500 text-white px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg shadow-primary-500/10">
                   PREMIUM
                 </span>
-                <span className="text-color-primary-400 text-[10px] font-black uppercase tracking-[0.25em]">
+                <span className="text-primary-400 text-[10px] font-black uppercase tracking-[0.25em]">
                   {product.category_name}
                 </span>
               </motion.div>
@@ -232,7 +232,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.2 }}
                 className="flex items-center gap-4 mb-8"
               >
-                <div className="flex items-center gap-1 text-color-primary-400">
+                <div className="flex items-center gap-1 text-primary-400">
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
@@ -240,17 +240,17 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       fill="currentColor"
                       className={
                         i < 5 // Mocking rating for now
-                          ? 'text-color-primary-400'
+                          ? 'text-primary-400'
                           : 'text-zinc-200'
                       }
                     />
                   ))}
                 </div>
-                <span className="text-gray-900 font-black text-xs">5.0</span>
-                <span className="text-[#eaddcf] text-xs">|</span>
-                <span className="text-gray-900/40 text-[11px] font-bold uppercase tracking-widest cursor-pointer hover:text-gray-900 transition-colors">
+                {/* <span className="text-gray-900 font-black text-xs">5.0</span>
+                <span className="text-[#eaddcf] text-xs">|</span> */}
+                {/* <span className="text-gray-900/40 text-[11px] font-bold uppercase tracking-widest cursor-pointer hover:text-gray-900 transition-colors">
                   1200 Reviews
-                </span>
+                </span> */}
               </motion.div>
 
               <motion.div
@@ -280,7 +280,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   <div
                     className="text-gray-900/70 leading-relaxed text-sm font-medium
                                             [&_p]:mb-4 [&_ul]:space-y-2 [&_ul]:mb-4 [&_li]:relative [&_li]:pl-6 
-                                            [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-color-primary-400"
+                                            [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-primary-400"
                     dangerouslySetInnerHTML={{
                       __html: product.short_desc || product.description || '',
                     }}
@@ -334,8 +334,8 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                                   className={cn(
                                     'px-5 py-2 text-[10px] font-black transition-all border-2 uppercase tracking-[0.15em] rounded-xl',
                                     selectedAttributes[attr.name] === term.name
-                                      ? 'border-color-primary-400 bg-color-primary-400 text-white shadow-lg shadow-color-primary-400/20'
-                                      : 'border-gray-400/50 bg-white text-gray-900 hover:border-color-primary-500',
+                                      ? 'border-primary-400 bg-primary-400 text-white shadow-lg shadow-primary-400/20'
+                                      : 'border-gray-400/50 bg-white text-gray-900 hover:border-primary-500',
                                   )}
                                 >
                                   {term.name}
@@ -358,7 +358,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       }}
                       quantity={quantity}
                       variant="default"
-                      className="w-full h-12 font-semibold text-base uppercase tracking-[0.25em] bg-linear-to-r from-color-primary-400 to-color-primary-600 border-none shadow-xl shadow-color-primary-400/20 hover:shadow-2xl hover:scale-[1.02] transition-all rounded-full"
+                      className="w-full h-12 font-semibold text-base uppercase tracking-[0.25em] bg-linear-to-r from-primary-400 to-primary-600 border-none shadow-xl shadow-primary-400/20 hover:shadow-2xl hover:scale-[1.02] transition-all rounded-full"
                     />
                     <AddToWishlistButton
                       product={{
@@ -368,7 +368,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         image: product.images?.[0] || PLACEHOLDER_IMAGE,
                       }}
                       variant="minimal"
-                      className="h-12 w-12 rounded-full border-2 border-gray-200 hover:border-color-primary-400 transition-all flex items-center justify-center bg-white"
+                      className="h-12 w-12 rounded-full  hover:border-primary-400 transition-all flex items-center justify-center bg-white"
                     />
                   </div>
                 </div>
@@ -379,13 +379,15 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                       SKU
                     </span>
-                    <div className="text-gray-900 font-bold text-sm">{product.sku || 'N/A'}</div>
+                    <div className="text-gray-900 font-semibold text-sm">
+                      {product.sku || 'N/A'}
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                       Stock Status
                     </span>
-                    <div className="text-gray-900 font-bold text-sm">
+                    <div className="text-gray-900 font-semibold text-sm">
                       {product.quantity > 0 ? `${product.quantity} units` : 'Instock'}
                     </div>
                   </div>
@@ -394,14 +396,14 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                         Weight
                       </span>
-                      <div className="text-gray-900 font-bold text-sm">{product.weight}kg</div>
+                      <div className="text-gray-900 font-semibold text-sm">{product.weight}kg</div>
                     </div>
                   )}
                   <div className="space-y-1">
                     <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
                       Category
                     </span>
-                    <div className="text-gray-900 font-bold text-[10px] truncate">
+                    <div className="text-gray-900 font-semibold text-[10px] truncate">
                       {product.category_name}
                     </div>
                   </div>
@@ -411,13 +413,13 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
                   <div className="flex gap-8">
                     <div className="flex items-center gap-3 text-gray-900">
-                      <Truck size={14} className="text-color-primary-400" />
+                      <Truck size={14} className="text-primary-400" />
                       <span className="text-xs font-semibold uppercase tracking-widest">
                         Free Delivery
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-gray-900">
-                      <ShieldCheck size={14} className="text-color-primary-400" />
+                      <ShieldCheck size={14} className="text-primary-400" />
                       <span className="text-xs font-semibold uppercase tracking-widest">
                         Certified
                       </span>
@@ -427,7 +429,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   <Link
                     href={`/product/${product.slug}`}
                     onClick={onClose}
-                    className="flex items-center justify-center gap-3 py-2 text-[10px] font-black text-gray-900 hover:text-color-primary-400 transition-all uppercase tracking-[0.4em] group"
+                    className="flex items-center justify-center gap-3 py-2 text-[10px] font-black text-gray-900 hover:text-primary-400 transition-all uppercase tracking-[0.4em] group"
                   >
                     Details
                     <ArrowRight

@@ -44,7 +44,7 @@ const AddToWishlistButton = ({
   if (!mounted) {
     if (variant === 'minimal') {
       return (
-        <div className={cn('p-2 text-gray-900/30', className)}>
+        <div className={cn('p-2 ', className)}>
           <Heart size={20} fill="none" strokeWidth={1.5} />
         </div>
       );
@@ -52,7 +52,7 @@ const AddToWishlistButton = ({
     return (
       <div
         className={cn(
-          'w-full h-11 text-[11px] font-bold uppercase tracking-widest  bg-[#fff9f3] text-gray-900/40 flex items-center justify-center gap-2 rounded-2xl',
+          'w-full h-11 text-sm font-semibold uppercase tracking-widest  bg-[#fff9f3]  flex items-center justify-center gap-2 rounded-2xl',
           className,
         )}
       >
@@ -68,7 +68,7 @@ const AddToWishlistButton = ({
         onClick={toggleWishlist}
         className={cn(
           'w-9 h-9 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-md shadow-xs  transition-all duration-300 hover:scale-110 active:scale-90 group/heart',
-          isFavorite ? 'text-gray-900' : 'text-gray-900/40 hover:text-gray-900',
+          isFavorite ? 'text-primary-400' : 'text-white hover:text-primary-400',
           className,
         )}
       >
@@ -91,8 +91,8 @@ const AddToWishlistButton = ({
       className={cn(
         'w-full h-11 transition-all duration-500 text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-2',
         isFavorite
-          ? 'bg-primary-400 text-gray-900  hover:bg-primary-400'
-          : 'bg-white text-gray-900  hover:shadow-lg hover:shadow-primary-400',
+          ? 'bg-primary-400  hover:bg-primary-400'
+          : 'bg-white   hover:shadow-lg hover:shadow-primary-400',
         className,
       )}
     >

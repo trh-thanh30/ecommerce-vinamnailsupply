@@ -189,7 +189,7 @@ export default function MoreFiltersSidebar({
             <label className="flex items-center justify-between cursor-pointer group">
               <span className="text-sm text-zinc-700 group-hover:text-zinc-900">In Stock Only</span>
               <div
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${localFilters.inStockOnly ? 'bg-color-primary-500' : 'bg-zinc-200'}`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${localFilters.inStockOnly ? 'bg-primary-400' : 'bg-zinc-300'}`}
                 onClick={(e) => {
                   e.preventDefault();
                   setLocalFilters((prev) => ({ ...prev, inStockOnly: !prev.inStockOnly }));

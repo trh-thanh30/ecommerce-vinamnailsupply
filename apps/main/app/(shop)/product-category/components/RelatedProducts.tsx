@@ -24,7 +24,7 @@ export default function RelatedProducts() {
   return (
     <div className="mt-20 py-12 border-t border-zinc-100">
       <div className="flex items-center justify-between mb-10 px-4 sm:px-0">
-        <h2 className="text-[16px] md:text-[20px] font-black uppercase tracking-[0.2em] text-zinc-900">
+        <h2 className="text-[16px] md:text-[20px] font-semibold uppercase tracking-[0.2em] text-primary-500">
           Related Products
         </h2>
       </div>

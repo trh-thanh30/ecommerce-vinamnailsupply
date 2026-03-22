@@ -64,10 +64,10 @@ export default function ProductInfo({
       <header className={isHorizontal ? 'space-y-3' : 'space-y-3'}>
         {isHorizontal && (
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="text-[9px] font-black bg-zinc-900 text-white px-1.5 py-0.5 uppercase tracking-widest">
+            <span className="text-[9px] font-semibold bg-zinc-900 text-white px-1.5 py-0.5 uppercase tracking-widest">
               {product.category_name}
             </span>
-            <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
+            <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-[0.2em]">
               SKU: {product.sku || product.id.slice(-8)}
             </span>
           </div>
@@ -88,7 +88,7 @@ export default function ProductInfo({
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
             {product.sale_price && (
-              <span className="text-[10px] text-zinc-400 font-bold line-through">
+              <span className="text-[10px] text-zinc-400 font-semibold line-through">
                 {currency}
                 {formatPrice(originPrice)}
               </span>
@@ -116,7 +116,7 @@ export default function ProductInfo({
             <>
               <div className="h-10 w-px bg-zinc-200 hidden sm:block"></div>
               <div className="hidden sm:flex flex-col gap-1">
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Availability
                 </p>
                 <p className="text-xs font-black text-green-600 uppercase tracking-wide flex items-center gap-2">
@@ -137,22 +137,22 @@ export default function ProductInfo({
             <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
               SKU:
             </span>
-            <span className="text-[10px] font-bold text-zinc-900">{product.sku || 'N/A'}</span>
+            <span className="text-[10px] font-semibold  text-zinc-900">{product.sku || 'N/A'}</span>
           </div>
           {product.barcode && (
             <div className="flex items-center gap-2">
               <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
                 Barcode:
               </span>
-              <span className="text-[10px] font-bold text-zinc-900">{product.barcode}</span>
+              <span className="text-[10px] font-semibold  text-zinc-900">{product.barcode}</span>
             </div>
           )}
           {product.weight && (
             <div className="flex items-center gap-2">
-              <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+              <span className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
                 Weight:
               </span>
-              <span className="text-[10px] font-bold text-zinc-900">{product.weight}kg</span>
+              <span className="text-[10px] font-semibold  text-zinc-900">{product.weight}kg</span>
             </div>
           )}
         </div>
@@ -175,15 +175,15 @@ export default function ProductInfo({
         <div
           className={
             isHorizontal
-              ? 'bg-color-primary-50 border border-color-primary-100 px-4 py-3 rounded-sm flex items-center justify-between group cursor-default'
-              : 'bg-color-primary-50 border-l-4 border-color-primary-500 px-5 py-4'
+              ? 'bg-primary-50 border border-primary-100 px-4 py-3 rounded-sm flex items-center justify-between group cursor-default'
+              : 'bg-primary-50 border-l-4 border-primary-500 px-5 py-4'
           }
         >
-          <p className="text-[12px] font-bold text-color-primary-600 uppercase tracking-tight">
+          <p className="text-[12px] font-semibold  text-primary-600 uppercase tracking-tight">
             Special Offer: SAVE {Math.round((1 - product.sale_price / product.base_price) * 100)}%
           </p>
           {isHorizontal && !isList && (
-            <span className="text-[10px] font-black text-color-primary-400 uppercase group-hover:text-color-primary-600 transition-colors">
+            <span className="text-[10px] font-black text-primary-400 uppercase group-hover:text-primary-600 transition-colors">
               Limited Time Only
             </span>
           )}
@@ -199,7 +199,7 @@ export default function ProductInfo({
                 <span className="text-[10px] font-black text-zinc-900 uppercase tracking-[0.2em]">
                   {attr.name}
                 </span>
-                <span className="text-[9px] font-bold text-zinc-400 uppercase">
+                <span className="text-[9px] font-semibold  text-zinc-400 uppercase">
                   Selected: {selectedAttributes[attr.name]}
                 </span>
               </div>
@@ -231,7 +231,7 @@ export default function ProductInfo({
           {product.tags.map((tag, i) => (
             <span
               key={i}
-              className="text-[9px] font-black text-zinc-400 uppercase tracking-widest border border-zinc-200 px-2 py-1 hover:border-zinc-900 hover:text-zinc-900 transition-colors cursor-default"
+              className="text-xs font-semibold text-zinc-500 uppercase tracking-widest border border-zinc-200 px-2 py-1 hover:border-primary-400 hover:text-primary-400 transition-colors cursor-default"
             >
               #{tag.name}
             </span>
@@ -245,14 +245,18 @@ export default function ProductInfo({
           className={`grid grid-cols-2 gap-4 border-y border-zinc-100 ${isList ? 'py-3' : 'py-6'}`}
         >
           <div className="space-y-1">
-            <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Brand</p>
-            <p className="text-xs font-black text-zinc-900 uppercase">
+            <p className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
+              Brand
+            </p>
+            <p className="text-xs font-semibold  text-zinc-900 uppercase">
               {product.brand_name || 'Professional'}
             </p>
           </div>
           <div className="space-y-1">
-            <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Shipping</p>
-            <p className="text-xs font-black text-zinc-900 uppercase">24h Dispatch</p>
+            <p className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
+              Shipping
+            </p>
+            <p className="text-xs font-semibold  text-zinc-900 uppercase">24h Dispatch</p>
           </div>
         </div>
       )}
@@ -295,7 +299,7 @@ export default function ProductInfo({
             variant={isList ? 'solid' : isHorizontal ? 'default' : 'outline'}
             className={
               isList
-                ? 'w-full md:w-52 bg-color-primary-500 hover:bg-color-primary-600 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
+                ? 'w-full md:w-52 bg-primary-500 hover:bg-primary-600 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
                 : isHorizontal
                   ? 'flex-1 h-12 text-[12px] font-black uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
                   : 'flex-1 h-12 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-0'
@@ -308,19 +312,19 @@ export default function ProductInfo({
             <div className="grid grid-cols-3 gap-2 border-b border-zinc-100 pb-5">
               <div className="flex flex-col items-center text-center gap-2">
                 <Truck size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-bold uppercase tracking-tighter leading-tight text-zinc-500">
+                <span className="text-[9px] font-semibold  uppercase tracking-tighter leading-tight text-zinc-500">
                   Free Delivery
                 </span>
               </div>
               <div className="flex flex-col items-center text-center gap-2 border-x border-zinc-100">
                 <ShieldCheck size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-bold uppercase tracking-tighter leading-tight text-zinc-500">
+                <span className="text-[9px] font-semibold  uppercase tracking-tighter leading-tight text-zinc-500">
                   Genuine Product
                 </span>
               </div>
               <div className="flex flex-col items-center text-center gap-2">
                 <RefreshCw size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-bold uppercase tracking-tighter leading-tight text-zinc-500">
+                <span className="text-sm font-semibold uppercase tracking-tighter leading-tight text-zinc-500">
                   30-Day Returns
                 </span>
               </div>
@@ -328,16 +332,14 @@ export default function ProductInfo({
           )}
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4">
-            <div className="flex items-center gap-2 text-[9px] font-bold text-zinc-500 uppercase tracking-widest">
+            <div className="flex items-center gap-2 text-sm font-semibold text-zinc-500 uppercase tracking-widest">
               <div className="flex text-zinc-900 gap-0.5 tracking-tighter">
                 {'★'.repeat(5)}
                 {'☆'.repeat(0)}
               </div>
               <span className="text-zinc-900">Reviews</span>
               <span className="text-zinc-300">|</span>
-              <span className="hover:text-color-primary-500 cursor-pointer transition-colors">
-                1200+
-              </span>
+              <span className="hover:text-primary-500 cursor-pointer transition-colors">1200+</span>
             </div>
 
             {/* Social Share - Hidden in List for space */}
