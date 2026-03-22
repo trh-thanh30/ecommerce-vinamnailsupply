@@ -42,11 +42,11 @@ export function ProductCardItem({
     return (
       <div
         className={cn(
-          'group bg-transparent border-b border-gray-400 flex flex-col md:flex-row w-full h-auto py-10 md:py-14 last:border-0 items-start',
+          'group bg-transparent border-b border-zinc-100 flex flex-col md:flex-row w-full h-auto py-10 md:py-14 last:border-0 items-center md:items-start',
           className,
         )}
       >
-        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-gray-400/30 mx-auto">
+        <div className="relative w-full md:w-80 lg:w-96 aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-zinc-100 mx-auto md:mx-0">
           <Link href={link} className="block w-full h-full">
             <Image
               src={img}
@@ -56,8 +56,8 @@ export function ProductCardItem({
             />
           </Link>
           <div className="absolute top-3 left-3 z-10 flex flex-col gap-2">
-            {isNew && <SaleBtn text="NEW" className="relative! !top-0 !left-0" />}
-            {originPrice > priceNow && <SaleBtn className="!relative !top-0 !left-0" />}
+            {isNew && <SaleBtn text="NEW" className="relative! top-0! left-0!" />}
+            {originPrice > priceNow && <SaleBtn className="relative! top-0! left-0!" />}
           </div>
         </div>
 

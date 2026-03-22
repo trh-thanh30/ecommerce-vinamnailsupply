@@ -14,14 +14,14 @@ export default function ShowingResults({
   itemsPerPage,
   totalItems,
   className,
-  textClassName = 'text-gray-900',
+  textClassName = 'text-primary-400',
 }: ShowingResultsProps) {
   const showingFrom = totalItems > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
   const showingTo = Math.min(currentPage * itemsPerPage, totalItems);
 
   if (totalItems === 0) {
     return (
-      <div className={cn('text-[11px] font-black uppercase tracking-[0.2em]', className)}>
+      <div className={cn('text-xs font-semibold uppercase tracking-[0.2em]', className)}>
         <span className="text-zinc-400">0 RESULTS</span>
       </div>
     );
@@ -30,7 +30,7 @@ export default function ShowingResults({
   return (
     <div
       className={cn(
-        'flex items-center gap-1 text-[11px] font-black uppercase tracking-[0.2em]',
+        'flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.2em]',
         className,
       )}
     >

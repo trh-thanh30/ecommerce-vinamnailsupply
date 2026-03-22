@@ -48,7 +48,7 @@ const SortSelect = ({
     <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition-all shadow-sm whitespace-nowrap"
+        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm whitespace-nowrap"
       >
         <span className="text-zinc-400 mr-0.5 font-normal hidden md:inline">Sort by:</span>
         {activeOption?.label}
@@ -69,7 +69,7 @@ const SortSelect = ({
                   setIsOpen(false);
                 }}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors
-                  ${value === option.value ? 'bg-zinc-50 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}
+                  ${value === option.value ? 'bg-zinc-50 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-gray-50 hover:text-zinc-900'}
                 `}
               >
                 <span className="truncate">{option.label}</span>

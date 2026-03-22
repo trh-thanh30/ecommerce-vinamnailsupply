@@ -132,30 +132,34 @@ export default function ProductInfo({
         </div>
 
         {/* Extra Product Info */}
-        <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-4 border-t border-zinc-100 pb-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
-              SKU:
-            </span>
-            <span className="text-[10px] font-semibold  text-zinc-900">{product.sku || 'N/A'}</span>
-          </div>
-          {product.barcode && (
+        {!isList && (
+          <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-4 border-t border-zinc-100 pb-2">
             <div className="flex items-center gap-2">
               <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
-                Barcode:
+                SKU:
               </span>
-              <span className="text-[10px] font-semibold  text-zinc-900">{product.barcode}</span>
-            </div>
-          )}
-          {product.weight && (
-            <div className="flex items-center gap-2">
-              <span className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
-                Weight:
+              <span className="text-[10px] font-semibold  text-zinc-900">
+                {product.sku || 'N/A'}
               </span>
-              <span className="text-[10px] font-semibold  text-zinc-900">{product.weight}kg</span>
             </div>
-          )}
-        </div>
+            {product.barcode && (
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+                  Barcode:
+                </span>
+                <span className="text-[10px] font-semibold  text-zinc-900">{product.barcode}</span>
+              </div>
+            )}
+            {product.weight && (
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
+                  Weight:
+                </span>
+                <span className="text-[10px] font-semibold  text-zinc-900">{product.weight}kg</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {!isHorizontal && (
           <p className="text-xs font-black text-green-600 uppercase tracking-wide flex items-center gap-2 pt-1">
@@ -226,7 +230,7 @@ export default function ProductInfo({
       )}
 
       {/* Tags Display */}
-      {product.tags && product.tags.length > 0 && (
+      {!isList && product.tags && product.tags.length > 0 && (
         <div className="flex flex-wrap gap-2 pt-4">
           {product.tags.map((tag, i) => (
             <span
@@ -261,16 +265,18 @@ export default function ProductInfo({
         </div>
       )}
 
-      <div className={isList ? 'space-y-4' : 'space-y-6'}>
-        <div
-          className="text-[13px] md:text-[14px] text-zinc-600 leading-relaxed font-medium max-w-2xl
-                    [&_p]:mb-4 [&_ul]:space-y-2 [&_ul]:mb-4 [&_li]:relative [&_li]:pl-6 
-                    [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-zinc-400"
-          dangerouslySetInnerHTML={{
-            __html: product.short_desc || product.description || '',
-          }}
-        />
-      </div>
+      {!isList && (
+        <div className={isList ? 'space-y-4' : 'space-y-6'}>
+          <div
+            className="text-[13px] md:text-[14px] text-zinc-600 leading-relaxed font-medium max-w-2xl
+                      [&_p]:mb-4 [&_ul]:space-y-2 [&_ul]:mb-4 [&_li]:relative [&_li]:pl-6 
+                      [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-zinc-400"
+            dangerouslySetInnerHTML={{
+              __html: product.short_desc || product.description || '',
+            }}
+          />
+        </div>
+      )}
 
       <div
         className={

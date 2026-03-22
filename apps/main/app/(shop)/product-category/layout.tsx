@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Categories | Hollywood Nails Supply',
+  title: 'Categories | Nails Supply',
   description: 'Browse our collection of high-quality products.',
 };
 

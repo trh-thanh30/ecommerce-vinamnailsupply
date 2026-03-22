@@ -44,7 +44,10 @@ export interface ProductQueryParams {
   limit?: number;
   q?: string;
   status?: ProductStatus;
+  category_name?: string;
   category_id?: string;
+  brand_name?: string;
+  brand_id?: string;
   is_featured?: boolean;
   sort_by?: string;
   sort?: 'asc' | 'desc';

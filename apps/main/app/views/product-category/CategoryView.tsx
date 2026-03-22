@@ -3,9 +3,8 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import { LayoutGrid, Sparkles, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
-import HighlightCategory from '@/app/views/home/components/HighlightCategory';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import SortSelect from '@/app/components/ui/SortSelect';
 import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
@@ -47,54 +46,6 @@ const PRICE_OPTIONS = [
   { label: 'Over £20', value: 'over-20' },
 ];
 
-const BRANDS = [
-  {
-    name: 'China Glaze Nail Polish',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/08/70527-1-247x296.jpg',
-    count: 2,
-  },
-  {
-    name: 'CND Creative Play',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/08/CNDPLY404-4-247x296.jpg',
-  },
-  {
-    name: 'CND Vinynux Nail Polish',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/08/10112-1-300x360.jpg',
-    count: 91,
-  },
-  {
-    name: 'Essie Nail Polish',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/08/Fifth_Avenue-1-300x350.jpg',
-    count: 4,
-  },
-  {
-    name: 'OPI Infinite Shine 2',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/ISL10_Relentless_Ruby_500x500-300x360.jpg',
-    count: 41,
-  },
-  {
-    name: 'OPI Nail Polish',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/08/OPIPA11-2-600x600-300x360.jpg',
-    count: 226,
-  },
-];
-
-const ESSENTIALS = [
-  {
-    name: 'Nail Polish Base Coats',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/08/10112-1-300x360.jpg',
-  },
-  {
-    name: 'Nail Polish Top Coats',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/08/Fifth_Avenue-1-300x350.jpg',
-  },
-];
-
 export default function CategoryView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
@@ -124,13 +75,13 @@ export default function CategoryView() {
   const { data: productsData, isLoading } = useProducts({
     limit: itemsPerPage,
     page: currentPage,
-    category_id: slug, // Assuming slug matches category_id or we filter by category
+    category_name: slug, // Assuming slug matches category_id or we filter by category
   });
 
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
-
+  console.log(productsData);
   const renderPageButtons = () => {
     const buttons: React.ReactNode[] = [];
     if (totalPages <= 1) return buttons;
@@ -162,9 +113,9 @@ export default function CategoryView() {
       </div>
 
       {/* Gorgeous Hero Banner for Category */}
-      <div className="relative w-full h-70 md:h-95 flex items-center justify-center overflow-hidden mb-12 rounded-b-[2.5rem] md:rounded-b-[4rem] shadow-sm z-10">
+      <div className="relative w-full h-70 md:h-120 flex items-center justify-center overflow-hidden mb-12  shadow-sm z-10">
         <Image
-          src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?q=80&w=2069&auto=format&fit=crop"
+          src="/image-category-view.jpg"
           alt={`${categoryTitle} Background`}
           fill
           className="object-cover"
@@ -174,19 +125,19 @@ export default function CategoryView() {
         <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
 
         <div className="relative z-10 text-center px-4 mt-8">
-          <span className="inline-block py-1.5 px-6 bg-white/40 backdrop-blur-md border border-white/50 text-gray-900 font-black text-[10px] uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
+          <span className="inline-block py-1.5 px-6 bg-white/40 backdrop-blur-md border  border-white/50 text-gray-900 font-semibold text-[10px] uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
             Premium Collection
           </span>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-gray-900 uppercase tracking-tighter drop-shadow-sm">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-semibold text-primary-500 uppercase tracking-tighter drop-shadow-sm">
             {categoryTitle}
           </h1>
         </div>
       </div>
 
       <div className="relative z-10">
-        <SectionDivider title={`${categoryTitle} BY BRAND`} icon={LayoutGrid} />
+        {/* <SectionDivider title={`${categoryTitle} BY BRAND`} icon={LayoutGrid} /> */}
 
-        <HighlightCategory
+        {/* <HighlightCategory
           items={BRANDS.map((brand) => ({
             ...brand,
             href: `/product-category/${slug}/${brand.name.toLowerCase().replace(/\s+/g, '-')}`,
@@ -208,13 +159,13 @@ export default function CategoryView() {
           className="py-0 mb-4 md:mb-8"
           gridCols={6}
           textAlign="center"
-        />
+        /> */}
 
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           {/* New Shopify-style Box Toolbar */}
-          <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-8">
+          <div className="bg-white  rounded-md border border-gray-100 shadow-xs mb-8">
             {/* Top Row: Showing & Display Controls */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
               <ShowingResults
@@ -222,7 +173,7 @@ export default function CategoryView() {
                 itemsPerPage={itemsPerPage}
                 totalItems={totalItems}
                 className="w-full md:w-auto justify-center md:justify-start"
-                textClassName="text-color-primary-400"
+                textClassName="text-primary-400"
               />
               <div className="w-full md:w-auto overflow-visible">
                 {/* Desktop Controls */}
