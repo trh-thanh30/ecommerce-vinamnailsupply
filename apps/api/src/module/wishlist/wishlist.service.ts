@@ -75,11 +75,12 @@ export class WishlistService {
       });
     })();
 
+    const variantId = dto.variant_id || null;
     const existing = await this.prisma.wishItem.findFirst({
       where: {
         wishlist_id: wishlist.id,
         product_id: dto.product_id,
-        variant_id: dto.variant_id ?? null,
+        variant_id: variantId,
       },
     });
 
@@ -92,10 +93,23 @@ export class WishlistService {
       data: {
         wishlist_id: wishlist.id,
         product_id: dto.product_id,
-        variant_id: dto.variant_id ?? null,
+        variant_id: variantId,
         product_name: product.name,
         variant_name: variantName,
         price: itemPrice,
+      },
+      include: {
+        product: {
+          select: {
+            images: true,
+            slug: true,
+          },
+        },
+        variant: {
+          select: {
+            image_url: true,
+          },
+        },
       },
     });
 
@@ -110,6 +124,19 @@ export class WishlistService {
       where,
       include: {
         items: {
+          include: {
+            product: {
+              select: {
+                images: true,
+                slug: true,
+              },
+            },
+            variant: {
+              select: {
+                image_url: true,
+              },
+            },
+          },
           orderBy: { added_at: 'desc' },
         },
       },

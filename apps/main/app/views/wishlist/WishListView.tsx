@@ -22,7 +22,7 @@ import { WishlistSkeleton } from '@/app/components/wishlist/WishlistSkeleton';
 import { renderPaginationItems } from '@/app/components/wishlist/WishlistPagination';
 
 export default function WishListView() {
-  const { items, removeItem } = useWishlist();
+  const { items, removeItem, syncWishlist } = useWishlist();
   const [mounted, setMounted] = useState(false);
   const toast = useToast();
 
@@ -34,7 +34,8 @@ export default function WishListView() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    syncWishlist();
+  }, [syncWishlist]);
 
   // Reset to page 1 when sorting or items per page changes
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function WishListView() {
       <WishlistHeader
         itemCount={items.length}
         onClear={() => {
-          items.forEach((item) => removeItem(item.id));
+          items.forEach((item) => removeItem(item.product_id, item.variant_id || undefined));
           toast.success('Wishlist cleared successfully');
         }}
       />
@@ -104,14 +105,18 @@ export default function WishListView() {
           <div className={getGridClasses(gridCols)}>
             {processedItems.map((item) => (
               <ProductCardItem
-                key={item.id}
+                key={`${item.product_id}-${item.variant_id}`}
                 variant={gridCols === 1 ? 'list' : 'default'}
                 product={
                   {
-                    id: item.id,
-                    images: [item.image],
-                    slug: item.id, // Assuming id can be used as slug for wishlist items if slug is missing
-                    name: item.name,
+                    id: item.product_id, // Use actual product_id
+                    images: item.variant?.image_url
+                      ? [item.variant.image_url]
+                      : item.product?.images && item.product.images.length > 0
+                        ? item.product.images
+                        : ['/images/placeholder.png'], // Fallback image
+                    slug: item.product?.slug || item.product_id,
+                    name: item.product_name || item.variant_name || 'Unnamed Product',
                     category_name: 'Wishlist Item',
                     base_price: item.price,
                     sale_price: item.price,

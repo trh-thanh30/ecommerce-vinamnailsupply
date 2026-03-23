@@ -25,9 +25,21 @@ export const useAuth = () => {
       });
       return response.data.data;
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       tokenStore.set(data.access_token);
       setUser(data.user);
+
+      // Merge guest wishlist into user wishlist after login
+      try {
+        const { wishlistApi } = await import('../api/wishlist.api');
+        await wishlistApi.mergeWishlist();
+        // Force sync after merge
+        const { useWishlist } = await import('./useWishlist');
+        useWishlist.getState().syncWishlist();
+      } catch (error) {
+        console.error('Failed to merge/sync wishlist:', error);
+      }
+
       router.push('/');
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
     },
