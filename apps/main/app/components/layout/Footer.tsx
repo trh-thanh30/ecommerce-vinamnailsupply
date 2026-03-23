@@ -18,7 +18,7 @@ export default function Footer() {
   return (
     <footer className="bg-white pt-16 pb-8 border-t border-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-8 items-start">
           {/* Column 1: Brand & Social */}
           <div className="flex flex-col space-y-4">
             <Link href="/" className="inline-block -mt-2">
@@ -169,7 +169,7 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-primary-500/5 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-          <p className="text-gray-900/40 text-xs flex items-center font-medium">
+          <p className="text-gray-900/40 text-xs flex items-center font-medium text-nowrap">
             &copy; {currentYear} Nail Supplies. <span className="mx-2 text-gold">|</span> Made with{' '}
             <Heart size={12} className="mx-1 text-primary-400 fill-primary-400" /> for the nail
             industry.

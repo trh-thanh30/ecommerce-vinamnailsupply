@@ -159,7 +159,7 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
           isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="flex items-center justify-center list-none p-0 m-0 space-x-6 lg:space-x-10">
+        <ul className="flex items-center justify-center list-none p-0 m-0 space-x-6 lg:space-x-10 overflow-x-auto">
           {allLinks.map((link) => (
             <li
               key={link.label}

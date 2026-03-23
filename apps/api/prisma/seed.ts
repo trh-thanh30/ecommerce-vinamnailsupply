@@ -108,7 +108,7 @@ async function main() {
   await seedTags(prisma, dataDir);
 
   // 7. Seed products (Seed another 100 after first 150)
-  await seedProductsJSON(prisma, dataDir, 100, 150);
+  await seedProductsJSON(prisma, dataDir, 100, 125);
 
   console.log('\n✅ Global database seed completed successfully!');
   console.log('📊 Created users:');
