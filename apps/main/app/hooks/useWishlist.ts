@@ -1,109 +1,90 @@
-import { create } from 'zustand';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { wishlistApi } from '../api/wishlist.api';
 import { type WishItem } from '@repo/shared';
 
-interface WishlistState {
-  items: WishItem[];
-  isLoading: boolean;
-  error: string | null;
+export const useWishlist = () => {
+  const queryClient = useQueryClient();
 
-  // Actions
-  addItem: (product: string | { id: string }, variantId?: string) => Promise<void>;
-  removeItem: (product: string | { id: string }, variantId?: string) => Promise<void>;
-  toggleItem: (product: string | { id: string }, variantId?: string) => Promise<void>;
-  syncWishlist: () => Promise<void>;
-  clearWishlist: () => Promise<void>;
-
-  // Helpers
-  isInWishlist: (productId: string, variantId?: string) => boolean;
-  getItemCount: () => number;
-}
-
-export const useWishlist = create<WishlistState>()((set, get) => ({
-  items: [],
-  isLoading: false,
-  error: null,
-
-  syncWishlist: async () => {
-    if (get().isLoading) return;
-    set({ isLoading: true, error: null });
-    try {
+  const {
+    data: wishlistData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['wishlist'],
+    queryFn: async () => {
       const response = await wishlistApi.getWishlist();
-      if (response.data) {
-        set({ items: response.data.items || [], isLoading: false });
-      } else {
-        set({ items: [], isLoading: false });
-      }
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to sync wishlist';
-      set({ error: message, isLoading: false });
-    }
-  },
+      return response.data || { items: [] as WishItem[] };
+    },
+  });
 
-  toggleItem: async (product, variantId) => {
-    const productId = typeof product === 'string' ? product : product.id;
-    set({ isLoading: true, error: null });
-    try {
+  const items = wishlistData?.items || [];
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ productId, variantId }: { productId: string; variantId?: string }) => {
       const response = await wishlistApi.addItem({
         product_id: productId,
         variant_id: variantId,
       });
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+    },
+  });
 
-      if (response.success && response.data) {
-        if (response.data.action === 'ADDED' && response.data.wishItem) {
-          set({
-            items: [response.data.wishItem, ...get().items],
-            isLoading: false,
-          });
-        } else {
-          set({
-            items: get().items.filter(
-              (item) => !(item.product_id === productId && item.variant_id === (variantId || null)),
-            ),
-            isLoading: false,
-          });
-        }
-      } else {
-        set({ error: response.message || 'Failed to update wishlist', isLoading: false });
-      }
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to update wishlist';
-      set({ error: message, isLoading: false });
-    }
-  },
+  const clearMutation = useMutation({
+    mutationFn: () => wishlistApi.clearWishlist(),
+    onSuccess: () => {
+      queryClient.setQueryData(['wishlist'], { items: [] });
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+    },
+  });
 
-  addItem: async (product, variantId) => {
-    const productId = typeof product === 'string' ? product : product.id;
-    const exists = get().isInWishlist(productId, variantId);
-    if (!exists) {
-      return get().toggleItem(product, variantId);
-    }
-  },
-
-  removeItem: async (product, variantId) => {
-    const productId = typeof product === 'string' ? product : product.id;
-    const exists = get().isInWishlist(productId, variantId);
-    if (exists) {
-      return get().toggleItem(product, variantId);
-    }
-  },
-
-  clearWishlist: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      await wishlistApi.clearWishlist();
-      set({ items: [], isLoading: false });
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to clear wishlist';
-      set({ error: message, isLoading: false });
-    }
-  },
-
-  isInWishlist: (productId, variantId) => {
-    return get().items.some(
+  const isInWishlist = (productId: string, variantId?: string) => {
+    return items.some(
       (item) => item.product_id === productId && item.variant_id === (variantId || null),
     );
-  },
+  };
 
-  getItemCount: () => get().items.length,
-}));
+  const addItem = async (product: string | { id: string }, variantId?: string) => {
+    const productId = typeof product === 'string' ? product : product.id;
+    if (!isInWishlist(productId, variantId)) {
+      await toggleMutation.mutateAsync({ productId, variantId });
+    }
+  };
+
+  const removeItem = async (product: string | { id: string }, variantId?: string) => {
+    const productId = typeof product === 'string' ? product : product.id;
+    if (isInWishlist(productId, variantId)) {
+      await toggleMutation.mutateAsync({ productId, variantId });
+    }
+  };
+
+  const toggleItem = async (product: string | { id: string }, variantId?: string) => {
+    const productId = typeof product === 'string' ? product : product.id;
+    await toggleMutation.mutateAsync({ productId, variantId });
+  };
+
+  const syncWishlist = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+  };
+
+  const clearWishlist = async () => {
+    await clearMutation.mutateAsync();
+  };
+
+  const getItemCount = () => items.length;
+
+  return {
+    items,
+    isLoading: isLoading || toggleMutation.isPending || clearMutation.isPending,
+    error: (error as Error)?.message || null,
+    addItem,
+    removeItem,
+    toggleItem,
+    syncWishlist,
+    clearWishlist,
+    isInWishlist,
+    getItemCount,
+  };
+};

@@ -33,11 +33,10 @@ export const useAuth = () => {
       try {
         const { wishlistApi } = await import('../api/wishlist.api');
         await wishlistApi.mergeWishlist();
-        // Force sync after merge
-        const { useWishlist } = await import('./useWishlist');
-        useWishlist.getState().syncWishlist();
+        // Force invalidate after merge
+        queryClient.invalidateQueries({ queryKey: ['wishlist'] });
       } catch (error) {
-        console.error('Failed to merge/sync wishlist:', error);
+        console.error('Failed to merge wishlist:', error);
       }
 
       router.push('/');
