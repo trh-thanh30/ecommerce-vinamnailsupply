@@ -32,7 +32,7 @@ export default function ItemsPerPageSelector({ value, onChange }: ItemsPerPageSe
       </span>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-1.5 bg-white border border-zinc-50 rounded-full text-xs font-bold text-zinc-700 hover:border-zinc-100 transition-colors shadow-xs"
+        className="flex items-center gap-2 px-4.5 py-1.5 bg-white border border-zinc-50 rounded-full hover:cursor-pointer transition-colors shadow-xs"
       >
         {value}
         <ChevronDown

@@ -140,7 +140,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
       <div className={`${isMobileSearch ? 'p-3 border-b border-gray-50' : ''}`}>
         <form
           onSubmit={handleSubmit}
-          className={`flex items-center bg-white border b rounded-full transition-all focus-within:border-primary-50 focus-within:ring-4 focus-within:ring-primary-50 group relative overflow-hidden ${className} ${isMobileSearch ? 'bg-gray-50 border-transparent focus-within:bg-white h-11' : ''}`}
+          className={`flex items-center bg-white border rounded-full transition-all focus-within:border-primary-100 focus-within:ring-4 focus-within:ring-primary-100 group relative overflow-hidden ${className} ${isMobileSearch ? 'bg-gray-50 border-transparent focus-within:bg-white h-11' : ''}`}
         >
           {isMobileSearch ? (
             <button
@@ -153,7 +153,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
           ) : (
             <div className="pl-4 pr-1 text-gray-400 shrink-0">
               {isSearching ? (
-                <Loader2 size={18} className="animate-spin text-color-primary-500" />
+                <Loader2 size={18} className="animate-spin text-primary-500" />
               ) : (
                 <Search size={18} />
               )}
@@ -183,7 +183,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                   setResults([]);
                   inputRef.current?.focus();
                 }}
-                className="p-1.5 text-color-primary-400 hover:bg-color-primary-400/5 rounded-full transition-colors mr-1"
+                className="p-1.5 text-primary-400 hover:bg-primary-400/5 rounded-full transition-colors mr-1"
               >
                 <X size={16} />
               </button>
@@ -193,7 +193,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
               <button
                 type="submit"
                 disabled={isSearching}
-                className="p-1.5 text-gray-900 bg-color-primary-400 rounded-full hover:bg-color-primary-400/20 transition-colors mr-1 disabled:opacity-50"
+                className="p-1.5 text-gray-900 bg-primary-400 rounded-full hover:bg-primary-400/20 transition-colors mr-1 disabled:opacity-50"
               >
                 {isSearching ? (
                   <Loader2 size={16} className="animate-spin" />
@@ -207,7 +207,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
           {/* Loading Progress Bar */}
           {isSearching && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 overflow-hidden rounded-b-full">
-              <div className="h-full bg-color-primary-500 animate-loading-bar" />
+              <div className="h-full bg-primary-500 animate-loading-bar" />
             </div>
           )}
         </form>
@@ -227,7 +227,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 <button
                   type="button"
                   onClick={clearAllHistory}
-                  className="text-xs text-color-primary-400 hover:opacity-80 transition-opacity font-semibold"
+                  className="text-xs text-primary-400 hover:opacity-80 transition-opacity font-semibold"
                 >
                   Clear all
                 </button>
@@ -248,7 +248,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     <button
                       type="button"
                       onClick={() => removeFromHistory(term)}
-                      className="p-1 text-color-primary-400 hover:bg-color-primary-400/10 rounded-full"
+                      className="p-1 text-primary-400 hover:bg-primary-400/10 rounded-full"
                     >
                       <X size={14} />
                     </button>
@@ -273,7 +273,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     key={suggestion}
                     type="button"
                     onClick={() => handleTagClick(suggestion)}
-                    className="px-4 py-2 bg-white border border-gray-200 hover:border-color-primary-200 hover:bg-color-primary-50 rounded-full text-sm text-gray-600 transition-all"
+                    className="px-4 py-2 bg-white border border-gray-200 hover:border-primary-200 hover:bg-primary-50 rounded-full text-sm text-gray-600 transition-all"
                   >
                     {suggestion}
                   </button>
@@ -312,7 +312,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                           closeMobileSearch();
                           if (onClose) onClose();
                         }}
-                        className="flex flex-col group bg-white p-3 rounded-2xl border border-gray-100 shadow-sm hover:border-color-primary-200 hover:shadow-md transition-all"
+                        className="flex flex-col group bg-white p-3 rounded-2xl border border-gray-100 shadow-sm hover:border-primary-200 hover:shadow-md transition-all"
                       >
                         <div className="w-full aspect-square rounded-xl overflow-hidden bg-gray-50 shrink-0 relative mb-3">
                           <Image
@@ -323,10 +323,10 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                           />
                         </div>
                         <div className="flex-1 flex flex-col">
-                          <span className="text-[10px] font-semibold text-color-primary-500 bg-color-primary-50 px-2 py-0.5 rounded-md w-fit mb-1.5">
+                          <span className="text-[10px] font-semibold text-primary-500 bg-primary-50 px-2 py-0.5 rounded-md w-fit mb-1.5">
                             {product.category_name}
                           </span>
-                          <h4 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 group-hover:text-color-primary-500 transition-colors">
+                          <h4 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 group-hover:text-primary-500 transition-colors">
                             {product.name}
                           </h4>
                           <div className="mt-auto font-bold text-gray-900 text-base">
@@ -343,7 +343,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                         closeMobileSearch();
                         if (onClose) onClose();
                       }}
-                      className="flex items-center justify-center w-full mt-4 py-3 text-sm font-semibold text-gray-900 bg-color-primary-50 hover:bg-color-primary-100 rounded-xl transition-colors"
+                      className="flex items-center justify-center w-full mt-4 py-3 text-sm font-semibold text-gray-900 bg-primary-50 hover:bg-primary-100 rounded-xl transition-colors"
                     >
                       View all results for &quot;{debouncedQuery}&quot;
                     </Link>
@@ -393,7 +393,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
       >
         <div className="pl-4 pr-1 text-gray-400 shrink-0 group-focus-within:text-gray-900 transition-colors">
           {isSearching ? (
-            <Loader2 size={18} className="animate-spin text-color-primary-500" />
+            <Loader2 size={18} className="animate-spin text-primary-500" />
           ) : (
             <Search size={18} />
           )}
@@ -429,7 +429,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
         {/* Loading Progress Bar */}
         {isSearching && (
           <div className="absolute bottom-0 left-0 right-0 h-0.5 overflow-hidden rounded-b-full">
-            <div className="h-full bg-color-primary-500 animate-loading-bar" />
+            <div className="h-full bg-primary-500 animate-loading-bar" />
           </div>
         )}
       </form>
@@ -451,7 +451,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       <button
                         type="button"
                         onClick={clearAllHistory}
-                        className="text-[10px] font-bold text-color-primary-400 hover:opacity-80 transition-opacity uppercase tracking-wider"
+                        className="text-xs font-semibold text-primary-400 hover:opacity-80 transition-opacity uppercase tracking-wider cursor-pointer"
                       >
                         Clear All
                       </button>
@@ -473,7 +473,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                               e.stopPropagation();
                               removeFromHistory(h);
                             }}
-                            className="text-color-primary-400 hover:bg-color-primary-400/10 rounded-full p-0.5 transition-colors ml-1"
+                            className="text-primary-400 hover:bg-primary-400/10 rounded-full p-0.5 transition-colors ml-1"
                           >
                             <X size={12} />
                           </button>
@@ -493,7 +493,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       <button
                         key={h}
                         onClick={() => handleTagClick(h)}
-                        className="text-sm bg-white border border-gray-100 hover:border-color-primary-200 hover:bg-color-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-gray-900 transition-all"
+                        className="text-sm bg-white border border-gray-100 hover:border-primary-200 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-gray-900 transition-all"
                       >
                         {h}
                       </button>
@@ -534,7 +534,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                             setIsOpen(false);
                             if (onClose) onClose();
                           }}
-                          className="flex items-start gap-3 p-3 bg-white border border-gray-100 hover:border-color-primary-200 hover:shadow-md rounded-2xl transition-all group"
+                          className="flex items-start gap-3 p-3 bg-white border border-gray-100 hover:border-primary-200 hover:shadow-md rounded-2xl transition-all group"
                         >
                           <div className="w-20 h-20 relative bg-gray-50 rounded-xl overflow-hidden shrink-0 border border-gray-100/50">
                             <Image
@@ -545,10 +545,10 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                             />
                           </div>
                           <div className="flex-1 min-w-0 flex flex-col h-full">
-                            <div className="text-xs font-medium text-color-primary-500 bg-color-primary-50 w-fit px-2 py-0.5 rounded-md mb-1.5">
+                            <div className="text-xs font-medium text-primary-500 bg-primary-50 w-fit px-2 py-0.5 rounded-md mb-1.5">
                               {p.category_name}
                             </div>
-                            <div className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-color-primary-500 transition-colors leading-snug mb-2">
+                            <div className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-primary-500 transition-colors leading-snug mb-2">
                               {p.name}
                             </div>
                             <div className="mt-auto font-bold text-gray-900 text-base">
@@ -566,7 +566,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                           setIsOpen(false);
                           if (onClose) onClose();
                         }}
-                        className="block w-full text-center mt-3 py-2.5 text-sm font-medium text-gray-900 bg-color-primary-50 hover:bg-color-primary-100 rounded-xl transition-colors"
+                        className="block w-full text-center mt-3 py-2.5 text-sm font-medium text-gray-900 bg-primary-50 hover:bg-primary-100 rounded-xl transition-colors"
                       >
                         View all results for &quot;{debouncedQuery}&quot;
                       </Link>

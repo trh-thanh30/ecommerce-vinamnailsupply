@@ -24,9 +24,9 @@ const UpdateBasketButton = ({
 
   const variants = {
     solid:
-      'bg-[var(--primary-color)] text-white border-2 border-solid border-color-primary-400 hover:bg-[var(--fs-color-secondary)]',
+      'bg-[var(--primary-color)] text-white border-2 border-solid border-primary-400 hover:bg-[var(--fs-color-secondary)]',
     outline:
-      'bg-white text-[var(--primary-color)] border-2 border-solid border-color-primary-400 hover:bg-[var(--primary-color)] hover:text-white',
+      'bg-white text-[var(--primary-color)] border-2 border-solid border-primary-400 hover:bg-[var(--primary-color)] hover:text-white',
   };
 
   const buttonStyles = cn(baseStyles, variants[variant]);

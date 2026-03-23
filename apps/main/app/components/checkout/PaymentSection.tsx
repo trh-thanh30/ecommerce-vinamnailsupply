@@ -73,7 +73,7 @@ export default function PaymentSection() {
         <label className="flex items-center gap-3 group cursor-pointer justify-center">
           <div className="relative flex items-center">
             <input type="checkbox" className="peer sr-only" />
-            <div className="h-4 w-4 border border-zinc-200 rounded-none peer-checked:bg-color-primary-500 peer-checked:border-color-primary-500 transition-all duration-300" />
+            <div className="h-4 w-4 border border-zinc-200 rounded-none peer-checked:bg-primary-500 peer-checked:border-primary-500 transition-all duration-300" />
             <svg
               className="absolute w-3 h-3 text-white opacity-0 peer-checked:opacity-100 top-0.5 left-0.5 transition-opacity duration-300"
               stroke="currentColor"

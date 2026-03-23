@@ -33,7 +33,7 @@ export default function BasketTotals() {
             </div>
           </div>
           <div className="flex justify-end mt-2">
-            <button className="text-xs font-bold text-color-primary-400 uppercase underline hover:text-color-primary-600 transition-colors">
+            <button className="text-xs font-bold text-primary-400 uppercase underline hover:text-primary-600 transition-colors">
               Calculate shipping
             </button>
           </div>

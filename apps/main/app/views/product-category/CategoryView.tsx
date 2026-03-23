@@ -138,7 +138,7 @@ export default function CategoryView({ slug }: { slug: string }) {
           className="object-cover"
           priority
         />
-        <div className="absolute inset-0 bg-color-primary-500/10 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-primary-500/10 mix-blend-multiply" />
         <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
 
         <div className="relative z-10 text-center px-4 mt-8">
@@ -189,7 +189,7 @@ export default function CategoryView({ slug }: { slug: string }) {
           <div className={cn('w-full', getGridClasses(gridCols))}>
             {isLoading ? (
               <div className="col-span-full flex justify-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-color-primary-400"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
               </div>
             ) : (
               currentProducts.map((product) => (

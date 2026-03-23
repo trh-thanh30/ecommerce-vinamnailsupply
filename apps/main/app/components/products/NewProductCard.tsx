@@ -52,13 +52,13 @@ export default function NewProductCard({
       {/* Text Section */}
       <div className="p-2 md:p-3 flex flex-col grow text-center">
         {/* Category */}
-        <span className="text-[8px] md:text-[9px] font-bold text-color-primary-400/70 group-hover:text-color-primary-400 mb-1 uppercase tracking-widest transition-colors duration-300">
+        <span className="text-[8px] md:text-[9px] font-bold text-primary-400/70 group-hover:text-primary-400 mb-1 uppercase tracking-widest transition-colors duration-300">
           {category}
         </span>
 
         {/* Name */}
         <a href={link} className="block">
-          <h3 className="text-[10px] md:text-[11px] font-bold text-zinc-800 group-hover:text-color-primary-400 line-clamp-2 min-h-[24px] md:min-h-[30px] mb-2 uppercase tracking-tight leading-tight transition-colors duration-300">
+          <h3 className="text-[10px] md:text-[11px] font-bold text-zinc-800 group-hover:text-primary-400 line-clamp-2 min-h-[24px] md:min-h-[30px] mb-2 uppercase tracking-tight leading-tight transition-colors duration-300">
             {name}
           </h3>
         </a>

@@ -38,7 +38,7 @@ function FeaturesRow() {
               key={title}
               className="flex flex-col items-center text-center gap-3 px-6 py-4 md:py-2"
             >
-              <div className="w-10 h-10 rounded-full bg-color-primary-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
                 <Image
                   src={icon}
                   alt={title}
@@ -92,7 +92,7 @@ export default function HomePage() {
       <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
       {isBestSellersLoading ? (
         <div className="flex justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-color-primary-400" />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400" />
         </div>
       ) : (
         <ProductCard products={bestSellers} />
@@ -107,7 +107,7 @@ export default function HomePage() {
       <SectionDivider title="LATEST PRODUCTS" icon={Sparkles} />
       {isLatestProductsLoading ? (
         <div className="flex justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-color-primary-400" />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400" />
         </div>
       ) : (
         <ProductCard products={latestProducts} />

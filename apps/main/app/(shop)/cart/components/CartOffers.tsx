@@ -61,7 +61,7 @@ export default function CartOffers() {
                 <button
                   onClick={() => addItem(product)}
                   disabled={isAdded}
-                  className="mt-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-color-primary-400 hover:text-color-primary-600 disabled:text-zinc-300 transition-all"
+                  className="mt-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-primary-400 hover:text-primary-600 disabled:text-zinc-300 transition-all"
                 >
                   {isAdded ? (
                     '✓ Added'

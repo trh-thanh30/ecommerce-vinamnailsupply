@@ -19,7 +19,7 @@ export default function ShippingOptions() {
             Order notes (optional)
           </label>
           <textarea
-            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-color-primary-500 focus:ring-1 focus:ring-color-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300 min-h-[100px] resize-none"
+            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300 min-h-[100px] resize-none"
             placeholder="Notes about your order, e.g. special notes for delivery."
           />
         </div>
@@ -27,7 +27,7 @@ export default function ShippingOptions() {
         <div className="space-y-4 p-5 border border-dashed border-zinc-200 bg-zinc-50/50">
           <p className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
             What should we do if an item is out of stock?{' '}
-            <span className="text-color-primary-400">*</span>
+            <span className="text-primary-400">*</span>
           </p>
           <div className="space-y-3">
             {[
@@ -41,7 +41,7 @@ export default function ShippingOptions() {
                   className="peer sr-only"
                   defaultChecked={opt.id === 'refund'}
                 />
-                <div className="h-4 w-4 border border-zinc-300 rounded-full peer-checked:border-color-primary-500 peer-checked:border-[5px] transition-all duration-200 bg-white" />
+                <div className="h-4 w-4 border border-zinc-300 rounded-full peer-checked:border-primary-500 peer-checked:border-[5px] transition-all duration-200 bg-white" />
                 <span className="text-xs font-bold uppercase tracking-tight text-zinc-500 group-hover:text-gray-900 transition-colors">
                   {opt.label}
                 </span>

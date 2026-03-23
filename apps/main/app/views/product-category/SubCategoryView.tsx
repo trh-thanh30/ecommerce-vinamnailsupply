@@ -213,13 +213,13 @@ export default function SubCategoryView() {
 
         <div className="relative z-10 text-center px-4 mt-4">
           <nav className="flex items-center justify-center gap-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-white/90 mb-4">
-            <Link href="/" className="hover:text-color-primary-400 transition-colors">
+            <Link href="/" className="hover:text-primary-400 transition-colors">
               Home
             </Link>
             <ChevronRight size={10} />
             <Link
               href={`/product-category/${slug}`}
-              className="hover:text-color-primary-400 transition-colors"
+              className="hover:text-primary-400 transition-colors"
             >
               {categoryTitle}
             </Link>
@@ -242,7 +242,7 @@ export default function SubCategoryView() {
               itemsPerPage={itemsPerPage}
               totalItems={ALL_PRODUCTS.length}
               className="w-full md:w-auto justify-center md:justify-start"
-              textClassName="text-color-primary-400"
+              textClassName="text-primary-400"
             />
             <div className="w-full md:w-auto overflow-visible">
               {/* Desktop Controls */}

@@ -200,8 +200,8 @@ function SearchResultsContent() {
           ) : null}
 
           {filteredProducts.length > 0 && hasMore && (
-            <div className="flex justify-center mt-12 px-4">
-              <p className="text-sm font-medium text-zinc-500 mb-2">
+            <div className="flex justify-center flex-col items-center gap-4 mt-12 ">
+              <p className="text-sm font-medium text-primary-400  text-center">
                 Showing {currentProducts.length} of {totalItems} products
               </p>
               <button
@@ -234,7 +234,7 @@ export default function SearchView() {
     <Suspense
       fallback={
         <div className="min-h-[50vh] flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-color-primary-500"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-500"></div>
         </div>
       }
     >

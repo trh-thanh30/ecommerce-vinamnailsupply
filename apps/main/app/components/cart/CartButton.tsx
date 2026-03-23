@@ -39,7 +39,7 @@ export default function CartButton({
     </>
   );
 
-  const borderStyle = { border: '2px solid var(--color-primary-400)' };
+  const borderStyle = { border: '2px solid var(--primary-400)' };
 
   if (href && !disabled) {
     return (

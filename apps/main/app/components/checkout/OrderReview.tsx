@@ -34,12 +34,12 @@ export default function OrderReview() {
                     fill
                     className="object-contain p-2 group-hover:scale-110 transition-transform duration-500"
                   />
-                  <div className="absolute top-0 right-0 bg-color-primary-500 text-white text-[10px] font-bold px-1.5 py-0.5">
+                  <div className="absolute top-0 right-0 bg-primary-500 text-white text-[10px] font-bold px-1.5 py-0.5">
                     ×{item.quantity}
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-gray-900 leading-tight group-hover:text-color-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
+                  <p className="text-sm font-bold text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
                     {item.name}
                   </p>
                   <p className="text-xs text-zinc-400 uppercase tracking-wider font-bold">

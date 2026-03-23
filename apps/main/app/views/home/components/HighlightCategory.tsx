@@ -54,7 +54,7 @@ function CategoryCard({ item, imageClassName }: { item: HighlightItem; imageClas
 
       {/* text below image */}
       <div className="px-0.5">
-        <h3 className="text-sm font-bold tracking-wide text-black transition-colors duration-200 group-hover:text-color-primary-500">
+        <h3 className="text-sm font-bold tracking-wide text-black transition-colors duration-200 group-hover:text-primary-500">
           {item.name}
         </h3>
         {item.subtitle && (
@@ -91,7 +91,7 @@ export default function HighlightCategory({ className, items }: HighlightCategor
           </div>
           <Link
             href="/product-category"
-            className="text-xs tracking-widest uppercase text-black transition-colors duration-200 hover:text-color-primary-500 font-medium"
+            className="text-xs tracking-widest uppercase text-black transition-colors duration-200 hover:text-primary-500 font-medium"
           >
             Explore All →
           </Link>

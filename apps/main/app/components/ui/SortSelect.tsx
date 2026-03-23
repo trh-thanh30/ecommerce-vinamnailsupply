@@ -48,9 +48,9 @@ const SortSelect = ({
     <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm whitespace-nowrap"
+        className="inline-flex items-center justify-center gap-1.5 rounded-full  bg-white px-4 py-1.5 hover:cursor-pointer transition-all shadow-sm whitespace-nowrap"
       >
-        <span className="text-zinc-400 mr-0.5 font-normal hidden md:inline">Sort by:</span>
+        <span className="text-zinc-400 mr-0.5 font-medium hidden md:inline">Sort by:</span>
         {activeOption?.label}
         <ChevronDown
           size={14}

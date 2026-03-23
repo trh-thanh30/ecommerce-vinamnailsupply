@@ -41,7 +41,7 @@ export default function ShoppingCart() {
                 <div className="flex-1 min-w-0 pr-6 lg:pr-4">
                   <Link
                     href={`/product/${item.id}`}
-                    className="text-[13px] font-bold text-gray-900 hover:text-color-primary-400 transition-colors leading-tight block line-clamp-2 uppercase"
+                    className="text-[13px] font-bold text-gray-900 hover:text-primary-400 transition-colors leading-tight block line-clamp-2 uppercase"
                   >
                     {item.name}
                   </Link>

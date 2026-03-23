@@ -34,13 +34,13 @@ export default function ShowingResults({
         className,
       )}
     >
-      <span className="text-zinc-400 mr-2">SHOWING</span>
+      <span className="text-zinc-500 mr-2">SHOWING</span>
       <span className={textClassName}>
         {showingFrom}-{showingTo}
       </span>
-      <span className="text-zinc-400 mx-2">OF</span>
+      <span className="text-zinc-500 mx-2">OF</span>
       <span className={textClassName}>{totalItems}</span>
-      <span className="text-zinc-400 ml-1">RESULTS</span>
+      <span className="text-zinc-500 ml-1">RESULTS</span>
     </div>
   );
 }

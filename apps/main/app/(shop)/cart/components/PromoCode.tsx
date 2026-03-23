@@ -45,7 +45,7 @@ export default function PromoCode() {
         <button
           type="submit"
           disabled={!code || status === 'loading'}
-          className="bg-zinc-900 text-white px-6 py-3 font-bold text-xs uppercase tracking-widest hover:bg-color-primary-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 cursor-pointer shadow-sm"
+          className="bg-zinc-900 text-white px-6 py-3 font-bold text-xs uppercase tracking-widest hover:bg-primary-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 cursor-pointer shadow-sm"
         >
           {status === 'loading' ? '...' : 'Apply'}
         </button>

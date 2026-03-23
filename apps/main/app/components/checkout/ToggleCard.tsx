@@ -29,7 +29,7 @@ export default function ToggleCard({
         'relative cursor-pointer transition-all duration-500 overflow-hidden border rounded-none group',
         isSelected
           ? 'border-zinc-900 bg-white shadow-sm'
-          : 'bg-white border-zinc-100 text-zinc-600 hover:border-color-primary-500',
+          : 'bg-white border-zinc-100 text-zinc-600 hover:border-primary-500',
       )}
     >
       <div className="p-5 flex items-start gap-4">
