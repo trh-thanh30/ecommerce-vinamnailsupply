@@ -35,6 +35,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   const [isMobileSearch, setIsMobileSearch] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [popularSuggestions, setPopularSuggestions] = useState<string[]>([]);
 
   const isSearching = isLoading || (isTyping && query.trim().length > 1);
   const router = useRouter();
@@ -47,6 +48,12 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
     if (savedHistory) {
       setHistory(JSON.parse(savedHistory));
     }
+
+    // Fetch popular suggestions
+    productApi
+      .getPopularSuggestions()
+      .then(setPopularSuggestions)
+      .catch(() => setPopularSuggestions([]));
   }, []);
 
   // Search logic — real API call
@@ -81,7 +88,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   const saveToHistory = (term: string) => {
     const trimmedTerm = term.trim();
     if (!trimmedTerm) return;
-    const newHistory = [trimmedTerm, ...history.filter((h) => h !== trimmedTerm)].slice(0, 5);
+    const newHistory = [trimmedTerm, ...history.filter((h) => h !== trimmedTerm)];
     setHistory(newHistory);
     localStorage.setItem('search_history', JSON.stringify(newHistory));
   };
@@ -268,16 +275,18 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {POPULAR_SUGGESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => handleTagClick(suggestion)}
-                    className="px-4 py-2 bg-white border border-gray-200 hover:border-primary-200 hover:bg-primary-50 rounded-full text-sm text-gray-600 transition-all"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
+                {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
+                  (suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => handleTagClick(suggestion)}
+                      className="px-4 py-2 bg-white border border-gray-200 hover:border-primary-200 hover:bg-primary-50 rounded-full text-sm hover:text-primary-400 transition-all font-medium text-gray-700"
+                    >
+                      {suggestion}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
           )}
@@ -304,7 +313,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     Products ({results.length})
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    {results.slice(0, 8).map((product) => (
+                    {results.map((product) => (
                       <Link
                         key={product.id}
                         href={`/product/${product.slug}`}
@@ -360,15 +369,17 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                   </p>
                   <div className="inline-flex flex-wrap justify-center gap-2">
                     <span className="text-sm text-gray-400 w-full mb-2">Try searching for:</span>
-                    {POPULAR_SUGGESTIONS.slice(0, 3).map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => handleTagClick(s)}
-                        className="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full transition-colors"
-                      >
-                        {s}
-                      </button>
-                    ))}
+                    {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
+                      (s) => (
+                        <button
+                          key={s}
+                          onClick={() => handleTagClick(s)}
+                          className="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full transition-colors"
+                        >
+                          {s}
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
               )}
@@ -489,15 +500,17 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     Popular Right Now
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {POPULAR_SUGGESTIONS.slice(0, 5).map((h) => (
-                      <button
-                        key={h}
-                        onClick={() => handleTagClick(h)}
-                        className="text-sm bg-white border border-gray-100 hover:border-primary-200 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-gray-900 transition-all"
-                      >
-                        {h}
-                      </button>
-                    ))}
+                    {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
+                      (h) => (
+                        <button
+                          key={h}
+                          onClick={() => handleTagClick(h)}
+                          className="text-sm bg-white border border-gray-100 hover:border-primary-200 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 cursor-pointer transition-all"
+                        >
+                          {h}
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
               </div>
@@ -526,7 +539,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       Products
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {results.slice(0, 6).map((p) => (
+                      {results.map((p) => (
                         <Link
                           key={p.id}
                           href={`/product/${p.slug}`}

@@ -22,4 +22,11 @@ export const productApi = {
     }
     return response.data.data;
   },
+  /**
+   * Fetch popular product and category names as search suggestions
+   */
+  getPopularSuggestions: async () => {
+    const response = await http.get<ApiResponse<string[]>>('/products/views/popular');
+    return response.data.data || [];
+  },
 };

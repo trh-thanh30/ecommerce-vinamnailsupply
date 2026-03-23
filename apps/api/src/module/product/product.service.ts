@@ -483,6 +483,30 @@ export class ProductService {
     });
   }
 
+  async getProductsPopular() {
+    const topProducts = await this.prisma.product.findMany({
+      where: {
+        is_deleted: false,
+        view_count: { gt: 5 },
+      },
+      select: {
+        name: true,
+        category_name: true,
+      },
+      orderBy: { view_count: 'desc' },
+      take: 20,
+    });
+
+    const suggestions = new Set<string>();
+
+    topProducts.forEach((p) => {
+      if (p.name) suggestions.add(p.name);
+      if (p.category_name) suggestions.add(p.category_name);
+    });
+
+    return Array.from(suggestions).slice(0, 10);
+  }
+
   /**
    * Increment view count
    */

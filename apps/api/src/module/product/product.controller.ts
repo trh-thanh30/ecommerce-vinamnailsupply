@@ -152,4 +152,11 @@ export class ProductController {
   remove(@Param('id') id: string) {
     return this.productService.remove(id);
   }
+
+  @Get('views/popular')
+  @Public()
+  @ApiOperation({ summary: 'Get popular products and categories' })
+  getProductsPopular() {
+    return this.productService.getProductsPopular();
+  }
 }
