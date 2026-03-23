@@ -1,3 +1,4 @@
+'use client';
 import React, { useState } from 'react';
 import ProductCard from '@/app/components/products/ProductCard';
 import { useProducts } from '@/app/hooks/useProduct';

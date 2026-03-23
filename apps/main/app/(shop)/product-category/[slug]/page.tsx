@@ -1,7 +1,7 @@
-'use client';
-
 import { CategoryView } from '@/app/views';
 
-export default function Page() {
-  return <CategoryView />;
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+
+  return <CategoryView slug={slug} />;
 }

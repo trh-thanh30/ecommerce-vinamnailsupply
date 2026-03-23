@@ -1,3 +1,4 @@
+'use client';
 import React, { useState, useMemo, useEffect } from 'react';
 import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';

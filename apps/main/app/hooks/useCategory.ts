@@ -6,10 +6,12 @@ import { CategoryQueryParams } from '@repo/shared';
  * Hook to fetch a list of categories
  * @param params Query parameters for filtering, sorting, and pagination
  */
-export const useCategories = (params?: CategoryQueryParams) => {
+export const useCategories = (params?: CategoryQueryParams, options?: { enabled?: boolean }) => {
   return useQuery({
     queryKey: ['categories', params],
     queryFn: () => categoryApi.getCategories(params),
+    placeholderData: (previousData) => previousData,
+    ...options,
   });
 };
 
@@ -27,10 +29,12 @@ export const useCategoryTree = () => {
  * Hook to fetch a single category by its slug
  * @param slug The category slug
  */
-export const useCategoryBySlug = (slug: string | null) => {
+export const useCategoryBySlug = (slug: string | null, options?: { enabled?: boolean }) => {
   return useQuery({
     queryKey: ['category', slug],
     queryFn: () => categoryApi.getCategoryBySlug(slug!),
-    enabled: !!slug,
+    placeholderData: (previousData) => previousData,
+    ...options,
+    enabled: (options?.enabled ?? true) && !!slug,
   });
 };

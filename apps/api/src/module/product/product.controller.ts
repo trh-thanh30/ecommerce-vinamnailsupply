@@ -66,7 +66,7 @@ export class ProductController {
       defaultSortBy: 'created_at',
       defaultSort: 'desc',
       allowedSortBy: ['created_at', 'name', 'base_price', 'view_count'],
-      searchBy: ['name', 'description', 'sku'],
+      searchBy: ['name', 'description', 'sku', 'category_name', 'brand_name'],
       searchKey: 'q',
       rangeFields: ['base_price'],
       schema: z.object({
@@ -75,6 +75,9 @@ export class ProductController {
         barcode: z.string().optional(),
         status: z.nativeEnum(product_status).optional(),
         category_id: z.string().optional(),
+        category_name: z.string().optional(),
+        brand_id: z.string().optional(),
+        brand_name: z.string().optional(),
         is_featured: z.string().optional(),
       }),
     })

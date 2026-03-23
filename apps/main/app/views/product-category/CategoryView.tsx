@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { useParams } from 'next/navigation';
 import { ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import SectionDivider from '@/app/components/ui/SectionDivider';
@@ -23,14 +22,8 @@ import {
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ShowingResults from '@/app/components/ui/ShowingResults';
 import { useProducts } from '@/app/hooks/useProduct';
-
-const BRAND_OPTIONS = [
-  { label: 'OPI', value: 'opi' },
-  { label: 'CND', value: 'cnd' },
-  { label: 'Essie', value: 'essie' },
-  { label: 'Gelish', value: 'gelish' },
-  { label: 'DND', value: 'dnd' },
-];
+import { useCategoryBySlug } from '@/app/hooks/useCategory';
+import { useBrands } from '@/app/hooks/useBrand';
 
 const COLOR_OPTIONS = [
   { label: 'Red', value: 'red', colorHex: '#ef4444' },
@@ -46,9 +39,7 @@ const PRICE_OPTIONS = [
   { label: 'Over £20', value: 'over-20' },
 ];
 
-export default function CategoryView() {
-  const params = useParams();
-  const slug = (params?.slug as string) || '';
+export default function CategoryView({ slug }: { slug: string }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
@@ -64,24 +55,33 @@ export default function CategoryView() {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [gridCols, setGridCols] = useState(3);
 
+  const { data: brandsData } = useBrands({ limit: 100 });
+  const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+
   React.useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setGridCols(2);
     }
   }, []);
 
-  const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
+  const { data: categoryData } = useCategoryBySlug(slug);
+  const categoryTitle = categoryData?.name || slug?.replace(/-/g, ' ').toUpperCase();
 
-  const { data: productsData, isLoading } = useProducts({
-    limit: itemsPerPage,
-    page: currentPage,
-    category_name: slug, // Assuming slug matches category_id or we filter by category
-  });
+  const { data: productsData, isLoading } = useProducts(
+    {
+      limit: itemsPerPage,
+      page: currentPage,
+      category_id: categoryData?.id,
+      brand_id: selectedBrand || undefined,
+    },
+    {
+      enabled: !!categoryData?.id,
+    },
+  );
 
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
-  console.log(productsData);
   const renderPageButtons = () => {
     const buttons: React.ReactNode[] = [];
     if (totalPages <= 1) return buttons;
@@ -108,9 +108,9 @@ export default function CategoryView() {
   return (
     <div className="relative min-h-screen pb-16 bg-white">
       {/* Subtle Page Texture */}
-      <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.02]">
+      {/* <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.02]">
         <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/clean-textile.png')]"></div>
-      </div>
+      </div> */}
 
       {/* Gorgeous Hero Banner for Category */}
       <div className="relative w-full h-70 md:h-120 flex items-center justify-center overflow-hidden mb-12  shadow-sm z-10">
@@ -125,10 +125,10 @@ export default function CategoryView() {
         <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
 
         <div className="relative z-10 text-center px-4 mt-8">
-          <span className="inline-block py-1.5 px-6 bg-white/40 backdrop-blur-md border  border-white/50 text-gray-900 font-semibold text-[10px] uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
+          <span className="inline-block py-1.5 px-6 bg-white/70 backdrop-blur-md border  border-white/80 text-gray-500 font-semibold text-sm uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
             Premium Collection
           </span>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-semibold text-primary-500 uppercase tracking-tighter drop-shadow-sm">
+          <h1 className="text-2xl md:text-3xl lg:text-5xl font-semibold text-primary-500/80 uppercase tracking-tighter drop-shadow-sm">
             {categoryTitle}
           </h1>
         </div>
@@ -215,7 +215,7 @@ export default function CategoryView() {
             <div className="hidden md:flex flex-wrap items-center gap-2 p-5 md:px-8 md:py-5">
               <QuickFilterDropdown
                 label="Brand"
-                options={BRAND_OPTIONS}
+                options={brandOptions}
                 selectedValue={selectedBrand}
                 onSelect={setSelectedBrand}
               />

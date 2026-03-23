@@ -76,8 +76,8 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
   const navLinks = [
     { label: 'NEW IN', href: '/new-product' },
     { label: 'NAIL POLISH', href: '/product-category/nail-polish', hasMega: true },
-    // { label: 'GEL POLISH', href: '/product-category/gel-polish', hasMega: true },
-    // { label: 'NAILS', href: '#', hasMega: true },
+    { label: 'GEL POLISH', href: '/product-category/gel-polish', hasMega: true },
+    { label: 'NAILS', href: '#', hasMega: true },
     { label: 'BRANDS', href: '/#', hasMega: true },
     { label: 'BEAUTY', href: '/product-category/beauty' },
     { label: 'SALE', href: '/sale' },

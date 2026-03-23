@@ -6,10 +6,12 @@ import { ProductQueryParams } from '@repo/shared';
  * Hook to fetch a list of products
  * @param params Query parameters for filtering, sorting, and pagination
  */
-export const useProducts = (params?: ProductQueryParams) => {
+export const useProducts = (params?: ProductQueryParams, options?: { enabled?: boolean }) => {
   return useQuery({
     queryKey: ['products', params],
     queryFn: () => productApi.getProducts(params),
+    placeholderData: (previousData) => previousData,
+    ...options,
   });
 };
 
