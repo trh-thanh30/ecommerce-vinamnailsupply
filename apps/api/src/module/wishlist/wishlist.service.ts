@@ -103,6 +103,12 @@ export class WishlistService {
           select: {
             images: true,
             slug: true,
+            category_id: true,
+            category_name: true,
+            brand_id: true,
+            brand_name: true,
+            view_count: true,
+            quantity: true,
           },
         },
         variant: {
@@ -129,6 +135,12 @@ export class WishlistService {
               select: {
                 images: true,
                 slug: true,
+                category_id: true,
+                category_name: true,
+                brand_id: true,
+                brand_name: true,
+                view_count: true,
+                quantity: true,
               },
             },
             variant: {

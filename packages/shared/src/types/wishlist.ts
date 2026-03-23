@@ -10,6 +10,12 @@ export interface WishItem {
   product?: {
     images: string[];
     slug: string;
+    category_id?: string;
+    category_name?: string;
+    brand_id?: string;
+    brand_name?: string;
+    view_count?: number;
+    quantity?: number;
   };
   variant?: {
     image_url: string | null;
