@@ -53,7 +53,7 @@ export default function CategoryView({ slug }: { slug: string }) {
   });
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [gridCols, setGridCols] = useState(3);
+  const [gridCols, setGridCols] = useState(4);
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
@@ -135,32 +135,6 @@ export default function CategoryView({ slug }: { slug: string }) {
       </div>
 
       <div className="relative z-10">
-        {/* <SectionDivider title={`${categoryTitle} BY BRAND`} icon={LayoutGrid} /> */}
-
-        {/* <HighlightCategory
-          items={BRANDS.map((brand) => ({
-            ...brand,
-            href: `/product-category/${slug}/${brand.name.toLowerCase().replace(/\s+/g, '-')}`,
-          }))}
-          backgroundColor="transparent"
-          className="py-0 mb-4 md:mb-8"
-          gridCols={6}
-          textAlign="center"
-        />
-
-        <SectionDivider title="CORE ESSENTIALS" icon={Sparkles} />
-
-        <HighlightCategory
-          items={ESSENTIALS.map((item) => ({
-            ...item,
-            href: `/product-category/${slug}/${item.name.toLowerCase().replace(/\s+/g, '-')}`,
-          }))}
-          backgroundColor="transparent"
-          className="py-0 mb-4 md:mb-8"
-          gridCols={6}
-          textAlign="center"
-        /> */}
-
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">

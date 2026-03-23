@@ -98,21 +98,21 @@ function SearchResultsContent() {
           <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-bold text-gray-900/40 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
-                <Search size={14} className="text-gray-900/60" />
+                <Search size={14} className="text-primary-400" />
                 Search Results
               </p>
-              <h1 className="text-3xl md:text-5xl font-black text-gray-900 tracking-tight">
+              <h1 className="text-3xl md:text-5xl font-black text-gray-600 tracking-tight">
                 {query ? (
                   <span>
-                    Results for <span className="text-color-primary-400">&quot;{query}&quot;</span>
+                    Results for <span className="text-primary-400">&quot;{query}&quot;</span>
                   </span>
                 ) : (
                   'All Products'
                 )}
               </h1>
             </div>
-            <p className="text-gray-900/60 text-sm font-medium bg-color-primary-500/5 px-4 py-2 rounded-full w-fit mx-auto md:mx-0">
-              Found <span className="font-bold text-gray-900">{totalItems}</span> items
+            <p className="text-primary-400 text-sm font-medium bg-primary-50 px-4 py-2 rounded-full w-fit mx-auto md:mx-0">
+              Found <span className="font-bold text-primary-500">{totalItems}</span> items
             </p>
           </div>
 
@@ -121,12 +121,11 @@ function SearchResultsContent() {
             <SearchBar className="bg-white shadow-sm ring-1 ring-[#eaddcf]/80" />
           </div>
 
-          <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-8">
+          <div className="bg-white  rounded-md border border-gray-100 shadow-xs mb-8">
             {/* Top Row: Showing & Display Controls */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
               <div className="text-sm font-medium text-zinc-500">
-                Showing{' '}
-                <span className="text-color-primary-400 font-bold">{currentProducts.length}</span>{' '}
+                Showing <span className="text-primary-400 font-bold">{currentProducts.length}</span>{' '}
                 of <span className="font-bold">{totalItems}</span> results
               </div>
               <div className="w-full md:w-auto overflow-visible">
@@ -253,7 +252,7 @@ function SearchResultsContent() {
             <div className={cn('w-full', getGridClasses(gridCols))}>
               {isLoading ? (
                 <div className="col-span-full flex justify-center py-20">
-                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-color-primary-400"></div>
+                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
                 </div>
               ) : (
                 currentProducts.map((product) => (
@@ -280,7 +279,7 @@ function SearchResultsContent() {
                 onClick={() => {
                   window.location.href = '/';
                 }}
-                className="px-8 py-3 bg-color-primary-500 text-white font-bold rounded-full hover:bg-color-primary-500/90 transition-colors shadow-sm hover:shadow-md uppercase tracking-widest text-xs"
+                className="px-8 py-3 bg-primary-500 text-white font-bold rounded-full hover:bg-primary-500/90 transition-colors shadow-sm hover:shadow-md uppercase tracking-widest text-xs"
               >
                 Continue Shopping
               </button>
@@ -294,7 +293,7 @@ function SearchResultsContent() {
               </p>
               <button
                 onClick={handleLoadMore}
-                className="px-8 py-3.5 bg-white border border-color-primary-500 text-gray-900 font-bold rounded-full hover:bg-color-primary-500 hover:text-white transition-all shadow-sm hover:shadow-md active:scale-95 uppercase tracking-widest text-xs"
+                className="px-8 py-3.5 bg-white border border-primary-500 text-gray-900 font-bold rounded-full hover:bg-color-primary-500 hover:text-white transition-all shadow-sm hover:shadow-md active:scale-95 uppercase tracking-widest text-xs"
               >
                 Load More Products
               </button>
