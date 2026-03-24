@@ -12,7 +12,7 @@ export function EmptyWishlist() {
         </div>
       </div>
 
-      <h3 className="text-2xl font-bold text-gray-900 mb-3 tracking-tight">
+      <h3 className="text-2xl font-bold text-primary-500 mb-3 tracking-tight">
         Your Wishlist is Empty
       </h3>
       <p className="text-gray-900/50 text-sm max-w-sm mb-10 leading-relaxed font-medium">
@@ -21,7 +21,7 @@ export function EmptyWishlist() {
 
       <Link
         href="/new-product"
-        className="group flex items-center gap-3 bg-primary-500 text-[#fff9f3] px-10 py-4 rounded-2xl font-black text-[11px] uppercase tracking-[0.2em] hover:bg-primary-500/90 shadow-xl shadow-primary-500/10 transition-all duration-300 active:scale-95"
+        className="group flex items-center gap-3 bg-primary-500 text-[#fff9f3] px-10 py-4 rounded-sm font-black text-[12px] uppercase tracking-[0.2em] hover:bg-primary-500/90 shadow-xl shadow-primary-500/10 transition-all duration-300 active:scale-95 cursor-pointer"
       >
         Start Exploring
         <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
