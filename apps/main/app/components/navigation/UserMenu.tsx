@@ -6,6 +6,7 @@ import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
+import { usePathname } from 'next/navigation';
 
 const menuItems = [
   {
@@ -30,6 +31,7 @@ const menuItems = [
   },
 ];
 export default function UserMenu() {
+  const pathName = usePathname();
   const { user, isAuthenticated } = useAuthStore();
   const { logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -46,6 +48,7 @@ export default function UserMenu() {
     }, 150); // Delay 150ms trước khi đóng để tránh chớp tắt
   };
 
+  console.log(pathName.includes('profile'));
   if (!isAuthenticated) {
     return (
       <Link
@@ -75,9 +78,13 @@ export default function UserMenu() {
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500">
-            <Avatar className="h-10 w-10  group-hover:border-primary-200 group-hover:shadow-md group-hover:shadow-primary-200/10 transition-all duration-300">
+            <Avatar
+              className={`h-10 w-10  group-hover:border-primary-200 group-hover:shadow-md group-hover:shadow-primary-200/10 transition-all duration-300 ${pathName.includes('profile') && 'border-primary-200  shadow-md shadow-primary-200/10 '}`}
+            >
               <AvatarImage src={user?.avatar_url} alt={userName} className="object-cover" />
-              <AvatarFallback className=" border border-gray-100 bg-white hover:bg-primary-50 hover:text-primary-400 hover:border-primary-50 transition-colors duration-300">
+              <AvatarFallback
+                className={`border border-gray-100 bg-white hover:bg-primary-50 hover:text-primary-400 hover:border-primary-50 transition-colors duration-300 ${pathName.includes('profile') && 'bg-primary-50  text-primary-400 border-primary-50'}`}
+              >
                 {userInitials}
               </AvatarFallback>
             </Avatar>

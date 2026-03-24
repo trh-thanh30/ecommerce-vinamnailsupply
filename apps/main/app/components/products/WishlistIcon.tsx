@@ -2,9 +2,10 @@
 import { Heart } from 'lucide-react';
 import { useWishlist } from '@/app/hooks/useWishlist';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 export default function WishlistIcon() {
+  const pathName = usePathname();
   const { getItemCount } = useWishlist();
-
   const itemCount = getItemCount();
 
   return (
@@ -13,7 +14,9 @@ export default function WishlistIcon() {
         href="/wishlist"
         className="flex items-center gap-2.5 cursor-pointer border-none bg-transparent p-0 outline-none decoration-none"
       >
-        <span className="text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block">
+        <span
+          className={`text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block  ${pathName === '/wishlist' && 'text-primary-400'}`}
+        >
           Wishlist
         </span>
         <div className="relative flex items-center justify-center">
@@ -21,7 +24,7 @@ export default function WishlistIcon() {
             <Heart
               size={22}
               strokeWidth={1.2}
-              className={`transition-all duration-500 ease-in-out ${itemCount > 0 ? 'fill-primary-400 text-primary-400' : ''}`}
+              className={`transition-all duration-500 ease-in-out ${itemCount > 0 ? 'fill-primary-400 text-primary-400' : ''}   ${pathName === '/wishlist' && 'fill-primary-400 text-primary-400'}`}
             />
           </div>
           {itemCount > 0 && (

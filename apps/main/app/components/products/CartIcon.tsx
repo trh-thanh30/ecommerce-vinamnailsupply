@@ -4,8 +4,10 @@ import { useCart } from '@/app/hooks/useCart';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import MiniCart from '@/app/components/cart/MiniCart';
+import { usePathname } from 'next/navigation';
 
 export default function CartIcon() {
+  const pathName = usePathname();
   const { getItemCount } = useCart();
   const [mounted, setMounted] = useState(false);
 
@@ -22,11 +24,15 @@ export default function CartIcon() {
         href="/cart"
         className="flex items-center gap-2.5 cursor-pointer border-none bg-transparent p-0 outline-none decoration-none"
       >
-        <span className="text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block">
+        <span
+          className={`${pathName === '/cart' && 'text-primary-400'} text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block`}
+        >
           Basket
         </span>
         <div className="relative flex items-center justify-center">
-          <div className="p-1.5 text-gray-900/60 group-hover:text-primary-400 transition-all duration-500 ease-in-out group-hover:scale-105">
+          <div
+            className={`${pathName === '/cart' && 'text-primary-400'} p-1.5 text-gray-900/60 group-hover:text-primary-400 transition-all duration-500 ease-in-out group-hover:scale-105`}
+          >
             <ShoppingBag
               size={22}
               strokeWidth={1.2}
