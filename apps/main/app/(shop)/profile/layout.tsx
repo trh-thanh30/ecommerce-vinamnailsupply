@@ -2,7 +2,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { UserCircle, Package, Settings, ChevronRight, Star } from 'lucide-react';
+import { UserCircle, Package, Settings, ChevronRight, Star, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const sidebarItems = [
@@ -10,6 +10,11 @@ const sidebarItems = [
     title: 'Profile',
     href: '/profile',
     icon: UserCircle,
+  },
+  {
+    title: 'Addresses',
+    href: '/profile/address',
+    icon: MapPin,
   },
   {
     title: 'My Orders',

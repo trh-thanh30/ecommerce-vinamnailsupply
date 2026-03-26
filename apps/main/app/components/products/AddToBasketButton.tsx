@@ -5,7 +5,6 @@ import { ShoppingBasket, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCart } from '@/app/hooks/useCart';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@repo/shared';
 
 interface AddToBasketButtonProps {
   product: {
@@ -27,9 +26,8 @@ const AddToBasketButton = ({
   showIcon = false,
   variant = 'outline',
 }: AddToBasketButtonProps) => {
-  const { addItem } = useCart();
+  const { addItem, isAdding } = useCart();
   const router = useRouter();
-  const toast = useToast();
   const [isAddedLocally, setIsAddedLocally] = useState(false);
 
   const baseStyles =
@@ -44,22 +42,28 @@ const AddToBasketButton = ({
       'bg-primary-400 text-white border border-solid border-primary-400 hover:bg-primary-400',
   };
 
-  const handleClick = (e: React.MouseEvent) => {
+  const handleClick = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (isAddedLocally) {
       router.push('/cart');
     } else {
-      addItem(product, quantity);
-      setIsAddedLocally(true);
-      toast.success(`${product.name} added to basket`);
+      try {
+        const result = await addItem(product, quantity);
+        if (result) {
+          setIsAddedLocally(true);
+        }
+      } catch {
+        // Error is handled in useCart toast
+      }
     }
   };
 
   return (
     <button
       onClick={handleClick}
+      disabled={isAdding}
       className={cn(
         'relative overflow-hidden transition-all duration-500 ease-in-out px-6 ',
         isAddedLocally

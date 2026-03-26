@@ -31,7 +31,7 @@ export default function CartIcon() {
         </span>
         <div className="relative flex items-center justify-center">
           <div
-            className={`${pathName === '/cart' && 'text-primary-400'} p-1.5 text-gray-900/60 group-hover:text-primary-400 transition-all duration-500 ease-in-out group-hover:scale-105`}
+            className={`${pathName === '/cart' && 'text-primary-400'} ${itemCount > 0 && 'text-primary-400'}  p-1.5 text-gray-900/60 group-hover:text-primary-400 transition-all duration-500 ease-in-out group-hover:scale-105`}
           >
             <ShoppingBag
               size={22}

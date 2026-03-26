@@ -10,11 +10,10 @@ import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
 import BillingForm from '@/app/components/checkout/BillingForm';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
-import CouponLoginToggles from '@/app/components/checkout/CouponLoginToggles';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
 
 export default function CheckOutView() {
-  const { items, getTotalPrice, clearCart } = useCart();
+  const { items, getTotalPrice } = useCart();
   const [mounted, setMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
@@ -61,7 +60,6 @@ export default function CheckOutView() {
     await new Promise((resolve) => setTimeout(resolve, 2000));
 
     setIsSubmitting(false);
-    clearCart();
     router.push('/checkout/order');
   };
 
@@ -112,15 +110,15 @@ export default function CheckOutView() {
 
   return (
     <div className="bg-white min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="mb-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
           <CheckoutSteps currentStep={2} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Column: Form Details */}
           <div className="lg:col-span-7 space-y-8">
-            <CouponLoginToggles />
+            {/* <CouponLoginToggles /> */}
 
             <form
               id="checkout-form"
@@ -128,7 +126,7 @@ export default function CheckOutView() {
               noValidate
               className="space-y-8"
             >
-              <div className="bg-white border border-zinc-100 shadow-sm overflow-hidden">
+              <div className="bg-white shadow-sm overflow-hidden">
                 <BillingForm
                   register={register}
                   errors={errors}

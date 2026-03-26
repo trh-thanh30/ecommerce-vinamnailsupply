@@ -3,13 +3,15 @@ import { Heart } from 'lucide-react';
 import { useWishlist } from '@/app/hooks/useWishlist';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import MiniWishlist from '@/app/components/wishlist/MiniWishlist';
+
 export default function WishlistIcon() {
   const pathName = usePathname();
   const { getItemCount } = useWishlist();
   const itemCount = getItemCount();
 
   return (
-    <div className="relative group flex items-center h-full">
+    <div className="relative group">
       <Link
         href="/wishlist"
         className="flex items-center gap-2.5 cursor-pointer border-none bg-transparent p-0 outline-none decoration-none"
@@ -34,6 +36,13 @@ export default function WishlistIcon() {
           )}
         </div>
       </Link>
+
+      {/* MiniWishlist Dropdown */}
+      <div className="absolute top-full right-0 mt-2 w-120 bg-white rounded-sm shadow-xs border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right scale-95 group-hover:scale-100 z-50 overflow-hidden">
+        <div className="p-1">
+          <MiniWishlist />
+        </div>
+      </div>
     </div>
   );
 }

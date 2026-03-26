@@ -1,6 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { clientConfig } from 'app/config';
+import { type ConfigType } from '@nestjs/config';
 
 export interface PostcodeLookupResult {
   postcode: string;
@@ -41,14 +43,18 @@ interface PostcodeSearchResponse {
 export class CommonService {
   private readonly logger = new Logger(CommonService.name);
 
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly httpService: HttpService,
+    @Inject(clientConfig.KEY)
+    private readonly clientCfg: ConfigType<typeof clientConfig>,
+  ) {}
 
   async getUkAreas(query: string): Promise<FormattedUkArea[]> {
     if (!query || query.length < 2) return [];
 
     try {
       // 1. First try autocomplete to get potential postcodes
-      const autocompleteUrl = `https://api.postcodes.io/postcodes/${query}/autocomplete`;
+      const autocompleteUrl = `${this.clientCfg.postcodesApi}/postcodes/${query}/autocomplete`;
       const autocompleteRes = await firstValueFrom(
         this.httpService.get<PostcodeAutocompleteResponse>(autocompleteUrl),
       );
@@ -56,7 +62,7 @@ export class CommonService {
       const postcodes = autocompleteRes.data.result;
       if (!postcodes || postcodes.length === 0) {
         // If no matches, try a more general search if query looks like a full postcode
-        const searchUrl = `https://api.postcodes.io/postcodes?q=${query}`;
+        const searchUrl = `${this.clientCfg.postcodesApi}/postcodes?q=${query}`;
         const searchRes = await firstValueFrom(
           this.httpService.get<PostcodeSearchResponse>(searchUrl),
         );
@@ -65,11 +71,10 @@ export class CommonService {
 
       // 2. Fetch details for the first few matches
       // Limit to 5 to avoid overloading
-      const topMatches = postcodes.slice(0, 5);
       const details = await Promise.all(
-        topMatches.map(async (pc: string) => {
+        postcodes.map(async (pc: string) => {
           try {
-            const lookupUrl = `https://api.postcodes.io/postcodes/${pc}`;
+            const lookupUrl = `${this.clientCfg.postcodesApi}/postcodes/${pc}`;
             const lookupRes = await firstValueFrom(
               this.httpService.get<PostcodeLookupResponse>(lookupUrl),
             );

@@ -55,7 +55,7 @@ export class ShippingFeeService {
     tx?: Prisma.TransactionClient,
   ) {
     const client = tx || this.prisma;
-    const { country = 'Vietnam', area, distance, orderValue = 0 } = params;
+    const { country, area, distance, orderValue = 0 } = params;
 
     // 1. Try to find area-based fee
     let feeRecord: ShippingFee | null = null;

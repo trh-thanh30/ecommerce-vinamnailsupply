@@ -23,13 +23,13 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
       <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-white border-2 border-primary-500 flex items-center justify-center shadow-sm">
-            <span className="text-gray-900 font-bold text-sm">{currentStep}</span>
+            <span className="text-gray-900 font-semibold text-sm">{currentStep}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
+            <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-widest">
               Step {currentStep} of {steps.length}
             </span>
-            <span className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+            <span className="text-sm font-semibold text-zinc-900 uppercase tracking-wider">
               {currentStepData?.label}
             </span>
           </div>
@@ -52,7 +52,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
 
         {/* Animated Progress Fill */}
         <div
-          className="absolute top-6 left-0 h-1 bg-primary-500 -translate-y-1/2 z-0 transition-all duration-1000 cubic-bezier(0.4, 0, 0.2, 1) rounded-full shadow-[0_0_10px_rgba(251,47,154,0.3)]"
+          className="absolute top-6 left-0 h-1 bg-primary-500 -translate-y-1/2 z-0 transition-all duration-1000 cubic-bezier(0.4, 0, 0.2, 1) rounded-full shadow-primary-50"
           style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
         />
 
@@ -88,8 +88,8 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                 ) : (
                   <span
                     className={cn(
-                      'text-lg font-bold transition-all duration-500',
-                      isCurrent ? 'scale-110' : 'scale-100',
+                      'text-lg font-semibold transition-all duration-500',
+                      isCurrent ? 'scale-110 text-primary-400' : 'scale-100',
                     )}
                   >
                     {step.id}
@@ -101,8 +101,8 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                 <span
                   className={cn(
                     'whitespace-nowrap text-[15px] font-bold uppercase tracking-[0.2em] transition-all duration-500',
-                    isActive ? 'text-zinc-900' : 'text-zinc-400',
-                    isClickable && 'group-hover:text-gray-900 cursor-pointer',
+                    isActive ? 'text-primary-400' : 'text-zinc-400',
+                    isClickable && 'group-hover:text-primary-400 cursor-pointer',
                   )}
                 >
                   {step.label}

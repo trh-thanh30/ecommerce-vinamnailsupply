@@ -15,8 +15,10 @@ export interface User {
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
+  showAuthModal: boolean;
   setUser: (user: User | null) => void;
   logout: () => void;
+  setShowAuthModal: (show: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -24,11 +26,17 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       isAuthenticated: false,
+      showAuthModal: false,
       setUser: (user) => set({ user, isAuthenticated: !!user }),
       logout: () => set({ user: null, isAuthenticated: false }),
+      setShowAuthModal: (show) => set({ showAuthModal: show }),
     }),
     {
       name: 'auth-storage', // Lưu trạng thái đăng nhập vào localStorage
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+      }), // Only persist user and isAuthenticated, not the modal state
     },
   ),
 );

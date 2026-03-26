@@ -3,12 +3,12 @@ import type { Config } from 'tailwindcss';
 
 export default {
   content: [
-    './views/**/*.hbs',           // if you use Handlebars
-    './views/**/*.ejs',           // or EJS
-    './src/docs/**/*.hbs',        // Handlebars templates in docs
+    './views/**/*.hbs', // if you use Handlebars
+    './views/**/*.ejs', // or EJS
+    './src/docs/**/*.hbs', // Handlebars templates in docs
     './src/docs/templates/**/*.hbs', // Specific templates folder
-    './src/**/*.ts',              // class tailwind generated in ts (string template, etc.)
-    './public/**/*.html',         // if you have static html files
+    './src/**/*.ts', // class tailwind generated in ts (string template, etc.)
+    './public/**/*.html', // if you have static html files
   ],
   darkMode: 'class', // Enable dark mode with class strategy
   theme: {
@@ -25,7 +25,7 @@ export default {
           700: '#1d4ed8',
           800: '#1e40af',
           900: '#1e3a8a',
-        }
+        },
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

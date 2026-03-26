@@ -21,19 +21,19 @@ export default function CartView() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-12">
         <CheckoutSteps currentStep={1} />
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 lg:items-stretch lg:h-[640px]">
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 lg:items-stretch lg:h-160">
         {/* Product List Section */}
-        <div className="lg:w-[70%] flex flex-col h-full">
+        <div className="lg:w-2/3 flex flex-col h-full">
           <ShoppingCart />
         </div>
 
         {/* Sidebar Section */}
-        <div className="lg:w-[30%] flex flex-col h-full">
+        <div className="lg:w-1/3 flex flex-col h-full">
           <BasketTotals />
         </div>
       </div>

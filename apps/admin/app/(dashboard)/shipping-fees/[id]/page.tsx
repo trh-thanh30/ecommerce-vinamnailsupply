@@ -1,5 +1,6 @@
 import { ShippingFeeFormView } from '@/app/views';
 
-export default function EditShippingFeePage({ params }: { params: { id: string } }) {
-  return <ShippingFeeFormView feeId={params.id} mode="edit" />;
+export default async function EditShippingFeePage({ params }: { params: { id: string } }) {
+  const { id } = await params;
+  return <ShippingFeeFormView feeId={id} mode="edit" />;
 }

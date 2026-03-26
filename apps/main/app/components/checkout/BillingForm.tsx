@@ -47,8 +47,8 @@ const InputField = ({
       className={cn(
         'w-full bg-white border p-3 rounded-none focus:outline-none transition-all text-sm font-medium placeholder:text-zinc-300',
         error
-          ? 'border-primary-400 focus:border-primary-400 focus:ring-1 focus:ring-primary-400/20'
-          : 'border-zinc-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20',
+          ? 'border-primary-400 focus:border-primary-400 focus:ring-1 focus:ring-primary-400'
+          : 'border-zinc-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-400',
       )}
     />
     {error && (
@@ -169,7 +169,7 @@ export default function BillingForm({
         onClick={toggleOpen}
         className={cn(
           'flex items-center justify-between p-5 border cursor-pointer transition-all duration-300 group bg-white',
-          isOpen ? 'border-zinc-900' : 'border-zinc-100 hover:border-primary-500',
+          isOpen ? 'border-primary-400' : 'border-zinc-100 hover:border-primary-400',
         )}
       >
         <div className="flex items-center gap-4">
@@ -208,7 +208,7 @@ export default function BillingForm({
         className={cn(
           'overflow-hidden transition-all duration-500 ease-in-out border-x border-b border-zinc-100 bg-white',
           isOpen
-            ? 'max-h-[5000px] opacity-100 p-6 visible'
+            ? 'max-h-125 opacity-100 p-6 visible'
             : 'max-h-0 opacity-0 p-0 invisible border-none',
         )}
       >

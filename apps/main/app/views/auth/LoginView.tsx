@@ -19,7 +19,12 @@ import { loginSchema, LoginInput } from '@/app/schema/auth.schema';
 import { useAuth } from '@/app/hooks/useAuth';
 import { Eye, EyeOff } from 'lucide-react';
 
-export function LoginView() {
+interface LoginViewProps {
+  onSwitchToRegister?: () => void;
+  isModal?: boolean;
+}
+
+export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
   const { login, isLoginLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const toast = useToast();
@@ -115,12 +120,22 @@ export function LoginView() {
             </Button>
             <div className="text-center text-sm text-zinc-600">
               Don&apos;t have an account ?{' '}
-              <Link
-                href="/register"
-                className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"
-              >
-                Sign up now !
-              </Link>
+              {isModal && onSwitchToRegister ? (
+                <button
+                  type="button"
+                  onClick={onSwitchToRegister}
+                  className="font-semibold text-pink-600 hover:text-pink-700 hover:underline bg-transparent border-none p-0 cursor-pointer"
+                >
+                  Sign up now !
+                </button>
+              ) : (
+                <Link
+                  href="/register"
+                  className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"
+                >
+                  Sign up now !
+                </Link>
+              )}
             </div>
           </CardFooter>
         </form>

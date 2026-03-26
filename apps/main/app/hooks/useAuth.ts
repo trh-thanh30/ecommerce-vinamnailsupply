@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 export const useAuth = () => {
   const setUser = useAuthStore((state) => state.setUser);
   const logoutStore = useAuthStore((state) => state.logout);
+  const setShowAuthModal = useAuthStore((state) => state.setShowAuthModal);
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -28,6 +29,7 @@ export const useAuth = () => {
     onSuccess: async (data) => {
       tokenStore.set(data.access_token);
       setUser(data.user);
+      setShowAuthModal(false);
 
       // Merge guest wishlist into user wishlist after login
       try {
@@ -98,6 +100,17 @@ export const useAuth = () => {
     },
   });
 
+  // Lấy thông tin profile hiện tại (rehydration)
+  const getProfileMutation = useMutation({
+    mutationFn: async () => {
+      const response = await http.get('/auth/me');
+      return response.data.data;
+    },
+    onSuccess: (data) => {
+      setUser(data);
+    },
+  });
+
   return {
     // Dùng mutateAsync để có thể await và kiểm tra truthiness (nếu cần)
     login: loginMutation.mutateAsync,
@@ -106,6 +119,7 @@ export const useAuth = () => {
     logout: logoutMutation.mutateAsync,
     forgotPassword: forgotPasswordMutation.mutateAsync,
     resetPassword: resetPasswordMutation.mutateAsync,
+    getProfile: getProfileMutation.mutateAsync,
 
     // Trạng thái Loading
     isLoading:
@@ -114,11 +128,13 @@ export const useAuth = () => {
       verifyMutation.isPending ||
       logoutMutation.isPending ||
       forgotPasswordMutation.isPending ||
-      resetPasswordMutation.isPending,
+      resetPasswordMutation.isPending ||
+      getProfileMutation.isPending,
     isLoginLoading: loginMutation.isPending,
     isRegisterLoading: registerMutation.isPending,
     isVerifyLoading: verifyMutation.isPending,
     isForgotPasswordLoading: forgotPasswordMutation.isPending,
     isResetPasswordLoading: resetPasswordMutation.isPending,
+    isProfileLoading: getProfileMutation.isPending,
   };
 };

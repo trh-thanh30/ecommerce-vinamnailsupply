@@ -23,7 +23,7 @@ export default function MiniCart() {
         {items.map((item) => (
           <div
             key={item.id}
-            className="group/item flex gap-3 p-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors relative"
+            className="group/item group flex gap-3 p-3 border-b border-gray-100 last:border-0 hover:bg-primary-50 cursor-pointer transition-colors relative  duration-200"
           >
             <div className="relative h-14 w-14 shrink-0 bg-white border border-gray-100 rounded overflow-hidden">
               <Image
@@ -37,13 +37,13 @@ export default function MiniCart() {
               <div className="flex justify-between items-start gap-2">
                 <Link
                   href={`/product/${item.id}`}
-                  className="text-xs font-medium text-zinc-900 hover:text-primary-ansition-colors truncate"
+                  className="text-xs font-medium text-zinc-900 group-hover/item:text-primary-400 transition-colors truncate "
                 >
                   {item.name}
                 </Link>
                 <button
                   onClick={() => removeItem(item.id)}
-                  className="p-1 rounded-full hover:bg-zinc-200 text-zinc-400 hover:text-red-500 transition-all cursor-pointer opacity-0 group-hover/item:opacity-100"
+                  className="p-1 rounded-full hover:bg-zinc-50 text-zinc-400 hover:text-red-500 transition-all cursor-pointer opacity-0 group-hover/item:opacity-100"
                   aria-label="Remove item"
                 >
                   <X size={14} />
@@ -58,7 +58,7 @@ export default function MiniCart() {
         ))}
       </div>
 
-      <div className="p-3 bg-gray-50 border-t border-gray-100">
+      <div className="p-3 bg-white border-t border-t-primary-50">
         <div className="flex justify-between items-center mb-3">
           <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Total
@@ -68,13 +68,13 @@ export default function MiniCart() {
         <div className="flex gap-2">
           <Link
             href="/cart"
-            className="flex-1 bg-white border border-zinc-900 text-zinc-900 text-xs font-bold uppercase py-2 px-4 rounded text-center hover:bg-zinc-900 hover:text-white transition-all"
+            className="flex-1 bg-white border border-primary-200 text-primary-400 text-xs font-bold uppercase py-2 px-4 rounded text-center hover:bg-primary-400 hover:text-white transition-all"
           >
             View Basket
           </Link>
           <Link
             href="/checkout"
-            className="flex-1 bg-zinc-900 text-white text-xs font-bold uppercase py-2 px-4 rounded text-center hover:bg-zinc-800 transition-all"
+            className="flex-1 hover:opacity-90 text-white text-xs font-bold uppercase py-2 px-4 rounded text-center bg-primary-400 transition-all"
           >
             Checkout
           </Link>
