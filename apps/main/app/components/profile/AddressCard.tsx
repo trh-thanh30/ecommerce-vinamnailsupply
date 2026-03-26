@@ -24,12 +24,14 @@ export function AddressCard({
     <div
       className={cn(
         'group relative bg-white border p-6 transition-all duration-300 h-full flex flex-col',
-        address.is_default ? 'border-gray-900 shadow-sm' : 'border-zinc-100 hover:border-zinc-300',
+        address.is_default
+          ? 'border-primary-400 shadow-sm'
+          : 'border-zinc-100 hover:border-zinc-300',
       )}
     >
       {/* Default Badge */}
       {address.is_default && (
-        <div className="absolute -top-3 left-4 bg-gray-900 text-white px-3 py-1 text-[9px] font-bold uppercase tracking-widest flex items-center gap-1.5">
+        <div className="absolute -top-3 left-4 bg-primary-400 text-white px-3 py-1 text-[10px] font-semibold uppercase tracking-widest flex items-center gap-1.5">
           <CheckCircle2 size={10} strokeWidth={3} />
           Default
         </div>
@@ -38,7 +40,7 @@ export function AddressCard({
       {/* Header / Receiver Name */}
       <div className="mb-4">
         <div className="flex items-center justify-between gap-4">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 line-clamp-1">
+          <h3 className="text-sm font-semibold uppercase tracking-widest text-primary-400 line-clamp-1">
             {address.receiver_name || `${address.first_name} ${address.last_name}`}
           </h3>
           <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
@@ -67,28 +69,28 @@ export function AddressCard({
       <div className="space-y-4 grow">
         <div className="flex gap-3">
           <User size={14} className="text-zinc-400 shrink-0 mt-0.5" />
-          <p className="text-xs font-medium text-gray-900">
+          <p className="text-sm font-medium text-gray-900">
             {address.first_name} {address.last_name}
           </p>
         </div>
 
         <div className="flex gap-3">
           <Phone size={14} className="text-zinc-400 shrink-0 mt-0.5" />
-          <p className="text-xs font-medium text-gray-900">{address.phone}</p>
+          <p className="text-sm font-medium text-gray-900">{address.phone}</p>
         </div>
 
         <div className="flex gap-3">
           <MapPin size={14} className="text-zinc-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="text-xs font-medium text-gray-900 leading-relaxed">
+            <p className="text-sm font-medium text-gray-900 leading-relaxed">
               {address.address_line1}
               {address.address_line2 && <span className="block">{address.address_line2}</span>}
             </p>
-            <p className="text-xs font-medium text-zinc-500">
+            <p className="text-sm font-medium text-zinc-500">
               {address.city}, {address.state && `${address.state}, `}
               {address.postal_code}
             </p>
-            <p className="text-xs font-bold text-zinc-400 uppercase tracking-tight">
+            <p className="text-sm font-semibold text-zinc-400 uppercase tracking-tight">
               {address.country}
             </p>
           </div>

@@ -15,7 +15,7 @@ export const addressSchema = z.object({
   postal_code: z.string().trim().min(4, 'Invalid postcode').max(10, 'Postcode too long'),
   country: z.string().min(1, 'Please select a country'),
   note: z.string().trim().optional(),
-  is_default: z.boolean().default(false),
+  is_default: z.boolean().optional(),
 });
 
 export type AddressFormData = z.infer<typeof addressSchema>;

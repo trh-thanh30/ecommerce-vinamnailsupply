@@ -33,7 +33,8 @@ export class OrderService {
         address_id: address.id,
         coupon_id: coupon?.id ?? null,
         status: order_status.PENDING,
-        receiver_name: address.receiver_name,
+        receiver_name:
+          address.receiver_name || `${address.first_name} ${address.last_name}`,
         receiver_phone: address.phone || '',
         shipping_address: [
           address.city,

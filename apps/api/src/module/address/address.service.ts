@@ -3,10 +3,14 @@ import { Prisma } from '@prisma/client';
 import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { CommonService } from '../common/common.service';
 
 @Injectable()
 export class AddressService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly commonService: CommonService,
+  ) {}
 
   /**
    * Create a new address for a user.
@@ -107,6 +111,13 @@ export class AddressService {
       where: { user_id: userId },
       orderBy: { created_at: 'desc' },
     });
+  }
+
+  /**
+   * Search for addresses using common geocoding service.
+   */
+  async searchAddress(query: string) {
+    return this.commonService.searchAddress(query);
   }
 
   /**

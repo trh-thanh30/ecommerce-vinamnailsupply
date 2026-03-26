@@ -62,8 +62,8 @@ export function AddressList() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-zinc-100">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <MapPin size={18} className="text-gray-900" />
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-gray-900 m-0">
+            <MapPin size={18} className="text-primary-400" />
+            <h2 className="text-3xl font-bold text-primary-400 tracking-tight">
               My Saved Addresses
             </h2>
           </div>
@@ -73,7 +73,7 @@ export function AddressList() {
         </div>
         <button
           onClick={handleCreate}
-          className="bg-gray-900 text-white px-6 py-4 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-primary-500 transition-all flex items-center justify-center gap-2"
+          className="bg-white border border-primary-400 hover:bg-primary-50 hover:text-primary-400 cursor-pointer rounded-xs text-primary-400 px-6 py-4 text-xs font-semibold uppercase tracking-widest transition-all flex items-center justify-center gap-2"
         >
           <Plus size={14} />
           Add New Address
@@ -81,19 +81,19 @@ export function AddressList() {
       </div>
 
       {addresses.length === 0 ? (
-        <div className="bg-zinc-50 border border-dashed border-zinc-200 py-24 flex flex-col items-center justify-center text-center">
+        <div className="bg-primary-50/40 border border-dashed border-primary-50 py-24 flex flex-col items-center justify-center text-center">
           <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-6">
-            <MapPin size={24} className="text-zinc-300" />
+            <MapPin size={24} className="text-primary-400" />
           </div>
-          <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-2">
+          <h3 className="text-sm font-semibold uppercase text-primary-400 mb-2">
             No Addresses Found
           </h3>
-          <p className="text-xs text-zinc-400 font-medium mb-8">
+          <p className="text-xs text-gray-500 font-medium mb-8">
             You haven&apos;t saved any addresses yet.
           </p>
           <button
             onClick={handleCreate}
-            className="border border-gray-900 text-gray-900 px-8 py-4 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-gray-900 hover:text-white transition-all shadow-sm"
+            className="border hover:cursor-pointer rounded-xs border-primary-400 text-primary-400 px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-primary-400 hover:text-white transition-all shadow-sm"
           >
             Create Your First Address
           </button>

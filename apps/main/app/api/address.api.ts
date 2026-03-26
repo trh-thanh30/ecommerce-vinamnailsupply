@@ -8,6 +8,15 @@ export interface Address extends AddressFormData {
   updated_at: string;
 }
 
+export interface AddressSearchResult {
+  display_name: string;
+  address_line1: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+}
+
 export const addressApi = {
   getAddresses: async (): Promise<ApiResponse<Address[]>> => {
     const response = await http.get<ApiResponse<Address[]>>('/address');
@@ -34,5 +43,12 @@ export const addressApi = {
 
   deleteAddress: async (id: string): Promise<void> => {
     await http.delete(`/address/${id}`);
+  },
+
+  searchAddress: async (query: string): Promise<ApiResponse<AddressSearchResult[]>> => {
+    const response = await http.get<ApiResponse<AddressSearchResult[]>>(
+      `/address/search?q=${query}`,
+    );
+    return response.data;
   },
 };
