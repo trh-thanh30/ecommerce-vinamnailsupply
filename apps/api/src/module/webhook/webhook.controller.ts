@@ -55,16 +55,12 @@ export class WebhookController {
     try {
       switch (event.type) {
         case 'payment_intent.succeeded':
-          await this.webhookService.handlePaymentSucceeded(
-            event.data.object as Stripe.PaymentIntent,
-          );
+          await this.webhookService.handlePaymentSucceeded(event.data.object);
           console.log('Payment Succeeded');
           break;
 
         case 'payment_intent.payment_failed':
-          await this.webhookService.handlePaymentFailed(
-            event.data.object as Stripe.PaymentIntent,
-          );
+          await this.webhookService.handlePaymentFailed(event.data.object);
           console.log('Payment Failed');
           break;
 
