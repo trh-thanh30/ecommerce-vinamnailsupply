@@ -23,9 +23,9 @@ const ContinueShoppingButton = ({
 
   const variants = {
     solid:
-      'bg-[var(--primary-color)] text-white border-2 border-solid border-primary-400 hover:bg-[var(--fs-color-secondary)]',
+      'bg-primary-400 text-white border-2 border-solid border-primary-400 hover:bg-primary-500',
     outline:
-      'bg-white text-[var(--primary-color)] border-2 border-solid border-primary-400 hover:bg-[var(--primary-color)] hover:text-white',
+      'bg-white text-primary-400 border-2 border-solid border-primary-400 hover:bg-primary-400 hover:text-white',
   };
 
   const buttonStyles = cn(baseStyles, variants[variant]);

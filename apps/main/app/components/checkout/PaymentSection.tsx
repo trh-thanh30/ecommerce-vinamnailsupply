@@ -1,7 +1,7 @@
-'use client';
-
-import React, { useState } from 'react';
+import React from 'react';
 import ToggleCard from './ToggleCard';
+import { PaymentElement, useStripe } from '@stripe/react-stripe-js';
+import toast from 'react-hot-toast';
 
 interface PaymentOption {
   id: string;
@@ -12,9 +12,9 @@ interface PaymentOption {
 
 const paymentOptions: PaymentOption[] = [
   {
-    id: 'square_credit_card',
+    id: 'stripe',
     title: 'Credit Card or Debit Card',
-    description: 'Pay securely using your credit card or Debit Card.',
+    description: 'Pay securely using your credit card or Debit Card via Stripe.',
     icons: [
       'https://www.hollywoodnailssupply.co.uk/wp-content/plugins/woocommerce-square/build/images/card-visa.svg',
       'https://www.hollywoodnailssupply.co.uk/wp-content/plugins/woocommerce-square/build/images/card-mastercard.svg',
@@ -22,26 +22,59 @@ const paymentOptions: PaymentOption[] = [
     ],
   },
   {
-    id: 'stripe',
-    title: 'Stripe',
-    description: 'Unified, global payments to grow your revenue',
-    icons: [
-      // stripe logo
-    ],
-  },
-  {
     id: 'cod',
     title: 'Cash on Delivery (COD)',
     description: 'Pay with cash upon delivery of your order.',
-    icons: [
-      // cod logo
-    ],
+    icons: [],
   },
 ];
 
-export default function PaymentSection() {
-  const [selectedMethod, setSelectedMethod] = useState('square_credit_card');
+function StripePaymentField() {
+  // useStripe returns null when called outside an Elements provider
+  // (i.e., when NEXT_PUBLIC_STRIPE_PUBLIC_KEY is missing/invalid)
+  const stripe = useStripe();
 
+  if (!stripe) {
+    return (
+      <div className="p-6 bg-amber-50 border border-amber-200 animate-in fade-in slide-in-from-top-2 duration-500 space-y-2">
+        <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest">
+          Payment Configuration Required
+        </p>
+        <p className="text-xs text-amber-600 font-medium leading-relaxed">
+          Please set a valid{' '}
+          <code className="bg-amber-100 px-1 py-0.5 rounded font-mono">
+            NEXT_PUBLIC_STRIPE_PUBLIC_KEY
+          </code>{' '}
+          in your <code className="bg-amber-100 px-1 py-0.5 rounded font-mono">.env</code> file to
+          enable card payments.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 bg-zinc-50 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
+      <PaymentElement
+        options={{
+          layout: 'accordion',
+          business: { name: 'Ecommerce Store' },
+        }}
+        onLoadError={(event) => {
+          console.error('Stripe Payment Element failed to load:', event.error);
+          toast.error('Payment form failed to load. Please refresh and try again.');
+        }}
+      />
+    </div>
+  );
+}
+
+export default function PaymentSection({
+  selectedMethod,
+  onSelect,
+}: {
+  selectedMethod: string;
+  onSelect: (id: string) => void;
+}) {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
       <div className="flex items-center gap-4 mb-2">
@@ -53,15 +86,17 @@ export default function PaymentSection() {
 
       <div className="space-y-4">
         {paymentOptions.map((option) => (
-          <ToggleCard
-            key={option.id}
-            id={option.id}
-            title={option.title}
-            description={option.description}
-            icons={option.icons}
-            isSelected={selectedMethod === option.id}
-            onSelect={setSelectedMethod}
-          />
+          <React.Fragment key={option.id}>
+            <ToggleCard
+              id={option.id}
+              title={option.title}
+              description={option.description}
+              icons={option.icons}
+              isSelected={selectedMethod === option.id}
+              onSelect={onSelect}
+            />
+            {selectedMethod === 'stripe' && option.id === 'stripe' && <StripePaymentField />}
+          </React.Fragment>
         ))}
       </div>
 

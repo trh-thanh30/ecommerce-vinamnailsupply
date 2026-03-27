@@ -4,6 +4,7 @@ import { WebhookController } from './webhook.controller';
 import { ConfigModule, ConfigType } from '@nestjs/config';
 import { stripeConfig } from 'app/config';
 import Stripe from 'stripe';
+import { PrismaService } from 'app/database/prisma/prisma.service';
 
 @Module({
   providers: [
@@ -15,6 +16,7 @@ import Stripe from 'stripe';
       },
       inject: [stripeConfig.KEY],
     },
+    PrismaService,
   ],
   controllers: [WebhookController],
   imports: [ConfigModule.forFeature(stripeConfig)],

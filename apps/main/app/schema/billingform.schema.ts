@@ -50,6 +50,9 @@ export const checkoutSchema = z
     shipping_city: z.string().optional(),
     shipping_state: z.string().optional(),
     shipping_postcode: z.string().optional(),
+
+    // Payment Logic
+    payment_method: z.enum(['stripe', 'cod']).default('stripe'),
   })
   .superRefine((data, ctx) => {
     // Validate password if create_account is checked

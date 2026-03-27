@@ -69,9 +69,9 @@ export default function BasketTotals() {
               <span className="text-3xl font-semibold text-gray-900 tracking-tighter leading-none">
                 £{total.toFixed(2)}
               </span>
-              <p className="text-xs text-zinc-400 font-semibold uppercase mt-1.5 tracking-wider">
+              {/* <p className="text-xs text-zinc-400 font-semibold uppercase mt-1.5 tracking-wider">
                 Includes £{(total * 0.2).toFixed(2)} VAT
-              </p>
+              </p> */}
             </div>
           </div>
         </div>
@@ -79,7 +79,7 @@ export default function BasketTotals() {
         <ProcessToCheckoutButton className="mt-8 w-full py-3 text-xs" />
 
         <ContinueShoppingButton
-          className="mt-3 w-full py-3 text-xs border-zinc-200! text-zinc-600! hover:bg-zinc-50! hover:text-zinc-900!"
+          className="mt-3 w-full py-3 text-xs"
           variant="outline"
           showIcon={false}
         />

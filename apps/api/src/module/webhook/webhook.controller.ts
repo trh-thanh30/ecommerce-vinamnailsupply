@@ -24,7 +24,7 @@ export class WebhookController {
 
   @Public()
   @Post('payment')
-  handleWebhook(@Req() req: RawBodyRequest<Request>) {
+  async handleWebhook(@Req() req: RawBodyRequest<Request>) {
     const sigHeader = req.headers['stripe-signature'];
 
     if (!sigHeader) {
@@ -55,17 +55,17 @@ export class WebhookController {
     try {
       switch (event.type) {
         case 'payment_intent.succeeded':
-          // await this.webhookService.handlePaymentSucceeded(
-          //   event.data.object as Stripe.PaymentIntent,
-          // );
-          console.log('Success');
+          await this.webhookService.handlePaymentSucceeded(
+            event.data.object as Stripe.PaymentIntent,
+          );
+          console.log('Payment Succeeded');
           break;
 
         case 'payment_intent.payment_failed':
-          // await this.webhookService.handlePaymentFailed(
-          //   event.data.object as Stripe.PaymentIntent,
-          // );
-          console.log('filed');
+          await this.webhookService.handlePaymentFailed(
+            event.data.object as Stripe.PaymentIntent,
+          );
+          console.log('Payment Failed');
           break;
 
         default:

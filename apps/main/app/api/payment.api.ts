@@ -1,0 +1,38 @@
+import { http } from '@repo/shared';
+
+export interface CreatePaymentIntentDto {
+  selected_item_ids: string[];
+  address_id?: string;
+  coupon_code?: string;
+  payment_method?: 'stripe' | 'cod';
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postal_code?: string;
+}
+
+// Backend returns: { success: true, data: { order, payment }, meta: {...} }
+export interface PaymentIntentResponse {
+  success: boolean;
+  data: {
+    order: {
+      id: string;
+      order_code: string;
+    };
+    payment: {
+      client_secret: string | null;
+      transaction_id: string;
+      amount: string;
+    };
+  };
+}
+
+export const paymentApi = {
+  createPaymentIntent: (data: CreatePaymentIntentDto) =>
+    http.post<PaymentIntentResponse>('/payment', data),
+};

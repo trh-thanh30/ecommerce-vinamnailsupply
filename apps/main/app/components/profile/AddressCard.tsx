@@ -4,6 +4,7 @@ import React from 'react';
 import { MapPin, Phone, User, Edit2, Trash2, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Address } from '../../api/address.api';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 
 interface AddressCardProps {
   address: Address;
@@ -50,16 +51,22 @@ export function AddressCard({
               className="p-2 text-zinc-400 hover:text-gray-900 hover:bg-zinc-50 transition-all"
               title="Edit"
             >
-              <Edit2 size={14} />
+              <Edit2 size={16} />
             </button>
-            <button
-              onClick={() => onDelete(address.id)}
-              disabled={isLoading}
-              className="p-2 text-zinc-400 hover:text-primary-500 hover:bg-zinc-50 transition-all"
-              title="Delete"
-            >
-              <Trash2 size={14} />
-            </button>
+            <ConfirmDialog
+              title="Delete Address"
+              description="Are you sure you want to delete this address?"
+              onConfirm={() => onDelete(address.id)}
+              trigger={
+                <button
+                  disabled={isLoading}
+                  className="p-2 text-zinc-400 hover:text-primary-500 hover:bg-zinc-50 transition-all"
+                  title="Delete"
+                >
+                  <Trash2 size={16} />
+                </button>
+              }
+            />
           </div>
         </div>
         <div className="h-px w-8 bg-zinc-200 mt-2" />
