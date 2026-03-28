@@ -7,12 +7,14 @@ import { AddressFormDialog } from './AddressFormDialog';
 import { useAddress } from '../../hooks/useAddress';
 import { Address } from '../../api/address.api';
 import { AddressFormData } from '../../schema/address.schema';
+import { useToast } from '@repo/shared';
 
 export function AddressList() {
   const { addresses, isLoading, createAddress, updateAddress, deleteAddress, setDefaultAddress } =
     useAddress();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { success } = useToast();
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
 
   const handleCreate = () => {
@@ -34,9 +36,8 @@ export function AddressList() {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this address?')) {
-      await deleteAddress(id);
-    }
+    success('Deleted the address successfully!');
+    await deleteAddress(id);
   };
 
   if (isLoading && addresses.length === 0) {
