@@ -56,6 +56,14 @@ export class AuthController {
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
     });
+    // Set non-httpOnly flag for client to know refresh token exists
+    res.cookie('refresh_token_cookie_set', 'true', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
+    });
     return {
       access_token: result.access_token,
       user: {
@@ -77,6 +85,14 @@ export class AuthController {
     const result = await this.loginUserUseCase.execute(dto);
     res.cookie('refresh_token', result.refresh_token, {
       httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
+    });
+    // Set non-httpOnly flag for client to know refresh token exists
+    res.cookie('refresh_token_cookie_set', 'true', {
+      httpOnly: false,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
@@ -111,6 +127,15 @@ export class AuthController {
       maxAge: this.configCookie.maxAge,
     });
 
+    // Set non-httpOnly flag for client to know refresh token exists
+    res.cookie('refresh_token_cookie_set', 'true', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
+    });
+
     return {
       access_token: result.access_token,
     };
@@ -128,6 +153,12 @@ export class AuthController {
   logout(@Res({ passthrough: true }) res: express.Response) {
     res.clearCookie('refresh_token', {
       httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+    });
+    res.clearCookie('refresh_token_cookie_set', {
+      httpOnly: false,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
