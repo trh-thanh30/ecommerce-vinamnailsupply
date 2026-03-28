@@ -83,14 +83,14 @@ export class ProductController {
     })
     query: FilterParseResult<any>,
   ) {
-    const { data, total } = await this.productService.findAll(
+    const { data, pagination } = await this.productService.findAll(
       query.prismaQuery,
     );
     return PaginatedResponse.from(
       data,
       query.page,
       query.limit,
-      total,
+      pagination.total,
       'Products retrieved successfully',
     );
   }

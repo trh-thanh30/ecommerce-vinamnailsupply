@@ -61,12 +61,14 @@ export class BrandController {
     })
     query: FilterParseResult<any>, // Falling back to any for the result type if z.infer is causing issues with the decorator metadata
   ) {
-    const { data, total } = await this.brandService.findAll(query.prismaQuery);
+    const { data, pagination } = await this.brandService.findAll(
+      query.prismaQuery,
+    );
     return PaginatedResponse.from(
       data,
       query.page || 1,
       query.limit || 10,
-      total,
+      pagination.total,
       'Brands retrieved successfully',
     );
   }

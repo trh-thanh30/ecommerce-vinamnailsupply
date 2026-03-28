@@ -46,12 +46,14 @@ export class CouponController {
     })
     query: FilterParseResult<any>,
   ) {
-    const { data, total } = await this.couponService.findAll(query.prismaQuery);
+    const { data, pagination } = await this.couponService.findAll(
+      query.prismaQuery,
+    );
     return PaginatedResponse.from(
       data,
       query.page,
       query.limit,
-      total,
+      pagination.total,
       'Products retrieved successfully',
     );
   }

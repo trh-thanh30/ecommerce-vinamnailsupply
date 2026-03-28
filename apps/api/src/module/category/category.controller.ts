@@ -62,14 +62,14 @@ export class CategoryController {
     })
     query: FilterParseResult<any>,
   ) {
-    const { data, total } = await this.categoryService.findAll(
+    const { data, pagination } = await this.categoryService.findAll(
       query.prismaQuery,
     );
     return PaginatedResponse.from(
       data,
       query.page,
       query.limit,
-      total,
+      pagination.total,
       'Categories retrieved successfully',
     );
   }
