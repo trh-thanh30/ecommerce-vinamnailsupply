@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
@@ -12,6 +12,7 @@ import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFil
 import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
 import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import { Skeleton } from '@repo/ui/skeleton';
 import {
   Pagination,
   PaginationContent,
@@ -23,18 +24,8 @@ import {
 } from '@/app/components/ui/Pagination-Shadcn';
 import ShowingResults from '@/app/components/ui/ShowingResults';
 
-interface Product {
-  id: string;
-  productName: string;
-  category: string;
-  img: string;
-  originPrice: number;
-  priceNow: number;
-  link: string;
-  popularity: number;
-  createdAt: string;
-  description?: string;
-}
+import { type ProductQueryParams } from '@repo/shared';
+import { useProducts } from '@/app/hooks/useProduct';
 
 const BRAND_OPTIONS = [
   { label: 'OPI', value: 'opi' },
@@ -58,69 +49,6 @@ const PRICE_OPTIONS = [
   { label: 'Over £20', value: 'over-20' },
 ];
 
-const BASE_PRODUCTS: Omit<Product, 'id' | 'link'>[] = [
-  {
-    productName: 'CND Shellac – Base Coat 12.5ml & Top Coat 15ml COMBO',
-    category: 'CND Shellac Essentials',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-300x360.jpg',
-    originPrice: 15.5,
-    priceNow: 12.95,
-    popularity: 85,
-    createdAt: '2024-01-01',
-    description:
-      'THE HARDEST PART IS CHOOSING WHICH TIPS YOU WANT TO GO WITH? FOUR OF THE SIZES ARE SCULPTED and 10 are Natural! CHOOSE YOUR CHOICE OF TIPS 600 PCS 14 SIZES AND HALF SIZES INLCUDED ULTRA THIN CUTICLE EDGE',
-  },
-  {
-    productName: 'Gelish – Top and Base Coat Combo',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2017/05/81AijtuhAL._SY355_-300x355.jpg',
-    originPrice: 30.0,
-    priceNow: 19.99,
-    popularity: 92,
-    createdAt: '2024-01-15',
-    description:
-      "Create your custom 8 piece bundle. Choose any 8 out of our 48 stunning shades crafted with a brand-new formula that's TPO free and HEMA free for a safer, cleaner application.",
-  },
-  {
-    productName: 'DND DC Gel Base Coat – 500ml',
-    category: 'GEL POLISH BASE COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DND-DC-Gel-Base-Coat-–-500ml--300x360.jpg',
-    originPrice: 24.0,
-    priceNow: 18.0,
-    popularity: 78,
-    createdAt: '2023-12-10',
-    description:
-      'The ultimate 4-piece top coat gel polish collection. Designed to finish your manicure with style and durability.',
-  },
-  {
-    productName: 'DND DC Gel Top Coat No Cleanser – 500ml',
-    category: 'GEL POLISH TOP COATS',
-    img: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DC-900-500ml-300x360.png',
-    originPrice: 12.0,
-    priceNow: 10.5,
-    popularity: 95,
-    createdAt: '2024-02-01',
-    description:
-      'High quality gel top coat for a long-lasting and super shiny finish. No cleansing needed after curing.',
-  },
-];
-
-const ALL_PRODUCTS: Product[] = Array.from({ length: 100 }, (_, i) => {
-  const baseProduct = BASE_PRODUCTS[i % BASE_PRODUCTS.length];
-  const fullProductName = `${baseProduct!.productName} #${i + 1}`;
-  const productSlug = fullProductName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-
-  return {
-    ...baseProduct!,
-    id: `${i + 1}`,
-    productName: fullProductName,
-    link: `/product/${productSlug}`,
-  };
-});
-
 export default function SubCategoryView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
@@ -141,6 +69,35 @@ export default function SubCategoryView() {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [gridCols, setGridCols] = useState(3);
 
+  // Map local sorting to API parameters
+  const getSortParams = (): Partial<ProductQueryParams> => {
+    switch (sortBy) {
+      case 'price':
+        return { sort_by: 'sale_price', sort: 'asc' };
+      case 'price-desc':
+        return { sort_by: 'sale_price', sort: 'desc' };
+      case 'popularity':
+        return { sort_by: 'view_count', sort: 'desc' };
+      case 'date':
+        return { sort_by: 'created_at', sort: 'desc' };
+      default:
+        return { sort_by: 'created_at', sort: 'desc' };
+    }
+  };
+
+  const { data: response, isLoading } = useProducts({
+    page: currentPage,
+    limit: itemsPerPage,
+    category_name: subslug || slug,
+    brand_id: selectedBrand || undefined,
+    ...getSortParams(),
+  });
+
+  const productList = response?.data || [];
+  const pagination = response?.pagination;
+  const totalPages = pagination?.totalPages || 1;
+  const totalItems = pagination?.total || 0;
+
   React.useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setGridCols(2);
@@ -149,31 +106,6 @@ export default function SubCategoryView() {
 
   const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
   const subCategoryTitle = subslug.replace(/-/g, ' ').toUpperCase();
-
-  const sortedProducts = useMemo(() => {
-    const productsCopy = [...ALL_PRODUCTS];
-    switch (sortBy) {
-      case 'price':
-        return productsCopy.sort((a, b) => a.priceNow - b.priceNow);
-      case 'price-desc':
-        return productsCopy.sort((a, b) => b.priceNow - a.priceNow);
-      case 'popularity':
-        return productsCopy.sort((a, b) => b.popularity - a.popularity);
-      case 'date':
-        return productsCopy.sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-      default:
-        return productsCopy;
-    }
-  }, [sortBy]);
-
-  const currentProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return sortedProducts.slice(startIndex, startIndex + itemsPerPage);
-  }, [sortedProducts, currentPage, itemsPerPage]);
-
-  const totalPages = Math.ceil(ALL_PRODUCTS.length / itemsPerPage);
 
   const renderPageButtons = () => {
     const buttons = [];
@@ -200,7 +132,7 @@ export default function SubCategoryView() {
   return (
     <div className="relative min-h-screen pb-16 bg-white">
       {/* Hero Banner for Sub-Category */}
-      <div className="relative w-full h-[200px] md:h-[280px] flex items-center justify-center overflow-hidden mb-8 md:mb-12 rounded-b-4xl md:rounded-b-[3rem] shadow-sm z-10">
+      <div className="relative w-full h-50 md:h-70 flex items-center justify-center overflow-hidden mb-8 md:mb-12 rounded-b-4xl md:rounded-b-[3rem] shadow-sm z-10">
         <Image
           src="https://images.unsplash.com/photo-1604902396830-aca29e19b067?q=80&w=2000&auto=format&fit=crop"
           alt={`${subCategoryTitle} Background`}
@@ -240,7 +172,7 @@ export default function SubCategoryView() {
             <ShowingResults
               currentPage={currentPage}
               itemsPerPage={itemsPerPage}
-              totalItems={ALL_PRODUCTS.length}
+              totalItems={totalItems}
               className="w-full md:w-auto justify-center md:justify-start"
               textClassName="text-primary-400"
             />
@@ -360,14 +292,32 @@ export default function SubCategoryView() {
 
         {/* Product Grid */}
         <div className={cn('w-full', getGridClasses(gridCols))}>
-          {currentProducts.map((product) => (
-            <ProductCardItem
-              key={product.id}
-              product={product}
-              variant={gridCols === 1 ? 'list' : 'default'}
-              className={gridCols === 1 ? 'max-w-full' : ''}
-            />
-          ))}
+          {isLoading ? (
+            Array.from({ length: itemsPerPage }).map((_, i) => (
+              <div key={i} className="space-y-4">
+                <Skeleton className="aspect-square w-full rounded-xl" />
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              </div>
+            ))
+          ) : productList.length > 0 ? (
+            productList.map((product) => (
+              <ProductCardItem
+                key={product.id}
+                product={product}
+                variant={gridCols === 1 ? 'list' : 'default'}
+                className={gridCols === 1 ? 'max-w-full' : ''}
+              />
+            ))
+          ) : (
+            <div className="col-span-full py-20 text-center">
+              <p className="text-lg text-muted-foreground text-center">
+                No products found in this category.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Pagination */}

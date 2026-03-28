@@ -23,8 +23,8 @@ export const useInfiniteAssetsQuery = (params: ListAssetsParams = {}) => {
     getNextPageParam: (lastPage) => {
       const data = lastPage.data;
       if (!data) return undefined;
-      const totalPages = Math.ceil(data.total / data.limit);
-      return data.page < totalPages ? data.page + 1 : undefined;
+      const totalPages = data.pagination.totalPages;
+      return data.pagination.page < totalPages ? data.pagination.page + 1 : undefined;
     },
     initialPageParam: 1,
   });

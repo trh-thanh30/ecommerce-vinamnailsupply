@@ -108,10 +108,13 @@ export class AssetsService {
     ]);
 
     return {
-      items: items.map((asset) => this.enrichAssetUrl(asset)),
-      total,
-      page,
-      limit,
+      data: items.map((asset) => this.enrichAssetUrl(asset)),
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
     };
   }
 
@@ -133,7 +136,12 @@ export class AssetsService {
 
     return {
       data: items.map((asset) => this.enrichAssetUrl(asset)),
-      total,
+      pagination: {
+        total,
+        page: 1,
+        limit: 10,
+        totalPages: Math.ceil(total / 10),
+      },
     };
   }
 

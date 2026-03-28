@@ -47,7 +47,15 @@ export class BrandService {
       this.prisma.brand.count({ where: where || {} }),
     ]);
 
-    return { data, total };
+    return {
+      data,
+      pagination: {
+        total,
+        page: skip ? Math.floor(skip / (take || 10)) + 1 : 1,
+        limit: take || 10,
+        totalPages: take ? Math.ceil(total / take) : 1,
+      },
+    };
   }
 
   async findOne(id: string): Promise<Brand> {

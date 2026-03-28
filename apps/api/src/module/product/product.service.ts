@@ -196,7 +196,15 @@ export class ProductService {
       this.prisma.product.count({ where: finalWhere }),
     ]);
 
-    return { data, total };
+    return {
+      data,
+      pagination: {
+        total,
+        page: Math.floor(skip / take) + 1,
+        limit: take,
+        totalPages: Math.ceil(total / take),
+      },
+    };
   }
 
   /**

@@ -14,7 +14,7 @@ import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 
 export default function MediaView() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [assetToDelete, setAssetToDelete] = useState<string | null>(null);
+  const [assetToDelete, setAssetToDelete] = useState<Asset | null>(null);
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteAssetsQuery({ limit: 10 });
   const deleteAssetMutation = useDeleteAsset();
@@ -37,12 +37,12 @@ export default function MediaView() {
     return () => observer.disconnect();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const handleDeleteAsset = (id: string) => {
-    setAssetToDelete(id);
+  const handleDeleteAsset = (asset: Asset) => {
+    setAssetToDelete(asset);
   };
 
-  // Flatten the pages into a single items array
-  const assetList = data?.pages.flatMap((page) => page.data?.items || []) || [];
+  // Flatten the pages into a single data array
+  const assetList = data?.pages.flatMap((page) => page.data?.data || []) || [];
 
   return (
     <div className="space-y-6">
@@ -78,7 +78,7 @@ export default function MediaView() {
                   <AssetItem
                     key={asset.id}
                     asset={asset}
-                    onDelete={() => handleDeleteAsset(asset.id)}
+                    onDelete={() => handleDeleteAsset(asset)}
                     isDeleting={deleteAssetMutation.isPending}
                   />
                 ))}
@@ -113,15 +113,14 @@ export default function MediaView() {
 
       <ThumbnailUploadDialog open={isUploadOpen} onOpenChange={setIsUploadOpen} />
 
+      {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         open={!!assetToDelete}
         onOpenChange={(open) => !open && setAssetToDelete(null)}
         title="Delete Asset"
-        description="Are you sure you want to delete this asset? This action cannot be undone."
+        description={`Are you sure you want to delete "${assetToDelete?.original_name}"? This action cannot be undone.`}
         onConfirm={() => {
-          if (assetToDelete) {
-            deleteAssetMutation.mutate(assetToDelete);
-          }
+          if (assetToDelete) deleteAssetMutation.mutate(assetToDelete.id);
         }}
         confirmText="Delete"
         variant="destructive"

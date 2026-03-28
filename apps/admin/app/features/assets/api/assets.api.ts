@@ -2,8 +2,8 @@ import {
   http,
   type Asset,
   type ListAssetsParams,
-  type PaginatedResponse,
   type ApiResponse,
+  type PaginatedResponse,
 } from '@repo/shared';
 
 export const assetsApi = {
