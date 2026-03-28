@@ -49,8 +49,8 @@ export function VerifyView() {
   };
 
   return (
-    <div className="container mx-auto flex items-center justify-center min-h-[calc(100vh-400px)] py-12 px-4">
-      <Card className="w-full max-w-md shadow-lg border-pink-200">
+    <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <Card className="w-full  border-pink-100/50 backdrop-blur-sm bg-white/95">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center text-zinc-800">
             Verify Your Account

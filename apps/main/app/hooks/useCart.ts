@@ -1,5 +1,9 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '../(shop)/store/useAuthStore';
+import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
+import { useToast } from '@repo/shared';
+import { type Product } from '@repo/shared';
+import { useCartStore } from '@/app/(shop)/store/useCartStore';
 
 export interface CartItem {
   id: string;
@@ -7,64 +11,149 @@ export interface CartItem {
   price: number;
   image: string;
   quantity: number;
+  variant_name?: string;
+  product_id: string;
+  variant_id?: string;
 }
 
-interface CartState {
-  items: CartItem[];
-  addItem: (product: Omit<CartItem, 'quantity'>, quantity?: number) => void;
-  removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
-  clearCart: () => void;
-  getTotalPrice: () => number;
-  getItemCount: () => number;
-}
+export const useCart = () => {
+  const { isAuthenticated, setShowAuthModal } = useAuthStore();
+  const {
+    selectedItemIds,
+    toggleSelectItem,
+    setSelectedItems,
+    clearSelection,
+    shippingFee,
+    shippingAddress,
+  } = useCartStore();
+  const queryClient = useQueryClient();
+  const toast = useToast();
 
-export const useCart = create<CartState>()(
-  persist(
-    (set, get) => ({
-      items: [],
+  const { data: cart, isLoading } = useQuery({
+    queryKey: ['cart'],
+    queryFn: cartApi.getCart,
+    enabled: isAuthenticated,
+  });
 
-      addItem: (product, quantity = 1) => {
-        const currentItems = get().items;
-        const existingItem = currentItems.find((item) => item.id === product.id);
-
-        if (existingItem) {
-          set({
-            items: currentItems.map((item) =>
-              item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item,
-            ),
-          });
-        } else {
-          set({ items: [...currentItems, { ...product, quantity }] });
-        }
-      },
-
-      removeItem: (id) => {
-        set({ items: get().items.filter((item) => item.id !== id) });
-      },
-
-      updateQuantity: (id, quantity) => {
-        if (quantity <= 0) {
-          get().removeItem(id);
-          return;
-        }
-        set({
-          items: get().items.map((item) => (item.id === id ? { ...item, quantity } : item)),
-        });
-      },
-
-      clearCart: () => set({ items: [] }),
-
-      getTotalPrice: () => {
-        return get().items.reduce((total, item) => total + (item.price || 0) * item.quantity, 0);
-      },
-
-      getItemCount: () => {
-        return get().items.reduce((total, item) => total + item.quantity, 0);
-      },
-    }),
-    {
-      name: 'cart-storage', // Lưu vào localStorage với key này
+  const addItemMutation = useMutation({
+    mutationFn: cartApi.addItem,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      toast.success('Item added to cart');
     },
-  ),
-);
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to add item to cart';
+      toast.error(message);
+    },
+  });
+
+  const updateItemMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateCartItemDto }) =>
+      cartApi.updateItem(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    },
+  });
+
+  const removeItemMutation = useMutation({
+    mutationFn: cartApi.removeItem,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      toast.success('Item removed from cart');
+    },
+  });
+
+  const addItem = async (
+    product: Pick<Product, 'id'> & { variant_id?: string },
+    quantity: number = 1,
+  ) => {
+    if (!isAuthenticated) {
+      setShowAuthModal(true);
+      return false;
+    }
+
+    await addItemMutation.mutateAsync({
+      product_id: product.id,
+      variant_id: product.variant_id,
+      quantity,
+    });
+    return true;
+  };
+
+  const updateQuantity = (id: string, quantity: number) => {
+    if (!isAuthenticated) return;
+    if (quantity <= 0) {
+      removeItemMutation.mutate(id);
+      return;
+    }
+    updateItemMutation.mutate({ id, data: { quantity } });
+  };
+
+  const removeItem = (id: string) => {
+    if (!isAuthenticated) return;
+    removeItemMutation.mutate(id);
+  };
+
+  // Map backend items to frontend CartItem interface
+  const items: CartItem[] = (cart?.items || []).map(
+    (item: {
+      id: string;
+      product_id: string;
+      variant_id?: string;
+      product: {
+        name: string;
+        images: string[];
+        sale_price?: number;
+        base_price: number;
+      };
+      variant?: { name: string; price?: number; image_url?: string };
+      quantity: number;
+    }) => ({
+      id: item.id,
+      product_id: item.product_id,
+      variant_id: item.variant_id,
+      name: item.product.name,
+      price: Number(item.variant?.price ?? item.product.sale_price ?? item.product.base_price),
+      image: item.variant?.image_url || item.product.images?.[0] || '',
+      quantity: item.quantity,
+      variant_name: item.variant?.name,
+    }),
+  );
+
+  const getTotalPrice = () => {
+    return items.reduce((total, item) => total + item.price * item.quantity, 0);
+  };
+
+  const getSelectedTotalPrice = () => {
+    return items
+      .filter((item) => selectedItemIds.includes(item.id))
+      .reduce((total, item) => total + item.price * item.quantity, 0);
+  };
+
+  const getItemCount = () => {
+    return items.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const getSelectedItemCount = () => {
+    return items.filter((item) => selectedItemIds.includes(item.id)).length;
+  };
+
+  return {
+    items,
+    selectedItemIds,
+    isLoading,
+    addItem,
+    removeItem,
+    updateQuantity,
+    getTotalPrice,
+    getSelectedTotalPrice,
+    getItemCount,
+    getSelectedItemCount,
+    toggleSelectItem,
+    setSelectedItems,
+    clearSelection,
+    shippingFee,
+    shippingAddress,
+    isAdding: addItemMutation.isPending,
+  };
+};

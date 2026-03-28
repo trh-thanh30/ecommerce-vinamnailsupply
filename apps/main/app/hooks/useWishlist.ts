@@ -1,47 +1,90 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { wishlistApi } from '../api/wishlist.api';
+import { type WishItem } from '@repo/shared';
 
-export interface WishlistItem {
-  id: string;
-  name: string;
-  price: number;
-  image: string;
-}
+export const useWishlist = () => {
+  const queryClient = useQueryClient();
 
-interface WishlistState {
-  items: WishlistItem[];
-  addItem: (product: WishlistItem) => void;
-  removeItem: (id: string) => void;
-  isInWishlist: (id: string) => boolean;
-  getItemCount: () => number;
-}
-
-export const useWishlist = create<WishlistState>()(
-  persist(
-    (set, get) => ({
-      items: [],
-
-      addItem: (product) => {
-        const currentItems = get().items;
-        const exists = currentItems.some((item) => item.id === product.id);
-
-        if (!exists) {
-          set({ items: [...currentItems, product] });
-        }
-      },
-
-      removeItem: (id) => {
-        set({ items: get().items.filter((item) => item.id !== id) });
-      },
-
-      isInWishlist: (id) => {
-        return get().items.some((item) => item.id === id);
-      },
-
-      getItemCount: () => get().items.length,
-    }),
-    {
-      name: 'wishlist-storage',
+  const {
+    data: wishlistData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['wishlist'],
+    queryFn: async () => {
+      const response = await wishlistApi.getWishlist();
+      return response.data || { items: [] as WishItem[] };
     },
-  ),
-);
+  });
+
+  const items = wishlistData?.items || [];
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ productId, variantId }: { productId: string; variantId?: string }) => {
+      const response = await wishlistApi.addItem({
+        product_id: productId,
+        variant_id: variantId,
+      });
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+    },
+  });
+
+  const clearMutation = useMutation({
+    mutationFn: () => wishlistApi.clearWishlist(),
+    onSuccess: () => {
+      queryClient.setQueryData(['wishlist'], { items: [] });
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+    },
+  });
+
+  const isInWishlist = (productId: string, variantId?: string) => {
+    return items.some(
+      (item) => item.product_id === productId && item.variant_id === (variantId || null),
+    );
+  };
+
+  const addItem = async (product: string | { id: string }, variantId?: string) => {
+    const productId = typeof product === 'string' ? product : product.id;
+    if (!isInWishlist(productId, variantId)) {
+      await toggleMutation.mutateAsync({ productId, variantId });
+    }
+  };
+
+  const removeItem = async (product: string | { id: string }, variantId?: string) => {
+    const productId = typeof product === 'string' ? product : product.id;
+    if (isInWishlist(productId, variantId)) {
+      await toggleMutation.mutateAsync({ productId, variantId });
+    }
+  };
+
+  const toggleItem = async (product: string | { id: string }, variantId?: string) => {
+    const productId = typeof product === 'string' ? product : product.id;
+    await toggleMutation.mutateAsync({ productId, variantId });
+  };
+
+  const syncWishlist = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+  };
+
+  const clearWishlist = async () => {
+    await clearMutation.mutateAsync();
+  };
+
+  const getItemCount = () => items.length;
+
+  return {
+    items,
+    isLoading: isLoading || toggleMutation.isPending || clearMutation.isPending,
+    error: (error as Error)?.message || null,
+    addItem,
+    removeItem,
+    toggleItem,
+    syncWishlist,
+    clearWishlist,
+    isInWishlist,
+    getItemCount,
+  };
+};

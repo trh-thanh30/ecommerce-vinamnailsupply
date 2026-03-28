@@ -3,66 +3,28 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { ChevronDown, MapPin, Check } from 'lucide-react';
-import { UseFormRegister, FieldErrors } from 'react-hook-form';
+import { UseFormRegister, FieldErrors, UseFormSetValue } from 'react-hook-form';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
+import { SelectAddressDialog } from './SelectAddressDialog';
+import { Address } from '@/app/api/address.api';
+import { CommonAddressForm, AddressFormFieldNames, InputField } from '../address/CommonAddressForm';
 
 interface BillingFormProps {
   className?: string;
   register: UseFormRegister<CheckoutFormData>;
   errors: FieldErrors<CheckoutFormData>;
+  setValue: UseFormSetValue<CheckoutFormData>;
   shipToDifferent: boolean;
   setShipToDifferent: (val: boolean) => void;
   createAccount: boolean;
   setCreateAccount: (val: boolean) => void;
 }
 
-const InputField = ({
-  label,
-  required,
-  type = 'text',
-  placeholder,
-  containerClassName,
-  name,
-  register,
-  error,
-}: {
-  label: string;
-  required?: boolean;
-  type?: string;
-  placeholder?: string;
-  containerClassName?: string;
-  name: keyof CheckoutFormData;
-  register: UseFormRegister<CheckoutFormData>;
-  error?: string;
-}) => (
-  <div className={cn('space-y-1.5', containerClassName)}>
-    <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-1">
-      {label}
-      {required && <span className="text-primary-pink font-bold">*</span>}
-    </label>
-    <input
-      type={type}
-      {...register(name)}
-      placeholder={placeholder}
-      className={cn(
-        'w-full bg-white border p-3 rounded-none focus:outline-none transition-all text-sm font-medium placeholder:text-zinc-300',
-        error
-          ? 'border-primary-pink focus:border-primary-pink focus:ring-1 focus:ring-primary-pink/20'
-          : 'border-zinc-200 focus:border-emerald focus:ring-1 focus:ring-emerald/20',
-      )}
-    />
-    {error && (
-      <p className="text-xs text-primary-pink font-bold uppercase tracking-tight mt-1 animate-in fade-in slide-in-from-top-1 duration-300">
-        {error}
-      </p>
-    )}
-  </div>
-);
-
 export default function BillingForm({
   className,
   register,
   errors,
+  setValue,
   shipToDifferent,
   setShipToDifferent,
   createAccount,
@@ -76,7 +38,7 @@ export default function BillingForm({
   const createAccountRef = useRef<HTMLDivElement>(null);
   const shippingToggleRef = useRef<HTMLDivElement>(null);
 
-  // Tự động mở form nếu có bất kỳ lỗi nào bên trong phần Billing
+  // Auto-open form if there are errors
   useEffect(() => {
     const hasBillingErrors = Object.keys(errors).some(
       (key) =>
@@ -99,7 +61,6 @@ export default function BillingForm({
         const headerHeight =
           document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
         const elementPosition = containerRef.current.getBoundingClientRect().top + window.scrollY;
-        // Thêm khoảng cách đệm 20px thay vì dùng scroll-mt cố định
         const offsetPosition = elementPosition - headerHeight - 20;
 
         window.scrollTo({
@@ -156,6 +117,44 @@ export default function BillingForm({
     );
   };
 
+  const handleAddressSelect = (address: Address) => {
+    setValue('billing_first_name', address.first_name, { shouldValidate: true });
+    setValue('billing_last_name', address.last_name, { shouldValidate: true });
+    setValue('billing_phone', address.phone, { shouldValidate: true });
+    setValue('billing_address_1', address.address_line1, { shouldValidate: true });
+    setValue('billing_address_2', address.address_line2 || '', { shouldValidate: true });
+    setValue('billing_city', address.city, { shouldValidate: true });
+    setValue('billing_state', address.state || '', { shouldValidate: true });
+    setValue('billing_postcode', address.postal_code, { shouldValidate: true });
+    setValue('billing_country', address.country, { shouldValidate: true });
+  };
+
+  const billingFieldNames: AddressFormFieldNames<CheckoutFormData> = {
+    first_name: 'billing_first_name',
+    last_name: 'billing_last_name',
+    phone: 'billing_phone',
+    address_line1: 'billing_address_1',
+    address_line2: 'billing_address_2',
+    city: 'billing_city',
+    state: 'billing_state',
+    postal_code: 'billing_postcode',
+    country: 'billing_country',
+    company: 'billing_company',
+  };
+
+  const shippingFieldNames: AddressFormFieldNames<CheckoutFormData> = {
+    first_name: 'shipping_first_name',
+    last_name: 'shipping_last_name',
+    phone: 'shipping_phone',
+    address_line1: 'shipping_address_1',
+    address_line2: 'shipping_address_2',
+    city: 'shipping_city',
+    state: 'shipping_state',
+    postal_code: 'shipping_postcode',
+    country: 'shipping_country',
+    company: 'shipping_company',
+  };
+
   return (
     <div
       id="billing-form-section"
@@ -168,28 +167,33 @@ export default function BillingForm({
         ref={headerRef}
         onClick={toggleOpen}
         className={cn(
-          'flex items-center justify-between p-5 border cursor-pointer transition-all duration-300 group bg-white',
-          isOpen ? 'border-zinc-900' : 'border-zinc-100 hover:border-emerald',
+          'flex items-center justify-between p-6 border transition-all duration-500 group bg-white cursor-pointer',
+          isOpen
+            ? 'border-primary-400 shadow-xl shadow-primary-500/5'
+            : 'border-zinc-100 hover:border-primary-400',
         )}
       >
-        <div className="flex items-center gap-4">
-          <MapPin
-            size={18}
+        <div className="flex items-center gap-5">
+          <div
             className={cn(
-              'transition-colors',
-              isOpen ? 'text-emerald' : 'text-zinc-400 group-hover:text-emerald',
+              'p-3 rounded-full transition-all duration-500',
+              isOpen
+                ? 'bg-primary-50 text-gray-900'
+                : 'bg-zinc-50 text-zinc-400 group-hover:bg-primary-50 group-hover:text-gray-900',
             )}
-          />
+          >
+            <MapPin size={20} />
+          </div>
           <div>
             <p
               className={cn(
-                'text-[11px] font-bold uppercase tracking-widest transition-colors',
-                isOpen ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-emerald',
+                'text-[11px] font-black uppercase tracking-[0.2em] transition-colors',
+                isOpen ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-gray-900',
               )}
             >
               Billing Details{' '}
-              <span className="text-primary-pink ml-1 hidden md:inline">
-                PLEASE ENTER YOUR SHIPPING INFORMATION
+              <span className="text-primary-400 ml-2 hidden md:inline opacity-60">
+                / PLEASE ENTER YOUR SHIPPING INFORMATION
               </span>
             </p>
           </div>
@@ -197,8 +201,8 @@ export default function BillingForm({
         <ChevronDown
           size={18}
           className={cn(
-            'transition-all duration-300',
-            isOpen ? 'rotate-180 text-emerald' : 'text-zinc-300 group-hover:text-emerald',
+            'transition-all duration-500',
+            isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-300 group-hover:text-gray-900',
           )}
         />
       </div>
@@ -206,13 +210,21 @@ export default function BillingForm({
       {/* Expandable Content */}
       <div
         className={cn(
-          'overflow-hidden transition-all duration-500 ease-in-out border-x border-b border-zinc-100 bg-white',
+          'overflow-hidden transition-all duration-700 ease-in-out border-x border-b border-zinc-100 bg-linear-to-b from-white to-zinc-50/20',
           isOpen
-            ? 'max-h-[5000px] opacity-100 p-6 visible'
+            ? 'max-h-[2000px] opacity-100 p-8 visible'
             : 'max-h-0 opacity-0 p-0 invisible border-none',
         )}
       >
-        <div className="space-y-6">
+        <div className="space-y-8">
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="text-xs font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+              <span className="w-1.5 h-1.5 bg-primary-400 rounded-full" />
+              Contact Information
+            </h3>
+            <SelectAddressDialog onSelect={handleAddressSelect} />
+          </div>
+
           <InputField
             label="Email address"
             type="email"
@@ -223,130 +235,37 @@ export default function BillingForm({
             error={errors.billing_email?.message}
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <InputField
-              label="First name"
-              required
-              name="billing_first_name"
-              placeholder="First name"
-              register={register}
-              error={errors.billing_first_name?.message}
-            />
-            <InputField
-              label="Last name"
-              required
-              name="billing_last_name"
-              placeholder="Last name"
-              register={register}
-              error={errors.billing_last_name?.message}
-            />
-          </div>
-
-          <InputField
-            label="Company name (optional)"
-            name="billing_company"
-            placeholder="Company name"
+          <CommonAddressForm
             register={register}
-          />
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-1">
-              Country / Region <span className="text-primary-pink font-bold">*</span>
-            </label>
-            <select
-              {...register('billing_country')}
-              className={cn(
-                "w-full bg-white border p-3 rounded-none focus:outline-none transition-all text-sm font-medium appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-size-[1rem_1rem] bg-position-[right_1rem_center] bg-no-repeat pr-12",
-                errors.billing_country
-                  ? 'border-primary-pink focus:border-primary-pink focus:ring-1 focus:ring-primary-pink/20'
-                  : 'border-zinc-200 focus:border-emerald focus:ring-1 focus:ring-emerald/20',
-              )}
-            >
-              <option value="GB">United Kingdom (UK)</option>
-              <option value="US">United States (US)</option>
-              <option value="VN">Vietnam</option>
-            </select>
-            {errors.billing_country && (
-              <p className="text-xs text-primary-pink font-bold uppercase tracking-tight mt-1 animate-in fade-in slide-in-from-top-1 duration-300">
-                {errors.billing_country?.message}
-              </p>
-            )}
-          </div>
-
-          <InputField
-            label="Street address"
-            required
-            name="billing_address_1"
-            placeholder="House number and street name"
-            register={register}
-            error={errors.billing_address_1?.message}
-          />
-          <InputField
-            label="Street address line 2 (optional)"
-            name="billing_address_2"
-            placeholder="Apartment, suite, unit, etc."
-            register={register}
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <InputField
-              label="Town / City"
-              required
-              name="billing_city"
-              placeholder="Town / City"
-              register={register}
-              error={errors.billing_city?.message}
-            />
-            <InputField
-              label="County (Optional)"
-              name="billing_state"
-              placeholder="County"
-              register={register}
-            />
-            <InputField
-              label="Postcode"
-              required
-              name="billing_postcode"
-              placeholder="Postcode"
-              register={register}
-              error={errors.billing_postcode?.message}
-            />
-          </div>
-
-          <InputField
-            label="Phone"
-            type="tel"
-            required
-            name="billing_phone"
-            placeholder="Phone number"
-            register={register}
-            error={errors.billing_phone?.message}
+            errors={errors}
+            setValue={setValue}
+            fieldNames={billingFieldNames}
           />
 
           {/* Checkboxes */}
-          <div className="pt-4 space-y-4">
+          <div className="pt-8 space-y-5 border-t border-zinc-100">
             <div ref={createAccountRef}>
-              <label className="flex items-center gap-3 cursor-pointer group w-fit">
-                <div className="relative w-4 h-4">
+              <label className="flex items-center gap-4 cursor-pointer group w-fit">
+                <div className="relative w-5 h-5">
                   <input
                     type="checkbox"
                     className="peer sr-only"
                     checked={createAccount}
                     onChange={handleCreateAccountToggle}
                   />
-                  <div className="w-4 h-4 border border-zinc-200 rounded-none transition-all bg-white peer-checked:bg-emerald peer-checked:border-emerald" />
-                  <div className="absolute inset-0 scale-0 peer-checked:scale-100 transition-transform duration-200 text-white flex items-center justify-center">
-                    <Check size={12} strokeWidth={4} />
+                  <div className="w-5 h-5 border border-zinc-200 rounded-none transition-all duration-300 bg-white peer-checked:bg-primary-500 peer-checked:border-primary-500 group-hover:border-primary-400" />
+                  <div className="absolute inset-0 scale-0 peer-checked:scale-100 transition-transform duration-300 text-white flex items-center justify-center">
+                    <Check size={14} strokeWidth={4} />
                   </div>
                 </div>
-                <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest group-hover:text-emerald transition-colors">
+                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest group-hover:text-gray-900 transition-all">
                   Create an account?
                 </span>
               </label>
             </div>
 
             {createAccount && (
-              <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="animate-in fade-in slide-in-from-top-4 duration-500">
                 <InputField
                   label="Account password"
                   type="password"
@@ -360,20 +279,20 @@ export default function BillingForm({
             )}
 
             <div ref={shippingToggleRef}>
-              <label className="flex items-center gap-3 cursor-pointer group w-fit">
-                <div className="relative w-4 h-4">
+              <label className="flex items-center gap-4 cursor-pointer group w-fit">
+                <div className="relative w-5 h-5">
                   <input
                     type="checkbox"
                     className="peer sr-only"
                     checked={shipToDifferent}
                     onChange={handleShippingToggle}
                   />
-                  <div className="w-4 h-4 border border-zinc-200 rounded-none transition-all bg-white peer-checked:bg-emerald peer-checked:border-emerald" />
-                  <div className="absolute inset-0 scale-0 peer-checked:scale-100 transition-transform duration-200 text-white flex items-center justify-center">
-                    <Check size={12} strokeWidth={4} />
+                  <div className="w-5 h-5 border border-zinc-200 rounded-none transition-all duration-300 bg-white peer-checked:bg-primary-500 peer-checked:border-primary-500 group-hover:border-primary-400" />
+                  <div className="absolute inset-0 scale-0 peer-checked:scale-100 transition-transform duration-300 text-white flex items-center justify-center">
+                    <Check size={14} strokeWidth={4} />
                   </div>
                 </div>
-                <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest group-hover:text-emerald transition-colors">
+                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest group-hover:text-gray-900 transition-all">
                   Ship to a different address?
                 </span>
               </label>
@@ -382,107 +301,25 @@ export default function BillingForm({
             <div
               ref={shippingRef}
               className={cn(
-                'overflow-hidden transition-all duration-500 ease-in-out',
+                'overflow-hidden transition-all duration-700 ease-in-out',
                 shipToDifferent
-                  ? 'max-h-[2000px] opacity-100 mt-4 pt-4 border-t border-zinc-50 visible'
+                  ? 'max-h-[2000px] opacity-100 mt-8 pt-8 border-t border-dashed border-zinc-200 visible'
                   : 'max-h-0 opacity-0 p-0 m-0 invisible border-none',
               )}
             >
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <InputField
-                    label="First name"
-                    required={shipToDifferent}
-                    name="shipping_first_name"
-                    placeholder="First name"
-                    register={register}
-                    error={errors.shipping_first_name?.message}
-                  />
-                  <InputField
-                    label="Last name"
-                    required={shipToDifferent}
-                    name="shipping_last_name"
-                    placeholder="Last name"
-                    register={register}
-                    error={errors.shipping_last_name?.message}
-                  />
-                </div>
+              <div className="space-y-8">
+                <h3 className="text-xs font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-primary-400 rounded-full" />
+                  Shipping Information
+                </h3>
 
-                <InputField
-                  label="Company name (optional)"
-                  name="shipping_company"
-                  placeholder="Company name"
+                <CommonAddressForm
                   register={register}
+                  errors={errors}
+                  setValue={setValue}
+                  fieldNames={shippingFieldNames}
+                  showSearch={false}
                 />
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-1">
-                    Country / Region{' '}
-                    <span
-                      className={cn('text-primary-pink font-bold', !shipToDifferent && 'hidden')}
-                    >
-                      *
-                    </span>
-                  </label>
-                  <select
-                    {...register('shipping_country')}
-                    className={cn(
-                      "w-full bg-white border p-3 rounded-none focus:outline-none transition-all text-sm font-medium appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2024%2024%22%20stroke%3D%22currentColor%22%3E%3Cpath%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M19%209l-7%207-7-7%22%20%2F%3E%3C%2Fsvg%3E')] bg-size-[1rem_1rem] bg-position-[right_1rem_center] bg-no-repeat pr-12",
-                      shipToDifferent && errors.shipping_country
-                        ? 'border-primary-pink focus:border-primary-pink focus:ring-1 focus:ring-primary-pink/20'
-                        : 'border-zinc-200 focus:border-emerald focus:ring-1 focus:ring-emerald/20',
-                    )}
-                  >
-                    <option value="GB">United Kingdom (UK)</option>
-                    <option value="US">United States (US)</option>
-                    <option value="VN">Vietnam</option>
-                  </select>
-                  {shipToDifferent && errors.shipping_country && (
-                    <p className="text-xs text-primary-pink font-bold uppercase tracking-tight mt-1 animate-in fade-in slide-in-from-top-1 duration-300">
-                      {errors.shipping_country?.message}
-                    </p>
-                  )}
-                </div>
-
-                <InputField
-                  label="Street address"
-                  required={shipToDifferent}
-                  name="shipping_address_1"
-                  placeholder="House number and street name"
-                  register={register}
-                  error={errors.shipping_address_1?.message}
-                />
-                <InputField
-                  label="Street address line 2 (optional)"
-                  name="shipping_address_2"
-                  placeholder="Apartment, suite, unit, etc."
-                  register={register}
-                />
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <InputField
-                    label="Town / City"
-                    required={shipToDifferent}
-                    name="shipping_city"
-                    placeholder="Town / City"
-                    register={register}
-                    error={errors.shipping_city?.message}
-                  />
-                  <InputField
-                    label="County (optional)"
-                    name="shipping_state"
-                    placeholder="County"
-                    register={register}
-                  />
-                  <InputField
-                    label="Postcode"
-                    required={shipToDifferent}
-                    name="shipping_postcode"
-                    placeholder="Postcode"
-                    register={register}
-                    error={errors.shipping_postcode?.message}
-                  />
-                </div>
               </div>
             </div>
           </div>

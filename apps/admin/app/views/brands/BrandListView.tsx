@@ -29,7 +29,7 @@ import { useMemo } from 'react';
 function getStatusBadgeClass(status: BrandStatus | string) {
   switch (status) {
     case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-700';
+      return 'bg-emerald-100 text-gray-900-700';
     case 'INACTIVE':
       return 'bg-amber-100 text-amber-700';
     default:

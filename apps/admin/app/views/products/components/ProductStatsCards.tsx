@@ -45,7 +45,7 @@ export function ProductStatsCards({ id }: ProductStatsCardsProps) {
       title: 'Quantity Sold',
       value: stats.sold_count.toLocaleString(),
       icon: ShoppingCart,
-      className: 'text-emerald-600',
+      className: 'text-gray-900-600',
     },
     {
       title: 'Total Revenue',

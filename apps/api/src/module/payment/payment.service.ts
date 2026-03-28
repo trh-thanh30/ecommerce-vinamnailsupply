@@ -6,7 +6,7 @@ import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service';
 import { AddressService } from 'app/module/address/address.service';
-import { Coupon, payment_status, Prisma } from '@prisma/client';
+import { Address, Coupon, payment_status, Prisma } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import Stripe from 'stripe';
 // stripeConfig import removed as it is now unused in this service.
@@ -31,7 +31,27 @@ export class PaymentService {
         dto.selected_item_ids,
       );
 
-    const address = await this.resolveAddress(userId, dto.address_id);
+    // Resolve Address: Nếu có address_id thì dùng, nếu không thì tạo mới từ manual fields
+    let address: Address;
+    if (dto.address_id) {
+      address = await this.resolveAddress(userId, dto.address_id);
+    } else if (dto.address_line1) {
+      address = await this.addressService.create(userId, {
+        receiver_name: `${dto.first_name} ${dto.last_name}`, // Added receiver_name
+        first_name: dto.first_name || '',
+        last_name: dto.last_name || '',
+        phone: dto.phone || '',
+        address_line1: dto.address_line1,
+        address_line2: dto.address_line2,
+        city: dto.city || '',
+        state: dto.state,
+        country: dto.country || 'GB',
+        postal_code: dto.postal_code || '',
+        is_default: false,
+      });
+    } else {
+      address = await this.resolveAddress(userId, undefined);
+    }
 
     const shippingFee = await this.shippingFeeService.calculateFee({
       country: address.country,

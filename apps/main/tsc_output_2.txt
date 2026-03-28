@@ -1,0 +1,6 @@
+app/components/address/CommonAddressForm.tsx(128,35): error TS2304: Cannot find name 'PathValue'.
+app/components/address/CommonAddressForm.tsx(135,26): error TS2304: Cannot find name 'PathValue'.
+app/components/address/CommonAddressForm.tsx(140,35): error TS2304: Cannot find name 'PathValue'.
+app/components/address/CommonAddressForm.tsx(145,33): error TS2304: Cannot find name 'PathValue'.
+app/components/address/CommonAddressForm.tsx(153,45): error TS2304: Cannot find name 'PathValue'.
+app/views/product-category/SubCategoryView.tsx(366,15): error TS2740: Type 'Product' is missing the following properties from type 'Product': name, category_name, brand_name, slug, and 18 more.

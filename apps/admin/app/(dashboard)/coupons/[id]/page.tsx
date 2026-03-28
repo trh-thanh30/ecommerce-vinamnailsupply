@@ -1,11 +1,10 @@
 import { CouponFormView } from '@/app/views/coupons/CouponFormView';
 
 interface EditCouponPageProps {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 }
 
-export default function EditCouponPage({ params }: EditCouponPageProps) {
-  return <CouponFormView couponId={params.id} mode="edit" />;
+export default async function EditCouponPage({ params }: EditCouponPageProps) {
+  const { id } = await params;
+  return <CouponFormView couponId={id} mode="edit" />;
 }

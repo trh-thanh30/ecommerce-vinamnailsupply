@@ -1,5 +1,5 @@
 'use client';
-import { Search, X, Clock, ArrowLeft, TrendingUp, Package } from 'lucide-react';
+import { Search, X, Clock, ArrowLeft, TrendingUp, Package, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import useSearch from '@/app/hooks/useSearch';
 import { useState, useEffect, useRef } from 'react';
@@ -8,13 +8,9 @@ import Link from 'next/link';
 
 import { useRouter } from 'next/navigation';
 
-interface SearchResult {
-  id: string;
-  name: string;
-  price: number;
-  image: string;
-  category: string;
-}
+import { productApi } from '@/app/api/product.api';
+import { type Product } from '@repo/shared';
+import { formatPrice } from '@/lib/utils';
 
 const POPULAR_SUGGESTIONS = [
   'CND Shellac',
@@ -26,46 +22,22 @@ const POPULAR_SUGGESTIONS = [
   'Cat Eye Polish',
 ];
 
-const MOCK_RESULTS: SearchResult[] = [
-  {
-    id: '1',
-    name: 'CND Shellac Base Coat',
-    price: 15.0,
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-400x400.jpg',
-    category: 'Base Coat',
-  },
-  {
-    id: '2',
-    name: 'CND Shellac Top Coat',
-    price: 17.0,
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-400x400.jpg',
-    category: 'Top Coat',
-  },
-  {
-    id: '3',
-    name: 'Diva 9D Cat Eye Gel',
-    price: 9.0,
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2021/04/Diva-9D-04-300x360.jpg',
-    category: 'Gel Polish',
-  },
-];
-
 interface SearchBarProps {
   className?: string;
   onClose?: () => void;
 }
 
 export default function SearchBar({ className = '', onClose }: SearchBarProps) {
-  const { query, setQuery, debouncedQuery, clearSearch } = useSearch();
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const { query, setQuery, debouncedQuery, clearSearch, isTyping } = useSearch();
+  const [results, setResults] = useState<Product[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isMobileSearch, setIsMobileSearch] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [popularSuggestions, setPopularSuggestions] = useState<string[]>([]);
+
+  const isSearching = isLoading || (isTyping && query.trim().length > 1);
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,20 +48,25 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
     if (savedHistory) {
       setHistory(JSON.parse(savedHistory));
     }
+
+    // Fetch popular suggestions
+    productApi
+      .getPopularSuggestions()
+      .then(setPopularSuggestions)
+      .catch(() => setPopularSuggestions([]));
   }, []);
 
-  // Search logic
+  // Search logic — real API call
   useEffect(() => {
     if (debouncedQuery.trim().length > 1) {
       setIsLoading(true);
-      const timer = setTimeout(() => {
-        const filtered = MOCK_RESULTS.filter((item) =>
-          item.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
-        );
-        setResults(filtered);
-        setIsLoading(false);
-      }, 300);
-      return () => clearTimeout(timer);
+      productApi
+        .getProducts({ q: debouncedQuery.trim(), limit: 8 })
+        .then((res) => {
+          setResults(res.data ?? []);
+        })
+        .catch(() => setResults([]))
+        .finally(() => setIsLoading(false));
     } else {
       setResults([]);
     }
@@ -111,7 +88,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   const saveToHistory = (term: string) => {
     const trimmedTerm = term.trim();
     if (!trimmedTerm) return;
-    const newHistory = [trimmedTerm, ...history.filter((h) => h !== trimmedTerm)].slice(0, 5);
+    const newHistory = [trimmedTerm, ...history.filter((h) => h !== trimmedTerm)];
     setHistory(newHistory);
     localStorage.setItem('search_history', JSON.stringify(newHistory));
   };
@@ -167,10 +144,10 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
       className={`${isMobileSearch ? 'fixed inset-0 z-10002 bg-white flex flex-col animate-in slide-in-from-bottom duration-300' : 'relative w-full'}`}
     >
       {/* Search Header (Input Area) */}
-      <div className={`${isMobileSearch ? 'p-3 border-b border-gray-100' : ''}`}>
+      <div className={`${isMobileSearch ? 'p-3 border-b border-gray-50' : ''}`}>
         <form
           onSubmit={handleSubmit}
-          className={`flex items-center bg-white border border-[#eaddcf]/60 rounded-full transition-all focus-within:border-emerald/40 focus-within:ring-4 focus-within:ring-emerald/5 group relative ${className} ${isMobileSearch ? 'bg-gray-50 border-transparent focus-within:bg-white h-11' : ''}`}
+          className={`flex items-center bg-white border rounded-full transition-all focus-within:border-primary-100 focus-within:ring-4 focus-within:ring-primary-100 group relative overflow-hidden ${className} ${isMobileSearch ? 'bg-gray-50 border-transparent focus-within:bg-white h-11' : ''}`}
         >
           {isMobileSearch ? (
             <button
@@ -182,7 +159,11 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             </button>
           ) : (
             <div className="pl-4 pr-1 text-gray-400 shrink-0">
-              <Search size={18} />
+              {isSearching ? (
+                <Loader2 size={18} className="animate-spin text-primary-500" />
+              ) : (
+                <Search size={18} />
+              )}
             </div>
           )}
 
@@ -197,7 +178,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             }}
             onFocus={handleFocus}
             placeholder="Search for products, brands..."
-            className={`flex-1 min-w-0 py-2.5 bg-transparent outline-none text-emerald text-base md:text-sm font-medium placeholder:text-gray-400 ${!isMobileSearch && 'px-2'}`}
+            className={`flex-1 min-w-0 py-2.5 bg-transparent outline-none text-gray-900 text-base md:text-sm font-medium placeholder:text-gray-400 ${!isMobileSearch && 'px-2'}`}
           />
 
           <div className="flex items-center shrink-0 pr-2">
@@ -209,7 +190,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                   setResults([]);
                   inputRef.current?.focus();
                 }}
-                className="p-1.5 text-primary-pink hover:bg-primary-pink/5 rounded-full transition-colors mr-1"
+                className="p-1.5 text-primary-400 hover:bg-primary-400/5 rounded-full transition-colors mr-1"
               >
                 <X size={16} />
               </button>
@@ -218,12 +199,24 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             {isMobileSearch && (
               <button
                 type="submit"
-                className="p-1.5 text-emerald bg-emerald/10 rounded-full hover:bg-emerald/20 transition-colors mr-1"
+                disabled={isSearching}
+                className="p-1.5 text-gray-900 bg-primary-400 rounded-full hover:bg-primary-400/20 transition-colors mr-1 disabled:opacity-50"
               >
-                <Search size={16} />
+                {isSearching ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Search size={16} />
+                )}
               </button>
             )}
           </div>
+
+          {/* Loading Progress Bar */}
+          {isSearching && (
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 overflow-hidden rounded-b-full">
+              <div className="h-full bg-primary-500 animate-loading-bar" />
+            </div>
+          )}
         </form>
       </div>
 
@@ -241,7 +234,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 <button
                   type="button"
                   onClick={clearAllHistory}
-                  className="text-xs text-primary-pink hover:opacity-80 transition-opacity font-semibold"
+                  className="text-xs text-primary-400 hover:opacity-80 transition-opacity font-semibold"
                 >
                   Clear all
                 </button>
@@ -262,7 +255,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     <button
                       type="button"
                       onClick={() => removeFromHistory(term)}
-                      className="p-1 text-primary-pink hover:bg-primary-pink/10 rounded-full"
+                      className="p-1 text-primary-400 hover:bg-primary-400/10 rounded-full"
                     >
                       <X size={14} />
                     </button>
@@ -277,29 +270,31 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             <div className="mb-6">
               <div className="mb-3">
                 <span className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                  <TrendingUp size={16} className="text-emerald" />
+                  <TrendingUp size={16} className="text-gray-900" />
                   Popular Right Now
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {POPULAR_SUGGESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => handleTagClick(suggestion)}
-                    className="px-4 py-2 bg-white border border-gray-200 hover:border-emerald/40 hover:bg-emerald/5 rounded-full text-sm text-gray-600 transition-all"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
+                {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
+                  (suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => handleTagClick(suggestion)}
+                      className="px-4 py-2 bg-white border border-gray-200 hover:border-primary-200 hover:bg-primary-50 rounded-full text-sm hover:text-primary-400 transition-all font-medium text-gray-700"
+                    >
+                      {suggestion}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
           )}
 
           {/* 3. Products Results */}
-          {debouncedQuery.trim().length > 1 && (
-            <div className="pb-20">
-              {isLoading ? (
+          {(debouncedQuery.trim().length > 1 || isSearching) && (
+            <div className="pb-20 min-h-75">
+              {isSearching ? (
                 <div className="space-y-4 py-2">
                   {[1, 2, 3, 4].map((i) => (
                     <div key={i} className="flex items-center gap-4 animate-pulse">
@@ -318,33 +313,33 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     Products ({results.length})
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    {results.slice(0, 8).map((product) => (
+                    {results.map((product) => (
                       <Link
                         key={product.id}
-                        href={`/product/${product.id}`}
+                        href={`/product/${product.slug}`}
                         onClick={() => {
                           closeMobileSearch();
                           if (onClose) onClose();
                         }}
-                        className="flex flex-col group bg-white p-3 rounded-2xl border border-gray-100 shadow-sm hover:border-emerald/40 hover:shadow-md transition-all"
+                        className="flex flex-col group bg-white p-3 rounded-2xl border border-gray-100 shadow-sm hover:border-primary-200 hover:shadow-md transition-all"
                       >
                         <div className="w-full aspect-square rounded-xl overflow-hidden bg-gray-50 shrink-0 relative mb-3">
                           <Image
-                            src={product.image}
+                            src={product.images?.[0] ?? '/placeholder.png'}
                             alt={product.name}
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         </div>
                         <div className="flex-1 flex flex-col">
-                          <span className="text-[10px] font-semibold text-emerald bg-emerald/10 px-2 py-0.5 rounded-md w-fit mb-1.5">
-                            {product.category}
+                          <span className="text-[10px] font-semibold text-primary-500 bg-primary-50 px-2 py-0.5 rounded-md w-fit mb-1.5">
+                            {product.category_name}
                           </span>
-                          <h4 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 group-hover:text-emerald transition-colors">
+                          <h4 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 group-hover:text-primary-500 transition-colors">
                             {product.name}
                           </h4>
-                          <div className="mt-auto font-bold text-emerald text-base">
-                            £{product.price.toFixed(2)}
+                          <div className="mt-auto font-bold text-gray-900 text-base">
+                            £{formatPrice(product.sale_price ?? product.base_price)}
                           </div>
                         </div>
                       </Link>
@@ -357,7 +352,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                         closeMobileSearch();
                         if (onClose) onClose();
                       }}
-                      className="flex items-center justify-center w-full mt-4 py-3 text-sm font-semibold text-emerald bg-emerald/5 hover:bg-emerald/10 rounded-xl transition-colors"
+                      className="flex items-center justify-center w-full mt-4 py-3 text-sm font-semibold text-gray-900 bg-primary-50 hover:bg-primary-100 rounded-xl transition-colors"
                     >
                       View all results for &quot;{debouncedQuery}&quot;
                     </Link>
@@ -374,15 +369,17 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                   </p>
                   <div className="inline-flex flex-wrap justify-center gap-2">
                     <span className="text-sm text-gray-400 w-full mb-2">Try searching for:</span>
-                    {POPULAR_SUGGESTIONS.slice(0, 3).map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => handleTagClick(s)}
-                        className="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full transition-colors"
-                      >
-                        {s}
-                      </button>
-                    ))}
+                    {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
+                      (s) => (
+                        <button
+                          key={s}
+                          onClick={() => handleTagClick(s)}
+                          className="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full transition-colors"
+                        >
+                          {s}
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
               )}
@@ -403,10 +400,14 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
     <div className="relative w-full" ref={containerRef}>
       <form
         onSubmit={handleSubmit}
-        className={`flex items-center bg-white border border-[#eaddcf]/80 rounded-full transition-all hover:border-emerald/40 focus-within:border-emerald/50 focus-within:ring-4 focus-within:ring-emerald/5 group relative shadow-sm ${className}`}
+        className={`flex items-center bg-white border border-gray-100 rounded-full transition-all hover:border-primary-50 focus-within:border-primary-50 focus-within:ring-2 focus-within:ring-primary-50 group relative shadow-sm overflow-hidden ${className}`}
       >
-        <div className="pl-4 pr-1 text-gray-400 shrink-0 group-focus-within:text-emerald transition-colors">
-          <Search size={18} />
+        <div className="pl-4 pr-1 text-gray-400 shrink-0 group-focus-within:text-gray-900 transition-colors">
+          {isSearching ? (
+            <Loader2 size={18} className="animate-spin text-primary-500" />
+          ) : (
+            <Search size={18} />
+          )}
         </div>
         <input
           ref={inputRef}
@@ -418,7 +419,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
           }}
           onFocus={handleFocus}
           placeholder="Search for products, brands..."
-          className="flex-1 min-w-0 py-2.5 px-2 bg-transparent outline-none text-emerald text-base md:text-sm font-medium placeholder:text-gray-400"
+          className="flex-1 min-w-0 py-2.5 px-2 bg-transparent outline-none text-gray-900 text-base md:text-sm font-medium placeholder:text-gray-400"
         />
         <div className="flex items-center shrink-0 pr-2">
           {query && (
@@ -435,12 +436,19 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             </button>
           )}
         </div>
+
+        {/* Loading Progress Bar */}
+        {isSearching && (
+          <div className="absolute bottom-0 left-0 right-0 h-0.5 overflow-hidden rounded-b-full">
+            <div className="h-full bg-primary-500 animate-loading-bar" />
+          </div>
+        )}
       </form>
 
       {/* Desktop Dropdown */}
       {isOpen && !isMobileSearch && (
         <div className="hidden md:block absolute top-[calc(100%+8px)] left-0 right-0 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100 z-50 overflow-hidden transform origin-top animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="max-h-[480px] overflow-y-auto p-2 scrollbar-hide">
+          <div className="max-h-120 overflow-y-auto p-2 scrollbar-hide">
             {/* Desktop Empty State - Recent & Popular */}
             {query.trim().length <= 1 && (
               <div className="p-3">
@@ -454,7 +462,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       <button
                         type="button"
                         onClick={clearAllHistory}
-                        className="text-[10px] font-bold text-primary-pink hover:opacity-80 transition-opacity uppercase tracking-wider"
+                        className="text-xs font-semibold text-primary-400 hover:opacity-80 transition-opacity uppercase tracking-wider cursor-pointer"
                       >
                         Clear All
                       </button>
@@ -467,7 +475,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                         >
                           <button
                             onClick={() => handleTagClick(h)}
-                            className="text-sm text-gray-700 hover:text-emerald font-medium"
+                            className="text-sm text-gray-700 hover:text-gray-900 font-medium"
                           >
                             {h}
                           </button>
@@ -476,7 +484,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                               e.stopPropagation();
                               removeFromHistory(h);
                             }}
-                            className="text-primary-pink hover:bg-primary-pink/10 rounded-full p-0.5 transition-colors ml-1"
+                            className="text-primary-400 hover:bg-primary-400/10 rounded-full p-0.5 transition-colors ml-1"
                           >
                             <X size={12} />
                           </button>
@@ -492,24 +500,26 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     Popular Right Now
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {POPULAR_SUGGESTIONS.slice(0, 5).map((h) => (
-                      <button
-                        key={h}
-                        onClick={() => handleTagClick(h)}
-                        className="text-sm bg-white border border-gray-100 hover:border-emerald/30 hover:bg-emerald/5 px-3 py-1.5 rounded-full text-gray-600 hover:text-emerald transition-all"
-                      >
-                        {h}
-                      </button>
-                    ))}
+                    {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
+                      (h) => (
+                        <button
+                          key={h}
+                          onClick={() => handleTagClick(h)}
+                          className="text-sm bg-white border border-gray-100 hover:border-primary-200 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 cursor-pointer transition-all"
+                        >
+                          {h}
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
               </div>
             )}
 
             {/* Desktop Results */}
-            {debouncedQuery.trim().length > 1 && (
-              <div className="p-1">
-                {isLoading ? (
+            {(debouncedQuery.trim().length > 1 || isSearching) && (
+              <div className="p-1 min-h-50">
+                {isSearching ? (
                   <div className="space-y-2 p-2">
                     {[1, 2, 3, 4].map((i) => (
                       <div key={i} className="flex items-center gap-3 p-2 animate-pulse">
@@ -529,33 +539,33 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       Products
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {results.slice(0, 6).map((p) => (
+                      {results.map((p) => (
                         <Link
                           key={p.id}
-                          href={`/product/${p.id}`}
+                          href={`/product/${p.slug}`}
                           onClick={() => {
                             setIsOpen(false);
                             if (onClose) onClose();
                           }}
-                          className="flex items-start gap-3 p-3 bg-white border border-gray-100 hover:border-emerald/40 hover:shadow-md rounded-2xl transition-all group"
+                          className="flex items-start gap-3 p-3 bg-white border border-gray-100 hover:border-primary-200 hover:shadow-md rounded-2xl transition-all group"
                         >
                           <div className="w-20 h-20 relative bg-gray-50 rounded-xl overflow-hidden shrink-0 border border-gray-100/50">
                             <Image
-                              src={p.image}
+                              src={p.images?.[0] ?? '/placeholder.png'}
                               alt={p.name}
                               fill
                               className="object-cover group-hover:scale-110 transition-transform duration-500"
                             />
                           </div>
                           <div className="flex-1 min-w-0 flex flex-col h-full">
-                            <div className="text-xs font-medium text-emerald bg-emerald/10 w-fit px-2 py-0.5 rounded-md mb-1.5">
-                              {p.category}
+                            <div className="text-xs font-medium text-primary-500 bg-primary-50 w-fit px-2 py-0.5 rounded-md mb-1.5">
+                              {p.category_name}
                             </div>
-                            <div className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-emerald transition-colors leading-snug mb-2">
+                            <div className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-primary-500 transition-colors leading-snug mb-2">
                               {p.name}
                             </div>
-                            <div className="mt-auto font-bold text-emerald text-base">
-                              £{p.price.toFixed(2)}
+                            <div className="mt-auto font-bold text-gray-900 text-base">
+                              £{formatPrice(p.sale_price ?? p.base_price)}
                             </div>
                           </div>
                         </Link>
@@ -569,7 +579,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                           setIsOpen(false);
                           if (onClose) onClose();
                         }}
-                        className="block w-full text-center mt-3 py-2.5 text-sm font-medium text-emerald bg-emerald/5 hover:bg-emerald/10 rounded-xl transition-colors"
+                        className="block w-full text-center mt-3 py-2.5 text-sm font-medium text-gray-900 bg-primary-50 hover:bg-primary-100 rounded-xl transition-colors"
                       >
                         View all results for &quot;{debouncedQuery}&quot;
                       </Link>

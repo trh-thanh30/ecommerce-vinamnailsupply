@@ -23,6 +23,7 @@ export interface Product {
   cost_price: number | null;
   images: string[];
   weight: number | null;
+  quantity: number;
   tags: { name: string }[];
   status: ProductStatus;
   is_featured: boolean;
@@ -43,7 +44,10 @@ export interface ProductQueryParams {
   limit?: number;
   q?: string;
   status?: ProductStatus;
+  category_name?: string;
   category_id?: string;
+  brand_name?: string;
+  brand_id?: string;
   is_featured?: boolean;
   sort_by?: string;
   sort?: 'asc' | 'desc';

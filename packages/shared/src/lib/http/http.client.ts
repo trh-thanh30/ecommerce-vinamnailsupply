@@ -8,6 +8,21 @@ import toast from '../../hooks/use-toast';
 import { tokenStore } from './token-store';
 import { ApiError, type RefreshTokenResponse } from './types';
 
+// ─── Global Sign-out Registry ─────────────────────────────────────────────────
+
+let onUnauthenticated: (() => void) | null = null;
+
+export const setOnUnauthenticated = (callback: () => void) => {
+  onUnauthenticated = callback;
+};
+
+function handleSignOut() {
+  tokenStore.clear();
+  if (onUnauthenticated) {
+    onUnauthenticated();
+  }
+}
+
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -77,6 +92,9 @@ http.interceptors.response.use(
       originalRequest.url?.includes('/auth/login') ||
       originalRequest.url === REFRESH_ENDPOINT
     ) {
+      if (error.response?.status === 401) {
+        handleSignOut();
+      }
       return Promise.reject(buildApiError(error, true));
     }
 
@@ -113,7 +131,7 @@ http.interceptors.response.use(
       return http(originalRequest);
     } catch (refreshError) {
       // Refresh failed → clear token and reject all queued requests
-      tokenStore.clear();
+      handleSignOut();
       processQueue(refreshError, null);
       // For refresh failures, we want the toast to show
       return Promise.reject(buildApiError(refreshError as AxiosError));

@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["fullTextSearchPostgres"]
@@ -10,120 +7,41 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─────────────────────────────────────────────
-// ENUMS
-// ─────────────────────────────────────────────
-
-enum user_role {
-  ADMIN  // Quản trị viên hệ thống
-  STAFF  // Nhân viên quản lý
-  USER   // Người dùng thông thường
-}
-
-enum user_status {
-  ACTIVE    // Đang hoạt động
-  INACTIVE  // Không hoạt động
-  SUSPENDED // Bị tạm khóa
-}
-
-enum product_status {
-  ACTIVE    // Đang bán
-  INACTIVE  // Ngừng bán
-  DRAFT     // Bản nháp chưa publish
-  ARCHIVED  // Đã lưu trữ
-}
-
-enum order_status {
-  PENDING    // Chờ xác nhận
-  CONFIRMED  // Đã xác nhận
-  PROCESSING // Đang xử lý / đóng gói
-  SHIPPING   // Đang giao hàng
-  DELIVERED  // Đã giao hàng thành công
-  CANCELLED  // Đã hủy
-  REFUNDED   // Đã hoàn tiền
-}
-
-enum payment_status {
-  PENDING   // Chờ thanh toán
-  PAID      // Đã thanh toán
-  FAILED    // Thanh toán thất bại
-  REFUNDED  // Đã hoàn tiền
-}
-
-
-enum coupon_type {
-  PERCENTAGE // Giảm theo phần trăm (ví dụ: 10%)
-  FIXED      // Giảm số tiền cố định (ví dụ: 50.000đ)
-  FREE_SHIP  // Miễn phí vận chuyển
-}
-
-enum discount_target {
-  ALL      // Áp dụng cho toàn bộ đơn hàng
-  PRODUCT  // Chỉ áp dụng cho sản phẩm cụ thể
-  CATEGORY // Chỉ áp dụng cho danh mục cụ thể
-}
-
-enum inventory_action {
-  IMPORT   // Nhập kho
-  EXPORT   // Xuất kho (bán hàng)
-  ADJUST   // Điều chỉnh (kiểm kho)
-  RETURN   // Hàng trả lại từ khách hàng
-  DAMAGE   // Hàng hư hỏng / xuất hủy
-}
-
-enum brand_status {
-  ACTIVE
-  INACTIVE
-}
-
-enum asset_type {
-  IMAGE
-  VIDEO
-  AUDIO
-  DOCUMENT
-  OTHER
-}
-
-enum asset_access_type {
-  PUBLIC   /// Ai cũng có thể truy cập (qua CDN)
-  PRIVATE  /// Chỉ user có quyền mới truy cập
-  TEMP     /// File tạm, có thời gian hết hạn
-}
-enum payment_method {
-  STRIPE
-  PAYPAL
-  BANK_TRANSFER
-  CASH_ON_DELIVERY
-}
-// ─────────────────────────────────────────────
-// USER
-// ─────────────────────────────────────────────
-
 /// Người dùng hệ thống (admin, staff, khách hàng)
 model User {
-  id            String      @id @default(uuid()) @db.Uuid
-  email         String      @unique  /// Email đăng nhập, duy nhất trong hệ thống
-  password      String               /// Mật khẩu đã được hash (bcrypt)
-  username      String      @unique  /// Tên đăng nhập duy nhất
-  full_name     String?              /// Họ và tên đầy đủ
-  phone         String?     @unique  /// Số điện thoại liên hệ
-  avatar_url    String?              /// URL ảnh đại diện
-  role          user_role   @default(USER)   /// Vai trò: ADMIN, STAFF, USER
-  status        user_status @default(ACTIVE) /// Trạng thái tài khoản
-  is_verified   Boolean     @default(false)  /// Đã xác minh email chưa
-  refresh_token String?              /// JWT refresh token (lưu để invalidate khi logout)
-  created_at    DateTime    @default(now())  /// Thời gian tạo tài khoản
-  updated_at    DateTime    @updatedAt       /// Thời gian cập nhật lần cuối
-
-  // Relations
-  addresses     Address[]            /// Danh sách địa chỉ giao hàng của user
-  orders        Order[]              /// Đơn hàng của user
-  reviews       Review[]             /// Đánh giá sản phẩm của user
-  assets        Asset[]              /// File assets do user upload
-  customer      Customer?            /// Thông tin khách hàng
-  cart          Cart?                /// Giỏ hàng của user
-  coupon_usages CouponUsage[]        /// Lịch sử dùng coupon
-  wishlist      Wishlist?           /// Danh sách yêu thích của user
+  id            String        @id @default(uuid()) @db.Uuid
+  /// Email đăng nhập, duy nhất trong hệ thống
+  email         String        @unique
+  /// Mật khẩu đã được hash (bcrypt)
+  password      String
+  /// Tên đăng nhập duy nhất
+  username      String        @unique
+  /// Họ và tên đầy đủ
+  full_name     String?
+  /// Số điện thoại liên hệ
+  phone         String?       @unique
+  /// URL ảnh đại diện
+  avatar_url    String?
+  /// Vai trò: ADMIN, STAFF, USER
+  role          user_role     @default(USER)
+  /// Trạng thái tài khoản
+  status        user_status   @default(ACTIVE)
+  /// Đã xác minh email chưa
+  is_verified   Boolean       @default(false)
+  /// JWT refresh token (lưu để invalidate khi logout)
+  refresh_token String?
+  /// Thời gian tạo tài khoản
+  created_at    DateTime      @default(now())
+  /// Thời gian cập nhật lần cuối
+  updated_at    DateTime      @updatedAt
+  addresses     Address[]
+  assets        Asset[]
+  cart          Cart?
+  coupon_usages CouponUsage[]
+  customer      Customer?
+  orders        Order[]
+  reviews       Review[]
+  wishlist      Wishlist?
 
   @@index([role, status])
   @@index([email])
@@ -131,147 +49,151 @@ model User {
 }
 
 model Customer {
-  id String @id @default(uuid()) @db.Uuid
-  username String
-  email String
-  phone String
-  user_id String? @db.Uuid @unique
-
-  user User? @relation(fields: [user_id], references: [id])
+  id         String   @id @default(uuid()) @db.Uuid
+  username   String
+  email      String
+  phone      String
+  user_id    String?  @unique @db.Uuid
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+  user       User?    @relation(fields: [user_id], references: [id])
 
   @@map("customer")
 }
-
-// ─────────────────────────────────────────────
-// ADDRESS
-// ─────────────────────────────────────────────
 
 /// Địa chỉ giao hàng của khách hàng
 model Address {
   id            String   @id @default(uuid()) @db.Uuid
   user_id       String   @db.Uuid
-
-  receiver_name String
-  phone         String?
-
+  receiver_name String?
+  first_name    String
+  last_name     String
+  phone         String
   address_line1 String
   address_line2 String?
-
   city          String
-  state         String?   // county / state / region
+  state         String?
   postal_code   String
   country       String
-
   note          String?
-  is_default    Boolean   @default(false)
-
-  created_at    DateTime  @default(now())
-  updated_at    DateTime  @updatedAt
-
-  user          User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  is_default    Boolean  @default(false)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   orders        Order[]
 
   @@index([user_id])
   @@map("address")
 }
 
-// ─────────────────────────────────────────────
-// CATEGORY
-// ─────────────────────────────────────────────
-
 /// Danh mục sản phẩm (hỗ trợ danh mục cha - con đa cấp)
 model Category {
   id          String     @id @default(uuid()) @db.Uuid
-  name        String     @unique   /// Tên danh mục (ví dụ: Áo, Quần)
-  slug        String     @unique   /// Slug URL-friendly (ví dụ: ao-thun-nam)
-  description String?              /// Mô tả ngắn về danh mục
-  image_url   String?              /// Ảnh thumbnail của danh mục
-  parent_id   String?    @db.Uuid  /// ID danh mục cha (null nếu là danh mục gốc)
-  sort_order  Int        @default(0)        /// Thứ tự hiển thị
-  is_active   Boolean    @default(true)     /// Danh mục đang hiển thị hay ẩn
-  is_deleted  Boolean    @default(false)    /// Soft delete
-  deleted_at  DateTime?                     /// Thời gian xóa
+  /// Tên danh mục (ví dụ: Áo, Quần)
+  name        String     @unique
+  /// Slug URL-friendly (ví dụ: ao-thun-nam)
+  slug        String     @unique
+  /// Mô tả ngắn về danh mục
+  description String?
+  /// Ảnh thumbnail của danh mục
+  image_url   String?
+  /// ID danh mục cha (null nếu là danh mục gốc)
+  parent_id   String?    @db.Uuid
+  /// Thứ tự hiển thị
+  sort_order  Int        @default(0)
+  /// Danh mục đang hiển thị hay ẩn
+  is_active   Boolean    @default(true)
+  /// Soft delete
+  is_deleted  Boolean    @default(false)
+  /// Thời gian xóa
+  deleted_at  DateTime?
   created_at  DateTime   @default(now())
   updated_at  DateTime   @updatedAt
-
-  // Self-relation (danh mục cha - con)
   parent      Category?  @relation("category_tree", fields: [parent_id], references: [id])
-  children    Category[] @relation("category_tree")  /// Danh sách danh mục con
-
-  products    Product[]  /// Sản phẩm thuộc danh mục này
-  coupons       Coupon[] @relation("coupon_categories") /// nếu target = CATEGORY
+  children    Category[] @relation("category_tree")
+  products    Product[]
+  coupons     Coupon[]   @relation("coupon_categories")
 
   @@index([parent_id])
   @@index([slug])
   @@map("category")
 }
 
-// ─────────────────────────────────────────────
-// TAG
-// ─────────────────────────────────────────────
-
 /// Thẻ phân loại sản phẩm (ví dụ: "Bán chạy", "Mùa hè", ...)
 model Tag {
-  id          String     @id @default(uuid()) @db.Uuid
-  name        String     @unique   /// Tên thẻ
-  slug        String     @unique   /// Slug URL-friendly
-  description String?              /// Mô tả thẻ
-  created_at  DateTime   @default(now())
-  updated_at  DateTime   @updatedAt
-
-  products    Product[]  /// Sản phẩm gắn thẻ này
+  id          String    @id @default(uuid()) @db.Uuid
+  /// Tên thẻ
+  name        String    @unique
+  /// Slug URL-friendly
+  slug        String    @unique
+  /// Mô tả thẻ
+  description String?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  products    Product[] @relation("ProductToTag")
 
   @@index([slug])
   @@map("tag")
 }
 
-// ─────────────────────────────────────────────
-// PRODUCT
-// ─────────────────────────────────────────────
-
 /// Sản phẩm trong cửa hàng
 model Product {
-  id              String         @id @default(uuid()) @db.Uuid
-  category_id     String         @db.Uuid           /// ID danh mục sản phẩm thuộc về
-  category_name   String? 
-
-  name            String         @unique             /// Tên sản phẩm
-  slug            String         @unique             /// Slug dùng trên URL (SEO-friendly)
-  description     String?        @db.Text            /// Mô tả chi tiết sản phẩm (HTML)
-  short_desc      String?                            /// Mô tả ngắn hiển thị trên card
-  sku             String?        @unique             /// Mã SKU sản phẩm gốc
-  barcode         String?        @unique             /// Mã vạch sản phẩm
-  base_price      Decimal        @db.Decimal(12, 0)  /// Giá gốc (đồng)
-  sale_price      Decimal?       @db.Decimal(12, 0)  /// Giá khuyến mãi (null = không giảm giá)
-  cost_price      Decimal?       @db.Decimal(12, 0)  /// Giá vốn (chỉ admin nhìn thấy)
-  images          String[]                           /// Danh sách URL ảnh phụ
-  weight          Decimal?       @db.Decimal(8, 2)   /// Trọng lượng sản phẩm (kg) — dùng tính phí ship
-  tags            Tag[]                              /// Nhãn / tags để tìm kiếm
-  status          product_status @default(ACTIVE)    /// Trạng thái: ACTIVE, INACTIVE, DRAFT
-  is_featured     Boolean        @default(false)     /// Sản phẩm nổi bật (hiển thị trang chủ)
-  sold_count      Int            @default(0)         /// Tổng số lượng đã bán
-  view_count      Int            @default(0)         /// Số lần xem sản phẩm
-  is_deleted      Boolean        @default(false)     /// Soft delete
-  deleted_at      DateTime?                          /// Thời gian xóa
-  quantity        Int            @default(0)         /// Snapshot of inventory quantity
-  created_at      DateTime       @default(now())
-  updated_at      DateTime       @updatedAt
-
-  brand_id        String?        @db.Uuid
-  brand_name      String?        /// Snapshot of brand name
-
-  brand           Brand?         @relation(fields: [brand_id], references: [id], onDelete: Restrict)
-  category        Category       @relation(fields: [category_id], references: [id])
-  variants        ProductVariant[]  /// Các biến thể (màu, size) của sản phẩm
-  inventory       Inventory?        /// Tồn kho (nếu không có variant)
-  order_items     OrderItem[]
-  reviews         Review[]
-  combo_items     ComboItem[]       /// Sản phẩm này có trong combo nào
-  cart_items      CartItem[]
-  coupons         Coupon[] @relation("coupon_products")
-  wish_items      WishItem[]    /// Items trong wishlist
+  id            String           @id @default(uuid()) @db.Uuid
+  /// ID danh mục sản phẩm thuộc về
+  category_id   String           @db.Uuid
+  category_name String?
+  /// Tên sản phẩm
+  name          String           @unique
+  /// Slug dùng trên URL (SEO-friendly)
+  slug          String           @unique
+  /// Mô tả chi tiết sản phẩm (HTML)
+  description   String?
+  /// Mô tả ngắn hiển thị trên card
+  short_desc    String?
+  /// Mã SKU sản phẩm gốc
+  sku           String?          @unique
+  /// Mã vạch sản phẩm
+  barcode       String?          @unique
+  /// Giá gốc (đồng)
+  base_price    Decimal          @db.Decimal(12, 0)
+  /// Giá khuyến mãi (null = không giảm giá)
+  sale_price    Decimal?         @db.Decimal(12, 0)
+  /// Giá vốn (chỉ admin nhìn thấy)
+  cost_price    Decimal?         @db.Decimal(12, 0)
+  /// Danh sách URL ảnh phụ
+  images        String[]
+  /// Trọng lượng sản phẩm (kg) — dùng tính phí ship
+  weight        Decimal?         @db.Decimal(8, 2)
+  /// Trạng thái: ACTIVE, INACTIVE, DRAFT
+  status        product_status   @default(ACTIVE)
+  /// Sản phẩm nổi bật (hiển thị trang chủ)
+  is_featured   Boolean          @default(false)
+  /// Tổng số lượng đã bán
+  sold_count    Int              @default(0)
+  /// Số lần xem sản phẩm
+  view_count    Int              @default(0)
+  /// Soft delete
+  is_deleted    Boolean          @default(false)
+  /// Thời gian xóa
+  deleted_at    DateTime?
+  /// Snapshot of inventory quantity
+  quantity      Int              @default(0)
+  created_at    DateTime         @default(now())
+  updated_at    DateTime         @updatedAt
+  brand_id      String?          @db.Uuid
+  /// Snapshot of brand name
+  brand_name    String?
+  cart_items    CartItem[]
+  combo_items   ComboItem[]
+  inventory     Inventory?
+  order_items   OrderItem[]
+  brand         Brand?           @relation(fields: [brand_id], references: [id], onDelete: Restrict)
+  category      Category         @relation(fields: [category_id], references: [id])
+  variants      ProductVariant[]
+  reviews       Review[]
+  wish_items    WishItem[]
+  tags          Tag[]            @relation("ProductToTag")
+  coupons       Coupon[]         @relation("coupon_products")
 
   @@index([category_id])
   @@index([brand_id])
@@ -281,79 +203,83 @@ model Product {
   @@map("product")
 }
 
-// ─────────────────────────────────────────────
-// BRAND
-// ─────────────────────────────────────────────
-
 model Brand {
   id          String       @id @default(uuid()) @db.Uuid
   name        String       @unique
   slug        String       @unique
-  description String?      @db.Text
+  description String?
   logo_url    String?
   status      brand_status @default(ACTIVE)
   created_at  DateTime     @default(now())
   updated_at  DateTime     @updatedAt
-
   products    Product[]
 
   @@map("brand")
 }
 
-// ─────────────────────────────────────────────
-// PRODUCT VARIANT
-// ─────────────────────────────────────────────
-
 /// Biến thể sản phẩm (ví dụ: Áo Thun - Màu Đỏ - Size L)
 model ProductVariant {
-  id          String    @id @default(uuid()) @db.Uuid
-  product_id  String    @db.Uuid             /// ID sản phẩm gốc
-  name        String                         /// Tên biến thể (ví dụ: "Đỏ - Size L")
-  sku         String    @unique              /// Mã SKU riêng của biến thể
-  barcode     String?   @unique              /// Mã vạch của biến thể
-  price       Decimal   @db.Decimal(12, 0)  /// Giá bán của biến thể (override giá sản phẩm gốc)
-  cost_price  Decimal?  @db.Decimal(12, 0)  /// Giá vốn biến thể
-  attributes  Json                          /// Thuộc tính biến thể: {"color":"Đỏ","size":"L"}
-  image_url   String?                       /// Ảnh riêng của biến thể
-  is_active   Boolean   @default(true)      /// Biến thể có đang bán không
-  is_deleted  Boolean   @default(false)     /// Soft delete
-  deleted_at  DateTime?                     /// Thời gian xóa
-  quantity    Int       @default(0)         /// Snapshot of inventory quantity
-  created_at  DateTime  @default(now())
-  updated_at  DateTime  @updatedAt
-
-  product     Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  id          String      @id @default(uuid()) @db.Uuid
+  /// ID sản phẩm gốc
+  product_id  String      @db.Uuid
+  /// Tên biến thể (ví dụ: "Đỏ - Size L")
+  name        String
+  /// Mã SKU riêng của biến thể
+  sku         String      @unique
+  /// Mã vạch của biến thể
+  barcode     String?     @unique
+  /// Giá bán của biến thể (override giá sản phẩm gốc)
+  price       Decimal     @db.Decimal(12, 0)
+  /// Giá vốn biến thể
+  cost_price  Decimal?    @db.Decimal(12, 0)
+  /// Thuộc tính biến thể: {"color":"Đỏ","size":"L"}
+  attributes  Json
+  /// Ảnh riêng của biến thể
+  image_url   String?
+  /// Biến thể có đang bán không
+  is_active   Boolean     @default(true)
+  /// Soft delete
+  is_deleted  Boolean     @default(false)
+  /// Thời gian xóa
+  deleted_at  DateTime?
+  /// Snapshot of inventory quantity
+  quantity    Int         @default(0)
+  created_at  DateTime    @default(now())
+  updated_at  DateTime    @updatedAt
+  cart_items  CartItem[]
   inventory   Inventory?
   order_items OrderItem[]
-  cart_items  CartItem[]
-  wish_items  WishItem[]  /// Items trong wishlist
+  product     Product     @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  wish_items  WishItem[]
 
   @@index([product_id])
   @@index([sku])
   @@map("product_variant")
 }
 
-// ─────────────────────────────────────────────
-// INVENTORY
-// ─────────────────────────────────────────────
-
 /// Tồn kho sản phẩm (hoặc biến thể)
 model Inventory {
-  id              String   @id @default(uuid()) @db.Uuid
-  product_name    String?
-  variant_name    String?
-  product_id      String?  @unique @db.Uuid  /// ID sản phẩm (null nếu là biến thể)
-  variant_id      String?  @unique @db.Uuid  /// ID biến thể (null nếu là sản phẩm gốc)
-  quantity        Int      @default(0)        /// Số lượng tồn kho hiện tại
-  reserved        Int      @default(0)        /// Số lượng đang được giữ cho đơn hàng chưa thanh toán
-  is_tracking     Boolean  @default(false)    /// Có theo dõi giới hạn tồn kho không
-  min_quantity    Int      @default(0)        /// Ngưỡng cảnh báo tồn kho thấp
-  warehouse_loc   String?                    /// Vị trí trong kho (ví dụ: "Kho A - Kệ B3")
-  updated_at      DateTime @updatedAt
-
-  product         Product?        @relation(fields: [product_id], references: [id], onDelete: Cascade)
-  variant         ProductVariant? @relation(fields: [variant_id], references: [id], onDelete: Cascade)
-  transactions    InventoryLog[]  /// Lịch sử biến động tồn kho
+  id            String          @id @default(uuid()) @db.Uuid
+  product_name  String?
+  variant_name  String?
+  /// ID sản phẩm (null nếu là biến thể)
+  product_id    String?         @unique @db.Uuid
+  /// ID biến thể (null nếu là sản phẩm gốc)
+  variant_id    String?         @unique @db.Uuid
+  /// Số lượng tồn kho hiện tại
+  quantity      Int             @default(0)
+  /// Số lượng đang được giữ cho đơn hàng chưa thanh toán
+  reserved      Int             @default(0)
+  /// Có theo dõi giới hạn tồn kho không
+  is_tracking   Boolean         @default(false)
+  /// Ngưỡng cảnh báo tồn kho thấp
+  min_quantity  Int             @default(0)
+  /// Vị trí trong kho (ví dụ: "Kho A - Kệ B3")
+  warehouse_loc String?
+  updated_at    DateTime        @updatedAt
+  product       Product?        @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  variant       ProductVariant? @relation(fields: [variant_id], references: [id], onDelete: Cascade)
+  transactions  InventoryLog[]
 
   @@map("inventory")
 }
@@ -361,17 +287,24 @@ model Inventory {
 /// Lịch sử biến động kho (nhập, xuất, điều chỉnh)
 model InventoryLog {
   id           String           @id @default(uuid()) @db.Uuid
-  inventory_id String           @db.Uuid            /// ID bản ghi tồn kho liên quan
-  action       inventory_action                      /// Loại hành động: IMPORT, EXPORT, ADJUST...
-  quantity     Int                                   /// Số lượng thay đổi (dương = tăng, âm = giảm)
-  before_qty   Int                                   /// Tồn kho trước khi thay đổi
-  after_qty    Int                                   /// Tồn kho sau khi thay đổi
-  note         String?                               /// Ghi chú (lý do điều chỉnh, số phiếu nhập...)
-  ref_id       String?  @db.Uuid                    /// ID tham chiếu (order_id nếu là xuất bán)
-  created_by   String?  @db.Uuid                    /// ID nhân viên thực hiện
-  created_at   DateTime @default(now())
-
-  inventory    Inventory @relation(fields: [inventory_id], references: [id], onDelete: Cascade)
+  /// ID bản ghi tồn kho liên quan
+  inventory_id String           @db.Uuid
+  /// Loại hành động: IMPORT, EXPORT, ADJUST...
+  action       inventory_action
+  /// Số lượng thay đổi (dương = tăng, âm = giảm)
+  quantity     Int
+  /// Tồn kho trước khi thay đổi
+  before_qty   Int
+  /// Tồn kho sau khi thay đổi
+  after_qty    Int
+  /// Ghi chú (lý do điều chỉnh, số phiếu nhập...)
+  note         String?
+  /// ID tham chiếu (order_id nếu là xuất bán)
+  ref_id       String?          @db.Uuid
+  /// ID nhân viên thực hiện
+  created_by   String?          @db.Uuid
+  created_at   DateTime         @default(now())
+  inventory    Inventory        @relation(fields: [inventory_id], references: [id], onDelete: Cascade)
 
   @@index([inventory_id])
   @@index([action])
@@ -379,48 +312,60 @@ model InventoryLog {
   @@map("inventory_log")
 }
 
-// ─────────────────────────────────────────────
-// COMBO CATEGORY & COMBO
-// ─────────────────────────────────────────────
-
 /// Nhóm combo (ví dụ: "Combo Mùa Hè", "Combo Văn Phòng")
 model ComboCategory {
   id          String   @id @default(uuid()) @db.Uuid
-  name        String             /// Tên nhóm combo
-  slug        String   @unique   /// Slug URL
-  description String?            /// Mô tả nhóm combo
-  image_url   String?            /// Ảnh nhóm combo
-  is_active   Boolean  @default(true)     /// Có đang hiển thị không
-  sort_order  Int      @default(0)        /// Thứ tự hiển thị
+  /// Tên nhóm combo
+  name        String
+  /// Slug URL
+  slug        String   @unique
+  /// Mô tả nhóm combo
+  description String?
+  /// Ảnh nhóm combo
+  image_url   String?
+  /// Có đang hiển thị không
+  is_active   Boolean  @default(true)
+  /// Thứ tự hiển thị
+  sort_order  Int      @default(0)
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
-
-  combos      Combo[]  /// Danh sách combo trong nhóm này
+  combos      Combo[]
 
   @@map("combo_category")
 }
 
 /// Combo sản phẩm (bundle nhiều sản phẩm với giá ưu đãi)
 model Combo {
-  id              String        @id @default(uuid()) @db.Uuid
-  combo_cat_id    String        @db.Uuid           /// ID nhóm combo
-  name            String                           /// Tên combo
-  slug            String        @unique            /// Slug URL
-  description     String?       @db.Text           /// Mô tả chi tiết combo
-  thumbnail_url   String?                          /// Ảnh combo
-  original_price  Decimal       @db.Decimal(12, 0) /// Tổng giá gốc của các sản phẩm trong combo
-  combo_price     Decimal       @db.Decimal(12, 0) /// Giá bán combo (thường thấp hơn original_price)
-  discount_pct    Decimal?      @db.Decimal(5, 2)  /// Phần trăm giảm giá so với mua lẻ
-  is_active       Boolean       @default(true)     /// Combo đang được bán
-  start_at        DateTime?                        /// Thời gian bắt đầu áp dụng (null = ngay lập tức)
-  end_at          DateTime?                        /// Thời gian kết thúc (null = không giới hạn)
-  sold_count      Int           @default(0)        /// Số lượng combo đã bán
-  created_at      DateTime      @default(now())
-  updated_at      DateTime      @updatedAt
-
-  combo_category  ComboCategory @relation(fields: [combo_cat_id], references: [id])
-  items           ComboItem[]   /// Danh sách sản phẩm trong combo
-  order_items     OrderItem[]
+  id             String        @id @default(uuid()) @db.Uuid
+  /// ID nhóm combo
+  combo_cat_id   String        @db.Uuid
+  /// Tên combo
+  name           String
+  /// Slug URL
+  slug           String        @unique
+  /// Mô tả chi tiết combo
+  description    String?
+  /// Ảnh combo
+  thumbnail_url  String?
+  /// Tổng giá gốc của các sản phẩm trong combo
+  original_price Decimal       @db.Decimal(12, 0)
+  /// Giá bán combo (thường thấp hơn original_price)
+  combo_price    Decimal       @db.Decimal(12, 0)
+  /// Phần trăm giảm giá so với mua lẻ
+  discount_pct   Decimal?      @db.Decimal(5, 2)
+  /// Combo đang được bán
+  is_active      Boolean       @default(true)
+  /// Thời gian bắt đầu áp dụng (null = ngay lập tức)
+  start_at       DateTime?
+  /// Thời gian kết thúc (null = không giới hạn)
+  end_at         DateTime?
+  /// Số lượng combo đã bán
+  sold_count     Int           @default(0)
+  created_at     DateTime      @default(now())
+  updated_at     DateTime      @updatedAt
+  combo_category ComboCategory @relation(fields: [combo_cat_id], references: [id])
+  items          ComboItem[]
+  order_items    OrderItem[]
 
   @@index([combo_cat_id])
   @@index([is_active])
@@ -429,12 +374,15 @@ model Combo {
 
 /// Sản phẩm cụ thể trong một combo
 model ComboItem {
-  id         String   @id @default(uuid()) @db.Uuid
-  combo_id   String   @db.Uuid  /// ID combo chứa item này
-  product_id String   @db.Uuid  /// ID sản phẩm
-  quantity   Int      @default(1)         /// Số lượng sản phẩm này trong combo
-  note       String?                      /// Ghi chú (ví dụ: "tặng kèm", "chọn 1 trong 2")
-
+  id         String  @id @default(uuid()) @db.Uuid
+  /// ID combo chứa item này
+  combo_id   String  @db.Uuid
+  /// ID sản phẩm
+  product_id String  @db.Uuid
+  /// Số lượng sản phẩm này trong combo
+  quantity   Int     @default(1)
+  /// Ghi chú (ví dụ: "tặng kèm", "chọn 1 trong 2")
+  note       String?
   combo      Combo   @relation(fields: [combo_id], references: [id], onDelete: Cascade)
   product    Product @relation(fields: [product_id], references: [id])
 
@@ -442,33 +390,41 @@ model ComboItem {
   @@map("combo_item")
 }
 
-// ─────────────────────────────────────────────
-// COUPON / VOUCHER
-// ─────────────────────────────────────────────
-
 /// Mã giảm giá / voucher
 model Coupon {
-  id               String          @id @default(uuid()) @db.Uuid
-  code             String          @unique              /// Mã coupon (ví dụ: SALE10)
-  name             String                               /// Tên mô tả coupon (dùng nội bộ)
-  type             coupon_type                          /// Loại: PERCENTAGE, FIXED, FREE_SHIP
-  target           discount_target @default(ALL)        /// Áp dụng cho: ALL, PRODUCT, CATEGORY
-  discount_value   Decimal         @db.Decimal(12, 2)  /// Giá trị giảm (% hoặc tiền cố định)
-  max_discount     Decimal?        @db.Decimal(12, 0)  /// Số tiền giảm tối đa (dùng với PERCENTAGE)
-  min_order_value  Decimal?        @db.Decimal(12, 0)  /// Giá trị đơn hàng tối thiểu để áp dụng
-  usage_limit      Int?                                 /// Tổng số lần được sử dụng (null = không giới hạn)
-  usage_count      Int             @default(0)          /// Số lần đã được sử dụng
-  per_user_limit   Int             @default(1)          /// Mỗi user dùng tối đa bao nhiêu lần
-  is_active        Boolean         @default(true)       /// Coupon đang hoạt động không
-  start_at         DateTime?                            /// Ngày bắt đầu hiệu lực
-  end_at           DateTime?                            /// Ngày hết hạn
-  created_at       DateTime        @default(now())
-  updated_at       DateTime        @updatedAt
-
-  orders           Order[]  /// Các đơn hàng đã dùng coupon này
-  products         Product[]        @relation("coupon_products")   /// nếu target = PRODUCT
-  categories       Category[]       @relation("coupon_categories") /// nếu target = CATEGORY
-  usages           CouponUsage[]    /// Theo dõi lịch sử sử dụng của từng user
+  id              String          @id @default(uuid()) @db.Uuid
+  /// Mã coupon (ví dụ: SALE10)
+  code            String          @unique
+  /// Tên mô tả coupon (dùng nội bộ)
+  name            String
+  /// Loại: PERCENTAGE, FIXED, FREE_SHIP
+  type            coupon_type
+  /// Áp dụng cho: ALL, PRODUCT, CATEGORY
+  target          discount_target @default(ALL)
+  /// Giá trị giảm (% hoặc tiền cố định)
+  discount_value  Decimal         @db.Decimal(12, 2)
+  /// Số tiền giảm tối đa (dùng với PERCENTAGE)
+  max_discount    Decimal?        @db.Decimal(12, 0)
+  /// Giá trị đơn hàng tối thiểu để áp dụng
+  min_order_value Decimal?        @db.Decimal(12, 0)
+  /// Tổng số lần được sử dụng (null = không giới hạn)
+  usage_limit     Int?
+  /// Số lần đã được sử dụng
+  usage_count     Int             @default(0)
+  /// Mỗi user dùng tối đa bao nhiêu lần
+  per_user_limit  Int             @default(1)
+  /// Coupon đang hoạt động không
+  is_active       Boolean         @default(true)
+  /// Ngày bắt đầu hiệu lực
+  start_at        DateTime?
+  /// Ngày hết hạn
+  end_at          DateTime?
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
+  usages          CouponUsage[]
+  orders          Order[]
+  categories      Category[]      @relation("coupon_categories")
+  products        Product[]       @relation("coupon_products")
 
   @@index([code])
   @@index([is_active])
@@ -479,55 +435,63 @@ model CouponUsage {
   id        String   @id @default(uuid()) @db.Uuid
   coupon_id String   @db.Uuid
   user_id   String   @db.Uuid
-  order_id  String   @db.Uuid @unique
+  order_id  String   @unique @db.Uuid
   used_at   DateTime @default(now())
-
   coupon    Coupon   @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
+  order     Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  order     Order     @relation(fields: [order_id], references: [id], onDelete: Cascade)
 
   @@index([coupon_id, user_id])
   @@map("coupon_usage")
 }
 
-// ─────────────────────────────────────────────
-// ORDER
-// ─────────────────────────────────────────────
-
 /// Đơn hàng của khách hàng
 model Order {
   id               String       @id @default(uuid()) @db.Uuid
-  order_code       String       @unique              /// Mã đơn hàng hiển thị (ví dụ: ORD-20240101-001)
-  user_id          String?      @db.Uuid             /// ID khách hàng (null nếu mua không cần đăng nhập)
-  address_id       String?      @db.Uuid             /// ID địa chỉ giao hàng đã lưu
-  coupon_id        String?      @db.Uuid             /// ID mã giảm giá áp dụng
-  status           order_status @default(PENDING)    /// Trạng thái đơn hàng
-  // Thông tin người nhận (copy tại thời điểm đặt hàng — tránh thay đổi do user sửa địa chỉ)
-  receiver_name    String                            /// Tên người nhận
-  receiver_phone   String                            /// Số điện thoại người nhận
-  shipping_address String                            /// Địa chỉ giao hàng đầy đủ (text)
-  zip_code         String                           /// Mã bưu chính
-  // Giá trị đơn hàng
-  subtotal         Decimal      @db.Decimal(12, 0)  /// Tổng giá hàng trước giảm giá
-  discount_amount  Decimal      @default(0) @db.Decimal(12, 0) /// Số tiền được giảm (coupon)
-  shipping_fee     Decimal      @default(0) @db.Decimal(12, 0) /// Phí vận chuyển
-  total_amount     Decimal      @db.Decimal(12, 0)  /// Tổng tiền phải trả = subtotal - discount + shipping
-  // Ghi chú
-  note             String?                           /// Ghi chú của khách hàng
-  cancel_reason    String?                           /// Lý do hủy đơn (nếu bị hủy)
-  // Thời gian
-  confirmed_at     DateTime?                         /// Thời gian xác nhận đơn
-  shipped_at       DateTime?                         /// Thời gian bắt đầu giao hàng
-  delivered_at     DateTime?                         /// Thời gian giao hàng thành công
+  /// Mã đơn hàng hiển thị (ví dụ: ORD-20240101-001)
+  order_code       String       @unique
+  /// ID khách hàng (null nếu mua không cần đăng nhập)
+  user_id          String?      @db.Uuid
+  /// ID địa chỉ giao hàng đã lưu
+  address_id       String?      @db.Uuid
+  /// ID mã giảm giá áp dụng
+  coupon_id        String?      @db.Uuid
+  /// Trạng thái đơn hàng
+  status           order_status @default(PENDING)
+  /// Tên người nhận
+  receiver_name    String
+  /// Số điện thoại người nhận
+  receiver_phone   String
+  /// Địa chỉ giao hàng đầy đủ (text)
+  shipping_address String
+  /// Mã bưu chính
+  zip_code         String
+  /// Tổng giá hàng trước giảm giá
+  subtotal         Decimal      @db.Decimal(12, 0)
+  /// Số tiền được giảm (coupon)
+  discount_amount  Decimal      @default(0) @db.Decimal(12, 0)
+  /// Phí vận chuyển
+  shipping_fee     Decimal      @default(0) @db.Decimal(12, 0)
+  /// Tổng tiền phải trả = subtotal - discount + shipping
+  total_amount     Decimal      @db.Decimal(12, 0)
+  /// Ghi chú của khách hàng
+  note             String?
+  /// Lý do hủy đơn (nếu bị hủy)
+  cancel_reason    String?
+  /// Thời gian xác nhận đơn
+  confirmed_at     DateTime?
+  /// Thời gian bắt đầu giao hàng
+  shipped_at       DateTime?
+  /// Thời gian giao hàng thành công
+  delivered_at     DateTime?
   created_at       DateTime     @default(now())
   updated_at       DateTime     @updatedAt
-
-  user             User?        @relation(fields: [user_id], references: [id])
+  coupon_usages    CouponUsage?
   address          Address?     @relation(fields: [address_id], references: [id])
   coupon           Coupon?      @relation(fields: [coupon_id], references: [id])
-  coupon_usages    CouponUsage[] /// Lịch sử dùng coupon
-  items            OrderItem[]  /// Danh sách sản phẩm trong đơn hàng
-  payment          Payment?     /// Thông tin thanh toán
+  user             User?        @relation(fields: [user_id], references: [id])
+  items            OrderItem[]
+  payment          Payment?
 
   @@index([user_id])
   @@index([status])
@@ -536,125 +500,126 @@ model Order {
   @@map("order")
 }
 
-// ─────────────────────────────────────────────
-// ORDER ITEM
-// ─────────────────────────────────────────────
-
 /// Từng dòng sản phẩm trong đơn hàng
 model OrderItem {
-  id          String   @id @default(uuid()) @db.Uuid
-  order_id    String   @db.Uuid            /// ID đơn hàng chứa item này
-  product_id  String?  @db.Uuid            /// ID sản phẩm (null nếu là combo)
-  variant_id  String?  @db.Uuid            /// ID biến thể (null nếu không có variant hoặc là combo)
-  combo_id    String?  @db.Uuid            /// ID combo (null nếu là sản phẩm thường)
-  // Thông tin sản phẩm tại thời điểm mua (snapshot — giá có thể thay đổi sau)
-  name        String                       /// Tên sản phẩm / combo tại thời điểm mua
-  sku         String?                      /// SKU tại thời điểm mua
-  attributes  Json?                        /// Thuộc tính biến thể: {"color":"Đỏ","size":"L"}
-  image_url   String?                      /// Ảnh sản phẩm tại thời điểm mua
-  unit_price  Decimal  @db.Decimal(12, 0) /// Đơn giá tại thời điểm mua
-  quantity    Int                          /// Số lượng mua
-  total_price Decimal  @db.Decimal(12, 0) /// Thành tiền = unit_price × quantity
-
-  order       Order          @relation(fields: [order_id], references: [id], onDelete: Cascade)
-  product     Product?       @relation(fields: [product_id], references: [id])
+  id          String          @id @default(uuid()) @db.Uuid
+  /// ID đơn hàng chứa item này
+  order_id    String          @db.Uuid
+  /// ID sản phẩm (null nếu là combo)
+  product_id  String?         @db.Uuid
+  /// ID biến thể (null nếu không có variant hoặc là combo)
+  variant_id  String?         @db.Uuid
+  /// ID combo (null nếu là sản phẩm thường)
+  combo_id    String?         @db.Uuid
+  /// Tên sản phẩm / combo tại thời điểm mua
+  name        String
+  /// SKU tại thời điểm mua
+  sku         String?
+  /// Thuộc tính biến thể: {"color":"Đỏ","size":"L"}
+  attributes  Json?
+  /// Ảnh sản phẩm tại thời điểm mua
+  image_url   String?
+  /// Đơn giá tại thời điểm mua
+  unit_price  Decimal         @db.Decimal(12, 0)
+  /// Số lượng mua
+  quantity    Int
+  /// Thành tiền = unit_price × quantity
+  total_price Decimal         @db.Decimal(12, 0)
+  combo       Combo?          @relation(fields: [combo_id], references: [id])
+  order       Order           @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product     Product?        @relation(fields: [product_id], references: [id])
   variant     ProductVariant? @relation(fields: [variant_id], references: [id])
-  combo       Combo?         @relation(fields: [combo_id], references: [id])
-  review      Review?        /// Đánh giá cho item này
+  review      Review?
 
   @@index([order_id])
   @@index([product_id])
   @@map("order_item")
 }
 
-// ─────────────────────────────────────────────
-// PAYMENT
-// ─────────────────────────────────────────────
-
 /// Thông tin thanh toán của đơn hàng
 model Payment {
-  id               String         @id @default(uuid()) @db.Uuid
-  order_id         String         @unique @db.Uuid
-  status           payment_status @default(PENDING)
-  payment_method   payment_method @default(STRIPE)
-
-  amount           Decimal        @db.Decimal(12, 0)
-
-  // Stripe fields
-  payment_intent_id String?       @unique
+  id                String         @id @default(uuid()) @db.Uuid
+  order_id          String         @unique @db.Uuid
+  status            payment_status @default(PENDING)
+  payment_method    payment_method @default(STRIPE)
+  amount            Decimal        @db.Decimal(12, 0)
+  payment_intent_id String?        @unique
   client_secret     String?
-
-
-  // gateway info
-  transaction_id    String?       @unique
+  transaction_id    String?        @unique
   gateway_ref       String?
   gateway_data      Json?
-
   paid_at           DateTime?
-  created_at        DateTime      @default(now())
-  updated_at        DateTime      @updatedAt
-
-  order             Order         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  created_at        DateTime       @default(now())
+  updated_at        DateTime       @updatedAt
+  order             Order          @relation(fields: [order_id], references: [id], onDelete: Cascade)
 
   @@index([status])
   @@index([payment_intent_id])
   @@map("payment")
 }
 
-// ─────────────────────────────────────────────
-// REVIEW
-// ─────────────────────────────────────────────
-
 /// Đánh giá sản phẩm của khách hàng sau khi mua
 model Review {
-  id             String    @id @default(uuid()) @db.Uuid
-  user_id        String    @db.Uuid            /// ID người dùng viết đánh giá
-  product_id     String    @db.Uuid            /// ID sản phẩm được đánh giá
-  order_item_id  String?   @unique @db.Uuid   /// ID order item (đảm bảo đã mua mới được review)
-  rating         Int                           /// Điểm đánh giá (1–5 sao)
-  title          String?                       /// Tiêu đề đánh giá (tùy chọn)
-  content        String?   @db.Text            /// Nội dung đánh giá chi tiết
-  images         String[]                      /// Danh sách ảnh đính kèm review
-  is_verified    Boolean   @default(false)     /// Review đã được xác minh (từ đơn mua thật)
-  is_approved    Boolean   @default(true)      /// Review được duyệt (false nếu vi phạm)
-  created_at     DateTime  @default(now())
-  updated_at     DateTime  @updatedAt
+  id            String     @id @default(uuid()) @db.Uuid
+  /// ID người dùng viết đánh giá
+  user_id       String     @db.Uuid
+  /// ID sản phẩm được đánh giá
+  product_id    String     @db.Uuid
+  /// ID order item (đảm bảo đã mua mới được review)
+  order_item_id String?    @unique @db.Uuid
+  /// Điểm đánh giá (1–5 sao)
+  rating        Int
+  /// Tiêu đề đánh giá (tùy chọn)
+  title         String?
+  /// Nội dung đánh giá chi tiết
+  content       String?
+  /// Danh sách ảnh đính kèm review
+  images        String[]
+  /// Review đã được xác minh (từ đơn mua thật)
+  is_verified   Boolean    @default(false)
+  /// Review được duyệt (false nếu vi phạm)
+  is_approved   Boolean    @default(true)
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+  order_item    OrderItem? @relation(fields: [order_item_id], references: [id])
+  product       Product    @relation(fields: [product_id], references: [id])
+  user          User       @relation(fields: [user_id], references: [id])
 
-  user           User      @relation(fields: [user_id], references: [id])
-  product        Product   @relation(fields: [product_id], references: [id])
-  order_item     OrderItem? @relation(fields: [order_item_id], references: [id])
-
-  @@unique([user_id, order_item_id])  /// Mỗi order item chỉ được review 1 lần
+  @@unique([user_id, order_item_id])
   @@index([product_id])
   @@index([rating])
   @@map("review")
 }
 
-// ─────────────────────────────────────────────
-// ASSETS
-// ─────────────────────────────────────────────
-
-
-
 /// File / Tài nguyên được upload vào hệ thống
 model Asset {
-  id              String            @id @default(uuid()) @db.Uuid
-  original_name   String                                        /// Tên file gốc từ client
-  filename        String                                        /// Tên file sau khi lưu trữ (unique)
-  mime_type       String                                        /// MIME type: image/png, application/pdf...
-  size            Int                                           /// Kích thước file (bytes)
-  path            String                                        /// Đường dẫn tương đối từ storage root
-  access_type     asset_access_type @default(PUBLIC)           /// PUBLIC / PRIVATE / TEMP
-  type            asset_type        @default(OTHER)            /// IMAGE / VIDEO / AUDIO / DOCUMENT / OTHER
-  folder          String?                                       /// Thư mục con do client chỉ định
-  metadata        Json?                                         /// Metadata bổ sung (duration cho audio, v.v.)
-  is_deleted      Boolean           @default(false)            /// Soft delete
-  uploaded_by_id  String?           @db.Uuid                  /// ID user upload (null nếu do hệ thống tạo)
-  created_at      DateTime          @default(now())
-  updated_at      DateTime          @updatedAt
-
-  uploaded_by     User?             @relation(fields: [uploaded_by_id], references: [id])
-  links           AssetLink[]       /// Danh sách entity được gắn với file này
+  id             String            @id @default(uuid()) @db.Uuid
+  /// Tên file gốc từ client
+  original_name  String
+  /// Tên file sau khi lưu trữ (unique)
+  filename       String
+  /// MIME type: image/png, application/pdf...
+  mime_type      String
+  /// Kích thước file (bytes)
+  size           Int
+  /// Đường dẫn tương đối từ storage root
+  path           String
+  /// PUBLIC / PRIVATE / TEMP
+  access_type    asset_access_type @default(PUBLIC)
+  /// IMAGE / VIDEO / AUDIO / DOCUMENT / OTHER
+  type           asset_type        @default(OTHER)
+  /// Thư mục con do client chỉ định
+  folder         String?
+  /// Metadata bổ sung (duration cho audio, v.v.)
+  metadata       Json?
+  /// Soft delete
+  is_deleted     Boolean           @default(false)
+  /// ID user upload (null nếu do hệ thống tạo)
+  uploaded_by_id String?           @db.Uuid
+  created_at     DateTime          @default(now())
+  updated_at     DateTime          @updatedAt
+  uploaded_by    User?             @relation(fields: [uploaded_by_id], references: [id])
+  links          AssetLink[]
 
   @@index([access_type])
   @@index([type])
@@ -668,10 +633,11 @@ model Asset {
 model AssetLink {
   id          String   @id @default(uuid()) @db.Uuid
   asset_id    String   @db.Uuid
-  entity_id   String   @db.Uuid                      /// ID của entity (product, order, user...)
-  entity_type String                                  /// Tên entity: "product", "order", "user"...
+  /// ID của entity (product, order, user...)
+  entity_id   String   @db.Uuid
+  /// Tên entity: "product", "order", "user"...
+  entity_type String
   created_at  DateTime @default(now())
-
   asset       Asset    @relation(fields: [asset_id], references: [id], onDelete: Cascade)
 
   @@unique([asset_id, entity_id, entity_type])
@@ -679,91 +645,192 @@ model AssetLink {
   @@map("asset_link")
 }
 
-// ─────────────────────────────────────────────
-// CART
-// ─────────────────────────────────────────────
-
 model Cart {
-  id        String     @id @default(uuid()) @db.Uuid
-  user_id   String?    @unique @db.Uuid // Nullable for guest users
-  guest_id  String?    @unique // Unique identifier for guests (from cookie)
+  id         String     @id @default(uuid()) @db.Uuid
+  user_id    String?    @unique @db.Uuid
+  guest_id   String?    @unique
   created_at DateTime   @default(now())
   updated_at DateTime   @updatedAt
-
-  user      User?      @relation(fields: [user_id], references: [id])
-  items     CartItem[]
+  user       User?      @relation(fields: [user_id], references: [id])
+  items      CartItem[]
 
   @@map("cart")
 }
 
 model CartItem {
-  id         String   @id @default(uuid()) @db.Uuid
-  cart_id    String   @db.Uuid
-  product_id String   @db.Uuid
-  variant_id String?  @db.Uuid
-  quantity   Int      @default(1)
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-
+  id         String          @id @default(uuid()) @db.Uuid
+  cart_id    String          @db.Uuid
+  product_id String          @db.Uuid
+  variant_id String?         @db.Uuid
+  quantity   Int             @default(1)
+  created_at DateTime        @default(now())
+  updated_at DateTime        @updatedAt
   cart       Cart            @relation(fields: [cart_id], references: [id], onDelete: Cascade)
   product    Product         @relation(fields: [product_id], references: [id])
   variant    ProductVariant? @relation(fields: [variant_id], references: [id])
 
-  @@unique([cart_id, product_id, variant_id]) // Ensure unique product/variant in a cart
+  @@unique([cart_id, product_id, variant_id])
   @@map("cart_item")
 }
 
-// ─────────────────────────────────────────────
-// SHIPPING FEE
-// ─────────────────────────────────────────────
-
 model ShippingFee {
+  /// ID duy nhất của rule tính phí ship
   id           String   @id @default(uuid()) @db.Uuid
+
+  /// Quốc gia áp dụng rule này (ví dụ: "UK", "VN")
+  /// Dùng để phân tách rule theo từng quốc gia
   country      String   @default("UK")
-  area         String?  
-  min_distance Float?   
-  max_distance Float?   
+
+  /// Khu vực / thành phố / vùng (ví dụ: "London", "Hanoi")
+  /// Nếu null => áp dụng cho toàn bộ country
+  area         String?
+
+  /// Khoảng cách tối thiểu (km) để rule này có hiệu lực
+  /// Dùng khi tính ship theo distance
+  min_distance Float?
+
+  /// Khoảng cách tối đa (km) để rule này có hiệu lực
+  /// Kết hợp với min_distance để tạo range
+  max_distance Float?
+
+  /// Phí ship cơ bản áp dụng cho khu vực này (đơn vị: tiền tệ hệ thống, ví dụ VND)
+  /// Luôn được áp dụng trước khi tính thêm theo km
   base_fee     Decimal  @db.Decimal(12, 0)
+
+  /// Phí cộng thêm trên mỗi km di chuyển (nếu có tính distance)
+  /// fee = base_fee + (distance * per_km_fee)
+  /// Nếu null => không tính theo km, chỉ dùng base_fee
   per_km_fee   Decimal? @db.Decimal(12, 0)
+
+  /// Ngưỡng giá trị đơn hàng để được miễn phí ship
+  /// Nếu cart_total >= free_above => ship = 0
   free_above   Decimal? @db.Decimal(12, 0)
+
+  /// Thời điểm tạo rule
   created_at   DateTime @default(now())
+
+  /// Thời điểm cập nhật rule gần nhất
   updated_at   DateTime @updatedAt
 
   @@map("shipping_fee")
 }
 
 model Wishlist {
-  id         String   @id @default(uuid()) @db.Uuid
-  user_id    String?  @unique @db.Uuid
-  guest_id   String?  @unique  
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-
+  id         String     @id @default(uuid()) @db.Uuid
+  user_id    String?    @unique @db.Uuid
+  guest_id   String?    @unique
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
   items      WishItem[]
-  user       User?       @relation(fields: [user_id], references: [id], onDelete: Cascade)
- 
+  user       User?      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
   @@index([user_id])
   @@index([guest_id])
   @@map("wishlist")
 }
 
-model WishItem{
-  id          String          @id @default(uuid()) @db.Uuid
-  product_name String 
-  variant_name String? 
-  price Decimal @db.Decimal(12, 0)
-  wishlist_id String          @db.Uuid
-  product_id  String          @db.Uuid
-  variant_id  String?         @db.Uuid  // Bắt buộc nếu product có variants
-  added_at    DateTime        @default(now())
+model WishItem {
+  id           String          @id @default(uuid()) @db.Uuid
+  product_name String
+  variant_name String?
+  price        Decimal         @db.Decimal(12, 0)
+  wishlist_id  String          @db.Uuid
+  product_id   String          @db.Uuid
+  variant_id   String?         @db.Uuid
+  added_at     DateTime        @default(now())
+  product      Product         @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  variant      ProductVariant? @relation(fields: [variant_id], references: [id], onDelete: Cascade)
+  wishlist     Wishlist        @relation(fields: [wishlist_id], references: [id], onDelete: Cascade)
 
-  wishlist    Wishlist        @relation(fields: [wishlist_id], references: [id], onDelete: Cascade)
-  product     Product         @relation(fields: [product_id], references: [id], onDelete: Cascade)
-  variant     ProductVariant? @relation(fields: [variant_id], references: [id], onDelete: Cascade)
-
-  // Unique: mỗi (wishlist, product, variant) chỉ xuất hiện 1 lần
   @@unique([wishlist_id, product_id, variant_id])
   @@index([wishlist_id])
   @@index([product_id])
   @@map("wish_item")
+}
+
+enum user_role {
+  ADMIN
+  STAFF
+  USER
+}
+
+enum user_status {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum product_status {
+  ACTIVE
+  INACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+enum order_status {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPING
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum payment_status {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum coupon_type {
+  PERCENTAGE
+  FIXED
+  FREE_SHIP
+}
+
+enum discount_target {
+  ALL
+  PRODUCT
+  CATEGORY
+}
+
+enum inventory_action {
+  IMPORT
+  EXPORT
+  ADJUST
+  RETURN
+  DAMAGE
+}
+
+enum brand_status {
+  ACTIVE
+  INACTIVE
+}
+
+enum asset_type {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  OTHER
+  THUMBNAIL
+  BANNER
+}
+
+enum asset_access_type {
+  /// Ai cũng có thể truy cập (qua CDN)
+  PUBLIC
+  /// Chỉ user có quyền mới truy cập
+  PRIVATE
+  /// File tạm, có thời gian hết hạn
+  TEMP
+}
+
+enum payment_method {
+  STRIPE
+  PAYPAL
+  BANK_TRANSFER
+  CASH_ON_DELIVERY
 }

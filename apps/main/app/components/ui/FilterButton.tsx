@@ -13,7 +13,7 @@ const FilterButton = ({ onClick, className = '', label = 'Filters' }: FilterButt
   return (
     <button
       onClick={onClick}
-      className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2 border border-[#eaddcf] text-emerald hover:text-primary-pink hover:border-primary-pink transition-all rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm bg-white ${className}`}
+      className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2 border border-gray-400 text-gray-900 hover:text-primary-ver:border-prima-primary-on-all rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm bg-white ${className}`}
     >
       <SlidersHorizontal size={14} />
       <span>{label}</span>

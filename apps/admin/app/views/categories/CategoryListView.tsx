@@ -160,7 +160,7 @@ export function CategoryListView() {
         sortable: true,
         cell: (category) => (
           <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${category.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${category.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'}`}
           >
             {category.is_active ? 'Active' : 'Inactive'}
           </span>

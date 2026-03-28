@@ -20,7 +20,12 @@ import {
 import { registerSchema, RegisterInput } from '@/app/schema/auth.schema';
 import { useAuth } from '@/app/hooks/useAuth';
 
-export function RegisterView() {
+interface RegisterViewProps {
+  onSwitchToLogin?: () => void;
+  isModal?: boolean;
+}
+
+export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register: signup, isLoading } = useAuth();
@@ -46,8 +51,8 @@ export function RegisterView() {
   };
 
   return (
-    <div className="container mx-auto flex items-center justify-center min-h-[calc(100vh-400px)] py-12 px-4">
-      <Card className="w-full max-w-md shadow-lg border-pink-200">
+    <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <Card className="w-full  border-pink-100/50 backdrop-blur-sm bg-white/95">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center text-zinc-800">Sign Up</CardTitle>
           <CardDescription className="text-center text-zinc-500">
@@ -140,12 +145,22 @@ export function RegisterView() {
             </Button>
             <div className="text-center text-sm text-zinc-600">
               Already have an account ?{' '}
-              <Link
-                href="/login"
-                className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"
-              >
-                Sign In !
-              </Link>
+              {isModal && onSwitchToLogin ? (
+                <button
+                  type="button"
+                  onClick={onSwitchToLogin}
+                  className="font-semibold text-pink-600 hover:text-pink-700 hover:underline bg-transparent border-none p-0 cursor-pointer"
+                >
+                  Sign In !
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"
+                >
+                  Sign In !
+                </Link>
+              )}
             </div>
           </CardFooter>
         </form>

@@ -35,7 +35,7 @@ export default function CampaignSection() {
                 />
               </div>
               {campaign.description && (
-                <div className="absolute inset-0 bg-black/5 group-hover:bg-black/10 transition-colors duration-500 flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/5 group-hover:bg-black/30 transition-colors duration-500 flex items-center justify-center">
                   <p className="text-white text-lg md:text-xl font-bold tracking-widest uppercase opacity-0 group-hover:opacity-100 transition-opacity duration-500 transform translate-y-2 group-hover:translate-y-0">
                     {campaign.description}
                   </p>

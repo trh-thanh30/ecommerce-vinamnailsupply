@@ -44,7 +44,7 @@ export class TagController {
     const limitNum = parseInt(limit, 10) || 10;
     const skip = (pageNum - 1) * limitNum;
 
-    const { data, total } = await this.tagService.findAll({
+    const { data, pagination } = await this.tagService.findAll({
       skip,
       take: limitNum,
       q,
@@ -53,7 +53,7 @@ export class TagController {
       data,
       pageNum,
       limitNum,
-      total,
+      pagination.total,
       'Tags retrieved successfully',
     );
   }

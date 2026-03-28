@@ -11,6 +11,7 @@ interface ShippingFeeFormViewProps {
 
 export function ShippingFeeFormView({ feeId, mode = 'create' }: ShippingFeeFormViewProps) {
   const { data, isLoading } = useShippingFee(feeId ?? '');
+  console.log(data);
 
   if (isLoading && mode === 'edit') {
     return (

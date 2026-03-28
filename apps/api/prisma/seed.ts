@@ -9,6 +9,7 @@ import { seedBrands } from './seed-brands';
 import { seedCategoriesJSON } from './seed-categories';
 import { seedTags } from './seed-tags';
 import { seedProductsJSON } from './seed-products';
+import { seedShippingFees } from './seed-shipping-fees';
 
 let prisma: PrismaClient;
 
@@ -107,8 +108,11 @@ async function main() {
   await seedCategoriesJSON(prisma, dataDir);
   await seedTags(prisma, dataDir);
 
-  // 7. Seed products
-  await seedProductsJSON(prisma, dataDir);
+  // 7. Seed products (Seed another 100 after first 150)
+  await seedProductsJSON(prisma, dataDir, 100, 125);
+
+  // 8. Seed shipping fees
+  await seedShippingFees(prisma, dataDir);
 
   console.log('\n✅ Global database seed completed successfully!');
   console.log('📊 Created users:');

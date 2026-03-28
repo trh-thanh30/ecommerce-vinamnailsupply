@@ -2,12 +2,11 @@
 
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
-import { getCategoryUrl } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { type Category } from '@repo/shared';
 
 interface NavBarProps {
-  showIcons?: boolean;
   isScrolled?: boolean;
 }
 
@@ -28,8 +27,8 @@ function NavLink({
     <Link
       href={href}
       className={cn(
-        'relative flex items-center gap-1.5 py-2 text-[14px] font-bold tracking-widest transition-all duration-300 group whitespace-nowrap uppercase',
-        isActive ? 'text-emerald' : 'text-emerald/70 hover:text-emerald',
+        'relative flex items-center gap-1.5 py-2 text-sm font-semibold tracking-widest transition-all duration-300 group whitespace-nowrap uppercase',
+        isActive ? 'text-primary-400' : 'text-gray-900/70 hover:text-primary-400',
       )}
     >
       {label}
@@ -38,13 +37,13 @@ function NavLink({
           size={14}
           className={cn(
             'transition-transform duration-300 group-hover:rotate-180',
-            isActive ? 'text-emerald' : 'text-emerald/40 group-hover:text-emerald',
+            isActive ? 'text-primary-400' : 'text-gray-900/40 group-hover:text-primary-400',
           )}
         />
       )}
       <span
         className={cn(
-          'absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-emerald transition-all duration-300 ease-out',
+          'absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-primary-500 transition-all duration-300 ease-out',
           isActive ? 'w-full' : 'w-0 group-hover:w-full',
         )}
       />
@@ -52,26 +51,105 @@ function NavLink({
   );
 }
 
-export default function NavBar({ showIcons = false, isScrolled = false }: NavBarProps) {
-  const pathname = usePathname();
+import { useCategoryTree } from '@/app/hooks/useCategory';
+import { Skeleton } from '@repo/ui/skeleton';
+import { useState, useRef } from 'react';
+import { CategoryMegaMenu } from './CategoryMegaMenu';
+import { BrandDropdown } from './BrandDropdown';
 
-  const navLinks = [
-    { label: 'NEW IN', href: '/new-product' },
-    { label: 'NAIL POLISH', href: getCategoryUrl('Nail Polish') },
-    { label: 'GEL POLISH', href: getCategoryUrl('Gel Polish') },
-    { label: 'NAILS', href: getCategoryUrl('Nails') },
-    { label: 'BRANDS', href: '#' },
-    { label: 'BEAUTY', href: getCategoryUrl('Beauty') },
-    { label: 'SALE', href: '#' },
+export default function NavBar({ isScrolled = false }: NavBarProps) {
+  const pathname = usePathname();
+  const { data: categories, isLoading } = useCategoryTree();
+  const [activeMegaCategory, setActiveMegaCategory] = useState<Category | null>(null);
+  const [activeMenuLabel, setActiveMenuLabel] = useState<string | null>(null);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  interface NavLinkItem {
+    label: string;
+    href: string;
+    hasMega?: boolean;
+    category?: Category;
+  }
+
+  const handleMouseEnter = (link: { label: string; category?: Category; hasMega?: boolean }) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setActiveMenuLabel(link.label);
+    if (link.category) {
+      setActiveMegaCategory(link.category);
+    } else {
+      setActiveMegaCategory(null);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    timeoutRef.current = setTimeout(() => {
+      setActiveMenuLabel(null);
+      setActiveMegaCategory(null);
+    }, 150);
+  };
+
+  // Static leading links
+  const leadingLinks: NavLinkItem[] = [{ label: 'NEW IN', href: '/new-product' }];
+
+  // Dynamic category links (excluding specific ones if needed, e.g., 'Uncategorized')
+  const dynamicCategoryLinks: NavLinkItem[] = (categories || [])
+    .filter(
+      (cat) =>
+        cat.name.toLowerCase() !== 'uncategorized' &&
+        cat.name.toLowerCase() !== 'see all categories',
+    )
+    .map((cat) => ({
+      label: cat.name,
+      href: `/product-category/${cat.slug}`,
+      hasMega: (cat.children?.length || 0) > 0,
+      category: cat,
+    }));
+
+  // Static tail links
+  const trailingLinks: NavLinkItem[] = [
+    { label: 'BRANDS', href: '#', hasMega: true },
+    { label: 'SALE', href: '/sale' },
   ];
+
+  // Combine all links, but limit dynamic ones to prevent overflow
+  // High traffic/important ones usually come first
+  const allLinks: NavLinkItem[] = [
+    ...leadingLinks,
+    ...dynamicCategoryLinks.slice(0, 7),
+    ...trailingLinks,
+  ];
+
+  if (isLoading) {
+    return (
+      <nav
+        className={cn(
+          'hidden md:block sticky z-40 transition-all duration-500 ease-in-out',
+          isScrolled
+            ? 'top-16 bg-white/95 backdrop-blur-md border-b shadow-sm'
+            : 'top-24 bg-white border-b ',
+        )}
+      >
+        <div
+          className={cn(
+            'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center space-x-8 lg:space-x-12',
+            isScrolled ? 'py-2' : 'py-3.5',
+          )}
+        >
+          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Skeleton key={i} className="h-4 w-24 rounded-full bg-zinc-100" />
+          ))}
+        </div>
+      </nav>
+    );
+  }
 
   return (
     <nav
       className={cn(
         'hidden md:block sticky z-40 transition-all duration-500 ease-in-out',
         isScrolled
-          ? 'top-16 bg-[#fff9f3]/95 backdrop-blur-md border-b border-[#eaddcf] shadow-sm'
-          : 'top-24 bg-[#fff9f3] border-b border-[#eaddcf]',
+          ? 'top-16 bg-white/95 backdrop-blur-md border-b shadow-sm'
+          : 'top-24 bg-white border-b ',
       )}
       aria-label="Main Navigation"
     >
@@ -81,20 +159,47 @@ export default function NavBar({ showIcons = false, isScrolled = false }: NavBar
           isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="flex items-center justify-center list-none p-0 m-0 space-x-8 lg:space-x-12">
-          {navLinks.map((link) => (
-            <li key={link.label} className="flex items-center">
+        <ul className="flex items-center justify-center list-none p-0 m-0 space-x-6 lg:space-x-10 custom-scrollbar overflow-x-auto lg:overflow-x-visible">
+          {allLinks.map((link) => (
+            <li
+              key={link.label}
+              className="flex items-center"
+              onMouseEnter={() => handleMouseEnter(link)}
+              onMouseLeave={handleMouseLeave}
+            >
               <NavLink
                 href={link.href}
                 label={link.label}
                 icon={ChevronDown}
-                showIcon={showIcons}
-                isActive={pathname === link.href}
+                showIcon={!!link.hasMega}
+                isActive={
+                  pathname === link.href || (link.hasMega && activeMenuLabel === link.label)
+                }
               />
             </li>
           ))}
         </ul>
       </div>
+
+      <CategoryMegaMenu
+        parentCategory={activeMegaCategory}
+        isOpen={!!activeMegaCategory}
+        onMouseEnter={() => {
+          if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        }}
+        onClose={() => {
+          setActiveMenuLabel(null);
+          setActiveMegaCategory(null);
+        }}
+      />
+
+      <BrandDropdown
+        isOpen={activeMenuLabel === 'BRANDS'}
+        onMouseEnter={() => {
+          if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        }}
+        onClose={() => setActiveMenuLabel(null)}
+      />
     </nav>
   );
 }

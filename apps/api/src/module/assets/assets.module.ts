@@ -7,6 +7,7 @@ import { AssetsController } from './assets.controller';
 import { AssetsService } from './assets.service';
 import { FileValidatorService } from './services/file-validator.service';
 import { LocalStorageService } from './services/local-storage.service';
+import { UploadAssetService } from './services/upload-asset.service';
 
 @Module({
   imports: [
@@ -19,12 +20,13 @@ import { LocalStorageService } from './services/local-storage.service';
     PrismaService,
     AuthTokenService,
     AssetsService,
+    UploadAssetService,
     FileValidatorService,
     {
       provide: 'IStorageService',
       useClass: LocalStorageService,
     },
   ],
-  exports: [AssetsService],
+  exports: [AssetsService, UploadAssetService],
 })
 export class AssetsModule {}

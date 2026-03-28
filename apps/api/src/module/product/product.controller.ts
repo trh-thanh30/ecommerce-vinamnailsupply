@@ -66,7 +66,7 @@ export class ProductController {
       defaultSortBy: 'created_at',
       defaultSort: 'desc',
       allowedSortBy: ['created_at', 'name', 'base_price', 'view_count'],
-      searchBy: ['name', 'description', 'sku'],
+      searchBy: ['name', 'description', 'sku', 'category_name', 'brand_name'],
       searchKey: 'q',
       rangeFields: ['base_price'],
       schema: z.object({
@@ -75,19 +75,22 @@ export class ProductController {
         barcode: z.string().optional(),
         status: z.nativeEnum(product_status).optional(),
         category_id: z.string().optional(),
+        category_name: z.string().optional(),
+        brand_id: z.string().optional(),
+        brand_name: z.string().optional(),
         is_featured: z.string().optional(),
       }),
     })
     query: FilterParseResult<any>,
   ) {
-    const { data, total } = await this.productService.findAll(
+    const { data, pagination } = await this.productService.findAll(
       query.prismaQuery,
     );
     return PaginatedResponse.from(
       data,
       query.page,
       query.limit,
-      total,
+      pagination.total,
       'Products retrieved successfully',
     );
   }
@@ -148,5 +151,12 @@ export class ProductController {
   @ApiOperation({ summary: 'Delete a product (soft delete)' })
   remove(@Param('id') id: string) {
     return this.productService.remove(id);
+  }
+
+  @Get('views/popular')
+  @Public()
+  @ApiOperation({ summary: 'Get popular products and categories' })
+  getProductsPopular() {
+    return this.productService.getProductsPopular();
   }
 }

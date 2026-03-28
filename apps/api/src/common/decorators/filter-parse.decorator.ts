@@ -14,6 +14,7 @@ export const DefaultUserQuerySchema = z.object({
   page: z.string().optional(),
   limit: z.string().optional(),
   sortBy: z.string().optional(),
+  sort_by: z.string().optional(),
   sort: z.enum(['asc', 'desc']).optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
@@ -137,9 +138,15 @@ export const FilterParse = <TSchema extends ZodObject<any>>(
       ).forEach((key) => {
         const k = String(key);
         if (
-          !['page', 'limit', 'sort', 'sortBy', 'startDate', 'endDate'].includes(
-            k,
-          ) &&
+          ![
+            'page',
+            'limit',
+            'sort',
+            'sortBy',
+            'sort_by',
+            'startDate',
+            'endDate',
+          ].includes(k) &&
           !k.startsWith('min_') &&
           !k.startsWith('max_') &&
           k !== 'created_at' &&
@@ -214,7 +221,10 @@ export const FilterParse = <TSchema extends ZodObject<any>>(
       //
       const orderBy: any = [];
       const orderDirection = validatedQuery.sort ?? options.defaultSort;
-      const sortBy = validatedQuery.sortBy ?? options.defaultSortBy;
+      const sortBy =
+        validatedQuery.sort_by ??
+        validatedQuery.sortBy ??
+        options.defaultSortBy;
 
       if (options.allowSorting && sortBy) {
         const allowedSorts = [

@@ -12,6 +12,7 @@ import {
   appConfig,
   bullConfig,
   bullConfigFactory,
+  clientConfig,
   cookieConfig,
   databaseConfig,
   emailConfig,
@@ -81,6 +82,7 @@ const envPath = join(rootDir, envFile);
         storageConfig,
         stripeConfig,
         cookieConfig,
+        clientConfig,
       ],
     }),
     BullModule.forRootAsync({

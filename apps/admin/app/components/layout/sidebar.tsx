@@ -17,6 +17,7 @@ import {
   Truck,
   Users,
   Warehouse,
+  Image as ImageIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -28,6 +29,7 @@ const navItems = [
   { label: 'Inventory', href: '/inventory', icon: Warehouse },
   { label: 'Categories', href: '/categories', icon: Tags },
   { label: 'Brands', href: '/brands', icon: Bookmark },
+  { label: 'Media', href: '/media', icon: ImageIcon },
   { label: 'Coupons', href: '/coupons', icon: Tags },
   { label: 'Orders', href: '/orders', icon: ShoppingCart },
   { label: 'Shipping', href: '/shipping-fees', icon: Truck },

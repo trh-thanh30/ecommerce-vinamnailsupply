@@ -1,5 +1,5 @@
-import { Body, Controller, Inject, Post, Req, Res } from '@nestjs/common';
-import { user_role } from '@prisma/client';
+import { Body, Controller, Get, Inject, Post, Req, Res } from '@nestjs/common';
+import { type User as CurrentUser, user_role } from '@prisma/client';
 import { RefreshTokenUseCase } from 'app/module/auth/use-cases/refresh-token.usecase';
 import { ApiSuccess } from 'common/decorators';
 import { Public } from 'common/decorators/public.decorator';
@@ -9,6 +9,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { User } from 'app/common/decorators/user.decorator';
 import { ForgotPasswordUseCase } from './use-cases/forgot-password.usecase';
 import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
@@ -113,6 +114,12 @@ export class AuthController {
     return {
       access_token: result.access_token,
     };
+  }
+
+  @Get('me')
+  @ApiSuccess('User profile retrieved successfully')
+  me(@User() user: CurrentUser) {
+    return user;
   }
 
   @Public()

@@ -2,266 +2,122 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { cn, getGridClasses } from '@/lib/utils';
-import useSlider from '@/app/hooks/useSlider';
-import NavigationArrow from '@/app/components/ui/NavigationArrow';
+import { cn } from '@/lib/utils';
 
 interface HighlightItem {
   name: string;
   image: string;
   href: string;
   subtitle?: string;
-  borderColor?: string;
 }
 
-const CATEGORIES_SET_1: HighlightItem[] = [
+const CATEGORIES: HighlightItem[] = [
   {
-    name: 'HAND\n&\nBODY\nLOTIONS',
-    subtitle: 'COLLECTION',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/hand-lotions.jpg',
-    href: '/product-category/hand-body-lotions',
-    borderColor: 'border-pink-200',
-  },
-  {
-    name: 'NAIL\nSALON\nESSENTIALS',
-    subtitle: 'COLLECTION',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2023/01/essentials-thumb-300x360.jpg',
-    href: '/product-category/nail-salon-essentials',
-    borderColor: 'border-emerald-200',
-  },
-  {
-    name: 'ACRYLIC\nPOWDERS',
-    subtitle: 'COLLECTION',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/thumbnail_acrylic-powders.jpg',
-    href: '/product-category/acrylic-powders',
-    borderColor: 'border-pink-200',
-  },
-  {
-    name: 'GEL\nPOLISH',
-    subtitle: 'COLLECTION',
+    name: 'Signature Gels',
+    subtitle: 'SHOP THE CORE',
     image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/cat-gel-polish.jpg',
     href: '/product-category/gel-polish',
-    borderColor: 'border-gold/30',
-  },
-];
-
-const CATEGORIES_SET_2: HighlightItem[] = [
-  {
-    name: 'ELECTRICAL\nEQUIPMENT',
-    subtitle: 'PROFESSIONAL',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/electricals.jpg',
-    href: '/product-category/electrical',
-    borderColor: 'border-emerald-200',
   },
   {
-    name: 'NAIL\nBRUSHES',
-    subtitle: 'COLLECTION',
+    name: 'Artistry Tools',
+    subtitle: 'WHETTING THE CRAFT',
     image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/brush.jpg',
     href: '/product-category/nail-brushes',
-    borderColor: 'border-gold/30',
   },
   {
-    name: 'NAIL\nART',
-    subtitle: 'CREATIVE',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2023/01/essentials-thumb-300x360.jpg',
-    href: '/product-category/nail-art',
-    borderColor: 'border-pink-200',
-  },
-  {
-    name: 'SEE\nALL\nCATEGORIES',
-    subtitle: 'EXPLORE',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/see-all-cats-300x314.jpg',
-    href: '/product-category',
-    borderColor: 'border-emerald-200',
+    name: 'Care & Rituals',
+    subtitle: 'SOOTHE THE SENSES',
+    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/hand-lotions.jpg',
+    href: '/product-category/hand-body-lotions',
   },
 ];
 
-const ALL_SETS = [CATEGORIES_SET_1, CATEGORIES_SET_2];
-const slides = [ALL_SETS[ALL_SETS.length - 1], ...ALL_SETS, ALL_SETS[0]];
-
-function CategoryCard({
-  item,
-  className,
-  isLarge = false,
-}: {
-  item: HighlightItem;
-  className?: string;
-  isLarge?: boolean;
-}) {
+/* ── single category card ─────────────────────────────────── */
+function CategoryCard({ item, imageClassName }: { item: HighlightItem; imageClassName?: string }) {
   return (
-    <Link
-      href={item.href}
-      className={cn(
-        'group relative block overflow-hidden rounded-4xl border-2 shadow-sm transition-all duration-700 hover:shadow-2xl hover:scale-[1.01]',
-        item.borderColor || 'border-[#eaddcf]',
-        className,
-      )}
-    >
-      <div className="absolute inset-0">
+    <Link href={item.href} className="group flex flex-col gap-3">
+      {/* image */}
+      <div
+        className={cn(
+          'relative w-full overflow-hidden bg-zinc-100',
+          imageClassName ?? 'aspect-square',
+        )}
+      >
         <Image
           src={item.image}
-          alt={item.name.replace(/\n/g, ' ')}
+          alt={item.name}
           fill
-          className="object-cover transition-transform duration-1000 group-hover:scale-110"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-linear-to-r from-black/60 via-black/20 to-transparent group-hover:from-black/70 transition-colors" />
       </div>
 
-      <div className="relative h-full p-6 md:p-8 flex flex-col justify-center items-start text-white">
-        {item.subtitle && (
-          <span className="text-xs font-black tracking-widest opacity-80 mb-2 uppercase">
-            {item.subtitle}
-          </span>
-        )}
-        <h3
-          className={cn(
-            'font-black leading-[1.1] uppercase tracking-tighter whitespace-pre-line',
-            isLarge ? 'text-3xl md:text-5xl' : 'text-xl md:text-2xl',
-          )}
-        >
+      {/* text below image */}
+      <div className="px-0.5">
+        <h3 className="text-sm font-bold tracking-wide text-black transition-colors duration-200 group-hover:text-primary-500">
           {item.name}
         </h3>
-        <div className="mt-4 w-0 h-1 bg-white transition-all duration-500 group-hover:w-12" />
+        {item.subtitle && (
+          <p className="mt-0.5 text-[10px] tracking-[0.2em] text-zinc-400 uppercase">
+            {item.subtitle}
+          </p>
+        )}
       </div>
     </Link>
   );
 }
 
+/* ── public props ─────────────────────────────────────────── */
 export interface HighlightCategoryProps {
-  items?: HighlightItem[];
-  backgroundColor?: string;
   className?: string;
-  gridCols?: number;
-  textAlign?: 'left' | 'center' | 'right';
+  /** override category items */
+  items?: HighlightItem[];
 }
 
-export default function HighlightCategory({
-  items,
-  backgroundColor,
-  className,
-  gridCols,
-  textAlign,
-}: HighlightCategoryProps = {}) {
-  const {
-    activeIndex,
-    displayIndex,
-    isTransitioning,
-    onTransitionEnd,
-    nextSlide,
-    prevSlide,
-    goToSlide,
-  } = useSlider({
-    totalSlides: ALL_SETS.length,
-    autoplayInterval: 8000,
-  });
-
-  const allCategories = [...CATEGORIES_SET_1, ...CATEGORIES_SET_2];
-
-  if (items && items.length > 0) {
-    return (
-      <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className={cn(getGridClasses(gridCols || 2))}>
-            {items.map((item, idx) => (
-              <CategoryCard
-                key={idx}
-                item={item}
-                className={cn('h-[250px] md:h-[300px]', textAlign ? `text-${textAlign}` : '')}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
+/* ── component ────────────────────────────────────────────── */
+export default function HighlightCategory({ className, items }: HighlightCategoryProps = {}) {
+  const cats = items && items.length > 0 ? items : CATEGORIES;
 
   return (
-    <section className={cn('w-full py-8 md:py-12 group', backgroundColor, className)}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        {/* Mobile View: Horizontal Scroll Snapping */}
-        <div className="lg:hidden">
-          <div className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-4 py-4 -mx-4 px-4">
-            {allCategories.map((item, idx) => (
-              <div key={idx} className="min-w-[80%] snap-start shrink-0">
-                <CategoryCard item={item} className="h-[300px] md:h-[350px]" />
-              </div>
+    <section className={cn('w-full', className)}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* ── section header ─────────────────────────────── */}
+        <div className="flex items-end justify-between mb-6">
+          <div>
+            <p className="text-[10px] tracking-[0.25em] text-zinc-400 uppercase mb-1">EXPLORE</p>
+            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-black">
+              Shop by Category
+            </h2>
+          </div>
+          <Link
+            href="/product-category"
+            className="text-xs tracking-widest uppercase text-black transition-colors duration-200 hover:text-primary-500 font-medium"
+          >
+            Explore All →
+          </Link>
+        </div>
+
+        {/* ── grid ───────────────────────────────────────── */}
+        {cats.length === 3 ? (
+          /* reference-image layout: 1 large left + 2 smaller right */
+          <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-4 md:gap-6">
+            <CategoryCard
+              item={cats[0]!}
+              imageClassName="aspect-[3/4] md:aspect-auto md:h-[420px]"
+            />
+            <div className="grid grid-cols-2 gap-4 md:contents">
+              <CategoryCard item={cats[1]!} imageClassName="aspect-square md:h-[420px]" />
+              <CategoryCard item={cats[2]!} imageClassName="aspect-square md:h-[420px]" />
+            </div>
+          </div>
+        ) : (
+          /* fallback: even grid for other item counts */
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+            {cats.map((item, idx) => (
+              <CategoryCard key={idx} item={item} />
             ))}
           </div>
-        </div>
-
-        {/* Desktop View: Existing Slider Grid */}
-        <div className="hidden lg:block overflow-hidden select-none">
-          <div
-            onTransitionEnd={onTransitionEnd}
-            className={cn(
-              'flex h-full will-change-transform',
-              isTransitioning && 'transition-transform duration-700 ease-in-out',
-            )}
-            style={{
-              transform: `translateX(-${displayIndex * 100}%)`,
-            }}
-          >
-            {slides.map((set, setIndex) => {
-              if (!set || set.length < 4) return null;
-
-              return (
-                <div key={setIndex} className="w-full shrink-0">
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-auto lg:h-[600px]">
-                    {/* Left Side: Large Card */}
-                    <CategoryCard
-                      item={set[0] as HighlightItem}
-                      isLarge
-                      className="h-[300px] md:h-[450px] lg:h-full"
-                    />
-
-                    {/* Right Side: Grid of smaller cards */}
-                    <div className="grid grid-cols-2 grid-rows-2 gap-4 h-[400px] md:h-[500px] lg:h-full">
-                      <CategoryCard
-                        item={set[1] as HighlightItem}
-                        className="col-span-1 row-span-1"
-                      />
-                      <CategoryCard
-                        item={set[2] as HighlightItem}
-                        className="col-span-1 row-span-1"
-                      />
-                      <CategoryCard
-                        item={set[3] as HighlightItem}
-                        className="col-span-2 row-span-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Navigation Arrows (Desktop Only) */}
-        <div className="hidden lg:block">
-          <NavigationArrow direction="left" onClick={prevSlide} />
-          <NavigationArrow direction="right" onClick={nextSlide} />
-        </div>
-
-        {/* Bottom Pagination Pill (Desktop Only) */}
-        <div className="hidden lg:flex mt-12 justify-center items-center gap-2">
-          {ALL_SETS.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => goToSlide(index)}
-              className={cn(
-                'transition-all duration-500 rounded-full cursor-pointer',
-                index === activeIndex
-                  ? 'w-8 h-2 bg-emerald'
-                  : 'w-2 h-2 bg-zinc-300 hover:bg-zinc-400',
-              )}
-            />
-          ))}
-        </div>
+        )}
       </div>
     </section>
   );

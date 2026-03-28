@@ -114,6 +114,9 @@ export const envSchema = z.object({
   COOKIE_HTTP_ONLY: z.coerce.boolean().default(true),
   COOKIE_MAX_AGE: z.coerce.number().int().positive().default(604800000),
   COOKIE_PATH: z.string().default('/'),
+
+  // Client Configuration
+  POSTCODES_API: z.string().default('https://api.postcodes.io'),
 });
 
 // define the environment variables type

@@ -25,7 +25,4 @@ export interface PaginationInfo {
 export interface PaginatedResponse<T> {
   data: T[];
   pagination: PaginationInfo;
-  meta: ResponseMetadata;
-  message: string;
-  success: boolean;
 }

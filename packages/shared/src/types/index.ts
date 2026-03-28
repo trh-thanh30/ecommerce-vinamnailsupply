@@ -7,3 +7,5 @@ export * from './user';
 export * from './variant';
 export * from './coupon';
 export * from './shipping-fee';
+export * from './asset';
+export * from './wishlist';

@@ -21,6 +21,10 @@ export class OptionalAuthGuard implements CanActivate {
     if (!isOptional) return true;
 
     const request = context.switchToHttp().getRequest();
+
+    // Extract guestId from cookies if present
+    request.guestId = request.cookies?.['guest_id'] || null;
+
     const authHeader = request.headers.authorization;
 
     // Không có token → guest, vẫn cho qua

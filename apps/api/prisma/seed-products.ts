@@ -1,7 +1,14 @@
-import { PrismaClient, product_status } from '@prisma/client';
+import {
+  PrismaClient,
+  product_status,
+  asset_type,
+  asset_access_type,
+} from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
-import { decodeHtmlEntities, replaceCdnUrl } from './seed-utils';
+import { decodeHtmlEntities, downloadFile, replaceCdnUrl } from './seed-utils';
+
+const publicDir = path.join(__dirname, '..', 'storage', 'public');
 
 export interface ProductSeed {
   id: number;
@@ -25,7 +32,12 @@ export interface ProductSeed {
   is_in_stock: boolean;
 }
 
-export async function seedProductsJSON(prisma: PrismaClient, dataDir: string) {
+export async function seedProductsJSON(
+  prisma: PrismaClient,
+  dataDir: string,
+  limit: number = 50,
+  offset: number = 0,
+) {
   const productsFilePath = path.join(dataDir, 'products.json');
   if (!fs.existsSync(productsFilePath)) {
     console.log(
@@ -71,8 +83,13 @@ export async function seedProductsJSON(prisma: PrismaClient, dataDir: string) {
     (p) => p.parent === 0 || !p.parent,
   );
 
-  console.log(`🏷️ Seeding ${parentProducts.length} parent products...`);
-  for (const p of parentProducts) {
+  const productsToSeed = parentProducts.slice(offset, offset + limit);
+
+  console.log(
+    `🏷️ Seeding products ${offset + 1} to ${offset + productsToSeed.length} (Total parent products: ${parentProducts.length})...`,
+  );
+  let seededCount = 0;
+  for (const p of productsToSeed) {
     const decodedName = decodeHtmlEntities(p.name);
     let finalName = decodedName;
     let suffixCount = 0;
@@ -150,14 +167,69 @@ export async function seedProductsJSON(prisma: PrismaClient, dataDir: string) {
     // So 1800 / 100 = 18.
     const basePrice = Math.round(rawPrice / Math.pow(10, minorUnit));
 
-    // Images
+    // Images & Synchronization
     const images = p.images?.map((img) => replaceCdnUrl(img.src)) || [];
+
+    // Download images locally and create Asset records
+    const assetIds: string[] = [];
+    if (p.images && p.images.length > 0) {
+      for (const img of p.images) {
+        try {
+          const urlStr = img.src;
+          if (urlStr.startsWith('http')) {
+            const urlObj = new URL(urlStr);
+            const fileName = path.basename(urlObj.pathname);
+            const localPath = path.join(publicDir, urlObj.pathname);
+
+            // Download file if not exists
+            await downloadFile(urlStr, localPath);
+
+            // Get file stats
+            const stats = fs.statSync(localPath);
+            const mimeType = 'image/' + path.extname(fileName).slice(1); // Naive mime type
+
+            // Check if Asset already exists
+            let asset = await prisma.asset.findFirst({
+              where: { filename: fileName, path: urlObj.pathname },
+            });
+
+            if (!asset) {
+              // Create Asset record
+              asset = await prisma.asset.create({
+                data: {
+                  original_name: fileName,
+                  filename: fileName,
+                  mime_type: mimeType,
+                  size: stats.size,
+                  path: urlObj.pathname,
+                  access_type: asset_access_type.PUBLIC,
+                  type: asset_type.IMAGE,
+                  folder: path.dirname(urlObj.pathname),
+                },
+              });
+            }
+            assetIds.push(asset.id);
+          }
+        } catch (e) {
+          console.error(
+            `Failed to sync image ${img.src}:`,
+            e instanceof Error ? e.message : e,
+          );
+        }
+      }
+    }
 
     // Tags
     const tagsToConnect = (p.tags || [])
       .map((t) => tagMap.get(t.slug))
       .filter(Boolean)
       .map((t) => ({ id: t!.id }));
+
+    // Randomized fields
+    const randomViewCount = Math.floor(Math.random() * 1000);
+    const randomDaysAgo = Math.floor(Math.random() * 365);
+    const randomCreatedAt = new Date();
+    randomCreatedAt.setDate(randomCreatedAt.getDate() - randomDaysAgo);
 
     const createdProduct = await prisma.product.upsert({
       where: { slug: p.slug },
@@ -177,6 +249,8 @@ export async function seedProductsJSON(prisma: PrismaClient, dataDir: string) {
         status: product_status.ACTIVE,
         quantity: p.is_in_stock ? 100 : 0,
         tags: { set: [], connect: tagsToConnect },
+        view_count: randomViewCount,
+        created_at: randomCreatedAt,
       },
       create: {
         name: finalName,
@@ -195,6 +269,8 @@ export async function seedProductsJSON(prisma: PrismaClient, dataDir: string) {
         status: product_status.ACTIVE,
         quantity: p.is_in_stock ? 100 : 0,
         tags: { connect: tagsToConnect },
+        view_count: randomViewCount,
+        created_at: randomCreatedAt,
       },
     });
 
@@ -211,5 +287,26 @@ export async function seedProductsJSON(prisma: PrismaClient, dataDir: string) {
         is_tracking: true,
       },
     });
+
+    // Link Assets to Product
+    for (const assetId of assetIds) {
+      await prisma.assetLink.upsert({
+        where: {
+          asset_id_entity_id_entity_type: {
+            asset_id: assetId,
+            entity_id: createdProduct.id,
+            entity_type: 'product',
+          },
+        },
+        update: {},
+        create: {
+          asset_id: assetId,
+          entity_id: createdProduct.id,
+          entity_type: 'product',
+        },
+      });
+    }
+
+    seededCount++;
   }
 }

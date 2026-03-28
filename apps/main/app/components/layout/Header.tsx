@@ -11,8 +11,8 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
     <header
       className={`sticky top-0 z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
         isScrolled
-          ? 'h-16 bg-[#fff9f3]/95 backdrop-blur-md shadow-md border-b border-[#eaddcf]'
-          : 'h-24 bg-[#fff9f3] border-b border-[#eaddcf]'
+          ? 'h-16 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#f2ede8]'
+          : 'h-24 bg-white border-b border-[#f2ede8]'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
@@ -29,7 +29,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
                 : 'scale-105 origin-center md:origin-left'
             }`}
           >
-            <LogoHeader />
+            <LogoHeader logoUrl="./logo_pink.png" />
           </div>
 
           <div className="hidden md:flex flex-1 justify-center max-w-2xl px-4">
@@ -46,10 +46,12 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
             }`}
           >
             <div className="flex items-center space-x-2 md:space-x-4">
-              <div className="hidden md:flex items-center border-r border-[#eaddcf] pr-4 h-8">
+              <div className="hidden md:flex items-center border-r border-gray-200 pr-4 h-6">
                 <UserMenu />
               </div>
-              <WishlistIcon />
+              <div className="hidden md:flex items-center border-r border-gray-200 pr-4 h-6">
+                <WishlistIcon />
+              </div>
               <div className="relative">
                 <CartIcon />
               </div>
@@ -58,9 +60,9 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
         </div>
       </div>
 
-      {isScrolled && (
-        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-emerald to-transparent opacity-30" />
-      )}
+      {/* {isScrolled && (
+        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-color-primary-500 to-transparent opacity-30" />
+      )} */}
     </header>
   );
 }

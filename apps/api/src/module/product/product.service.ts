@@ -196,7 +196,15 @@ export class ProductService {
       this.prisma.product.count({ where: finalWhere }),
     ]);
 
-    return { data, total };
+    return {
+      data,
+      pagination: {
+        total,
+        page: Math.floor(skip / take) + 1,
+        limit: take,
+        totalPages: Math.ceil(total / take),
+      },
+    };
   }
 
   /**
@@ -228,25 +236,31 @@ export class ProductService {
    * Get product by slug
    */
   async findBySlug(slug: string): Promise<Product> {
-    const product = await this.prisma.product.findFirst({
-      where: { slug, is_deleted: false },
-      include: {
-        category: true,
-        brand: true,
-        variants: {
-          where: { is_deleted: false },
-          include: { inventory: true },
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.findFirst({
+        where: { slug, is_deleted: false },
+        include: {
+          category: true,
+          brand: true,
+          variants: {
+            where: { is_deleted: false },
+            include: { inventory: true },
+          },
+          inventory: true,
+          tags: true,
         },
-        inventory: true,
-        tags: true,
-      },
+      });
+
+      if (!product) {
+        throw new NotFoundException(`Product with slug "${slug}" not found`);
+      }
+      await tx.product.update({
+        where: { id: product.id },
+        data: { view_count: { increment: 1 } },
+      });
+
+      return product;
     });
-
-    if (!product) {
-      throw new NotFoundException(`Product with slug "${slug}" not found`);
-    }
-
-    return product;
   }
 
   /**
@@ -475,6 +489,30 @@ export class ProductService {
         ),
       );
     });
+  }
+
+  async getProductsPopular() {
+    const topProducts = await this.prisma.product.findMany({
+      where: {
+        is_deleted: false,
+        view_count: { gt: 5 },
+      },
+      select: {
+        name: true,
+        category_name: true,
+      },
+      orderBy: { view_count: 'desc' },
+      take: 20,
+    });
+
+    const suggestions = new Set<string>();
+
+    topProducts.forEach((p) => {
+      if (p.name) suggestions.add(p.name);
+      if (p.category_name) suggestions.add(p.category_name);
+    });
+
+    return Array.from(suggestions).slice(0, 10);
   }
 
   /**
