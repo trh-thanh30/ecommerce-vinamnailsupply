@@ -71,5 +71,5 @@ RUN npx prisma generate
 USER nestjs
 EXPOSE 3000
 
-# Start command: Pointing to the dist folder inside the pruned deployment
-CMD ["node", "dist/src/main.js"]
+# Start command: Using the robust railway-run script
+CMD ["sh", "scripts/railway-run.sh"]

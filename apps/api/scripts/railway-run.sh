@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+
+echo "🚀 Starting Railway Runtime Script..."
+
+# Check if DATABASE_URL is available
+if [ -z "$DATABASE_URL" ]; then
+  echo "❌ Error: DATABASE_URL is not set!"
+  # Don't exit here, let prisma fail if it must
+fi
+
+echo "📂 Current directory: $(pwd)"
+echo "🔍 Checking for migration files..."
+ls -R prisma/migrations || echo "No migrations folder found"
+
+echo "🔄 Running database migrations..."
+./node_modules/.bin/prisma migrate deploy
+
+echo "✅ Migrations completed successfully."
+
+echo "🌐 Starting NestJS application..."
+exec node dist/src/main.js

@@ -2,9 +2,9 @@
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 [deploy]
-startCommand = "npx prisma migrate deploy && node dist/src/main.js"
+startCommand = "sh scripts/railway-run.sh"
 restartPolicy = "on-failure"
 restartPolicyMaxRetries = 10
 healthcheckPath = "/health/live"
-healthcheckTimeout = 15
-healthcheckInterval = 30
+healthcheckTimeout = 30
+healthcheckInterval = 60
