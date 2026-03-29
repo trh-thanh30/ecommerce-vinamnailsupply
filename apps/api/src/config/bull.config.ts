@@ -7,6 +7,7 @@ export const bullConfig = (config: ConfigService): BullRootModuleOptions => ({
     host: config.get<string>('REDIS_HOST', 'localhost'),
     port: config.get<number>('REDIS_PORT', 6379),
     password: config.get<string>('REDIS_PASSWORD', ''),
+    family: 0,
   },
   // default job options
   defaultJobOptions: {
