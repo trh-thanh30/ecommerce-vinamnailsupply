@@ -2,12 +2,9 @@
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 [deploy]
-startCommand = "node dist/src/main.js"
+startCommand = "npx prisma migrate deploy && node dist/src/main.js"
 restartPolicy = "on-failure"
 restartPolicyMaxRetries = 10
 healthcheckPath = "/health/live"
 healthcheckTimeout = 15
 healthcheckInterval = 30
-
-[deploy.releaseCommand]
-command = "npx prisma migrate deploy"
