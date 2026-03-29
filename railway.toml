@@ -8,8 +8,6 @@ restartPolicyMaxRetries = 10
 healthcheckPath = "/health/live"
 healthcheckTimeout = 15
 healthcheckInterval = 30
-restartPolicy = "on-failure"
-restartPolicyMaxRetries = 10
 
 [deploy.releaseCommand]
 command = "npx prisma migrate deploy"
