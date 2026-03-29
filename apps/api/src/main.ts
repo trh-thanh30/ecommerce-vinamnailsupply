@@ -66,12 +66,20 @@ async function bootstrap() {
 
     // Enable CORS
     const origins =
-      process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()) || '*';
+      process.env.CORS_ORIGINS?.split(',').map((o) =>
+        o.trim().replace(/\/$/, ''),
+      ) || '*';
     app.enableCors({
       origin: origins,
       credentials: true,
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-      allowedHeaders: 'Content-Type, Accept, Authorization',
+      allowedHeaders: [
+        'Content-Type',
+        'Accept',
+        'Authorization',
+        'X-Requested-With',
+        'apollo-require-preflight',
+      ],
     });
 
     // Apply global pipes, interceptors, and filters
