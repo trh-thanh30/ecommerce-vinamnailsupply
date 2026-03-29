@@ -39,6 +39,14 @@ function CheckoutFormContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [isStickyVisible, setIsStickyVisible] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => setIsStickyVisible(window.scrollY > 100);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const {
     register,
@@ -58,7 +66,6 @@ function CheckoutFormContent() {
   });
 
   const shipToDifferent = watch('ship_to_different');
-  const createAccount = watch('create_account');
   const paymentMethod = watch('payment_method');
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
@@ -228,8 +235,6 @@ function CheckoutFormContent() {
               setValue={setValue}
               shipToDifferent={shipToDifferent}
               setShipToDifferent={(val) => setValue('ship_to_different', val)}
-              createAccount={createAccount}
-              setCreateAccount={(val) => setValue('create_account', val)}
             />
           </div>
 
@@ -247,7 +252,11 @@ function CheckoutFormContent() {
           <button
             type="submit"
             disabled={isSubmitting || !stripe}
-            className="w-full bg-zinc-900 text-white py-5 rounded-none font-bold text-sm hover:bg-primary-500 transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-10 overflow-hidden relative group shadow-xl hover:shadow-primary-500/20"
+            className={`w-full bg-primary-400 text-white pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:py-5 rounded-none font-semibold text-lg md:text-2xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:md:translate-y-2 active:md:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-6 md:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] md:shadow-xl hover:md:shadow-primary-500/20 z-50 ${
+              isStickyVisible
+                ? 'fixed left-0 right-0 bottom-0 translate-y-0'
+                : 'fixed left-0 right-0 bottom-0 translate-y-[150%] md:translate-y-0'
+            } md:static md:mt-6`}
           >
             {isSubmitting ? (
               <div className="flex items-center justify-center w-full gap-3">
@@ -260,7 +269,7 @@ function CheckoutFormContent() {
                   Place Order
                 </span>
                 <div className="h-px w-12 bg-white/20 group-hover:w-16 transition-all duration-500" />
-                <span className="relative z-10 font-black text-lg group-hover:scale-110 transition-transform duration-500">
+                <span className="relative z-10 font-black text-xl md:text-2xl group-hover:scale-110 transition-transform duration-500">
                   £{getTotalPrice().toFixed(2)}
                 </span>
               </>
@@ -274,6 +283,9 @@ function CheckoutFormContent() {
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
             <OrderReview />
           </div>
+
+          {/* Spacer on mobile so the fixed button doesn't hide the bottom content */}
+          <div className="h-24 md:h-0" />
         </div>
       </div>
     </div>

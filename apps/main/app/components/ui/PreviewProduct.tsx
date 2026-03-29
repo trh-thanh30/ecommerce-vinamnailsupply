@@ -209,10 +209,10 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.1 }}
                 className="mb-6 flex items-center gap-3"
               >
-                <span className="bg-primary-500 text-white px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg shadow-primary-500/10">
+                <span className="bg-primary-400 text-white px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] rounded-full shadow-lg shadow-primary-500/10">
                   PREMIUM
                 </span>
-                <span className="text-primary-400 text-[10px] font-black uppercase tracking-[0.25em]">
+                <span className="text-primary-400 text-sm font-semibold uppercase tracking-[0.25em]">
                   {product.category_name}
                 </span>
               </motion.div>
@@ -259,7 +259,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.25 }}
                 className="mb-4  flex items-baseline gap-4"
               >
-                <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] leading-none italic">
+                <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] leading-none">
                   £{formatPrice(product.sale_price ?? product.base_price)}
                 </span>
                 {product.sale_price && product.sale_price !== product.base_price && (
@@ -429,7 +429,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   <Link
                     href={`/product/${product.slug}`}
                     onClick={onClose}
-                    className="flex items-center justify-center gap-3 py-2 text-[10px] font-black text-gray-900 hover:text-primary-400 transition-all uppercase tracking-[0.4em] group"
+                    className="flex items-center justify-center gap-3 py-2 text-sm font-semibold text-gray-900 hover:text-primary-400 transition-all uppercase tracking-[0.4em] group"
                   >
                     Details
                     <ArrowRight

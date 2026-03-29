@@ -64,17 +64,17 @@ export function AddressList() {
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <MapPin size={18} className="text-primary-400" />
-            <h2 className="text-3xl font-bold text-primary-400 tracking-tight">
+            <h2 className="text-3xl font-semibold text-primary-400 tracking-tight">
               My Saved Addresses
             </h2>
           </div>
-          <p className="text-xs text-zinc-500 font-medium">
+          <p className="text-sm text-zinc-500 font-medium">
             Manage your shipping and billing addresses for a faster checkout experience.
           </p>
         </div>
         <button
           onClick={handleCreate}
-          className="bg-white border border-primary-400 hover:bg-primary-50 hover:text-primary-400 cursor-pointer rounded-xs text-primary-400 px-6 py-4 text-xs font-semibold uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+          className="bg-white border border-primary-400 hover:bg-primary-50 hover:text-primary-500 cursor-pointer rounded-xs text-primary-400 px-6 py-4 text-sm font-semibold uppercase tracking-widest transition-all flex items-center justify-center gap-2"
         >
           <Plus size={14} />
           Add New Address

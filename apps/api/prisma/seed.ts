@@ -109,7 +109,7 @@ async function main() {
   await seedTags(prisma, dataDir);
 
   // 7. Seed products (Seed another 100 after first 150)
-  await seedProductsJSON(prisma, dataDir, 100, 450);
+  await seedProductsJSON(prisma, dataDir, 100, 400);
 
   // 8. Seed shipping fees
   await seedShippingFees(prisma, dataDir);

@@ -32,7 +32,7 @@ export function AddressCard({
     >
       {/* Default Badge */}
       {address.is_default && (
-        <div className="absolute -top-3 left-4 bg-primary-400 text-white px-3 py-1 text-[10px] font-semibold uppercase tracking-widest flex items-center gap-1.5">
+        <div className="absolute -top-3 left-4 bg-primary-400 text-white px-3 py-1 text-xs font-semibold uppercase tracking-widest flex items-center gap-1.5">
           <CheckCircle2 size={10} strokeWidth={3} />
           Default
         </div>
@@ -48,7 +48,7 @@ export function AddressCard({
             <button
               onClick={() => onEdit(address)}
               disabled={isLoading}
-              className="p-2 text-zinc-400 cursor-pointer hover:text-gray-900 hover:bg-zinc-50 transition-all"
+              className="p-2 text-zinc-400 cursor-pointer hover:text-primary-500 hover:bg-zinc-50 transition-all rounded-full"
               title="Edit"
             >
               <Edit2 size={16} />
@@ -60,7 +60,7 @@ export function AddressCard({
               trigger={
                 <button
                   disabled={isLoading}
-                  className="p-2 text-zinc-400 cursor-pointer hover:text-primary-500 hover:bg-zinc-50 transition-all"
+                  className="p-2 text-zinc-400 cursor-pointer hover:text-primary-500 hover:bg-zinc-50 transition-all rounded-full"
                   title="Delete"
                 >
                   <Trash2 size={16} />
@@ -110,7 +110,7 @@ export function AddressCard({
           <button
             onClick={() => onSetDefault(address.id)}
             disabled={isLoading}
-            className="w-full text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-gray-900 transition-colors py-2 text-left flex items-center gap-2 group/btn"
+            className="w-full text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-primary-400 transition-colors py-2 text-left flex items-center gap-2 group/btn"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-zinc-200 group-hover/btn:bg-gray-900 transition-colors" />
             Set as Default

@@ -58,7 +58,7 @@ export default function ProductDetailView() {
       />
 
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-8 lg:mb-10">
+      <nav className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-8 sm: text-xs lg:mb-10">
         <Link href="/" className="hover:text-primary-500 transition-colors">
           Home
         </Link>

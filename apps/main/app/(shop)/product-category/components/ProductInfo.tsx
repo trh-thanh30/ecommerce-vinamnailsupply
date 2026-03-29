@@ -101,13 +101,13 @@ export default function ProductInfo({
                     ? 'text-[22px] md:text-[24px] font-black tracking-tighter text-zinc-900 leading-none'
                     : isHorizontal
                       ? 'text-[32px] md:text-[38px] font-black tracking-tighter text-zinc-900 leading-none'
-                      : 'text-[28px] md:text-[32px] font-black tracking-tighter text-zinc-900'
+                      : 'text-[28px] md:text-[32px] font-semibold tracking-tighter text-zinc-900'
                 }
               >
                 {currency}
                 {formatPrice(priceNow)}
               </span>
-              <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+              <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
                 inc. VAT
               </span>
             </div>
@@ -136,19 +136,17 @@ export default function ProductInfo({
         {!isList && (
           <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-4 border-t border-zinc-100 pb-2">
             <div className="flex items-center gap-2">
-              <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+              <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
                 SKU:
               </span>
-              <span className="text-[10px] font-semibold  text-zinc-900">
-                {product.sku || 'N/A'}
-              </span>
+              <span className="text-xs font-semibold  text-zinc-900">{product.sku || 'N/A'}</span>
             </div>
             {product.barcode && (
               <div className="flex items-center gap-2">
-                <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
                   Barcode:
                 </span>
-                <span className="text-[10px] font-semibold  text-zinc-900">{product.barcode}</span>
+                <span className="text-xs font-semibold  text-zinc-900">{product.barcode}</span>
               </div>
             )}
             {product.weight && (
@@ -163,7 +161,7 @@ export default function ProductInfo({
         )}
 
         {!isHorizontal && (
-          <p className="text-xs font-black text-green-600 uppercase tracking-wide flex items-center gap-2 pt-1">
+          <p className="text-xs font-semibold text-green-600 uppercase tracking-wide flex items-center gap-2 pt-1">
             <span className="flex h-2 w-2 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
@@ -344,24 +342,20 @@ export default function ProductInfo({
                 {'★'.repeat(5)}
                 {'☆'.repeat(0)}
               </div>
-              <span className="text-zinc-900">Reviews</span>
-              <span className="text-zinc-300">|</span>
+              <span className="text-sm text-gray-700">Reviews</span>
+              <span className="text-zinc-400">|</span>
               <span className="hover:text-primary-500 cursor-pointer transition-colors">1200+</span>
             </div>
 
             {/* Social Share - Hidden in List for space */}
             {!isList && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 {[Facebook, Twitter, Instagram, Mail].map((Icon, i) => (
                   <button
                     key={i}
-                    className={
-                      isHorizontal
-                        ? 'w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-colors border border-transparent hover:border-zinc-200 rounded-full'
-                        : 'w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-colors'
-                    }
+                    className="w-8 h-8 flex items-center justify-center rounded-full bg-primary-400 text-white hover:bg-primary-500 transition-transform hover:scale-105 shadow-sm hover:shadow-md"
                   >
-                    <Icon size={14} strokeWidth={2} />
+                    <Icon size={14} strokeWidth={2.5} />
                   </button>
                 ))}
               </div>

@@ -4,19 +4,41 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Menu, X, User, UserPlus } from 'lucide-react';
+import {
+  ChevronDown,
+  Menu,
+  X,
+  LogOut,
+  UserCircle,
+  Package,
+  Star,
+  Settings,
+  MapPin,
+} from 'lucide-react';
 import SearchBar from '@/app/components/products/SearchBar';
 import { cn } from '@/lib/utils';
 import { useCategoryTree } from '@/app/hooks/useCategory';
 import { type Category } from '@repo/shared';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { useAuth } from '@/app/hooks/useAuth';
 
 export default function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
+  const [isAuthExpanded, setIsAuthExpanded] = useState(false);
   const pathname = usePathname();
 
   const { data: categories } = useCategoryTree();
+  const { user, isAuthenticated } = useAuthStore();
+  const { logout } = useAuth();
+
+  const userName = user?.full_name || user?.username || 'User';
+  const userInitials = userName
+    .split(' ')
+    .map((n: string) => n[0])
+    .join('')
+    .toUpperCase();
 
   useEffect(() => {
     setMounted(true);
@@ -130,9 +152,131 @@ export default function MobileMenu() {
                   <SearchBar className="bg-gray-50 border-none" onClose={() => setIsOpen(false)} />
                 </div>
 
-                <nav className="flex-1 overflow-y-auto pt-4 pb-10">
-                  <div className="px-6 mb-4">
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
+                <nav className="flex-1 overflow-y-auto pb-10">
+                  {/* Auth Section at Top */}
+                  <div className="mb-6 border-b border-gray-100 bg-zinc-50/50">
+                    {isAuthenticated ? (
+                      <div className="px-6 py-8">
+                        <button
+                          onClick={() => setIsAuthExpanded(!isAuthExpanded)}
+                          className="w-full flex items-center justify-between text-left outline-none group"
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className="w-14 h-14 rounded-full bg-primary-100 flex items-center justify-center text-primary-500 font-bold text-xl uppercase tracking-widest shrink-0 border border-primary-200">
+                              {user?.avatar_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={user.avatar_url}
+                                  alt={userName}
+                                  className="w-full h-full rounded-full object-cover"
+                                />
+                              ) : (
+                                userInitials
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-gray-900 text-lg uppercase tracking-widest truncate">
+                                {userName}
+                              </p>
+                              <p className="text-xs text-primary-400 font-semibold tracking-wide truncate">
+                                {user?.email}
+                              </p>
+                            </div>
+                          </div>
+                          <ChevronDown
+                            size={20}
+                            className={cn(
+                              'text-gray-400 transition-transform duration-300 ease-in-out shrink-0 group-hover:text-primary-400',
+                              isAuthExpanded && 'rotate-180 text-primary-400',
+                            )}
+                          />
+                        </button>
+
+                        <div
+                          className={cn(
+                            'grid transition-all duration-300 ease-in-out',
+                            isAuthExpanded
+                              ? 'grid-rows-[1fr] opacity-100 mt-6'
+                              : 'grid-rows-[0fr] opacity-0',
+                          )}
+                        >
+                          <div className="overflow-hidden">
+                            <div className="space-y-1 pt-4 border-t border-zinc-200/60">
+                              <Link
+                                href="/profile"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                              >
+                                <UserCircle size={18} className="text-gray-400" /> My Profile
+                              </Link>
+                              <Link
+                                href="/profile/address"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                              >
+                                <MapPin size={18} className="text-gray-400" /> My Addresses
+                              </Link>
+                              <Link
+                                href="/profile/orders"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                              >
+                                <Package size={18} className="text-gray-400" /> My Orders
+                              </Link>
+                              <Link
+                                href="/profile/wishlist"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                              >
+                                <Star size={18} className="text-gray-400" /> My Wishlist
+                              </Link>
+                              <Link
+                                href="/profile/settings"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                              >
+                                <Settings size={18} className="text-gray-400" /> Settings
+                              </Link>
+                              <button
+                                onClick={() => {
+                                  logout();
+                                  setIsOpen(false);
+                                }}
+                                className="flex items-center gap-4 py-3 text-sm text-red-500 font-semibold hover:text-red-600 transition-colors uppercase tracking-widest w-full text-left mt-4 pt-4 border-t border-gray-200/60"
+                              >
+                                <LogOut size={18} /> Logout
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="px-6 py-8">
+                        <p className="text-sm font-semibold text-zinc-400 uppercase tracking-[0.2em] mb-6">
+                          My Account
+                        </p>
+                        <div className="flex flex-col gap-3">
+                          <Link
+                            href="/login"
+                            onClick={() => setIsOpen(false)}
+                            className="w-full bg-primary-400 text-white text-center py-3.5 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-primary-500 transition-colors"
+                          >
+                            Sign In
+                          </Link>
+                          <Link
+                            href="/register"
+                            onClick={() => setIsOpen(false)}
+                            className="w-full bg-transparent border border-gray-200 text-gray-900 text-center py-3.5 text-xs font-semibold uppercase tracking-[0.2em] hover:border-primary-400 transition-colors"
+                          >
+                            Create Account
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="px-6 mb-4 mt-2">
+                    <p className="text-sm font-semibold text-zinc-400 uppercase tracking-[0.2em]">
                       Explore Categories
                     </p>
                   </div>
@@ -143,9 +287,9 @@ export default function MobileMenu() {
                       <Link
                         href="/new-product"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center px-6 py-4 text-gray-900 font-bold text-sm tracking-wide border-b border-gray-50"
+                        className="uppercase flex items-center px-6 py-4 text-primary-400 font-semibold text-sm tracking-wide border-b border-gray-50"
                       >
-                        NEW IN
+                        New in
                       </Link>
                     </li>
 
@@ -157,49 +301,21 @@ export default function MobileMenu() {
                       <Link
                         href="/brands"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center px-6 py-4 text-zinc-800 hover:text-gray-900 font-medium text-sm tracking-wide border-b border-gray-50"
+                        className="uppercase flex items-center px-6 py-4 text-primary-400 hover:text-gray-900 font-semibold text-sm tracking-wide border-b border-gray-50"
                       >
-                        BRANDS
+                        Brands
                       </Link>
                     </li>
                     <li>
                       <Link
                         href="/sale"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center px-6 py-4 text-pink-600 font-bold text-sm tracking-wide border-b border-gray-50"
+                        className="flex items-center px-6 py-4 text-primary-400 font-semibold text-sm tracking-wide border-b border-gray-50"
                       >
                         SALE
                       </Link>
                     </li>
                   </ul>
-
-                  <div className="mt-8 pt-8 border-t border-gray-100 px-6">
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em] mb-6">
-                      My Account
-                    </p>
-                    <div className="space-y-5">
-                      <Link
-                        href="/login"
-                        onClick={() => setIsOpen(false)}
-                        className="flex items-center gap-4 text-zinc-800 hover:text-gray-900 transition-colors font-semibold text-sm uppercase tracking-wide"
-                      >
-                        <div className="w-10 h-10 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-400 group-hover:text-gray-900 transition-colors">
-                          <User size={20} />
-                        </div>
-                        Sign In
-                      </Link>
-                      <Link
-                        href="/register"
-                        onClick={() => setIsOpen(false)}
-                        className="flex items-center gap-4 text-zinc-800 hover:text-gray-900 transition-colors font-semibold text-sm uppercase tracking-wide"
-                      >
-                        <div className="w-10 h-10 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-400">
-                          <UserPlus size={20} />
-                        </div>
-                        Create Account
-                      </Link>
-                    </div>
-                  </div>
                 </nav>
 
                 <div className="p-6 border-t border-gray-100 bg-zinc-50 mt-auto">

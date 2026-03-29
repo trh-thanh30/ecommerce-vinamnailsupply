@@ -1,79 +1,59 @@
 'use client';
 
-import Link from 'next/link';
-import { Star, Users, Truck, ShieldCheck } from 'lucide-react';
+import Image from 'next/image';
 import { useNativeSlider } from '@/app/hooks/useNativeSlider';
 
-const baseItems = [
-  // ... (items remain same)
+const FEATURES = [
   {
-    icon: <ShieldCheck size={16} className="text-black" />,
-    title: 'Guaranteed authentic products',
-    subtitle: 'Unbeatable prices for retail and wholesale',
-    linkText: '',
-    href: '#',
+    icon: '/icon/expert.svg',
+    title: 'Expert Artistry',
+    description: 'Precision-engineered brushes for a streak-free, salon-grade finish every time.',
   },
   {
-    icon: (
-      <div className="flex gap-0.5 text-black">
-        {[...Array(5)].map((_, i) => (
-          <Star key={i} size={14} fill="currentColor" />
-        ))}
-      </div>
-    ),
-    title: 'Google Reviews',
-    subtitle: 'Over 450 5* Customer Reviews',
-    linkText: '',
-    href: '#',
+    icon: '/icon/pure.svg',
+    title: 'Pure Hygiene',
+    description: '12-free non-toxic formulas that prioritize the health of your natural nail bed.',
   },
   {
-    icon: <Users size={16} className="text-black" />,
-    title: 'Nails Supply Store based in London',
-    subtitle: 'Shop online or in store',
-    linkText: 'Learn more',
-    href: '#',
-    isLink: true,
-  },
-  {
-    icon: <Truck size={16} className="text-black" />,
-    title: 'Free UK Mainland delivery over £100',
-    subtitle: 'Shipping to Europe',
-    linkText: 'Learn more',
-    href: '#',
-    isLink: true,
+    icon: '/icon/luxe.svg',
+    title: 'Luxe Comfort',
+    description: 'Weightless wear and long-lasting shine that feels as good as it looks.',
   },
 ];
 
 export default function TrustBar() {
   const { scrollRef, handleManualScroll, touchHandlers } = useNativeSlider({
-    itemCount: baseItems.length,
+    itemCount: FEATURES.length,
     interval: 4000,
   });
 
-  // Create infinite items: [Last, ...Original, First]
-  const infiniteItems = [baseItems[baseItems.length - 1], ...baseItems, baseItems[0]];
+  const infiniteItems = [FEATURES[FEATURES.length - 1], ...FEATURES, FEATURES[0]].filter(
+    Boolean,
+  ) as typeof FEATURES;
 
   return (
-    <div className="bg-white border-b border-gray-100 py-3">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-primary">
+    <div className="w-full bg-white">
+      <div className="max-w-7xl mx-auto py-8">
         {/* Desktop Grid */}
-        <div className="hidden md:grid grid-cols-4 gap-4 divide-x divide-gray-100">
-          {baseItems.map((item, index) => (
-            <div key={index} className="flex flex-col items-center text-center px-4 first:pl-0">
-              <div className="flex items-center gap-2 mb-1">
-                {item.icon}
-                <h2 className="text-xs font-bold uppercase tracking-tight">{item.title}</h2>
+        <div className="hidden md:grid grid-cols-3 divide-x divide-primary-100">
+          {FEATURES.map(({ icon, title, description }) => (
+            <div key={title} className="flex flex-col items-center text-center gap-3 px-6 py-2">
+              <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
+                <Image
+                  src={icon}
+                  alt={title}
+                  width={24}
+                  height={24}
+                  className="w-6 h-6 object-contain"
+                />
               </div>
-              <div className="flex flex-col items-center">
-                <p className="text-[10px] text-gray-500 font-medium">{item.subtitle}</p>
-                {item.isLink && (
-                  <Link
-                    href={item.href}
-                    className="text-[10px] text-zinc-400 underline uppercase tracking-wider font-semibold hover:text-pink-500 transition mt-0.5"
-                  >
-                    {item.linkText}
-                  </Link>
-                )}
+              <div>
+                <h3 className="text-sm font-semibold tracking-wider uppercase text-primary-500">
+                  {title}
+                </h3>
+                <p className="text-xs text-secondary-900 mt-1 leading-relaxed max-w-55 mx-auto">
+                  {description}
+                </p>
               </div>
             </div>
           ))}
@@ -86,24 +66,28 @@ export default function TrustBar() {
           {...touchHandlers}
           className="md:hidden flex overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-0"
         >
-          {infiniteItems.map((item, index) => (
+          {infiniteItems.map(({ icon, title, description }, index) => (
             <div
-              key={index}
-              className="min-w-full snap-center flex flex-col items-center text-center px-6 shrink-0"
+              key={`${title}-${index}`}
+              className="min-w-full snap-center flex flex-col items-center text-center gap-3 px-6 shrink-0"
             >
-              <div className="flex items-center gap-2 mb-1">
-                {item?.icon}
-                <h2 className="text-xs font-bold uppercase tracking-tight">{item?.title}</h2>
+              <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
+                <Image
+                  src={icon}
+                  alt={title}
+                  width={24}
+                  height={24}
+                  className="w-6 h-6 object-contain"
+                />
               </div>
-              <p className="text-[10px] text-gray-500 font-medium">{item?.subtitle}</p>
-              {item?.isLink && (
-                <Link
-                  href={item?.href || '#'}
-                  className="text-[10px] text-pink-500 underline uppercase tracking-wider font-semibold mt-1"
-                >
-                  {item?.linkText}
-                </Link>
-              )}
+              <div>
+                <h3 className="text-sm font-semibold tracking-wider uppercase text-primary-500">
+                  {title}
+                </h3>
+                <p className="text-xs text-secondary-900 mt-1 leading-relaxed max-w-55 mx-auto">
+                  {description}
+                </p>
+              </div>
             </div>
           ))}
         </div>

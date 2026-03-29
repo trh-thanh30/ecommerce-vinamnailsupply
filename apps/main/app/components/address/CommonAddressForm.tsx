@@ -70,12 +70,12 @@ export const InputField = <T extends FieldValues>({
       className={cn(
         'w-full bg-white border p-2.5  focus:outline-none transition-all duration-200 rounded-xs text-sm font-medium placeholder:text-zinc-300',
         error
-          ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+          ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-400'
           : 'border-zinc-200 focus:border-primary-200 focus:ring-1 focus:ring-primary-200',
       )}
     />
     {error && (
-      <p className="text-xs text-red-500 font-bold uppercase tracking-tight mt-1">{error}</p>
+      <p className="text-xs text-red-300 font-normal uppercase tracking-tight mt-1">{error}</p>
     )}
   </div>
 );
@@ -299,7 +299,7 @@ export function CommonAddressForm<T extends FieldValues>({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 group/select">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold group-focus-within/select:text-primary-400 text-zinc-500 uppercase tracking-widest flex items-center gap-1">
+            <label className="text-xs font-semibold group-focus-within/select:text-primary-400 text-gray-500 uppercase tracking-widest flex items-center gap-1">
               Country <span className="text-primary-400 font-bold">*</span>
             </label>
             <div className="relative group/select">
@@ -308,7 +308,7 @@ export function CommonAddressForm<T extends FieldValues>({
                 className={cn(
                   'w-full bg-white border p-2.5 rounded-none focus:outline-none transition-all text-sm font-medium appearance-none',
                   get(errors, fieldNames.country)
-                    ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-400'
                     : 'border-zinc-200 focus:border-primary-400 focus:ring-1 focus:ring-primary-400/10',
                 )}
               >
@@ -322,7 +322,7 @@ export function CommonAddressForm<T extends FieldValues>({
               />
             </div>
             {get(errors, fieldNames.country) && (
-              <p className="text-xs text-red-500 font-bold uppercase tracking-tight mt-1">
+              <p className="text-xs text-red-300 font-normal uppercase tracking-tight mt-1">
                 {(get(errors, fieldNames.country) as FieldError).message}
               </p>
             )}
@@ -357,7 +357,7 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.note && (
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest ">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest ">
               Note (Optional)
             </label>
             <textarea

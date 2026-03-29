@@ -80,7 +80,7 @@ export default function ProfilePage() {
           <div className="relative group">
             <Avatar className="h-24 w-24 md:h-32 md:w-32 border-4 border-white shadow-xl">
               <AvatarImage src={user?.avatar_url} />
-              <AvatarFallback className="text-2xl font-bold bg-pink-50 text-pink-600">
+              <AvatarFallback className="text-2xl font-semibold bg-pink-50 text-pink-600">
                 {user?.full_name?.[0] || user?.username?.[0]}
               </AvatarFallback>
             </Avatar>
@@ -89,7 +89,7 @@ export default function ProfilePage() {
             </button>
           </div>
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">
+            <h1 className="text-2xl md:text-3xl font-semibold text-zinc-900 tracking-tight">
               {user?.full_name || user?.username}
             </h1>
             <p className="text-zinc-500 font-medium">Customer since March 2026</p>
@@ -101,7 +101,7 @@ export default function ProfilePage() {
         {/* Personal Info Card remains the same */}
         <div className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-zinc-900 flex items-center gap-2">
               <User size={20} className="text-pink-600" />
               Personal Information
             </h3>
@@ -123,7 +123,7 @@ export default function ProfilePage() {
             ) : (
               <button
                 onClick={() => setIsEditing(true)}
-                className="text-xs font-bold text-pink-600 hover:underline"
+                className="text-xs font-semibold text-primary-400 hover:underline"
               >
                 Edit
               </button>
@@ -133,7 +133,7 @@ export default function ProfilePage() {
           {isEditing ? (
             <form className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Full Name
                 </Label>
                 <Input
@@ -141,33 +141,35 @@ export default function ProfilePage() {
                   className="bg-zinc-50 border-zinc-100 rounded-xl"
                 />
                 {errors.full_name && (
-                  <p className="text-[10px] text-red-500 font-bold">{errors.full_name.message}</p>
+                  <p className="text-[10px] text-red-500 font-semibold">
+                    {errors.full_name.message}
+                  </p>
                 )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                     Email Address
                   </Label>
                   <Input {...register('email')} className="bg-zinc-50 border-zinc-100 rounded-xl" />
                   {errors.email && (
-                    <p className="text-[10px] text-red-500 font-bold">{errors.email.message}</p>
+                    <p className="text-[10px] text-red-500 font-semibold">{errors.email.message}</p>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                     Phone Number
                   </Label>
                   <Input {...register('phone')} className="bg-zinc-50 border-zinc-100 rounded-xl" />
                   {errors.phone && (
-                    <p className="text-[10px] text-red-500 font-bold">{errors.phone.message}</p>
+                    <p className="text-[10px] text-red-500 font-semibold">{errors.phone.message}</p>
                   )}
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Birth Date
                 </Label>
                 <Input
@@ -181,14 +183,14 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={handleSubmit(onSave)}
-                  className="flex-1 py-3 bg-pink-600 text-white text-xs font-bold rounded-xl hover:bg-pink-700 transition-all"
+                  className="flex-1 py-3 bg-pink-600 text-white text-xs font-semibold rounded-xl hover:bg-pink-700 transition-all"
                 >
                   Save Changes
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="flex-1 py-3 bg-white border border-zinc-200 text-zinc-600 text-xs font-bold rounded-xl"
+                  className="flex-1 py-3 bg-white border border-zinc-200 text-zinc-600 text-xs font-semibold rounded-xl"
                 >
                   Cancel
                 </button>
@@ -198,52 +200,51 @@ export default function ProfilePage() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                     Full Name
                   </span>
-                  <p className="text-sm font-bold text-zinc-900">
+                  <p className="text-sm font-medium text-zinc-900">
                     {user?.full_name || user?.username}
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                     Birth Date
                   </span>
-                  <p className="text-sm font-bold text-zinc-900">Oct 24, 1995</p>
+                  <p className="text-sm font-medium text-zinc-900">Oct 24, 1995</p>
                 </div>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Email Address
                 </span>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-bold text-zinc-900">{user?.email}</p>
-                  <span className="px-2 py-0.5 bg-green-50 text-green-600 text-[10px] font-black uppercase rounded">
+                  <p className="text-sm font-medium text-zinc-900">{user?.email}</p>
+                  <span className="px-2 py-0.5 bg-green-50 text-green-600 text-[10px] font-semibold uppercase rounded">
                     Verified
                   </span>
                 </div>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Phone Number
                 </span>
-                <p className="text-sm font-bold text-zinc-900">+44 7700 900077</p>
+                <p className="text-sm font-medium text-zinc-900">+44 7700 900077</p>
               </div>
             </div>
           )}
         </div>
-
         {/* Shipping Address Card */}
         <div className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
-              <MapPin size={20} className="text-pink-600" />
+            <h3 className="text-lg font-semibold text-zinc-900 flex items-center gap-2">
+              <MapPin size={20} className="text-pink-400" />
               Default Address
             </h3>
             {!isEditingAddress && (
               <button
                 onClick={() => setIsEditingAddress(true)}
-                className="text-xs font-bold text-pink-600 hover:underline"
+                className="text-xs font-font-semibold text-primary-400 hover:underline"
               >
                 Change
               </button>
@@ -253,7 +254,7 @@ export default function ProfilePage() {
           {isEditingAddress ? (
             <form className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Country / Region
                 </Label>
                 <select
@@ -265,14 +266,14 @@ export default function ProfilePage() {
                   <option value="VN">Vietnam</option>
                 </select>
                 {addressForm.formState.errors.country && (
-                  <p className="text-[10px] text-red-500 font-bold">
+                  <p className="text-[10px] text-red-500 font-semibold">
                     {addressForm.formState.errors.country.message}
                   </p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Street Address
                 </Label>
                 <Input
@@ -286,7 +287,7 @@ export default function ProfilePage() {
                   className="bg-zinc-50 border-zinc-100 rounded-xl mt-2"
                 />
                 {addressForm.formState.errors.street && (
-                  <p className="text-[10px] text-red-500 font-bold">
+                  <p className="text-[10px] text-red-500 font-semibold">
                     {addressForm.formState.errors.street.message}
                   </p>
                 )}
@@ -294,7 +295,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                     Town / City
                   </Label>
                   <Input
@@ -302,13 +303,13 @@ export default function ProfilePage() {
                     className="bg-zinc-50 border-zinc-100 rounded-xl"
                   />
                   {addressForm.formState.errors.city && (
-                    <p className="text-[10px] text-red-500 font-bold">
+                    <p className="text-[10px] text-red-500 font-semibold">
                       {addressForm.formState.errors.city.message}
                     </p>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                     County
                   </Label>
                   <Input
@@ -317,7 +318,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                     Postcode
                   </Label>
                   <Input
@@ -325,7 +326,7 @@ export default function ProfilePage() {
                     className="bg-zinc-50 border-zinc-100 rounded-xl"
                   />
                   {addressForm.formState.errors.postcode && (
-                    <p className="text-[10px] text-red-500 font-bold">
+                    <p className="text-[10px] text-red-500 font-semibold">
                       {addressForm.formState.errors.postcode.message}
                     </p>
                   )}
@@ -336,14 +337,14 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={addressForm.handleSubmit(onSaveAddress)}
-                  className="flex-1 py-3 bg-zinc-900 text-white text-xs font-bold rounded-xl hover:bg-black transition-all shadow-lg shadow-zinc-200"
+                  className="flex-1 py-3 bg-zinc-900 text-white text-xs font-semibold rounded-xl hover:bg-black transition-all shadow-lg shadow-zinc-200"
                 >
                   Save Address
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditingAddress(false)}
-                  className="flex-1 py-3 bg-white border border-zinc-200 text-zinc-600 text-xs font-bold rounded-xl hover:bg-zinc-50 transition-all"
+                  className="flex-1 py-3 bg-white border border-zinc-200 text-zinc-600 text-xs font-semibold rounded-xl hover:bg-zinc-50 transition-all"
                 >
                   Cancel
                 </button>
@@ -351,7 +352,9 @@ export default function ProfilePage() {
             </form>
           ) : (
             <div className="bg-zinc-50 rounded-2xl p-6 border border-zinc-100/50 space-y-2">
-              <p className="text-sm font-bold text-zinc-900">{user?.full_name || user?.username}</p>
+              <p className="text-sm font-medium text-zinc-900">
+                {user?.full_name || user?.username}
+              </p>
               <p className="text-sm text-zinc-500 leading-relaxed">
                 {addressForm.getValues('street')}
                 <br />

@@ -11,6 +11,7 @@ interface ViewAsSelectorProps {
 
 const VIEW_OPTIONS = [
   { cols: 1, label: 'List' },
+  { cols: 2, label: 'Grid 2' },
   { cols: 3, label: 'Grid 3' },
   { cols: 4, label: 'Grid 4' },
   { cols: 5, label: 'Grid 5' },
@@ -47,7 +48,11 @@ export default function ViewAsSelector({ current, onChange, className }: ViewAsS
               style={{ width: `${svgWidth + PADDING * 2}px` }}
               className={cn(
                 'h-6.5 p-0.75 border items-center justify-center relative cursor-pointer transition-colors duration-200 ',
-                option.cols > 2 ? 'hidden md:inline-flex' : 'inline-flex',
+                option.cols === 1
+                  ? 'inline-flex'
+                  : option.cols === 2
+                    ? 'inline-flex md:hidden'
+                    : 'hidden md:inline-flex',
                 isActive
                   ? 'border-black border-1.5 z-10'
                   : 'border-gray-100 hover:border-primary-400 hover:text-primary-400',
