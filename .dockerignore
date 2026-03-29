@@ -1,7 +1,7 @@
 # Dependencies
 **/node_modules
 .pnpm-store
-**/pnpm-lock.yaml
+# NOTE: Do NOT exclude pnpm-lock.yaml — it is required by the Dockerfile (turbo prune copies it)
 **/package-lock.json
 **/yarn.lock
 
