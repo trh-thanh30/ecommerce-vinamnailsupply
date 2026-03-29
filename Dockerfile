@@ -54,6 +54,9 @@ RUN mkdir -p logs storage
 # Add non-root user
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 
+# Change ownership of persistent directories
+RUN chown -R nestjs:nodejs logs storage
+
 # Copy the isolated deployed app from the builder
 COPY --from=builder --chown=nestjs:nodejs /app/pruned-deploy/ ./
 
