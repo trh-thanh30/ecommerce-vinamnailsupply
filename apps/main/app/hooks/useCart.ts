@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { useAuthStore } from '../(shop)/store/useAuthStore';
 import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
 import { useToast } from '@repo/shared';
@@ -50,9 +51,7 @@ export const useCart = () => {
   const updateItemMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateCartItemDto }) =>
       cartApi.updateItem(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
-    },
+    // Removed invalidateQueries to prevent buggy backend refetch from overriding optimistic state
   });
 
   const removeItemMutation = useMutation({
@@ -80,13 +79,36 @@ export const useCart = () => {
     return true;
   };
 
+  const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const updateQuantity = (id: string, quantity: number) => {
     if (!isAuthenticated) return;
+
+    // Optimistic Update: instantly reflect in UI
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const previousCart = queryClient.getQueryData<any>(['cart']);
+    if (previousCart) {
+      queryClient.setQueryData(['cart'], {
+        ...previousCart,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        items: previousCart.items.map((item: any) =>
+          item.id === id ? { ...item, quantity } : item,
+        ),
+      });
+    }
+
     if (quantity <= 0) {
       removeItemMutation.mutate(id);
       return;
     }
-    updateItemMutation.mutate({ id, data: { quantity } });
+
+    // Debounce API call to prevent race conditions
+    if (updateTimeoutRef.current) {
+      clearTimeout(updateTimeoutRef.current);
+    }
+    updateTimeoutRef.current = setTimeout(() => {
+      updateItemMutation.mutate({ id, data: { quantity } });
+    }, 400);
   };
 
   const removeItem = (id: string) => {
@@ -95,30 +117,34 @@ export const useCart = () => {
   };
 
   // Map backend items to frontend CartItem interface
-  const items: CartItem[] = (cart?.items || []).map(
-    (item: {
-      id: string;
-      product_id: string;
-      variant_id?: string;
-      product: {
-        name: string;
-        images: string[];
-        sale_price?: number;
-        base_price: number;
-      };
-      variant?: { name: string; price?: number; image_url?: string };
-      quantity: number;
-    }) => ({
-      id: item.id,
-      product_id: item.product_id,
-      variant_id: item.variant_id,
-      name: item.product.name,
-      price: Number(item.variant?.price ?? item.product.sale_price ?? item.product.base_price),
-      image: item.variant?.image_url || item.product.images?.[0] || '',
-      quantity: item.quantity,
-      variant_name: item.variant?.name,
-    }),
-  );
+  const items: CartItem[] = (cart?.items || [])
+    .map(
+      (item: {
+        id: string;
+        product_id: string;
+        variant_id?: string;
+        product: {
+          name: string;
+          images: string[];
+          sale_price?: number;
+          base_price: number;
+        };
+        variant?: { name: string; price?: number; image_url?: string };
+        quantity: number;
+      }) => ({
+        id: item.id,
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        name: item.product?.name || 'Unknown',
+        price: Number(
+          item.variant?.price ?? item.product?.sale_price ?? item.product?.base_price ?? 0,
+        ),
+        image: item.variant?.image_url || item.product?.images?.[0] || '',
+        quantity: item.quantity,
+        variant_name: item.variant?.name,
+      }),
+    )
+    .sort((a: CartItem, b: CartItem) => a.id.localeCompare(b.id));
 
   const getTotalPrice = () => {
     return items.reduce((total, item) => total + item.price * item.quantity, 0);

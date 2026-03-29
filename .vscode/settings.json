@@ -7,5 +7,6 @@
   "cSpell.words": [
     "Ecommerce"
   ],
-  "makefile.configureOnOpen": false
+  "makefile.configureOnOpen": false,
+  "git.ignoreLimitWarning": true
 }

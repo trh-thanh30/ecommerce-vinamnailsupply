@@ -83,8 +83,8 @@ export default function ShoppingCart() {
                     >
                       {item.name}
                     </Link>
-                    <p className="text-[10px] font-semibold text-zinc-400 mt-1.5 uppercase tracking-wider">
-                      Category: <span className="text-zinc-500">Beauty & Care</span>
+                    <p className="text-xs font-medium text-gray-400 mt-1.5 uppercase tracking-wider">
+                      Category: <span className="text-gray-500">Beauty & Care</span>
                     </p>
 
                     {/* Mobile Price */}
@@ -153,7 +153,7 @@ export default function ShoppingCart() {
                     </button>
                   </div>
                   <div className="text-right">
-                    <div className="text-[9px] text-zinc-400 uppercase font-semibold tracking-widest mb-0.5">
+                    <div className="text-xs text-zinc-400 uppercase font-semibold tracking-widest mb-0.5">
                       Subtotal
                     </div>
                     <div className="font-semibold text-gray-900 text-sm">
@@ -172,7 +172,7 @@ export default function ShoppingCart() {
                 <div className="hidden lg:flex items-center justify-end w-8">
                   <button
                     onClick={() => removeItem(item.id)}
-                    className="text-zinc-300 hover:text-red-500 transition-colors"
+                    className="text-zinc-400 hover:text-red-500 transition-colors"
                     title="Remove item"
                   >
                     <X size={16} strokeWidth={2.5} />

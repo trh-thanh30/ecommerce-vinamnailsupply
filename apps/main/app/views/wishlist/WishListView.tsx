@@ -34,7 +34,7 @@ const PRICE_OPTIONS = [
   { label: 'Over £20', value: 'over-20' },
 ];
 
-export default function WishListView() {
+export default function WishListView({ isProfileView = false }: { isProfileView?: boolean } = {}) {
   const { items, removeItem, syncWishlist } = useWishlist();
   const [mounted, setMounted] = useState(false);
   const toast = useToast();
@@ -122,7 +122,12 @@ export default function WishListView() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-in fade-in duration-700">
+    <div
+      className={cn(
+        'animate-in fade-in slide-in-from-bottom-4 duration-700',
+        isProfileView ? 'pt-0 pb-12 w-full' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12',
+      )}
+    >
       <WishlistHeader
         itemCount={items.length}
         onClear={() => {

@@ -51,7 +51,9 @@ export default function MiniCart() {
               </div>
               <div className="flex justify-between items-center mt-1">
                 <span className="text-[11px] text-gray-400">Qty: {item.quantity}</span>
-                <span className="text-xs font-bold text-zinc-900">£{formatPrice(item.price)}</span>
+                <span className="text-xs font-semibold text-zinc-900">
+                  £{formatPrice(item.price)}
+                </span>
               </div>
             </div>
           </div>
@@ -60,21 +62,23 @@ export default function MiniCart() {
 
       <div className="p-3 bg-white border-t border-t-primary-50">
         <div className="flex justify-between items-center mb-3">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
             Total
           </span>
-          <span className="text-base font-bold text-zinc-900">£{formatPrice(getTotalPrice())}</span>
+          <span className="text-base font-semibold text-zinc-900">
+            £{formatPrice(getTotalPrice())}
+          </span>
         </div>
         <div className="flex gap-2">
           <Link
             href="/cart"
-            className="flex-1 bg-white border border-primary-200 text-primary-400 text-xs font-bold uppercase py-2 px-4 rounded text-center hover:bg-primary-400 hover:text-white transition-all"
+            className="flex-1 bg-white border border-primary-200 text-primary-400 text-xs font-semibold uppercase py-2 px-4 rounded text-center hover:bg-primary-400 hover:text-white transition-all"
           >
             View Basket
           </Link>
           <Link
             href="/checkout"
-            className="flex-1 hover:opacity-90 text-white text-xs font-bold uppercase py-2 px-4 rounded text-center bg-primary-400 transition-all"
+            className="flex-1 hover:opacity-90 text-white text-xs font-semibold uppercase py-2 px-4 rounded text-center bg-primary-400 transition-all"
           >
             Checkout
           </Link>
