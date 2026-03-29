@@ -14,6 +14,9 @@ echo "🔍 Checking for migration files..."
 ls -R prisma/migrations || echo "No migrations folder found"
 
 echo "🔄 Running database migrations..."
+# Attempt to resolve the P3009 lock if it exists for the baseline migration
+./node_modules/.bin/prisma migrate resolve --applied 20260328080452 --schema prisma/schema.prisma || echo "ℹ️ Migration already resolved or not needed."
+
 ./node_modules/.bin/prisma migrate deploy
 
 echo "✅ Migrations completed successfully."
