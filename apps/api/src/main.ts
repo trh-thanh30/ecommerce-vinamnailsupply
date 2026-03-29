@@ -22,7 +22,7 @@ for (const envPath of possiblePaths) {
 console.log(`📋 [ENV] Loaded environment from: ${loadedEnvPath}`);
 
 // core
-import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -64,49 +64,22 @@ async function bootstrap() {
       ],
     });
 
-    const logger = new Logger('Bootstrap');
-
     // Enable CORS
-    const rawOrigins =
-      process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()) || [];
-    const origins = new Set<string>();
-
-    rawOrigins.forEach((o) => {
-      const clean = o.replace(/\/$/, '');
-      if (clean) {
-        origins.add(clean);
-        origins.add(`${clean}/`); // Support both just in case
-      }
-    });
-
-    const finalOrigins = Array.from(origins);
-    if (finalOrigins.length === 0) {
-      logger.warn(
-        'CORS_ORIGINS not set, defaulting to empty array (request will fail if credentials used)',
-      );
-    }
-
+    const origins =
+      process.env.CORS_ORIGINS?.split(',').map((o) =>
+        o.trim().replace(/\/$/, ''),
+      ) || '*';
     app.enableCors({
-      origin: (origin, callback) => {
-        // If no origin (like mobile apps or curl), allow it
-        if (!origin) {
-          return callback(null, true);
-        }
-
-        const isAllowed = finalOrigins.some(
-          (o) => o === origin || o === `${origin}/`,
-        );
-
-        if (isAllowed) {
-          callback(null, true);
-        } else {
-          logger.error(`CORS blocked for origin: ${origin}`);
-          callback(new Error('Not allowed by CORS'), false);
-        }
-      },
+      origin: origins,
       credentials: true,
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-      allowedHeaders: '*', // Allow all headers for maximum compatibility in prod
+      allowedHeaders: [
+        'Content-Type',
+        'Accept',
+        'Authorization',
+        'X-Requested-With',
+        'apollo-require-preflight',
+      ],
     });
 
     // Apply global pipes, interceptors, and filters
