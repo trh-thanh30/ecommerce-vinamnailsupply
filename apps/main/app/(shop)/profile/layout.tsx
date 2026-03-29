@@ -41,7 +41,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-col md:flex-row gap-8">
           {/* Sidebar */}
-          <aside className="w-full md:w-72 shrink-0">
+          <aside className="hidden md:block w-full md:w-72 shrink-0">
             <div className="bg-white border border-zinc-100 rounded-sm p-2.5 shadow-xs sticky top-24">
               <nav className="space-y-1">
                 {sidebarItems.map((item) => {

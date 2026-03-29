@@ -32,30 +32,30 @@ export default function Footer() {
             </Link>
             <p className="text-gray-900/80 text-sm leading-relaxed font-medium pr-4">
               Elevating the nail industry with premium supplies and artistic innovation. Discover
-              the color-primary-500 standard of professional beauty.
+              the standard of professional beauty.
             </p>
             <div className="flex space-x-3 pt-2">
               <a
                 href="#"
-                className="p-2.5 bg-primary-500 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
+                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
               >
                 <Instagram size={18} />
               </a>
               <a
                 href="#"
-                className="p-2.5 bg-primary-500 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
+                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
               >
                 <Facebook size={18} />
               </a>
               <a
                 href="#"
-                className="p-2.5 bg-primary-500 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
+                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
               >
                 <Twitter size={18} />
               </a>
               <a
                 href="#"
-                className="p-2.5 bg-primary-500 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
+                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
               >
                 <Youtube size={18} />
               </a>
@@ -64,7 +64,7 @@ export default function Footer() {
 
           {/* Column 2: Quick Links */}
           <div className="pt-2">
-            <h3 className="text-primary-400 font-black text-sm mb-7 uppercase tracking-[0.2em] relative inline-block">
+            <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
               Explore
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
@@ -114,7 +114,7 @@ export default function Footer() {
 
           {/* Column 3: Contact Info */}
           <div className="pt-2">
-            <h3 className="text-primary-400 font-black text-sm mb-7 uppercase tracking-[0.2em] relative inline-block">
+            <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
               Information
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
@@ -143,7 +143,7 @@ export default function Footer() {
 
           {/* Column 4: Newsletter */}
           <div className="pt-2 flex flex-col">
-            <h3 className="text-primary-400 font-black text-sm mb-7 uppercase tracking-[0.2em] relative inline-block">
+            <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
               Newsletter
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
@@ -174,19 +174,27 @@ export default function Footer() {
             <Heart size={12} className="mx-1 text-primary-400 fill-primary-400" /> for the nail
             industry.
           </p>
-          <div className="flex items-center space-x-2 opacity-50 grayscale hover:grayscale-0 transition-all duration-500 hover:opacity-100">
-            <div className="w-10 h-6 bg-white/50 rounded border border-gray-400 flex items-center justify-center text-[8px] font-bold text-gray-900">
-              VISA
-            </div>
-            <div className="w-10 h-6 bg-white/50 rounded border border-gray-400 flex items-center justify-center text-[8px] font-bold text-gray-900">
-              MC
-            </div>
-            <div className="w-10 h-6 bg-white/50 rounded border border-gray-400 flex items-center justify-center text-[8px] font-bold text-gray-900">
-              PP
-            </div>
-            <div className="w-10 h-6 bg-white/50 rounded border border-gray-400 flex items-center justify-center text-[8px] font-bold text-gray-900">
-              AP
-            </div>
+          <div className="flex items-center gap-2.5">
+            {[
+              { src: 'https://thesvg.org/icons/visa/default.svg', alt: 'Visa' },
+              { src: 'https://thesvg.org/icons/mastercard/default.svg', alt: 'MasterCard' },
+              { src: 'https://thesvg.org/icons/paypal/default.svg', alt: 'PayPal' },
+              { src: 'https://thesvg.org/icons/stripe/default.svg', alt: 'Stripe' },
+            ].map((icon) => (
+              <div
+                key={icon.alt}
+                className="w-12 h-7.5 bg-white rounded-md border border-zinc-200 flex items-center justify-center p-1.5 shadow-sm hover:border-primary-300 hover:shadow-md transition-all duration-300 group/payment hover:-translate-y-0.5"
+              >
+                <div className="relative w-full h-full">
+                  <Image
+                    src={icon.src}
+                    alt={icon.alt}
+                    fill
+                    className="object-contain filter brightness-100 group-hover/payment:brightness-105 transition-all"
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
