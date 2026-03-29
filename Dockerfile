@@ -33,7 +33,9 @@ RUN pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 
 # Build the application
-RUN pnpm run build --filter=@repo/api...
+RUN pnpm run build --filter=@repo/api... && \
+    echo "=== DIST STRUCTURE (debug) ===" && \
+    find /app/apps/api/dist -type f -name "*.js" | head -30 || true
 
 # Stage 5: deps-prod - Install only production dependencies
 FROM base AS deps-prod
@@ -72,7 +74,8 @@ RUN mkdir -p logs storage && chown -R nestjs:nodejs logs storage
 USER nestjs
 EXPOSE 3000
 
-CMD ["node", "apps/api/dist/src/main"]
+# Dynamically find and run main.js (works for both dist/main.js and dist/src/main.js)
+CMD ["sh", "-c", "MAIN=$(find /app/apps/api/dist -name 'main.js' ! -path '*worker*' | head -1) && echo \"Starting NestJS: $MAIN\" && node $MAIN"]
 
 # Stage 7: Development - For local dev with volumes
 FROM base AS development
