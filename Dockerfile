@@ -25,6 +25,7 @@ WORKDIR /app
 # Copy pruned workspace metadata
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
 
 # Install ALL dependencies (including devDependencies for building)
 RUN pnpm install --frozen-lockfile
@@ -42,7 +43,16 @@ FROM base AS deps-prod
 WORKDIR /app
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
 RUN pnpm install --prod --frozen-lockfile
+
+# Stage 7: Development - For local dev with volumes
+FROM base AS development
+WORKDIR /app
+# In development, source code is mounted as a volume.
+# We just need system deps and pnpm ready.
+EXPOSE 3000
+CMD ["pnpm", "run", "start:dev"]
 
 # Stage 6: Runner - Final production image (Simplified for debugging)
 FROM base AS runner
@@ -64,13 +74,5 @@ RUN cp .env.production .env || true
 # Railway expects app to listen on PORT env var
 EXPOSE 3000
 
-# Start command: Use the exact path we found
-CMD ["node", "apps/api/dist/src/main.js"]
-
-# Stage 7: Development - For local dev with volumes
-FROM base AS development
-WORKDIR /app
-# In development, source code is mounted as a volume.
-# We just need system deps and pnpm ready.
-EXPOSE 3000
-CMD ["pnpm", "run", "start:dev"]
+# Start command: Use the exact path we found, with diagnostic ls fallback
+CMD ["sh", "-c", "if [ -f apps/api/dist/src/main.js ]; then echo 'Starting app...' && node apps/api/dist/src/main.js; else echo 'CRITICAL ERROR: main.js not found' && ls -R apps/api/dist; exit 1; fi"]
