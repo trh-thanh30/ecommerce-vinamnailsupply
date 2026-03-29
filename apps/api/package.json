@@ -75,6 +75,7 @@
     "cron": "^4.3.0",
     "dayjs": "^1.11.13",
     "dotenv": "^17.3.1",
+    "express": "^5.2.1",
     "express-handlebars": "^8.0.3",
     "handlebars": "^4.7.8",
     "hbs": "^4.2.0",
