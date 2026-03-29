@@ -3,7 +3,9 @@ import { HealthCheck } from '@nestjs/terminus';
 import { ApiSuccess } from 'common/decorators';
 import { ConfigService } from '@nestjs/config';
 import { HealthService } from './health.service';
+import { Public } from '../../common/decorators/public.decorator';
 
+@Public()
 @Controller('health')
 export class HealthController {
   private isProduction: boolean;
