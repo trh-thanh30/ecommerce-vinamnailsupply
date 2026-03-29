@@ -75,7 +75,7 @@ USER nestjs
 EXPOSE 3000
 
 # Dynamically find and run main.js (works for both dist/main.js and dist/src/main.js)
-CMD ["sh", "-c", "MAIN=$(find /app/apps/api/dist -name 'main.js' ! -path '*worker*' | head -1) && echo \"Starting NestJS: $MAIN\" && node $MAIN"]
+CMD ["sh", "-c", "MAIN=$(find /app/apps/api/dist -name 'main.js' ! -path '*worker*' | head -1) && if [ -z \"$MAIN\" ]; then echo 'ERROR: main.js not found in apps/api/dist' && ls -R /app/apps/api/dist; else echo \"Starting NestJS: $MAIN\" && node \"$MAIN\"; fi"]
 
 # Stage 7: Development - For local dev with volumes
 FROM base AS development
