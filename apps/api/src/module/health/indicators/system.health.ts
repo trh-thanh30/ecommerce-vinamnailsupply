@@ -22,7 +22,7 @@ export class SystemHealthIndicator extends HealthIndicator {
       const memoryUsagePercent =
         ((os.totalmem() - os.freemem()) / os.totalmem()) * 100;
       const isHealthy =
-        uptime > 10 && loadAverage[0] < cpuCount * 2 && memoryUsagePercent < 95;
+        loadAverage[0] < cpuCount * 2 && memoryUsagePercent < 95;
 
       return this.getStatus('system', isHealthy, {
         platform: os.platform(),

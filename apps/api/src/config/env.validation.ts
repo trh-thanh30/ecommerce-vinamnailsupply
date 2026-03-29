@@ -20,7 +20,7 @@ export const envSchema = z.object({
   DB_SCHEMA: z.string().default('public'),
 
   // Database URL (will be validated but can be constructed from above)
-  DATABASE_URL: z.string().url(),
+  DATABASE_URL: z.string(),
 
   // Docker Database Config (optional, used by docker-compose)
   POSTGRES_USER: z.string().optional(),
@@ -56,7 +56,7 @@ export const envSchema = z.object({
   EMAIL_TEMPLATES_PATH: z.string().default('src/module/email/templates'),
 
   // Redis Configuration
-  REDIS_URL: z.string().url(),
+  REDIS_URL: z.string(),
   REDIS_HOST: z.string().default('localhost'),
   REDIS_PORT: z.coerce.number().int().min(1).max(65535).default(6379),
   REDIS_PASSWORD: z.string().default(''),

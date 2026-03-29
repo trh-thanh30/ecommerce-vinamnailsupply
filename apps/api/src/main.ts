@@ -66,12 +66,20 @@ async function bootstrap() {
 
     // Enable CORS
     const origins =
-      process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()) || '*';
+      process.env.CORS_ORIGINS?.split(',').map((o) =>
+        o.trim().replace(/\/$/, ''),
+      ) || '*';
     app.enableCors({
       origin: origins,
       credentials: true,
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-      allowedHeaders: 'Content-Type, Accept, Authorization',
+      allowedHeaders: [
+        'Content-Type',
+        'Accept',
+        'Authorization',
+        'X-Requested-With',
+        'apollo-require-preflight',
+      ],
     });
 
     // Apply global pipes, interceptors, and filters
@@ -94,11 +102,11 @@ async function bootstrap() {
 
     // Start the application
     const port = appCfg.port;
-    await app.listen(port);
+    await app.listen(port, '0.0.0.0');
 
     const e = process.env;
     console.log(
-      `\n🚀 Server [${e.APP_NAME || 'API'}] running on http://localhost:${port}`,
+      `\n🚀 Server [${e.APP_NAME || 'API'}] running on http://0.0.0.0:${port}`,
     );
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log(`📋 ENV          : ${e.NODE_ENV || 'development'}`);

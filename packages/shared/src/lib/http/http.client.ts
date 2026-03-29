@@ -111,7 +111,6 @@ http.interceptors.response.use(
       });
     }
 
-    // Start refresh
     originalRequest._retry = true;
     isRefreshing = true;
 

@@ -55,7 +55,9 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
+
     return {
       access_token: result.access_token,
       user: {
@@ -81,7 +83,9 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
+
     return {
       access_token: result.access_token,
       user: {
@@ -109,6 +113,7 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
 
     return {
@@ -131,6 +136,7 @@ export class AuthController {
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
+      partitioned: this.configCookie.partitioned,
     });
   }
 
