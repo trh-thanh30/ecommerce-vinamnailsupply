@@ -120,7 +120,7 @@ http.interceptors.response.use(
 
     // Start refresh
     if (!hasRefreshTokenCookie()) {
-      handleSignOut();
+      tokenStore.clear();
       return Promise.reject(buildApiError(error, true));
     }
 
