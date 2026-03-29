@@ -16,8 +16,6 @@ interface BillingFormProps {
   setValue: UseFormSetValue<CheckoutFormData>;
   shipToDifferent: boolean;
   setShipToDifferent: (val: boolean) => void;
-  createAccount: boolean;
-  setCreateAccount: (val: boolean) => void;
 }
 
 export default function BillingForm({
@@ -27,15 +25,12 @@ export default function BillingForm({
   setValue,
   shipToDifferent,
   setShipToDifferent,
-  createAccount,
-  setCreateAccount,
 }: BillingFormProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const shippingRef = useRef<HTMLDivElement>(null);
-  const createAccountRef = useRef<HTMLDivElement>(null);
   const shippingToggleRef = useRef<HTMLDivElement>(null);
 
   // Auto-open form if there are errors
@@ -69,29 +64,6 @@ export default function BillingForm({
         });
       }
     }, 350);
-  };
-
-  const handleCreateAccountToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const isChecked = e.target.checked;
-    setCreateAccount(isChecked);
-
-    setTimeout(
-      () => {
-        if (createAccountRef.current) {
-          const headerHeight =
-            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-          const elementPosition =
-            createAccountRef.current.getBoundingClientRect().top + window.scrollY;
-          const offsetPosition = elementPosition - headerHeight - 20;
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth',
-          });
-        }
-      },
-      isChecked ? 100 : 300,
-    );
   };
 
   const handleShippingToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,7 +131,13 @@ export default function BillingForm({
     <div
       id="billing-form-section"
       ref={containerRef}
-      className={cn('animate-in fade-in duration-700 billing-form-container', className)}
+      className={cn(
+        'animate-in fade-in duration-700 billing-form-container transition-all bg-white',
+        isOpen
+          ? 'border border-primary-400 shadow-xl shadow-primary-500/5'
+          : 'border border-zinc-100 hover:border-primary-400',
+        className,
+      )}
     >
       {/* Toggle Header */}
       <div
@@ -167,19 +145,15 @@ export default function BillingForm({
         ref={headerRef}
         onClick={toggleOpen}
         className={cn(
-          'flex items-center justify-between p-6 border transition-all duration-500 group bg-white cursor-pointer',
-          isOpen
-            ? 'border-primary-400 shadow-xl shadow-primary-500/5'
-            : 'border-zinc-100 hover:border-primary-400',
+          'flex items-center justify-between p-6 transition-all duration-500 group cursor-pointer',
+          isOpen ? 'border-b border-primary-100/50' : '',
         )}
       >
         <div className="flex items-center gap-5">
           <div
             className={cn(
-              'p-3 rounded-full transition-all duration-500',
-              isOpen
-                ? 'bg-primary-50 text-gray-900'
-                : 'bg-zinc-50 text-zinc-400 group-hover:bg-primary-50 group-hover:text-gray-900',
+              'p-3 rounded-full transition-all duration-500 bg-primary-50',
+              isOpen ? 'text-primary-500' : 'text-primary-400 group-hover:text-primary-500',
             )}
           >
             <MapPin size={20} />
@@ -187,13 +161,13 @@ export default function BillingForm({
           <div>
             <p
               className={cn(
-                'text-[11px] font-black uppercase tracking-[0.2em] transition-colors',
-                isOpen ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-gray-900',
+                'text-xs font-semibold uppercase tracking-[0.2em] transition-all duration-400',
+                isOpen ? 'text-primary-500' : 'text-zinc-500 group-hover:text-primary-500',
               )}
             >
               Billing Details{' '}
-              <span className="text-primary-400 ml-2 hidden md:inline opacity-60">
-                / PLEASE ENTER YOUR SHIPPING INFORMATION
+              <span className="text-primary-400 uppercase ml-2 hidden md:inline">
+                - Please enter your shipping information
               </span>
             </p>
           </div>
@@ -210,15 +184,13 @@ export default function BillingForm({
       {/* Expandable Content */}
       <div
         className={cn(
-          'overflow-hidden transition-all duration-700 ease-in-out border-x border-b border-zinc-100 bg-linear-to-b from-white to-zinc-50/20',
-          isOpen
-            ? 'max-h-[2000px] opacity-100 p-8 visible'
-            : 'max-h-0 opacity-0 p-0 invisible border-none',
+          'overflow-hidden transition-all duration-700 ease-in-out bg-linear-to-b from-white to-zinc-50/20',
+          isOpen ? 'max-h-[2000px] opacity-100 p-8 visible' : 'max-h-0 opacity-0 p-0 invisible',
         )}
       >
         <div className="space-y-8">
           <div className="flex items-center justify-between gap-4">
-            <h3 className="text-xs font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+            <h3 className="text-xs text-primary-400 font-semibold uppercase tracking-widest flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-primary-400 rounded-full" />
               Contact Information
             </h3>
@@ -244,40 +216,6 @@ export default function BillingForm({
 
           {/* Checkboxes */}
           <div className="pt-8 space-y-5 border-t border-zinc-100">
-            <div ref={createAccountRef}>
-              <label className="flex items-center gap-4 cursor-pointer group w-fit">
-                <div className="relative w-5 h-5">
-                  <input
-                    type="checkbox"
-                    className="peer sr-only"
-                    checked={createAccount}
-                    onChange={handleCreateAccountToggle}
-                  />
-                  <div className="w-5 h-5 border border-zinc-200 rounded-none transition-all duration-300 bg-white peer-checked:bg-primary-500 peer-checked:border-primary-500 group-hover:border-primary-400" />
-                  <div className="absolute inset-0 scale-0 peer-checked:scale-100 transition-transform duration-300 text-white flex items-center justify-center">
-                    <Check size={14} strokeWidth={4} />
-                  </div>
-                </div>
-                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest group-hover:text-gray-900 transition-all">
-                  Create an account?
-                </span>
-              </label>
-            </div>
-
-            {createAccount && (
-              <div className="animate-in fade-in slide-in-from-top-4 duration-500">
-                <InputField
-                  label="Account password"
-                  type="password"
-                  required
-                  name="account_password"
-                  placeholder="Password"
-                  register={register}
-                  error={errors.account_password?.message}
-                />
-              </div>
-            )}
-
             <div ref={shippingToggleRef}>
               <label className="flex items-center gap-4 cursor-pointer group w-fit">
                 <div className="relative w-5 h-5">
@@ -292,7 +230,7 @@ export default function BillingForm({
                     <Check size={14} strokeWidth={4} />
                   </div>
                 </div>
-                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest group-hover:text-gray-900 transition-all">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest group-hover:text-gray-900 transition-all">
                   Ship to a different address?
                 </span>
               </label>
@@ -308,7 +246,7 @@ export default function BillingForm({
               )}
             >
               <div className="space-y-8">
-                <h3 className="text-xs font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-xs font-semibold text-primary-400 uppercase tracking-widest flex items-center gap-2">
                   <span className="w-1.5 h-1.5 bg-primary-400 rounded-full" />
                   Shipping Information
                 </h3>

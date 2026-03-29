@@ -26,7 +26,7 @@ export default function OrderSuccessPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="text-3xl font-black text-zinc-900 uppercase tracking-tight"
+            className="text-3xl font-semibold text-primary-400 uppercase tracking-tight"
           >
             Order Received
           </motion.h1>
@@ -47,7 +47,7 @@ export default function OrderSuccessPage() {
           transition={{ delay: 0.5 }}
           className="bg-white border border-zinc-100 p-8 shadow-2xl shadow-zinc-200/50 space-y-6"
         >
-          <div className="flex items-center justify-center gap-4 text-xs font-black uppercase tracking-widest text-zinc-400">
+          <div className="flex items-center justify-center gap-4 text-xs font-semibold uppercase tracking-widest text-primary-400">
             <Package size={16} />
             ORDER #SUCCESSFUL
           </div>
@@ -59,7 +59,7 @@ export default function OrderSuccessPage() {
               href="/profile/orders"
               className="group flex items-center justify-between p-4 border border-zinc-100 hover:border-zinc-900 transition-all duration-300"
             >
-              <span className="text-xs font-bold uppercase tracking-widest text-zinc-600">
+              <span className="text-xs font-semibold uppercase tracking-widest text-zinc-600">
                 View Order Status
               </span>
               <ArrowRight
@@ -70,7 +70,7 @@ export default function OrderSuccessPage() {
 
             <Link
               href="/"
-              className="flex items-center justify-center gap-3 w-full bg-zinc-900 text-white py-4 font-black text-xs uppercase tracking-[0.2em] hover:bg-primary-500 transition-all duration-500"
+              className="flex items-center justify-center gap-3 w-full bg-primary-400 text-white py-4 font-semibold text-xs uppercase tracking-[0.2em] hover:bg-primary-500 transition-all duration-500"
             >
               <Home size={16} />
               Continue Shopping
@@ -82,7 +82,7 @@ export default function OrderSuccessPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.8 }}
-          className="text-[10px] font-bold text-zinc-300 uppercase tracking-[0.3em]"
+          className="text-xs font-semibold text-gray-500 uppercase tracking-[0.3em]"
         >
           Need help? Contact our support team
         </motion.p>

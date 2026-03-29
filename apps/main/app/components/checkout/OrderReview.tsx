@@ -10,14 +10,14 @@ export default function OrderReview() {
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
       <div className="flex items-center gap-4 mb-2">
-        <h3 className="text-base lg:text-lg font-black text-gray-900 uppercase tracking-tight text-center w-full">
+        <h3 className="text-base lg:text-lg font-semibold text-gray-900 uppercase tracking-tight text-center w-full">
           Your Order
         </h3>
       </div>
 
       <div className="space-y-6">
         {/* Table Head */}
-        <div className="flex justify-between pb-4 border-b border-zinc-200 text-xs font-bold uppercase tracking-widest text-zinc-400">
+        <div className="flex justify-between pb-4 border-b border-zinc-200 text-xs font-medium uppercase tracking-widest text-zinc-400">
           <span>Product</span>
           <span>Subtotal</span>
         </div>
@@ -39,15 +39,15 @@ export default function OrderReview() {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
+                  <p className="text-sm font-semibold text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
                     {item.name}
                   </p>
-                  <p className="text-xs text-zinc-400 uppercase tracking-wider font-bold">
+                  <p className="text-xs text-zinc-400 uppercase tracking-wider font-medium">
                     Qty: {item.quantity}
                   </p>
                 </div>
               </div>
-              <span className="text-base font-black text-gray-900">
+              <span className="text-base font-semibold text-gray-900">
                 £{(item.price * item.quantity).toFixed(2)}
               </span>
             </div>
@@ -56,17 +56,17 @@ export default function OrderReview() {
 
         {/* Summary Totals */}
         <div className="space-y-4 pt-6 border-t border-zinc-100">
-          <div className="flex justify-between text-xs font-bold text-zinc-500 uppercase tracking-widest">
+          <div className="flex justify-between text-xs font-medium text-zinc-500 uppercase tracking-widest">
             <span>Subtotal</span>
-            <span className="text-base font-black text-gray-900">
+            <span className="text-base font-semibold text-gray-900">
               £{getTotalPrice().toFixed(2)}
             </span>
           </div>
 
           <div className="flex justify-between items-start text-xs pt-4 border-t border-zinc-50">
-            <span className="font-bold text-zinc-500 uppercase tracking-widest">Shipping</span>
+            <span className="font-medium text-zinc-500 uppercase tracking-widest">Shipping</span>
             <div className="text-right">
-              <p className="text-gray-900 font-bold uppercase text-[11px] tracking-widest bg-zinc-50 px-2 py-0.5 inline-block border border-zinc-100">
+              <p className="text-gray-900 font-medium uppercase text-[11px] tracking-widest bg-zinc-50 px-2 py-0.5 inline-block border border-zinc-100">
                 Free Shipping
               </p>
               <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
@@ -76,14 +76,14 @@ export default function OrderReview() {
           </div>
 
           <div className="flex justify-between items-end pt-6 border-t border-zinc-100">
-            <span className="text-base font-black text-zinc-900 uppercase tracking-widest">
+            <span className="text-2xl font-semibold text-zinc-900 uppercase tracking-widest">
               Total
             </span>
             <div className="text-right">
-              <p className="text-4xl font-black text-gray-900 tracking-tight leading-none">
+              <p className="text-4xl font-medium text-primary-400 tracking-tight">
                 £{getTotalPrice().toFixed(2)}
               </p>
-              <p className="text-xs text-zinc-400 font-bold uppercase tracking-wider mt-2">
+              <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
                 Includes £{(getTotalPrice() * 0.2).toFixed(2)} VAT
               </p>
             </div>

@@ -28,7 +28,7 @@ export default function ToggleCard({
       className={cn(
         'relative cursor-pointer transition-all duration-500 overflow-hidden border rounded-none group',
         isSelected
-          ? 'border-zinc-900 bg-white shadow-sm'
+          ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
           : 'bg-white border-zinc-100 text-zinc-600 hover:border-primary-500',
       )}
     >
@@ -65,7 +65,7 @@ export default function ToggleCard({
               <CheckCircle2
                 size={18}
                 className={cn(
-                  'absolute inset-0 text-gray-900 transition-all duration-500',
+                  'absolute inset-0 text-primary-500 transition-all duration-500',
                   isSelected ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-12',
                 )}
               />

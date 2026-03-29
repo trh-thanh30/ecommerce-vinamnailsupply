@@ -8,14 +8,14 @@ export default function ShippingOptions() {
       {/* Additional Info Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-4 mb-2">
-          <h3 className="text-base lg:text-lg font-black text-gray-900 uppercase tracking-tight">
+          <h3 className="text-base font-semibold text-gray-900 uppercase tracking-tight lg:text-2xl ">
             Additional Information
           </h3>
           <div className="h-px grow bg-zinc-100" />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest">
+          <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
             Order notes (optional)
           </label>
           <textarea
@@ -25,7 +25,7 @@ export default function ShippingOptions() {
         </div>
 
         <div className="space-y-4 p-5 border border-dashed border-zinc-200 bg-zinc-50/50">
-          <p className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
+          <p className="text-xs font-semibold text-gray-900 uppercase tracking-widest">
             What should we do if an item is out of stock?{' '}
             <span className="text-primary-400">*</span>
           </p>
@@ -42,7 +42,7 @@ export default function ShippingOptions() {
                   defaultChecked={opt.id === 'refund'}
                 />
                 <div className="h-4 w-4 border border-zinc-300 rounded-full peer-checked:border-primary-500 peer-checked:border-[5px] transition-all duration-200 bg-white" />
-                <span className="text-xs font-bold uppercase tracking-tight text-zinc-500 group-hover:text-gray-900 transition-colors">
+                <span className="text-xs font-medium uppercase tracking-tight text-gray-500 group-hover:text-gray-900 transition-colors">
                   {opt.label}
                 </span>
               </label>
