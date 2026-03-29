@@ -18,6 +18,17 @@ export const decodeHtmlEntities = (str: string) => {
 export const replaceCdnUrl = (url: string) => {
   if (!url) return url;
   const cdnUrl = process.env.ASSET_CDN_URL || 'http://localhost:3000/cdn';
+
+  if (!process.env.ASSET_CDN_URL) {
+    // Only log once to avoid noise
+    if (!(global as any)._cdnWarningLogged) {
+      console.warn(
+        `⚠️  ASSET_CDN_URL not set, defaulting to: ${cdnUrl}. Use this variable to override for production seeding.`,
+      );
+      (global as any)._cdnWarningLogged = true;
+    }
+  }
+
   return url.replace('https://www.hollywoodnailssupply.co.uk', cdnUrl);
 };
 
