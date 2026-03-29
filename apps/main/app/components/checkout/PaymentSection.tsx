@@ -78,7 +78,7 @@ export default function PaymentSection({
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
       <div className="flex items-center gap-4 mb-2">
-        <h3 className="text-base lg:text-lg font-black text-gray-900 uppercase tracking-tight">
+        <h3 className="text-base font-semibold text-gray-900 uppercase tracking-tight lg:text-2xl">
           Payment Methods
         </h3>
         <div className="h-px grow bg-zinc-100" />
@@ -101,7 +101,7 @@ export default function PaymentSection({
       </div>
 
       <div className="p-6 bg-zinc-50/50 rounded-none border border-zinc-100 border-dashed space-y-4">
-        <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest text-center leading-relaxed">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest text-center leading-relaxed">
           Your personal data will be used to process your order, support your experience throughout
           this website.
         </p>
@@ -119,7 +119,7 @@ export default function PaymentSection({
               <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <span className="text-xs font-bold text-zinc-900 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
+          <span className="text-xs font-semibold text-gray-500 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
             Subscribe to our newsletter
           </span>
         </label>

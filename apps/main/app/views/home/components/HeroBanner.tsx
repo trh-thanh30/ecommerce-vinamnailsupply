@@ -7,6 +7,24 @@ import { useMedia } from '@/app/hooks/useMedia';
 import { Skeleton } from '@repo/ui/skeleton';
 import { type Asset } from '@repo/shared';
 
+const HARDCODED_BANNERS = [
+  {
+    id: 'default_banner_1',
+    desktopImage: '/banner_1.jpg',
+    mobileImage: '/mobile_banner_1.jpg',
+  },
+  {
+    id: 'default_banner_2',
+    desktopImage: '/banner_2.jpg',
+    mobileImage: '/mobile_banner_2.jpg',
+  },
+  {
+    id: 'default_banner_3',
+    desktopImage: '/banner_3.jpg',
+    mobileImage: '/mobile_banner_3.jpg',
+  },
+];
+
 export default function HeroSection() {
   const { data: mediaData, isLoading } = useMedia({ type: 'THUMBNAIL', limit: 10 });
 
@@ -15,7 +33,7 @@ export default function HeroSection() {
     // So mediaData.data contains the actual Asset[] array.
     const assetList = Array.isArray(mediaData?.data) ? mediaData.data : [];
 
-    if (assetList.length === 0) return [];
+    if (assetList.length === 0) return HARDCODED_BANNERS;
 
     return assetList.map((asset: Asset) => ({
       id: asset.id,
@@ -113,14 +131,16 @@ export default function HeroSection() {
           })}
         </div>
 
-        {/* Mobile Dots - Minimal & Refined */}
-        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-1.5 z-10 bg-black/15 backdrop-blur-md px-3 py-1.5 rounded-full">
+        {/* Mobile Dots */}
+        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2 z-10 bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
           {originalSlides.map((_, index) => (
             <button
               key={index}
               onClick={() => scrollToMobileSlide(index)}
               className={`h-1.5 rounded-full transition-all duration-300 ${
-                index === mobileActiveIndex ? 'bg-white w-4' : 'bg-white/50 w-1.5 hover:bg-white/80'
+                index === mobileActiveIndex
+                  ? 'bg-primary-500 w-4'
+                  : 'bg-primary-400 hover:bg-primary-500 w-1.5'
               }`}
             />
           ))}

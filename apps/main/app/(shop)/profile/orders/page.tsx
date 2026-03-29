@@ -78,8 +78,13 @@ export default function MyOrdersPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 tracking-tight">My Orders</h1>
-          <p className="text-sm text-zinc-500">Track and manage your boutique purchases</p>
+          <h1 className="text-3xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
+            <Package className="text-primary-400 shrink-0" size={32} />
+            My Orders
+          </h1>
+          <p className="text-sm text-zinc-500 font-medium">
+            Track and manage your boutique purchases
+          </p>
         </div>
 
         <div className="relative">
@@ -99,7 +104,7 @@ export default function MyOrdersPage() {
             key={filter}
             onClick={() => setActiveFilter(filter)}
             className={cn(
-              'whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold transition-all border',
+              'whitespace-nowrap px-4 py-2 rounded-full text-xs semibold transition-all border',
               activeFilter === filter
                 ? 'bg-zinc-900 border-zinc-900 text-white shadow-md shadow-zinc-200'
                 : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-300 hover:text-zinc-900',
@@ -130,17 +135,17 @@ export default function MyOrdersPage() {
                       <order.icon size={22} />
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-zinc-900">{order.id}</div>
+                      <div className="text-sm semibold text-zinc-900">{order.id}</div>
                       <div className="text-xs text-zinc-400 font-medium">{order.date}</div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-6">
                     <div className="text-right">
-                      <div className="text-xs text-zinc-400 uppercase font-black tracking-widest mb-1">
+                      <div className="text-xs text-zinc-400 uppercase font-semibold tracking-widest mb-1">
                         Total Amount
                       </div>
-                      <div className="text-lg font-bold text-zinc-900">
+                      <div className="text-lg semibold text-zinc-900">
                         £{order.total.toFixed(2)}
                       </div>
                     </div>
@@ -161,7 +166,7 @@ export default function MyOrdersPage() {
                         <Image src={item.image} alt={item.name} fill className="object-cover p-1" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-zinc-900 max-w-[150px] truncate">
+                        <div className="text-xs semibold text-zinc-900 max-w-[150px] truncate">
                           {item.name}
                         </div>
                         <div className="text-[10px] text-zinc-400 font-medium">
@@ -179,7 +184,7 @@ export default function MyOrdersPage() {
             <div className="w-20 h-20 bg-zinc-50 rounded-full flex items-center justify-center mb-6">
               <Package size={40} className="text-zinc-200" />
             </div>
-            <h3 className="text-xl font-bold text-zinc-900 mb-2">
+            <h3 className="text-xl semibold text-zinc-900 mb-2">
               No {activeFilter.toLowerCase()} found
             </h3>
             <p className="text-zinc-500 max-w-xs mb-8">
@@ -187,7 +192,7 @@ export default function MyOrdersPage() {
             </p>
             <button
               onClick={() => setActiveFilter('All Orders')}
-              className="px-8 py-3 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-black transition-all shadow-lg shadow-zinc-200"
+              className="px-8 py-3 bg-zinc-900 text-white semibold rounded-2xl hover:bg-black transition-all shadow-lg shadow-zinc-200"
             >
               View All Orders
             </button>

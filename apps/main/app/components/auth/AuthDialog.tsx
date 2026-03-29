@@ -18,7 +18,7 @@ export function AuthDialog() {
         <DialogDescription className="sr-only">
           Log in or create an account to continue with your purchase.
         </DialogDescription>
-        <div className="bg-transparent">
+        <div className="bg-transparent animate-in fade-in zoom-in-[0.98] slide-in-from-bottom-4 duration-500 ease-out">
           {mode === 'login' ? (
             <LoginView onSwitchToRegister={() => setMode('register')} isModal />
           ) : (

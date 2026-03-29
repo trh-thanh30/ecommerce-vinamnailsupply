@@ -97,10 +97,10 @@ export default function UserMenu() {
           align="end"
         >
           <div className="p-3 mb-2 border-b border-gray-50">
-            <p className="text-sm font-bold text-gray-900 truncate uppercase tracking-widest">
+            <p className="text-sm font-semibold text-gray-500 truncate uppercase tracking-widest">
               {userName}
             </p>
-            <p className="text-[10px] text-gray-500 truncate font-bold uppercase tracking-tighter">
+            <p className="text-sm text-gray-500 truncate font-semibold uppercase tracking-tighter">
               {user?.email}
             </p>
           </div>

@@ -101,7 +101,7 @@ export default function MoreFiltersSidebar({
         <div className="flex-1 overflow-y-auto p-6 space-y-8">
           {/* Finish Section */}
           <div>
-            <h3 className="text-sm font-bold text-zinc-900 mb-4 uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">
               Finish
             </h3>
             <div className="space-y-3">
@@ -143,7 +143,9 @@ export default function MoreFiltersSidebar({
 
           {/* Size Section */}
           <div>
-            <h3 className="text-sm font-bold text-zinc-900 mb-4 uppercase tracking-wider">Size</h3>
+            <h3 className="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">
+              Size
+            </h3>
             <div className="space-y-3">
               {SIZE_OPTIONS.map((option) => {
                 const isSelected = localFilters.sizes.includes(option.value);
@@ -183,7 +185,7 @@ export default function MoreFiltersSidebar({
 
           {/* Availability Section */}
           <div>
-            <h3 className="text-sm font-bold text-zinc-900 mb-4 uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">
               Availability
             </h3>
             <label className="flex items-center justify-between cursor-pointer group">
@@ -207,13 +209,13 @@ export default function MoreFiltersSidebar({
         <div className="p-6 border-t border-zinc-100 bg-zinc-50 flex items-center justify-between gap-4">
           <button
             onClick={handleClear}
-            className="px-4 py-2.5 text-sm font-bold text-zinc-500 hover:text-zinc-900 transition-colors"
+            className="px-4 py-2.5 text-sm font-semibold text-zinc-500 hover:text-zinc-900 transition-colors"
           >
             Clear all
           </button>
           <button
             onClick={handleApply}
-            className="flex-1 bg-zinc-900 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-zinc-800 transition-all active:scale-95 shadow-lg shadow-zinc-900/20"
+            className="flex-1 bg-zinc-900 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-zinc-800 transition-all active:scale-95 shadow-lg shadow-zinc-900/20"
           >
             Apply Filters
           </button>
