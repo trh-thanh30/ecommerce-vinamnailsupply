@@ -7,11 +7,19 @@ export default registerAs('redis', () => {
   const password = process.env.REDIS_PASSWORD || '';
 
   // Manual expansion for variables like ${VAR} which might not be expanded by Railway/dotenv
-  if (url && url.includes('${')) {
-    url = url
-      .replace(/\${REDIS_HOST}/g, host)
-      .replace(/\${REDIS_PORT}/g, port)
-      .replace(/\${REDIS_PASSWORD}/g, password);
+  // Also handle literal 'PASSWORD' which sometimes appears as a placeholder in Railway
+  if (url) {
+    if (url.includes('${')) {
+      url = url
+        .replace(/\${REDIS_HOST}/g, host)
+        .replace(/\${REDIS_PORT}/g, port)
+        .replace(/\${REDIS_PASSWORD}/g, password);
+    }
+
+    // Safety check for literal 'PASSWORD' placeholder
+    if (password && url.includes(':PASSWORD@')) {
+      url = url.replace(':PASSWORD@', `:${password}@`);
+    }
   }
 
   return {
