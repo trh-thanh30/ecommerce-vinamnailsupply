@@ -57,15 +57,7 @@ export class AuthController {
       maxAge: this.configCookie.maxAge,
       partitioned: this.configCookie.partitioned,
     });
-    // Set non-httpOnly flag for client to know refresh token exists
-    res.cookie('refresh_token_cookie_set', 'true', {
-      httpOnly: false,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-      partitioned: this.configCookie.partitioned,
-    });
+
     return {
       access_token: result.access_token,
       user: {
@@ -93,15 +85,7 @@ export class AuthController {
       maxAge: this.configCookie.maxAge,
       partitioned: this.configCookie.partitioned,
     });
-    // Set non-httpOnly flag for client to know refresh token exists
-    res.cookie('refresh_token_cookie_set', 'true', {
-      httpOnly: false,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-      partitioned: this.configCookie.partitioned,
-    });
+
     return {
       access_token: result.access_token,
       user: {
@@ -132,16 +116,6 @@ export class AuthController {
       partitioned: this.configCookie.partitioned,
     });
 
-    // Set non-httpOnly flag for client to know refresh token exists
-    res.cookie('refresh_token_cookie_set', 'true', {
-      httpOnly: false,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-      partitioned: this.configCookie.partitioned,
-    });
-
     return {
       access_token: result.access_token,
     };
@@ -159,13 +133,6 @@ export class AuthController {
   logout(@Res({ passthrough: true }) res: express.Response) {
     res.clearCookie('refresh_token', {
       httpOnly: this.configCookie.httpOnly,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      partitioned: this.configCookie.partitioned,
-    });
-    res.clearCookie('refresh_token_cookie_set', {
-      httpOnly: false,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,

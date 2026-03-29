@@ -23,13 +23,6 @@ function handleSignOut() {
   }
 }
 
-function hasRefreshTokenCookie(): boolean {
-  if (typeof window === 'undefined') return false;
-  return document.cookie
-    .split(';')
-    .some((item) => item.trim().startsWith('refresh_token_cookie_set='));
-}
-
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -116,12 +109,6 @@ http.interceptors.response.use(
           reject,
         });
       });
-    }
-
-    // Start refresh
-    if (!hasRefreshTokenCookie()) {
-      tokenStore.clear();
-      return Promise.reject(buildApiError(error, true));
     }
 
     originalRequest._retry = true;
