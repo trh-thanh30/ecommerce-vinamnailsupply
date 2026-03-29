@@ -199,7 +199,7 @@ export function ProductCardItem({
         </div>
 
         <div className="p-2 md:p-3 flex flex-col grow relative">
-          <span className="text-xs font-black text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300">
+          <span className="text-sm font-semibold text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300">
             {category_name}
           </span>
           <Link href={link} className="block mb-3">
@@ -253,10 +253,10 @@ export function ProductCardItem({
                     £{formatPrice(originPrice)}
                   </span>
                 )}
-                <span className="text-lg font-black text-gray-900 leading-none">
+                <span className="text-lg font-semibold text-gray-900 leading-none">
                   £{formatPrice(priceNow)}
                 </span>
-                <span className="text-[8px] font-black text-gray-900/30 uppercase tracking-tighter">
+                <span className="text-xs font-semibold text-gray-900/30 uppercase tracking-tighter">
                   inc. VAT
                 </span>
               </div>

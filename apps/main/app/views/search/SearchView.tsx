@@ -107,11 +107,11 @@ function SearchResultsContent() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] font-bold text-gray-900/40 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
+              <p className="text-sm font-semibold text-gray-900/40 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
                 <Search size={14} className="text-primary-400" />
                 Search Results
               </p>
-              <h1 className="text-3xl md:text-5xl font-black text-gray-600 tracking-tight">
+              <h1 className="text-3xl md:text-5xl font-semibold text-gray-600 tracking-tight">
                 {query ? (
                   <span>
                     Results for <span className="text-primary-400">&quot;{query}&quot;</span>

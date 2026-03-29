@@ -200,7 +200,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
               <button
                 type="submit"
                 disabled={isSearching}
-                className="p-1.5 text-gray-900 bg-primary-400 rounded-full hover:bg-primary-400/20 transition-colors mr-1 disabled:opacity-50"
+                className="p-1.5 text-white bg-primary-400 rounded-full hover:bg-primary-400/20 transition-colors mr-1 disabled:opacity-50"
               >
                 {isSearching ? (
                   <Loader2 size={16} className="animate-spin" />
@@ -234,7 +234,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 <button
                   type="button"
                   onClick={clearAllHistory}
-                  className="text-xs text-primary-400 hover:opacity-80 transition-opacity font-semibold"
+                  className="text-sm text-primary-400 hover:opacity-80 transition-opacity font-semibold"
                 >
                   Clear all
                 </button>
