@@ -34,32 +34,15 @@ RUN pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 
 # Build the application
-RUN pnpm run build --filter=@repo/api... && \
-    echo "=== DIST STRUCTURE (debug) ===" && \
-    find /app/apps/api/dist -type f -name "*.js" | head -30 || true
+RUN pnpm run build --filter=@repo/api...
 
-# Stage 5: deps-prod - Install only production dependencies
-FROM base AS deps-prod
-WORKDIR /app
-COPY --from=pruner /app/out/json/ .
-COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
-RUN pnpm install --prod --frozen-lockfile
+# Create an isolated deployment of the API app (this strips out unnecessary monorepo files
+# and resolves all workspace symlinks into a clean, standalone folder)
+RUN pnpm --filter=@repo/api --prod deploy /app/pruned-deploy
 
-# Stage 7: Development - For local dev with volumes
-FROM base AS development
-WORKDIR /app
-# In development, source code is mounted as a volume.
-# We just need system deps and pnpm ready.
-EXPOSE 3000
-CMD ["pnpm", "run", "start:dev"]
-
-# Stage 6: Runner - Final production image (Simplified for debugging)
+# Stage 5: Runner - Final production image
 FROM base AS runner
 WORKDIR /app
-
-# Copy EVERYTHING from builder stage (guarantees all monorepo files exist)
-COPY --from=builder /app ./
 
 # Copy FFmpeg and FFprobe binaries
 COPY --from=ffmpeg-source /ffmpeg /usr/local/bin/
@@ -68,11 +51,21 @@ COPY --from=ffmpeg-source /ffprobe /usr/local/bin/
 # Prepare persistent directories
 RUN mkdir -p logs storage
 
-# Ensure we have a valid environment file
-RUN cp .env.production .env || true
+# Add non-root user
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 
-# Railway expects app to listen on PORT env var
+# Copy the isolated deployed app from the builder
+COPY --from=builder --chown=nestjs:nodejs /app/pruned-deploy/ ./
+
+
+
+# IMPORTANT: Ensure Prisma schema and client are correctly copied and generated
+# because `pnpm deploy` sometimes skips nested relative postinstall generations
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma ./prisma
+RUN npx prisma generate
+
+USER nestjs
 EXPOSE 3000
 
-# Start command: Use the exact path we found, with diagnostic ls fallback
-CMD ["sh", "-c", "if [ -f apps/api/dist/src/main.js ]; then echo 'Starting app...' && node apps/api/dist/src/main.js; else echo 'CRITICAL ERROR: main.js not found' && ls -R apps/api/dist; exit 1; fi"]
+# Start command: Pointing to the dist folder inside the pruned deployment
+CMD ["node", "dist/src/main.js"]
