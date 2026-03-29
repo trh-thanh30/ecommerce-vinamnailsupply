@@ -8,6 +8,7 @@
   "files": [
     "dist",
     "prisma",
+    "prisma.config.ts",
     "public",
     "scripts"
   ],

@@ -71,4 +71,4 @@ USER nestjs
 EXPOSE 3000
 
 # Start command: Pointing to the dist folder inside the pruned deployment
-CMD sh -c "npx prisma migrate deploy && node dist/src/main.js"
+CMD ["node", "dist/src/main.js"]
