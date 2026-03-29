@@ -15,5 +15,7 @@ export default registerAs('cookie', () => {
     httpOnly: process.env.COOKIE_HTTP_ONLY === 'true',
     maxAge: parseInt(process.env.COOKIE_MAX_AGE || '604800000', 10),
     path: process.env.COOKIE_PATH || '/',
+    // partitioned attribute (CHIPS) is required for some browsers to accept 3rd party cookies
+    partitioned: isProd,
   };
 });

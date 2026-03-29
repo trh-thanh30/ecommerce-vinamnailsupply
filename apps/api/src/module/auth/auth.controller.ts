@@ -55,6 +55,7 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
     // Set non-httpOnly flag for client to know refresh token exists
     res.cookie('refresh_token_cookie_set', 'true', {
@@ -63,6 +64,7 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
     return {
       access_token: result.access_token,
@@ -89,6 +91,7 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
     // Set non-httpOnly flag for client to know refresh token exists
     res.cookie('refresh_token_cookie_set', 'true', {
@@ -97,6 +100,7 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
     return {
       access_token: result.access_token,
@@ -125,6 +129,7 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
 
     // Set non-httpOnly flag for client to know refresh token exists
@@ -134,6 +139,7 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
     });
 
     return {
@@ -156,12 +162,14 @@ export class AuthController {
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
+      partitioned: this.configCookie.partitioned,
     });
     res.clearCookie('refresh_token_cookie_set', {
       httpOnly: false,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
+      partitioned: this.configCookie.partitioned,
     });
   }
 
