@@ -81,6 +81,7 @@
     "ioredis": "^5.8.1",
     "jsonwebtoken": "^9.0.2",
     "marked": "^16.2.1",
+    "multer": "^2.1.1",
     "nanoid": "^5.1.5",
     "nodemailer": "^6.10.1",
     "pg": "^8.18.0",
