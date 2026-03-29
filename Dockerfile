@@ -26,6 +26,7 @@ WORKDIR /app
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
+COPY --from=pruner /app/out/full/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 
 # Install ALL dependencies (including devDependencies for building)
 RUN pnpm install --frozen-lockfile
