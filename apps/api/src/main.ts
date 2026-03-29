@@ -94,11 +94,11 @@ async function bootstrap() {
 
     // Start the application
     const port = appCfg.port;
-    await app.listen(port);
+    await app.listen(port, '0.0.0.0');
 
     const e = process.env;
     console.log(
-      `\n🚀 Server [${e.APP_NAME || 'API'}] running on http://localhost:${port}`,
+      `\n🚀 Server [${e.APP_NAME || 'API'}] running on http://0.0.0.0:${port}`,
     );
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log(`📋 ENV          : ${e.NODE_ENV || 'development'}`);
