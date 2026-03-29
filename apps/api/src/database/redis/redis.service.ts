@@ -1,5 +1,6 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService, type ConfigType } from '@nestjs/config';
+import { redisConfig } from 'app/config';
 import Redis from 'ioredis';
 
 @Injectable()
@@ -7,15 +8,27 @@ export class RedisService implements OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
   private readonly client: Redis;
 
-  constructor(private readonly configService: ConfigService) {
-    this.client = new Redis({
-      host: this.configService.get<string>('REDIS_HOST', 'localhost'),
-      port: this.configService.get<number>('REDIS_PORT', 6379),
-      password: this.configService.get<string>('REDIS_PASSWORD') || undefined,
-      family: 0,
+  constructor(
+    private readonly configService: ConfigService,
+    @Inject(redisConfig.KEY)
+    private readonly redisCfg: ConfigType<typeof redisConfig>,
+  ) {
+    const options = {
+      family: this.redisCfg.family,
       maxRetriesPerRequest: 3,
       lazyConnect: true,
-    });
+    };
+
+    if (this.redisCfg.url) {
+      this.client = new Redis(this.redisCfg.url, options);
+    } else {
+      this.client = new Redis({
+        host: this.redisCfg.host,
+        port: this.redisCfg.port,
+        password: this.redisCfg.password,
+        ...options,
+      });
+    }
 
     this.client.on('connect', () => {
       this.logger.log('Connected to Redis');

@@ -2,24 +2,34 @@ import { registerAs } from '@nestjs/config';
 import { BullRootModuleOptions } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 
-export const bullConfig = (config: ConfigService): BullRootModuleOptions => ({
-  connection: {
-    host: config.get<string>('REDIS_HOST', 'localhost'),
-    port: config.get<number>('REDIS_PORT', 6379),
-    password: config.get<string>('REDIS_PASSWORD', ''),
-    family: 0,
-  },
-  // default job options
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: 'exponential', delay: 5000 },
-    // Keep completed jobs for 1 hour, failed jobs for 24 hours
-    removeOnComplete: { age: 3600 }, // 1 hour in seconds
-    removeOnFail: { age: 86400 }, // 24 hours in seconds
-  },
-  // additional options
-  prefix: 'bullmq',
-});
+export const bullConfig = (config: ConfigService): BullRootModuleOptions => {
+  const redisConf = config.get('redis');
+
+  const connectionOptions: any = redisConf.url
+    ? { url: redisConf.url }
+    : {
+        host: redisConf.host,
+        port: redisConf.port,
+        password: redisConf.password,
+      };
+
+  return {
+    connection: {
+      ...connectionOptions,
+      family: redisConf.family,
+    },
+    // default job options
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5000 },
+      // Keep completed jobs for 1 hour, failed jobs for 24 hours
+      removeOnComplete: { age: 3600 }, // 1 hour in seconds
+      removeOnFail: { age: 86400 }, // 24 hours in seconds
+    },
+    // additional options
+    prefix: 'bullmq',
+  };
+};
 
 export default registerAs('bull', () => ({
   // This is just a placeholder for config validation
