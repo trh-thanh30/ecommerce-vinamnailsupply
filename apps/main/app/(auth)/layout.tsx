@@ -14,15 +14,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="relative z-10 text-center max-w-md">
           <Link
             href="/"
-            className="inline-block  transform hover:scale-105 transition-transform duration-300"
+            className="inline-block transform hover:scale-105 transition-transform duration-300 mb-8"
           >
             {/* Using standard Next.js Image component */}
             <Image
               src="/logo_pink.png"
               alt="Logo"
-              width={200}
-              height={70}
-              className="h-auto w-auto object-contain "
+              width={280}
+              height={280}
+              className="w-64 h-auto object-contain drop-shadow-sm"
               priority
             />
           </Link>
@@ -47,29 +47,30 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
 
       {/* Form Side */}
-      <div className="flex-1 flex flex-col items-center justify-center relative">
+      <div className="flex-1 flex flex-col items-center justify-center relative pb-[20vh] lg:pb-0">
         {/* Subtle background texture or gradient for mobile */}
         <div className="absolute inset-0 bg-[radial-gradient(#fed7e2_1px,transparent_1px)] bg-size-[20px_20px] opacity-20 lg:hidden" />
 
         {/* Mobile Logo */}
-        <div className="lg:hidden mb-10 relative z-10">
+        <div className="lg:hidden mb-8 relative z-10">
           <Link href="/">
             <Image
               src="/logo_pink.png"
               alt="Logo"
               width={160}
-              height={56}
-              className="h-auto w-auto"
+              height={160}
+              className="w-36 h-auto object-contain drop-shadow-sm mx-auto"
+              priority
             />
           </Link>
         </div>
 
-        <div className="w-full max-w-xl relative z-10">
+        <div className="w-full max-w-md px-6 relative z-10">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">{children}</div>
         </div>
 
         {/* Simple footer for auth pages */}
-        <div className="mt-12 text-center text-sm text-zinc-400 relative z-10">
+        <div className="absolute bottom-6 w-full text-center text-xs sm:text-sm text-zinc-400 z-10 px-4">
           &copy; {new Date().getFullYear()} Ecommerce Supplies Nails. All rights reserved.
         </div>
       </div>
