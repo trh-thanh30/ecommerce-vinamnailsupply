@@ -44,38 +44,28 @@ COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 RUN pnpm install --prod --frozen-lockfile
 
-# Stage 6: Runner - Final production image
+# Stage 6: Runner - Final production image (Simplified for debugging)
 FROM base AS runner
 WORKDIR /app
+
+# Copy EVERYTHING from builder stage (guarantees all monorepo files exist)
+COPY --from=builder /app ./
 
 # Copy FFmpeg and FFprobe binaries
 COPY --from=ffmpeg-source /ffmpeg /usr/local/bin/
 COPY --from=ffmpeg-source /ffprobe /usr/local/bin/
 
-# Security: Don't run as root
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
-
-# Copy production node_modules and built assets
-COPY --from=deps-prod --chown=nestjs:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/package.json
-COPY --from=builder --chown=nestjs:nodejs /app/package.json ./package.json
-
-# Copy required workspace packages
-COPY --from=builder --chown=nestjs:nodejs /app/packages ./packages
-
-# Copy runtime assets
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma ./apps/api/prisma
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/public ./apps/api/public
-
 # Prepare persistent directories
-RUN mkdir -p logs storage && chown -R nestjs:nodejs logs storage
+RUN mkdir -p logs storage
 
-USER nestjs
+# Ensure we have a valid environment file
+RUN cp .env.production .env || true
+
+# Railway expects app to listen on PORT env var
 EXPOSE 3000
 
-# Dynamically find and run main.js (works for both dist/main.js and dist/src/main.js)
-CMD ["sh", "-c", "MAIN=$(find /app/apps/api/dist -name 'main.js' ! -path '*worker*' | head -1) && if [ -z \"$MAIN\" ]; then echo 'ERROR: main.js not found in apps/api/dist' && ls -R /app/apps/api/dist; else echo \"Starting NestJS: $MAIN\" && node \"$MAIN\"; fi"]
+# Start command: Use the exact path we found
+CMD ["node", "apps/api/dist/src/main.js"]
 
 # Stage 7: Development - For local dev with volumes
 FROM base AS development
