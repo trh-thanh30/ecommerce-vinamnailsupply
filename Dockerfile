@@ -50,7 +50,7 @@ COPY --from=ffmpeg-source /ffmpeg /usr/local/bin/
 COPY --from=ffmpeg-source /ffprobe /usr/local/bin/
 
 # Prepare persistent directories
-RUN mkdir -p logs storage
+RUN mkdir -p logs storage/public storage/private storage/temp
 
 # Add non-root user
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
