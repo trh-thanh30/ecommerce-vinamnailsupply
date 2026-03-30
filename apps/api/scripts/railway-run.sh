@@ -23,7 +23,11 @@ echo "✅ Migrations completed successfully."
 if [ "$APP_ROLE" = "worker" ]; then
   echo "📧 Starting Email Worker..."
   exec node dist/workers/email/worker.main.js
-else if ["$APP_ROLE" = "api" ] then
+elif [ "$APP_ROLE" = "api" ]; then
   echo "🌐 Starting NestJS API..."
   exec node dist/main.js
+else
+  echo "❌ Unknown APP_ROLE: $APP_ROLE"
+  exit 1
+fi
 fi
