@@ -10,14 +10,15 @@ if [ -z "$DATABASE_URL" ]; then
 fi
 
 echo "📂 Current directory: $(pwd)"
-echo "🔍 Checking for migration files..."
 ls -R prisma/migrations || echo "No migrations folder found"
 
-echo "🔄 Running database migrations..."
-./node_modules/.bin/prisma migrate resolve --applied 20260328080452 --schema prisma/schema.prisma || echo "ℹ️ Migration already resolved or not needed."
-./node_modules/.bin/prisma migrate deploy
-
-echo "✅ Migrations completed successfully."
+# Chỉ chạy migration nếu là API
+if [ "$APP_ROLE" = "api" ]; then
+  echo "🔄 Running database migrations..."
+  ./node_modules/.bin/prisma migrate resolve --applied 20260328080452 --schema prisma/schema.prisma || echo "ℹ️ Migration already resolved or not needed."
+  ./node_modules/.bin/prisma migrate deploy
+  echo "✅ Migrations completed successfully."
+fi
 
 # Decide what to run based on APP_ROLE
 if [ "$APP_ROLE" = "worker" ]; then
