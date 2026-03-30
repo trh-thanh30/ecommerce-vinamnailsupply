@@ -180,15 +180,23 @@ export function ProductCardItem({
         </div>
 
         <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-gray-200 mb-6 md:mb-0 mx-auto">
-          <Link href={link}>
+          <Link href={link} className="block w-full h-full relative">
             <Image
               src={img}
               alt={name}
-              width={300}
-              height={360}
-              className="w-full h-full object-cover  transition-transform duration-700 ease-in-out"
+              fill
+              className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105"
               onError={handleImageError}
             />
+            {imgSrcHover && (
+              <Image
+                src={imgSrcHover}
+                alt={`${name} - view 2`}
+                fill
+                className="absolute inset-0 object-cover opacity-0 transition-all duration-700 ease-in-out group-hover:opacity-100 scale-110 group-hover:scale-100"
+                onError={handleHoverImageError}
+              />
+            )}
           </Link>
 
           {variant !== 'simple' && (
