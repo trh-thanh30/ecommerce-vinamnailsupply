@@ -57,6 +57,13 @@ export class AuthController {
       maxAge: this.configCookie.maxAge,
       partitioned: this.configCookie.partitioned,
     });
+    res.cookie('has_rt', '1', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
+    });
 
     return {
       access_token: result.access_token,
@@ -84,6 +91,13 @@ export class AuthController {
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
       partitioned: this.configCookie.partitioned,
+    });
+    res.cookie('has_rt', '1', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
     });
 
     return {
@@ -115,6 +129,13 @@ export class AuthController {
       maxAge: this.configCookie.maxAge,
       partitioned: this.configCookie.partitioned,
     });
+    res.cookie('has_rt', '1', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
+    });
 
     return {
       access_token: result.access_token,
@@ -137,6 +158,12 @@ export class AuthController {
       sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       partitioned: this.configCookie.partitioned,
+    });
+    res.clearCookie('has_rt', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
     });
   }
 

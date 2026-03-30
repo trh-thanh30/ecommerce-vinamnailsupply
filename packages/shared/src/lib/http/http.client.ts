@@ -21,6 +21,16 @@ function handleSignOut() {
   if (onUnauthenticated) {
     onUnauthenticated();
   }
+
+  // Also clear the has_rt cookie just in case
+  if (typeof document !== 'undefined') {
+    document.cookie = 'has_rt=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+  }
+}
+
+function hasRefreshTokenCookie(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.cookie.split(';').some((item) => item.trim().startsWith('has_rt='));
 }
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -90,7 +100,8 @@ http.interceptors.response.use(
       error.response?.status !== 401 ||
       originalRequest._retry ||
       originalRequest.url?.includes('/auth/login') ||
-      originalRequest.url === REFRESH_ENDPOINT
+      originalRequest.url === REFRESH_ENDPOINT ||
+      !hasRefreshTokenCookie()
     ) {
       if (error.response?.status === 401) {
         handleSignOut();

@@ -65,7 +65,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </Link>
         </div>
 
-        <div className="w-full max-w-md px-6 relative z-10">
+        <div className="w-full max-w-xl md:max-w-2xl px-6 relative z-10">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">{children}</div>
         </div>
 

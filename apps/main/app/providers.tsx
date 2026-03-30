@@ -22,7 +22,6 @@ function AuthInitializer() {
 
     setOnUnauthenticated(() => {
       logout();
-      router.push('/login');
     });
   }, [logout, router, getProfile]);
 

@@ -71,8 +71,9 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
                 id="email"
                 type="email"
                 placeholder="name@example.com"
+                aria-invalid={!!errors.email}
                 {...register('email')}
-                className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.email ? 'border-red-500' : ''}`}
+                className={`focus-visible:border-primary-400 focus-visible:ring-primary-400/30 border-primary-100 ${errors.email ? 'border-red-500' : ''}`}
               />
               {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
             </div>
@@ -87,8 +88,9 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
+                  aria-invalid={!!errors.password}
                   {...register('password')}
-                  className={`pr-10 focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.password ? 'border-red-500' : ''}`}
+                  className={`pr-10 focus-visible:border-primary-400 focus-visible:ring-primary-400/30 border-primary-100 ${errors.password ? 'border-red-500' : ''}`}
                 />
                 <button
                   type="button"

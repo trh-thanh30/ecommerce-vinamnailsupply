@@ -1,26 +1,25 @@
-import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 // This function can be marked `async` if using `await` inside
-export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const refreshToken = request.cookies.get('refresh_token');
+export function proxy() {
+  // const { pathname } = request.nextUrl;
+  // const refreshToken = request.cookies.get('refresh_token');
 
-  // 1. If visiting login page and already has refresh token, redirect to dashboard
-  if (pathname.startsWith('/login')) {
-    if (refreshToken) {
-      return NextResponse.redirect(new URL('/', request.url));
-    }
-    return NextResponse.next();
-  }
+  // // 1. If visiting login page and already has refresh token, redirect to dashboard
+  // if (pathname.startsWith('/login')) {
+  //   if (refreshToken) {
+  //     return NextResponse.redirect(new URL('/', request.url));
+  //   }
+  //   return NextResponse.next();
+  // }
 
-  // 2. Protect all other routes (dashboard)
-  if (!refreshToken) {
-    // Redirect to login if no refresh token
-    const loginUrl = new URL('/login', request.url);
-    // loginUrl.searchParams.set('from', pathname);
-    return NextResponse.redirect(loginUrl);
-  }
+  // // 2. Protect all other routes (dashboard)
+  // if (!refreshToken) {
+  //   // Redirect to login if no refresh token
+  //   const loginUrl = new URL('/login', request.url);
+  //   // loginUrl.searchParams.set('from', pathname);
+  //   return NextResponse.redirect(loginUrl);
+  // }
 
   return NextResponse.next();
 }
