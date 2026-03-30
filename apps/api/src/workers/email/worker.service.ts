@@ -31,10 +31,14 @@ export class WorkerEmailService implements OnModuleInit {
         user: this.emailConfig.user,
         pass: this.emailConfig.pass,
       },
+      ...({ family: 4 } as any), // Force IPv4 to prevent IPv6 timeouts on cloud providers
     });
   }
 
   async onModuleInit() {
+    this.logger.log(
+      `Initializing Email Worker with SMTP: ${this.emailConfig.host}:${this.emailConfig.port} (secure: ${this.emailConfig.secure})`,
+    );
     // Verify transporter on initialization
     await this.verifyTransporter();
   }
