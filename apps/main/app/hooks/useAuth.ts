@@ -28,6 +28,7 @@ export const useAuth = () => {
     },
     onSuccess: async (data) => {
       tokenStore.set(data.access_token);
+      tokenStore.setRefreshTokenFlag();
       setUser(data.user);
       setShowAuthModal(false);
 
