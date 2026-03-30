@@ -16,8 +16,8 @@
     "worker:email": {
       "type": "application",
       "root": ".",
-      "entryFile": "worker.main",
-      "sourceRoot": "src/workers/email"
+      "entryFile": "workers/email/worker.main",
+      "sourceRoot": "src"
     }
   }
 }
