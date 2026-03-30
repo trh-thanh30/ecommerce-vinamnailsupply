@@ -21,5 +21,8 @@ echo "🔄 Running database migrations..."
 
 echo "✅ Migrations completed successfully."
 
+echo "📧 Starting Email Worker in the background..."
+npm run start:worker &
+
 echo "🌐 Starting NestJS application..."
 exec node dist/src/main.js
