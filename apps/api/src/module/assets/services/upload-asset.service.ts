@@ -3,6 +3,7 @@ import type { ConfigType } from '@nestjs/config';
 import { asset_access_type, asset_type } from '@prisma/client';
 import { storageConfig } from 'app/config';
 import * as path from 'path';
+import { v2 as cloudinary } from 'cloudinary';
 import { v4 as uuidv4 } from 'uuid';
 import { FileValidatorService } from './file-validator.service';
 import type { IStorageService } from './storage.interface';
@@ -105,6 +106,10 @@ export class UploadAssetService {
     id?: string,
   ): string {
     if (accessType === asset_access_type.PUBLIC) {
+      if (this.config.driver === 'cloudinary') {
+        return cloudinary.url(filePath, { secure: true });
+      }
+
       const cleanPath = filePath.startsWith('public/')
         ? filePath.replace('public/', '')
         : filePath;

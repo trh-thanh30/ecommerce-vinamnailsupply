@@ -87,7 +87,7 @@ export const envSchema = z.object({
   METRICS_PORT: z.coerce.number().int().min(1).max(65535).default(9090),
 
   // Storage Configuration
-  STORAGE_DRIVER: z.enum(['local']).default('local'),
+  STORAGE_DRIVER: z.enum(['local', 'cloudinary']).default('local'),
   STORAGE_ROOT_DIR: z.string().default('/app/storage'),
   STORAGE_PUBLIC_DIR_NAME: z.string().default('public'),
   STORAGE_PRIVATE_DIR_NAME: z.string().default('private'),
@@ -107,6 +107,11 @@ export const envSchema = z.object({
   // Stripe Configuration
   STRIPE_SECRET_KEY: z.string(),
   STRIPE_WEBHOOK_SECRET: z.string(),
+
+  // Cloudinary Configuration
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
 
   // Cookie Configuration
   COOKIE_DOMAIN: z.string().default('localhost'),

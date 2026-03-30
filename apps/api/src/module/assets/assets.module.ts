@@ -7,7 +7,9 @@ import { AssetsController } from './assets.controller';
 import { AssetsService } from './assets.service';
 import { FileValidatorService } from './services/file-validator.service';
 import { LocalStorageService } from './services/local-storage.service';
+import { CloudinaryStorageService } from './services/cloudinary-storage.service';
 import { UploadAssetService } from './services/upload-asset.service';
+import { ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
@@ -24,8 +26,18 @@ import { UploadAssetService } from './services/upload-asset.service';
     FileValidatorService,
     {
       provide: 'IStorageService',
-      useClass: LocalStorageService,
+      inject: [ConfigService, LocalStorageService, CloudinaryStorageService],
+      useFactory: (
+        configService: ConfigService,
+        local: LocalStorageService,
+        cloudinaryStore: CloudinaryStorageService,
+      ) => {
+        const driver = configService.get<string>('storage.driver');
+        return driver === 'cloudinary' ? cloudinaryStore : local;
+      },
     },
+    LocalStorageService,
+    CloudinaryStorageService,
   ],
   exports: [AssetsService, UploadAssetService],
 })
