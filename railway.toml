@@ -1,24 +1,8 @@
-# ---------- Service API ----------
-[service.api.build]
+[build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
-[service.api.deploy]
-startCommand = "APP_ROLE=api sh scripts/railway-run.sh"
+[deploy]
+startCommand = "sh scripts/railway-run.sh"
 restartPolicy = "on-failure"
 restartPolicyMaxRetries = 10
-healthcheckPath = "/health/live"
-healthcheckTimeout = 30
-healthcheckInterval = 60
-
-# ---------- Service Worker ----------
-[service.worker.build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
-
-[service.worker.deploy]
-startCommand = "APP_ROLE=worker sh scripts/railway-run.sh"
-restartPolicy = "on-failure"
-restartPolicyMaxRetries = 10
-# Worker không có API, bỏ health check để khỏi lỗi
-# healthcheckPath, healthcheckTimeout, healthcheckInterval không cần
