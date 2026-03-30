@@ -1,5 +1,5 @@
 'use client';
-import { Heart } from 'lucide-react';
+import { Heart, Loader2 } from 'lucide-react';
 import { useWishlist } from '@/app/hooks/useWishlist';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -7,7 +7,7 @@ import MiniWishlist from '@/app/components/wishlist/MiniWishlist';
 
 export default function WishlistIcon() {
   const pathName = usePathname();
-  const { getItemCount } = useWishlist();
+  const { getItemCount, isLoading } = useWishlist();
   const itemCount = getItemCount();
 
   return (
@@ -29,10 +29,16 @@ export default function WishlistIcon() {
               className={`transition-all duration-500 ease-in-out ${itemCount > 0 ? 'fill-primary-400 text-primary-400' : ''}   ${pathName === '/wishlist' && 'fill-primary-400 text-primary-400'}`}
             />
           </div>
-          {itemCount > 0 && (
-            <span className="absolute -top-0.5 -right-1 bg-primary-400 text-white text-[9px] font-bold h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-2 ring-white transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
-              {itemCount > 99 ? '99+' : itemCount}
+          {isLoading ? (
+            <span className="absolute -top-0.5 -right-1 bg-white text-primary-400 h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-1 ring-primary-100 animate-spin">
+              <Loader2 size={10} strokeWidth={3} />
             </span>
+          ) : (
+            itemCount > 0 && (
+              <span className="absolute -top-0.5 -right-1 bg-primary-400 text-white text-[9px] font-bold h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-2 ring-white transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
+                {itemCount > 99 ? '99+' : itemCount}
+              </span>
+            )
           )}
         </div>
       </Link>

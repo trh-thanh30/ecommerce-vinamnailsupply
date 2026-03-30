@@ -9,3 +9,4 @@ export { default as NewProductView } from './new-product/NewProductView';
 export { default as ProductDetailView } from './product/ProductDetailView';
 export { default as CategoryView } from './product-category/CategoryView';
 export { default as SubCategoryView } from './product-category/SubCategoryView';
+export { default as ProfileOrderView } from './profile/ProfileOrderView';

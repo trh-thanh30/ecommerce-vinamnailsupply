@@ -32,7 +32,26 @@ export function ProductCardItem({
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
-  const img = images?.[0] || PLACEHOLDER_IMAGE;
+
+  // Manage individual image sources with fallback support
+  const [imgSrc, setImgSrc] = useState(images?.[0] || PLACEHOLDER_IMAGE);
+  const [imgSrcHover, setImgSrcHover] = useState(images?.[1] || null);
+
+  // Reset image sources if product changes
+  React.useEffect(() => {
+    setImgSrc(images?.[0] || PLACEHOLDER_IMAGE);
+    setImgSrcHover(images?.[1] || null);
+  }, [images]);
+
+  const handleImageError = () => {
+    setImgSrc(PLACEHOLDER_IMAGE);
+  };
+
+  const handleHoverImageError = () => {
+    setImgSrcHover(null);
+  };
+
+  const img = imgSrc; // Keep naming consistent with existing code
   const link = `/product/${slug}`;
   const priceNow = Number(sale_price || base_price);
   const originPrice = Number(base_price);
@@ -53,6 +72,7 @@ export function ProductCardItem({
               alt={name}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
+              onError={handleImageError}
             />
           </Link>
           <div className="absolute top-3 left-3 z-10 flex flex-col gap-2">
@@ -97,13 +117,15 @@ export function ProductCardItem({
               alt={name}
               fill
               className="object-cover transition-all duration-500 group-hover:scale-105"
+              onError={handleImageError}
             />
-            {images?.[1] && (
+            {imgSrcHover && (
               <Image
-                src={images[1]}
+                src={imgSrcHover}
                 alt={`${name} hover`}
                 fill
                 className="absolute inset-0 object-cover opacity-0 transition-all duration-500 group-hover:opacity-100 scale-110 group-hover:scale-100"
+                onError={handleHoverImageError}
               />
             )}
           </Link>
@@ -165,6 +187,7 @@ export function ProductCardItem({
               width={300}
               height={360}
               className="w-full h-full object-cover  transition-transform duration-700 ease-in-out"
+              onError={handleImageError}
             />
           </Link>
 

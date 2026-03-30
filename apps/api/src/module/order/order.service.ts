@@ -75,4 +75,51 @@ export class OrderService {
 
     return order;
   }
+  async findAll(
+    userId: string,
+    query: {
+      where: Record<string, unknown>;
+      skip: number;
+      take: number;
+      orderBy: Record<string, 'asc' | 'desc'>;
+    },
+  ) {
+    const { where, skip, take, orderBy } = query;
+
+    const finalWhere = {
+      ...where,
+      user_id: userId,
+    };
+
+    const [data, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where: finalWhere,
+        take,
+        skip,
+        orderBy,
+        include: {
+          items: true,
+        },
+      }),
+      this.prisma.order.count({ where: finalWhere }),
+    ]);
+
+    return {
+      data,
+      pagination: {
+        total,
+        page: Math.floor(skip / take) + 1,
+        limit: take,
+        totalPages: Math.ceil(total / take),
+      },
+    };
+  }
+  async findOne(id: string, userId: string) {
+    return this.prisma.order.findUnique({
+      where: { id, user_id: userId },
+      include: {
+        items: true,
+      },
+    });
+  }
 }

@@ -24,6 +24,23 @@ export default function NewProductCard({
   link,
   isNew = true,
 }: NewProductProps) {
+  const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
+
+  const [imgSrc, setImgSrc] = React.useState(mainImage || PLACEHOLDER_IMAGE);
+  const [imgSrcHover, setImgSrcHover] = React.useState(hoverImage || null);
+
+  React.useEffect(() => {
+    setImgSrc(mainImage || PLACEHOLDER_IMAGE);
+    setImgSrcHover(hoverImage || null);
+  }, [mainImage, hoverImage]);
+
+  const handleImageError = () => {
+    setImgSrc(PLACEHOLDER_IMAGE);
+  };
+
+  const handleHoverImageError = () => {
+    setImgSrcHover(null);
+  };
   return (
     <div className="group bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full relative">
       {/* New Badge - Using SaleBtn style */}
@@ -33,17 +50,19 @@ export default function NewProductCard({
       <div className="relative block overflow-hidden aspect-square bg-zinc-50">
         <a href={link} className="block w-full h-full relative group">
           <Image
-            src={mainImage}
+            src={imgSrc}
             alt={name}
             fill
             className="object-cover transition-opacity duration-500 group-hover:opacity-0 group-hover:scale-105"
+            onError={handleImageError}
           />
-          {hoverImage && (
+          {imgSrcHover && (
             <Image
-              src={hoverImage}
+              src={imgSrcHover}
               alt={`${name} alternative`}
               fill
               className="absolute inset-0 object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 scale-110 group-hover:scale-100"
+              onError={handleHoverImageError}
             />
           )}
         </a>
@@ -58,7 +77,7 @@ export default function NewProductCard({
 
         {/* Name */}
         <a href={link} className="block">
-          <h3 className="text-[10px] md:text-[11px] font-bold text-zinc-800 group-hover:text-primary-400 line-clamp-2 min-h-[24px] md:min-h-[30px] mb-2 uppercase tracking-tight leading-tight transition-colors duration-300">
+          <h3 className="text-[10px] md:text-[11px] font-bold text-zinc-800 group-hover:text-primary-400 line-clamp-2 min-h-6 md:min-h-7.5 mb-2 uppercase tracking-tight leading-tight transition-colors duration-300">
             {name}
           </h3>
         </a>
