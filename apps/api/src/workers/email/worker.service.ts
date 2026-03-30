@@ -53,16 +53,30 @@ export class WorkerEmailService {
     templateName: string,
   ): HandlebarsTemplateDelegate {
     if (!this.templateCache.has(templateName)) {
-      const templatePath = path.join(
+      let templatePath = path.join(
         process.cwd(),
         this.emailConfig.templatesPath,
         `${templateName}.hbs`,
       );
 
       if (!fs.existsSync(templatePath)) {
-        throw new Error(
-          `Email template '${templateName}' not found at ${templatePath}`,
+        // Fallback for production where we might be running from dist/workers/email
+        const fallbackPath = path.join(
+          __dirname,
+          '..',
+          '..',
+          'module',
+          'email',
+          'templates',
+          `${templateName}.hbs`,
         );
+        if (fs.existsSync(fallbackPath)) {
+          templatePath = fallbackPath;
+        } else {
+          throw new Error(
+            `Email template '${templateName}' not found at ${templatePath} or ${fallbackPath}`,
+          );
+        }
       }
 
       const templateSource = fs.readFileSync(templatePath, 'utf8');

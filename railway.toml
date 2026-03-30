@@ -4,7 +4,7 @@ builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
 [service.api.deploy]
-startCommand = "sh scripts/railway-run.sh"
+startCommand = "APP_ROLE=api sh scripts/railway-run.sh"
 restartPolicy = "on-failure"
 restartPolicyMaxRetries = 10
 healthcheckPath = "/health/live"
@@ -17,7 +17,7 @@ builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
 [service.worker.deploy]
-startCommand = "sh scripts/railway-run.sh"
+startCommand = "APP_ROLE=worker sh scripts/railway-run.sh"
 restartPolicy = "on-failure"
 restartPolicyMaxRetries = 10
 # Worker không có API, bỏ health check để khỏi lỗi
