@@ -11,6 +11,7 @@ import {
   rateLimitConfig,
   bullConfig,
   bullConfigFactory,
+  redisConfig,
 } from 'app/config';
 import { EmailProcessor } from './worker.processor';
 import { WorkerEmailService } from './worker.service';
@@ -32,6 +33,7 @@ import { WorkerEmailService } from './worker.service';
         jwtConfig,
         rateLimitConfig,
         bullConfig,
+        redisConfig,
       ],
     }),
     BullModule.forRootAsync({

@@ -15,6 +15,9 @@ import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
 import { ResetPasswordUseCase } from './use-cases/reset-password.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
+import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
+import { RequestVerificationUseCase } from './use-cases/request-verification.usecase';
+import { RequestVerificationDto } from './dto/request-verification.dto';
 import { cookieConfig } from 'app/config';
 import { type ConfigType } from '@nestjs/config';
 
@@ -27,6 +30,8 @@ export class AuthController {
     private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
+    private readonly resendVerificationUseCase: ResendVerificationUseCase,
+    private readonly requestVerificationUseCase: RequestVerificationUseCase,
     @Inject(cookieConfig.KEY)
     private readonly configCookie: ConfigType<typeof cookieConfig>,
   ) {}
@@ -187,5 +192,21 @@ export class AuthController {
   @ApiSuccess('Your password has been reset successfully.')
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.resetPasswordUseCase.execute(dto);
+  }
+
+  @Public()
+  @Post('resend-verification')
+  @ApiSuccess('Verification code resent successfully.')
+  async resendVerification(@Body('sessionId') sessionId: string) {
+    await this.resendVerificationUseCase.execute({ sessionId });
+  }
+
+  @Public()
+  @Post('request-verification')
+  @ApiSuccess(
+    'If your account exists and is unverified, you will receive a verification code.',
+  )
+  async requestVerification(@Body() dto: RequestVerificationDto) {
+    return await this.requestVerificationUseCase.execute(dto);
   }
 }

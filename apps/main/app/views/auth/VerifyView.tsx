@@ -19,11 +19,14 @@ import { verifySchema, VerifyInput } from '@/app/schema/auth.schema';
 import { useAuth } from '@/app/hooks/useAuth';
 import { useToast } from '@repo/shared';
 
+import { useCountdown } from '@/app/hooks/useCountdown';
+
 export function VerifyView() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get('sessionId') || '';
-  const { verify, isVerifyLoading } = useAuth();
+  const { verify, isVerifyLoading, resendVerification, isResending } = useAuth();
   const toast = useToast();
+  const { secondsLeft, isCounting, start: startCountdown } = useCountdown('verify', 60);
 
   const {
     register,
@@ -44,6 +47,22 @@ export function VerifyView() {
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Verification failed. Please try again.';
+      toast.error(message);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!sessionId) {
+      toast.error('Verification session expired. Please register again.');
+      return;
+    }
+    try {
+      await resendVerification(sessionId);
+      toast.success('Verification code resent! Please check your email.');
+      startCountdown();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to resend code. Please try again.';
       toast.error(message);
     }
   };
@@ -91,10 +110,11 @@ export function VerifyView() {
               Didn&apos;t receive a code?{' '}
               <button
                 type="button"
-                className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"
-                onClick={() => alert('Resend functionality coming soon!')}
+                className="font-semibold text-pink-600 hover:text-pink-700 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={handleResend}
+                disabled={isResending || !sessionId || isCounting}
               >
-                Resend
+                {isResending ? 'Sending...' : isCounting ? `Resend (${secondsLeft}s)` : 'Resend'}
               </button>
             </div>
           </CardFooter>
