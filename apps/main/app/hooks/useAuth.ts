@@ -54,9 +54,10 @@ export const useAuth = () => {
       const response = await http.post('/auth/register', data);
       return response.data.data;
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       // Chuyển hướng sang trang verify kèm sessionId
-      router.push(`/verify?sessionId=${data.sessionId}`);
+      // router.push(`/verify?sessionId=${data.sessionId}`);
+      router.push('/login');
     },
   });
 

@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -42,7 +41,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
   const onSubmit = async (data: RegisterInput) => {
     try {
       await signup(data);
-      toast.success('Registration successful! Redirecting to verification...');
+      toast.success('Registration successful! Now you can login');
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Registration failed. Please try again.';
