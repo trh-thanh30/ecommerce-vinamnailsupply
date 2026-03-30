@@ -22,4 +22,4 @@ echo "🔄 Running database migrations..."
 echo "✅ Migrations completed successfully."
 
 echo "🌐 Starting NestJS application..."
-exec node dist/src/main.js
+exec node dist/main.js
