@@ -30,4 +30,3 @@ else
   echo "❌ Unknown APP_ROLE: $APP_ROLE"
   exit 1
 fi
-fi
