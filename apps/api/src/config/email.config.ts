@@ -15,8 +15,10 @@ export default registerAs('email', () => {
 
   return {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT || '587', 10),
-    secure: process.env.SMTP_SECURE === 'true' || false,
+    port: parseInt(process.env.SMTP_PORT || '465', 10),
+    secure:
+      process.env.SMTP_SECURE === 'true' ||
+      (process.env.SMTP_SECURE === undefined ? true : false),
     user: smtpUser,
     pass: process.env.SMTP_PASS || '',
     from,
