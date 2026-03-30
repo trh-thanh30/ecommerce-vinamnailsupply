@@ -10,17 +10,17 @@ import { type Asset } from '@repo/shared';
 const HARDCODED_BANNERS = [
   {
     id: 'default_banner_1',
-    desktopImage: '/banner_1.jpg',
+    desktopImage: '/banner_0.jpg',
     mobileImage: '/mobile_banner_1.jpg',
   },
   {
     id: 'default_banner_2',
-    desktopImage: '/banner_2.jpg',
+    desktopImage: '/banner_1.jpg',
     mobileImage: '/mobile_banner_2.jpg',
   },
   {
     id: 'default_banner_3',
-    desktopImage: '/banner_3.jpg',
+    desktopImage: '/banner_2.jpg',
     mobileImage: '/mobile_banner_3.jpg',
   },
 ];

@@ -1,0 +1,324 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  Search,
+  Package,
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  Truck,
+  XCircle,
+  LayoutGrid,
+  Table as TableIcon,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
+import { cn, formatPrice } from '@/lib/utils';
+import Image from 'next/image';
+import { useOrders } from '@/app/hooks/useOrders';
+import { OrderStatus } from '@repo/shared';
+import { format } from 'date-fns';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { OrderDetailDialog } from './components/OrderDetailDialog';
+
+const statusFilters = [
+  { label: 'All Orders', value: '' },
+  { label: 'Processing', value: 'PROCESSING' },
+  { label: 'In Transit', value: 'SHIPPING' },
+  { label: 'Delivered', value: 'DELIVERED' },
+  { label: 'Cancelled', value: 'CANCELLED' },
+];
+
+const getStatusConfig = (status: OrderStatus) => {
+  switch (status) {
+    case 'DELIVERED':
+      return { color: 'text-green-500 bg-green-50', icon: CheckCircle2, label: 'Delivered' };
+    case 'SHIPPING':
+      return { color: 'text-blue-500 bg-blue-50', icon: Truck, label: 'In Transit' };
+    case 'PROCESSING':
+    case 'CONFIRMED':
+      return { color: 'text-orange-500 bg-orange-50', icon: Clock, label: 'Processing' };
+    case 'PENDING':
+      return { color: 'text-zinc-500 bg-zinc-50', icon: Clock, label: 'Pending' };
+    case 'CANCELLED':
+      return { color: 'text-red-500 bg-red-50', icon: XCircle, label: 'Cancelled' };
+    default:
+      return { color: 'text-zinc-500 bg-zinc-50', icon: AlertCircle, label: status };
+  }
+};
+
+export default function ProfileOrderView() {
+  const [activeFilter, setActiveFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [viewType, setViewType] = useState<'card' | 'table'>('card');
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: ordersResponse, isLoading } = useOrders({
+    status: activeFilter || undefined,
+    q: search || undefined,
+  });
+
+  const orders = ordersResponse?.data || [];
+
+  const handleOrderClick = (id: string) => {
+    setSelectedOrderId(id);
+    setIsDialogOpen(true);
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
+            <Package className="text-primary-400 shrink-0" size={32} />
+            My Orders
+          </h1>
+          <p className="text-sm text-gray-500 font-medium">
+            Track and manage your boutique purchases
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
+            <input
+              type="text"
+              placeholder="Search orders..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 pr-4 py-2 bg-white border border-zinc-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-pink-400/20 focus:border-pink-500 transition-all w-full sm:w-64 shadow-sm"
+            />
+          </div>
+
+          <div className="flex bg-gray-50 p-2 rounded-sm">
+            <button
+              onClick={() => setViewType('card')}
+              className={cn(
+                'p-1.5 rounded-lg transition-all',
+                viewType === 'card'
+                  ? 'bg-white shadow-sm text-primary-400'
+                  : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
+              )}
+            >
+              <LayoutGrid size={18} />
+            </button>
+            <button
+              onClick={() => setViewType('table')}
+              className={cn(
+                'p-1.5 rounded-lg transition-all',
+                viewType === 'table'
+                  ? 'bg-white shadow-sm text-primary-400'
+                  : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
+              )}
+            >
+              <TableIcon size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
+        {statusFilters.map((filter) => (
+          <button
+            key={filter.label}
+            onClick={() => setActiveFilter(filter.value)}
+            className={cn(
+              'whitespace-nowrap px-6 py-2 rounded-full text-xs font-semibold transition-all border cursor-pointer',
+              activeFilter === filter.value
+                ? 'bg-primary-400 border-primary-400 text-white shadow-md shadow-zinc-200'
+                : 'bg-white border-zinc-100 text-primary-400 hover:border-primary-400 hover:text-primary-400',
+            )}
+          >
+            {filter.label}
+          </button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <div className="py-24 flex flex-col items-center justify-center space-y-4">
+          <Loader2 className="w-8 h-8 text-primary-400 animate-spin" />
+          <p className="text-zinc-500 text-sm font-medium animate-pulse">Loading your orders...</p>
+        </div>
+      ) : orders.length > 0 ? (
+        viewType === 'card' ? (
+          <div className="space-y-4">
+            {orders.map((order) => {
+              const config = getStatusConfig(order.status);
+              return (
+                <div
+                  key={order.id}
+                  className="group bg-white border border-zinc-100 rounded-3xl overflow-hidden hover:shadow-xl hover:shadow-zinc-200/50 transition-all duration-500"
+                >
+                  <div className="p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-6 border-b border-zinc-50">
+                      <div className="flex items-center gap-4">
+                        <div
+                          className={cn(
+                            'w-12 h-12 rounded-2xl flex items-center justify-center shrink-0',
+                            config.color,
+                          )}
+                        >
+                          <config.icon size={22} />
+                        </div>
+                        <div>
+                          <div className="text-sm font-semibold text-zinc-900">
+                            {order.order_code}
+                          </div>
+                          <div className="text-xs text-zinc-400 font-medium">
+                            {format(new Date(order.created_at), 'MMMM dd, yyyy')}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-6">
+                        <div className="text-right">
+                          <div className="text-xs text-zinc-400 uppercase font-semibold tracking-widest mb-1">
+                            Total Amount
+                          </div>
+                          <div className="text-lg font-semibold text-zinc-900">
+                            £{formatPrice(Number(order.total_amount))}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleOrderClick(order.id)}
+                          className="w-10 h-10 rounded-full border hover:cursor-pointer border-zinc-50 flex items-center justify-center text-zinc-400 hover:bg-primary-50 hover:text-primary-400 hover:border-primary-100 transition-all group-hover:translate-x-1"
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Items Preview */}
+                    <div className="flex flex-wrap gap-4">
+                      {order.items?.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-4 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50"
+                        >
+                          <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white border border-zinc-100">
+                            {item.image_url ? (
+                              <Image
+                                src={item.image_url}
+                                alt={item.name}
+                                fill
+                                className="object-cover p-1"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center bg-zinc-50">
+                                <Package size={16} className="text-zinc-300" />
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <div className="text-xs font-semibold text-zinc-900 max-w-37.5 truncate">
+                              {item.name}
+                            </div>
+                            <div className="text-[10px] text-zinc-400 font-medium">
+                              Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="bg-white border border-zinc-100 rounded-3xl overflow-hidden shadow-sm">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-zinc-50/50 border-zinc-100">
+                  <TableHead className="w-37.5 text-zinc-400 uppercase text-[10px] font-bold tracking-widest pl-6">
+                    Order ID
+                  </TableHead>
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                    Date
+                  </TableHead>
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                    Items
+                  </TableHead>
+                  <TableHead className="text-right text-zinc-400 uppercase text-[10px] font-bold tracking-widest pr-6">
+                    Total
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {orders.map((order) => {
+                  const config = getStatusConfig(order.status);
+                  return (
+                    <TableRow
+                      key={order.id}
+                      onClick={() => handleOrderClick(order.id)}
+                      className="hover:bg-zinc-50/30 border-zinc-50 group cursor-pointer"
+                    >
+                      <TableCell className="font-semibold text-sm pl-6 py-4">
+                        {order.order_code}
+                      </TableCell>
+                      <TableCell className="text-zinc-500 text-sm">
+                        {format(new Date(order.created_at), 'MMM dd, yyyy')}
+                      </TableCell>
+                      <TableCell>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider',
+                            config.color,
+                          )}
+                        >
+                          <config.icon size={12} />
+                          {config.label}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-zinc-500 text-sm">
+                        {order.items?.length || 0} items
+                      </TableCell>
+                      <TableCell className="text-right font-bold text-sm pr-6">
+                        £{formatPrice(Number(order.total_amount))}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )
+      ) : (
+        <div className="bg-primary-50/40 border border-dashed border-primary-50 py-24 flex flex-col items-center justify-center text-center rounded-3xl">
+          <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-6">
+            <Package size={24} className="text-primary-400" />
+          </div>
+          <h3 className="text-sm font-semibold uppercase text-primary-400 mb-2">No Orders Found</h3>
+          <p className="text-xs text-gray-500 font-medium mb-8">
+            {search || activeFilter
+              ? "We couldn't find any orders matching your filters."
+              : "You haven't placed any orders yet."}
+          </p>
+          {(search || activeFilter) && (
+            <button
+              onClick={() => {
+                setSearch('');
+                setActiveFilter('');
+              }}
+              className="border hover:cursor-pointer rounded-xs border-primary-400 text-primary-400 px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-primary-400 hover:text-white transition-all shadow-sm"
+            >
+              Clear All Filters
+            </button>
+          )}
+        </div>
+      )}
+
+      <OrderDetailDialog
+        orderId={selectedOrderId}
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+      />
+    </div>
+  );
+}
