@@ -1,5 +1,3 @@
-import { type Prisma } from '@prisma/client';
-
 export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
@@ -19,9 +17,9 @@ export interface OrderItem {
   sku?: string | null;
   attributes?: Record<string, unknown>;
   image_url?: string | null;
-  unit_price: number | Prisma.Decimal;
+  unit_price: number;
   quantity: number;
-  total_price: number | Prisma.Decimal;
+  total_price: number;
   created_at?: Date | string;
   updated_at?: Date | string;
 }
@@ -37,10 +35,10 @@ export interface Order {
   receiver_phone: string;
   shipping_address: string;
   zip_code: string;
-  subtotal: number | Prisma.Decimal;
-  discount_amount: number | Prisma.Decimal;
-  shipping_fee: number | Prisma.Decimal;
-  total_amount: number | Prisma.Decimal;
+  subtotal: number;
+  discount_amount: number;
+  shipping_fee: number;
+  total_amount: number;
   note?: string | null;
   cancel_reason?: string | null;
   confirmed_at?: Date | string | null;
