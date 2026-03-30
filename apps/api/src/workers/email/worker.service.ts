@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import * as fs from 'fs';
 import * as Handlebars from 'handlebars';
@@ -11,7 +11,7 @@ import EmailConfig from 'config/email.config';
 const emailSchema = z.string().email();
 
 @Injectable()
-export class WorkerEmailService {
+export class WorkerEmailService implements OnModuleInit {
   private readonly logger = new Logger(WorkerEmailService.name);
   private readonly transporter: nodemailer.Transporter;
   private readonly templateCache = new Map<
@@ -32,9 +32,11 @@ export class WorkerEmailService {
         pass: this.emailConfig.pass,
       },
     });
+  }
 
+  async onModuleInit() {
     // Verify transporter on initialization
-    this.verifyTransporter();
+    await this.verifyTransporter();
   }
 
   private async verifyTransporter(): Promise<void> {
