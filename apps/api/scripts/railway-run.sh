@@ -22,7 +22,7 @@ echo "✅ Migrations completed successfully."
 # Decide what to run based on APP_ROLE
 if [ "$APP_ROLE" = "worker" ]; then
   echo "📧 Starting Email Worker..."
-  exec node dist/src/worker.js
+  exec node dist/workers/email/worker.main.js
 else
   echo "🌐 Starting NestJS API..."
   exec node dist/src/main.js
