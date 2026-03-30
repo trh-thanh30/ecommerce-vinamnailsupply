@@ -1,3 +1,4 @@
+import React from 'react';
 import toast, { type ToastOptions, Toaster } from 'react-hot-toast';
 
 // ─── Toast Defaults ────────────────────────────────────────────────────────────
@@ -20,8 +21,8 @@ const defaultOptions: ToastOptions = {
 // ─── Styled Toast Functions ──────────────────────────────────────────────────
 
 export const toastNotify = {
-  success: (message: string, options?: ToastOptions) => {
-    toast.success(message, {
+  success: (message: React.ReactNode, options?: ToastOptions) => {
+    toast.success(message as any, {
       ...defaultOptions,
       ...options,
       style: {
@@ -32,8 +33,8 @@ export const toastNotify = {
     });
   },
 
-  error: (message: string, options?: ToastOptions) => {
-    toast.error(message, {
+  error: (message: React.ReactNode, options?: ToastOptions) => {
+    toast.error(message as any, {
       ...defaultOptions,
       ...options,
       style: {
@@ -44,8 +45,8 @@ export const toastNotify = {
     });
   },
 
-  info: (message: string, options?: ToastOptions) => {
-    toast(message, {
+  info: (message: React.ReactNode, options?: ToastOptions) => {
+    toast(message as any, {
       ...defaultOptions,
       ...options,
       icon: 'ℹ️',
@@ -57,8 +58,8 @@ export const toastNotify = {
     });
   },
 
-  warning: (message: string, options?: ToastOptions) => {
-    toast(message, {
+  warning: (message: React.ReactNode, options?: ToastOptions) => {
+    toast(message as any, {
       ...defaultOptions,
       ...options,
       icon: '⚠️',
@@ -70,8 +71,8 @@ export const toastNotify = {
     });
   },
 
-  loading: (message: string, options?: ToastOptions) => {
-    return toast.loading(message, {
+  loading: (message: React.ReactNode, options?: ToastOptions) => {
+    return toast.loading(message as any, {
       ...defaultOptions,
       ...options,
       style: {

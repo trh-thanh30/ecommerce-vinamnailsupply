@@ -51,8 +51,16 @@ export const resetPasswordSchema = z
     path: ['confirmPassword'],
   });
 
+/**
+ * Schema for requesting email verification
+ */
+export const requestVerificationSchema = z.object({
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type VerifyInput = z.infer<typeof verifySchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type RequestVerificationInput = z.infer<typeof requestVerificationSchema>;

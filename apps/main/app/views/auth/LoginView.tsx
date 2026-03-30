@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { useToast } from '@repo/shared';
+import { useToast, ApiError } from '@repo/shared';
 import {
   Card,
   CardContent,
@@ -18,6 +18,8 @@ import {
 import { loginSchema, LoginInput } from '@/app/schema/auth.schema';
 import { useAuth } from '@/app/hooks/useAuth';
 import { Eye, EyeOff } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { VerifyAccountDialog } from './VerifyAccountDialog';
 
 interface LoginViewProps {
   onSwitchToRegister?: () => void;
@@ -27,11 +29,14 @@ interface LoginViewProps {
 export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
   const { login, isLoginLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [showVerifyDialog, setShowVerifyDialog] = useState(false);
   const toast = useToast();
+  const router = useRouter();
 
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -46,6 +51,34 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
         toast.success('Welcome back!');
       }
     } catch (error: unknown) {
+      type ErrorDetail = { code?: string; details?: { sessionId?: string } };
+      let errorDetail: ErrorDetail | null = null;
+
+      if (error instanceof ApiError) {
+        const resData = error.data as ({ error?: ErrorDetail } & ErrorDetail) | undefined;
+        errorDetail = resData?.error || resData || null;
+      } else if (error && typeof error === 'object' && 'response' in error) {
+        const resData = (error as { response?: { data?: { error?: ErrorDetail } & ErrorDetail } })
+          .response?.data;
+        errorDetail = resData?.error || resData || null;
+      }
+
+      const sessionId = errorDetail?.details?.sessionId;
+      if (errorDetail?.code === 'EMAIL_NOT_VERIFIED' && sessionId) {
+        toast.error(
+          <div className="flex flex-col gap-1">
+            <p>Email not verified. Please verify your account.</p>
+            <button
+              onClick={() => router.push(`/verify?sessionId=${sessionId}`)}
+              className="text-pink-600 font-bold hover:underline cursor-pointer text-left"
+            >
+              Verify now
+            </button>
+          </div>,
+        );
+        return;
+      }
+
       const message =
         error instanceof Error ? error.message : 'Login failed. Please check your credentials.';
       toast.error(message);
@@ -102,7 +135,14 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
                 </button>
               </div>
               {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
-              <div className="flex justify-end mt-0.5">
+              <div className="flex items-center justify-between mt-3.5">
+                <button
+                  type="button"
+                  onClick={() => setShowVerifyDialog(true)}
+                  className="text-sm font-medium text-pink-600 hover:text-pink-700 hover:underline cursor-pointer"
+                >
+                  Verify account?
+                </button>
                 <Link
                   href="/forgot-password"
                   className="text-sm font-medium text-pink-600 hover:text-pink-700 hover:underline"
@@ -142,6 +182,12 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
           </CardFooter>
         </form>
       </Card>
+
+      <VerifyAccountDialog
+        isOpen={showVerifyDialog}
+        onOpenChange={setShowVerifyDialog}
+        initialEmail={getValues('email')}
+      />
     </div>
   );
 }

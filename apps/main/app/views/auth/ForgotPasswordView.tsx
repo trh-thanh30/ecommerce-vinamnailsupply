@@ -25,10 +25,13 @@ import {
 } from '../../schema/auth.schema';
 import { useAuth } from '@/app/hooks/useAuth';
 
+import { useCountdown } from '@/app/hooks/useCountdown';
+
 export function ForgotPasswordView() {
   const { forgotPassword, resetPassword, isForgotPasswordLoading, isResetPasswordLoading } =
     useAuth();
   const toast = useToast();
+  const { secondsLeft, isCounting, start: startCountdown } = useCountdown('forgot-password', 60);
 
   // Step management: 'request' or 'reset'
   const [step, setStep] = useState<'request' | 'reset'>('request');
@@ -58,6 +61,7 @@ export function ForgotPasswordView() {
         setSessionId(sId);
         setStep('reset');
         toast.success('Reset code sent! Please check your email.');
+        startCountdown();
       } else {
         toast.error('Failed to get session. Please try again.');
       }
@@ -65,6 +69,20 @@ export function ForgotPasswordView() {
       // Catch error to prevent Next.js overlay.
       const message =
         error instanceof Error ? error.message : 'Failed to send reset code. Please try again.';
+      toast.error(message);
+    }
+  };
+
+  const handleResendCode = async () => {
+    const email = requestForm.getValues('email');
+    if (!email) return;
+    try {
+      await forgotPassword({ email });
+      toast.success('Reset code resent! Please check your email.');
+      startCountdown();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to resend code. Please try again.';
       toast.error(message);
     }
   };
@@ -89,7 +107,7 @@ export function ForgotPasswordView() {
           <div className="flex items-center mb-2">
             <Link
               href="/login"
-              className="text-sm text-zinc-500 hover:text-pink-600 flex items-center gap-1 transition-colors group"
+              className="text-sm text-zinc-500 hover:text-primary-400 flex items-center gap-1 transition-colors group"
             >
               <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
               Back to Sign In
@@ -118,7 +136,7 @@ export function ForgotPasswordView() {
                   type="email"
                   placeholder="name@example.com"
                   {...requestForm.register('email')}
-                  className={`focus-visible:border-pink-500 ${requestForm.formState.errors.email ? 'border-red-500' : ''}`}
+                  className={`focus-visible:border-primary-400 focus-visible:ring-primary-400/30 border-primary-100 ${requestForm.formState.errors.email ? 'border-red-500' : ''}`}
                 />
                 {requestForm.formState.errors.email && (
                   <p className="text-xs text-red-500">
@@ -206,10 +224,21 @@ export function ForgotPasswordView() {
               >
                 {isResetPasswordLoading ? 'Updating...' : 'Update Password'}
               </Button>
+              <div className="text-center text-sm text-zinc-600 mt-2">
+                Didn&apos;t receive a code?{' '}
+                <button
+                  type="button"
+                  className="font-semibold text-primary-400 hover:text-primary-500 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={handleResendCode}
+                  disabled={isForgotPasswordLoading || isCounting}
+                >
+                  {isCounting ? `Resend (${secondsLeft}s)` : 'Resend'}
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => setStep('request')}
-                className="text-xs text-zinc-500 hover:text-pink-600 underline"
+                className="text-xs text-zinc-500 hover:text-pink-600 underline mt-2"
               >
                 Use a different email
               </button>

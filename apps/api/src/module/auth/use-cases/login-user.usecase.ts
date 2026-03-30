@@ -10,6 +10,7 @@ import { UsersService } from 'module/user/user.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { LoginDto } from '../dto/login.dto';
 import { AuthTokenService } from '../service/auth-token.service';
+import { VerificationSessionService } from '../service/verification-session.service';
 
 export interface AuthResponse {
   access_token: string;
@@ -31,6 +32,7 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
     private readonly prismaService: PrismaService,
     private readonly bcryptService: BcryptService,
     private readonly tokenService: AuthTokenService,
+    private readonly verificationSessionService: VerificationSessionService,
   ) {}
 
   async execute(
@@ -59,15 +61,22 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
     if (!isPasswordValid) {
       throw new ValidationError(this.errorMessages.INVALID_CREDENTIALS);
     }
-
+    if (user.status !== user_status.ACTIVE) {
+      throw new ValidationError(this.errorMessages.ACCOUNT_INACTIVE);
+    }
     // Check if user requires verification
     if (!user.is_verified) {
-      return {
-        access_token: '',
-        refresh_token: '',
-        user,
-        requiresVerification: true,
-      };
+      const sessionId = await this.verificationSessionService.createSession(
+        user.email,
+      );
+      throw new ValidationError(
+        this.errorMessages.EMAIL_NOT_VERIFIED,
+        'EMAIL_NOT_VERIFIED',
+        {
+          requiresVerification: true,
+          sessionId,
+        },
+      );
     }
 
     // Validate user can login

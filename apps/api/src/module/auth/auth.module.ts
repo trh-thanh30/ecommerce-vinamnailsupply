@@ -17,6 +17,7 @@ import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
 import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
+import { RequestVerificationUseCase } from './use-cases/request-verification.usecase';
 import { ConfigModule } from '@nestjs/config';
 
 @Module({
@@ -29,6 +30,7 @@ import { ConfigModule } from '@nestjs/config';
     ForgotPasswordUseCase,
     ResetPasswordUseCase,
     RefreshTokenUseCase,
+    RequestVerificationUseCase,
     PrismaService,
     CodeService,
     AuthTokenService,
@@ -50,6 +52,7 @@ import { ConfigModule } from '@nestjs/config';
     AuthTokenService,
     VerificationSessionService,
     RefreshTokenUseCase,
+    RequestVerificationUseCase,
   ],
 })
 export class AuthModule {}

@@ -6,6 +6,7 @@ import {
   ForgotPasswordInput,
   VerifyInput,
   ResetPasswordInput,
+  RequestVerificationInput,
 } from '../schema/auth.schema';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useRouter } from 'next/navigation';
@@ -112,6 +113,24 @@ export const useAuth = () => {
     },
   });
 
+  // Gửi lại mã xác thực
+  const resendVerificationMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const response = await http.post('/auth/resend-verification', {
+        sessionId,
+      });
+      return response.data;
+    },
+  });
+
+  // Yêu cầu xác thực tài khoản
+  const requestVerificationMutation = useMutation({
+    mutationFn: async (data: RequestVerificationInput) => {
+      const response = await http.post('/auth/request-verification', data);
+      return response.data.data;
+    },
+  });
+
   return {
     // Dùng mutateAsync để có thể await và kiểm tra truthiness (nếu cần)
     login: loginMutation.mutateAsync,
@@ -121,6 +140,8 @@ export const useAuth = () => {
     forgotPassword: forgotPasswordMutation.mutateAsync,
     resetPassword: resetPasswordMutation.mutateAsync,
     getProfile: getProfileMutation.mutateAsync,
+    resendVerification: resendVerificationMutation.mutateAsync,
+    requestVerification: requestVerificationMutation.mutateAsync,
 
     // Trạng thái Loading
     isLoading:
@@ -130,12 +151,19 @@ export const useAuth = () => {
       logoutMutation.isPending ||
       forgotPasswordMutation.isPending ||
       resetPasswordMutation.isPending ||
-      getProfileMutation.isPending,
+      getProfileMutation.isPending ||
+      resendVerificationMutation.isPending ||
+      requestVerificationMutation.isPending,
     isLoginLoading: loginMutation.isPending,
     isRegisterLoading: registerMutation.isPending,
-    isVerifyLoading: verifyMutation.isPending,
+    isVerifyLoading:
+      verifyMutation.isPending ||
+      resendVerificationMutation.isPending ||
+      requestVerificationMutation.isPending,
+    isResending: resendVerificationMutation.isPending,
     isForgotPasswordLoading: forgotPasswordMutation.isPending,
     isResetPasswordLoading: resetPasswordMutation.isPending,
     isProfileLoading: getProfileMutation.isPending,
+    isRequestingVerification: requestVerificationMutation.isPending,
   };
 };
