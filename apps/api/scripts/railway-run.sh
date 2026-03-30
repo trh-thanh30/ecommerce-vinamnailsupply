@@ -2,11 +2,11 @@
 set -e
 
 echo "🚀 Starting Railway Runtime Script..."
+echo "🎭 APP_ROLE=$APP_ROLE"
 
-# Check if DATABASE_URL is available
+# Check DATABASE_URL
 if [ -z "$DATABASE_URL" ]; then
-  echo "❌ Error: DATABASE_URL is not set!"
-  # Don't exit here, let prisma fail if it must
+  echo "❌ Warning: DATABASE_URL is not set!"
 fi
 
 echo "📂 Current directory: $(pwd)"
@@ -14,12 +14,16 @@ echo "🔍 Checking for migration files..."
 ls -R prisma/migrations || echo "No migrations folder found"
 
 echo "🔄 Running database migrations..."
-# Attempt to resolve the P3009 lock if it exists for the baseline migration
 ./node_modules/.bin/prisma migrate resolve --applied 20260328080452 --schema prisma/schema.prisma || echo "ℹ️ Migration already resolved or not needed."
-
 ./node_modules/.bin/prisma migrate deploy
 
 echo "✅ Migrations completed successfully."
 
-echo "🌐 Starting NestJS application..."
-exec node dist/main.js
+# Decide what to run based on APP_ROLE
+if [ "$APP_ROLE" = "worker" ]; then
+  echo "📧 Starting Email Worker..."
+  exec node dist/workers/email/worker.main.js
+else if ["$APP_ROLE" = "api" ] then
+  echo "🌐 Starting NestJS API..."
+  exec node dist/main.js
+fi
