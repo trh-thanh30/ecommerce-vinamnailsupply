@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@repo/ui/dialog';
-import { MapPin, CheckCircle2, User, Phone } from 'lucide-react';
+import { BookUser, CheckCircle2, MapPin, Phone, User, X } from 'lucide-react';
 import { useAddress } from '@/app/hooks/useAddress';
 import { Address } from '@/app/api/address.api';
 import { useToast } from '@repo/shared';
@@ -28,19 +28,32 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
       <DialogTrigger asChild>
         {trigger || (
           <button className="text-xs font-semibold uppercase tracking-widest text-primary-400 hover:text-primary-500 transition-colors flex items-center gap-2 group/btn">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary-200 group-hover/btn:bg-primary-500 transition-colors" />
-            Select from saved addresses
+            <BookUser size={14} className="group-hover/btn:scale-110 transition-transform" />
+            My List Address
           </button>
         )}
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden sm:rounded-none border-zinc-100">
-        <DialogHeader className="p-8 border-b border-zinc-50 bg-white sticky top-0 z-10">
-          <DialogTitle className="text-2xl font-semibold text-gray-900 uppercase tracking-tight flex items-center gap-4">
-            <div className="p-3 bg-primary-50 rounded-full">
-              <MapPin className="text-primary-400" size={24} />
+        <DialogHeader className="p-4 sm:p-8 border-b border-zinc-50 bg-white sticky top-0 z-10 flex-row items-center justify-between">
+          <DialogTitle className="text-sm sm:text-4xl font-semibold text-gray-900 uppercase tracking-tight flex items-center gap-2 sm:gap-4 flex-1">
+            <div className="p-2 sm:p-3 bg-primary-50 rounded-full shrink-0">
+              <MapPin className="text-primary-400 w-4 h-4 sm:w-6 sm:h-6" />
             </div>
             Your Saved Addresses
           </DialogTitle>
+          <button
+            onClick={() => setOpen(false)}
+            className="p-2 -mr-2 transition-all uppercase text-[10px] sm:text-xs font-bold tracking-widest flex items-center gap-2 group/close active:scale-90"
+          >
+            <span className="hidden sm:inline opacity-0 group-hover/close:opacity-100 transition-opacity text-zinc-400 group-hover/close:text-primary-500">
+              Close
+            </span>
+            <X
+              size={20}
+              className="text-primary-500 lg:text-gray-900 lg:group-hover/close:text-primary-500 group-hover/close:scale-110 transition-all duration-300 cursor-pointer"
+              strokeWidth={3}
+            />
+          </button>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-8 bg-zinc-50/30">

@@ -169,10 +169,13 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-primary-500/5 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-          <p className="text-gray-900/40 text-xs flex items-center font-medium text-nowrap">
-            &copy; {currentYear} Nail Supplies. <span className="mx-2 text-gold">|</span> Made with{' '}
-            <Heart size={12} className="mx-1 text-primary-400 fill-primary-400" /> for the nail
-            industry.
+          <p className="text-gray-900/40 text-[10px] sm:text-xs flex flex-col sm:flex-row items-center font-medium text-center sm:text-left gap-1 sm:gap-0">
+            <span>&copy; {currentYear} Nail Supplies.</span>
+            <span className="hidden sm:inline mx-2 text-gold">|</span>
+            <span className="flex items-center">
+              Made with <Heart size={10} className="mx-1 text-primary-400 fill-primary-400" /> for
+              the nail industry.
+            </span>
           </p>
           <div className="flex items-center gap-2.5">
             {[

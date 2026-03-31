@@ -336,7 +336,7 @@ export default function ProductCard({
         </div>
 
         {/* Mobile Slider using CSS Scroll Snapping */}
-        <div className="md:hidden relative group">
+        <div className="md:hidden relative group overflow-hidden">
           <div
             className="grid grid-flow-col auto-cols-[75%] sm:auto-cols-[45%] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
             style={{ WebkitOverflowScrolling: 'touch' }}

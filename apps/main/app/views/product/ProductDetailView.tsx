@@ -58,19 +58,19 @@ export default function ProductDetailView() {
       />
 
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-8 sm: text-xs lg:mb-10">
-        <Link href="/" className="hover:text-primary-500 transition-colors">
+      <nav className="flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-8 lg:mb-10 flex-nowrap overflow-hidden">
+        <Link href="/" className="hover:text-primary-500 transition-colors shrink-0">
           Home
         </Link>
-        <ChevronRight size={10} />
+        <ChevronRight size={10} className="shrink-0" />
         <Link
           href="/product-category/gel-polish"
-          className="hover:text-primary-500 transition-colors"
+          className="hover:text-primary-500 transition-colors shrink-0"
         >
           {product.category_name}
         </Link>
-        <ChevronRight size={10} />
-        <span className="text-primary-500 font-semibold">{product.name}</span>
+        <ChevronRight size={10} className="shrink-0" />
+        <span className="text-primary-500 font-semibold truncate min-w-0">{product.name}</span>
       </nav>
 
       <div className="flex flex-col gap-16 lg:gap-24">

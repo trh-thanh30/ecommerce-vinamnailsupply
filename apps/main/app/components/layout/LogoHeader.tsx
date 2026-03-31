@@ -16,7 +16,7 @@ export default function LogoHeader({ logoUrl, logoAlt }: LogoHeaderProps) {
           alt={logoAlt || 'Logo'}
           width={500}
           height={500}
-          className="h-20 w-20 object-contain mix-blend-multiply"
+          className="h-16 w-16 sm:h-20 sm:w-20 object-contain mix-blend-multiply"
         />
       ) : (
         <span className="font-black text-4xl tracking-tighter text-black uppercase">

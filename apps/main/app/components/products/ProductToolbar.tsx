@@ -96,7 +96,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
   return (
     <div className="bg-white rounded-md border border-gray-100 shadow-xs mb-8">
       {/* Top Row: Showing & Display Controls */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 md:px-8 md:py-6">
         <ShowingResults
           currentPage={currentPage}
           itemsPerPage={itemsPerPage}
@@ -104,24 +104,22 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
           className="w-full md:w-auto justify-center md:justify-start"
           textClassName="text-primary-400"
         />
-        <div className="w-full md:w-auto overflow-visible">
+        <div className="w-full md:w-auto">
           {/* Desktop Controls */}
-          <div className="hidden md:flex items-center justify-end gap-4 min-w-max pb-2 md:pb-0">
+          <div className="hidden md:flex items-center justify-end gap-3 lg:gap-4 pb-2 md:pb-0">
             <ViewAsSelector current={gridCols} onChange={setGridCols} />
-            <div className="h-6 w-px bg-zinc-200" />
+            <div className="h-6 w-px bg-zinc-200 mx-1" />
             <ItemsPerPageSelector value={itemsPerPage} onChange={setItemsPerPage} />
-            <div className="h-6 w-px bg-zinc-200" />
-            <SortSelect value={sortValue} onSelect={onSortSelect} />
           </div>
 
           {/* Mobile Controls */}
-          <div className="flex md:hidden flex-row items-center justify-between w-full pb-2 gap-2">
+          <div className="flex md:hidden flex-row items-center justify-between w-full pb-2 gap-1 sm:gap-2">
             <button
               onClick={onOpenAdvancedFilters}
               className="flex items-center gap-1.5 text-sm font-semibold  tracking-widest text-primary-400 bg-white px-3 py-1.5 rounded-full border border-primary-400 shadow-sm shrink-0"
             >
               <SlidersHorizontal size={14} />
-              Filter
+              <span className="hidden sm:inline">Filter</span>
             </button>
 
             <ViewAsSelector current={gridCols} onChange={setGridCols} />
@@ -135,7 +133,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
       <div className="h-px bg-[#eaddcf]/40 mx-5 md:mx-8 hidden md:block" />
 
       {/* Bottom Row: Quick Filters */}
-      <div className="hidden md:flex flex-wrap items-center gap-2 p-5 md:px-8 md:py-5">
+      <div className="hidden md:flex flex-wrap items-center gap-2 p-4 md:px-8 md:py-5">
         <QuickFilterDropdown
           label="Brand"
           options={brandOptions}
@@ -177,6 +175,13 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
             </span>
           )}
         </button>
+
+        <div className="flex-1" />
+
+        <div className="flex items-center gap-2">
+          <div className="h-6 w-px bg-[#eaddcf]/60 mx-1 hidden lg:block" />
+          <SortSelect value={sortValue} onSelect={onSortSelect} />
+        </div>
 
         {hasActiveFilters && (
           <button
