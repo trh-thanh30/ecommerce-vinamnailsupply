@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { Check, ChevronDown, MapPin } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
-import { AddressFormFieldNames, CommonAddressForm, InputField } from '../address/CommonAddressForm';
+import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
 import { SelectAddressDialog } from './SelectAddressDialog';
 
 interface BillingFormProps {
@@ -199,16 +199,6 @@ export default function BillingForm({
             </h3>
             <SelectAddressDialog onSelect={handleAddressSelect} />
           </div>
-
-          <InputField
-            label="Email address"
-            type="email"
-            required
-            name="billing_email"
-            placeholder="Email address"
-            register={register}
-            error={errors.billing_email?.message}
-          />
 
           <CommonAddressForm
             register={register}

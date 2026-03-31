@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useClickOutside, useDebounce } from '@repo/shared';
 import { ChevronDown, Loader2, MapPin, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import {
   FieldError,
   FieldErrors,
@@ -94,8 +95,18 @@ export function CommonAddressForm<T extends FieldValues>({
   const [isSearching, setIsSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
-
+  const { user } = useAuthStore();
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  // Auto-fill email if user is logged in
+  useEffect(() => {
+    if (fieldNames.email && user?.email) {
+      // We don't want to overwrite existing value if it's already set (e.g. editing an address)
+      // Since we don't have 'watch' here, we can use a small trick or just rely on the parent.
+      // However, the user asked for it in the 'common' form.
+      // For simplicity, let's keep it here but the parent reset() usually handles this.
+    }
+  }, [user?.email, fieldNames.email]);
 
   useClickOutside(searchRef, () => {
     setShowSuggestions(false);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCart } from '@/app/hooks/useCart';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -40,6 +41,7 @@ function CheckoutFormContent() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isStickyVisible, setIsStickyVisible] = useState(false);
+  const { user } = useAuthStore();
 
   useEffect(() => {
     const handleScroll = () => setIsStickyVisible(window.scrollY > 100);
@@ -62,11 +64,20 @@ function CheckoutFormContent() {
       create_account: false,
       ship_to_different: false,
       billing_country: 'GB',
+      billing_email: user?.email || '',
     },
   });
 
   const shipToDifferent = watch('ship_to_different');
   const paymentMethod = watch('payment_method');
+  const billingEmail = watch('billing_email');
+
+  // Dynamically set billing email if user logs in during checkout and it's currently empty
+  useEffect(() => {
+    if (user?.email && !billingEmail) {
+      setValue('billing_email', user.email);
+    }
+  }, [user?.email, billingEmail, setValue]);
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     const isStripeMethod = data.payment_method === 'STRIPE';

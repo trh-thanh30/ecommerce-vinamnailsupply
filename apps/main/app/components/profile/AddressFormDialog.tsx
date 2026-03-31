@@ -9,6 +9,7 @@ import { addressSchema, AddressFormData } from '../../schema/address.schema';
 import { Address } from '../../api/address.api';
 import { CommonAddressForm, AddressFormFieldNames } from '../address/CommonAddressForm';
 import { Check } from 'lucide-react';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 
 interface AddressFormDialogProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function AddressFormDialog({
   title,
 }: AddressFormDialogProps) {
   const { success } = useToast();
+  const { user } = useAuthStore();
 
   const {
     register,
@@ -36,16 +38,6 @@ export function AddressFormDialog({
   } = useForm<AddressFormData>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
-      email: '',
-      first_name: '',
-      last_name: '',
-      receiver_name: '',
-      phone: '',
-      address_line1: '',
-      address_line2: '',
-      city: '',
-      state: '',
-      postal_code: '',
       country: 'GB',
       note: '',
       is_default: false,
@@ -71,7 +63,7 @@ export function AddressFormDialog({
       });
     } else if (open && !initialData) {
       reset({
-        email: '',
+        email: user?.email || '',
         first_name: '',
         last_name: '',
         receiver_name: '',
@@ -86,7 +78,7 @@ export function AddressFormDialog({
         is_default: false,
       });
     }
-  }, [open, initialData, reset]);
+  }, [open, initialData, reset, user?.email]);
 
   const onFormSubmit = async (data: AddressFormData) => {
     try {

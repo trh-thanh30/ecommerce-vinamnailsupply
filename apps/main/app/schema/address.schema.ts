@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const addressSchema = z.object({
-  email: z.string().trim().email('Invalid email address').optional().or(z.literal('')),
+  email: z.string().trim().email('Invalid email address').optional(),
   first_name: z.string().trim().min(2, 'First name must be at least 2 characters'),
   last_name: z.string().trim().min(2, 'Last name must be at least 2 characters'),
   receiver_name: z.string().trim().optional(),
