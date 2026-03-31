@@ -4,16 +4,24 @@ import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
 import ContinueShoppingButton from '@/app/(shop)/cart/components/ContinueShoppingButton';
+import { useCart } from '@/app/hooks/useCart';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function OrderSuccessView() {
   const [mounted, setMounted] = useState(false);
   const [orderNumber, setOrderNumber] = useState('');
+  const { clearSelection } = useCart();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     setMounted(true);
     // Generate a random order number
     setOrderNumber(Math.random().toString(36).toUpperCase().substring(2, 10));
-  }, []);
+
+    // Clear cart and selection on success page mount (handles redirects)
+    queryClient.invalidateQueries({ queryKey: ['cart'] });
+    clearSelection();
+  }, [queryClient, clearSelection]);
 
   if (!mounted) return null;
 

@@ -4,9 +4,18 @@ import Image from 'next/image';
 import Link from 'next/link';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
-import { Star, Truck, ShieldCheck, Minus, Plus, ArrowRight } from 'lucide-react';
+import {
+  Star,
+  Truck,
+  ShieldCheck,
+  Minus,
+  Plus,
+  ArrowRight,
+  X,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import SaleBtn from './SaleBtn';
-import { useImageZoom } from '@/app/(shop)/product-category/hooks/useImageZoom';
 import { formatPrice, cn } from '@/lib/utils';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,7 +28,6 @@ interface PreviewProductProps {
 
 export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProductProps) {
   const [quantity, setQuantity] = useState(1);
-  const { zoomStyles, handleMouseMove, handleMouseEnter, handleMouseLeave } = useImageZoom();
 
   const { data: product, isLoading, error } = useProductBySlug(isOpen ? slug : null);
 
@@ -61,6 +69,15 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     }
   }, [product, dynamicAttributes]);
 
+  // Reset state when modal is closed
+  useEffect(() => {
+    if (!isOpen) {
+      setQuantity(1);
+      setActiveImage(PLACEHOLDER_IMAGE);
+      setSelectedAttributes({});
+    }
+  }, [isOpen]);
+
   if (!product && !isLoading) return null;
 
   const handleAttributeSelect = (name: string, term: string) => {
@@ -70,9 +87,33 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     }));
   };
 
+  const images = product?.images || [PLACEHOLDER_IMAGE];
+  const activeIndex = images.indexOf(activeImage);
+
+  const handleNext = () => {
+    if (activeIndex < images.length - 1) {
+      const nextImg = images[activeIndex + 1];
+      if (nextImg) setActiveImage(nextImg);
+    }
+  };
+
+  const handlePrev = () => {
+    if (activeIndex > 0) {
+      const prevImg = images[activeIndex - 1];
+      if (prevImg) setActiveImage(prevImg);
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-[95vw] lg:max-w-[85vw] w-full p-0 overflow-hidden border-gray-400/30 shadow-[0_0_50px_-12px_rgba(0,0,0,0.25)] rounded-2xl duration-300 ease-out bg-white backdrop-blur-2xl">
+      <DialogContent className="max-w-[95vw] lg:max-w-[85vw] w-full p-0 overflow-hidden border-gray-400/30 shadow-[0_0_50px_-12px_rgba(0,0,0,0.25)] rounded-2xl duration-300 ease-out bg-white backdrop-blur-2xl [&>button]:hidden text-gray-900">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 z-50 p-1.5 bg-white rounded-full text-zinc-900 hover:bg-zinc-100 transition-all active:scale-95 border border-zinc-200 shadow-md"
+        >
+          <X size={16} strokeWidth={3} />
+        </button>
         <DialogTitle className="sr-only">
           {isLoading
             ? 'Loading Product Preview'
@@ -132,7 +173,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
         ) : (
           <div className="flex flex-col lg:flex-row h-full max-h-[92vh] lg:h-[85vh] min-h-125 lg:min-h-175 overflow-y-auto lg:overflow-hidden">
             {/* Column 1: Image Gallery */}
-            <div className="w-full lg:w-[50%] bg-zinc-50/30 relative flex flex-col md:flex-row p-4 md:p-8 gap-4 md:gap-6 shrink-0 h-100 md:h-125 lg:h-auto">
+            <div className="w-full lg:w-[50%] bg-zinc-50/30 relative flex flex-col md:flex-row p-4 md:p-8 gap-4 md:gap-6 shrink-0 h-100 md:h-125 lg:h-auto overflow-hidden">
               {/* Vertical Thumbnails */}
               <div className="flex flex-row md:flex-col gap-3 md:gap-4 overflow-x-auto md:overflow-y-auto max-w-full md:max-h-full pb-2 md:pb-4 scrollbar-hide shrink-0 z-10">
                 {(product.images && product.images.length > 0
@@ -165,7 +206,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
               </div>
 
               {/* Main Image Container */}
-              <div className="relative flex-1 bg-white rounded-3xl border border-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden cursor-zoom-in group flex items-center justify-center">
+              <div className="relative flex-1 bg-white rounded-3xl border border-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden cursor-default group flex items-center justify-center">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={activeImage}
@@ -174,10 +215,6 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     exit={{ opacity: 0, x: -20, scale: 0.95 }}
                     transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
                     className="relative w-full h-full p-8"
-                    onMouseMove={handleMouseMove}
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
-                    style={zoomStyles}
                   >
                     <Image
                       src={activeImage}
@@ -188,6 +225,60 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     />
                   </motion.div>
                 </AnimatePresence>
+
+                {/* Navigation Hit Areas (Universal) */}
+                {images.length > 1 && (
+                  <>
+                    <div
+                      className="absolute left-0 top-0 bottom-0 w-1/4 z-20 cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePrev();
+                      }}
+                    />
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1/4 z-20 cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleNext();
+                      }}
+                    />
+
+                    {/* Visible Arrows */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handlePrev();
+                      }}
+                      disabled={activeIndex <= 0}
+                      className={cn(
+                        'absolute left-4 top-1/2 -translate-y-1/2 z-30 p-2 bg-primary-400 rounded-full shadow-md text-white hover:bg-primary-500 transition-all active:scale-95 hidden md:flex',
+                        activeIndex <= 0 ? 'opacity-0 pointer-events-none' : 'opacity-100',
+                      )}
+                    >
+                      <ChevronLeft size={20} strokeWidth={2.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleNext();
+                      }}
+                      disabled={activeIndex >= images.length - 1}
+                      className={cn(
+                        'absolute right-4 top-1/2 -translate-y-1/2 z-30 p-2 bg-primary-400 rounded-full shadow-md text-white hover:bg-primary-500 transition-all active:scale-95 hidden md:flex',
+                        activeIndex >= images.length - 1
+                          ? 'opacity-0 pointer-events-none'
+                          : 'opacity-100',
+                      )}
+                    >
+                      <ChevronRight size={20} strokeWidth={2.5} />
+                    </button>
+                  </>
+                )}
 
                 {product.base_price > (product.sale_price ?? product.base_price) && (
                   <motion.div
@@ -246,11 +337,6 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     />
                   ))}
                 </div>
-                {/* <span className="text-gray-900 font-black text-xs">5.0</span>
-                <span className="text-[#eaddcf] text-xs">|</span> */}
-                {/* <span className="text-gray-900/40 text-[11px] font-bold uppercase tracking-widest cursor-pointer hover:text-gray-900 transition-colors">
-                  1200 Reviews
-                </span> */}
               </motion.div>
 
               <motion.div
@@ -259,7 +345,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.25 }}
                 className="mb-4  flex items-baseline gap-4"
               >
-                <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] leading-none">
+                <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] font-primary leading-none">
                   £{formatPrice(product.sale_price ?? product.base_price)}
                 </span>
                 {product.sale_price && product.sale_price !== product.base_price && (
@@ -297,8 +383,12 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       </div>
                       <div className="flex items-center justify-between border border-gray-200 p-1 rounded-full overflow-hidden group/qty relative bg-white shadow-inner min-w-40">
                         <motion.button
+                          type="button"
                           whileTap={{ scale: 0.8 }}
-                          onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setQuantity(Math.max(1, quantity - 1));
+                          }}
                           className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all disabled:opacity-20 text-gray-900 rounded-full"
                           disabled={quantity <= 1}
                         >
@@ -308,8 +398,12 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                           {quantity}
                         </span>
                         <motion.button
+                          type="button"
                           whileTap={{ scale: 0.8 }}
-                          onClick={() => setQuantity(quantity + 1)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setQuantity(quantity + 1);
+                          }}
                           className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all text-gray-900 rounded-full"
                         >
                           <Plus size={12} strokeWidth={3} />
@@ -327,10 +421,14 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                             <div className="flex flex-wrap gap-2">
                               {attr.terms.map((term, tIdx) => (
                                 <motion.button
+                                  type="button"
                                   key={tIdx}
                                   whileHover={{ scale: 1.05 }}
                                   whileTap={{ scale: 0.95 }}
-                                  onClick={() => handleAttributeSelect(attr.name, term.name)}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    handleAttributeSelect(attr.name, term.name);
+                                  }}
                                   className={cn(
                                     'px-5 py-2 text-[10px] font-black transition-all border-2 uppercase tracking-[0.15em] rounded-xl',
                                     selectedAttributes[attr.name] === term.name

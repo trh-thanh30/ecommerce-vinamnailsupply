@@ -85,7 +85,7 @@ export default function MoreFiltersSidebar({
       />
 
       {/* Sidebar */}
-      <div className="fixed inset-y-0 right-0 z-110 w-full max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
+      <div className="fixed inset-y-0 left-0 z-110 w-full max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
           <h2 className="text-lg font-black text-zinc-900 uppercase tracking-wide">More Filters</h2>

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-
 import Image from 'next/image';
 
 interface LogoHeaderProps {
@@ -17,7 +16,7 @@ export default function LogoHeader({ logoUrl, logoAlt }: LogoHeaderProps) {
           alt={logoAlt || 'Logo'}
           width={500}
           height={500}
-          className="h-24 w-24 object-contain mix-blend-multiply"
+          className="h-20 w-20 object-contain mix-blend-multiply"
         />
       ) : (
         <span className="font-black text-4xl tracking-tighter text-black uppercase">

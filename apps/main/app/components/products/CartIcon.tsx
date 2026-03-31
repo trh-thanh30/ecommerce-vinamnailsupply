@@ -1,5 +1,5 @@
 'use client';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Loader2 } from 'lucide-react';
 import { useCart } from '@/app/hooks/useCart';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation';
 
 export default function CartIcon() {
   const pathName = usePathname();
-  const { getItemCount } = useCart();
+  const { getItemCount, isLoading } = useCart();
   const [mounted, setMounted] = useState(false);
 
   // Tránh lỗi hydration trong Next.js khi dùng localStorage
@@ -39,10 +39,16 @@ export default function CartIcon() {
               className="transition-all duration-500 ease-in-out"
             />
           </div>
-          {itemCount > 0 && (
-            <span className="absolute -top-0.5 -right-1 bg-primary-400 text-[#fff9f3] text-[9px] font-bold h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-2 ring-[#fff9f3] transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
-              {itemCount > 99 ? '99+' : itemCount}
+          {mounted && isLoading ? (
+            <span className="absolute -top-0.5 -right-1 bg-white text-primary-400 h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-1 ring-primary-100 animate-spin">
+              <Loader2 size={10} strokeWidth={3} />
             </span>
+          ) : (
+            itemCount > 0 && (
+              <span className="absolute -top-1.5 -right-2 bg-primary-400 text-[#fff9f3] text-[9.5px] font-bold h-4.5 min-w-[18px] px-1.25 flex items-center justify-center rounded-full shadow-md ring-2 ring-white transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
+                {itemCount}
+              </span>
+            )
           )}
         </div>
       </Link>
