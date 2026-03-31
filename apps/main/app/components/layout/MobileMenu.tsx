@@ -84,14 +84,14 @@ export default function MobileMenu() {
             href={`/product-category/${cat.slug}`}
             onClick={() => setIsOpen(false)}
             className={cn(
-              'flex-1 py-4 transition-colors font-medium text-sm tracking-wide',
+              'flex-1 py-4 transition-colors font-medium text-xs sm:text-sm tracking-wide min-w-0',
               isPathActive
                 ? 'text-primary-500 bg-primary-50/10'
                 : 'text-zinc-800 hover:text-gray-900',
               depth === 0 ? 'px-6' : depth === 1 ? 'pl-10 pr-6' : 'pl-14 pr-6',
             )}
           >
-            {cat.name}
+            <span className="truncate">{cat.name}</span>
           </Link>
           {hasChildren && (
             <button
@@ -115,14 +115,14 @@ export default function MobileMenu() {
   };
 
   return (
-    <div className="md:hidden order-first">
+    <div className="xl:hidden order-first">
       {/* Hamburger Button */}
       <button
         onClick={() => setIsOpen(true)}
         className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
         aria-label="Open Menu"
       >
-        <Menu size={24} />
+        <Menu size={22} />
       </button>
 
       {/* Portal Content */}
@@ -144,7 +144,7 @@ export default function MobileMenu() {
               }`}
             >
               <div className="flex flex-col h-full">
-                <div className="flex items-center justify-between p-4 border-b border-gray-100">
+                <div className="flex items-center justify-between p-4 border-b border-gray-100 overflow-x-hidden">
                   <span className="font-bold text-lg text-zinc-900 tracking-tight">MENU</span>
                   <button
                     onClick={() => setIsOpen(false)}
@@ -155,21 +155,24 @@ export default function MobileMenu() {
                   </button>
                 </div>
 
-                <div className="p-4 border-b border-gray-100">
-                  <SearchBar className="bg-gray-50 border-none" onClose={() => setIsOpen(false)} />
+                <div className="p-4 border-b border-gray-100 overflow-x-hidden">
+                  <SearchBar
+                    className="bg-gray-50 border-none w-full"
+                    onClose={() => setIsOpen(false)}
+                  />
                 </div>
 
                 <nav className="flex-1 overflow-y-auto pb-10">
                   {/* Auth Section at Top */}
                   <div className="mb-6 border-b border-gray-100 bg-zinc-50/50">
                     {isAuthenticated ? (
-                      <div className="px-6 py-8">
+                      <div className="px-6 py-10 bg-linear-to-b from-primary-50/30 to-transparent border-b border-gray-100">
                         <button
                           onClick={() => setIsAuthExpanded(!isAuthExpanded)}
-                          className="w-full flex items-center justify-between text-left outline-none group"
+                          className="w-full flex flex-col items-center text-center outline-none group"
                         >
-                          <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 rounded-full bg-primary-100 flex items-center justify-center text-primary-500 font-bold text-xl uppercase tracking-widest shrink-0 border border-primary-200">
+                          <div className="relative mb-4">
+                            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center text-primary-500 font-bold text-2xl uppercase tracking-widest shrink-0 border-2 border-primary-100 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-primary-400">
                               {user?.avatar_url ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
@@ -181,22 +184,25 @@ export default function MobileMenu() {
                                 userInitials
                               )}
                             </div>
-                            <div className="min-w-0">
-                              <p className="font-semibold text-gray-900 text-lg uppercase tracking-widest truncate w-56">
-                                {userName}
-                              </p>
-                              <p className="text-xs text-primary-400 font-semibold tracking-wide truncate w-56">
-                                {user?.email}
-                              </p>
+                            <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary-400 rounded-full flex items-center justify-center text-white border-2 border-white shadow-sm">
+                              <ChevronDown
+                                size={14}
+                                className={cn(
+                                  'transition-transform duration-300 ease-in-out',
+                                  isAuthExpanded && 'rotate-180',
+                                )}
+                              />
                             </div>
                           </div>
-                          <ChevronDown
-                            size={20}
-                            className={cn(
-                              'text-gray-400 transition-transform duration-300 ease-in-out shrink-0 group-hover:text-primary-400',
-                              isAuthExpanded && 'rotate-180 text-primary-400',
-                            )}
-                          />
+
+                          <div className="w-full min-w-0">
+                            <p className="font-bold text-gray-900 text-base uppercase tracking-[0.15em] truncate mb-0.5">
+                              {userName}
+                            </p>
+                            <p className="text-xs text-primary-400 font-semibold tracking-wide truncate opacity-80">
+                              {user?.email}
+                            </p>
+                          </div>
                         </button>
 
                         <div
@@ -294,7 +300,7 @@ export default function MobileMenu() {
                       <Link
                         href="/new-product"
                         onClick={() => setIsOpen(false)}
-                        className={`flex items-center px-6 py-4  font-medium text-sm tracking-wide border-b border-gray-50 ${pathname.includes('new-product') ? 'text-primary-400' : 'text-zinc-800'}`}
+                        className={`flex items-center px-6 py-4  font-medium text-xs sm:text-sm tracking-wide border-b border-gray-50 ${pathname.includes('new-product') ? 'text-primary-400' : 'text-zinc-800'}`}
                       >
                         New in
                       </Link>
@@ -306,7 +312,7 @@ export default function MobileMenu() {
                         <button
                           onClick={() => setIsOpen(false)}
                           className={cn(
-                            ' py-4 px-6 transition-colors font-medium text-sm tracking-wide',
+                            'py-4 px-6 transition-colors font-medium text-xs sm:text-sm tracking-wide',
                             pathname === '/brands'
                               ? 'text-primary-500 bg-primary-50/10'
                               : 'text-zinc-800 hover:text-gray-900',
@@ -340,9 +346,9 @@ export default function MobileMenu() {
                                   <Link
                                     href={`/search?q=${encodeURIComponent(brand.name)}`}
                                     onClick={() => setIsOpen(false)}
-                                    className="block py-3 pl-10 pr-6 text-sm font-medium tracking-wide text-zinc-800 hover:text-primary-500 transition-colors"
+                                    className="block py-3 pl-10 pr-6 text-xs sm:text-sm font-medium tracking-wide text-zinc-800 hover:text-primary-500 transition-colors min-w-0"
                                   >
-                                    {brand.name}
+                                    <span className="truncate">{brand.name}</span>
                                   </Link>
                                 </li>
                               ))}
@@ -370,7 +376,7 @@ export default function MobileMenu() {
                       <Link
                         href="/sale"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center px-6 py-4 text-zinc-800 font-medium text-sm tracking-wide border-b border-gray-50"
+                        className="flex items-center px-6 py-4 text-zinc-800 font-medium text-xs sm:text-sm tracking-wide border-b border-gray-50"
                       >
                         Sale
                       </Link>
@@ -379,8 +385,8 @@ export default function MobileMenu() {
                 </nav>
 
                 <div className="p-6 border-t border-gray-100 bg-zinc-50 mt-auto">
-                  <p className="text-[10px] text-zinc-400 text-center uppercase tracking-[0.2em] font-bold">
-                    Hollywood Nails Supply
+                  <p className="text-xs text-primary-400 text-center uppercase tracking-[0.2em] font-semibold">
+                    Ecommerce Base
                   </p>
                 </div>
               </div>

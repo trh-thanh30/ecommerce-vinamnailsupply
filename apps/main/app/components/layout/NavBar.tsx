@@ -146,7 +146,7 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
   return (
     <nav
       className={cn(
-        'hidden md:block sticky z-40 transition-all duration-500 ease-in-out',
+        'hidden xl:block sticky z-40 transition-all duration-500 ease-in-out',
         isScrolled
           ? 'top-16 bg-white/95 backdrop-blur-md border-b shadow-sm'
           : 'top-24 bg-white border-b ',
