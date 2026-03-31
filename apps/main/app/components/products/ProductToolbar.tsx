@@ -115,7 +115,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
           </div>
 
           {/* Mobile Controls */}
-          <div className="flex md:hidden items-center justify-between w-full pb-2">
+          <div className="flex md:hidden flex-row items-center justify-between w-full pb-2 gap-2">
             <button
               onClick={onOpenAdvancedFilters}
               className="flex items-center gap-1.5 text-sm font-semibold  tracking-widest text-primary-400 bg-white px-3 py-1.5 rounded-full border border-primary-400 shadow-sm shrink-0"

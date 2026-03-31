@@ -50,7 +50,7 @@ const SortSelect = ({
     <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-4 py-1.5 hover:cursor-pointer transition-all shadow-sm whitespace-nowrap min-w-[140px] md:min-w-0 text-sm font-semibold text-primary-400"
+        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-3 py-1.5 hover:cursor-pointer transition-all shadow-sm whitespace-nowrap text-sm font-semibold text-primary-400"
       >
         <span className="text-zinc-400 mr-0.5 font-medium hidden md:inline">Sort by:</span>
         {activeOption?.label}

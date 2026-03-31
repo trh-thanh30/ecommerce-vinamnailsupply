@@ -1,16 +1,16 @@
 'use client';
-import { Search, X, Clock, ArrowLeft, TrendingUp, Package, Loader2 } from 'lucide-react';
-import Image from 'next/image';
 import useSearch from '@/app/hooks/useSearch';
-import { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { ArrowLeft, Clock, Loader2, Package, Search, TrendingUp, X } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useRouter } from 'next/navigation';
 
 import { productApi } from '@/app/api/product.api';
-import { type Product } from '@repo/shared';
 import { formatPrice } from '@/lib/utils';
+import { type Product } from '@repo/shared';
 
 const POPULAR_SUGGESTIONS = [
   'CND Shellac',
@@ -37,7 +37,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   const [mounted, setMounted] = useState(false);
   const [popularSuggestions, setPopularSuggestions] = useState<string[]>([]);
 
-  const isSearching = isLoading || (isTyping && query.trim().length > 1);
+  const isSearching = isLoading || (isTyping && query.trim().length >= 1);
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -292,7 +292,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
           )}
 
           {/* 3. Products Results */}
-          {(debouncedQuery.trim().length > 1 || isSearching) && (
+          {(debouncedQuery.trim().length >= 1 || isSearching) && (
             <div className="pb-20 min-h-75">
               {isSearching ? (
                 <div className="space-y-4 py-2">
