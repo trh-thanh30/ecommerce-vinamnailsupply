@@ -29,9 +29,7 @@ export default function RelatedProducts() {
         </h2>
       </div>
 
-      <div className="-mx-4 sm:-mx-6 lg:-mx-8">
-        <ProductCard products={products} />
-      </div>
+      <ProductCard products={products} />
     </div>
   );
 }
