@@ -3,7 +3,7 @@
 import { Address } from '@/app/api/address.api';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
 import { cn } from '@/lib/utils';
-import { BookUser, Check, ChevronDown, MapPin, Truck, User } from 'lucide-react';
+import { Check, ChevronDown, MapPin, Truck, User } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
