@@ -1,6 +1,5 @@
 'use client';
 
-import { useCartStore } from '@/app/(shop)/store/useCartStore';
 import { useCart } from '@/app/hooks/useCart';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -114,7 +113,7 @@ function CheckoutFormContent() {
           };
         });
         // Xóa lựa chọn của user
-        useCartStore.getState().clearSelection();
+        clearSelection();
 
         // Kích hoạt re-fetch với Backend sau 2 giây (chờ webhook)
         setTimeout(() => {
