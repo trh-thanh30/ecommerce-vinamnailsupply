@@ -5,6 +5,7 @@ import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
 import { useToast } from '@repo/shared';
 import { type Product } from '@repo/shared';
 import { useCartStore } from '@/app/(shop)/store/useCartStore';
+import { useLoadingStore } from '../store/useLoadingStore';
 
 export interface CartItem {
   id: string;
@@ -15,6 +16,7 @@ export interface CartItem {
   variant_name?: string;
   product_id: string;
   variant_id?: string;
+  slug: string;
 }
 
 export const useCart = () => {
@@ -29,6 +31,8 @@ export const useCart = () => {
   } = useCartStore();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const startLoading = useLoadingStore((state) => state.startLoading);
+  const stopLoading = useLoadingStore((state) => state.stopLoading);
 
   const { data: cart, isLoading } = useQuery({
     queryKey: ['cart'],
@@ -38,6 +42,9 @@ export const useCart = () => {
 
   const addItemMutation = useMutation({
     mutationFn: cartApi.addItem,
+    onMutate: () => {
+      startLoading();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       toast.success('Item added to cart');
@@ -45,6 +52,9 @@ export const useCart = () => {
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to add item to cart';
       toast.error(message);
+    },
+    onSettled: () => {
+      stopLoading();
     },
   });
 
@@ -56,9 +66,15 @@ export const useCart = () => {
 
   const removeItemMutation = useMutation({
     mutationFn: cartApi.removeItem,
+    onMutate: () => {
+      startLoading();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
-      toast.success('Item removed from cart');
+      toast.error('Item removed from cart');
+    },
+    onSettled: () => {
+      stopLoading();
     },
   });
 
@@ -113,6 +129,18 @@ export const useCart = () => {
 
   const removeItem = (id: string) => {
     if (!isAuthenticated) return;
+
+    // Optimistic Update: instantly remove from UI
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const previousCart = queryClient.getQueryData<any>(['cart']);
+    if (previousCart) {
+      queryClient.setQueryData(['cart'], {
+        ...previousCart,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        items: previousCart.items.filter((item: any) => item.id !== id),
+      });
+    }
+
     removeItemMutation.mutate(id);
   };
 
@@ -126,6 +154,7 @@ export const useCart = () => {
         product: {
           name: string;
           images: string[];
+          slug: string;
           sale_price?: number;
           base_price: number;
         };
@@ -142,6 +171,7 @@ export const useCart = () => {
         image: item.variant?.image_url || item.product?.images?.[0] || '',
         quantity: item.quantity,
         variant_name: item.variant?.name,
+        slug: item.product?.slug || '',
       }),
     )
     .sort((a: CartItem, b: CartItem) => a.id.localeCompare(b.id));
@@ -151,8 +181,9 @@ export const useCart = () => {
   };
 
   const getSelectedTotalPrice = () => {
+    const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
     return items
-      .filter((item) => selectedItemIds.includes(item.id))
+      .filter((item) => selection.includes(item.id))
       .reduce((total, item) => total + item.price * item.quantity, 0);
   };
 
@@ -161,7 +192,8 @@ export const useCart = () => {
   };
 
   const getSelectedItemCount = () => {
-    return items.filter((item) => selectedItemIds.includes(item.id)).length;
+    const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
+    return items.filter((item) => selection.includes(item.id)).length;
   };
 
   return {
