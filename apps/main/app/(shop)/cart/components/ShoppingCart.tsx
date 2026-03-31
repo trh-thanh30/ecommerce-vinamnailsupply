@@ -4,17 +4,36 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { X, Minus, Plus } from 'lucide-react';
 import { useCart } from '@/app/hooks/useCart';
+import { useEffect, useState } from 'react';
 import { formatPrice, cn } from '@/lib/utils';
 import { Checkbox } from '@repo/ui/checkbox';
 
 export default function ShoppingCart() {
   const { items, removeItem, updateQuantity, selectedItemIds, toggleSelectItem, setSelectedItems } =
     useCart();
+  const [mounted, setMounted] = useState(false);
 
-  const isAllSelected = items.length > 0 && selectedItemIds.length === items.length;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
+  // Auto-select all items if none are selected when entering the cart for the first time
+  useEffect(() => {
+    if (mounted && items.length > 0 && selectedItemIds === null) {
+      setSelectedItems(items.map((item) => item.id));
+    }
+  }, [mounted, items, selectedItemIds, setSelectedItems]);
+
+  // Filter selectedItemIds to only include items currently in the cart
+  const validSelectedItemIds = (selectedItemIds || []).filter((id) =>
+    items.some((item) => item.id === id),
+  );
+
+  const isAllSelected = items.length > 0 && validSelectedItemIds.length === items.length;
+
+  const handleSelectAll = (checked: boolean | 'indeterminate') => {
+    const isChecked = checked === true;
+    if (isChecked) {
       setSelectedItems(items.map((item) => item.id));
     } else {
       setSelectedItems([]);
@@ -33,7 +52,9 @@ export default function ShoppingCart() {
               onCheckedChange={handleSelectAll}
               aria-label="Select all products"
             />
-            <span>Product</span>
+            <span className="cursor-pointer" onClick={() => handleSelectAll(!isAllSelected)}>
+              Product
+            </span>
           </div>
           <div className="w-24 text-center">Price</div>
           <div className="w-32 text-center">Quantity</div>
@@ -41,10 +62,26 @@ export default function ShoppingCart() {
           <div className="w-8"></div>
         </div>
 
+        {/* Mobile Select All */}
+        <div className="lg:hidden flex items-center gap-3 pb-4 mb-4 border-b border-primary-50 px-2">
+          <Checkbox
+            checked={isAllSelected}
+            className="border-primary-400 bg-white data-[state=checked]:bg-primary-400 data-[state=checked]:text-primary-50"
+            onCheckedChange={handleSelectAll}
+            aria-label="Select all products"
+          />
+          <span
+            className="text-xs font-semibold uppercase tracking-widest text-primary-400 cursor-pointer"
+            onClick={() => handleSelectAll(!isAllSelected)}
+          >
+            Select All ({items.length})
+          </span>
+        </div>
+
         {/* Product List */}
         <div className="flex flex-col gap-3">
           {items.map((item, index) => {
-            const isSelected = selectedItemIds.includes(item.id);
+            const isSelected = (selectedItemIds || []).includes(item.id);
             return (
               <div
                 key={`${item.id}-${index}`}
@@ -60,7 +97,7 @@ export default function ShoppingCart() {
                 <div className="flex items-center gap-4 lg:flex-1 min-w-0 w-full relative">
                   <div className="flex items-center gap-3">
                     <Checkbox
-                      checked={selectedItemIds.includes(item.id)}
+                      checked={validSelectedItemIds.includes(item.id)}
                       onCheckedChange={() => toggleSelectItem(item.id)}
                       className="border-primary-400 bg-white data-[state=checked]:bg-primary-400 data-[state=checked]:text-primary-50"
                       onClick={(e) => e.stopPropagation()}
@@ -78,7 +115,8 @@ export default function ShoppingCart() {
 
                   <div className="flex-1 min-w-0 pr-6 lg:pr-4">
                     <Link
-                      href={`/product/${item.id}`}
+                      href={`/product/${item.slug}`}
+                      onClick={(e) => e.stopPropagation()}
                       className="text-sm font-semibold text-gray-900 hover:text-primary-400 transition-colors leading-tight block line-clamp-2 uppercase"
                     >
                       {item.name}
@@ -98,7 +136,10 @@ export default function ShoppingCart() {
 
                   {/* Mobile Remove Button */}
                   <button
-                    onClick={() => removeItem(item.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeItem(item.id);
+                    }}
                     className="lg:hidden absolute top-0 right-0 p-1 text-zinc-300 hover:text-red-500 transition-colors"
                   >
                     <X size={18} strokeWidth={2.5} />
@@ -112,9 +153,11 @@ export default function ShoppingCart() {
                   </span>
                 </div>
 
-                {/* Desktop Quantity Controls */}
                 <div className="hidden lg:flex w-32 justify-center">
-                  <div className="flex items-center border border-zinc-200 h-8 bg-white">
+                  <div
+                    className="flex items-center border border-zinc-200 h-8 bg-white"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                       className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-r border-zinc-100"
@@ -133,9 +176,11 @@ export default function ShoppingCart() {
                   </div>
                 </div>
 
-                {/* Mobile Actions: Quantity & Subtotal */}
                 <div className="lg:hidden flex items-center justify-between w-full pt-3 border-t border-zinc-50">
-                  <div className="flex items-center border border-zinc-200 h-8 bg-white">
+                  <div
+                    className="flex items-center border border-zinc-200 h-8 bg-white"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                       className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-r border-zinc-100"
@@ -171,7 +216,10 @@ export default function ShoppingCart() {
 
                 <div className="hidden lg:flex items-center justify-end w-8">
                   <button
-                    onClick={() => removeItem(item.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeItem(item.id);
+                    }}
                     className="text-zinc-400 hover:text-red-500 transition-colors"
                     title="Remove item"
                   >

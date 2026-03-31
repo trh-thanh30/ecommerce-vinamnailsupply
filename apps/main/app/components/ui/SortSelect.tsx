@@ -13,6 +13,7 @@ interface SortSelectProps {
   onSelect: (value: string) => void;
   options?: SortOption[];
   className?: string;
+  align?: 'left' | 'right';
 }
 
 const DEFAULT_OPTIONS: SortOption[] = [
@@ -28,6 +29,7 @@ const SortSelect = ({
   onSelect,
   options = DEFAULT_OPTIONS,
   className = '',
+  align = 'right',
 }: SortSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ const SortSelect = ({
     <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center justify-center gap-1.5 rounded-full  bg-white px-4 py-1.5 hover:cursor-pointer transition-all shadow-sm whitespace-nowrap"
+        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-4 py-1.5 hover:cursor-pointer transition-all shadow-sm whitespace-nowrap min-w-[140px] md:min-w-0 text-sm font-semibold text-primary-400"
       >
         <span className="text-zinc-400 mr-0.5 font-medium hidden md:inline">Sort by:</span>
         {activeOption?.label}
@@ -59,7 +61,11 @@ const SortSelect = ({
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-black/5 focus:outline-none animate-in fade-in slide-in-from-top-2 duration-200">
+        <div
+          className={`absolute z-50 mt-2 w-56 rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-black/5 focus:outline-none animate-in fade-in slide-in-from-top-2 duration-200 
+          ${align === 'left' ? 'left-0 origin-top-left' : 'right-0 origin-top-right'}
+        `}
+        >
           <div className="space-y-0.5 p-1">
             {options.map((option) => (
               <button

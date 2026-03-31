@@ -29,6 +29,7 @@ interface ProductToolbarProps {
   // Sorting
   sortValue?: string;
   onSortSelect?: (value: string) => void;
+  showSortOnMobile?: boolean;
 
   // Quick Filters
   brandOptions: FilterOption[];
@@ -58,6 +59,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
   setGridCols,
   sortValue = 'menu_order',
   onSortSelect = (v) => console.log('Sort changed to:', v),
+  showSortOnMobile = true,
   brandOptions,
   selectedBrand,
   setSelectedBrand,
@@ -116,7 +118,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
           <div className="flex md:hidden items-center justify-between w-full pb-2">
             <button
               onClick={onOpenAdvancedFilters}
-              className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-800 bg-white px-3 py-1.5 rounded-full border border-zinc-200 shadow-sm"
+              className="flex items-center gap-1.5 text-sm font-semibold  tracking-widest text-primary-400 bg-white px-3 py-1.5 rounded-full border border-primary-400 shadow-sm shrink-0"
             >
               <SlidersHorizontal size={14} />
               Filter
@@ -124,7 +126,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
 
             <ViewAsSelector current={gridCols} onChange={setGridCols} />
 
-            <SortSelect value={sortValue} onSelect={onSortSelect} />
+            {showSortOnMobile && <SortSelect value={sortValue} onSelect={onSortSelect} />}
           </div>
         </div>
       </div>

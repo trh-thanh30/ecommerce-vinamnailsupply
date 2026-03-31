@@ -1,6 +1,0 @@
-app/components/address/CommonAddressForm.tsx(126,40): error TS2345: Argument of type 'string' is not assignable to parameter of type 'PathValueImpl<T, FieldPathByValue<T, string | undefined>>'.
-app/components/address/CommonAddressForm.tsx(129,31): error TS2345: Argument of type 'string' is not assignable to parameter of type 'PathValueImpl<T, FieldPathByValue<T, string | undefined>>'.
-app/components/address/CommonAddressForm.tsx(130,32): error TS2345: Argument of type 'string' is not assignable to parameter of type 'PathValueImpl<T, FieldPathByValue<T, string | undefined>>'.
-app/components/address/CommonAddressForm.tsx(131,38): error TS2345: Argument of type 'string' is not assignable to parameter of type 'PathValueImpl<T, FieldPathByValue<T, string | undefined>>'.
-app/components/address/CommonAddressForm.tsx(135,36): error TS2345: Argument of type 'string' is not assignable to parameter of type 'PathValueImpl<T, FieldPathByValue<T, string | undefined>>'.
-app/views/product-category/SubCategoryView.tsx(366,15): error TS2740: Type 'Product' is missing the following properties from type 'Product': name, category_name, brand_name, slug, and 18 more.

@@ -36,8 +36,13 @@ export function AddressList() {
   };
 
   const handleDelete = async (id: string) => {
-    success('Deleted the address successfully!');
     await deleteAddress(id);
+    success('Deleted the address successfully!');
+  };
+
+  const handleSetDefault = async (id: string) => {
+    await setDefaultAddress(id);
+    success('Address set as default successfully!');
   };
 
   if (isLoading && addresses.length === 0) {
@@ -107,7 +112,7 @@ export function AddressList() {
               address={address}
               onEdit={handleEdit}
               onDelete={handleDelete}
-              onSetDefault={setDefaultAddress}
+              onSetDefault={handleSetDefault}
               isLoading={isLoading}
             />
           ))}

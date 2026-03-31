@@ -35,7 +35,7 @@ const stripePromise = isValidKey ? loadStripe(stripePublicKey!) : null;
 function CheckoutFormContent() {
   const stripe = useStripe();
   const elements = useElements();
-  const { items, getTotalPrice, selectedItemIds } = useCart();
+  const { items, getSelectedTotalPrice, selectedItemIds, clearSelection } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -82,8 +82,11 @@ function CheckoutFormContent() {
     setIsSubmitting(true);
 
     try {
+      const validSelectedIds = (selectedItemIds || []).filter((id) =>
+        items.some((item) => item.id === id),
+      );
       const cartItemIds =
-        selectedItemIds.length > 0 ? selectedItemIds : items.map((item) => item.id);
+        validSelectedIds.length > 0 ? validSelectedIds : items.map((item) => item.id);
 
       const addressPayload = {
         address_id: data.billing_address_id,
@@ -139,6 +142,18 @@ function CheckoutFormContent() {
         }
 
         toast.success('🎉 Order placed successfully!');
+
+        // Optimistically remove only the purchased items from the UI cache
+        const previousCart = queryClient.getQueryData<{ items: { id: string }[] }>(['cart']);
+        if (previousCart) {
+          queryClient.setQueryData(['cart'], {
+            ...previousCart,
+            items: previousCart.items.filter((item) => !cartItemIds.includes(item.id)),
+          });
+        }
+
+        await queryClient.invalidateQueries({ queryKey: ['cart'] });
+        clearSelection();
         router.push('/checkout/order-success');
       } else {
         // COD: create order in backend (no Stripe confirmation needed)
@@ -149,6 +164,18 @@ function CheckoutFormContent() {
         });
 
         toast.success('🎉 Order placed! You can pay on delivery.');
+
+        // Optimistically remove only the purchased items from the UI cache
+        const previousCart = queryClient.getQueryData<{ items: { id: string }[] }>(['cart']);
+        if (previousCart) {
+          queryClient.setQueryData(['cart'], {
+            ...previousCart,
+            items: previousCart.items.filter((item) => !cartItemIds.includes(item.id)),
+          });
+        }
+
+        await queryClient.invalidateQueries({ queryKey: ['cart'] });
+        clearSelection();
         router.push('/checkout/order-success');
       }
     } catch (error: unknown) {
@@ -272,7 +299,7 @@ function CheckoutFormContent() {
                 </span>
                 <div className="h-px w-12 bg-white/20 group-hover:w-16 transition-all duration-500" />
                 <span className="relative z-10 font-black text-xl md:text-2xl group-hover:scale-110 transition-transform duration-500">
-                  £{getTotalPrice().toFixed(2)}
+                  £{getSelectedTotalPrice().toFixed(2)}
                 </span>
               </>
             )}
@@ -295,7 +322,7 @@ function CheckoutFormContent() {
 }
 
 export default function CheckOutView() {
-  const { items, getTotalPrice } = useCart();
+  const { items, getSelectedTotalPrice } = useCart();
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
 
@@ -325,7 +352,7 @@ export default function CheckOutView() {
             stripePromise
               ? {
                   mode: 'payment',
-                  amount: Math.round(getTotalPrice() * 100) || 100,
+                  amount: Math.round(getSelectedTotalPrice() * 100) || 100,
                   currency: 'gbp',
                   appearance: {
                     theme: 'stripe',

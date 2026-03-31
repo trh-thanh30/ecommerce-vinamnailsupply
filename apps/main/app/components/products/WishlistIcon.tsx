@@ -2,13 +2,21 @@
 import { Heart, Loader2 } from 'lucide-react';
 import { useWishlist } from '@/app/hooks/useWishlist';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import MiniWishlist from '@/app/components/wishlist/MiniWishlist';
 
 export default function WishlistIcon() {
   const pathName = usePathname();
   const { getItemCount, isLoading } = useWishlist();
-  const itemCount = getItemCount();
+  const [mounted, setMounted] = useState(false);
+
+  // Tránh lỗi hydration trong Next.js khi dùng localStorage
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const itemCount = mounted ? getItemCount() : 0;
 
   return (
     <div className="relative group">
@@ -29,7 +37,7 @@ export default function WishlistIcon() {
               className={`transition-all duration-500 ease-in-out ${itemCount > 0 ? 'fill-primary-400 text-primary-400' : ''}   ${pathName === '/wishlist' && 'fill-primary-400 text-primary-400'}`}
             />
           </div>
-          {isLoading ? (
+          {mounted && isLoading ? (
             <span className="absolute -top-0.5 -right-1 bg-white text-primary-400 h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-1 ring-primary-100 animate-spin">
               <Loader2 size={10} strokeWidth={3} />
             </span>

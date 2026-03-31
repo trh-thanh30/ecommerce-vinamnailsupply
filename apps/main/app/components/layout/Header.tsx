@@ -11,7 +11,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
     <header
       className={`sticky top-0 z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
         isScrolled
-          ? 'h-16 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#f2ede8]'
+          ? 'h-18 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#f2ede8]'
           : 'h-24 bg-white border-b border-[#f2ede8]'
       }`}
     >
@@ -25,8 +25,8 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
           <div
             className={`transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
               isScrolled
-                ? 'scale-90 origin-center md:origin-left'
-                : 'scale-105 origin-center md:origin-left'
+                ? 'scale-75 origin-center md:origin-left'
+                : 'scale-100 origin-center md:origin-left'
             }`}
           >
             <LogoHeader logoUrl="./logo_pink.png" />
@@ -34,9 +34,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
 
           <div className="hidden md:flex flex-1 justify-center max-w-2xl px-4">
             <SearchBar
-              className={`flex transition-all duration-500 ${
-                isScrolled ? 'scale-[0.98]' : 'scale-100'
-              }`}
+              className={`flex transition-all duration-500 ${isScrolled ? 'scale-[0.98]' : 'scale-100'}`}
             />
           </div>
 
@@ -45,11 +43,11 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
               isScrolled ? 'scale-95 origin-right' : 'scale-100 origin-right'
             }`}
           >
-            <div className="flex items-center space-x-2 md:space-x-4">
+            <div className="flex items-center space-x-1.5 md:space-x-4">
               <div className="hidden md:flex items-center border-r border-gray-200 pr-4 h-6">
                 <UserMenu />
               </div>
-              <div className="hidden md:flex items-center border-r border-gray-200 pr-4 h-6">
+              <div className="flex items-center md:border-r md:border-gray-200 md:pr-4 h-6">
                 <WishlistIcon />
               </div>
               <div className="relative">
@@ -59,10 +57,6 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
           </div>
         </div>
       </div>
-
-      {/* {isScrolled && (
-        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-color-primary-500 to-transparent opacity-30" />
-      )} */}
     </header>
   );
 }

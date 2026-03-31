@@ -5,16 +5,19 @@ import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
 import ShoppingCart from '@/app/(shop)/cart/components/ShoppingCart';
 import BasketTotals from '@/app/(shop)/cart/components/BasketTotals';
 import EmptyCart from '@/app/(shop)/cart/components/EmptyCart';
+import CartSkeleton from '@/app/(shop)/cart/components/CartSkeleton';
 
 export default function CartView() {
-  const { items } = useCart();
+  const { items, isLoading } = useCart();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted || isLoading) {
+    return <CartSkeleton />;
+  }
 
   if (items.length === 0) {
     return <EmptyCart />;
