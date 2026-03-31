@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { Poppins } from 'next/font/google';
 import './globals.css';
+import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import type { Viewport } from 'next';
 const poppins = Poppins({
   subsets: ['latin'],
@@ -38,6 +39,7 @@ export default function RootLayout({
       <body
         className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins bg-white min-h-screen flex flex-col`}
       >
+        <TopLoadingBar />
         <Providers>{children}</Providers>
       </body>
     </html>
