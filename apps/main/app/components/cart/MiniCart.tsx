@@ -5,9 +5,21 @@ import Link from 'next/link';
 import { formatPrice } from '@/lib/utils';
 import { useCart } from '@/app/hooks/useCart';
 import { X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function MiniCart() {
-  const { items, getTotalPrice, removeItem } = useCart();
+  const { items, getTotalPrice, removeItem, setSelectedItems } = useCart();
+  const router = useRouter();
+
+  const handleCheckout = () => {
+    if (items.length > 0) {
+      setSelectedItems(items.map((item) => item.id));
+      // Small delay to ensure state is persisted before navigation
+      setTimeout(() => {
+        router.push('/checkout');
+      }, 100);
+    }
+  };
 
   if (items.length === 0) {
     return (
@@ -36,7 +48,7 @@ export default function MiniCart() {
             <div className="flex flex-col flex-1 min-w-0">
               <div className="flex justify-between items-start gap-2">
                 <Link
-                  href={`/product/${item.id}`}
+                  href={`/product/${item.slug}`}
                   className="text-xs font-medium text-zinc-900 group-hover/item:text-primary-400 transition-colors truncate "
                 >
                   {item.name}
@@ -76,12 +88,12 @@ export default function MiniCart() {
           >
             View Basket
           </Link>
-          <Link
-            href="/checkout"
-            className="flex-1 hover:opacity-90 text-white text-xs font-semibold uppercase py-2 px-4 rounded text-center bg-primary-400 transition-all"
+          <button
+            onClick={handleCheckout}
+            className="flex-1 hover:opacity-90 text-white text-xs font-semibold uppercase py-2 px-4 rounded text-center bg-primary-400 transition-all cursor-pointer"
           >
             Checkout
-          </Link>
+          </button>
         </div>
       </div>
     </div>

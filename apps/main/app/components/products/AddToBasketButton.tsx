@@ -65,11 +65,14 @@ const AddToBasketButton = ({
       onClick={handleClick}
       disabled={isAdding}
       className={cn(
-        'relative overflow-hidden transition-all duration-500 ease-in-out px-6 ',
-        isAddedLocally
-          ? 'flex items-center justify-center text-[11px] font-bold text-[#2d4a8a] hover:text-pink-600 uppercase tracking-widest bg-transparent border-none shadow-none p-0 cursor-pointer'
-          : cn(baseStyles, variants[variant as keyof typeof variants] || variants.outline),
+        'relative overflow-hidden transition-all duration-500 ease-in-out',
+        !isAddedLocally && [
+          baseStyles,
+          variants[variant as keyof typeof variants] || variants.outline,
+          'px-6',
+        ],
         className,
+        isAddedLocally && 'p-0 m-0 border-0 bg-primary-400 rounded-none shadow-none text-white',
       )}
     >
       {/* Container cho hiệu ứng trượt */}
@@ -88,7 +91,7 @@ const AddToBasketButton = ({
         {/* Trạng thái VIEW BASKET */}
         <div
           className={cn(
-            'flex items-center justify-center gap-2 transition-all duration-500 absolute inset-0 text-primary-50 bg-primary-400 border-none',
+            'flex items-center justify-center gap-2 transition-all duration-500 absolute inset-0 text-primary-50 bg-primary-400 border-none rounded-none!',
             isAddedLocally ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full',
           )}
         >

@@ -1,9 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { wishlistApi } from '../api/wishlist.api';
 import { type WishItem } from '@repo/shared';
+import { useToast } from '@repo/shared';
+import { useLoadingStore } from '../store/useLoadingStore';
 
 export const useWishlist = () => {
   const queryClient = useQueryClient();
+  const toast = useToast();
+  const startLoading = useLoadingStore((state) => state.startLoading);
+  const stopLoading = useLoadingStore((state) => state.stopLoading);
 
   const {
     data: wishlistData,
@@ -27,17 +32,24 @@ export const useWishlist = () => {
       });
       return response;
     },
+    onMutate: () => startLoading(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['wishlist'] });
     },
+    onError: (error) => {
+      toast.error(error.message || 'Action failed');
+    },
+    onSettled: () => stopLoading(),
   });
 
   const clearMutation = useMutation({
     mutationFn: () => wishlistApi.clearWishlist(),
+    onMutate: () => startLoading(),
     onSuccess: () => {
       queryClient.setQueryData(['wishlist'], { items: [] });
       queryClient.invalidateQueries({ queryKey: ['wishlist'] });
     },
+    onSettled: () => stopLoading(),
   });
 
   const isInWishlist = (productId: string, variantId?: string) => {
@@ -50,6 +62,7 @@ export const useWishlist = () => {
     const productId = typeof product === 'string' ? product : product.id;
     if (!isInWishlist(productId, variantId)) {
       await toggleMutation.mutateAsync({ productId, variantId });
+      toast.success('Item added to wishlist');
     }
   };
 
@@ -57,12 +70,19 @@ export const useWishlist = () => {
     const productId = typeof product === 'string' ? product : product.id;
     if (isInWishlist(productId, variantId)) {
       await toggleMutation.mutateAsync({ productId, variantId });
+      toast.error('Item removed from wishlist');
     }
   };
 
   const toggleItem = async (product: string | { id: string }, variantId?: string) => {
     const productId = typeof product === 'string' ? product : product.id;
+    const isCurrentlyInWishlist = isInWishlist(productId, variantId);
     await toggleMutation.mutateAsync({ productId, variantId });
+    if (isCurrentlyInWishlist) {
+      toast.error('Item removed from wishlist');
+    } else {
+      toast.success('Item added to wishlist');
+    }
   };
 
   const syncWishlist = async () => {
@@ -71,6 +91,7 @@ export const useWishlist = () => {
 
   const clearWishlist = async () => {
     await clearMutation.mutateAsync();
+    toast.error('Wishlist cleared');
   };
 
   const getItemCount = () => items.length;

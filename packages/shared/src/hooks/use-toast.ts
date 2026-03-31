@@ -4,7 +4,7 @@ import toast, { type ToastOptions, Toaster } from 'react-hot-toast';
 // ─── Toast Defaults ────────────────────────────────────────────────────────────
 
 const defaultOptions: ToastOptions = {
-  duration: 4000,
+  duration: 2000,
   position: 'top-right',
   style: {
     background: 'var(--card)',

@@ -15,8 +15,7 @@ ls -R prisma/migrations || echo "No migrations folder found"
 # Chỉ chạy migration nếu là API
 if [ "$APP_ROLE" = "api" ]; then
   echo "🔄 Running database migrations..."
-  ./node_modules/.bin/prisma migrate resolve --applied 20260328080452 --schema prisma/schema.prisma || echo "ℹ️ Migration already resolved or not needed."
-  ./node_modules/.bin/prisma migrate deploy
+  npx prisma migrate deploy --schema prisma/schema.prisma
   echo "✅ Migrations completed successfully."
 fi
 

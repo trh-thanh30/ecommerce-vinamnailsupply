@@ -1,1 +1,0 @@
-app/views/product-category/SubCategoryView.tsx(366,15): error TS2740: Type 'Product' is missing the following properties from type 'Product': name, category_name, brand_name, slug, and 18 more.

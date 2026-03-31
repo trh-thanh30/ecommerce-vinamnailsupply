@@ -1,19 +1,26 @@
 // payment/dto/create-payment.dto.ts
 import { payment_method } from '@prisma/client';
 import {
+  ArrayMinSize,
   IsArray,
   IsEnum,
   IsOptional,
   IsString,
   IsUUID,
-  ArrayMinSize,
 } from 'class-validator';
 
 export class CreatePaymentDto {
+  @IsOptional()
   @IsArray()
-  @ArrayMinSize(1, { message: 'Phải chọn ít nhất 1 sản phẩm để thanh toán' })
+  @ArrayMinSize(1, {
+    message: 'At least 1 product must be selected for payment',
+  })
   @IsUUID('all', { each: true })
-  selected_item_ids: string[]; // ← CartItem IDs, không phải product IDs
+  selected_item_ids?: string[]; // Có thể trống nếu đang retry qua order_id
+
+  @IsOptional()
+  @IsUUID()
+  order_id?: string;
 
   @IsOptional()
   @IsUUID()
@@ -34,6 +41,10 @@ export class CreatePaymentDto {
   @IsOptional()
   @IsString()
   first_name?: string;
+
+  @IsOptional()
+  @IsString()
+  email?: string;
 
   @IsOptional()
   @IsString()

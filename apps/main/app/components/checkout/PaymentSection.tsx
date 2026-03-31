@@ -12,7 +12,7 @@ interface PaymentOption {
 
 const paymentOptions: PaymentOption[] = [
   {
-    id: 'stripe',
+    id: 'STRIPE',
     title: 'Credit Card or Debit Card',
     description: 'Pay securely using your credit card or Debit Card via Stripe.',
     icons: [
@@ -22,7 +22,7 @@ const paymentOptions: PaymentOption[] = [
     ],
   },
   {
-    id: 'cod',
+    id: 'CASH_ON_DELIVERY',
     title: 'Cash on Delivery (COD)',
     description: 'Pay with cash upon delivery of your order.',
     icons: [],
@@ -95,7 +95,7 @@ export default function PaymentSection({
               isSelected={selectedMethod === option.id}
               onSelect={onSelect}
             />
-            {selectedMethod === 'stripe' && option.id === 'stripe' && <StripePaymentField />}
+            {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && <StripePaymentField />}
           </React.Fragment>
         ))}
       </div>

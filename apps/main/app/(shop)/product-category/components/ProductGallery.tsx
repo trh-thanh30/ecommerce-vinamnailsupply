@@ -5,7 +5,7 @@ import Image from 'next/image';
 import SaleBadge from './SaleBadge';
 import { useImageZoom } from '@/app/(shop)/product-category/hooks/useImageZoom';
 import ProductLightbox from './ProductLightbox';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export default function ProductGallery({
   images,
@@ -18,6 +18,10 @@ export default function ProductGallery({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const imageRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const isManualScroll = useRef(false);
+  const scrollTimeout = useRef<NodeJS.Timeout>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -27,34 +31,48 @@ export default function ProductGallery({
 
   const handleNext = useCallback(() => {
     if (activeIndex < images.length - 1) {
+      isManualScroll.current = false;
       setActiveIndex((prev) => prev + 1);
     }
   }, [activeIndex, images.length]);
 
   const handlePrev = useCallback(() => {
     if (activeIndex > 0) {
+      isManualScroll.current = false;
       setActiveIndex((prev) => prev - 1);
     }
   }, [activeIndex]);
 
   // Sync scroll position when activeIndex changes from thumbnails or buttons
   useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({
-        left: activeIndex * containerRef.current.offsetWidth,
+    if (isManualScroll.current) return;
+
+    const target = imageRefs.current[activeIndex];
+    if (target) {
+      target.scrollIntoView({
         behavior: 'smooth',
+        block: 'nearest',
+        inline: 'start',
       });
     }
   }, [activeIndex]);
 
   // Handle manual scroll to update activeIndex
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    isManualScroll.current = true;
     const scrollLeft = e.currentTarget.scrollLeft;
     const width = e.currentTarget.offsetWidth;
     const newIndex = Math.round(scrollLeft / width);
+
     if (newIndex !== activeIndex) {
       setActiveIndex(newIndex);
     }
+
+    // Reset manual scroll flag after a short delay
+    if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
+    scrollTimeout.current = setTimeout(() => {
+      isManualScroll.current = false;
+    }, 150);
   };
 
   return (
@@ -72,19 +90,25 @@ export default function ProductGallery({
         <div
           ref={containerRef}
           onScroll={handleScroll}
-          className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
+          className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide"
         >
           {images.map((img, idx) => (
-            <div key={idx} className="min-w-full h-full relative snap-start shrink-0">
+            <div
+              key={idx}
+              ref={(el) => {
+                imageRefs.current[idx] = el;
+              }}
+              className="min-w-full h-full relative snap-start snap-always shrink-0"
+            >
               <div
-                className="w-full h-full transition-transform duration-200 ease-out"
+                className="w-full h-full"
                 style={
                   idx === activeIndex &&
                   isMounted &&
                   typeof window !== 'undefined' &&
                   window.innerWidth >= 768
                     ? zoomStyles
-                    : {}
+                    : undefined
                 }
               >
                 <Image
@@ -102,24 +126,21 @@ export default function ProductGallery({
         {/* Navigation Arrows (Desktop Only) */}
         {images.length > 1 && (
           <div className="hidden md:block">
-            <button
+            {/* Hit Areas */}
+            <div
+              className="absolute left-0 top-0 bottom-0 w-1/4 z-20 cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 handlePrev();
               }}
-              className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-primary-500 transition-all ${activeIndex === 0 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
+            />
+            <div
+              className="absolute right-0 top-0 bottom-0 w-1/4 z-20 cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 handleNext();
               }}
-              className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 rounded-full shadow-sm text-zinc-600 hover:text-primary-500 transition-all ${activeIndex === images.length - 1 ? 'opacity-0 pointer-events-none' : 'opacity-0 group-hover:opacity-100'}`}
-            >
-              <ChevronRight size={20} />
-            </button>
+            />
           </div>
         )}
 
@@ -129,7 +150,10 @@ export default function ProductGallery({
             {images.map((_, i) => (
               <div
                 key={i}
-                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === activeIndex ? 'bg-primary-500 w-4' : 'bg-zinc-300'}`}
+                className={cn(
+                  'w-1.5 h-1.5 rounded-full duration-300',
+                  i === activeIndex ? 'bg-primary-500 w-4' : 'bg-zinc-300',
+                )}
               />
             ))}
           </div>
@@ -142,8 +166,11 @@ export default function ProductGallery({
       >
         {images.map((img, idx) => (
           <button
+            type="button"
             key={idx}
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault();
+              isManualScroll.current = false;
               setActiveIndex(idx);
             }}
             className={`w-16 h-16 border rounded-md overflow-hidden transition-all bg-white p-1 ${activeIndex === idx ? 'border-primary-500 ring-1 ring-primary-500' : 'border-zinc-200 opacity-70 hover:opacity-100 hover:border-zinc-300'}`}

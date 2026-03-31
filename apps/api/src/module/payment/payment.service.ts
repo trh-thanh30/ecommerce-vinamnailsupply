@@ -1,14 +1,20 @@
-import { OrderService } from './../order/order.service';
 import { Injectable, Logger } from '@nestjs/common';
-import { CreatePaymentDto } from './dto/create-payment.dto';
+import {
+  Address,
+  Coupon,
+  payment_method,
+  payment_status,
+  Prisma,
+} from '@prisma/client';
+import { BadRequestError, NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { AddressService } from 'app/module/address/address.service';
 import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service';
-import { AddressService } from 'app/module/address/address.service';
-import { Address, Coupon, payment_status, Prisma } from '@prisma/client';
-import { BadRequestError, NotFoundError } from 'app/common/response';
 import Stripe from 'stripe';
+import { OrderService } from './../order/order.service';
+import { CreatePaymentDto } from './dto/create-payment.dto';
 // stripeConfig import removed as it is now unused in this service.
 
 @Injectable()
@@ -24,79 +30,95 @@ export class PaymentService {
     private readonly logger: Logger,
   ) {}
   async createPaymentIntent(dto: CreatePaymentDto, userId: string) {
-    // ── Phase 1: Tính toán trước transaction ──────────────────────
-    const { cart, selectedItems, subtotal } =
-      await this.cartService.getSelectedItemsWithTotals(
-        userId,
-        dto.selected_item_ids,
-      );
+    let order_id = dto.order_id;
+    let order_code = '';
+    let totalAmount = 0;
 
-    // Resolve Address: Nếu có address_id thì dùng, nếu không thì tạo mới từ manual fields
-    let address: Address;
-    if (dto.address_id) {
-      address = await this.resolveAddress(userId, dto.address_id);
-    } else if (dto.address_line1) {
-      address = await this.addressService.create(userId, {
-        receiver_name: `${dto.first_name} ${dto.last_name}`, // Added receiver_name
-        first_name: dto.first_name || '',
-        last_name: dto.last_name || '',
-        phone: dto.phone || '',
-        address_line1: dto.address_line1,
-        address_line2: dto.address_line2,
-        city: dto.city || '',
-        state: dto.state,
-        country: dto.country || 'GB',
-        postal_code: dto.postal_code || '',
-        is_default: false,
+    if (order_id) {
+      // ── Kịch bản 2: Retry Payment ───────────────────────────────────
+      const order = await this.prisma.order.findUnique({
+        where: { id: order_id, user_id: userId },
       });
+      if (!order) {
+        throw new NotFoundError('Order not found');
+      }
+      if (order.status !== 'PENDING') {
+        throw new BadRequestError(
+          'Only PENDING orders can be retried for payment',
+        );
+      }
+      totalAmount = Number(order.total_amount);
+      order_code = order.order_code;
     } else {
-      address = await this.resolveAddress(userId, undefined);
-    }
+      // ── Kịch bản 1: Giỏ hàng mới (Tạo Order trước) ──────────────────
+      if (!dto.selected_item_ids || dto.selected_item_ids.length === 0) {
+        throw new BadRequestError(
+          'Must select at least 1 product (or provide order_id)',
+        );
+      }
 
-    const shippingFee = await this.shippingFeeService.calculateFee({
-      country: address.country,
-      area: address.city,
-      orderValue: subtotal,
-    });
+      const { selectedItems, subtotal } =
+        await this.cartService.getSelectedItemsWithTotals(
+          userId,
+          dto.selected_item_ids,
+        );
 
-    let discountAmount = 0;
-    let finalShippingFee = shippingFee;
-    let coupon: Coupon | null = null;
+      let address: Address;
+      if (dto.address_id) {
+        address = await this.resolveAddress(userId, dto.address_id);
+      } else if (dto.address_line1) {
+        address = await this.addressService.create(userId, {
+          receiver_name: `${dto.first_name} ${dto.last_name}`,
+          first_name: dto.first_name || '',
+          last_name: dto.last_name || '',
+          phone: dto.phone || '',
+          email: dto.email || '',
+          address_line1: dto.address_line1,
+          address_line2: dto.address_line2,
+          city: dto.city || '',
+          state: dto.state,
+          country: dto.country || 'GB',
+          postal_code: dto.postal_code || '',
+          is_default: false,
+        });
+      } else {
+        address = await this.resolveAddress(userId, undefined);
+      }
 
-    if (dto.coupon_code) {
-      const result = await this.couponService.validateAndCalc(
-        dto.coupon_code,
-        userId,
-        subtotal,
-        shippingFee,
-        selectedItems.map((item) => ({
-          product_id: item.product_id,
-          category_id: item.product.category_id,
-          total_price:
-            item.quantity *
-            Number(item.variant?.price ?? item.product.base_price),
-        })),
-      );
-      coupon = result.coupon;
-      discountAmount = result.discountAmount;
-      finalShippingFee = result.finalShippingFee;
-    }
+      const shippingFee = await this.shippingFeeService.calculateFee({
+        country: address.country,
+        area: address.city,
+        orderValue: subtotal,
+      });
 
-    const totalAmount = subtotal - discountAmount + finalShippingFee;
+      let discountAmount = 0;
+      let finalShippingFee = shippingFee;
+      let coupon: Coupon | null = null;
 
-    // ── Phase 2: Tạo Stripe intent TRƯỚC transaction ──────────────
-    // Stripe không thể rollback → phải tạo trước, cancel nếu DB fail
-    const intent = await this.stripe.paymentIntents.create({
-      amount: Math.round(totalAmount * 100),
-      currency: 'gbp',
-      automatic_payment_methods: { enabled: true },
-      metadata: { user_id: userId }, // chưa có order_id lúc này
-    });
+      if (dto.coupon_code) {
+        const result = await this.couponService.validateAndCalc(
+          dto.coupon_code,
+          userId,
+          subtotal,
+          shippingFee,
+          selectedItems.map((item) => ({
+            product_id: item.product_id,
+            category_id: item.product.category_id,
+            total_price:
+              item.quantity *
+              Number(item.variant?.price ?? item.product.base_price),
+          })),
+        );
+        coupon = result.coupon;
+        discountAmount = result.discountAmount;
+        finalShippingFee = result.finalShippingFee;
+      }
 
-    // ── Phase 3: Persist vào DB trong transaction ─────────────────
-    try {
-      return await this.prisma.$transaction(async (tx) => {
-        const order = await this.orderService.createOrder(
+      totalAmount = subtotal - discountAmount + finalShippingFee;
+
+      // Phase 1: Persist Order vào DB trong transaction
+      const order = await this.prisma.$transaction(async (tx) => {
+        const newOrder = await this.orderService.createOrder(
           userId,
           address,
           selectedItems,
@@ -108,45 +130,69 @@ export class PaymentService {
           tx,
         );
 
-        // Gắn order_id vào intent sau khi có order
-        await this.stripe.paymentIntents.update(intent.id, {
-          metadata: { order_id: order.id },
-        });
-
-        const payment = await tx.payment.create({
-          data: {
-            order_id: order.id,
-            status: payment_status.PENDING,
-            amount: new Prisma.Decimal(totalAmount),
-            transaction_id: intent.id,
-            client_secret: intent.client_secret,
-            gateway_ref: intent.id,
-          },
-        });
-
         if (coupon) {
-          await this.couponService.applyCoupon(coupon.id, userId, order.id, tx);
+          await this.couponService.applyCoupon(
+            coupon.id,
+            userId,
+            newOrder.id,
+            tx,
+          );
         }
 
-        await this.cartService.removeSelectedItems(
-          cart.id,
-          dto.selected_item_ids,
-          tx,
-        );
-
-        return { order, payment };
-      });
-    } catch (error) {
-      // ── Rollback Stripe nếu DB transaction fail ──────────────────
-      await this.stripe.paymentIntents.cancel(intent.id).catch((stripeErr) => {
-        this.logger.error(
-          `Failed to cancel Stripe intent ${intent.id} after DB rollback`,
-          stripeErr,
-        );
+        return newOrder;
       });
 
-      throw error;
+      order_id = order.id;
+      order_code = order.order_code;
+      // Đặc biệt KHÔNG XÓA GIỎ HÀNG Ở ĐÂY để cho phép retry
     }
+
+    // Nếu là COD, không gọi Stripe, tạo Payment PENDING và xóa Cart ngay
+    if (dto.payment_method === payment_method.CASH_ON_DELIVERY) {
+      const payment = await this.prisma.payment.create({
+        data: {
+          order_id: order_id,
+          status: payment_status.PENDING,
+          amount: new Prisma.Decimal(totalAmount),
+          transaction_id: `cod_${order_id}`,
+          client_secret: null,
+          gateway_ref: `cod_${order_id}`,
+        },
+      });
+
+      if (dto.selected_item_ids && dto.selected_item_ids.length > 0) {
+        await this.prisma.cartItem.deleteMany({
+          where: { id: { in: dto.selected_item_ids } },
+        });
+      }
+
+      return { order: { id: order_id, order_code }, payment };
+    }
+
+    // ── Phase 2: Gọi Stripe tạo intent (độc lập ngoài DB Tx) ──────
+    const intent = await this.stripe.paymentIntents.create({
+      amount: Math.round(totalAmount * 100),
+      currency: 'gbp',
+      automatic_payment_methods: { enabled: true },
+      metadata: { user_id: userId, order_id: order_id },
+    });
+
+    // ── Phase 3: Tạo mới bản ghi Payment cho Stripe ───────────────
+    const payment = await this.prisma.payment.create({
+      data: {
+        order_id: order_id,
+        status: payment_status.PENDING,
+        amount: new Prisma.Decimal(totalAmount),
+        transaction_id: intent.id,
+        client_secret: intent.client_secret,
+        gateway_ref: intent.id,
+      },
+    });
+
+    return {
+      order: { id: order_id, order_code },
+      payment,
+    };
   }
 
   findAll() {
@@ -177,7 +223,7 @@ export class PaymentService {
 
     if (!addresses.length) {
       throw new BadRequestError(
-        'Bạn chưa có địa chỉ giao hàng. Vui lòng thêm địa chỉ trước khi đặt hàng.',
+        'You do not have a shipping address. Please add an address before placing an order.',
       );
     }
 
@@ -185,7 +231,7 @@ export class PaymentService {
       const found = addresses.find((a) => a.id === addressId);
       if (!found) {
         throw new NotFoundError(
-          'Địa chỉ không tồn tại hoặc không thuộc tài khoản của bạn.',
+          'Address not found or does not belong to your account.',
         );
       }
       return found;

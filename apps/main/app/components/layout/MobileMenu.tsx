@@ -306,6 +306,17 @@ export default function MobileMenu() {
                         Brands
                       </Link>
                     </li>
+                    {isAuthenticated && (
+                      <li>
+                        <Link
+                          href="/wishlist"
+                          onClick={() => setIsOpen(false)}
+                          className="flex items-center px-6 py-4 text-primary-400 font-semibold text-sm tracking-wide border-b border-gray-50"
+                        >
+                          Wishlist
+                        </Link>
+                      </li>
+                    )}
                     <li>
                       <Link
                         href="/sale"

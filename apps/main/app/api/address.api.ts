@@ -10,6 +10,7 @@ export interface Address extends AddressFormData {
 
 export interface AddressSearchResult {
   display_name: string;
+  email: string;
   address_line1: string;
   city: string;
   state: string;
