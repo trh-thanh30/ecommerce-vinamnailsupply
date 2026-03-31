@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
-import { X } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ProductLightboxProps {
   images: string[];
@@ -22,7 +24,6 @@ export default function ProductLightbox({
   const [startX, setStartX] = useState(0);
   const [startY, setStartY] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
 
   // Zoom states
   const [scale, setScale] = useState(1);
@@ -47,27 +48,40 @@ export default function ProductLightbox({
     setPosition({ x: 0, y: 0 });
   }, [currentIndex]);
 
-  const handleNext = useCallback(() => {
-    if (currentIndex < images.length - 1 && scale <= 1.05) {
-      setIsTransitioning(true);
-      setCurrentIndex((prev) => prev + 1);
-      setTimeout(() => setIsTransitioning(false), 300);
-    }
-  }, [currentIndex, images.length, scale]);
+  const handleNext = useCallback(
+    (force = false) => {
+      if (currentIndex < images.length - 1 && (force || scale <= 1.1)) {
+        setCurrentIndex((prev) => prev + 1);
+      }
+    },
+    [currentIndex, images.length, scale],
+  );
 
-  const handlePrev = useCallback(() => {
-    if (currentIndex > 0 && scale <= 1.05) {
-      setIsTransitioning(true);
-      setCurrentIndex((prev) => prev - 1);
-      setTimeout(() => setIsTransitioning(false), 300);
-    }
-  }, [currentIndex, scale]);
+  const handlePrev = useCallback(
+    (force = false) => {
+      if (currentIndex > 0 && (force || scale <= 1.1)) {
+        setCurrentIndex((prev) => prev - 1);
+      }
+    },
+    [currentIndex, scale],
+  );
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isOpen) return;
+      if (e.key === 'ArrowRight') handleNext(true);
+      if (e.key === 'ArrowLeft') handlePrev(true);
+      if (e.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, handleNext, handlePrev, onClose]);
 
   const resetZoom = () => {
-    setIsTransitioning(true);
     setScale(1);
     setPosition({ x: 0, y: 0 });
-    setTimeout(() => setIsTransitioning(false), 300);
   };
 
   // Drag & Pan handlers
@@ -109,7 +123,7 @@ export default function ProductLightbox({
 
   const onPointerUp = () => {
     setIsDragging(false);
-    if (scale <= 1.05) {
+    if (scale <= 1.1) {
       const threshold = 60;
       if (dragOffset < -threshold && currentIndex < images.length - 1) {
         handleNext();
@@ -169,28 +183,35 @@ export default function ProductLightbox({
 
   if (!isOpen) return null;
 
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-10001 bg-black flex flex-col select-none touch-none"
+      className="fixed inset-0 z-[99999] bg-black/95 backdrop-blur-sm flex flex-col select-none touch-none"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Header UI */}
-      <div
-        className={`flex items-center justify-between p-4 z-10 transition-opacity duration-300 ${scale > 1.2 ? 'opacity-0' : 'opacity-100'}`}
+      {/* Permanent Close Button - Higher Z than everything */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+        className="fixed top-6 right-6 z-[100000] p-2 bg-white hover:bg-zinc-100 rounded-full text-zinc-900 border border-zinc-200 active:scale-95 transition-all shadow-lg"
+        aria-label="Close lightbox"
       >
-        <div className="bg-white/10 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
-          <span className="text-white text-xs font-bold tracking-widest">
-            {currentIndex + 1} / {images.length}
+        <X size={20} strokeWidth={3} />
+      </button>
+
+      {/* Header UI (Info only) */}
+      <div
+        className={`flex items-center justify-center p-6 z-10 transition-opacity duration-300 ${scale > 1.2 ? 'opacity-0' : 'opacity-100'}`}
+      >
+        <div className="bg-white/10 backdrop-blur-xl px-4 py-1.5 rounded-full border border-white/10 shadow-xl">
+          <span className="text-white text-[10px] font-black tracking-[0.3em] uppercase">
+            {currentIndex + 1} <span className="text-white/40">/</span> {images.length}
           </span>
         </div>
-        <button
-          onClick={onClose}
-          className="p-2 bg-white/10 backdrop-blur-md rounded-full text-white border border-white/20 active:scale-90 transition-all"
-        >
-          <X size={20} />
-        </button>
       </div>
 
       {/* Slider & Zoom Area */}
@@ -201,8 +222,64 @@ export default function ProductLightbox({
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
       >
+        {/* Navigation Hit Areas (Desktop/Tablet) */}
+        {scale <= 1.05 && images.length > 1 && (
+          <>
+            <div
+              className="absolute left-0 top-0 bottom-0 w-1/4 z-40 cursor-pointer"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handlePrev(true);
+              }}
+            />
+            <div
+              className="absolute right-0 top-0 bottom-0 w-1/4 z-40 cursor-pointer"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleNext(true);
+              }}
+            />
+          </>
+        )}
+
+        {/* Visible Desktop Arrows */}
+        {images.length > 1 && (
+          <div
+            className={`transition-opacity duration-300 hidden md:block ${scale > 1.2 ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handlePrev(true);
+              }}
+              disabled={currentIndex === 0}
+              className={`absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-50 p-3 md:p-4 bg-primary-400 hover:bg-primary-500 backdrop-blur-md rounded-full text-white border border-primary-500 active:scale-90 transition-all ${currentIndex === 0 ? 'opacity-20 cursor-not-allowed' : 'opacity-100'}`}
+            >
+              <ChevronLeft size={24} strokeWidth={2.5} className="md:w-8 md:h-8" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleNext(true);
+              }}
+              disabled={currentIndex === images.length - 1}
+              className={`absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-50 p-3 md:p-4 bg-primary-400 hover:bg-primary-500 backdrop-blur-md rounded-full text-white border border-primary-500 active:scale-90 transition-all ${currentIndex === images.length - 1 ? 'opacity-20 cursor-not-allowed' : 'opacity-100'}`}
+            >
+              <ChevronRight size={24} strokeWidth={2.5} className="md:w-8 md:h-8" />
+            </button>
+          </div>
+        )}
         <div
-          className={`flex h-full w-full items-center ${isTransitioning ? 'transition-transform duration-300 ease-out' : ''}`}
+          className={cn(
+            'flex h-full w-full items-center',
+            !isDragging && 'transition-transform duration-500 ease-[0.23,1,0.32,1]',
+          )}
           style={{
             transform: `translateX(calc(-${currentIndex * 100}% + ${dragOffset}px))`,
           }}
@@ -228,10 +305,6 @@ export default function ProductLightbox({
                     idx === currentIndex
                       ? {
                           transform: `translate3d(${position.x}px, ${position.y}px, 0) scale(${scale})`,
-                          transition:
-                            isTransitioning || (!isDragging && touchCount.current === 0)
-                              ? 'transform 300ms ease-out'
-                              : 'none',
                         }
                       : {}
                   }
@@ -248,15 +321,15 @@ export default function ProductLightbox({
       >
         {images.map((img, idx) => (
           <button
+            type="button"
             key={idx}
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault();
               if (scale <= 1.05) {
-                setIsTransitioning(true);
                 setCurrentIndex(idx);
-                setTimeout(() => setIsTransitioning(false), 300);
               }
             }}
-            className={`w-12 h-12 rounded-xl border-2 overflow-hidden shrink-0 transition-all ${currentIndex === idx ? 'border-pink-500 scale-110 shadow-lg shadow-pink-500/20' : 'border-white/10 opacity-40'}`}
+            className={`w-12 h-12 rounded-xl border-2 overflow-hidden shrink-0 transition-all ${currentIndex === idx ? 'border-primary-400 scale-110 shadow-lg shadow-primary-400/20' : 'border-white/10 opacity-40'}`}
           >
             <Image src={img} alt="" width={64} height={64} className="w-full h-full object-cover" />
           </button>
@@ -264,4 +337,10 @@ export default function ProductLightbox({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(content, document.body);
+  }
+
+  return null;
 }

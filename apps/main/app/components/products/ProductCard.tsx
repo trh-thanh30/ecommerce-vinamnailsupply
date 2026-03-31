@@ -154,7 +154,7 @@ export function ProductCardItem({
             <AddToBasketButton
               product={{ id, name: name, price: priceNow, image: img }}
               variant="solid"
-              className="md:hidden w-full mt-2 rounded-none"
+              className="md:hidden w-full h-11 text-[11px] font-bold"
             />
           </div>
         </div>
@@ -291,7 +291,7 @@ export function ProductCardItem({
                   image: img,
                 }}
                 variant="solid"
-                className="w-full rounded-none h-10 py-2 text-[10px] font-bold"
+                className="w-full h-11 text-[11px] font-bold"
               />
             </div>
           </div>
