@@ -3,7 +3,7 @@
 import { Address } from '@/app/api/address.api';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
 import { cn } from '@/lib/utils';
-import { Check, ChevronDown, MapPin } from 'lucide-react';
+import { BookUser, Check, ChevronDown, MapPin, Truck, User } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
@@ -192,12 +192,14 @@ export default function BillingForm({
         )}
       >
         <div className="space-y-8">
-          <div className="flex items-center justify-between gap-4">
-            <h3 className="text-xs text-primary-400 font-semibold uppercase tracking-widest flex items-center gap-2">
-              <span className="w-1.5 h-1.5 bg-primary-400 rounded-full" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h3 className="text-xs text-primary-400 font-semibold uppercase tracking-widest flex items-center gap-2 shrink-0">
+              <User size={14} className="shrink-0" />
               Contact Information
             </h3>
-            <SelectAddressDialog onSelect={handleAddressSelect} />
+            <div className="w-full sm:w-auto flex justify-start sm:justify-end">
+              <SelectAddressDialog onSelect={handleAddressSelect} />
+            </div>
           </div>
 
           <CommonAddressForm
@@ -240,7 +242,7 @@ export default function BillingForm({
             >
               <div className="space-y-8">
                 <h3 className="text-xs font-semibold text-primary-400 uppercase tracking-widest flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-primary-400 rounded-full" />
+                  <Truck size={14} className="shrink-0" />
                   Shipping Information
                 </h3>
 

@@ -18,9 +18,8 @@ const ProcessToCheckoutButton = ({
   showIcon = false,
   variant = 'solid',
 }: ProcessToCheckoutButtonProps) => {
-  const { selectedItemIds } = useCart();
-  // If selectedItemIds is null (not yet initialized), it counts as "selected all" in our new logic
-  const selectionCount = selectedItemIds === null ? 1 : (selectedItemIds || []).length;
+  const { getSelectedItemCount } = useCart();
+  const selectionCount = getSelectedItemCount();
   const hasSelection = selectionCount > 0;
 
   const baseStyles =
