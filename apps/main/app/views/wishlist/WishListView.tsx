@@ -19,7 +19,6 @@ import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { EmptyWishlist } from '@/app/components/wishlist/EmptyWishlist';
 import { WishlistSkeleton } from '@/app/components/wishlist/WishlistSkeleton';
 import { renderPaginationItems } from '@/app/components/wishlist/WishlistPagination';
-import SortSelect from '@/app/components/ui/SortSelect';
 
 const COLOR_OPTIONS = [
   { label: 'Red', value: 'red', colorHex: '#ef4444' },
@@ -135,7 +134,6 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
           items.forEach((item) => removeItem(item.product_id, item.variant_id || undefined));
           toast.success('Wishlist cleared successfully');
         }}
-        renderLeft={<SortSelect value={sortValue} onSelect={setSortValue} align="left" />}
       />
 
       {items.length === 0 ? (
@@ -152,7 +150,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
             setGridCols={setGridCols}
             sortValue={sortValue}
             onSortSelect={setSortValue}
-            showSortOnMobile={false}
+            showSortOnMobile={true}
             brandOptions={brandOptions}
             selectedBrand={selectedBrand}
             setSelectedBrand={setSelectedBrand}

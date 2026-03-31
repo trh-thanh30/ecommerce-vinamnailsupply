@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ArrowUpDown } from 'lucide-react';
 
 export interface SortOption {
   value: string;
@@ -52,11 +52,12 @@ const SortSelect = ({
         onClick={() => setIsOpen(!isOpen)}
         className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-3 py-1.5 hover:cursor-pointer transition-all shadow-sm whitespace-nowrap text-sm font-semibold text-primary-400"
       >
+        <ArrowUpDown size={14} className="md:hidden" />
         <span className="text-zinc-400 mr-0.5 font-medium hidden md:inline">Sort by:</span>
-        {activeOption?.label}
+        <span className="hidden sm:inline">{activeOption?.label}</span>
         <ChevronDown
           size={14}
-          className={`text-zinc-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          className={`text-zinc-400 transition-transform duration-200 hidden sm:inline ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 

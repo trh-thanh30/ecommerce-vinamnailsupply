@@ -22,7 +22,7 @@ const AddToWishlistButton = ({
   variant = 'outline',
 }: AddToWishlistButtonProps) => {
   const [mounted, setMounted] = useState(false);
-  const { addItem, removeItem, isInWishlist } = useWishlist();
+  const { addItem, removeItem, isInWishlist, isLoading: isRefreshing } = useWishlist();
 
   useEffect(() => {
     setMounted(true);
@@ -30,14 +30,14 @@ const AddToWishlistButton = ({
 
   const isFavorite = mounted ? isInWishlist(product.id) : false;
 
-  const toggleWishlist = (e: React.MouseEvent) => {
+  const toggleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (isFavorite) {
-      removeItem(product.id);
+      await removeItem(product.id);
     } else {
-      addItem(product);
+      await addItem(product);
     }
   };
 
@@ -45,14 +45,14 @@ const AddToWishlistButton = ({
     if (variant === 'minimal') {
       return (
         <div className={cn('p-2 ', className)}>
-          <Heart size={20} fill="none" strokeWidth={1.5} />
+          <Heart size={20} fill="none" strokeWidth={1.5} className="text-zinc-400" />
         </div>
       );
     }
     return (
       <div
         className={cn(
-          'w-full h-11 text-sm font-semibold uppercase tracking-widest  bg-[#fff9f3]  flex items-center justify-center gap-2 rounded-2xl',
+          'w-full h-11 text-sm font-semibold uppercase tracking-widest  bg-[#fff9f3]  flex items-center justify-center gap-2 rounded-2xl text-zinc-400',
           className,
         )}
       >
@@ -66,21 +66,29 @@ const AddToWishlistButton = ({
     return (
       <button
         onClick={toggleWishlist}
+        disabled={isRefreshing}
         className={cn(
           'w-9 h-9 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-md shadow-xs  transition-all duration-300 hover:scale-110 active:scale-90 group/heart',
-          isFavorite ? 'text-primary-400' : 'text-white hover:text-primary-400',
+          isFavorite ? 'text-primary-400' : 'text-zinc-400 hover:text-primary-400',
+          isRefreshing && 'opacity-70 cursor-not-allowed',
           className,
         )}
       >
-        <Heart
-          size={18}
-          fill={isFavorite ? 'currentColor' : 'none'}
-          strokeWidth={1.2}
-          className={cn(
-            'transition-all duration-300',
-            isFavorite ? 'fill-current' : 'group-hover/heart:fill-primary-400',
-          )}
-        />
+        {isRefreshing ? (
+          <div className="animate-spin text-primary-400">
+            <Heart size={18} fill="currentColor" strokeWidth={1.2} />
+          </div>
+        ) : (
+          <Heart
+            size={18}
+            fill={isFavorite ? 'currentColor' : 'none'}
+            strokeWidth={1.2}
+            className={cn(
+              'transition-all duration-300',
+              isFavorite ? 'fill-current' : 'group-hover/heart:fill-primary-400',
+            )}
+          />
+        )}
       </button>
     );
   }

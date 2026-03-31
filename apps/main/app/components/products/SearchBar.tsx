@@ -177,7 +177,11 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
               setIsOpen(true);
             }}
             onFocus={handleFocus}
-            placeholder="Search for products, brands..."
+            placeholder={
+              typeof window !== 'undefined' && window.innerWidth <= 375
+                ? 'Search for products...'
+                : 'Search for products, brands...'
+            }
             className={`flex-1 min-w-0 py-2.5 bg-transparent outline-none text-gray-900 text-base md:text-sm font-medium placeholder:text-gray-400 ${!isMobileSearch && 'px-2'}`}
           />
 
@@ -400,7 +404,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
     <div className="relative w-full" ref={containerRef}>
       <form
         onSubmit={handleSubmit}
-        className={`flex items-center bg-white border border-gray-100 rounded-full transition-all hover:border-primary-50 focus-within:border-primary-50 focus-within:ring-2 focus-within:ring-primary-50 group relative shadow-sm overflow-hidden ${className}`}
+        className={`flex items-center bg-white border border-gray-100 rounded-full transition-all hover:border-primary-50 focus-within:border-primary-50 focus-within:ring-2 focus-within:ring-primary-50 group relative shadow-sm w-full overflow-hidden ${className}`}
       >
         <div className="pl-4 pr-1 text-gray-400 shrink-0 group-focus-within:text-gray-900 transition-colors">
           {isSearching ? (
@@ -418,7 +422,11 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             setIsOpen(true);
           }}
           onFocus={handleFocus}
-          placeholder="Search for products, brands..."
+          placeholder={
+            typeof window !== 'undefined' && window.innerWidth <= 320 && window.innerWidth <= 374
+              ? 'Search for products...'
+              : 'Search for products, brands...'
+          }
           className="flex-1 min-w-0 py-2.5 px-2 bg-transparent outline-none text-gray-900 text-base md:text-sm font-medium placeholder:text-gray-400"
         />
         <div className="flex items-center shrink-0 pr-2">
