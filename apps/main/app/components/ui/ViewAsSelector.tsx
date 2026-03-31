@@ -31,7 +31,7 @@ export default function ViewAsSelector({ current, onChange, className }: ViewAsS
 
   return (
     <div className={cn('flex items-center gap-1 select-none', className)}>
-      <span className="text-sm font-semibold text-primary-400 uppercase tracking-tight mr-2  md:inline">
+      <span className="text-sm font-semibold text-primary-400 uppercase tracking-tight mr-2 hidden md:inline">
         View as
       </span>
 

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface AdvancedFilters {
   finishes: string[];
@@ -37,6 +38,11 @@ export default function MoreFiltersSidebar({
   onApply,
 }: MoreFiltersSidebarProps) {
   const [localFilters, setLocalFilters] = useState<AdvancedFilters>(initialFilters);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Sync local state when sidebar opens
   useEffect(() => {
@@ -74,13 +80,13 @@ export default function MoreFiltersSidebar({
     setLocalFilters({ finishes: [], sizes: [], inStockOnly: false });
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
+  return createPortal(
     <>
       {/* Overlay */}
       <div
-        className="fixed inset-0 z-100 bg-black/30 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 z-101 bg-black/30 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
@@ -221,6 +227,7 @@ export default function MoreFiltersSidebar({
           </button>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
