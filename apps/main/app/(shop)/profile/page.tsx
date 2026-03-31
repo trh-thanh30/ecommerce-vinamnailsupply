@@ -12,27 +12,13 @@ import { Label } from '@repo/ui/label';
 const profileSchema = z.object({
   full_name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address'),
-  phone: z.string().min(10, 'Phone number is too short'),
-  birthDate: z.string().optional(),
 });
 
 type ProfileFormInput = z.infer<typeof profileSchema>;
 
-const addressSchema = z.object({
-  street: z.string().min(1, 'Street address is required'),
-  street2: z.string().optional(),
-  city: z.string().min(1, 'Town / City is required'),
-  state: z.string().optional(),
-  postcode: z.string().min(1, 'Postcode is required'),
-  country: z.string().min(1, 'Country is required'),
-});
-
-type AddressFormInput = z.infer<typeof addressSchema>;
-
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore();
   const [isEditing, setIsEditing] = useState(false);
-  const [isEditingAddress, setIsEditingAddress] = useState(false);
 
   const {
     register,
@@ -43,20 +29,6 @@ export default function ProfilePage() {
     defaultValues: {
       full_name: user?.full_name || '',
       email: user?.email || '',
-      phone: '+44 7700 900077',
-      birthDate: '1995-10-24',
-    },
-  });
-
-  const addressForm = useForm<AddressFormInput>({
-    resolver: zodResolver(addressSchema),
-    defaultValues: {
-      street: '221B Baker Street',
-      street2: '',
-      city: 'London',
-      state: '',
-      postcode: 'NW1 6XE',
-      country: 'GB',
     },
   });
 
@@ -64,12 +36,6 @@ export default function ProfilePage() {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setUser({ ...user!, full_name: data.full_name, email: data.email });
     setIsEditing(false);
-  };
-
-  const onSaveAddress = async (data: AddressFormInput) => {
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    console.log('New Address:', data);
-    setIsEditingAddress(false);
   };
 
   return (
@@ -147,36 +113,14 @@ export default function ProfilePage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                    Email Address
-                  </Label>
-                  <Input {...register('email')} className="bg-zinc-50 border-zinc-100 rounded-xl" />
-                  {errors.email && (
-                    <p className="text-[10px] text-red-500 font-semibold">{errors.email.message}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                    Phone Number
-                  </Label>
-                  <Input {...register('phone')} className="bg-zinc-50 border-zinc-100 rounded-xl" />
-                  {errors.phone && (
-                    <p className="text-[10px] text-red-500 font-semibold">{errors.phone.message}</p>
-                  )}
-                </div>
-              </div>
-
               <div className="space-y-2">
                 <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                  Birth Date
+                  Email Address
                 </Label>
-                <Input
-                  type="date"
-                  {...register('birthDate')}
-                  className="bg-zinc-50 border-zinc-100 rounded-xl"
-                />
+                <Input {...register('email')} className="bg-zinc-50 border-zinc-100 rounded-xl" />
+                {errors.email && (
+                  <p className="text-[10px] text-red-500 font-semibold">{errors.email.message}</p>
+                )}
               </div>
 
               <div className="pt-4 flex gap-3">
@@ -207,12 +151,6 @@ export default function ProfilePage() {
                     {user?.full_name || user?.username}
                   </p>
                 </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                    Birth Date
-                  </span>
-                  <p className="text-sm font-medium text-zinc-900">Oct 24, 1995</p>
-                </div>
               </div>
               <div className="space-y-1">
                 <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
@@ -225,12 +163,6 @@ export default function ProfilePage() {
                   </span>
                 </div>
               </div>
-              <div className="space-y-1">
-                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                  Phone Number
-                </span>
-                <p className="text-sm font-medium text-zinc-900">+44 7700 900077</p>
-              </div>
             </div>
           )}
         </div>
@@ -241,141 +173,18 @@ export default function ProfilePage() {
               <MapPin size={20} className="text-pink-400" />
               Default Address
             </h3>
-            {!isEditingAddress && (
-              <button
-                onClick={() => setIsEditingAddress(true)}
-                className="text-xs font-font-semibold text-primary-400 hover:underline"
-              >
-                Change
-              </button>
-            )}
           </div>
 
-          {isEditingAddress ? (
-            <form className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                  Country / Region
-                </Label>
-                <select
-                  {...addressForm.register('country')}
-                  className="w-full bg-zinc-50 border border-zinc-100 p-2.5 rounded-xl focus:outline-none transition-all text-xs font-medium appearance-none"
-                >
-                  <option value="GB">United Kingdom (UK)</option>
-                  <option value="US">United States (US)</option>
-                  <option value="VN">Vietnam</option>
-                </select>
-                {addressForm.formState.errors.country && (
-                  <p className="text-[10px] text-red-500 font-semibold">
-                    {addressForm.formState.errors.country.message}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                  Street Address
-                </Label>
-                <Input
-                  {...addressForm.register('street')}
-                  placeholder="House number and street name"
-                  className="bg-zinc-50 border-zinc-100 rounded-xl"
-                />
-                <Input
-                  {...addressForm.register('street2')}
-                  placeholder="Apartment, suite, unit, etc. (optional)"
-                  className="bg-zinc-50 border-zinc-100 rounded-xl mt-2"
-                />
-                {addressForm.formState.errors.street && (
-                  <p className="text-[10px] text-red-500 font-semibold">
-                    {addressForm.formState.errors.street.message}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                    Town / City
-                  </Label>
-                  <Input
-                    {...addressForm.register('city')}
-                    className="bg-zinc-50 border-zinc-100 rounded-xl"
-                  />
-                  {addressForm.formState.errors.city && (
-                    <p className="text-[10px] text-red-500 font-semibold">
-                      {addressForm.formState.errors.city.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                    County
-                  </Label>
-                  <Input
-                    {...addressForm.register('state')}
-                    className="bg-zinc-50 border-zinc-100 rounded-xl"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
-                    Postcode
-                  </Label>
-                  <Input
-                    {...addressForm.register('postcode')}
-                    className="bg-zinc-50 border-zinc-100 rounded-xl"
-                  />
-                  {addressForm.formState.errors.postcode && (
-                    <p className="text-[10px] text-red-500 font-semibold">
-                      {addressForm.formState.errors.postcode.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="pt-4 flex gap-3">
-                <button
-                  type="button"
-                  onClick={addressForm.handleSubmit(onSaveAddress)}
-                  className="flex-1 py-3 bg-zinc-900 text-white text-xs font-semibold rounded-xl hover:bg-black transition-all shadow-lg shadow-zinc-200"
-                >
-                  Save Address
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingAddress(false)}
-                  className="flex-1 py-3 bg-white border border-zinc-200 text-zinc-600 text-xs font-semibold rounded-xl hover:bg-zinc-50 transition-all"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : (
-            <div className="bg-zinc-50 rounded-2xl p-6 border border-zinc-100/50 space-y-2">
-              <p className="text-sm font-medium text-zinc-900">
-                {user?.full_name || user?.username}
-              </p>
-              <p className="text-sm text-zinc-500 leading-relaxed">
-                {addressForm.getValues('street')}
-                <br />
-                {addressForm.getValues('street2') && (
-                  <>
-                    {addressForm.getValues('street2')}
-                    <br />
-                  </>
-                )}
-                {addressForm.getValues('city')},{' '}
-                {addressForm.getValues('state') && <>{addressForm.getValues('state')}, </>}
-                {addressForm.getValues('postcode')}
-                <br />
-                {addressForm.getValues('country') === 'GB'
-                  ? 'United Kingdom'
-                  : addressForm.getValues('country') === 'US'
-                    ? 'United States'
-                    : addressForm.getValues('country')}
-              </p>
-            </div>
-          )}
+          <div className="bg-zinc-50 rounded-2xl p-6 border border-zinc-100/50 space-y-2">
+            <p className="text-sm font-medium text-zinc-900">{user?.full_name || user?.username}</p>
+            <p className="text-sm text-zinc-500 leading-relaxed">
+              221B Baker Street
+              <br />
+              London, NW1 6XE
+              <br />
+              United Kingdom
+            </p>
+          </div>
         </div>
       </div>
     </div>
