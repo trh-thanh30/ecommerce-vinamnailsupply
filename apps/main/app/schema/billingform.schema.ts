@@ -54,7 +54,7 @@ export const checkoutSchema = z
     shipping_phone: z.string().optional(),
 
     // Payment Logic
-    payment_method: z.enum(['stripe', 'cod']).default('stripe'),
+    payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY']).default('STRIPE'),
   })
   .superRefine((data, ctx) => {
     // Validate password if create_account is checked

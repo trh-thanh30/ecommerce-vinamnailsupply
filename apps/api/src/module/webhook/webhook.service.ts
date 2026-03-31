@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { order_status, payment_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import Stripe from 'stripe';
-import { order_status, payment_status } from '@prisma/client';
 
 @Injectable()
 export class WebhookService {
@@ -27,17 +27,37 @@ export class WebhookService {
         });
 
         // Cập nhật trạng thái thanh toán: PAID
-        // Sử dụng transaction_id hoặc payment_intent_id để tìm bản ghi payment
+        // Phải dùng transaction_id vì order_id không còn unique nữa
         await tx.payment.update({
-          where: {
-            order_id: orderId, // search by order_id is safe since it's 1:1
-          },
+          where: { transaction_id: intent.id },
           data: {
             status: payment_status.PAID,
             paid_at: new Date(),
-            gateway_data: intent as any, // Stripe object is too complex for simple Json type
+            gateway_data: intent as any,
           },
         });
+
+        // Xóa những item đã thanh toán khỏi Cart của User
+        const userId = intent.metadata.user_id;
+        if (userId) {
+          const cart = await tx.cart.findUnique({ where: { user_id: userId } });
+          if (cart) {
+            const orderItems = await tx.orderItem.findMany({
+              where: { order_id: orderId },
+            });
+            for (const item of orderItems) {
+              if (item.product_id) {
+                await tx.cartItem.deleteMany({
+                  where: {
+                    cart_id: cart.id,
+                    product_id: item.product_id,
+                    variant_id: item.variant_id,
+                  },
+                });
+              }
+            }
+          }
+        }
       });
       this.logger.log(
         `Successfully processed successful payment for order ${orderId}`,
@@ -64,7 +84,7 @@ export class WebhookService {
       await this.prisma.$transaction(async (tx) => {
         // Cập nhật trạng thái thanh toán: FAILED
         await tx.payment.update({
-          where: { order_id: orderId },
+          where: { transaction_id: intent.id },
           data: {
             status: payment_status.FAILED,
             gateway_data: intent as any,
