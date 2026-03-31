@@ -1,21 +1,22 @@
 'use client';
 
+import { useCartStore } from '@/app/(shop)/store/useCartStore';
 import { useCart } from '@/app/hooks/useCart';
-import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
-import { useRouter } from 'next/navigation';
-import { useForm, SubmitHandler, SubmitErrorHandler, Resolver } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { checkoutSchema, CheckoutFormData } from '@/app/schema/billingform.schema';
 import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
+import { paymentApi } from '@/app/api/payment.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
+import { CheckoutFormData, checkoutSchema } from '@/app/schema/billingform.schema';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import { Elements, useStripe, useElements } from '@stripe/react-stripe-js';
-import { paymentApi } from '@/app/api/payment.api';
+import { useRouter } from 'next/navigation';
+import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 
 const stripePublicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
@@ -69,7 +70,7 @@ function CheckoutFormContent() {
   const paymentMethod = watch('payment_method');
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
-    const isStripeMethod = data.payment_method === 'stripe';
+    const isStripeMethod = data.payment_method === 'STRIPE';
 
     // Guard: only block if user chose Stripe but it's not loaded
     if (isStripeMethod && (!stripe || !elements)) {
@@ -99,6 +100,27 @@ function CheckoutFormContent() {
         postal_code: data.billing_postcode,
       };
 
+      const handleSuccessRedirect = (msg: string) => {
+        toast.success(msg);
+        // Optimistically clear the cart in the frontend cache
+        queryClient.setQueryData(['cart'], (oldData: { items: { id: string }[] } | undefined) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            items: oldData.items.filter((item) => !cartItemIds.includes(item.id)),
+          };
+        });
+        // Xóa lựa chọn của user
+        useCartStore.getState().clearSelection();
+
+        // Kích hoạt re-fetch với Backend sau 2 giây (chờ webhook)
+        setTimeout(() => {
+          queryClient.invalidateQueries({ queryKey: ['cart'] });
+        }, 2000);
+
+        router.push('/checkout/order-success');
+      };
+
       if (isStripeMethod) {
         // Step 1: Validate the PaymentElement form (required before confirmPayment in deferred mode)
         const submitResult = await elements!.submit();
@@ -125,7 +147,7 @@ function CheckoutFormContent() {
         // Step 3: Confirm Payment with Stripe
         const result = await stripe!.confirmPayment({
           elements: elements!,
-          clientSecret: client_secret!, // guarded above — never null at this point
+          clientSecret: client_secret!,
           confirmParams: {
             return_url: `${window.location.origin}/checkout/order-success`,
           },
@@ -138,18 +160,16 @@ function CheckoutFormContent() {
           return;
         }
 
-        toast.success('🎉 Order placed successfully!');
-        router.push('/checkout/order-success');
+        handleSuccessRedirect('🎉 Order placed successfully!');
       } else {
         // COD: create order in backend (no Stripe confirmation needed)
         await paymentApi.createPaymentIntent({
           selected_item_ids: cartItemIds,
-          payment_method: 'cod',
+          payment_method: 'CASH_ON_DELIVERY',
           ...addressPayload,
         });
 
-        toast.success('🎉 Order placed! You can pay on delivery.');
-        router.push('/checkout/order-success');
+        handleSuccessRedirect('🎉 Order placed! You can pay on delivery.');
       }
     } catch (error: unknown) {
       // Log the raw error to the browser console for easier debugging
@@ -247,14 +267,14 @@ function CheckoutFormContent() {
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
             <PaymentSection
               selectedMethod={paymentMethod}
-              onSelect={(val) => setValue('payment_method', val as 'stripe' | 'cod')}
+              onSelect={(val) => setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY')}
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting || !stripe}
-            className={`w-full bg-primary-400 text-white pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:py-5 rounded-none font-semibold text-lg md:text-2xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:md:translate-y-2 active:md:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-6 md:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] md:shadow-xl hover:md:shadow-primary-500/20 z-50 ${
+            className={`w-full bg-primary-400 text-white pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:py-5 rounded-none font-semibold text-lg md:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:md:translate-y-2 active:md:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-6 md:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] md:shadow-xl hover:md:shadow-primary-500/20 z-50 ${
               isStickyVisible
                 ? 'fixed left-0 right-0 bottom-0 translate-y-0'
                 : 'fixed left-0 right-0 bottom-0 translate-y-[150%] md:translate-y-0'

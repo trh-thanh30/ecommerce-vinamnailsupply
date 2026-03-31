@@ -334,8 +334,8 @@ export function CommonAddressForm<T extends FieldValues>({
                 )}
               >
                 <option value="GB">United Kingdom (UK)</option>
-                <option value="US">United States (US)</option>
-                <option value="VN">Vietnam</option>
+                {/* <option value="US">United States (US)</option>
+                <option value="VN">Vietnam</option> */}
               </select>
               <ChevronDown
                 size={14}

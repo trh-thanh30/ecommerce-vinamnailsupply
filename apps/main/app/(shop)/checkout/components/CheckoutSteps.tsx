@@ -1,7 +1,7 @@
 'use client';
 
-import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 
 interface CheckoutStepsProps {
@@ -67,7 +67,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                 className={cn(
                   'w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] relative z-10',
                   isActive
-                    ? 'bg-white border-primary-500 text-gray-900 shadow-[0_4px_15px_-4px_rgba(251,47,154,0.1)]'
+                    ? 'bg-white border-primary-500 text-primary-500 shadow-[0_4px_15px_-4px_rgba(251,47,154,0.1)]'
                     : 'bg-white border-zinc-100 text-zinc-300',
                   isClickable && 'group-hover:bg-zinc-50 group-hover:scale-110 cursor-pointer',
                 )}

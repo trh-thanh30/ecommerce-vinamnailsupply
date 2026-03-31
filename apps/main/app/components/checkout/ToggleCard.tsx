@@ -1,9 +1,8 @@
 'use client';
 
-import React from 'react';
-import { CreditCard, CheckCircle2, Circle } from 'lucide-react';
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { CheckCircle2, Circle, CreditCard, HandCoins } from 'lucide-react';
+import Image from 'next/image';
 
 interface ToggleCardProps {
   id: string;
@@ -36,10 +35,10 @@ export default function ToggleCard({
         <div
           className={cn(
             'p-0 transition-all duration-500',
-            isSelected ? 'text-gray-900 scale-110' : 'text-zinc-400 group-hover:text-gray-900',
+            isSelected ? 'text-primary-500 scale-110' : 'text-zinc-400 group-hover:text-gray-900',
           )}
         >
-          <CreditCard size={20} />
+          {id === 'STRIPE' ? <CreditCard size={20} /> : <HandCoins size={20} />}
         </div>
 
         <div className="grow">
@@ -47,7 +46,7 @@ export default function ToggleCard({
             <p
               className={cn(
                 'text-xs font-bold uppercase tracking-widest transition-colors duration-300',
-                isSelected ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-gray-900',
+                isSelected ? 'text-primary-500' : 'text-zinc-500 group-hover:text-gray-900',
               )}
             >
               {title}

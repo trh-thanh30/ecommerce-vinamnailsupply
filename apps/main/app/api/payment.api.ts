@@ -4,7 +4,7 @@ export interface CreatePaymentIntentDto {
   selected_item_ids: string[];
   address_id?: string;
   coupon_code?: string;
-  payment_method?: 'stripe' | 'cod';
+  payment_method?: 'STRIPE' | 'CASH_ON_DELIVERY';
   first_name?: string;
   last_name?: string;
   phone?: string;
@@ -14,6 +14,7 @@ export interface CreatePaymentIntentDto {
   state?: string;
   country?: string;
   postal_code?: string;
+  order_id?: string;
 }
 
 // Backend returns: { success: true, data: { order, payment }, meta: {...} }
