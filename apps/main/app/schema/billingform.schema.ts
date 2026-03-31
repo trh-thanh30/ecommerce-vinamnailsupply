@@ -6,6 +6,7 @@ import { z } from 'zod';
 export const checkoutSchema = z
   .object({
     // Billing Details
+    billing_address_id: z.string().optional(),
     billing_email: z
       .string()
       .trim()

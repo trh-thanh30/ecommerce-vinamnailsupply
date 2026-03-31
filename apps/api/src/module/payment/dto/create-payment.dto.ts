@@ -1,12 +1,12 @@
 // payment/dto/create-payment.dto.ts
 import { payment_method } from '@prisma/client';
 import {
+  ArrayMinSize,
   IsArray,
   IsEnum,
   IsOptional,
   IsString,
   IsUUID,
-  ArrayMinSize,
 } from 'class-validator';
 
 export class CreatePaymentDto {
@@ -34,6 +34,10 @@ export class CreatePaymentDto {
   @IsOptional()
   @IsString()
   first_name?: string;
+
+  @IsOptional()
+  @IsString()
+  email?: string;
 
   @IsOptional()
   @IsString()

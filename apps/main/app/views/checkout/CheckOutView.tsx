@@ -86,6 +86,8 @@ function CheckoutFormContent() {
         selectedItemIds.length > 0 ? selectedItemIds : items.map((item) => item.id);
 
       const addressPayload = {
+        address_id: data.billing_address_id,
+        email: data.billing_email,
         first_name: data.billing_first_name,
         last_name: data.billing_last_name,
         phone: data.billing_phone,

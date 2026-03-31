@@ -1,21 +1,21 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  UseFormRegister,
-  FieldErrors,
-  UseFormSetValue,
-  FieldValues,
-  Path,
-  FieldPathByValue,
-  FieldError,
-  get,
-  PathValue,
-} from 'react-hook-form';
-import { Search, MapPin, Loader2, ChevronDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { addressApi, AddressSearchResult } from '@/app/api/address.api';
+import { cn } from '@/lib/utils';
 import { useClickOutside, useDebounce } from '@repo/shared';
+import { ChevronDown, Loader2, MapPin, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  FieldError,
+  FieldErrors,
+  FieldPathByValue,
+  FieldValues,
+  get,
+  Path,
+  PathValue,
+  UseFormRegister,
+  UseFormSetValue,
+} from 'react-hook-form';
 
 export interface AddressFormFieldNames<T extends FieldValues> {
   first_name: FieldPathByValue<T, string | undefined>;
@@ -30,6 +30,7 @@ export interface AddressFormFieldNames<T extends FieldValues> {
   company?: FieldPathByValue<T, string | undefined>;
   receiver_name?: FieldPathByValue<T, string | undefined>;
   note?: FieldPathByValue<T, string | undefined>;
+  email?: FieldPathByValue<T, string | undefined>;
 }
 
 interface CommonAddressFormProps<T extends FieldValues> {
@@ -124,6 +125,15 @@ export function CommonAddressForm<T extends FieldValues>({
   }, [debouncedSearchQuery]);
 
   const handleSelectSuggestion = (suggestion: AddressSearchResult) => {
+    if (fieldNames.email) {
+      setValue(
+        fieldNames.email,
+        suggestion.email as PathValue<T, FieldPathByValue<T, string | undefined>>,
+        {
+          shouldValidate: true,
+        },
+      );
+    }
     setValue(
       fieldNames.address_line1,
       suggestion.address_line1 as PathValue<T, FieldPathByValue<T, string | undefined>>,
@@ -256,6 +266,17 @@ export function CommonAddressForm<T extends FieldValues>({
             register={register}
             error={getError(fieldNames.receiver_name)}
             placeholder="e.g. John Doe"
+          />
+        )}
+
+        {fieldNames.email && (
+          <InputField
+            label="Email Address"
+            type="email"
+            name={fieldNames.email}
+            register={register}
+            error={getError(fieldNames.email)}
+            placeholder="example@address.com"
           />
         )}
 

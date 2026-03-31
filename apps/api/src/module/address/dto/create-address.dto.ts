@@ -1,6 +1,8 @@
 import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateAddressDto {
+  @IsOptional()
+  email: string;
   @IsString()
   @IsNotEmpty()
   first_name: string;

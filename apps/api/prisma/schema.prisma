@@ -65,6 +65,7 @@ model Customer {
 model Address {
   id            String   @id @default(uuid()) @db.Uuid
   user_id       String   @db.Uuid
+  email         String? 
   receiver_name String?
   first_name    String
   last_name     String

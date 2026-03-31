@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { cn } from '@/lib/utils';
-import { ChevronDown, MapPin, Check } from 'lucide-react';
-import { UseFormRegister, FieldErrors, UseFormSetValue } from 'react-hook-form';
-import { CheckoutFormData } from '@/app/schema/billingform.schema';
-import { SelectAddressDialog } from './SelectAddressDialog';
 import { Address } from '@/app/api/address.api';
-import { CommonAddressForm, AddressFormFieldNames, InputField } from '../address/CommonAddressForm';
+import { CheckoutFormData } from '@/app/schema/billingform.schema';
+import { cn } from '@/lib/utils';
+import { Check, ChevronDown, MapPin } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
+import { AddressFormFieldNames, CommonAddressForm, InputField } from '../address/CommonAddressForm';
+import { SelectAddressDialog } from './SelectAddressDialog';
 
 interface BillingFormProps {
   className?: string;
@@ -90,6 +90,8 @@ export default function BillingForm({
   };
 
   const handleAddressSelect = (address: Address) => {
+    setValue('billing_email', address.email || '', { shouldValidate: true });
+    setValue('billing_address_id', address.id, { shouldValidate: true });
     setValue('billing_first_name', address.first_name, { shouldValidate: true });
     setValue('billing_last_name', address.last_name, { shouldValidate: true });
     setValue('billing_phone', address.phone, { shouldValidate: true });
@@ -102,6 +104,7 @@ export default function BillingForm({
   };
 
   const billingFieldNames: AddressFormFieldNames<CheckoutFormData> = {
+    email: 'billing_email',
     first_name: 'billing_first_name',
     last_name: 'billing_last_name',
     phone: 'billing_phone',
@@ -185,7 +188,7 @@ export default function BillingForm({
       <div
         className={cn(
           'overflow-hidden transition-all duration-700 ease-in-out bg-linear-to-b from-white to-zinc-50/20',
-          isOpen ? 'max-h-[2000px] opacity-100 p-8 visible' : 'max-h-0 opacity-0 p-0 invisible',
+          isOpen ? 'max-h-500 opacity-100 p-8 visible' : 'max-h-0 opacity-0 p-0 invisible',
         )}
       >
         <div className="space-y-8">

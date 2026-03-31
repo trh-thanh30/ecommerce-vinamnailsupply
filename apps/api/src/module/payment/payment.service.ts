@@ -1,14 +1,14 @@
-import { OrderService } from './../order/order.service';
 import { Injectable, Logger } from '@nestjs/common';
-import { CreatePaymentDto } from './dto/create-payment.dto';
+import { Address, Coupon, payment_status, Prisma } from '@prisma/client';
+import { BadRequestError, NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { AddressService } from 'app/module/address/address.service';
 import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service';
-import { AddressService } from 'app/module/address/address.service';
-import { Address, Coupon, payment_status, Prisma } from '@prisma/client';
-import { BadRequestError, NotFoundError } from 'app/common/response';
 import Stripe from 'stripe';
+import { OrderService } from './../order/order.service';
+import { CreatePaymentDto } from './dto/create-payment.dto';
 // stripeConfig import removed as it is now unused in this service.
 
 @Injectable()
@@ -37,10 +37,11 @@ export class PaymentService {
       address = await this.resolveAddress(userId, dto.address_id);
     } else if (dto.address_line1) {
       address = await this.addressService.create(userId, {
-        receiver_name: `${dto.first_name} ${dto.last_name}`, // Added receiver_name
+        receiver_name: `${dto.first_name} ${dto.last_name}`,
         first_name: dto.first_name || '',
         last_name: dto.last_name || '',
         phone: dto.phone || '',
+        email: dto.email || '',
         address_line1: dto.address_line1,
         address_line2: dto.address_line2,
         city: dto.city || '',

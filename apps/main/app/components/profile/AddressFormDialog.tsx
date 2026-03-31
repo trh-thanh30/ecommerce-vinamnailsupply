@@ -36,6 +36,7 @@ export function AddressFormDialog({
   } = useForm<AddressFormData>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
+      email: '',
       first_name: '',
       last_name: '',
       receiver_name: '',
@@ -54,6 +55,7 @@ export function AddressFormDialog({
   useEffect(() => {
     if (open && initialData) {
       reset({
+        email: initialData.email || '',
         first_name: initialData.first_name,
         last_name: initialData.last_name,
         receiver_name: initialData.receiver_name || '',
@@ -69,6 +71,7 @@ export function AddressFormDialog({
       });
     } else if (open && !initialData) {
       reset({
+        email: '',
         first_name: '',
         last_name: '',
         receiver_name: '',
@@ -97,6 +100,7 @@ export function AddressFormDialog({
   };
 
   const fieldNames: AddressFormFieldNames<AddressFormData> = {
+    email: 'email',
     first_name: 'first_name',
     last_name: 'last_name',
     phone: 'phone',
