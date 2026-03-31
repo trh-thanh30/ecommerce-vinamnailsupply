@@ -191,7 +191,7 @@ export default function CategoryView({ slug }: { slug: string }) {
               <div className="col-span-full flex justify-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
               </div>
-            ) : (
+            ) : currentProducts.length > 0 ? (
               currentProducts.map((product) => (
                 <ProductCardItem
                   key={product.id}
@@ -200,35 +200,50 @@ export default function CategoryView({ slug }: { slug: string }) {
                   className={gridCols === 1 ? 'max-w-full' : 'w-full'}
                 />
               ))
+            ) : (
+              <div className="col-span-full py-24 text-center bg-white border border-gray-50 rounded-2xl shadow-sm">
+                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <ShoppingBag size={40} className="text-gray-300" />
+                </div>
+                <h3 className="text-xl md:text-2xl font-semibold text-gray-900 mb-2">
+                  No products found
+                </h3>
+                <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
+                  We couldn&apos;t find any products in this category at the moment. Try adjusting
+                  your filters or checking back later.
+                </p>
+              </div>
             )}
           </div>
 
-          <div className="mt-16 flex flex-col items-center gap-4 pt-12">
-            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-              Page {currentPage} of {totalPages}
-            </p>
-            <Pagination>
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                    disabled={currentPage === 1}
-                    className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
-                  />
-                </PaginationItem>
+          {totalItems > 0 && (
+            <div className="mt-16 flex flex-col items-center gap-4 pt-12">
+              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                Page {currentPage} of {totalPages}
+              </p>
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                      disabled={currentPage === 1}
+                      className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
+                    />
+                  </PaginationItem>
 
-                {renderPageButtons()}
+                  {renderPageButtons()}
 
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                    disabled={currentPage === totalPages}
-                    className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
+                  <PaginationItem>
+                    <PaginationNext
+                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                      disabled={currentPage === totalPages}
+                      className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            </div>
+          )}
         </div>
       </div>
     </div>

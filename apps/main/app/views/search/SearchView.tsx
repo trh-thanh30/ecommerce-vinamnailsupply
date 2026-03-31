@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2, Search } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
@@ -67,11 +67,11 @@ function SearchResultsContent() {
   }
 
   // Reset visibleCount when query or itemsPerPage changes
-  React.useEffect(() => {
+  useEffect(() => {
     setVisibleCount(itemsPerPage);
   }, [query, itemsPerPage]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (typeof window !== 'undefined') {
       if (window.innerWidth < 768) {
         setGridCols(2);
@@ -179,12 +179,12 @@ function SearchResultsContent() {
               )}
             </div>
           ) : !isLoading ? (
-            <div className="py-24 text-center bg-white border border-gray-400/60 rounded-2xl shadow-sm">
+            <div className="py-24 text-center bg-white border border-gray-50 rounded-2xl shadow-sm">
               <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
                 <Search size={40} className="text-gray-300" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">No results found</h3>
-              <p className="text-gray-500 mb-6 max-w-md mx-auto">
+              <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">No results found</h3>
+              <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
                 We couldn&apos;t find any products matching &quot;{query}&quot;. Try checking your
                 spelling or using different keywords.
               </p>
