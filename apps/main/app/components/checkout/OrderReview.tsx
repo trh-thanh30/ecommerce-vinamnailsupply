@@ -5,7 +5,11 @@ import Image from 'next/image';
 import { useCart } from '@/app/hooks/useCart';
 
 export default function OrderReview() {
-  const { items, getTotalPrice } = useCart();
+  const { items, selectedItemIds, getSelectedTotalPrice } = useCart();
+
+  const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
+  const selectedItems = items.filter((item) => (selection || []).includes(item.id));
+  const totalPrice = getSelectedTotalPrice();
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -24,7 +28,7 @@ export default function OrderReview() {
 
         {/* Product Items */}
         <div className="max-h-[400px] overflow-y-auto pr-2 space-y-4 custom-scrollbar">
-          {items.map((item) => (
+          {selectedItems.map((item) => (
             <div key={item.id} className="flex justify-between items-start gap-4 py-2 group">
               <div className="flex gap-4">
                 <div className="relative w-16 h-16 bg-white border border-zinc-100 overflow-hidden shrink-0 group-hover:border-zinc-200 transition-colors duration-300">
@@ -58,9 +62,7 @@ export default function OrderReview() {
         <div className="space-y-4 pt-6 border-t border-zinc-100">
           <div className="flex justify-between text-xs font-medium text-zinc-500 uppercase tracking-widest">
             <span>Subtotal</span>
-            <span className="text-base font-semibold text-gray-900">
-              £{getTotalPrice().toFixed(2)}
-            </span>
+            <span className="text-base font-semibold text-gray-900">£{totalPrice.toFixed(2)}</span>
           </div>
 
           <div className="flex justify-between items-start text-xs pt-4 border-t border-zinc-50">
@@ -81,10 +83,10 @@ export default function OrderReview() {
             </span>
             <div className="text-right">
               <p className="text-4xl font-medium text-primary-400 tracking-tight">
-                £{getTotalPrice().toFixed(2)}
+                £{totalPrice.toFixed(2)}
               </p>
               <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
-                Includes £{(getTotalPrice() * 0.2).toFixed(2)} VAT
+                Includes £{(totalPrice * 0.2).toFixed(2)} VAT
               </p>
             </div>
           </div>

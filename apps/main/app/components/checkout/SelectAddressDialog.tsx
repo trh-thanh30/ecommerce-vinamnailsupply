@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { MapPin, CheckCircle2, User, Phone } from 'lucide-react';
 import { useAddress } from '@/app/hooks/useAddress';
 import { Address } from '@/app/api/address.api';
+import { useToast } from '@repo/shared';
 
 interface SelectAddressDialogProps {
   onSelect: (address: Address) => void;
@@ -14,9 +15,11 @@ interface SelectAddressDialogProps {
 export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogProps) {
   const { addresses, isLoading } = useAddress();
   const [open, setOpen] = React.useState(false);
+  const toast = useToast();
 
   const handleSelect = (address: Address) => {
     onSelect(address);
+    toast.success('Address selected from your saved list');
     setOpen(false);
   };
 
