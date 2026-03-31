@@ -14,7 +14,12 @@ export const useAddress = () => {
     queryKey: ['addresses'],
     queryFn: async () => {
       const response = await addressApi.getAddresses();
-      return response.data || [];
+      const data = response.data || [];
+      return data.sort((a, b) => {
+        if (a.is_default && !b.is_default) return -1;
+        if (!a.is_default && b.is_default) return 1;
+        return 0;
+      });
     },
   });
 

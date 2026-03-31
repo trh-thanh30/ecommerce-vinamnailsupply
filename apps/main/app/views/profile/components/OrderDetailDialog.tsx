@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Truck,
   XCircle,
+  X,
   AlertCircle,
   MapPin,
   CreditCard,
@@ -50,7 +51,7 @@ export function OrderDetailDialog({ orderId, open, onOpenChange }: OrderDetailDi
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 gap-0 border-none">
-        <DialogHeader className="p-6 bg-white border-b border-zinc-100 sticky top-0 z-10">
+        <DialogHeader className="p-6 bg-white border-b border-zinc-100 sticky top-0 z-10 flex flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400">
               <Package size={20} />
@@ -66,6 +67,12 @@ export function OrderDetailDialog({ orderId, open, onOpenChange }: OrderDetailDi
               )}
             </div>
           </div>
+          <button
+            onClick={() => onOpenChange(false)}
+            className="p-2 hover:bg-zinc-50 rounded-lg transition-all text-zinc-400 hover:text-zinc-900 cursor-pointer active:scale-95"
+          >
+            <X size={20} />
+          </button>
         </DialogHeader>
 
         {isLoading ? (
