@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import { ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal, ShoppingBag } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import SortSelect from '@/app/components/ui/SortSelect';
 import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
@@ -312,41 +312,50 @@ export default function SubCategoryView() {
               />
             ))
           ) : (
-            <div className="col-span-full py-20 text-center">
-              <p className="text-lg text-muted-foreground text-center">
-                No products found in this category.
+            <div className="col-span-full py-24 text-center bg-white border border-gray-50 rounded-2xl shadow-sm">
+              <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                <ShoppingBag size={40} className="text-gray-300" />
+              </div>
+              <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">
+                No products found
+              </h3>
+              <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
+                We couldn&apos;t find any products in this sub-category. Try adjusting your filters
+                or checking back later.
               </p>
             </div>
           )}
         </div>
 
         {/* Pagination */}
-        <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/50">
-          <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-            Page {currentPage} of {totalPages}
-          </p>
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                  disabled={currentPage === 1}
-                  className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
-                />
-              </PaginationItem>
+        {totalItems > 0 && (
+          <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/50">
+            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+              Page {currentPage} of {totalPages}
+            </p>
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                    disabled={currentPage === 1}
+                    className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
+                  />
+                </PaginationItem>
 
-              {renderPageButtons()}
+                {renderPageButtons()}
 
-              <PaginationItem>
-                <PaginationNext
-                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                  disabled={currentPage === totalPages}
-                  className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        </div>
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                    disabled={currentPage === totalPages}
+                    className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        )}
       </div>
     </div>
   );

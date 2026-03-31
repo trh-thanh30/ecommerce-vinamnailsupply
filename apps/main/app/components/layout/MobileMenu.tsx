@@ -21,6 +21,7 @@ import { useCategoryTree } from '@/app/hooks/useCategory';
 import { type Category } from '@repo/shared';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
+import { useBrands } from '@/app/hooks/useBrand';
 
 export default function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,6 +31,12 @@ export default function MobileMenu() {
   const pathname = usePathname();
 
   const { data: categories } = useCategoryTree();
+  const { data: brandsRes, isLoading: brandsLoading } = useBrands({
+    limit: 10,
+    sort_by: 'name',
+    sort: 'asc',
+  });
+  const brands = brandsRes?.data || [];
   const { user, isAuthenticated } = useAuthStore();
   const { logout } = useAuth();
 
@@ -175,10 +182,10 @@ export default function MobileMenu() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-semibold text-gray-900 text-lg uppercase tracking-widest truncate">
+                              <p className="font-semibold text-gray-900 text-lg uppercase tracking-widest truncate w-56">
                                 {userName}
                               </p>
-                              <p className="text-xs text-primary-400 font-semibold tracking-wide truncate">
+                              <p className="text-xs text-primary-400 font-semibold tracking-wide truncate w-56">
                                 {user?.email}
                               </p>
                             </div>
@@ -287,43 +294,85 @@ export default function MobileMenu() {
                       <Link
                         href="/new-product"
                         onClick={() => setIsOpen(false)}
-                        className="uppercase flex items-center px-6 py-4 text-primary-400 font-semibold text-sm tracking-wide border-b border-gray-50"
+                        className={`flex items-center px-6 py-4  font-medium text-sm tracking-wide border-b border-gray-50 ${pathname.includes('new-product') ? 'text-primary-400' : 'text-zinc-800'}`}
                       >
                         New in
                       </Link>
+                    </li>
+
+                    {/* Brands Dropdown */}
+                    <li>
+                      <div className="flex items-center justify-between border-b border-gray-50">
+                        <button
+                          onClick={() => setIsOpen(false)}
+                          className={cn(
+                            ' py-4 px-6 transition-colors font-medium text-sm tracking-wide',
+                            pathname === '/brands'
+                              ? 'text-primary-500 bg-primary-50/10'
+                              : 'text-zinc-800 hover:text-gray-900',
+                          )}
+                        >
+                          Brands
+                        </button>
+                        <button
+                          onClick={(e) => toggleExpand('brands', e)}
+                          className="p-4 text-gray-400 hover:text-gray-900 transition-colors"
+                        >
+                          <ChevronDown
+                            size={18}
+                            className={cn(
+                              'transition-transform duration-200',
+                              expandedCats['brands'] && 'rotate-180',
+                            )}
+                          />
+                        </button>
+                      </div>
+                      {expandedCats['brands'] && (
+                        <ul className="bg-zinc-50/50 animate-in slide-in-from-top-1 duration-200">
+                          {brandsLoading ? (
+                            <li className="px-10 py-3 text-xs text-gray-400 italic">
+                              Loading brands...
+                            </li>
+                          ) : (
+                            <>
+                              {brands.map((brand) => (
+                                <li key={brand.id}>
+                                  <Link
+                                    href={`/search?q=${encodeURIComponent(brand.name)}`}
+                                    onClick={() => setIsOpen(false)}
+                                    className="block py-3 pl-10 pr-6 text-sm font-medium tracking-wide text-zinc-800 hover:text-primary-500 transition-colors"
+                                  >
+                                    {brand.name}
+                                  </Link>
+                                </li>
+                              ))}
+                              <li>
+                                <Link
+                                  href="/brands"
+                                  onClick={() => setIsOpen(false)}
+                                  className="block py-3 pl-10 pr-6 text-sm font-semibold text-primary-500 hover:text-primary-600 transition-colors border-t border-gray-100"
+                                >
+                                  See all brands →
+                                </Link>
+                              </li>
+                            </>
+                          )}
+                        </ul>
+                      )}
                     </li>
 
                     {/* Dynamic categories tree */}
                     {categories?.filter((c) => c.is_active).map((cat) => renderCategoryLink(cat))}
 
                     {/* Fixed links at bottom */}
-                    <li>
-                      <Link
-                        href="/brands"
-                        onClick={() => setIsOpen(false)}
-                        className="uppercase flex items-center px-6 py-4 text-primary-400 hover:text-gray-900 font-semibold text-sm tracking-wide border-b border-gray-50"
-                      >
-                        Brands
-                      </Link>
-                    </li>
-                    {isAuthenticated && (
-                      <li>
-                        <Link
-                          href="/wishlist"
-                          onClick={() => setIsOpen(false)}
-                          className="flex items-center px-6 py-4 text-primary-400 font-semibold text-sm tracking-wide border-b border-gray-50"
-                        >
-                          Wishlist
-                        </Link>
-                      </li>
-                    )}
+
                     <li>
                       <Link
                         href="/sale"
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center px-6 py-4 text-primary-400 font-semibold text-sm tracking-wide border-b border-gray-50"
+                        className="flex items-center px-6 py-4 text-zinc-800 font-medium text-sm tracking-wide border-b border-gray-50"
                       >
-                        SALE
+                        Sale
                       </Link>
                     </li>
                   </ul>
