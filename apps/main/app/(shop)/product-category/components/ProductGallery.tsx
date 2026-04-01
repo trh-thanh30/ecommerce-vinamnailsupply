@@ -18,7 +18,6 @@ export default function ProductGallery({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const imageRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const isManualScroll = useRef(false);
   const scrollTimeout = useRef<NodeJS.Timeout>(null);
@@ -45,16 +44,13 @@ export default function ProductGallery({
 
   // Sync scroll position when activeIndex changes from thumbnails or buttons
   useEffect(() => {
-    if (isManualScroll.current) return;
+    if (isManualScroll.current || !containerRef.current) return;
 
-    const target = imageRefs.current[activeIndex];
-    if (target) {
-      target.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'start',
-      });
-    }
+    const width = containerRef.current.offsetWidth;
+    containerRef.current.scrollTo({
+      left: activeIndex * width,
+      behavior: 'smooth',
+    });
   }, [activeIndex]);
 
   // Handle manual scroll to update activeIndex
@@ -62,9 +58,11 @@ export default function ProductGallery({
     isManualScroll.current = true;
     const scrollLeft = e.currentTarget.scrollLeft;
     const width = e.currentTarget.offsetWidth;
+    if (width === 0) return;
+
     const newIndex = Math.round(scrollLeft / width);
 
-    if (newIndex !== activeIndex) {
+    if (newIndex !== activeIndex && newIndex >= 0 && newIndex < images.length) {
       setActiveIndex(newIndex);
     }
 
@@ -90,18 +88,15 @@ export default function ProductGallery({
         <div
           ref={containerRef}
           onScroll={handleScroll}
-          className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide"
+          className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
         >
           {images.map((img, idx) => (
             <div
               key={idx}
-              ref={(el) => {
-                imageRefs.current[idx] = el;
-              }}
-              className="min-w-full h-full relative snap-start snap-always shrink-0"
+              className="min-w-full h-full flex items-center justify-center snap-center snap-always shrink-0 relative p-4"
             >
               <div
-                className="w-full h-full"
+                className="w-full h-full relative"
                 style={
                   idx === activeIndex &&
                   isMounted &&
@@ -114,9 +109,10 @@ export default function ProductGallery({
                 <Image
                   src={img}
                   alt={`Product detail ${idx}`}
-                  width={800}
-                  height={800}
-                  className="w-full h-full object-contain p-2 pointer-events-none"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  priority={idx === 0}
+                  className="object-contain pointer-events-none"
                 />
               </div>
             </div>

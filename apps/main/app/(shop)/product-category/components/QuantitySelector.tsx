@@ -7,34 +7,30 @@ interface QuantitySelectorProps {
   size?: 'sm' | 'md';
 }
 
-export default function QuantitySelector({
-  quantity,
-  setQuantity,
-  size = 'md',
-}: QuantitySelectorProps) {
-  const isSmall = size === 'sm';
-
+export default function QuantitySelector({ quantity, setQuantity }: QuantitySelectorProps) {
   return (
-    <div className="flex items-center border border-zinc-200 bg-white overflow-hidden shadow-sm h-full min-h-[36px]">
+    <div className="flex items-center border border-zinc-200 bg-white overflow-hidden shadow-sm h-full min-h-[44px] w-36">
       <button
+        type="button"
         onClick={() => setQuantity(Math.max(1, quantity - 1))}
-        className={`${isSmall ? 'px-2' : 'px-4'} h-full hover:bg-zinc-50 border-r border-zinc-100 transition-colors flex items-center justify-center`}
+        className="w-14 h-full hover:bg-zinc-50 border-r border-zinc-100 transition-colors flex items-center justify-center shrink-0"
         aria-label="Decrease quantity"
       >
-        <Minus size={isSmall ? 12 : 16} className="text-zinc-500" />
+        <Minus size={18} className="text-zinc-500" />
       </button>
       <input
         type="number"
         value={quantity}
         onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-        className={`${isSmall ? 'w-10 text-xs' : 'w-16 text-sm'} h-full text-center font-bold bg-transparent outline-none m-0 p-0`}
+        className="flex-1 min-w-0 h-full text-center font-bold text-base bg-transparent outline-none m-0 p-0 text-zinc-900 border-none focus:ring-0 appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button
+        type="button"
         onClick={() => setQuantity(quantity + 1)}
-        className={`${isSmall ? 'px-2' : 'px-4'} h-full hover:bg-zinc-50 border-l border-zinc-100 transition-colors flex items-center justify-center`}
+        className="w-14 h-full hover:bg-zinc-50 border-l border-zinc-100 transition-colors flex items-center justify-center shrink-0"
         aria-label="Increase quantity"
       >
-        <Plus size={isSmall ? 12 : 16} className="text-zinc-500" />
+        <Plus size={18} className="text-zinc-500" />
       </button>
     </div>
   );
