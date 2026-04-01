@@ -15,8 +15,8 @@ import { useForm } from 'react-hook-form';
 
 export function LoginView() {
   const [showPassword, setShowPassword] = useState(false);
-  const toast = useToast();
   const { login } = useAuth();
+  const toast = useToast();
   const router = useRouter();
 
   const {
