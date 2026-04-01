@@ -25,11 +25,12 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'images.unsplash.com',
+        hostname: 's.w.org',
       },
       {
-        protocol: 'https',
-        hostname: 's.w.org',
+        protocol: 'http',
+        hostname: '172.20.10.2',
+        port: '3000',
       },
     ],
   },
