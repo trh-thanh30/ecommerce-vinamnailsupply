@@ -288,7 +288,7 @@ export default function ProductInfo({
       >
         <div
           id="main-add-to-cart"
-          className="flex flex-row items-stretch justify-start gap-3 md:gap-4"
+          className="flex flex-wrap items-stretch justify-start gap-3 md:gap-4"
         >
           <div className="shrink-0">
             <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
@@ -307,7 +307,7 @@ export default function ProductInfo({
                 ? 'w-full md:w-52 bg-primary-500 hover:bg-primary-600 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
                 : isHorizontal
                   ? 'flex-1 h-12 text-[12px] font-black uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
-                  : 'flex-1 h-12 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-0'
+                  : 'flex-1 h-12 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-[140px]'
             }
           />
         </div>
