@@ -17,19 +17,15 @@ export default function ShoppingCart() {
     setMounted(true);
   }, []);
 
-  // Auto-select all items if none are selected when entering the cart for the first time
-  useEffect(() => {
-    if (mounted && items.length > 0 && selectedItemIds === null) {
-      setSelectedItems(items.map((item) => item.id));
-    }
-  }, [mounted, items, selectedItemIds, setSelectedItems]);
+  if (!mounted) return null;
 
   // Filter selectedItemIds to only include items currently in the cart
   const validSelectedItemIds = (selectedItemIds || []).filter((id) =>
     items.some((item) => item.id === id),
   );
 
-  const isAllSelected = items.length > 0 && validSelectedItemIds.length === items.length;
+  const isAllSelected =
+    items.length > 0 && (selectedItemIds === null || validSelectedItemIds.length === items.length);
 
   const handleSelectAll = (checked: boolean | 'indeterminate') => {
     const isChecked = checked === true;
@@ -97,7 +93,7 @@ export default function ShoppingCart() {
                 <div className="flex items-center gap-4 lg:flex-1 min-w-0 w-full relative">
                   <div className="flex items-center gap-3">
                     <Checkbox
-                      checked={validSelectedItemIds.includes(item.id)}
+                      checked={selectedItemIds === null || validSelectedItemIds.includes(item.id)}
                       onCheckedChange={() => toggleSelectItem(item.id)}
                       className="border-primary-400 bg-white data-[state=checked]:bg-primary-400 data-[state=checked]:text-primary-50"
                       onClick={(e) => e.stopPropagation()}

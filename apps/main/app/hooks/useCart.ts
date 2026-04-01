@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuthStore } from '../(shop)/store/useAuthStore';
 import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
 import { useToast } from '@repo/shared';
@@ -23,12 +23,19 @@ export const useCart = () => {
   const { isAuthenticated, setShowAuthModal } = useAuthStore();
   const {
     selectedItemIds,
-    toggleSelectItem,
+    toggleSelectItem: storeToggleSelectItem,
     setSelectedItems,
     clearSelection,
     shippingFee,
     shippingAddress,
   } = useCartStore();
+
+  const toggleSelectItem = (id: string) => {
+    storeToggleSelectItem(
+      id,
+      items.map((i) => i.id),
+    );
+  };
   const queryClient = useQueryClient();
   const toast = useToast();
   const startLoading = useLoadingStore((state) => state.startLoading);
@@ -45,9 +52,14 @@ export const useCart = () => {
     onMutate: () => {
       startLoading();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       toast.success('Item added to cart');
+
+      // Automatically select new item if a selection already exists
+      if (selectedItemIds !== null && data?.id) {
+        setSelectedItems([...selectedItemIds, data.id]);
+      }
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to add item to cart';
@@ -176,12 +188,19 @@ export const useCart = () => {
     )
     .sort((a: CartItem, b: CartItem) => a.id.localeCompare(b.id));
 
+  // Auto-initialize selection if it's null and we have items
+  useEffect(() => {
+    if (!isLoading && items.length > 0 && selectedItemIds === null) {
+      setSelectedItems(items.map((i) => i.id));
+    }
+  }, [isLoading, items, selectedItemIds, setSelectedItems]);
+
   const getTotalPrice = () => {
     return items.reduce((total, item) => total + item.price * item.quantity, 0);
   };
 
   const getSelectedTotalPrice = () => {
-    const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
+    const selection = selectedItemIds || [];
     return items
       .filter((item) => selection.includes(item.id))
       .reduce((total, item) => total + item.price * item.quantity, 0);
@@ -192,7 +211,7 @@ export const useCart = () => {
   };
 
   const getSelectedItemCount = () => {
-    const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
+    const selection = selectedItemIds || [];
     return items.filter((item) => selection.includes(item.id)).length;
   };
 
