@@ -43,7 +43,7 @@ export default function OrderReview() {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
+                  <p className="text-xs font-semibold text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
                     {item.name}
                   </p>
                   <p className="text-xs text-zinc-400 uppercase tracking-wider font-medium">
