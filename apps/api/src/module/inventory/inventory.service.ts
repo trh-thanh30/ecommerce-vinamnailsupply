@@ -217,8 +217,10 @@ export class InventoryService {
     inventoryId: string,
     dto: UpdateStockDto,
     userId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<Inventory> {
-    const inventory = await this.prisma.inventory.findUnique({
+    const client = tx || this.prisma;
+    const inventory = await client.inventory.findUnique({
       where: { id: inventoryId },
     });
 
@@ -249,8 +251,8 @@ export class InventoryService {
       throw new BadRequestException('Insufficient stock for this operation');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.inventory.update({
+    const execute = async (transaction: Prisma.TransactionClient) => {
+      const updated = await transaction.inventory.update({
         where: { id: inventoryId },
         data: {
           quantity: { increment: change },
@@ -258,18 +260,18 @@ export class InventoryService {
       });
 
       if (updated.product_id) {
-        await tx.product.update({
+        await transaction.product.update({
           where: { id: updated.product_id },
           data: { quantity: { increment: change } },
         });
       } else if (updated.variant_id) {
-        await tx.productVariant.update({
+        await transaction.productVariant.update({
           where: { id: updated.variant_id },
           data: { quantity: { increment: change } },
         });
       }
 
-      await tx.inventoryLog.create({
+      await transaction.inventoryLog.create({
         data: {
           inventory_id: inventoryId,
           action,
@@ -283,7 +285,13 @@ export class InventoryService {
       });
 
       return updated;
-    });
+    };
+
+    if (tx) {
+      return execute(tx);
+    } else {
+      return this.prisma.$transaction(execute);
+    }
   }
 
   /**

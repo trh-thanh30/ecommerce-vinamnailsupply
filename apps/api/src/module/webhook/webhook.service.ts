@@ -1,13 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { order_status, payment_status } from '@prisma/client';
+import { inventory_action, order_status, payment_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { InventoryService } from 'app/module/inventory/inventory.service';
 import Stripe from 'stripe';
 
 @Injectable()
 export class WebhookService {
   private readonly logger = new Logger(WebhookService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly inventoryService: InventoryService,
+  ) {}
 
   async handlePaymentSucceeded(intent: Stripe.PaymentIntent) {
     const orderId = intent.metadata.order_id;
@@ -37,6 +41,35 @@ export class WebhookService {
           },
         });
 
+        // Trừ số lượng tồn kho
+        const itemsToDeduct = await tx.orderItem.findMany({
+          where: { order_id: orderId },
+        });
+
+        for (const item of itemsToDeduct) {
+          // Tìm inventory record cho product/variant
+          const inventory = await tx.inventory.findFirst({
+            where: {
+              ...(item.variant_id
+                ? { variant_id: item.variant_id }
+                : { product_id: item.product_id }),
+            },
+          });
+
+          if (inventory && inventory.is_tracking) {
+            await this.inventoryService.updateStock(
+              inventory.id,
+              {
+                action: inventory_action.EXPORT,
+                quantity: item.quantity,
+                note: `Automatically deducted after successful payment for order #${orderId}`,
+                ref_id: orderId,
+              },
+              undefined,
+              tx,
+            );
+          }
+        }
         // Xóa những item đã thanh toán khỏi Cart của User
         const userId = intent.metadata.user_id;
         if (userId) {

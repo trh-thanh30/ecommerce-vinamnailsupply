@@ -1,98 +1,164 @@
 'use client';
 
-import { CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRight, CheckCircle2, Home, Package } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
-import ContinueShoppingButton from '@/app/(shop)/cart/components/ContinueShoppingButton';
-import { useCart } from '@/app/hooks/useCart';
-import { useQueryClient } from '@tanstack/react-query';
 
 export default function OrderSuccessView() {
-  const [mounted, setMounted] = useState(false);
-  const [orderNumber, setOrderNumber] = useState('');
-  const { clearSelection } = useCart();
-  const queryClient = useQueryClient();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+  const [orderCode, setOrderCode] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState(60);
 
   useEffect(() => {
-    setMounted(true);
-    // Generate a random order number
-    setOrderNumber(Math.random().toString(36).toUpperCase().substring(2, 10));
+    // Check for Stripe success or local session success
+    const stripeSuccess = searchParams.get('redirect_status') === 'succeeded';
+    const sessionSuccess =
+      typeof window !== 'undefined' && sessionStorage.getItem('order_success') === 'true';
 
-    // Clear cart and selection on success page mount (handles redirects)
-    queryClient.invalidateQueries({ queryKey: ['cart'] });
-    clearSelection();
-  }, [queryClient, clearSelection]);
+    // Retrieve order code from URL or session
+    const urlOrderCode = searchParams.get('order_code');
+    const sessionOrderCode =
+      typeof window !== 'undefined' ? sessionStorage.getItem('order_code') : null;
 
-  if (!mounted) return null;
+    if (stripeSuccess || sessionSuccess) {
+      setIsAuthorized(true);
+      setOrderCode(urlOrderCode || sessionOrderCode || 'SUCCESSFUL');
+    } else {
+      // If none of the success flags are present, redirect to home
+      // We use a tiny delay to allow hydration to settle in case of race conditions
+      const timeout = setTimeout(() => {
+        router.replace('/');
+      }, 500);
+      return () => clearTimeout(timeout);
+    }
+  }, [searchParams, router]);
+
+  // Handle auto-redirect timer
+  useEffect(() => {
+    if (isAuthorized) {
+      const timer = setInterval(() => {
+        setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+
+      return () => clearInterval(timer);
+    }
+  }, [isAuthorized]);
+
+  // Handle redirect when countdown hits 0
+  useEffect(() => {
+    if (isAuthorized && countdown === 0) {
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem('order_success');
+        sessionStorage.removeItem('order_code');
+      }
+      router.push('/');
+    }
+  }, [isAuthorized, countdown, router]);
+
+  // Manual cleanup moved to here to avoid clearing during hydration/re-renders
+  const handleManualNavigate = () => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('order_success');
+      sessionStorage.removeItem('order_code');
+    }
+  };
+
+  if (isAuthorized === null) {
+    // Show a clean loading state or blank screen while authorizing
+    return <div className="min-h-screen bg-white" />;
+  }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-12">
-      <div className="mb-12">
-        <CheckoutSteps currentStep={3} />
-      </div>
-
-      <div className="max-w-3xl mx-auto text-center py-16 px-8 bg-white rounded-[3rem] border-2 border-primary-50 shadow-sm relative overflow-hidden">
-        {/* Decorative background element */}
-        <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary-50 rounded-full blur-3xl opacity-50" />
-        <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-50 rounded-full blur-3xl opacity-50" />
-
-        <div className="relative z-10">
-          <div className="flex justify-center mb-8">
-            <div className="relative">
-              <div className="absolute inset-0 bg-green-100 rounded-full scale-150 blur-xl opacity-50 animate-pulse" />
-              <div className="bg-green-500 text-white p-6 rounded-full shadow-lg relative">
-                <CheckCircle2 size={64} strokeWidth={2.5} />
-              </div>
-            </div>
+    <div className="min-h-[70vh] flex items-center justify-center px-4">
+      <div className="max-w-md w-full text-center space-y-8">
+        {/* Success Icon Animation */}
+        <motion.div
+          initial={{ scale: 0, rotate: -180 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', duration: 0.8, bounce: 0.4 }}
+          className="flex justify-center"
+        >
+          <div className="p-4 bg-primary-50 rounded-full">
+            <CheckCircle2 size={64} className="text-primary-500" />
           </div>
+        </motion.div>
 
-          <h1 className="text-4xl md:text-5xl font-black text-zinc-900 mb-4 uppercase italic tracking-tighter">
-            Order Confirmed!
-          </h1>
-
-          <p className="text-gray-500 text-lg mb-8 max-w-md mx-auto font-medium">
-            Thank you for your purchase. Your order{' '}
-            <span className="text-zinc-900 font-bold">#{orderNumber}</span> has been placed
-            successfully.
-          </p>
-
-          <div className="bg-gray-50 rounded-2xl p-6 mb-10 border border-gray-100 inline-block text-left w-full max-w-md">
-            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400 mb-4">
-              What&apos;s next?
-            </h3>
-            <ul className="space-y-4">
-              <li className="flex gap-3 items-start">
-                <div className="bg-primary-100 text-primary-600 p-1 rounded-md mt-0.5">
-                  <CheckCircle2 size={14} />
-                </div>
-                <p className="text-sm text-zinc-600">Confirmation email sent to your inbox.</p>
-              </li>
-              <li className="flex gap-3 items-start">
-                <div className="bg-primary-100 text-primary-600 p-1 rounded-md mt-0.5">
-                  <CheckCircle2 size={14} />
-                </div>
-                <p className="text-sm text-zinc-600">
-                  Our team is preparing your beautiful package.
-                </p>
-              </li>
-              <li className="flex gap-3 items-start">
-                <div className="bg-pink-100 text-pink-600 p-1 rounded-md mt-0.5">
-                  <CheckCircle2 size={14} />
-                </div>
-                <p className="text-sm text-zinc-600">
-                  You&apos;ll receive a tracking number within 24 hours.
-                </p>
-              </li>
-            </ul>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <ContinueShoppingButton
-              variant="solid"
-              className="px-8 py-4 rounded-2xl text-[12px]! shadow-xl"
-            />
-          </div>
+        <div className="space-y-3">
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="text-3xl font-semibold text-primary-400 uppercase tracking-tight"
+          >
+            Order Received
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="text-zinc-500 text-sm font-medium uppercase tracking-widest leading-relaxed"
+          >
+            Thank you for your purchase. We&apos;ve sent a confirmation email to your inbox.
+          </motion.p>
         </div>
+
+        {/* Order Details Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="bg-white border border-zinc-100 p-8 shadow-2xl shadow-zinc-200/50 space-y-6"
+        >
+          <div className="flex items-center justify-center gap-4 text-xs font-semibold uppercase tracking-widest text-primary-400">
+            <Package size={16} />
+            ORDER #{orderCode}
+          </div>
+
+          <div className="h-px bg-zinc-100 w-full" />
+
+          <div className="space-y-4">
+            <Link
+              href="/profile/orders"
+              onClick={handleManualNavigate}
+              className="group flex items-center justify-between p-4 border border-zinc-100 hover:border-zinc-100 transition-all duration-300"
+            >
+              <span className="text-xs font-semibold uppercase tracking-widest text-zinc-600">
+                View Order Status
+              </span>
+              <ArrowRight
+                size={16}
+                className="text-zinc-300 group-hover:text-zinc-900 transition-colors"
+              />
+            </Link>
+
+            <Link
+              href="/"
+              onClick={handleManualNavigate}
+              className="flex items-center justify-center gap-3 w-full bg-primary-400 text-white py-4 font-semibold text-xs uppercase tracking-[0.2em] hover:bg-primary-500 transition-all duration-500"
+            >
+              <Home size={16} />
+              Continue Shopping
+            </Link>
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8 }}
+          className="space-y-4"
+        >
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-[0.3em]">
+            Need help? Contact our support team
+          </p>
+          <p className="text-[10px] text-zinc-400 uppercase tracking-widest">
+            Redirecting to home in {countdown} seconds...
+          </p>
+        </motion.div>
       </div>
     </div>
   );

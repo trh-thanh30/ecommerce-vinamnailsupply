@@ -1,7 +1,7 @@
 'use client';
 
-import { useCart } from '@/app/hooks/useCart';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { useCart } from '@/app/hooks/useCart';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -33,7 +33,7 @@ if (!isValidKey) {
 
 const stripePromise = isValidKey ? loadStripe(stripePublicKey!) : null;
 
-function CheckoutFormContent() {
+function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: string) => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const { items, getSelectedTotalPrice, selectedItemIds, clearSelection } = useCart();
@@ -113,7 +113,7 @@ function CheckoutFormContent() {
         postal_code: data.billing_postcode,
       };
 
-      const handleSuccessRedirect = (msg: string) => {
+      const handleSuccessRedirect = (msg: string, orderCode: string) => {
         toast.success(msg);
         // Optimistically clear the cart in the frontend cache
         queryClient.setQueryData(['cart'], (oldData: { items: { id: string }[] } | undefined) => {
@@ -131,7 +131,8 @@ function CheckoutFormContent() {
           queryClient.invalidateQueries({ queryKey: ['cart'] });
         }, 2000);
 
-        router.push('/checkout/order-success');
+        onSetSuccess(orderCode);
+        router.push(`/checkout/order-success?order_code=${orderCode}`);
       };
 
       if (isStripeMethod) {
@@ -150,6 +151,7 @@ function CheckoutFormContent() {
         });
 
         const { client_secret } = response.data.data.payment;
+        const { order_code } = response.data.data.order;
 
         if (!client_secret) {
           toast.error('Failed to initialize payment. Please try again.');
@@ -162,10 +164,14 @@ function CheckoutFormContent() {
           elements: elements!,
           clientSecret: client_secret!,
           confirmParams: {
-            return_url: `${window.location.origin}/checkout/order-success`,
+            return_url: `${window.location.origin}/checkout/order-success?order_code=${order_code}`,
           },
           redirect: 'if_required',
         });
+
+        // Proactively set success flag for redirects that might happen inside confirmPayment
+        // or for cases where the component might unmount before the next line.
+        onSetSuccess(order_code);
 
         if (result.error) {
           toast.error(result.error.message || 'Payment failed. Please try again.');
@@ -173,16 +179,17 @@ function CheckoutFormContent() {
           return;
         }
 
-        handleSuccessRedirect('🎉 Order placed successfully!');
+        handleSuccessRedirect('🎉 Order placed successfully!', order_code);
       } else {
         // COD: create order in backend (no Stripe confirmation needed)
-        await paymentApi.createPaymentIntent({
+        const response = await paymentApi.createPaymentIntent({
           selected_item_ids: cartItemIds,
           payment_method: 'CASH_ON_DELIVERY',
           ...addressPayload,
         });
 
-        handleSuccessRedirect('🎉 Order placed! You can pay on delivery.');
+        const { order_code } = response.data.data.order;
+        handleSuccessRedirect('🎉 Order placed! You can pay on delivery.', order_code);
       }
     } catch (error: unknown) {
       // Log the raw error to the browser console for easier debugging
@@ -330,6 +337,7 @@ function CheckoutFormContent() {
 export default function CheckOutView() {
   const { items, getSelectedTotalPrice } = useCart();
   const [mounted, setMounted] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -338,12 +346,12 @@ export default function CheckOutView() {
   }, []);
 
   useEffect(() => {
-    if (mounted && items.length === 0) {
+    if (mounted && items.length === 0 && !isSuccess) {
       router.push('/cart');
     }
-  }, [mounted, items.length, router]);
+  }, [mounted, items.length, router, isSuccess]);
 
-  if (!mounted || items.length === 0) return null;
+  if (!mounted || (items.length === 0 && !isSuccess)) return null;
 
   return (
     <div className="bg-white min-h-screen">
@@ -368,7 +376,15 @@ export default function CheckOutView() {
               : undefined
           }
         >
-          <CheckoutFormContent />
+          <CheckoutFormContent
+            onSetSuccess={(orderCode) => {
+              setIsSuccess(true);
+              if (typeof window !== 'undefined') {
+                sessionStorage.setItem('order_success', 'true');
+                sessionStorage.setItem('order_code', orderCode);
+              }
+            }}
+          />
         </Elements>
       </div>
     </div>
