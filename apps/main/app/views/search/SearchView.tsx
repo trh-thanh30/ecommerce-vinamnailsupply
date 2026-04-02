@@ -8,6 +8,8 @@ import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFil
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import SearchBar from '@/app/components/products/SearchBar';
+import EmptyState from '@/app/components/ui/EmptyState';
+
 import { useProducts } from '@/app/hooks/useProduct';
 import { useBrands } from '@/app/hooks/useBrand';
 
@@ -107,8 +109,8 @@ function SearchResultsContent() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-gray-900/40 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
-                <Search size={14} className="text-primary-400" />
+              <p className="text-sm font-semibold text-primary-500 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
+                <Search size={14} className="text-primary-500" />
                 Search Results
               </p>
               <h1 className="text-3xl md:text-5xl font-semibold text-gray-600 tracking-tight">
@@ -179,24 +181,17 @@ function SearchResultsContent() {
               )}
             </div>
           ) : !isLoading ? (
-            <div className="py-24 text-center bg-white border border-gray-50 rounded-2xl shadow-sm">
-              <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Search size={40} className="text-gray-300" />
-              </div>
-              <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">No results found</h3>
-              <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
-                We couldn&apos;t find any products matching &quot;{query}&quot;. Try checking your
-                spelling or using different keywords.
-              </p>
-              <button
-                onClick={() => {
+            <EmptyState
+              title="No results found"
+              description={`We couldn't find any products matching "${query}". Try checking your spelling or using different keywords.`}
+              icon={Search}
+              action={{
+                label: 'Continue Shopping',
+                onClick: () => {
                   window.location.href = '/';
-                }}
-                className="px-8 py-3 bg-primary-500 text-white font-bold rounded-full hover:bg-primary-500/90 transition-colors shadow-sm hover:shadow-md uppercase tracking-widest text-xs"
-              >
-                Continue Shopping
-              </button>
-            </div>
+                },
+              }}
+            />
           ) : null}
 
           {filteredProducts.length > 0 && hasMore && (
