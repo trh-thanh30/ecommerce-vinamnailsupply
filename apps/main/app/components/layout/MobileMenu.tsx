@@ -289,7 +289,7 @@ export default function MobileMenu() {
                   </div>
 
                   <div className="px-6 mb-4 mt-2">
-                    <p className="text-sm font-semibold text-zinc-400 uppercase tracking-[0.2em]">
+                    <p className="text-sm font-semibold text-primary-500 uppercase tracking-[0.2em]">
                       Explore Categories
                     </p>
                   </div>
