@@ -15,6 +15,7 @@ import {
   Settings,
   MapPin,
 } from 'lucide-react';
+import Image from 'next/image';
 import SearchBar from '@/app/components/products/SearchBar';
 import { cn } from '@/lib/utils';
 import { useCategoryTree } from '@/app/hooks/useCategory';
@@ -144,15 +145,38 @@ export default function MobileMenu() {
               }`}
             >
               <div className="flex flex-col h-full">
-                <div className="flex items-center justify-between p-4 border-b border-gray-100 overflow-x-hidden">
-                  <span className="font-bold text-lg text-zinc-900 tracking-tight">MENU</span>
-                  <button
-                    onClick={() => setIsOpen(false)}
-                    className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
-                    aria-label="Close Menu"
-                  >
-                    <X size={24} />
-                  </button>
+                <div className="relative overflow-hidden">
+                  {/* Pink blurred glow */}
+                  <div className="absolute -top-6 -right-6 w-24 h-24 bg-primary-300/20 rounded-full blur-2xl pointer-events-none" />
+                  <div className="absolute -bottom-4 -left-4 w-16 h-16 bg-primary-200/15 rounded-full blur-xl pointer-events-none" />
+
+                  <div className="relative flex items-center justify-between px-5 py-3 bg-linear-to-r from-primary-50/60 to-white border-b border-primary-100/50">
+                    <div className="flex items-center gap-3">
+                      <Image
+                        src="/logo_pink.png"
+                        alt="Moonshine Logo"
+                        width={44}
+                        height={44}
+                        className="object-contain mix-blend-multiply"
+                      />
+                      <div>
+                        <span className="block font-semibold text-base tracking-[0.15em] uppercase text-primary-500 leading-tight">
+                          Moonshine
+                        </span>
+                        <span className="block text-[10px] font-medium text-zinc-400 tracking-[0.25em] uppercase mt-0.5">
+                          Nail &amp; Beauty
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => setIsOpen(false)}
+                      className="w-9 h-9 flex items-center justify-center rounded-full border border-primary-200 text-primary-400 hover:bg-primary-500 hover:text-white hover:border-primary-500 transition-all duration-200 shadow-sm"
+                      aria-label="Close Menu"
+                    >
+                      <X size={16} strokeWidth={2.5} />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="p-4 border-b border-gray-100 overflow-x-hidden">
@@ -196,7 +220,7 @@ export default function MobileMenu() {
                           </div>
 
                           <div className="w-full min-w-0">
-                            <p className="font-bold text-gray-900 text-base uppercase tracking-[0.15em] truncate mb-0.5">
+                            <p className="font-semibold text-gray-900 text-base uppercase tracking-[0.15em] truncate mb-0.5">
                               {userName}
                             </p>
                             <p className="text-xs text-primary-400 font-semibold tracking-wide truncate opacity-80">
@@ -218,44 +242,44 @@ export default function MobileMenu() {
                               <Link
                                 href="/profile"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
-                                <UserCircle size={18} className="text-gray-400" /> My Profile
+                                <UserCircle size={18} className="text-primary-400" /> My Profile
                               </Link>
                               <Link
                                 href="/profile/address"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
-                                <MapPin size={18} className="text-gray-400" /> My Addresses
+                                <MapPin size={18} className="text-primary-400" /> My Addresses
                               </Link>
                               <Link
                                 href="/profile/orders"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
-                                <Package size={18} className="text-gray-400" /> My Orders
+                                <Package size={18} className="text-primary-400" /> My Orders
                               </Link>
                               <Link
                                 href="/profile/wishlist"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
-                                <Star size={18} className="text-gray-400" /> My Wishlist
+                                <Star size={18} className="text-primary-400" /> My Wishlist
                               </Link>
                               <Link
                                 href="/profile/settings"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-sm text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
-                                <Settings size={18} className="text-gray-400" /> Settings
+                                <Settings size={18} className="text-primary-400" /> Settings
                               </Link>
                               <button
                                 onClick={() => {
                                   logout();
                                   setIsOpen(false);
                                 }}
-                                className="flex items-center gap-4 py-3 text-sm text-red-500 font-semibold hover:text-red-600 transition-colors uppercase tracking-widest w-full text-left mt-4 pt-4 border-t border-gray-200/60"
+                                className="flex items-center gap-4 py-3 text-xs text-primary-500 font-semibold hover:text-primary-600 transition-colors uppercase tracking-widest w-full text-left mt-4 pt-4 border-t border-gray-200/60"
                               >
                                 <LogOut size={18} /> Logout
                               </button>
@@ -264,25 +288,33 @@ export default function MobileMenu() {
                         </div>
                       </div>
                     ) : (
-                      <div className="px-6 py-8">
-                        <p className="text-sm font-semibold text-zinc-400 uppercase tracking-[0.2em] mb-6">
-                          My Account
-                        </p>
-                        <div className="flex flex-col gap-3">
-                          <Link
-                            href="/login"
-                            onClick={() => setIsOpen(false)}
-                            className="w-full bg-primary-400 text-white text-center py-3.5 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-primary-500 transition-colors"
-                          >
-                            Sign In
-                          </Link>
-                          <Link
-                            href="/register"
-                            onClick={() => setIsOpen(false)}
-                            className="w-full bg-transparent border border-gray-200 text-gray-900 text-center py-3.5 text-xs font-semibold uppercase tracking-[0.2em] hover:border-primary-400 transition-colors"
-                          >
-                            Create Account
-                          </Link>
+                      <div className="relative overflow-hidden px-6 py-7 bg-linear-to-br from-primary-50/60 via-white to-white border-b border-primary-100/30">
+                        {/* Soft glow */}
+                        <div className="absolute -top-8 -right-8 w-28 h-28 bg-primary-200/20 rounded-full blur-2xl pointer-events-none" />
+                        <div className="relative">
+                          <p className="text-xs font-bold text-primary-500 uppercase tracking-[0.25em] mb-1">
+                            My Account
+                          </p>
+                          <p className="text-[11px] text-zinc-400 mb-5 font-medium">
+                            Sign in for exclusive deals &amp; wishlist
+                          </p>
+                          <div className="flex flex-col gap-2.5">
+                            <Link
+                              href="/login"
+                              onClick={() => setIsOpen(false)}
+                              className="group relative overflow-hidden w-full bg-primary-500 text-white text-center py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-primary-600 transition-all shadow-md shadow-primary-500/20"
+                            >
+                              <span className="relative z-10">Sign In</span>
+                              <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
+                            </Link>
+                            <Link
+                              href="/register"
+                              onClick={() => setIsOpen(false)}
+                              className="w-full bg-white border border-primary-200 text-primary-500 text-center py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-primary-50 hover:border-primary-400 transition-all"
+                            >
+                              Create Account
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     )}
