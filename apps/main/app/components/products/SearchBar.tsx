@@ -231,14 +231,14 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
           {query.trim().length <= 1 && history.length > 0 && (
             <div className="mb-6">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                  <Clock size={16} className="text-gray-400" />
+                <span className="text-sm font-semibold text-primary-500 flex items-center gap-2">
+                  <Clock size={16} />
                   Recent Searches
                 </span>
                 <button
                   type="button"
                   onClick={clearAllHistory}
-                  className="text-sm text-primary-400 hover:opacity-80 transition-opacity font-semibold"
+                  className="text-sm text-primary-500 hover:opacity-80 transition-opacity font-semibold"
                 >
                   Clear all
                 </button>
@@ -247,12 +247,12 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 {history.map((term, index) => (
                   <div
                     key={index}
-                    className="flex items-center gap-1 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-full pl-3 pr-1 py-1.5 transition-colors"
+                    className="flex items-center gap-1 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 rounded-full pl-3 pr-1 py-1.5 transition-all cursor-pointer"
                   >
                     <button
                       type="button"
                       onClick={() => handleTagClick(term)}
-                      className="text-sm text-gray-700"
+                      className="text-sm text-gray-600 hover:text-primary-500 font-medium cursor-pointer"
                     >
                       {term}
                     </button>
@@ -269,12 +269,12 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             </div>
           )}
 
-          {/* 2. Popular Suggestions */}
-          {(query.trim().length <= 1 || results.length > 0) && (
+          {/* 2. Popular Suggestions — hide when there are search results */}
+          {query.trim().length <= 1 && (
             <div className="mb-6">
               <div className="mb-3">
-                <span className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                  <TrendingUp size={16} className="text-gray-900" />
+                <span className="text-sm font-semibold text-primary-500 flex items-center gap-2">
+                  <TrendingUp size={16} />
                   Popular Right Now
                 </span>
               </div>
@@ -285,7 +285,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       key={suggestion}
                       type="button"
                       onClick={() => handleTagClick(suggestion)}
-                      className="px-4 py-2 bg-white border border-gray-200 hover:border-primary-200 hover:bg-primary-50 rounded-full text-sm hover:text-primary-400 transition-all font-medium text-gray-700"
+                      className="px-4 py-2 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 rounded-full text-sm hover:text-primary-500 transition-all font-medium text-gray-600 cursor-pointer"
                     >
                       {suggestion}
                     </button>
@@ -312,8 +312,8 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 </div>
               ) : results.length > 0 ? (
                 <>
-                  <div className="mb-3 text-sm font-semibold text-gray-800 flex items-center gap-2">
-                    <Package size={16} className="text-gray-400" />
+                  <div className="mb-3 text-sm font-semibold text-primary-500 flex items-center gap-2">
+                    <Package size={16} />
                     Products ({results.length})
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -356,29 +356,36 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                         closeMobileSearch();
                         if (onClose) onClose();
                       }}
-                      className="flex items-center justify-center w-full mt-4 py-3 text-sm font-semibold text-gray-900 bg-primary-50 hover:bg-primary-100 rounded-xl transition-colors"
+                      className="group relative overflow-hidden flex items-center justify-center gap-2 w-full mt-5 py-3.5 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-2xl transition-all duration-300 shadow-lg shadow-primary-500/20 hover:shadow-primary-500/30 tracking-wide uppercase text-[11px]"
                     >
-                      View all results for &quot;{debouncedQuery}&quot;
+                      <span className="relative z-10">
+                        View all results for &quot;{debouncedQuery}&quot;
+                      </span>
+                      <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
                     </Link>
                   )}
                 </>
               ) : (
                 <div className="py-16 text-center">
-                  <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Search size={28} className="text-gray-300" />
+                  <div className="relative w-16 h-16 mx-auto mb-5">
+                    <div className="absolute inset-0 bg-primary-200 rounded-full blur-xl opacity-30 animate-pulse" />
+                    <div className="relative w-16 h-16 bg-linear-to-br from-primary-50 via-white to-primary-50/30 rounded-full ring-1 ring-primary-100 flex items-center justify-center shadow-sm">
+                      <Search size={26} className="text-primary-400" strokeWidth={1.5} />
+                    </div>
+                    <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-primary-500 border-4 border-white rounded-full" />
                   </div>
-                  <p className="text-base font-medium text-gray-900">No results found</p>
-                  <p className="text-sm text-gray-500 mt-1 mb-6">
-                    We couldn&apos;t find anything for &quot;{debouncedQuery}&quot;
+                  <p className="text-base font-bold text-primary-500 mb-1">No results found</p>
+                  <p className="text-sm text-zinc-500/80 mt-1 mb-5">
+                    Nothing for &quot;{debouncedQuery}&quot;
                   </p>
                   <div className="inline-flex flex-wrap justify-center gap-2">
-                    <span className="text-sm text-gray-400 w-full mb-2">Try searching for:</span>
+                    <span className="text-xs text-gray-400 w-full mb-1">Try searching for:</span>
                     {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
                       (s) => (
                         <button
                           key={s}
                           onClick={() => handleTagClick(s)}
-                          className="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full transition-colors"
+                          className="text-xs px-3 py-1.5 bg-primary-50 hover:bg-primary-100 text-primary-500 font-medium rounded-full transition-colors border border-primary-100/50"
                         >
                           {s}
                         </button>
@@ -463,14 +470,14 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 {history.length > 0 && (
                   <div className="mb-5">
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-semibold text-gray-500 flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-primary-500 flex items-center gap-1.5">
                         <Clock size={14} />
                         Recent Searches
                       </span>
                       <button
                         type="button"
                         onClick={clearAllHistory}
-                        className="text-xs font-semibold text-primary-400 hover:opacity-80 transition-opacity uppercase tracking-wider cursor-pointer"
+                        className="text-xs font-semibold text-primary-500 hover:opacity-80 transition-opacity tracking-wider cursor-pointer"
                       >
                         Clear All
                       </button>
@@ -479,11 +486,11 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       {history.map((h) => (
                         <div
                           key={h}
-                          className="group/item flex items-center gap-1 bg-gray-50 border border-gray-100/50 hover:border-gray-200 px-3 py-1.5 rounded-full transition-all"
+                          className="group/item flex items-center gap-1 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full transition-all cursor-pointer"
                         >
                           <button
                             onClick={() => handleTagClick(h)}
-                            className="text-sm text-gray-700 hover:text-gray-900 font-medium"
+                            className="text-sm text-gray-600 hover:text-primary-500 font-medium cursor-pointer"
                           >
                             {h}
                           </button>
@@ -503,7 +510,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                 )}
 
                 <div>
-                  <span className="text-xs font-semibold text-gray-500 flex items-center gap-1.5 mb-3">
+                  <span className="text-xs font-semibold text-primary-500 flex items-center gap-1.5 mb-3">
                     <TrendingUp size={14} />
                     Popular Right Now
                   </span>
@@ -513,7 +520,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                         <button
                           key={h}
                           onClick={() => handleTagClick(h)}
-                          className="text-sm bg-white border border-gray-100 hover:border-primary-200 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 cursor-pointer transition-all"
+                          className="text-sm bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 font-medium cursor-pointer transition-all"
                         >
                           {h}
                         </button>
@@ -542,9 +549,9 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                   </div>
                 ) : results.length > 0 ? (
                   <>
-                    <div className="px-3 py-2 text-xs font-semibold text-gray-500 flex items-center gap-1.5 mb-1">
+                    <div className="px-3 py-2 text-sm font-semibold text-primary-500 flex items-center gap-1.5 mb-1">
                       <Package size={14} />
-                      Products
+                      Products ({results.length})
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {results.map((p) => (
@@ -587,19 +594,26 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                           setIsOpen(false);
                           if (onClose) onClose();
                         }}
-                        className="block w-full text-center mt-3 py-2.5 text-sm font-medium text-gray-900 bg-primary-50 hover:bg-primary-100 rounded-xl transition-colors"
+                        className="group relative overflow-hidden flex items-center justify-center gap-2 w-full mt-4 py-3 text-white font-bold bg-primary-500 hover:bg-primary-600 rounded-xl transition-all duration-300 shadow-md shadow-primary-500/20 tracking-wide uppercase text-[11px]"
                       >
-                        View all results for &quot;{debouncedQuery}&quot;
+                        <span className="relative z-10">
+                          View all results for &quot;{debouncedQuery}&quot;
+                        </span>
+                        <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
                       </Link>
                     )}
                   </>
                 ) : (
                   <div className="py-12 px-4 text-center">
-                    <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Search size={20} className="text-gray-400" />
+                    <div className="relative w-12 h-12 mx-auto mb-4">
+                      <div className="absolute inset-0 bg-primary-200 rounded-full blur-xl opacity-25 animate-pulse" />
+                      <div className="relative w-12 h-12 bg-linear-to-br from-primary-50 via-white to-primary-50/30 rounded-full ring-1 ring-primary-100 flex items-center justify-center shadow-sm">
+                        <Search size={18} className="text-primary-400" strokeWidth={1.5} />
+                      </div>
+                      <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-primary-500 border-[3px] border-white rounded-full" />
                     </div>
-                    <p className="text-sm font-medium text-gray-900 mb-1">No results found</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm font-bold text-primary-500 mb-1">No results found</p>
+                    <p className="text-xs text-zinc-500/80">
                       Try checking for typos or using different keywords.
                     </p>
                   </div>

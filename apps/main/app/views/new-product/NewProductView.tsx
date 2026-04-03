@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import EmptyState from '@/app/components/ui/EmptyState';
+
 import {
   Pagination,
   PaginationContent,
@@ -172,24 +174,19 @@ export default function NewProductView() {
                 />
               ))
             ) : (
-              <div className="col-span-full py-24 text-center bg-white border border-gray-50 rounded-2xl shadow-sm">
-                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <ShoppingBag size={40} className="text-gray-300" />
-                </div>
-                <h3 className="text-xl md:text-2xl font-semibold text-gray-900 mb-2">
-                  No products found
-                </h3>
-                <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
-                  We couldn&apos;t find any new arrivals at the moment. Try adjusting your filters
-                  or checking back later.
-                </p>
-              </div>
+              <EmptyState
+                title="No products found"
+                description="We couldn't find any new arrivals at the moment. Try adjusting your filters
+                or checking back later."
+                icon={ShoppingBag}
+                className="col-span-full"
+              />
             )}
           </div>
 
           {totalItems > 0 && (
             <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-100">
-              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+              <p className="text-xs font-medium text-zinc-400 uppercase tracking-widest">
                 Page {currentPage} of {totalPages}
               </p>
               <Pagination>

@@ -77,7 +77,10 @@ export default function UserMenu() {
     <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} className="relative">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500">
+          <Link
+            href="/profile"
+            className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500"
+          >
             <Avatar
               className={`h-10 w-10  group-hover:border-primary-200 group-hover:shadow-md group-hover:shadow-primary-200/10 transition-all duration-300 ${pathName.includes('profile') && 'border-primary-200  shadow-md shadow-primary-200/10 '}`}
             >
@@ -88,7 +91,7 @@ export default function UserMenu() {
                 {userInitials}
               </AvatarFallback>
             </Avatar>
-          </button>
+          </Link>
         </PopoverTrigger>
         <PopoverContent
           onMouseEnter={handleMouseEnter}

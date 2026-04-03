@@ -12,7 +12,9 @@ import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFil
 import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
 import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import EmptyState from '@/app/components/ui/EmptyState';
 import { Skeleton } from '@repo/ui/skeleton';
+
 import {
   Pagination,
   PaginationContent,
@@ -190,10 +192,9 @@ export default function SubCategoryView() {
               <div className="flex md:hidden items-center justify-between w-full pb-2">
                 <button
                   onClick={() => setIsMoreFiltersOpen(true)}
-                  className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-800 bg-white px-3 py-1.5 rounded-full border border-zinc-200 shadow-sm"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-3 py-1.5 hover:cursor-pointer transition-all shadow-sm text-sm font-semibold text-primary-400"
                 >
                   <SlidersHorizontal size={14} />
-                  Filter
                 </button>
 
                 <ViewAsSelector current={gridCols} onChange={setGridCols} />
@@ -312,18 +313,13 @@ export default function SubCategoryView() {
               />
             ))
           ) : (
-            <div className="col-span-full py-24 text-center bg-white border border-gray-50 rounded-2xl shadow-sm">
-              <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                <ShoppingBag size={40} className="text-gray-300" />
-              </div>
-              <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">
-                No products found
-              </h3>
-              <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
-                We couldn&apos;t find any products in this sub-category. Try adjusting your filters
-                or checking back later.
-              </p>
-            </div>
+            <EmptyState
+              title="No products found"
+              description="We couldn't find any products in this sub-category. Try adjusting your filters
+              or checking back later."
+              icon={ShoppingBag}
+              className="col-span-full"
+            />
           )}
         </div>
 

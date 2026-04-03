@@ -53,7 +53,7 @@ function StripePaymentField() {
   }
 
   return (
-    <div className="p-6 bg-zinc-50 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
+    <div className="p-2 bg-zinc-50 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
       <PaymentElement
         options={{
           layout: 'accordion',

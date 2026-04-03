@@ -17,7 +17,9 @@ import {
 } from '@/app/components/ui/Pagination-Shadcn';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
+import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
+
 import { useCategoryBySlug } from '@/app/hooks/useCategory';
 import { useBrands } from '@/app/hooks/useBrand';
 
@@ -201,18 +203,13 @@ export default function CategoryView({ slug }: { slug: string }) {
                 />
               ))
             ) : (
-              <div className="col-span-full py-24 text-center bg-white border border-gray-50 rounded-2xl shadow-sm">
-                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <ShoppingBag size={40} className="text-gray-300" />
-                </div>
-                <h3 className="text-xl md:text-2xl font-semibold text-gray-900 mb-2">
-                  No products found
-                </h3>
-                <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
-                  We couldn&apos;t find any products in this category at the moment. Try adjusting
-                  your filters or checking back later.
-                </p>
-              </div>
+              <EmptyState
+                title="No products found"
+                description="We couldn't find any products in this category at the moment. Try adjusting
+                your filters or checking back later."
+                icon={ShoppingBag}
+                className="col-span-full"
+              />
             )}
           </div>
 
