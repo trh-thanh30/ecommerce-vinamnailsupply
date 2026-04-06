@@ -48,10 +48,12 @@ export class WishlistController {
     if (newGuestId) {
       res.cookie('guest_id', newGuestId, {
         httpOnly: this.configCookie.httpOnly,
+        secure: this.configCookie.secure,
         sameSite: this.configCookie.sameSite,
         maxAge: this.configCookie.maxAge,
         path: this.configCookie.path,
         domain: this.configCookie.domain,
+        partitioned: this.configCookie.partitioned,
       });
     }
 
@@ -92,8 +94,12 @@ export class WishlistController {
 
     // ✅ Clear guest cookie sau khi merge
     res.clearCookie('guest_id', {
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
       path: this.configCookie.path,
       domain: this.configCookie.domain,
+      partitioned: this.configCookie.partitioned,
     });
 
     return true;
