@@ -15,7 +15,6 @@ import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service
 import Stripe from 'stripe';
 import { OrderService } from './../order/order.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
-// stripeConfig import removed as it is now unused in this service.
 
 @Injectable()
 export class PaymentService {
@@ -29,15 +28,16 @@ export class PaymentService {
     private readonly stripe: Stripe,
     private readonly logger: Logger,
   ) {}
-  async createPaymentIntent(dto: CreatePaymentDto, userId: string) {
+
+  async createPaymentIntent(dto: CreatePaymentDto, customerId: string) {
     let order_id = dto.order_id;
     let order_code = '';
     let totalAmount = 0;
 
     if (order_id) {
-      // ── Kịch bản 2: Retry Payment ───────────────────────────────────
+      // ── Scenario 2: Retry Payment ───────────────────────────────────
       const order = await this.prisma.order.findUnique({
-        where: { id: order_id, user_id: userId },
+        where: { id: order_id, customer_id: customerId },
       });
       if (!order) {
         throw new NotFoundError('Order not found');
@@ -50,7 +50,7 @@ export class PaymentService {
       totalAmount = Number(order.total_amount);
       order_code = order.order_code;
     } else {
-      // ── Kịch bản 1: Giỏ hàng mới (Tạo Order trước) ──────────────────
+      // ── Scenario 1: New Checkout (Create Order First) ──────────────────
       if (!dto.selected_item_ids || dto.selected_item_ids.length === 0) {
         throw new BadRequestError(
           'Must select at least 1 product (or provide order_id)',
@@ -59,15 +59,15 @@ export class PaymentService {
 
       const { selectedItems, subtotal } =
         await this.cartService.getSelectedItemsWithTotals(
-          userId,
+          customerId,
           dto.selected_item_ids,
         );
 
       let address: Address;
       if (dto.address_id) {
-        address = await this.resolveAddress(userId, dto.address_id);
+        address = await this.resolveAddress(customerId, dto.address_id);
       } else if (dto.address_line1) {
-        address = await this.addressService.create(userId, {
+        address = await this.addressService.create(customerId, {
           receiver_name: `${dto.first_name} ${dto.last_name}`,
           first_name: dto.first_name || '',
           last_name: dto.last_name || '',
@@ -82,7 +82,7 @@ export class PaymentService {
           is_default: false,
         });
       } else {
-        address = await this.resolveAddress(userId, undefined);
+        address = await this.resolveAddress(customerId, undefined);
       }
 
       const shippingFee = await this.shippingFeeService.calculateFee({
@@ -98,7 +98,7 @@ export class PaymentService {
       if (dto.coupon_code) {
         const result = await this.couponService.validateAndCalc(
           dto.coupon_code,
-          userId,
+          customerId,
           subtotal,
           shippingFee,
           selectedItems.map((item) => ({
@@ -116,10 +116,10 @@ export class PaymentService {
 
       totalAmount = subtotal - discountAmount + finalShippingFee;
 
-      // Phase 1: Persist Order vào DB trong transaction
+      // Phase 1: Persist Order in DB transaction
       const order = await this.prisma.$transaction(async (tx) => {
         const newOrder = await this.orderService.createOrder(
-          userId,
+          customerId,
           address,
           selectedItems,
           coupon,
@@ -133,7 +133,7 @@ export class PaymentService {
         if (coupon) {
           await this.couponService.applyCoupon(
             coupon.id,
-            userId,
+            customerId,
             newOrder.id,
             tx,
           );
@@ -144,10 +144,9 @@ export class PaymentService {
 
       order_id = order.id;
       order_code = order.order_code;
-      // Đặc biệt KHÔNG XÓA GIỎ HÀNG Ở ĐÂY để cho phép retry
     }
 
-    // Nếu là COD, không gọi Stripe, tạo Payment PENDING và xóa Cart ngay
+    // Cash on Delivery handler
     if (dto.payment_method === payment_method.CASH_ON_DELIVERY) {
       const payment = await this.prisma.payment.create({
         data: {
@@ -169,15 +168,15 @@ export class PaymentService {
       return { order: { id: order_id, order_code }, payment };
     }
 
-    // ── Phase 2: Gọi Stripe tạo intent (độc lập ngoài DB Tx) ──────
+    // Phase 2: Stripe Payment Intent
     const intent = await this.stripe.paymentIntents.create({
       amount: Math.round(totalAmount * 100),
       currency: 'gbp',
       automatic_payment_methods: { enabled: true },
-      metadata: { user_id: userId, order_id: order_id },
+      metadata: { customer_id: customerId, order_id: order_id },
     });
 
-    // ── Phase 3: Tạo mới bản ghi Payment cho Stripe ───────────────
+    // Phase 3: Persist Payment record
     const payment = await this.prisma.payment.create({
       data: {
         order_id: order_id,
@@ -195,31 +194,22 @@ export class PaymentService {
     };
   }
 
-  findAll() {
-    return `This action returns all payment`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} payment`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} payment`;
-  }
-
   /**
-   * Resolve địa chỉ giao hàng theo thứ tự ưu tiên:
-   * 1. address_id được chỉ định → validate thuộc user
+   * Resolve delivery address based on priority:
+   * 1. Specified address_id
    * 2. Default address
-   * 3. Address đầu tiên trong danh sách
-   * 4. Không có address → throw
+   * 3. First address in list
+   * 4. Error if no address exists
    */
   private async resolveAddress(
-    userId: string,
+    customerId: string,
     addressId: string | undefined,
     tx?: Prisma.TransactionClient,
   ) {
-    const addresses = await this.addressService.listUserAddresses(userId, tx);
+    const addresses = await this.addressService.listCustomerAddresses(
+      customerId,
+      tx,
+    );
 
     if (!addresses.length) {
       throw new BadRequestError(
@@ -237,7 +227,6 @@ export class PaymentService {
       return found;
     }
 
-    // Ưu tiên default address, fallback về đầu tiên
     return addresses.find((a) => a.is_default) ?? addresses[0];
   }
 }

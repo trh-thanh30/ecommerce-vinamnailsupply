@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { IdentityMiddleware } from 'app/common/middleware/identity.middleware';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
@@ -8,6 +9,12 @@ import { CustomerService } from './customer.service';
 @Module({
   imports: [PrismaModule],
   controllers: [CustomerController],
-  providers: [CustomerService, PrismaService, AuthTokenService],
+  providers: [
+    CustomerService,
+    PrismaService,
+    AuthTokenService,
+    IdentityMiddleware,
+  ],
+  exports: [CustomerService],
 })
 export class CustomerModule {}

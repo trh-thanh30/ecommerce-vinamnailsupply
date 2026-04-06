@@ -22,11 +22,15 @@ export class OrderAdminService {
         orderBy,
         include: {
           items: true,
-          user: {
-            select: {
-              id: true,
-              email: true,
-              full_name: true,
+          customer: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  email: true,
+                  full_name: true,
+                },
+              },
             },
           },
         },
@@ -50,11 +54,15 @@ export class OrderAdminService {
       where: { id },
       include: {
         items: true,
-        user: {
-          select: {
-            id: true,
-            email: true,
-            full_name: true,
+        customer: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                full_name: true,
+              },
+            },
           },
         },
       },

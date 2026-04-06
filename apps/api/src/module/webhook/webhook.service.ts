@@ -71,9 +71,11 @@ export class WebhookService {
           }
         }
         // Xóa những item đã thanh toán khỏi Cart của User
-        const userId = intent.metadata.user_id;
-        if (userId) {
-          const cart = await tx.cart.findUnique({ where: { user_id: userId } });
+        const customerId = intent.metadata.customer_id;
+        if (customerId) {
+          const cart = await tx.cart.findUnique({
+            where: { customer_id: customerId },
+          });
           if (cart) {
             const orderItems = await tx.orderItem.findMany({
               where: { order_id: orderId },

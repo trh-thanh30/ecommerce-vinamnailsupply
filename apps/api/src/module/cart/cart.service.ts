@@ -8,15 +8,11 @@ import { BadRequestError, NotFoundError } from 'app/common/response';
 export class CartService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getCart(userId?: string, tx?: Prisma.TransactionClient) {
+  async getCart(customerId: string, tx?: Prisma.TransactionClient) {
     const client = tx || this.prisma;
-    const orConditions: Prisma.CartWhereInput[] = [];
-    if (userId) orConditions.push({ user_id: userId });
 
     const cart = await client.cart.findFirst({
-      where: {
-        OR: orConditions.length > 0 ? orConditions : undefined,
-      },
+      where: { customer_id: customerId },
       include: {
         items: {
           include: { product: true, variant: true },
@@ -25,21 +21,19 @@ export class CartService {
     });
 
     if (!cart) {
-      // ✅ truyền client (có thể là tx) vào createCart
-      return this.createCart(userId, client);
+      return this.createCart(customerId, client);
     }
 
     return cart;
   }
 
-  // ✅ nhận client thay vì luôn dùng this.prisma
   private async createCart(
-    userId?: string,
+    customerId: string,
     client: Prisma.TransactionClient | PrismaService = this.prisma,
   ) {
     return client.cart.create({
       data: {
-        user_id: userId ?? null,
+        customer_id: customerId,
       },
       include: {
         items: {
@@ -49,8 +43,8 @@ export class CartService {
     });
   }
 
-  async getCartWithTotals(userId?: string, tx?: Prisma.TransactionClient) {
-    const cart = await this.getCart(userId, tx);
+  async getCartWithTotals(customerId: string, tx?: Prisma.TransactionClient) {
+    const cart = await this.getCart(customerId, tx);
 
     const subtotal = cart.items.reduce((sum, item) => {
       const price =
@@ -64,12 +58,12 @@ export class CartService {
   }
 
   async getSelectedItemsWithTotals(
-    userId: string,
+    customerId: string,
     selectedItemIds: string[],
     tx?: Prisma.TransactionClient,
   ) {
     // ✅ check cart trước khi dùng
-    const cart = await this.getCart(userId, tx);
+    const cart = await this.getCart(customerId, tx);
 
     if (!cart || !cart.items.length) {
       throw new NotFoundError('Cart is empty');
@@ -118,22 +112,17 @@ export class CartService {
   }
 
   // ✅ xoá items thay vì xoá cart record
-  async clearCart(userId?: string, tx?: Prisma.TransactionClient) {
+  async clearCart(customerId: string, tx?: Prisma.TransactionClient) {
     const client = tx || this.prisma;
-    const cart = await this.getCart(userId, tx);
+    const cart = await this.getCart(customerId, tx);
 
     return client.cartItem.deleteMany({
       where: { cart_id: cart.id },
     });
   }
 
-  async addItem(dto: AddCartItemDto, userId?: string) {
-    // ✅ guard ngay đầu — không thể add item mà không có userId hoặc guestId
-    if (!userId) {
-      throw new BadRequestError('userId is required');
-    }
-
-    const cart = await this.getCart(userId);
+  async addItem(dto: AddCartItemDto, customerId: string) {
+    const cart = await this.getCart(customerId);
 
     // ✅ thêm guard sau getCart
     if (!cart?.id) {
@@ -194,8 +183,8 @@ export class CartService {
     });
   }
 
-  async updateItem(itemId: string, dto: UpdateCartItemDto, userId?: string) {
-    const cart = await this.getCart(userId);
+  async updateItem(itemId: string, dto: UpdateCartItemDto, customerId: string) {
+    const cart = await this.getCart(customerId);
 
     const item = await this.prisma.cartItem.findFirst({
       where: { id: itemId, cart_id: cart.id },
@@ -208,8 +197,8 @@ export class CartService {
     });
   }
 
-  async removeItem(itemId: string, userId?: string) {
-    const cart = await this.getCart(userId);
+  async removeItem(itemId: string, customerId: string) {
+    const cart = await this.getCart(customerId);
 
     const item = await this.prisma.cartItem.findFirst({
       where: { id: itemId, cart_id: cart.id },
@@ -219,46 +208,37 @@ export class CartService {
     return this.prisma.cartItem.delete({ where: { id: itemId } });
   }
 
-  async mergeCart(userId: string, guestId: string) {
-    const guestCart = await this.prisma.cart.findUnique({
-      where: { guest_id: guestId },
-      include: { items: true },
-    });
+  async mergeCart(guestCustomerId: string, userCustomerId: string) {
+    if (!guestCustomerId || guestCustomerId === userCustomerId) return;
+    const [guestCart, userCart] = await Promise.all([
+      this.getCart(guestCustomerId),
+      this.getCart(userCustomerId),
+    ]);
 
-    if (!guestCart || !guestCart.items.length) {
-      return this.getCart(userId);
-    }
-
-    const userCart = await this.getCart(userId);
+    if (!guestCart.items.length) return;
 
     for (const guestItem of guestCart.items) {
-      const existing = await this.prisma.cartItem.findFirst({
-        where: {
-          cart_id: userCart.id,
-          product_id: guestItem.product_id,
-          variant_id: guestItem.variant_id,
-        },
-      });
+      const existingUserItem = userCart.items.find(
+        (ui) =>
+          ui.product_id === guestItem.product_id &&
+          ui.variant_id === guestItem.variant_id,
+      );
 
-      if (existing) {
+      if (existingUserItem) {
+        // Update quantity in user cart
         await this.prisma.cartItem.update({
-          where: { id: existing.id },
-          data: { quantity: existing.quantity + guestItem.quantity },
+          where: { id: existingUserItem.id },
+          data: { quantity: existingUserItem.quantity + guestItem.quantity },
         });
+        // Delete from guest cart
+        await this.prisma.cartItem.delete({ where: { id: guestItem.id } });
       } else {
-        await this.prisma.cartItem.create({
-          data: {
-            cart_id: userCart.id,
-            product_id: guestItem.product_id,
-            variant_id: guestItem.variant_id ?? null,
-            quantity: guestItem.quantity,
-          },
+        // Move item to user cart
+        await this.prisma.cartItem.update({
+          where: { id: guestItem.id },
+          data: { cart_id: userCart.id },
         });
       }
     }
-
-    await this.prisma.cart.delete({ where: { id: guestCart.id } });
-
-    return this.getCart(userId);
   }
 }

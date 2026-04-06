@@ -3,10 +3,10 @@ import { Address, Coupon, order_status, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { GenerateOrderCodeUseCase } from 'app/module/order/use-case/gen-code.usercase';
 
-// 2. Define the resulting type using Prisma.UserGetPayload
 type CartItemInput = Prisma.CartItemGetPayload<{
   include: { product: true; variant: true };
 }>;
+
 @Injectable()
 export class OrderService {
   constructor(
@@ -15,7 +15,7 @@ export class OrderService {
   ) {}
 
   async createOrder(
-    userId: string,
+    customerId: string,
     address: Address,
     selectedItems: CartItemInput[],
     coupon: Coupon | null,
@@ -29,7 +29,7 @@ export class OrderService {
     const order = await client.order.create({
       data: {
         order_code: await this.generateCodeOrder.generateOrderCode(),
-        user_id: userId,
+        customer_id: customerId,
         address_id: address.id,
         coupon_id: coupon?.id ?? null,
         status: order_status.PENDING,
@@ -75,8 +75,9 @@ export class OrderService {
 
     return order;
   }
+
   async findAll(
-    userId: string,
+    customerId: string,
     query: {
       where: Record<string, unknown>;
       skip: number;
@@ -88,7 +89,7 @@ export class OrderService {
 
     const finalWhere = {
       ...where,
-      user_id: userId,
+      customer_id: customerId,
     };
 
     const [data, total] = await Promise.all([
@@ -114,9 +115,10 @@ export class OrderService {
       },
     };
   }
-  async findOne(id: string, userId: string) {
+
+  async findOne(id: string, customerId: string) {
     return this.prisma.order.findUnique({
-      where: { id, user_id: userId },
+      where: { id, customer_id: customerId },
       include: {
         items: true,
       },
