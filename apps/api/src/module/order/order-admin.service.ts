@@ -75,6 +75,32 @@ export class OrderAdminService {
     return order;
   }
 
+  async findOneByCode(order_code: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { order_code },
+      include: {
+        items: true,
+        customer: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                full_name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Order with code ${order_code} not found`);
+    }
+
+    return order;
+  }
+
   async updateStatus(id: string, status: order_status) {
     const order = await this.prisma.order.findUnique({
       where: { id },
@@ -88,5 +114,78 @@ export class OrderAdminService {
       where: { id },
       data: { status },
     });
+  }
+
+  async updateStatusByCode(order_code: string, status: order_status) {
+    const order = await this.prisma.order.findUnique({
+      where: { order_code },
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Order with code ${order_code} not found`);
+    }
+
+    return this.prisma.order.update({
+      where: { order_code },
+      data: { status },
+    });
+  }
+
+  async getStats() {
+    const stats = await this.prisma.order.groupBy({
+      by: ['status'],
+      _count: {
+        id: true,
+      },
+      _sum: {
+        total_amount: true,
+      },
+    });
+
+    const formattedStats = {
+      total: 0,
+      total_revenue: 0,
+      pending: 0,
+      confirmed: 0,
+      processing: 0,
+      shipping: 0,
+      delivered: 0,
+      cancelled: 0,
+      refunded: 0,
+    };
+
+    stats.forEach((stat) => {
+      const count = stat._count.id;
+      const amount = Number(stat._sum.total_amount || 0);
+
+      formattedStats.total += count;
+      formattedStats.total_revenue += amount;
+
+      switch (stat.status) {
+        case 'PENDING':
+          formattedStats.pending = count;
+          break;
+        case 'CONFIRMED':
+          formattedStats.confirmed = count;
+          break;
+        case 'PROCESSING':
+          formattedStats.processing = count;
+          break;
+        case 'SHIPPING':
+          formattedStats.shipping = count;
+          break;
+        case 'DELIVERED':
+          formattedStats.delivered = count;
+          break;
+        case 'CANCELLED':
+          formattedStats.cancelled = count;
+          break;
+        case 'REFUNDED':
+          formattedStats.refunded = count;
+          break;
+      }
+    });
+
+    return formattedStats;
   }
 }

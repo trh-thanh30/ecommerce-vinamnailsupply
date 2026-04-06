@@ -20,6 +20,12 @@ export class OrderController {
     private readonly orderAdminService: OrderAdminService,
   ) {}
 
+  @Get('admin/stats')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async getStatsAdmin() {
+    return this.orderAdminService.getStats();
+  }
+
   @Get('admin')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async findAllAdmin(
@@ -52,19 +58,19 @@ export class OrderController {
     );
   }
 
-  @Get('admin/:id')
+  @Get('admin/:order_code')
   @Roles([user_role.ADMIN, user_role.STAFF])
-  async findOneAdmin(@Param('id') id: string) {
-    return this.orderAdminService.findOne(id);
+  async findOneAdmin(@Param('order_code') order_code: string) {
+    return this.orderAdminService.findOneByCode(order_code);
   }
 
-  @Patch('admin/:id/status')
+  @Patch('admin/:order_code/status')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async updateStatus(
-    @Param('id') id: string,
+    @Param('order_code') order_code: string,
     @Body('status') status: order_status,
   ) {
-    return this.orderAdminService.updateStatus(id, status);
+    return this.orderAdminService.updateStatusByCode(order_code, status);
   }
 
   @Public()

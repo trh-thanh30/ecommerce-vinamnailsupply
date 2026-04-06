@@ -8,3 +8,5 @@ export * from './products/ProductFormView';
 export * from './products/ProductListView';
 export * from './shipping-fees/ShippingFeeListView';
 export * from './shipping-fees/ShippingFeeFormView';
+export * from './orders/OrderListView';
+export * from './orders/OrderDetailView';
