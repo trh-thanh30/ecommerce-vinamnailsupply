@@ -13,10 +13,10 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { type User as UserEntity } from '@prisma/client';
 import { ListAssetsDto } from 'app/module/assets/dto/list-assets.dto';
-import { Roles } from 'common/decorators/roles.decorator';
-import { User } from 'common/decorators/user.decorator';
-import { JwtAuthGuard } from 'common/guards/jwt-auth.guard';
-import { RolesGuard } from 'common/guards/roles.guard';
+import { Roles } from 'app/common/decorators/roles.decorator';
+import { User } from 'app/common/decorators/user.decorator';
+import { JwtAuthGuard } from 'app/common/guards/jwt-auth.guard';
+import { RolesGuard } from 'app/common/guards/roles.guard';
 import { type Response } from 'express';
 import { AssetsService } from './assets.service';
 import { UploadAssetDto } from './dto/upload-asset.dto';

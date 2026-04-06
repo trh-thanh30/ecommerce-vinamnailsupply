@@ -1,22 +1,22 @@
 import {
-  Controller,
-  Post,
   Body,
-  Res,
-  Inject,
-  Get,
+  Controller,
   Delete,
+  Get,
+  Inject,
+  Post,
+  Res,
 } from '@nestjs/common';
+import { type ConfigType } from '@nestjs/config';
+import { type User as CurrentUser } from '@prisma/client';
+import { ApiSuccess } from 'app/common/decorators';
+import { GuestId } from 'app/common/decorators/guest.decorator';
+import { OptionalAuth } from 'app/common/decorators/option-auth.decorator';
+import { User } from 'app/common/decorators/user.decorator';
+import { cookieConfig } from 'app/config';
+import { AddWishListDto } from 'app/module/wishlist/dto/add-wishlist.dto';
 import { type Response } from 'express';
 import { WishlistService } from './wishlist.service';
-import { GuestId } from 'app/common/decorators/guest.decorator';
-import { User } from 'app/common/decorators/user.decorator';
-import { type User as CurrentUser } from '@prisma/client';
-import { AddWishListDto } from 'app/module/wishlist/dto/add-wishlist.dto';
-import { ApiSuccess } from 'app/common/decorators';
-import { cookieConfig } from 'app/config';
-import { type ConfigType } from '@nestjs/config';
-import { OptionalAuth } from 'app/common/decorators/option-auth.decorator';
 
 @Controller('wishlist')
 export class WishlistController {

@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Heart } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useWishlist } from '@/app/hooks/useWishlist';
+import { cn } from '@/lib/utils';
+import { Heart, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 
 interface AddToWishlistButtonProps {
   product: {
@@ -75,9 +75,7 @@ const AddToWishlistButton = ({
         )}
       >
         {isRefreshing ? (
-          <div className="animate-spin text-primary-400">
-            <Heart size={18} fill="currentColor" strokeWidth={1.2} />
-          </div>
+          <Loader2 size={18} className="animate-spin text-primary-400" />
         ) : (
           <Heart
             size={18}
@@ -85,7 +83,8 @@ const AddToWishlistButton = ({
             strokeWidth={1.2}
             className={cn(
               'transition-all duration-300',
-              isFavorite ? 'fill-current' : 'group-hover/heart:fill-primary-400',
+              isFavorite && 'fill-current',
+              !isFavorite && 'group-hover/heart:fill-primary-400',
             )}
           />
         )}
