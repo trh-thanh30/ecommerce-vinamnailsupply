@@ -1,6 +1,5 @@
-import React from 'react';
+import { ArrowRight, Heart } from 'lucide-react';
 import Link from 'next/link';
-import { Heart, ArrowRight } from 'lucide-react';
 
 export function EmptyWishlist() {
   return (
@@ -21,7 +20,7 @@ export function EmptyWishlist() {
 
       <Link
         href="/new-product"
-        className="group flex items-center gap-3 bg-primary-400 text-primary-50 px-10 py-4 rounded-sm font-semibold text-sm uppercase tracking-[0.2em] hover:bg-primary-500/90 shadow-xl shadow-primary-500/10 transition-all duration-300 active:scale-95 cursor-pointer"
+        className="group flex items-center gap-3 bg-primary-400 text-primary-50 px-10 py-4 rounded-sm font-semibold text-sm uppercase tracking-[0.2em] hover:bg-primary-500/90 shadow-xl shadow-primary-500/10 transition-all duration-300 active:scale-95 cursor-pointer text-nowrap"
       >
         Start Exploring
         <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
