@@ -90,7 +90,9 @@ export default function BillingForm({
   };
 
   const handleAddressSelect = (address: Address) => {
-    setValue('billing_email', address.email || '', { shouldValidate: true });
+    if (address.email) {
+      setValue('billing_email', address.email, { shouldValidate: true });
+    }
     setValue('billing_address_id', address.id, { shouldValidate: true });
     setValue('billing_first_name', address.first_name, { shouldValidate: true });
     setValue('billing_last_name', address.last_name, { shouldValidate: true });

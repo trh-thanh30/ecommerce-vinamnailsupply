@@ -1,6 +1,6 @@
-import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import React from 'react';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -70,7 +70,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         {/* Simple footer for auth pages */}
-        <div className="absolute bottom-6 w-full text-center text-xs sm:text-sm text-zinc-400 z-10 px-4">
+        <div className="mt-10 font-medium w-full text-center text-xs sm:text-sm text-gray-500 z-10 px-4">
           &copy; {new Date().getFullYear()} Ecommerce Supplies Nails. All rights reserved.
         </div>
       </div>

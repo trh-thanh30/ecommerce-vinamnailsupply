@@ -136,7 +136,7 @@ export function CommonAddressForm<T extends FieldValues>({
   }, [debouncedSearchQuery]);
 
   const handleSelectSuggestion = (suggestion: AddressSearchResult) => {
-    if (fieldNames.email) {
+    if (fieldNames.email && suggestion.email) {
       setValue(
         fieldNames.email,
         suggestion.email as PathValue<T, FieldPathByValue<T, string | undefined>>,
