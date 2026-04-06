@@ -5,17 +5,8 @@ import ProductToolbar from '@/app/components/products/ProductToolbar';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import EmptyState from '@/app/components/ui/EmptyState';
 
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/app/components/ui/Pagination-Shadcn';
 import SectionDivider from '@/app/components/ui/SectionDivider';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Loader2 } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useBrands } from '@/app/hooks/useBrand';
@@ -35,8 +26,8 @@ const PRICE_OPTIONS = [
 ];
 
 export default function NewProductView() {
-  const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(15);
+  const [visibleCount, setVisibleCount] = useState(itemsPerPage);
   const [gridCols, setGridCols] = useState(4);
   const [sortValue, setSortValue] = useState('date'); // Default to date (created_at desc)
 
@@ -52,6 +43,11 @@ export default function NewProductView() {
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+
+  // Reset visibleCount when itemsPerPage changes
+  useEffect(() => {
+    setVisibleCount(itemsPerPage);
+  }, [itemsPerPage]);
 
   // Map sortValue to API parameters
   let sortBy: string | undefined = 'created_at';
@@ -72,8 +68,7 @@ export default function NewProductView() {
   }
 
   const { data: productsData, isLoading } = useProducts({
-    limit: itemsPerPage,
-    page: currentPage,
+    limit: visibleCount,
     sort_by: sortBy,
     sort: sortDir,
     brand_id: selectedBrand || undefined,
@@ -81,7 +76,11 @@ export default function NewProductView() {
 
   const products = productsData?.data || [];
   const totalItems = productsData?.pagination?.total || 0;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const hasMore = visibleCount < totalItems;
+
+  const handleLoadMore = () => {
+    setVisibleCount((prev) => prev + itemsPerPage);
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -92,29 +91,6 @@ export default function NewProductView() {
       }
     }
   }, []);
-
-  const renderPageButtons = () => {
-    const buttons: React.ReactNode[] = [];
-    if (totalPages <= 1) return buttons;
-    for (let i = 1; i <= totalPages; i++) {
-      if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationLink onClick={() => setCurrentPage(i)} isActive={currentPage === i}>
-              {i}
-            </PaginationLink>
-          </PaginationItem>,
-        );
-      } else if (i === currentPage - 2 || i === currentPage + 2) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationEllipsis />
-          </PaginationItem>,
-        );
-      }
-    }
-    return buttons;
-  };
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
@@ -130,8 +106,8 @@ export default function NewProductView() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <ProductToolbar
-            currentPage={currentPage}
-            itemsPerPage={itemsPerPage}
+            currentPage={1}
+            itemsPerPage={products.length}
             totalItems={totalItems}
             setItemsPerPage={setItemsPerPage}
             gridCols={gridCols}
@@ -160,7 +136,7 @@ export default function NewProductView() {
           />
 
           <div className={cn('w-full', getGridClasses(gridCols))}>
-            {isLoading ? (
+            {isLoading && products.length === 0 ? (
               <div className="col-span-full flex justify-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
               </div>
@@ -174,42 +150,40 @@ export default function NewProductView() {
                 />
               ))
             ) : (
-              <EmptyState
-                title="No products found"
-                description="We couldn't find any new arrivals at the moment. Try adjusting your filters
-                or checking back later."
-                icon={ShoppingBag}
-                className="col-span-full"
-              />
+              !isLoading && (
+                <EmptyState
+                  title="No products found"
+                  description="We couldn't find any new arrivals at the moment. Try adjusting your filters
+                  or checking back later."
+                  icon={ShoppingBag}
+                  className="col-span-full"
+                />
+              )
             )}
           </div>
 
-          {totalItems > 0 && (
-            <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-100">
-              <p className="text-xs font-medium text-zinc-400 uppercase tracking-widest">
-                Page {currentPage} of {totalPages}
+          {products.length > 0 && hasMore && (
+            <div className="flex justify-center flex-col items-center gap-4 mt-12 ">
+              <p className="text-sm font-medium text-primary-400  text-center">
+                Showing {products.length} of {totalItems} products
               </p>
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                      disabled={currentPage === 1}
-                      className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
-                    />
-                  </PaginationItem>
-
-                  {renderPageButtons()}
-
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                      disabled={currentPage === totalPages}
-                      className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
+              <button
+                onClick={handleLoadMore}
+                disabled={isLoading}
+                className="group relative flex items-center justify-center gap-3 bg-white border cursor-pointer border-primary-400 text-primary-400 px-12 py-4 rounded-full text-sm font-semibold uppercase tracking-[0.2em] transition-all hover:bg-primary-400 hover:text-white active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-xl shadow-primary-400/5 hover:shadow-primary-400/20 duration-200 "
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    <span>Loading...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Load More</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary-400 group-hover:bg-white transition-colors" />
+                  </>
+                )}
+              </button>
             </div>
           )}
         </div>

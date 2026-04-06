@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface SortOption {
   value: string;
@@ -50,7 +50,7 @@ const SortSelect = ({
     <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-3 py-1.5 hover:cursor-pointer transition-all shadow-sm whitespace-nowrap text-sm font-semibold text-primary-400"
+        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-3 py-1.5 hover:cursor-pointer transition-all whitespace-nowrap text-sm font-semibold text-primary-400"
       >
         <ArrowUpDown size={14} className="md:hidden" />
         <span className="text-zinc-400 mr-0.5 font-medium hidden md:inline">Sort by:</span>

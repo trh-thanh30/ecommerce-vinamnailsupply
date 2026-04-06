@@ -1,12 +1,12 @@
 'use client';
-import { User as UserIcon, LogOut, UserCircle, Package, Settings, Star } from 'lucide-react';
-import Link from 'next/link';
-import React, { useState } from 'react';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
+import { LogOut, Package, Settings, Star, UserCircle, User as UserIcon } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useRef, useState } from 'react';
 
 const menuItems = [
   {
@@ -30,25 +30,25 @@ const menuItems = [
     icon: Settings,
   },
 ];
+
 export default function UserMenu() {
   const pathName = usePathname();
   const { user, isAuthenticated } = useAuthStore();
   const { logout } = useAuth();
   const [open, setOpen] = useState(false);
-  let timeoutId: NodeJS.Timeout;
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleMouseEnter = () => {
-    clearTimeout(timeoutId);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setOpen(true);
   };
 
   const handleMouseLeave = () => {
-    timeoutId = setTimeout(() => {
+    timeoutRef.current = setTimeout(() => {
       setOpen(false);
-    }, 150); // Delay 150ms trước khi đóng để tránh chớp tắt
+    }, 150); // Delay 150ms trước khi đóng để tránh chợp tắt
   };
 
-  console.log(pathName.includes('profile'));
   if (!isAuthenticated) {
     return (
       <Link

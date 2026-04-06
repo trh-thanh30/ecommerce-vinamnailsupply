@@ -21,7 +21,7 @@ export const wishlistApi = {
   /**
    * Remove all items from the wishlist
    */
-  clearWishlist: async () => {
+  removeAll: async () => {
     const response = await http.delete<ApiResponse<boolean>>('/wishlist');
     return response.data;
   },

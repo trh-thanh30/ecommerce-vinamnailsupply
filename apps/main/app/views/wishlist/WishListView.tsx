@@ -35,7 +35,7 @@ const PRICE_OPTIONS = [
 ];
 
 export default function WishListView({ isProfileView = false }: { isProfileView?: boolean } = {}) {
-  const { items, removeItem, syncWishlist, isLoading } = useWishlist();
+  const { items, removeAll, syncWishlist, isLoading } = useWishlist();
   const [mounted, setMounted] = useState(false);
   const toast = useToast();
 
@@ -131,7 +131,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
       <WishlistHeader
         itemCount={items.length}
         onClear={() => {
-          items.forEach((item) => removeItem(item.product_id, item.variant_id || undefined));
+          removeAll();
           toast.success('Wishlist cleared successfully');
         }}
       />

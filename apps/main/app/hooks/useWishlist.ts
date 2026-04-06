@@ -1,7 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast, type WishItem } from '@repo/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { wishlistApi } from '../api/wishlist.api';
-import { type WishItem } from '@repo/shared';
-import { useToast } from '@repo/shared';
 import { useLoadingStore } from '../store/useLoadingStore';
 
 export const useWishlist = () => {
@@ -42,8 +41,8 @@ export const useWishlist = () => {
     onSettled: () => stopLoading(),
   });
 
-  const clearMutation = useMutation({
-    mutationFn: () => wishlistApi.clearWishlist(),
+  const removeAllMutation = useMutation({
+    mutationFn: () => wishlistApi.removeAll(),
     onMutate: () => startLoading(),
     onSuccess: () => {
       queryClient.setQueryData(['wishlist'], { items: [] });
@@ -89,22 +88,21 @@ export const useWishlist = () => {
     await queryClient.invalidateQueries({ queryKey: ['wishlist'] });
   };
 
-  const clearWishlist = async () => {
-    await clearMutation.mutateAsync();
-    toast.error('Wishlist cleared');
+  const removeAll = async () => {
+    await removeAllMutation.mutateAsync();
   };
 
   const getItemCount = () => items.length;
 
   return {
     items,
-    isLoading: isLoading || toggleMutation.isPending || clearMutation.isPending,
+    isLoading: isLoading || toggleMutation.isPending || removeAllMutation.isPending,
     error: (error as Error)?.message || null,
     addItem,
     removeItem,
     toggleItem,
     syncWishlist,
-    clearWishlist,
+    removeAll,
     isInWishlist,
     getItemCount,
   };

@@ -58,7 +58,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
 
   // Search logic — real API call
   useEffect(() => {
-    if (debouncedQuery.trim().length > 1) {
+    if (debouncedQuery.trim().length >= 1) {
       setIsLoading(true);
       productApi
         .getProducts({ q: debouncedQuery.trim(), limit: 8 })
@@ -297,7 +297,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
 
           {/* 3. Products Results */}
           {(debouncedQuery.trim().length >= 1 || isSearching) && (
-            <div className="pb-20 min-h-75">
+            <div className=" min-h-75">
               {isSearching ? (
                 <div className="space-y-4 py-2">
                   {[1, 2, 3, 4].map((i) => (
@@ -350,19 +350,21 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     ))}
                   </div>
                   {results.length > 0 && (
-                    <Link
-                      href={`/search?q=${encodeURIComponent(debouncedQuery)}`}
-                      onClick={() => {
-                        closeMobileSearch();
-                        if (onClose) onClose();
-                      }}
-                      className="group relative overflow-hidden flex items-center justify-center gap-2 w-full mt-5 py-3.5 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-2xl transition-all duration-300 shadow-lg shadow-primary-500/20 hover:shadow-primary-500/30 tracking-wide uppercase text-[11px]"
-                    >
-                      <span className="relative z-10">
-                        View all results for &quot;{debouncedQuery}&quot;
-                      </span>
-                      <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
-                    </Link>
+                    <div className="sticky  bottom-0 mt-4 bg-white w-full py-2 px-4  z-10 shadow-[0_-12px_24px_rgb(0,0,0,0.03)]">
+                      <Link
+                        href={`/search?q=${encodeURIComponent(debouncedQuery)}`}
+                        onClick={() => {
+                          closeMobileSearch();
+                          if (onClose) onClose();
+                        }}
+                        className="group relative overflow-hidden flex items-center justify-center gap-2 w-full py-3.5 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-2xl transition-all duration-300 shadow-lg shadow-primary-500/20 hover:shadow-primary-500/30 tracking-wide uppercase text-[11px]"
+                      >
+                        <span className="relative z-10">
+                          View all results for &quot;{debouncedQuery}&quot;
+                        </span>
+                        <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
+                      </Link>
+                    </div>
                   )}
                 </>
               ) : (
@@ -463,7 +465,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
       {/* Desktop Dropdown */}
       {isOpen && !isMobileSearch && (
         <div className="hidden md:block absolute top-[calc(100%+8px)] left-0 right-0 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100 z-50 overflow-hidden transform origin-top animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="max-h-120 overflow-y-auto p-2 scrollbar-hide">
+          <div className="max-h-128 overflow-y-auto p-2 custom-scrollbar">
             {/* Desktop Empty State - Recent & Popular */}
             {query.trim().length <= 1 && (
               <div className="p-3">
@@ -532,7 +534,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             )}
 
             {/* Desktop Results */}
-            {(debouncedQuery.trim().length > 1 || isSearching) && (
+            {(debouncedQuery.trim().length >= 1 || isSearching) && (
               <div className="p-1 min-h-50">
                 {isSearching ? (
                   <div className="space-y-2 p-2">
@@ -588,19 +590,21 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     </div>
 
                     {results.length > 0 && (
-                      <Link
-                        href={`/search?q=${encodeURIComponent(debouncedQuery)}`}
-                        onClick={() => {
-                          setIsOpen(false);
-                          if (onClose) onClose();
-                        }}
-                        className="group relative overflow-hidden flex items-center justify-center gap-2 w-full mt-4 py-3 text-white font-bold bg-primary-500 hover:bg-primary-600 rounded-xl transition-all duration-300 shadow-md shadow-primary-500/20 tracking-wide uppercase text-[11px]"
-                      >
-                        <span className="relative z-10">
-                          View all results for &quot;{debouncedQuery}&quot;
-                        </span>
-                        <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
-                      </Link>
+                      <div className="sticky bg-white py-2 px-4 -bottom-2 mt-2 z-10 shadow-[0_-8px_16px_rgb(0,0,0,0.03)]">
+                        <Link
+                          href={`/search?q=${encodeURIComponent(debouncedQuery)}`}
+                          onClick={() => {
+                            setIsOpen(false);
+                            if (onClose) onClose();
+                          }}
+                          className="group relative overflow-hidden flex items-center justify-center gap-2 w-full py-3 text-white font-bold bg-primary-500 hover:bg-primary-600 rounded-xl transition-all duration-300 shadow-md shadow-primary-500/20 tracking-wide uppercase text-[11px]"
+                        >
+                          <span className="relative z-10">
+                            View all results for &quot;{debouncedQuery}&quot;
+                          </span>
+                          <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
+                        </Link>
+                      </div>
                     )}
                   </>
                 ) : (
