@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { RemoveScroll } from 'react-remove-scroll';
 
 import { useRouter } from 'next/navigation';
 
@@ -127,7 +128,6 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   const handleFocus = () => {
     if (window.innerWidth < 768) {
       setIsMobileSearch(true);
-      document.body.style.overflow = 'hidden';
     } else {
       setIsOpen(true);
     }
@@ -136,12 +136,11 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   const closeMobileSearch = () => {
     setIsMobileSearch(false);
     setIsOpen(false);
-    document.body.style.overflow = 'unset';
   };
 
   const searchContent = (
     <div
-      className={`${isMobileSearch ? 'fixed inset-0 z-10002 bg-white flex flex-col animate-in slide-in-from-bottom duration-300' : 'relative w-full'}`}
+      className={`${isMobileSearch ? 'fixed inset-0 z-10002 bg-white flex flex-col h-dvh w-screen animate-in slide-in-from-bottom duration-300' : 'relative w-full'}`}
     >
       {/* Search Header (Input Area) */}
       <div className={`${isMobileSearch ? 'p-3 border-b border-gray-50' : ''}`}>
@@ -406,7 +405,10 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   if (!mounted) return null;
 
   if (isMobileSearch) {
-    return createPortal(searchContent, document.body);
+    return createPortal(
+      <RemoveScroll enabled={isMobileSearch}>{searchContent}</RemoveScroll>,
+      document.body,
+    );
   }
 
   return (
