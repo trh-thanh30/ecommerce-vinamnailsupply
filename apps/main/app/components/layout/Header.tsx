@@ -9,9 +9,9 @@ import MobileMenu from './MobileMenu';
 export default function Header({ isScrolled }: { isScrolled?: boolean }) {
   return (
     <header
-      className={`sticky top-0 z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
+      className={`relative z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
         isScrolled
-          ? 'h-18 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#f2ede8]'
+          ? 'h-24 xl:h-18 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#f2ede8]'
           : 'h-24 bg-white border-b border-[#f2ede8]'
       }`}
     >
@@ -25,7 +25,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
           <div
             className={`flex items-center justify-center transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
               isScrolled
-                ? 'scale-75 origin-center xl:origin-left'
+                ? 'scale-100 xl:scale-75 origin-center xl:origin-left'
                 : 'scale-100 origin-center xl:origin-left'
             }`}
           >
@@ -41,7 +41,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
 
           <div
             className={`flex items-center justify-end transition-all duration-500 ${
-              isScrolled ? 'scale-95 origin-right' : 'scale-100 origin-right'
+              isScrolled ? 'scale-100 xl:scale-95 origin-right' : 'scale-100 origin-right'
             }`}
           >
             <div className="flex items-center space-x-3 md:space-x-6 xl:space-x-4">

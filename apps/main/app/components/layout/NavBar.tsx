@@ -146,10 +146,8 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
   return (
     <nav
       className={cn(
-        'hidden xl:block sticky z-40 transition-all duration-500 ease-in-out',
-        isScrolled
-          ? 'top-16 bg-white/95 backdrop-blur-md border-b shadow-sm'
-          : 'top-24 bg-white border-b ',
+        'hidden xl:block relative z-40 transition-all duration-500 ease-in-out',
+        isScrolled ? 'bg-white/95 backdrop-blur-md border-b shadow-sm' : 'bg-white border-b ',
       )}
       aria-label="Main Navigation"
     >

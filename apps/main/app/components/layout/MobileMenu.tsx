@@ -292,17 +292,17 @@ export default function MobileMenu() {
                         {/* Soft glow */}
                         <div className="absolute -top-8 -right-8 w-28 h-28 bg-primary-200/20 rounded-full blur-2xl pointer-events-none" />
                         <div className="relative">
-                          <p className="text-xs font-bold text-primary-500 uppercase tracking-[0.25em] mb-1">
+                          <p className="text-sm font-semibold text-primary-500 uppercase tracking-[0.25em] mb-1">
                             My Account
                           </p>
-                          <p className="text-[11px] text-zinc-400 mb-5 font-medium">
+                          <p className="text-xs text-zinc-400 mb-5 font-medium">
                             Sign in for exclusive deals &amp; wishlist
                           </p>
                           <div className="flex flex-col gap-2.5">
                             <Link
                               href="/login"
                               onClick={() => setIsOpen(false)}
-                              className="group relative overflow-hidden w-full bg-primary-500 text-white text-center py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-primary-600 transition-all shadow-md shadow-primary-500/20"
+                              className="group relative overflow-hidden w-full bg-primary-500 text-white text-center py-3.5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-primary-600 transition-all shadow-md shadow-primary-500/20"
                             >
                               <span className="relative z-10">Sign In</span>
                               <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
@@ -310,7 +310,7 @@ export default function MobileMenu() {
                             <Link
                               href="/register"
                               onClick={() => setIsOpen(false)}
-                              className="w-full bg-white border border-primary-200 text-primary-500 text-center py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-primary-50 hover:border-primary-400 transition-all"
+                              className="w-full bg-white border border-primary-200 text-primary-500 text-center py-3.5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-primary-50 hover:border-primary-400 transition-all"
                             >
                               Create Account
                             </Link>

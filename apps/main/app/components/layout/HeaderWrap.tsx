@@ -30,7 +30,7 @@ export function HeaderWrap() {
       <div
         className={`overflow-hidden transition-all duration-500 ease-in-out ${
           isScrolled
-            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2.5'
+            ? 'xl:max-h-0 xl:opacity-0 xl:pointer-events-none xl:-translate-y-2.5 max-h-40 opacity-100 translate-y-0'
             : 'max-h-40 opacity-100 translate-y-0'
         }`}
       >
