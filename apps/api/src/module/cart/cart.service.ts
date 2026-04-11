@@ -210,35 +210,53 @@ export class CartService {
 
   async mergeCart(guestCustomerId: string, userCustomerId: string) {
     if (!guestCustomerId || guestCustomerId === userCustomerId) return;
+
+    // 1. Merge Cart Items
     const [guestCart, userCart] = await Promise.all([
       this.getCart(guestCustomerId),
       this.getCart(userCustomerId),
     ]);
 
-    if (!guestCart.items.length) return;
+    if (guestCart.items.length) {
+      for (const guestItem of guestCart.items) {
+        const existingUserItem = userCart.items.find(
+          (ui) =>
+            ui.product_id === guestItem.product_id &&
+            ui.variant_id === guestItem.variant_id,
+        );
 
-    for (const guestItem of guestCart.items) {
-      const existingUserItem = userCart.items.find(
-        (ui) =>
-          ui.product_id === guestItem.product_id &&
-          ui.variant_id === guestItem.variant_id,
-      );
-
-      if (existingUserItem) {
-        // Update quantity in user cart
-        await this.prisma.cartItem.update({
-          where: { id: existingUserItem.id },
-          data: { quantity: existingUserItem.quantity + guestItem.quantity },
-        });
-        // Delete from guest cart
-        await this.prisma.cartItem.delete({ where: { id: guestItem.id } });
-      } else {
-        // Move item to user cart
-        await this.prisma.cartItem.update({
-          where: { id: guestItem.id },
-          data: { cart_id: userCart.id },
-        });
+        if (existingUserItem) {
+          // Update quantity in user cart
+          await this.prisma.cartItem.update({
+            where: { id: existingUserItem.id },
+            data: { quantity: existingUserItem.quantity + guestItem.quantity },
+          });
+          // Delete from guest cart
+          await this.prisma.cartItem.delete({ where: { id: guestItem.id } });
+        } else {
+          // Move item to user cart
+          await this.prisma.cartItem.update({
+            where: { id: guestItem.id },
+            data: { cart_id: userCart.id },
+          });
+        }
       }
     }
+
+    // 2. Update existing Orders and Addresses for complete migration
+    await Promise.all([
+      this.prisma.order.updateMany({
+        where: { customer_id: guestCustomerId },
+        data: { customer_id: userCustomerId },
+      }),
+      this.prisma.address.updateMany({
+        where: { customer_id: guestCustomerId },
+        data: { customer_id: userCustomerId },
+      }),
+      this.prisma.couponUsage.updateMany({
+        where: { customer_id: guestCustomerId },
+        data: { customer_id: userCustomerId },
+      }),
+    ]);
   }
 }
