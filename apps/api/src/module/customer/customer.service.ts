@@ -13,6 +13,80 @@ import { UpdateCustomerDto } from './dto/update-customer.dto';
 export class CustomerService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Resolve or create a customer based on userId or guestId.
+   * If userId is provided, it links the user to a customer.
+   * If only guestId is provided, it uses the guestId as the customerId.
+   */
+  async resolveOrCreateCustomer(options: {
+    userId?: string;
+    guestId?: string;
+    email?: string;
+    phone?: string;
+    username?: string;
+  }): Promise<Customer> {
+    const { userId, guestId, email, phone, username } = options;
+
+    if (userId) {
+      // 1. Check if user already linked to a customer
+      let customer = await this.prisma.customer.findFirst({
+        where: { user_id: userId },
+      });
+
+      if (customer) return customer;
+
+      // 2. If not linked, check if a guest customer exists that matches this user's email/phone
+      if (email || phone) {
+        customer = await this.prisma.customer.findFirst({
+          where: {
+            OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])],
+            user_id: null,
+          },
+        });
+
+        if (customer) {
+          // Link existing guest customer to user
+          return this.prisma.customer.update({
+            where: { id: customer.id },
+            data: { user_id: userId },
+          });
+        }
+      }
+
+      // 3. Fallback: Create new customer for this user
+      return this.prisma.customer.create({
+        data: {
+          user_id: userId,
+          email: email || '',
+          phone: phone || '',
+          username: username || 'User',
+        },
+      });
+    }
+
+    if (guestId) {
+      // Find or create customer by guestId (UUID)
+      let customer = await this.prisma.customer.findUnique({
+        where: { id: guestId },
+      });
+
+      if (!customer) {
+        customer = await this.prisma.customer.create({
+          data: {
+            id: guestId,
+            email: '',
+            phone: '',
+            username: 'Guest',
+          },
+        });
+      }
+
+      return customer;
+    }
+
+    throw new ForbiddenError('Unable to resolve identity');
+  }
+
   async create(dto: CreateCustomerDto) {
     return await this.prisma.$transaction(async (tx) => {
       const existUser = await tx.user.findFirst({
@@ -65,11 +139,11 @@ export class CustomerService {
             phone: true,
             full_name: true,
             avatar_url: true,
-            orders: true,
-            addresses: true,
-            reviews: true,
           },
         },
+        orders: true,
+        addresses: true,
+        reviews: true,
       },
     });
   }
@@ -86,11 +160,11 @@ export class CustomerService {
             phone: true,
             full_name: true,
             avatar_url: true,
-            orders: true,
-            addresses: true,
-            reviews: true,
           },
         },
+        orders: true,
+        addresses: true,
+        reviews: true,
       },
     });
 
