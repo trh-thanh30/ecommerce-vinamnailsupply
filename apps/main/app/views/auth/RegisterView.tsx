@@ -1,13 +1,9 @@
 'use client';
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useAuth } from '@/app/hooks/useAuth';
+import { RegisterInput, registerSchema } from '@/app/schema/auth.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from '@repo/ui/button';
-import { Input } from '@repo/ui/input';
-import { Label } from '@repo/ui/label';
 import { useToast } from '@repo/shared';
-import { Eye, EyeOff } from 'lucide-react';
+import { Button } from '@repo/ui/button';
 import {
   Card,
   CardContent,
@@ -16,8 +12,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
-import { registerSchema, RegisterInput } from '@/app/schema/auth.schema';
-import { useAuth } from '@/app/hooks/useAuth';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 
 interface RegisterViewProps {
   onSwitchToLogin?: () => void;
@@ -140,7 +140,14 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
               disabled={isLoading}
               className="w-full bg-pink-600 hover:bg-pink-700 text-white transition-colors h-11"
             >
-              {isLoading ? 'Creating Account...' : 'Create Account'}
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Creating Account...
+                </>
+              ) : (
+                'Create Account'
+              )}
             </Button>
             <div className="text-center text-sm text-zinc-600">
               Already have an account ?{' '}

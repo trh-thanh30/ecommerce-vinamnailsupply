@@ -1,12 +1,9 @@
 'use client';
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useAuth } from '@/app/hooks/useAuth';
+import { LoginInput, loginSchema } from '@/app/schema/auth.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from '@repo/ui/button';
-import { Input } from '@repo/ui/input';
-import { Label } from '@repo/ui/label';
 import { useToast } from '@repo/shared';
+import { Button } from '@repo/ui/button';
 import {
   Card,
   CardContent,
@@ -15,9 +12,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
-import { loginSchema, LoginInput } from '@/app/schema/auth.schema';
-import { useAuth } from '@/app/hooks/useAuth';
-import { Eye, EyeOff } from 'lucide-react';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 // import { useRouter } from 'next/navigation';
 import { VerifyAccountDialog } from './VerifyAccountDialog';
 
@@ -51,34 +51,6 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
         toast.success('Welcome back!');
       }
     } catch (error: unknown) {
-      // type ErrorDetail = { code?: string; details?: { sessionId?: string } };
-      // let errorDetail: ErrorDetail | null = null;
-
-      // if (error instanceof ApiError) {
-      //   const resData = error.data as ({ error?: ErrorDetail } & ErrorDetail) | undefined;
-      //   // errorDetail = resData?.error || resData || null;
-      // } else if (error && typeof error === 'object' && 'response' in error) {
-      //   const resData = (error as { response?: { data?: { error?: ErrorDetail } & ErrorDetail } })
-      //     .response?.data;
-      //   // errorDetail = resData?.error || resData || null;
-      // }
-
-      // const sessionId = errorDetail?.details?.sessionId;
-      // if (errorDetail?.code === 'EMAIL_NOT_VERIFIED' && sessionId) {
-      //   toast.error(
-      //     <div className="flex flex-col gap-1">
-      //       <p>Email not verified. Please verify your account.</p>
-      //       <button
-      //         onClick={() => router.push(`/verify?sessionId=${sessionId}`)}
-      //         className="text-pink-600 font-bold hover:underline cursor-pointer text-left"
-      //       >
-      //         Verify now
-      //       </button>
-      //     </div>,
-      //   );
-      //   return;
-      // }
-
       const message =
         error instanceof Error ? error.message : 'Login failed. Please check your credentials.';
       toast.error(message);
@@ -158,7 +130,14 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
               disabled={isLoginLoading}
               className="w-full cursor-pointer bg-primary-500 hover:bg-primary-600 text-white transition-colors h-10 text-sm"
             >
-              {isLoginLoading ? 'Signing in...' : 'Sign In'}
+              {isLoginLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Signing in…
+                </>
+              ) : (
+                'Sign In'
+              )}
             </Button>
             <div className="text-center text-sm text-zinc-600">
               Don&apos;t have an account ?{' '}

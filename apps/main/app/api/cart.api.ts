@@ -31,4 +31,9 @@ export const cartApi = {
     const response = await http.delete(`/cart/item/${id}`);
     return response.data.data;
   },
+
+  mergeCart: async () => {
+    const response = await http.post('/cart/merge');
+    return response.data.data;
+  },
 };

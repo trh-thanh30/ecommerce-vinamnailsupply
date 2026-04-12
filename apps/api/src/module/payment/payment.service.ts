@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   Address,
   Coupon,
+  order_status,
   payment_method,
   payment_status,
   Prisma,
@@ -42,7 +43,7 @@ export class PaymentService {
       if (!order) {
         throw new NotFoundError('Order not found');
       }
-      if (order.status !== 'PENDING') {
+      if (order.status !== order_status.PENDING) {
         throw new BadRequestError(
           'Only PENDING orders can be retried for payment',
         );
