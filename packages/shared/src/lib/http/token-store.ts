@@ -7,10 +7,14 @@ let hasRT: boolean = !IS_SERVER ? localStorage.getItem(RT_FLAG_KEY) === '1' : fa
 
 export const tokenStore = {
   get: (): string | null => accessToken,
-  set: (token: string): void => {
+  set: (token: string | null): void => {
     accessToken = token;
     if (!IS_SERVER) {
-      localStorage.setItem(STORAGE_KEY, token);
+      if (token) {
+        localStorage.setItem(STORAGE_KEY, token);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
     }
   },
   clear: (): void => {
@@ -19,6 +23,12 @@ export const tokenStore = {
     if (!IS_SERVER) {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(RT_FLAG_KEY);
+    }
+  },
+  clearAccessToken: (): void => {
+    accessToken = null;
+    if (!IS_SERVER) {
+      localStorage.removeItem(STORAGE_KEY);
     }
   },
   hasRefreshToken: (): boolean => hasRT,
