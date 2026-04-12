@@ -1,3 +1,4 @@
+// Forces a redeploy to sync with database changes
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["fullTextSearchPostgres"]
