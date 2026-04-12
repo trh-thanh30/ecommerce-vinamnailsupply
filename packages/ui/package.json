@@ -39,6 +39,7 @@
     "react-day-picker": "^9.13.2",
     "react-dom": "^19.2.0",
     "react-quill-new": "^3.8.3",
+    "recharts": "^3.8.0",
     "tailwind-merge": "^3.5.0"
   }
 }
