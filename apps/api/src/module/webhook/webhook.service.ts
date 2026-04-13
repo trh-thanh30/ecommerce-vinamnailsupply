@@ -22,6 +22,19 @@ export class WebhookService {
       return;
     }
 
+    // --- Idempotency Check ---
+    const existingPayment = await this.prisma.payment.findUnique({
+      where: { transaction_id: intent.id },
+    });
+
+    if (existingPayment?.status === payment_status.PAID) {
+      this.logger.warn(
+        `Payment Intent ${intent.id} already processed. Skipping.`,
+      );
+      return;
+    }
+    // -------------------------
+
     try {
       await this.prisma.$transaction(async (tx) => {
         // Cập nhật trạng thái đơn hàng: PROCESSING (đã thanh toán, chờ xử lý)
@@ -135,6 +148,54 @@ export class WebhookService {
     } catch (error) {
       this.logger.error(
         `Failed to handle payment failure for order ${orderId}`,
+        error,
+      );
+      throw error;
+    }
+  }
+
+  async handleRefundSucceeded(charge: Stripe.Charge) {
+    const paymentIntentId = charge.payment_intent as string;
+    if (!paymentIntentId) return;
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const payment = await tx.payment.findUnique({
+          where: { transaction_id: paymentIntentId },
+        });
+
+        if (!payment) {
+          this.logger.error(
+            `Payment not found for refund intent ${paymentIntentId}`,
+          );
+          return;
+        }
+
+        // Cập nhật trạng thái thanh toán: REFUNDED
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: payment_status.REFUNDED,
+            gateway_data: charge as any,
+          },
+        });
+
+        // Cập nhật trạng thái đơn hàng: REFUNDED
+        await tx.order.update({
+          where: { id: payment.order_id },
+          data: { status: order_status.REFUNDED },
+        });
+
+        // Tùy chọn: Có thể trả lại hàng vào kho (ADJUST / RETURN)
+        // Nhưng thường đây là quy trình manual của Admin nếu là trả hàng vật lý
+      });
+
+      this.logger.log(
+        `Successfully processed refund for payment ${paymentIntentId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to handle refund for payment ${paymentIntentId}`,
         error,
       );
       throw error;
