@@ -52,4 +52,49 @@ export interface Order {
     email: string;
     full_name?: string | null;
   };
+  customer?: {
+    id: string;
+    user: {
+      id: string;
+      email: string;
+      full_name?: string | null;
+    };
+  };
+}
+
+export interface OrderQueryParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+  order_code?: string;
+  status?: OrderStatus;
+  sort_by?: string;
+  sort?: 'asc' | 'desc';
+}
+
+export interface GlobalOrderStats {
+  total: number;
+  total_revenue: number;
+  pending: number;
+  confirmed: number;
+  processing: number;
+  shipping: number;
+  delivered: number;
+  cancelled: number;
+  refunded: number;
+}
+
+export interface PaginatedOrdersResponse {
+  success: boolean;
+  data: Order[];
+  meta: {
+    pagination: {
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    };
+    timestamp: string;
+    version: string;
+  };
 }

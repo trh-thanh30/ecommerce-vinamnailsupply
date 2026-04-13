@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { AddWishListDto } from './dto/add-wishlist.dto';
-import { PrismaService } from 'app/database/prisma/prisma.service';
-import { BadRequestError, NotFoundError } from 'app/common/response';
 import { product_status, WishItem } from '@prisma/client';
-import { v4 as uuidv4 } from 'uuid';
+import { BadRequestError, NotFoundError } from 'app/common/response';
+import { PrismaService } from 'app/database/prisma/prisma.service';
+import { AddWishListDto } from './dto/add-wishlist.dto';
 
 interface AddWishlistResult {
-  guestId: string | null;
   wishItem: WishItem | null;
   action: 'ADDED' | 'REMOVED';
 }
@@ -17,8 +15,7 @@ export class WishlistService {
 
   async addItem(
     dto: AddWishListDto,
-    userId: string | null,
-    guestId: string | null,
+    customerId: string,
   ): Promise<AddWishlistResult> {
     const product = await this.prisma.product.findUnique({
       where: { id: dto.product_id },
@@ -56,24 +53,11 @@ export class WishlistService {
       itemPrice = variant.price;
     }
 
-    let newGuestId: string | null = null;
-
-    const wishlist = await (async () => {
-      if (userId) {
-        return this.prisma.wishlist.upsert({
-          where: { user_id: userId },
-          create: { user_id: userId },
-          update: {},
-        });
-      }
-      const resolvedGuestId = guestId ?? uuidv4();
-      if (!guestId) newGuestId = resolvedGuestId;
-      return this.prisma.wishlist.upsert({
-        where: { guest_id: resolvedGuestId },
-        create: { guest_id: resolvedGuestId },
-        update: {},
-      });
-    })();
+    const wishlist = await this.prisma.wishlist.upsert({
+      where: { customer_id: customerId },
+      create: { customer_id: customerId },
+      update: {},
+    });
 
     const variantId = dto.variant_id || null;
     const existing = await this.prisma.wishItem.findFirst({
@@ -86,7 +70,7 @@ export class WishlistService {
 
     if (existing) {
       await this.prisma.wishItem.delete({ where: { id: existing.id } });
-      return { guestId: newGuestId, wishItem: null, action: 'REMOVED' };
+      return { wishItem: null, action: 'REMOVED' };
     }
 
     const wishItem = await this.prisma.wishItem.create({
@@ -119,15 +103,12 @@ export class WishlistService {
       },
     });
 
-    return { guestId: newGuestId, wishItem, action: 'ADDED' };
+    return { wishItem, action: 'ADDED' };
   }
 
-  async findAll(userId: string | null, guestId: string | null) {
-    //  Fix: OR logic thay vì AND
-    const where = userId ? { user_id: userId } : { guest_id: guestId };
-
+  async findAll(customerId: string) {
     return this.prisma.wishlist.findFirst({
-      where,
+      where: { customer_id: customerId },
       include: {
         items: {
           include: {
@@ -155,10 +136,10 @@ export class WishlistService {
     });
   }
 
-  async removeAll(userId: string | null, guestId: string | null) {
-    const where = userId ? { user_id: userId } : { guest_id: guestId };
-
-    const wishlist = await this.prisma.wishlist.findFirst({ where });
+  async removeAll(customerId: string) {
+    const wishlist = await this.prisma.wishlist.findFirst({
+      where: { customer_id: customerId },
+    });
     if (!wishlist) throw new NotFoundError('Wishlist not found');
 
     await this.prisma.wishItem.deleteMany({
@@ -168,40 +149,43 @@ export class WishlistService {
     return true;
   }
 
-  async mergeGuestWishList(userId: string, guestId: string) {
-    const guestWishlist = await this.prisma.wishlist.findUnique({
-      where: { guest_id: guestId },
-      include: { items: true },
+  async mergeWishlist(guestCustomerId: string, userCustomerId: string) {
+    if (!guestCustomerId || guestCustomerId === userCustomerId) return;
+
+    const [guestWishlist, userWishlist] = await Promise.all([
+      this.prisma.wishlist.findUnique({
+        where: { customer_id: guestCustomerId },
+        include: { items: true },
+      }),
+      this.prisma.wishlist.upsert({
+        where: { customer_id: userCustomerId },
+        create: { customer_id: userCustomerId },
+        update: {},
+        include: { items: true },
+      }),
+    ]);
+
+    if (!guestWishlist || guestWishlist.items.length === 0) return;
+
+    const userProductVariantKeys = new Set(
+      userWishlist.items.map((item) => `${item.product_id}-${item.variant_id}`),
+    );
+
+    const itemsToMove = guestWishlist.items.filter(
+      (item) =>
+        !userProductVariantKeys.has(`${item.product_id}-${item.variant_id}`),
+    );
+
+    if (itemsToMove.length > 0) {
+      await this.prisma.wishItem.updateMany({
+        where: { id: { in: itemsToMove.map((i) => i.id) } },
+        data: { wishlist_id: userWishlist.id },
+      });
+    }
+
+    // Clean up guest wishlist leftovers (duplicates that weren't moved)
+    await this.prisma.wishItem.deleteMany({
+      where: { wishlist_id: guestWishlist.id },
     });
-
-    // Không có guest wishlist hoặc rỗng → không cần merge
-    if (!guestWishlist || guestWishlist.items.length === 0) return true;
-
-    //  Upsert user wishlist
-    const userWishlist = await this.prisma.wishlist.upsert({
-      where: { user_id: userId },
-      create: { user_id: userId },
-      update: {},
-    });
-
-    //  Fix: chỉ map các field cần thiết, thêm skipDuplicates
-    await this.prisma.wishItem.createMany({
-      data: guestWishlist.items.map((item) => ({
-        wishlist_id: userWishlist.id,
-        product_id: item.product_id,
-        variant_id: item.variant_id,
-        product_name: item.product_name,
-        variant_name: item.variant_name,
-        price: item.price,
-      })),
-      skipDuplicates: true, //  bỏ qua item đã tồn tại trong user wishlist
-    });
-
-    //  Xóa guest wishlist (cascade xóa items)
-    await this.prisma.wishlist.delete({
-      where: { id: guestWishlist.id }, // dùng PK thay vì guest_id
-    });
-
-    return true;
   }
 }

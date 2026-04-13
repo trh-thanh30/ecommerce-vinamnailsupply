@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { useAuthStore } from '../(shop)/store/useAuthStore';
 import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
 import { useToast } from '@repo/shared';
 import { type Product } from '@repo/shared';
@@ -19,8 +18,22 @@ export interface CartItem {
   slug: string;
 }
 
+interface RawCartItem {
+  id: string;
+  product_id: string;
+  variant_id?: string;
+  product: {
+    name: string;
+    images: string[];
+    slug: string;
+    sale_price?: number;
+    base_price: number;
+  };
+  variant?: { name: string; price?: number; image_url?: string };
+  quantity: number;
+}
+
 export const useCart = () => {
-  const { isAuthenticated, setShowAuthModal } = useAuthStore();
   const {
     selectedItemIds,
     toggleSelectItem: storeToggleSelectItem,
@@ -44,7 +57,8 @@ export const useCart = () => {
   const { data: cart, isLoading } = useQuery({
     queryKey: ['cart'],
     queryFn: cartApi.getCart,
-    enabled: isAuthenticated,
+    // Enable for everyone. Backend handles guest/user identity.
+    enabled: true,
   });
 
   const addItemMutation = useMutation({
@@ -56,7 +70,6 @@ export const useCart = () => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       toast.success('Item added to cart');
 
-      // Automatically select new item if a selection already exists
       if (selectedItemIds !== null && data?.id) {
         setSelectedItems([...selectedItemIds, data.id]);
       }
@@ -73,7 +86,6 @@ export const useCart = () => {
   const updateItemMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateCartItemDto }) =>
       cartApi.updateItem(id, data),
-    // Removed invalidateQueries to prevent buggy backend refetch from overriding optimistic state
   });
 
   const removeItemMutation = useMutation({
@@ -94,11 +106,6 @@ export const useCart = () => {
     product: Pick<Product, 'id'> & { variant_id?: string },
     quantity: number = 1,
   ) => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
-      return false;
-    }
-
     await addItemMutation.mutateAsync({
       product_id: product.id,
       variant_id: product.variant_id,
@@ -110,18 +117,11 @@ export const useCart = () => {
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const updateQuantity = (id: string, quantity: number) => {
-    if (!isAuthenticated) return;
-
-    // Optimistic Update: instantly reflect in UI
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const previousCart = queryClient.getQueryData<any>(['cart']);
+    const previousCart = queryClient.getQueryData<{ items: RawCartItem[] }>(['cart']);
     if (previousCart) {
       queryClient.setQueryData(['cart'], {
         ...previousCart,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        items: previousCart.items.map((item: any) =>
-          item.id === id ? { ...item, quantity } : item,
-        ),
+        items: previousCart.items.map((item) => (item.id === id ? { ...item, quantity } : item)),
       });
     }
 
@@ -130,7 +130,6 @@ export const useCart = () => {
       return;
     }
 
-    // Debounce API call to prevent race conditions
     if (updateTimeoutRef.current) {
       clearTimeout(updateTimeoutRef.current);
     }
@@ -140,55 +139,33 @@ export const useCart = () => {
   };
 
   const removeItem = (id: string) => {
-    if (!isAuthenticated) return;
-
-    // Optimistic Update: instantly remove from UI
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const previousCart = queryClient.getQueryData<any>(['cart']);
+    const previousCart = queryClient.getQueryData<{ items: RawCartItem[] }>(['cart']);
     if (previousCart) {
       queryClient.setQueryData(['cart'], {
         ...previousCart,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        items: previousCart.items.filter((item: any) => item.id !== id),
+        items: previousCart.items.filter((item) => item.id !== id),
       });
     }
 
     removeItemMutation.mutate(id);
   };
 
-  // Map backend items to frontend CartItem interface
   const items: CartItem[] = (cart?.items || [])
-    .map(
-      (item: {
-        id: string;
-        product_id: string;
-        variant_id?: string;
-        product: {
-          name: string;
-          images: string[];
-          slug: string;
-          sale_price?: number;
-          base_price: number;
-        };
-        variant?: { name: string; price?: number; image_url?: string };
-        quantity: number;
-      }) => ({
-        id: item.id,
-        product_id: item.product_id,
-        variant_id: item.variant_id,
-        name: item.product?.name || 'Unknown',
-        price: Number(
-          item.variant?.price ?? item.product?.sale_price ?? item.product?.base_price ?? 0,
-        ),
-        image: item.variant?.image_url || item.product?.images?.[0] || '',
-        quantity: item.quantity,
-        variant_name: item.variant?.name,
-        slug: item.product?.slug || '',
-      }),
-    )
+    .map((item: RawCartItem) => ({
+      id: item.id,
+      product_id: item.product_id,
+      variant_id: item.variant_id,
+      name: item.product?.name || 'Unknown',
+      price: Number(
+        item.variant?.price ?? item.product?.sale_price ?? item.product?.base_price ?? 0,
+      ),
+      image: item.variant?.image_url || item.product?.images?.[0] || '',
+      quantity: item.quantity,
+      variant_name: item.variant?.name,
+      slug: item.product?.slug || '',
+    }))
     .sort((a: CartItem, b: CartItem) => a.id.localeCompare(b.id));
 
-  // Auto-initialize selection if it's null and we have items
   useEffect(() => {
     if (!isLoading && items.length > 0 && selectedItemIds === null) {
       setSelectedItems(items.map((i) => i.id));

@@ -134,14 +134,14 @@ export class CouponService {
   /**
    * Validate coupon for checkout
    * @param code Coupon code
-   * @param userId User ID
+   * @param customerId Customer ID
    * @param subtotal Order subtotal
    * @param items Items to apply discount to (required for target-based filtering)
    * @param tx Optional transaction client
    */
   async validateCoupon(
     code: string,
-    userId: string,
+    customerId: string,
     subtotal: number,
     items: { product_id: string; category_id: string; total_price: number }[],
     tx?: Prisma.TransactionClient,
@@ -196,14 +196,14 @@ export class CouponService {
     }
 
     // 6. Check per_user_limit via CouponUsage
-    const userUsageCount = await prisma.couponUsage.count({
+    const customerUsageCount = await prisma.couponUsage.count({
       where: {
-        user_id: userId,
+        customer_id: customerId,
         coupon_id: coupon.id,
       },
     });
 
-    if (userUsageCount >= coupon.per_user_limit) {
+    if (customerUsageCount >= coupon.per_user_limit) {
       throw new BadRequestException(
         'You have reached the usage limit for this coupon',
       );
@@ -256,7 +256,7 @@ export class CouponService {
    */
   async applyCoupon(
     couponId: string,
-    userId: string,
+    customerId: string,
     orderId: string,
     tx: Prisma.TransactionClient,
   ) {
@@ -270,7 +270,7 @@ export class CouponService {
     return tx.couponUsage.create({
       data: {
         coupon_id: couponId,
-        user_id: userId,
+        customer_id: customerId,
         order_id: orderId,
       },
     });
@@ -323,7 +323,7 @@ export class CouponService {
    */
   async validateAndCalc(
     code: string,
-    userId: string,
+    customerId: string,
     subtotal: number,
     shippingFee: number,
     items: { product_id: string; category_id: string; total_price: number }[],
@@ -336,7 +336,7 @@ export class CouponService {
   }> {
     const { coupon, applicable_subtotal } = await this.validateCoupon(
       code,
-      userId,
+      customerId,
       subtotal,
       items,
       tx,

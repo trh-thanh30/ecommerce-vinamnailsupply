@@ -33,6 +33,15 @@ export const useAuth = () => {
       setUser(data.user);
       setShowAuthModal(false);
 
+      // Merge guest cart into user cart
+      try {
+        const { cartApi } = await import('../api/cart.api');
+        await cartApi.mergeCart();
+        queryClient.invalidateQueries({ queryKey: ['cart'] });
+      } catch (error) {
+        console.error('Failed to merge cart:', error);
+      }
+
       // Merge guest wishlist into user wishlist after login
       try {
         const { wishlistApi } = await import('../api/wishlist.api');
@@ -43,7 +52,14 @@ export const useAuth = () => {
         console.error('Failed to merge wishlist:', error);
       }
 
-      router.push('/');
+      // Conditional redirect: if on cart, go to checkout
+      const currentPath = window.location.pathname;
+      if (currentPath === '/cart') {
+        router.push('/checkout');
+      } else if (currentPath !== '/checkout') {
+        router.push('/');
+      }
+
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
     },
   });

@@ -58,6 +58,8 @@ import { CommonModule } from './module/common/common.module';
 import { WebhookModule } from './module/webhook/webhook.module';
 import { WishlistModule } from './module/wishlist/wishlist.module';
 import { OptionalAuthGuard } from 'app/common/guards/optional-auth.guard';
+import { IdentityMiddleware } from './common/middleware/identity.middleware';
+import { NestModule, MiddlewareConsumer } from '@nestjs/common';
 
 const rootDir = join(__dirname, '..', '..', '..');
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
@@ -160,4 +162,8 @@ const envPath = join(rootDir, envFile);
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(IdentityMiddleware).forRoutes('*');
+  }
+}

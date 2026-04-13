@@ -17,6 +17,8 @@ import {
 } from 'app/common/decorators/filter-parse.decorator';
 import z from 'zod';
 import { PaginatedResponse } from 'app/common/response';
+import { Public } from 'app/common/decorators/public.decorator';
+import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 
 @Controller('coupons')
 export class CouponController {
@@ -54,7 +56,7 @@ export class CouponController {
       query.page,
       query.limit,
       pagination.total,
-      'Products retrieved successfully',
+      'Coupons retrieved successfully',
     );
   }
 
@@ -76,19 +78,20 @@ export class CouponController {
     return this.couponService.deactivate(id);
   }
 
+  @Public()
   @Post('validate')
   validateCoupon(
     @Body()
     body: {
       code: string;
-      userId: string;
       subtotal: number;
       items: { product_id: string; category_id: string; total_price: number }[];
     },
+    @CurrentCustomerId() customerId: string,
   ) {
     return this.couponService.validateCoupon(
       body.code,
-      body.userId,
+      customerId,
       body.subtotal,
       body.items,
     );

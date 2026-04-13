@@ -1,3 +1,4 @@
+// Forces a redeploy to sync with database changes
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["fullTextSearchPostgres"]
@@ -34,38 +35,45 @@ model User {
   created_at    DateTime      @default(now())
   /// Thời gian cập nhật lần cuối
   updated_at    DateTime      @updatedAt
-  addresses     Address[]
-  assets        Asset[]
-  cart          Cart?
-  coupon_usages CouponUsage[]
+  
   customer      Customer?
-  orders        Order[]
-  reviews       Review[]
-  wishlist      Wishlist?
-
+  assets        Asset[]
+  
+  /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
+  /// giờ đây được quản lý thông qua Customer.
+  
   @@index([role, status])
   @@index([email])
   @@map("user")
 }
 
 model Customer {
-  id         String   @id @default(uuid()) @db.Uuid
-  username   String
-  email      String
-  phone      String
-  user_id    String?  @unique @db.Uuid
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-  user       User?    @relation(fields: [user_id], references: [id])
+  id            String        @id @default(uuid()) @db.Uuid
+  username      String
+  email         String
+  phone         String
+  user_id       String?       @unique @db.Uuid
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @updatedAt
+  user          User?         @relation(fields: [user_id], references: [id])
+  
+  orders        Order[]
+  reviews       Review[]
+  coupon_usages CouponUsage[]
+  addresses     Address[]
+  cart          Cart?
+  wishlist      Wishlist?
 
+  @@index([email])
+  @@index([phone])
   @@map("customer")
 }
 
 /// Địa chỉ giao hàng của khách hàng
 model Address {
   id            String   @id @default(uuid()) @db.Uuid
-  user_id       String   @db.Uuid
-  email         String? 
+  customer_id   String   @db.Uuid
+  email         String?
   receiver_name String?
   first_name    String
   last_name     String
@@ -80,10 +88,10 @@ model Address {
   is_default    Boolean  @default(false)
   created_at    DateTime @default(now())
   updated_at    DateTime @updatedAt
-  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  customer      Customer @relation(fields: [customer_id], references: [id], onDelete: Cascade)
   orders        Order[]
 
-  @@index([user_id])
+  @@index([customer_id])
   @@map("address")
 }
 
@@ -433,16 +441,16 @@ model Coupon {
 }
 
 model CouponUsage {
-  id        String   @id @default(uuid()) @db.Uuid
-  coupon_id String   @db.Uuid
-  user_id   String   @db.Uuid
-  order_id  String   @unique @db.Uuid
-  used_at   DateTime @default(now())
-  coupon    Coupon   @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
-  order     Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid()) @db.Uuid
+  coupon_id   String   @db.Uuid
+  customer_id String   @db.Uuid
+  order_id    String   @unique @db.Uuid
+  used_at     DateTime @default(now())
+  coupon      Coupon   @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
+  order       Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  customer    Customer @relation(fields: [customer_id], references: [id], onDelete: Cascade)
 
-  @@index([coupon_id, user_id])
+  @@index([coupon_id, customer_id])
   @@map("coupon_usage")
 }
 
@@ -451,8 +459,8 @@ model Order {
   id               String       @id @default(uuid()) @db.Uuid
   /// Mã đơn hàng hiển thị (ví dụ: ORD-20240101-001)
   order_code       String       @unique
-  /// ID khách hàng (null nếu mua không cần đăng nhập)
-  user_id          String?      @db.Uuid
+  /// ID khách hàng
+  customer_id      String       @db.Uuid
   /// ID địa chỉ giao hàng đã lưu
   address_id       String?      @db.Uuid
   /// ID mã giảm giá áp dụng
@@ -490,11 +498,11 @@ model Order {
   coupon_usages    CouponUsage?
   address          Address?     @relation(fields: [address_id], references: [id])
   coupon           Coupon?      @relation(fields: [coupon_id], references: [id])
-  user             User?        @relation(fields: [user_id], references: [id])
+  customer         Customer     @relation(fields: [customer_id], references: [id])
   items            OrderItem[]
   payments         Payment[]
 
-  @@index([user_id])
+  @@index([customer_id])
   @@index([status])
   @@index([order_code])
   @@index([created_at])
@@ -562,8 +570,8 @@ model Payment {
 /// Đánh giá sản phẩm của khách hàng sau khi mua
 model Review {
   id            String     @id @default(uuid()) @db.Uuid
-  /// ID người dùng viết đánh giá
-  user_id       String     @db.Uuid
+  /// ID khách hàng viết đánh giá
+  customer_id   String     @db.Uuid
   /// ID sản phẩm được đánh giá
   product_id    String     @db.Uuid
   /// ID order item (đảm bảo đã mua mới được review)
@@ -584,9 +592,9 @@ model Review {
   updated_at    DateTime   @updatedAt
   order_item    OrderItem? @relation(fields: [order_item_id], references: [id])
   product       Product    @relation(fields: [product_id], references: [id])
-  user          User       @relation(fields: [user_id], references: [id])
+  customer      Customer   @relation(fields: [customer_id], references: [id])
 
-  @@unique([user_id, order_item_id])
+  @@unique([customer_id, order_item_id])
   @@index([product_id])
   @@index([rating])
   @@map("review")
@@ -647,13 +655,13 @@ model AssetLink {
 }
 
 model Cart {
-  id         String     @id @default(uuid()) @db.Uuid
-  user_id    String?    @unique @db.Uuid
-  guest_id   String?    @unique
-  created_at DateTime   @default(now())
-  updated_at DateTime   @updatedAt
-  user       User?      @relation(fields: [user_id], references: [id])
-  items      CartItem[]
+  id          String     @id @default(uuid()) @db.Uuid
+  customer_id String?    @unique @db.Uuid
+  guest_id    String?    @unique
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+  customer    Customer?  @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  items       CartItem[]
 
   @@map("cart")
 }
@@ -717,15 +725,15 @@ model ShippingFee {
 }
 
 model Wishlist {
-  id         String     @id @default(uuid()) @db.Uuid
-  user_id    String?    @unique @db.Uuid
-  guest_id   String?    @unique
-  created_at DateTime   @default(now())
-  updated_at DateTime   @updatedAt
-  items      WishItem[]
-  user       User?      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id          String     @id @default(uuid()) @db.Uuid
+  customer_id String?    @unique @db.Uuid
+  guest_id    String?    @unique
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+  items       WishItem[]
+  customer    Customer?  @relation(fields: [customer_id], references: [id], onDelete: Cascade)
 
-  @@index([user_id])
+  @@index([customer_id])
   @@index([guest_id])
   @@map("wishlist")
 }

@@ -336,6 +336,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
 
 export default function CheckOutView() {
   const { items, getSelectedTotalPrice } = useCart();
+  const { isAuthenticated } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
@@ -346,12 +347,17 @@ export default function CheckOutView() {
   }, []);
 
   useEffect(() => {
-    if (mounted && items.length === 0 && !isSuccess) {
-      router.push('/cart');
+    if (mounted && !isSuccess) {
+      if (items.length === 0) {
+        router.push('/cart');
+      } else if (!isAuthenticated) {
+        // Safety check for direct URL access as a guest
+        router.push('/cart');
+      }
     }
-  }, [mounted, items.length, router, isSuccess]);
+  }, [mounted, items.length, router, isSuccess, isAuthenticated]);
 
-  if (!mounted || (items.length === 0 && !isSuccess)) return null;
+  if (!mounted || (items.length === 0 && !isSuccess) || !isAuthenticated) return null;
 
   return (
     <div className="bg-white min-h-screen">

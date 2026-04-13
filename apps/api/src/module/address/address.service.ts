@@ -13,31 +13,31 @@ export class AddressService {
   ) {}
 
   /**
-   * Create a new address for a user.
-   * If is_default is true, all other addresses for this user will be set to is_default = false.
+   * Create a new address for a customer.
+   * If is_default is true, all other addresses for this customer will be set to is_default = false.
    */
   async create(
-    userId: string,
+    customerId: string,
     dto: CreateAddressDto,
     tx?: Prisma.TransactionClient,
   ) {
     const db = tx ?? this.prisma;
 
     if (dto.is_default) {
-      await this.unsetOtherDefaultAddresses(userId, db);
+      await this.unsetOtherDefaultAddresses(customerId, db);
     }
 
     return db.address.create({
       data: {
         ...dto,
-        user_id: userId,
+        customer_id: customerId,
       },
     });
   }
 
   /**
    * Update an address.
-   * If is_default is set to true, other addresses for this user will be unset as default.
+   * If is_default is set to true, other addresses for this customer will be unset as default.
    */
   async update(
     addressId: string,
@@ -49,7 +49,7 @@ export class AddressService {
     const address = await this.findById(addressId, db);
 
     if (dto.is_default && !address.is_default) {
-      await this.unsetOtherDefaultAddresses(address.user_id, db);
+      await this.unsetOtherDefaultAddresses(address.customer_id, db);
     }
 
     return db.address.update({
@@ -60,9 +60,6 @@ export class AddressService {
 
   /**
    * Hard delete an address.
-   * Hard delete is chosen because addresses are typically personal data that users
-   * should be able to fully remove, and if they are linked to orders, the order
-   * should already have a snapshot of the address at the time of purchase.
    */
   async delete(addressId: string, tx?: Prisma.TransactionClient) {
     const db = tx ?? this.prisma;
@@ -90,25 +87,28 @@ export class AddressService {
   }
 
   /**
-   * Get the default address for a user.
+   * Get the default address for a customer.
    */
-  async getDefaultAddress(userId: string, tx?: Prisma.TransactionClient) {
+  async getDefaultAddress(customerId: string, tx?: Prisma.TransactionClient) {
     const db = tx ?? this.prisma;
     return db.address.findFirst({
       where: {
-        user_id: userId,
+        customer_id: customerId,
         is_default: true,
       },
     });
   }
 
   /**
-   * List all addresses for a specific user.
+   * List all addresses for a specific customer.
    */
-  async listUserAddresses(userId: string, tx?: Prisma.TransactionClient) {
+  async listCustomerAddresses(
+    customerId: string,
+    tx?: Prisma.TransactionClient,
+  ) {
     const db = tx ?? this.prisma;
     return db.address.findMany({
-      where: { user_id: userId },
+      where: { customer_id: customerId },
       orderBy: { created_at: 'desc' },
     });
   }
@@ -121,15 +121,15 @@ export class AddressService {
   }
 
   /**
-   * Helper to unset is_default for all addresses of a user.
+   * Helper to unset is_default for all addresses of a customer.
    */
   private async unsetOtherDefaultAddresses(
-    userId: string,
+    customerId: string,
     db: Prisma.TransactionClient | PrismaService,
   ) {
     await db.address.updateMany({
       where: {
-        user_id: userId,
+        customer_id: customerId,
         is_default: true,
       },
       data: { is_default: false },

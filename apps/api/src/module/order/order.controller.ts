@@ -1,19 +1,17 @@
 import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
-import { OrderService } from './order.service';
+import { Public } from 'app/common/decorators/public.decorator';
+
+import { order_status, user_role } from '@prisma/client';
+import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import {
   FilterParse,
   type FilterParseResult,
 } from 'app/common/decorators/filter-parse.decorator';
-import z from 'zod';
-import {
-  order_status,
-  type User as CurrentUser,
-  user_role,
-} from '@prisma/client';
-import { User } from 'app/common/decorators/user.decorator';
-import { PaginatedResponse } from 'app/common/response';
-import { OrderAdminService } from './order-admin.service';
 import { Roles } from 'app/common/decorators/roles.decorator';
+import { PaginatedResponse } from 'app/common/response';
+import z from 'zod';
+import { OrderAdminService } from './order-admin.service';
+import { OrderService } from './order.service';
 
 @Controller('order')
 export class OrderController {
@@ -21,6 +19,12 @@ export class OrderController {
     private readonly orderService: OrderService,
     private readonly orderAdminService: OrderAdminService,
   ) {}
+
+  @Get('admin/stats')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async getStatsAdmin() {
+    return this.orderAdminService.getStats();
+  }
 
   @Get('admin')
   @Roles([user_role.ADMIN, user_role.STAFF])
@@ -54,21 +58,22 @@ export class OrderController {
     );
   }
 
-  @Get('admin/:id')
+  @Get('admin/:order_code')
   @Roles([user_role.ADMIN, user_role.STAFF])
-  async findOneAdmin(@Param('id') id: string) {
-    return this.orderAdminService.findOne(id);
+  async findOneAdmin(@Param('order_code') order_code: string) {
+    return this.orderAdminService.findOneByCode(order_code);
   }
 
-  @Patch('admin/:id/status')
+  @Patch('admin/:order_code/status')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async updateStatus(
-    @Param('id') id: string,
+    @Param('order_code') order_code: string,
     @Body('status') status: order_status,
   ) {
-    return this.orderAdminService.updateStatus(id, status);
+    return this.orderAdminService.updateStatusByCode(order_code, status);
   }
 
+  @Public()
   @Get()
   async findAll(
     @FilterParse({
@@ -88,10 +93,10 @@ export class OrderController {
       }),
     })
     query: FilterParseResult<any>,
-    @User() user: CurrentUser,
+    @CurrentCustomerId() customerId: string,
   ) {
     const { data, pagination } = await this.orderService.findAll(
-      user.id,
+      customerId,
       query.prismaQuery,
     );
     return PaginatedResponse.from(
@@ -103,8 +108,9 @@ export class OrderController {
     );
   }
 
+  @Public()
   @Get(':id')
-  findOne(@Param('id') id: string, @User() user: CurrentUser) {
-    return this.orderService.findOne(id, user.id);
+  findOne(@Param('id') id: string, @CurrentCustomerId() customerId: string) {
+    return this.orderService.findOne(id, customerId);
   }
 }

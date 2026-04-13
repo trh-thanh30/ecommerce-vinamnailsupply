@@ -1,33 +1,22 @@
-import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
+import { Controller, Post, Body } from '@nestjs/common';
 import { PaymentService } from './payment.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
-import { User } from 'app/common/decorators/user.decorator';
-import { type User as CurrentUser } from '@prisma/client';
+import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
+import { Public } from 'app/common/decorators/public.decorator';
 
 @Controller('payment')
 export class PaymentController {
   constructor(private readonly paymentService: PaymentService) {}
 
+  @Public()
   @Post()
   create(
     @Body() createPaymentDto: CreatePaymentDto,
-    @User() user: CurrentUser,
+    @CurrentCustomerId() customerId: string,
   ) {
-    return this.paymentService.createPaymentIntent(createPaymentDto, user.id);
-  }
-
-  @Get()
-  findAll() {
-    return this.paymentService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.paymentService.findOne(+id);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.paymentService.remove(+id);
+    return this.paymentService.createPaymentIntent(
+      createPaymentDto,
+      customerId,
+    );
   }
 }

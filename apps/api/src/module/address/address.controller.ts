@@ -6,13 +6,12 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { AddressService } from './address.service';
 import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
-import { User } from 'app/common/decorators/user.decorator';
-import { type User as CurrentUser } from '@prisma/client';
-import { Query } from '@nestjs/common';
+import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 
 @Controller('address')
@@ -25,29 +24,34 @@ export class AddressController {
     return this.addressService.searchAddress(q);
   }
 
+  @Public()
   @Post()
   create(
     @Body() createAddressDto: CreateAddressDto,
-    @User() user: CurrentUser,
+    @CurrentCustomerId() customerId: string,
   ) {
-    return this.addressService.create(user.id, createAddressDto);
+    return this.addressService.create(customerId, createAddressDto);
   }
 
+  @Public()
   @Get()
-  listUserAddresses(@User() user: CurrentUser) {
-    return this.addressService.listUserAddresses(user.id);
+  listCustomerAddresses(@CurrentCustomerId() customerId: string) {
+    return this.addressService.listCustomerAddresses(customerId);
   }
 
+  @Public()
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.addressService.findById(id);
   }
 
+  @Public()
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateAddressDto: UpdateAddressDto) {
     return this.addressService.update(id, updateAddressDto);
   }
 
+  @Public()
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.addressService.delete(id);
