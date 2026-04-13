@@ -1,4 +1,5 @@
-import { useEffect, RefObject } from 'react';
+'use client';
+import { RefObject, useEffect } from 'react';
 
 /**
  * Hook that alerts clicks outside of the passed ref
