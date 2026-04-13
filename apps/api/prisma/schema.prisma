@@ -192,6 +192,16 @@ model Product {
   brand_id      String?          @db.Uuid
   /// Snapshot of brand name
   brand_name    String?
+  
+  /// Review Statistics 
+  avg_rating    Float            @default(0)
+  review_count  Int              @default(0)
+  rating_1_count Int              @default(0)
+  rating_2_count Int              @default(0)
+  rating_3_count Int              @default(0)
+  rating_4_count Int              @default(0)
+  rating_5_count Int              @default(0)
+
   cart_items    CartItem[]
   combo_items   ComboItem[]
   inventory     Inventory?
@@ -586,18 +596,30 @@ model Review {
   images        String[]
   /// Review đã được xác minh (từ đơn mua thật)
   is_verified   Boolean    @default(false)
-  /// Review được duyệt (false nếu vi phạm)
-  is_approved   Boolean    @default(true)
+  /// Review được duyệt (false nếu vi phạm) - Default is false for moderation
+  is_approved   Boolean    @default(false)
   created_at    DateTime   @default(now())
   updated_at    DateTime   @updatedAt
   order_item    OrderItem? @relation(fields: [order_item_id], references: [id])
   product       Product    @relation(fields: [product_id], references: [id])
   customer      Customer   @relation(fields: [customer_id], references: [id])
+  review_images ReviewImage[]
 
   @@unique([customer_id, order_item_id])
   @@index([product_id])
   @@index([rating])
   @@map("review")
+}
+
+/// Ảnh đi kèm với đánh giá sản phẩm
+model ReviewImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  review_id String   @db.Uuid
+  asset_id  String   @db.Uuid
+  review    Review   @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  asset     Asset    @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  @@map("review_image")
 }
 
 /// File / Tài nguyên được upload vào hệ thống
@@ -629,6 +651,7 @@ model Asset {
   updated_at     DateTime          @updatedAt
   uploaded_by    User?             @relation(fields: [uploaded_by_id], references: [id])
   links          AssetLink[]
+  review_images  ReviewImage[]
 
   @@index([access_type])
   @@index([type])
