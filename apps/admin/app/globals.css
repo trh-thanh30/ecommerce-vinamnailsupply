@@ -28,6 +28,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-revenue: var(--chart-revenue);
+  --color-chart-orders: var(--chart-orders);
+  --color-chart-customers: var(--chart-customers);
+  --color-chart-products: var(--chart-products);
   @keyframes progress-indeterminate {
     0% {
       transform: translateX(-100%) scaleX(0.2);
@@ -62,6 +66,10 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  --chart-revenue: oklch(0.585 0.233 277.117);
+  --chart-orders: oklch(0.644 0.218 164.707);
+  --chart-customers: oklch(0.769 0.188 70.08);
+  --chart-products: oklch(0.627 0.194 233.383);
 }
 
 .dark {
@@ -83,6 +91,10 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --chart-revenue: oklch(0.68 0.2 277);
+  --chart-orders: oklch(0.75 0.18 164);
+  --chart-customers: oklch(0.8 0.15 70);
+  --chart-products: oklch(0.72 0.16 233);
 }
 
 @layer base {

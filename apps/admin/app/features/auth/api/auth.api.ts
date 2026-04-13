@@ -25,6 +25,11 @@ export const authApi = {
     return data;
   },
 
+  getMe: async (): Promise<LoginResponse['data']['user']> => {
+    const { data } = await http.get('/auth/me');
+    return data;
+  },
+
   logout: async (): Promise<void> => {
     await http.post('/auth/logout');
     tokenStore.clear();

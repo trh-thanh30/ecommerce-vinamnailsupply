@@ -10,11 +10,7 @@ function AuthInitializer() {
   const token = useAtomValue(accessTokenAtom);
 
   useEffect(() => {
-    if (token) {
-      tokenStore.set(token);
-    } else {
-      tokenStore.clear();
-    }
+    tokenStore.set(token);
   }, [token]);
 
   return null;
