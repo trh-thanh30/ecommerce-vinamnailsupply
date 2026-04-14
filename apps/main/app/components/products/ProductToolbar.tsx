@@ -129,12 +129,8 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
       <div className="hidden md:flex items-center gap-2 p-4 md:px-8 md:py-5 flex-wrap">
         <button
           onClick={onOpenAdvancedFilters}
-          className={`inline-flex items-center justify-center text-sm gap-1.5 rounded-full border px-6 py-2.5 font-semibold transition-all duration-300 shadow-sm mr-2
-            ${
-              countAdvancedFilters > 0
-                ? 'border-primary-100 bg-primary-100 text-primary-400 hover:bg-primary-100 shadow-md shadow-primary-400/10'
-                : 'border-gray-100 bg-white text-zinc-700 hover:border-gray-200 hover:bg-gray-50 cursor-pointer'
-            }
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-all duration-300 shadow-sm hover:cursor-pointer whitespace-nowrap mr-2 border-primary-400 text-primary-400
+            ${countAdvancedFilters > 0 ? 'bg-primary-50' : 'bg-white'}
           `}
         >
           <SlidersHorizontal
