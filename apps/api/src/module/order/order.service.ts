@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Address, Coupon, order_status, Prisma } from '@prisma/client';
+import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { GenerateOrderCodeUseCase } from 'app/module/order/use-case/gen-code.usercase';
 
@@ -51,9 +52,11 @@ export class OrderService {
         total_amount: new Prisma.Decimal(totalAmount),
         items: {
           create: selectedItems.map((item) => {
-            const unitPrice = Number(
-              item.variant?.price ?? item.product.base_price,
-            );
+            const unitPrice = resolveEffectivePrice({
+              variantPrice: item.variant?.price,
+              salePrice: item.product.sale_price,
+              basePrice: item.product.base_price,
+            });
             return {
               product_id: item.product_id,
               variant_id: item.variant_id ?? null,

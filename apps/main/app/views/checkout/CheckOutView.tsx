@@ -14,6 +14,7 @@ import PaymentSection from '@/app/components/checkout/PaymentSection';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
 import { CheckoutFormData, checkoutSchema } from '@/app/schema/billingform.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { isSilentAuthError } from '@repo/shared';
 import { Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useRouter } from 'next/navigation';
@@ -168,6 +169,10 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
       } catch (error: unknown) {
         console.error('[Checkout] Preview error:', error);
 
+        if (isSilentAuthError(error)) {
+          return;
+        }
+
         // If the error occurred while applying a coupon specifically
         if (appliedCoupon && appliedCoupon !== prevCouponRef.current) {
           interface ApiError {
@@ -304,12 +309,21 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
           redirect: 'if_required',
         });
 
-        // Proactively set success flag for redirects that might happen inside confirmPayment
-        // or for cases where the component might unmount before the next line.
-        onSetSuccess(order_code);
-
         if (result.error) {
           toast.error(mapStripeError(result.error.code));
+          setIsSubmitting(false);
+          return;
+        }
+
+        if (result.paymentIntent?.status !== 'succeeded') {
+          const status = result.paymentIntent?.status;
+
+          if (status === 'processing') {
+            toast('Payment is processing. We will update your order once Stripe confirms it.');
+          } else {
+            toast.error('Payment has not been completed yet. Please try again.');
+          }
+
           setIsSubmitting(false);
           return;
         }
@@ -330,6 +344,12 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
     } catch (error: unknown) {
       // Log the raw error to the browser console for easier debugging
       console.error('[Checkout] onSubmit error:', error);
+
+      if (isSilentAuthError(error)) {
+        setIsSubmitting(false);
+        return;
+      }
+
       const axiosError = error as {
         response?: { data?: { error?: { message?: string }; message?: string } };
         message?: string;

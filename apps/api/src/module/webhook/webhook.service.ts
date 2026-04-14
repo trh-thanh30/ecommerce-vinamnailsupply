@@ -1,5 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { inventory_action, order_status, payment_status } from '@prisma/client';
+import {
+  inventory_action,
+  order_status,
+  payment_method,
+  payment_status,
+  Prisma,
+} from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { InventoryService } from 'app/module/inventory/inventory.service';
 import Stripe from 'stripe';
@@ -7,6 +13,7 @@ import Stripe from 'stripe';
 @Injectable()
 export class WebhookService {
   private readonly logger = new Logger(WebhookService.name);
+  private static readonly STRIPE_CURRENCY_SCALE = 100;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -15,97 +22,57 @@ export class WebhookService {
 
   async handlePaymentSucceeded(intent: Stripe.PaymentIntent) {
     const orderId = intent.metadata.order_id;
+    const customerId = intent.metadata.customer_id || undefined;
     if (!orderId) {
       this.logger.error(
         `No order_id found in metadata for PaymentIntent ${intent.id}`,
       );
       return;
     }
-
-    // --- Idempotency Check ---
-    const existingPayment = await this.prisma.payment.findUnique({
-      where: { transaction_id: intent.id },
-    });
-
-    if (existingPayment?.status === payment_status.PAID) {
-      this.logger.warn(
-        `Payment Intent ${intent.id} already processed. Skipping.`,
-      );
-      return;
-    }
-    // -------------------------
-
     try {
       await this.prisma.$transaction(async (tx) => {
-        // Cập nhật trạng thái đơn hàng: PROCESSING (đã thanh toán, chờ xử lý)
-        await tx.order.update({
-          where: { id: orderId },
-          data: { status: order_status.PROCESSING },
+        const existingPayment = await tx.payment.findUnique({
+          where: { transaction_id: intent.id },
         });
 
-        // Cập nhật trạng thái thanh toán: PAID
-        // Phải dùng transaction_id vì order_id không còn unique nữa
-        await tx.payment.update({
+        if (existingPayment?.status === payment_status.PAID) {
+          this.logger.warn(
+            `Payment Intent ${intent.id} already processed. Skipping.`,
+          );
+          return;
+        }
+
+        const amount =
+          Number(intent.metadata.total_amount) ||
+          intent.amount / WebhookService.STRIPE_CURRENCY_SCALE;
+
+        await tx.payment.upsert({
           where: { transaction_id: intent.id },
-          data: {
+          create: {
+            order_id: orderId,
             status: payment_status.PAID,
-            paid_at: new Date(),
+            payment_method: payment_method.STRIPE,
+            amount: amount,
+            payment_intent_id: intent.id,
+            transaction_id: intent.id,
+            client_secret: intent.client_secret,
+            gateway_ref: intent.id,
             gateway_data: intent as any,
+            paid_at: new Date(),
+          },
+          update: {
+            status: payment_status.PAID,
+            payment_method: payment_method.STRIPE,
+            amount: amount,
+            payment_intent_id: intent.id,
+            client_secret: intent.client_secret,
+            gateway_ref: intent.id,
+            gateway_data: intent as any,
+            paid_at: new Date(),
           },
         });
 
-        // Trừ số lượng tồn kho
-        const itemsToDeduct = await tx.orderItem.findMany({
-          where: { order_id: orderId },
-        });
-
-        for (const item of itemsToDeduct) {
-          // Tìm inventory record cho product/variant
-          const inventory = await tx.inventory.findFirst({
-            where: {
-              ...(item.variant_id
-                ? { variant_id: item.variant_id }
-                : { product_id: item.product_id }),
-            },
-          });
-
-          if (inventory && inventory.is_tracking) {
-            await this.inventoryService.updateStock(
-              inventory.id,
-              {
-                action: inventory_action.EXPORT,
-                quantity: item.quantity,
-                note: `Automatically deducted after successful payment for order #${orderId}`,
-                ref_id: orderId,
-              },
-              undefined,
-              tx,
-            );
-          }
-        }
-        // Xóa những item đã thanh toán khỏi Cart của User
-        const customerId = intent.metadata.customer_id;
-        if (customerId) {
-          const cart = await tx.cart.findUnique({
-            where: { customer_id: customerId },
-          });
-          if (cart) {
-            const orderItems = await tx.orderItem.findMany({
-              where: { order_id: orderId },
-            });
-            for (const item of orderItems) {
-              if (item.product_id) {
-                await tx.cartItem.deleteMany({
-                  where: {
-                    cart_id: cart.id,
-                    product_id: item.product_id,
-                    variant_id: item.variant_id,
-                  },
-                });
-              }
-            }
-          }
-        }
+        await this.fulfillPaidOrder(orderId, customerId, tx);
       });
       this.logger.log(
         `Successfully processed successful payment for order ${orderId}`,
@@ -130,11 +97,30 @@ export class WebhookService {
 
     try {
       await this.prisma.$transaction(async (tx) => {
-        // Cập nhật trạng thái thanh toán: FAILED
-        await tx.payment.update({
+        const amount =
+          Number(intent.metadata.total_amount) ||
+          intent.amount / WebhookService.STRIPE_CURRENCY_SCALE;
+
+        await tx.payment.upsert({
           where: { transaction_id: intent.id },
-          data: {
+          create: {
+            order_id: orderId,
             status: payment_status.FAILED,
+            payment_method: payment_method.STRIPE,
+            amount: amount,
+            payment_intent_id: intent.id,
+            transaction_id: intent.id,
+            client_secret: intent.client_secret,
+            gateway_ref: intent.id,
+            gateway_data: intent as any,
+          },
+          update: {
+            status: payment_status.FAILED,
+            payment_method: payment_method.STRIPE,
+            amount: amount,
+            payment_intent_id: intent.id,
+            client_secret: intent.client_secret,
+            gateway_ref: intent.id,
             gateway_data: intent as any,
           },
         });
@@ -199,6 +185,69 @@ export class WebhookService {
         error,
       );
       throw error;
+    }
+  }
+
+  private async fulfillPaidOrder(
+    orderId: string,
+    customerId: string | undefined,
+    tx: Prisma.TransactionClient,
+  ) {
+    await tx.order.update({
+      where: { id: orderId },
+      data: { status: order_status.PROCESSING },
+    });
+
+    const orderItems = await tx.orderItem.findMany({
+      where: { order_id: orderId },
+    });
+
+    for (const item of orderItems) {
+      const inventory = await tx.inventory.findFirst({
+        where: {
+          ...(item.variant_id
+            ? { variant_id: item.variant_id }
+            : { product_id: item.product_id }),
+        },
+      });
+
+      if (inventory && inventory.is_tracking) {
+        await this.inventoryService.updateStock(
+          inventory.id,
+          {
+            action: inventory_action.EXPORT,
+            quantity: item.quantity,
+            note: `Automatically deducted after successful payment for order #${orderId}`,
+            ref_id: orderId,
+          },
+          undefined,
+          tx,
+        );
+      }
+    }
+
+    if (!customerId) {
+      return;
+    }
+
+    const cart = await tx.cart.findUnique({
+      where: { customer_id: customerId },
+    });
+
+    if (!cart) {
+      return;
+    }
+
+    for (const item of orderItems) {
+      if (item.product_id) {
+        await tx.cartItem.deleteMany({
+          where: {
+            cart_id: cart.id,
+            product_id: item.product_id,
+            variant_id: item.variant_id,
+          },
+        });
+      }
     }
   }
 }

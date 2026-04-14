@@ -1,5 +1,4 @@
 import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
-import { Public } from 'app/common/decorators/public.decorator';
 
 import { order_status, user_role } from '@prisma/client';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
@@ -73,7 +72,6 @@ export class OrderController {
     return this.orderAdminService.updateStatusByCode(order_code, status);
   }
 
-  @Public()
   @Get()
   async findAll(
     @FilterParse({
@@ -108,7 +106,6 @@ export class OrderController {
     );
   }
 
-  @Public()
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentCustomerId() customerId: string) {
     return this.orderService.findOne(id, customerId);

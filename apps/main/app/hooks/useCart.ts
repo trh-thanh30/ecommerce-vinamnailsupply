@@ -1,5 +1,5 @@
 import { useCartStore } from '@/app/(shop)/store/useCartStore';
-import { useToast, type Product } from '@repo/shared';
+import { isSilentAuthError, useToast, type Product } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
@@ -74,6 +74,10 @@ export const useCart = () => {
       }
     },
     onError: (error: unknown) => {
+      if (isSilentAuthError(error)) {
+        return;
+      }
+
       const message = error instanceof Error ? error.message : 'Failed to add item to cart';
       toast.error(message);
     },

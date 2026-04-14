@@ -17,10 +17,15 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly message: string,
     public readonly data?: unknown,
+    public readonly silent: boolean = false,
   ) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+export function isSilentAuthError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.silent;
 }
 
 // ─── Re-export ApiResponse for convenience ────────────────────────────────────
