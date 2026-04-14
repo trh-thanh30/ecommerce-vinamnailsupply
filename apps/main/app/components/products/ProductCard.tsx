@@ -234,7 +234,7 @@ export function ProductCardItem({
             {category_name}
           </span>
           <Link href={link} className="block mb-3">
-            <h3 className="text-sm md:text-base font-semibold text-gray-800 group-hover:text-primary-400 line-clamp-2 min-h-[2.5rem] md:min-h-[3rem] uppercase tracking-wide leading-tight transition-colors duration-300">
+            <h3 className="text-sm md:text-base font-semibold text-gray-800 group-hover:text-primary-400 line-clamp-2 min-h-10 md:min-h-12 uppercase tracking-wide leading-tight transition-colors duration-300">
               {name}
             </h3>
           </Link>

@@ -51,6 +51,8 @@ export interface ProductQueryParams {
   is_featured?: boolean;
   sort_by?: string;
   sort?: 'asc' | 'desc';
+  min_base_price?: number;
+  max_base_price?: number;
 }
 
 export type CreateProductPayload = {

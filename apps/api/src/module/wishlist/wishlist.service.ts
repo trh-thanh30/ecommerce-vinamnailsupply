@@ -122,6 +122,7 @@ export class WishlistService {
                 brand_name: true,
                 view_count: true,
                 quantity: true,
+                is_featured: true,
               },
             },
             variant: {

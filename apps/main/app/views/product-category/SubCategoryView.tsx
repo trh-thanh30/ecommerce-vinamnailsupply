@@ -28,28 +28,8 @@ import ShowingResults from '@/app/components/ui/ShowingResults';
 
 import { type ProductQueryParams } from '@repo/shared';
 import { useProducts } from '@/app/hooks/useProduct';
-
-const BRAND_OPTIONS = [
-  { label: 'OPI', value: 'opi' },
-  { label: 'CND', value: 'cnd' },
-  { label: 'Essie', value: 'essie' },
-  { label: 'Gelish', value: 'gelish' },
-  { label: 'DND', value: 'dnd' },
-];
-
-const COLOR_OPTIONS = [
-  { label: 'Red', value: 'red', colorHex: '#ef4444' },
-  { label: 'Pink', value: 'pink', colorHex: '#ec4899' },
-  { label: 'Nude', value: 'nude', colorHex: '#fcd34d' },
-  { label: 'Black', value: 'black', colorHex: '#000000' },
-  { label: 'White', value: 'white', colorHex: '#ffffff' },
-];
-
-const PRICE_OPTIONS = [
-  { label: 'Under £10', value: 'under-10' },
-  { label: '£10 - £20', value: '10-20' },
-  { label: 'Over £20', value: 'over-20' },
-];
+import { useBrands } from '@/app/hooks/useBrand';
+import { useCategories } from '@/app/hooks/useCategory';
 
 export default function SubCategoryView() {
   const params = useParams();
@@ -59,17 +39,24 @@ export default function SubCategoryView() {
   const [sortBy, setSortBy] = useState('menu_order');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
-    finishes: [],
-    sizes: [],
+    minPrice: null,
+    maxPrice: null,
     inStockOnly: false,
+    isFeatured: false,
+    brandId: null,
+    categoryId: null,
   });
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [gridCols, setGridCols] = useState(3);
+
+  const { data: brandsData } = useBrands({ limit: 100 });
+  const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+
+  const { data: categoriesData } = useCategories({ limit: 100 });
+  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
 
   // Map local sorting to API parameters
   const getSortParams = (): Partial<ProductQueryParams> => {
@@ -91,8 +78,12 @@ export default function SubCategoryView() {
     page: currentPage,
     limit: itemsPerPage,
     category_name: subslug || slug,
-    brand_id: selectedBrand || undefined,
+    brand_id: selectedBrand || advancedFilters.brandId || undefined,
+    category_id: advancedFilters.categoryId || undefined,
+    is_featured: advancedFilters.isFeatured || undefined,
     ...getSortParams(),
+    min_base_price: advancedFilters.minPrice ?? undefined,
+    max_base_price: advancedFilters.maxPrice ?? undefined,
   });
 
   const productList = response?.data || [];
@@ -209,72 +200,78 @@ export default function SubCategoryView() {
 
           {/* Bottom Row: Quick Filters */}
           <div className="hidden md:flex flex-wrap items-center gap-2 p-5 md:px-8 md:py-5">
-            <QuickFilterDropdown
-              label="Brand"
-              options={BRAND_OPTIONS}
-              selectedValue={selectedBrand}
-              onSelect={setSelectedBrand}
-            />
-            <QuickFilterDropdown
-              label="Color"
-              options={COLOR_OPTIONS}
-              selectedValue={selectedColor}
-              onSelect={setSelectedColor}
-              isColorMode
-            />
-            <QuickFilterDropdown
-              label="Price"
-              options={PRICE_OPTIONS}
-              selectedValue={selectedPrice}
-              onSelect={setSelectedPrice}
-            />
-
             <button
               onClick={() => setIsMoreFiltersOpen(true)}
-              className={`hidden md:inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-sm
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all duration-300 shadow-sm mr-2
                 ${
-                  advancedFilters.finishes.length > 0 ||
-                  advancedFilters.sizes.length > 0 ||
-                  advancedFilters.inStockOnly
-                    ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800'
-                    : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300'
+                  advancedFilters.minPrice !== null ||
+                  advancedFilters.maxPrice !== null ||
+                  advancedFilters.inStockOnly ||
+                  advancedFilters.isFeatured ||
+                  advancedFilters.brandId ||
+                  advancedFilters.categoryId
+                    ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800 shadow-md shadow-zinc-900/10'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50'
                 }
               `}
             >
               <SlidersHorizontal
                 size={14}
                 className={
-                  advancedFilters.finishes.length > 0 ||
-                  advancedFilters.sizes.length > 0 ||
-                  advancedFilters.inStockOnly
+                  advancedFilters.minPrice !== null ||
+                  advancedFilters.maxPrice !== null ||
+                  advancedFilters.inStockOnly ||
+                  advancedFilters.isFeatured ||
+                  advancedFilters.brandId ||
+                  advancedFilters.categoryId
                     ? 'text-zinc-300'
-                    : 'text-zinc-500'
+                    : 'text-zinc-400'
                 }
               />
               Filters
-              {(advancedFilters.finishes.length > 0 ||
-                advancedFilters.sizes.length > 0 ||
-                advancedFilters.inStockOnly) && (
+              {(advancedFilters.minPrice !== null ? 1 : 0) +
+                (advancedFilters.maxPrice !== null ? 1 : 0) +
+                (advancedFilters.inStockOnly ? 1 : 0) +
+                (advancedFilters.isFeatured ? 1 : 0) +
+                (advancedFilters.brandId ? 1 : 0) +
+                (advancedFilters.categoryId ? 1 : 0) >
+                0 && (
                 <span className="ml-1 bg-white text-zinc-900 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold">
-                  {(advancedFilters.finishes.length > 0 ? 1 : 0) +
-                    (advancedFilters.sizes.length > 0 ? 1 : 0) +
-                    (advancedFilters.inStockOnly ? 1 : 0)}
+                  {(advancedFilters.minPrice !== null ? 1 : 0) +
+                    (advancedFilters.maxPrice !== null ? 1 : 0) +
+                    (advancedFilters.inStockOnly ? 1 : 0) +
+                    (advancedFilters.isFeatured ? 1 : 0) +
+                    (advancedFilters.brandId ? 1 : 0) +
+                    (advancedFilters.categoryId ? 1 : 0)}
                 </span>
               )}
             </button>
 
+            <QuickFilterDropdown
+              label="Brand"
+              options={brandOptions}
+              selectedValue={selectedBrand}
+              onSelect={setSelectedBrand}
+            />
+
             {(selectedBrand ||
-              selectedColor ||
-              selectedPrice ||
-              advancedFilters.finishes.length > 0 ||
-              advancedFilters.sizes.length > 0 ||
+              advancedFilters.minPrice !== null ||
+              advancedFilters.maxPrice !== null ||
+              advancedFilters.isFeatured ||
+              advancedFilters.brandId ||
+              advancedFilters.categoryId ||
               advancedFilters.inStockOnly) && (
               <button
                 onClick={() => {
                   setSelectedBrand(null);
-                  setSelectedColor(null);
-                  setSelectedPrice(null);
-                  setAdvancedFilters({ finishes: [], sizes: [], inStockOnly: false });
+                  setAdvancedFilters({
+                    minPrice: null,
+                    maxPrice: null,
+                    inStockOnly: false,
+                    isFeatured: false,
+                    brandId: null,
+                    categoryId: null,
+                  });
                 }}
                 className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 ml-2 whitespace-nowrap transition-colors"
               >
@@ -289,6 +286,9 @@ export default function SubCategoryView() {
           onClose={() => setIsMoreFiltersOpen(false)}
           initialFilters={advancedFilters}
           onApply={(filters) => setAdvancedFilters(filters)}
+          brandOptions={brandOptions}
+          categoryOptions={categoryOptions}
+          isLoading={isLoading}
         />
 
         {/* Product Grid */}
