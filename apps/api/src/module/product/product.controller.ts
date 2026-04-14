@@ -78,7 +78,15 @@ export class ProductController {
         category_name: z.string().optional(),
         brand_id: z.string().optional(),
         brand_name: z.string().optional(),
-        is_featured: z.string().optional(),
+        min_base_price: z
+          .preprocess((val) => Number(val), z.number())
+          .optional(),
+        max_base_price: z
+          .preprocess((val) => Number(val), z.number())
+          .optional(),
+        is_featured: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,

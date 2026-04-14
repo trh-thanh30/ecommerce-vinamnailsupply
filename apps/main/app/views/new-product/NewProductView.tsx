@@ -10,20 +10,7 @@ import { ShoppingBag, Loader2 } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useBrands } from '@/app/hooks/useBrand';
-
-const COLOR_OPTIONS = [
-  { label: 'Red', value: 'red', colorHex: '#ef4444' },
-  { label: 'Pink', value: 'pink', colorHex: '#ec4899' },
-  { label: 'Nude', value: 'nude', colorHex: '#fcd34d' },
-  { label: 'Black', value: 'black', colorHex: '#000000' },
-  { label: 'White', value: 'white', colorHex: '#ffffff' },
-];
-
-const PRICE_OPTIONS = [
-  { label: 'Under £10', value: 'under-10' },
-  { label: '£10 - £20', value: '10-20' },
-  { label: 'Over £20', value: 'over-20' },
-];
+import { useCategories } from '@/app/hooks/useCategory';
 
 export default function NewProductView() {
   const [itemsPerPage, setItemsPerPage] = useState(15);
@@ -32,17 +19,21 @@ export default function NewProductView() {
   const [sortValue, setSortValue] = useState('date'); // Default to date (created_at desc)
 
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
-    finishes: [],
-    sizes: [],
+    minPrice: null,
+    maxPrice: null,
     inStockOnly: false,
+    isFeatured: false,
+    brandId: null,
+    categoryId: null,
   });
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+
+  const { data: categoriesData } = useCategories({ limit: 100 });
+  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
 
   // Reset visibleCount when itemsPerPage changes
   useEffect(() => {
@@ -71,7 +62,11 @@ export default function NewProductView() {
     limit: visibleCount,
     sort_by: sortBy,
     sort: sortDir,
-    brand_id: selectedBrand || undefined,
+    brand_id: selectedBrand || advancedFilters.brandId || undefined,
+    category_id: advancedFilters.categoryId || undefined,
+    is_featured: advancedFilters.isFeatured || undefined,
+    min_base_price: advancedFilters.minPrice ?? undefined,
+    max_base_price: advancedFilters.maxPrice ?? undefined,
   });
 
   const products = productsData?.data || [];
@@ -117,12 +112,6 @@ export default function NewProductView() {
             brandOptions={brandOptions}
             selectedBrand={selectedBrand}
             setSelectedBrand={setSelectedBrand}
-            colorOptions={COLOR_OPTIONS}
-            selectedColor={selectedColor}
-            setSelectedColor={setSelectedColor}
-            priceOptions={PRICE_OPTIONS}
-            selectedPrice={selectedPrice}
-            setSelectedPrice={setSelectedPrice}
             advancedFilters={advancedFilters}
             setAdvancedFilters={setAdvancedFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
@@ -133,6 +122,9 @@ export default function NewProductView() {
             onClose={() => setIsMoreFiltersOpen(false)}
             initialFilters={advancedFilters}
             onApply={(filters) => setAdvancedFilters(filters)}
+            brandOptions={brandOptions}
+            categoryOptions={categoryOptions}
+            isLoading={isLoading}
           />
 
           <div className={cn('w-full', getGridClasses(gridCols))}>
