@@ -230,11 +230,11 @@ export function ProductCardItem({
         </div>
 
         <div className="p-2 md:p-3 flex flex-col grow relative">
-          <span className="text-sm font-semibold text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300">
+          <span className="text-[10px] md:text-[11px] font-bold text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300 block min-h-[16px]">
             {category_name}
           </span>
           <Link href={link} className="block mb-3">
-            <h3 className="text-sm md:text-base font-semibold text-gray-800 group-hover:text-primary-400 line-clamp-2 min-h-9 md:min-h-10 uppercase tracking-wide leading-tight transition-colors duration-300">
+            <h3 className="text-sm md:text-base font-semibold text-gray-800 group-hover:text-primary-400 line-clamp-2 min-h-[2.5rem] md:min-h-[3rem] uppercase tracking-wide leading-tight transition-colors duration-300">
               {name}
             </h3>
           </Link>
@@ -318,35 +318,35 @@ export function ProductCardItem({
 export default function ProductCard({
   products = [],
   variant = 'default',
+  className = '',
 }: {
   products?: Product[];
   variant?: ProductCardVariant;
+  className?: string;
 }) {
   if (!products || products.length === 0) {
     return null;
   }
 
   return (
-    <div className="w-full mb-12 md:mb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {products.map((product) => (
-            <ProductCardItem key={product.id} product={product} variant={variant} />
-          ))}
-        </div>
+    <div className={cn('w-full', className)}>
+      <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        {products.map((product) => (
+          <ProductCardItem key={product.id} product={product} variant={variant} />
+        ))}
+      </div>
 
-        {/* Mobile Slider using CSS Scroll Snapping */}
-        <div className="md:hidden relative group overflow-hidden">
-          <div
-            className="grid grid-flow-col auto-cols-[75%] sm:auto-cols-[45%] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
-            style={{ WebkitOverflowScrolling: 'touch' }}
-          >
-            {products.map((product) => (
-              <div key={product.id} className="snap-start h-full flex flex-col">
-                <ProductCardItem product={product} variant={variant} />
-              </div>
-            ))}
-          </div>
+      {/* Mobile Slider using CSS Scroll Snapping */}
+      <div className="md:hidden relative group overflow-hidden">
+        <div
+          className="grid grid-flow-col auto-cols-[75%] sm:auto-cols-[45%] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {products.map((product) => (
+            <div key={product.id} className="snap-start h-full flex flex-col">
+              <ProductCardItem product={product} variant={variant} />
+            </div>
+          ))}
         </div>
       </div>
     </div>
