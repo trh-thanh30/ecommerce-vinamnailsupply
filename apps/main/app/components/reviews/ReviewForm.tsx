@@ -1,20 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { Send, X, Camera } from 'lucide-react';
+import { Send, X, Camera, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import StarRating from '../ui/StarRating';
+import { toast } from 'react-hot-toast';
+import { useCreateReview } from '@/app/hooks/useReview';
+import { mediaApi } from '@/app/api/media.api';
 
-export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
+interface ReviewFormProps {
+  productId: string;
+  orderItemId: string;
+  onCancel?: () => void;
+}
+
+export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewFormProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
 
+  const createReviewMutation = useCreateReview();
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
+      if (images.length + files.length > 5) {
+        toast.error('You can only upload up to 5 images');
+        return;
+      }
       setImages((prev) => [...prev, ...files]);
 
       const newPreviews = files.map((file) => URL.createObjectURL(file));
@@ -27,11 +43,41 @@ export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
     setPreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log({ rating, title, comment, images });
-    alert('Review submitted successfully (Mock)!');
-    onCancel?.();
+    if (rating === 0) {
+      toast.error('Please select a rating');
+      return;
+    }
+
+    setIsSubmitting(true);
+    const toastId = toast.loading('Submitting your review...');
+
+    try {
+      // 1. Upload images first
+      const uploadPromises = images.map((file) => mediaApi.uploadFile(file));
+      const uploadedAssets = await Promise.all(uploadPromises);
+      const assetIds = uploadedAssets.filter(Boolean).map((asset) => asset!.id);
+
+      // 2. Submit review
+      await createReviewMutation.mutateAsync({
+        product_id: productId,
+        order_item_id: orderItemId,
+        rating,
+        title,
+        content: comment,
+        images: assetIds,
+      });
+
+      toast.success('Review submitted successfully!', { id: toastId });
+      onCancel?.();
+    } catch (error: unknown) {
+      console.error('Submit review error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to submit review';
+      toast.error(errorMessage, { id: toastId });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -66,6 +112,7 @@ export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
               type="text"
               required
               value={title}
+              disabled={isSubmitting}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Give your review a title"
               className="w-full px-4 py-4 border-b-2 border-zinc-100 focus:border-primary-400 outline-none transition-all text-sm font-semibold text-zinc-900 bg-transparent"
@@ -80,6 +127,7 @@ export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
               rows={5}
               required
               value={comment}
+              disabled={isSubmitting}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Start writing here..."
               className="w-full px-4 py-4 border-b-2 border-zinc-100 focus:border-primary-400 outline-none transition-all text-sm font-medium text-zinc-700 bg-transparent resize-none"
@@ -96,31 +144,35 @@ export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
                   className="relative w-20 h-20 md:w-24 md:h-24 bg-zinc-50 border border-zinc-100 group"
                 >
                   <Image src={preview} alt="Preview" fill className="object-cover" unoptimized />
-                  <button
-                    type="button"
-                    onClick={() => removeImage(index)}
-                    className="absolute -top-2 -right-2 bg-white text-zinc-400 hover:text-red-500 rounded-full p-1 shadow-md border border-zinc-100 transition-colors cursor-pointer"
-                  >
-                    <X size={12} />
-                  </button>
+                  {!isSubmitting && (
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      className="absolute -top-2 -right-2 bg-white text-zinc-400 hover:text-red-500 rounded-full p-1 shadow-md border border-zinc-100 transition-colors cursor-pointer"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
                 </div>
               ))}
-              <label className="w-20 h-20 md:w-24 md:h-24 border-2 border-dashed border-zinc-200 hover:border-primary-400 hover:bg-primary-50/10 cursor-pointer flex flex-col items-center justify-center gap-1 transition-all rounded-none group">
-                <Camera
-                  size={20}
-                  className="text-zinc-400 group-hover:text-primary-400 transition-colors"
-                />
-                <span className="text-[10px] font-bold text-zinc-400 group-hover:text-primary-400 uppercase tracking-widest">
-                  Add Photo
-                </span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="hidden"
-                />
-              </label>
+              {!isSubmitting && previews.length < 5 && (
+                <label className="w-20 h-20 md:w-24 md:h-24 border-2 border-dashed border-zinc-200 hover:border-primary-400 hover:bg-primary-50/10 cursor-pointer flex flex-col items-center justify-center gap-1 transition-all rounded-none group">
+                  <Camera
+                    size={20}
+                    className="text-zinc-400 group-hover:text-primary-400 transition-colors"
+                  />
+                  <span className="text-[10px] font-bold text-zinc-400 group-hover:text-primary-400 uppercase tracking-widest">
+                    Add Photo
+                  </span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                </label>
+              )}
             </div>
             <p className="text-[10px] text-zinc-400 font-medium">
               Optional: Share photos of the product and results. (Max 5 photos)
@@ -133,18 +185,20 @@ export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
         {onCancel && (
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={onCancel}
-            className="text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-primary-500 transition-colors cursor-pointer"
+            className="text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-primary-500 transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
         )}
         <button
           type="submit"
-          className="bg-primary-400 text-white px-12 h-12 text-xs font-semibold uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] flex items-center justify-center gap-3 rounded-none shadow-lg shadow-primary-400/20 cursor-pointer"
+          disabled={isSubmitting}
+          className="bg-primary-400 text-white px-12 h-12 text-xs font-semibold uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] flex items-center justify-center gap-3 rounded-none shadow-lg shadow-primary-400/20 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
         >
-          <Send size={16} />
-          Submit Review
+          {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+          {isSubmitting ? 'Submitting...' : 'Submit Review'}
         </button>
       </div>
     </form>

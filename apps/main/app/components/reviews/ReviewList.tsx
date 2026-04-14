@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import ReviewItem, { ReviewItemProps } from './ReviewItem';
+import { useState, useMemo } from 'react';
+import ReviewItem from './ReviewItem';
 import ReviewForm from './ReviewForm';
 import StarRating from '../ui/StarRating';
 import { X, Plus, Star } from 'lucide-react';
@@ -14,142 +14,11 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/app/components/ui/Pagination-Shadcn';
+import { ReviewImage, OrderItem } from '@repo/shared';
 
-const MOCK_REVIEWS: ReviewItemProps[] = [
-  {
-    id: '1',
-    author: 'Sarah Johnson',
-    title: 'Absolutely stunning results!',
-    rating: 5,
-    date: '2026-03-15',
-    comment:
-      'I have been using this for a month now and I can not believe the difference it makes. The quality is top-notch and the results are better than advertised. The application is effortless and it lasts for a really long time without chipping.',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1604654894611-6973b376cbde?auto=format&fit=crop&q=80&w=400',
-      'https://images.unsplash.com/photo-1627384113743-6bd5a479fffd?auto=format&fit=crop&q=80&w=400',
-    ],
-  },
-  {
-    id: '2',
-    author: 'Michael Chen',
-    title: 'Smooth application and great color',
-    rating: 4,
-    date: '2026-03-10',
-    comment:
-      'Great product overall. The application process is smooth and the color is exactly as shown on the website. I deducted one star only because the drying time was slightly longer than expected, but the finish is beautiful.',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1632345031435-072706a238b7?auto=format&fit=crop&q=80&w=400',
-    ],
-  },
-  {
-    id: '3',
-    author: 'Emma Davis',
-    title: 'Worth every penny',
-    rating: 5,
-    date: '2026-02-28',
-    comment:
-      'I have tried many competitors but this one stands out for its durability and professional look. Worth every penny! It gives that perfect salon-quality finish right at home. Highly recommended for anyone starting out.',
-    isVerified: true,
-  },
-  {
-    id: '4',
-    author: 'David Wilson',
-    title: 'Excellent packaging and fast shipping',
-    rating: 4,
-    date: '2026-02-15',
-    comment:
-      'Exactly what I was looking for. The packaging was secure and arrived earlier than expected. The product itself is high quality. I will definitely be ordering from this brand again in the future.',
-    isVerified: true,
-  },
-  {
-    id: '5',
-    author: 'Sophie Taylor',
-    title: 'Perfect for professional use',
-    rating: 5,
-    date: '2026-01-20',
-    comment:
-      'I use this in my professional salon and my clients love it. It holds up exceptionally well under heavy use and the shine is incredible. It has become a staple in my professional kit.',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1607591792258-457a7bd3eaa9?auto=format&fit=crop&q=80&w=400',
-    ],
-  },
-  {
-    id: '6',
-    author: 'James Miller',
-    title: 'Good but takes time to dry',
-    rating: 3,
-    date: '2026-01-05',
-    comment:
-      'It is okay, but I expected a bit more for the price. The finish is good but takes longer to dry than other brands I have used. If you have patience, the result is nice, but not for quick touch-ups.',
-    isVerified: false,
-  },
-  {
-    id: '7',
-    author: 'Olivia Brown',
-    title: 'Never disappoints',
-    rating: 5,
-    date: '2025-12-15',
-    comment:
-      'I could not be happier with this purchase. It is my third time buying and it never disappoints. The consistency is always perfect and the color selection is vast. A must-have for any beauty enthusiast.',
-    isVerified: true,
-  },
-  {
-    id: '8',
-    author: 'Daniel Garcia',
-    title: 'Dependable and consistent',
-    rating: 4,
-    date: '2025-11-30',
-    comment:
-      'Reliable and consistent. Would recommend to anyone looking for a dependable option. Solid performance across the board. The bottle design is also very ergonomic and easy to handle.',
-    isVerified: true,
-  },
-  {
-    id: '9',
-    author: 'Isabella Martinez',
-    title: 'Beautiful texture',
-    rating: 5,
-    date: '2025-11-20',
-    comment:
-      'The texture of this product is simply amazing. It glides on so smoothly and levels perfectly. I was skeptical at first, but now I am a total convert. Can not wait to try more colors!',
-    isVerified: true,
-    images: [
-      'https://images.unsplash.com/photo-1610992015732-2449b0c26670?auto=format&fit=crop&q=80&w=400',
-    ],
-  },
-  {
-    id: '10',
-    author: 'Lucas Thompson',
-    title: 'Great value for money',
-    rating: 5,
-    date: '2025-11-10',
-    comment:
-      'You get so much value for what you pay. The professional quality at this price range is hard to find. I have recommended this to all my friends and they are equally impressed with the results.',
-    isVerified: true,
-  },
-  {
-    id: '11',
-    author: 'Mia Anderson',
-    title: 'A bit sheer but lovely',
-    rating: 4,
-    date: '2025-10-25',
-    comment:
-      'The color is a bit more sheer than I expected, needing three coats for full opacity. However, the end result is still very lovely and has a natural look to it. Perfect for everyday wear.',
-    isVerified: true,
-  },
-  {
-    id: '12',
-    author: 'Ethan White',
-    title: 'Staple in my routine',
-    rating: 5,
-    date: '2025-10-05',
-    comment:
-      'This has become an absolute staple in my routine. I can the count on it for any occasion. The longevity is particularly impressive, lasting nearly three weeks without any signs of wear.',
-    isVerified: true,
-  },
-];
+import { useReviews, useReviewStats } from '@/app/hooks/useReview';
+import { useAuth } from '@/app/hooks/useAuth';
+import { useOrders } from '@/app/hooks/useOrders';
 
 const REVIEW_SORT_OPTIONS = [
   { value: 'most-recent', label: 'Most Recent' },
@@ -158,54 +27,51 @@ const REVIEW_SORT_OPTIONS = [
 ];
 
 export default function ReviewList({ productId }: { productId: string }) {
+  const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [ratingFilter, setRatingFilter] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState('most-recent');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 10;
 
-  const reviews = MOCK_REVIEWS;
+  const { data: stats } = useReviewStats(productId);
+  const { data: reviewsData, isLoading: isReviewsLoading } = useReviews(productId, {
+    page: currentPage,
+    limit: itemsPerPage,
+  });
 
-  // Use productId to satisfy linting until real API is implemented
-  useEffect(() => {
-    if (productId) {
-      console.log(`Loading reviews for product: ${productId}`);
+  // Check if current user can review this product
+  const { data: ordersResponse } = useOrders({ status: 'DELIVERED' });
+  const reviewableItem = useMemo(() => {
+    if (!user || !ordersResponse?.data) return null;
+
+    // Find any delivered order item for this product
+    for (const order of ordersResponse.data) {
+      const item = order.items?.find((i: OrderItem) => i.product_id === productId);
+      if (item) return item;
     }
-  }, [productId]);
+    return null;
+  }, [user, ordersResponse, productId]);
 
-  const sortedReviews = useMemo(() => {
-    const result = [...reviews];
-    if (sortBy === 'highest-rating') {
-      result.sort((a, b) => b.rating - a.rating);
-    } else if (sortBy === 'lowest-rating') {
-      result.sort((a, b) => a.rating - b.rating);
-    } else {
-      result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }
-    return result;
-  }, [reviews, sortBy]);
+  const reviews = reviewsData?.items || [];
+  const totalReviews = reviewsData?.meta?.total || 0;
+  const totalPages = reviewsData?.meta?.last_page || 1;
 
-  const filteredReviews = useMemo(() => {
-    return ratingFilter ? sortedReviews.filter((r) => r.rating === ratingFilter) : sortedReviews;
-  }, [sortedReviews, ratingFilter]);
-
+  // Star breakdown from real stats
   const ratingDistribution = useMemo(() => {
+    if (!stats) return [5, 4, 3, 2, 1].map((s) => ({ star: s, count: 0, percentage: 0 }));
+
     return [5, 4, 3, 2, 1].map((star) => {
-      const count = reviews.filter((r) => r.rating === star).length;
+      const count = (stats as Record<string, number | undefined>)[`rating_${star}_count`] || 0;
       return {
         star,
         count,
-        percentage: reviews.length > 0 ? (count / reviews.length) * 100 : 0,
+        percentage: stats.review_count > 0 ? (count / stats.review_count) * 100 : 0,
       };
     });
-  }, [reviews]);
+  }, [stats]);
 
-  const totalPages = Math.ceil(filteredReviews.length / itemsPerPage);
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentReviews = filteredReviews.slice(indexOfFirstItem, indexOfLastItem);
-
-  const avgRating = reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length;
+  const avgRating = stats?.avg_rating || 0;
 
   const handleSetFilter = (star: number) => {
     setRatingFilter(ratingFilter === star ? null : star);
@@ -270,41 +136,35 @@ export default function ReviewList({ productId }: { productId: string }) {
 
           {/* Section 3: Action Button (CENTERED ON MOBILE) */}
           <div className="flex-1 flex flex-col items-center md:items-end justify-center py-8 px-0 md:pl-6">
-            <button
-              onClick={() => {
-                const nextState = !showForm;
-                setShowForm(nextState);
-                if (nextState) {
-                  setTimeout(() => {
-                    const el = document.getElementById('review-form-area');
-                    if (el) {
-                      const offset = el.getBoundingClientRect().top + window.scrollY - 150;
-                      window.scrollTo({ top: offset, behavior: 'smooth' });
-                    }
-                  }, 100);
-                }
-              }}
-              className="w-full max-w-[200px] h-10 bg-primary-400 text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] rounded-none flex items-center justify-center gap-2 shadow-md shadow-primary-400/20 cursor-pointer"
-            >
-              <Plus size={14} />
-              {showForm ? 'Cancel Review' : 'Write a Review'}
-            </button>
+            <div className="flex flex-col items-center gap-6">
+              <p className="text-zinc-500 font-medium text-center max-w-md">
+                {totalReviews > 0
+                  ? `Based on ${totalReviews} real customer reviews`
+                  : 'Be the first to share your thoughts on this product'}
+              </p>
+              {reviewableItem && (
+                <button
+                  onClick={() => setShowForm(!showForm)}
+                  className="w-full max-w-[200px] h-10 bg-primary-400 text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] rounded-none flex items-center justify-center gap-2 shadow-md shadow-primary-400/20 cursor-pointer"
+                >
+                  <Plus size={14} className={cn('transition-transform', showForm && 'rotate-45')} />
+                  {showForm ? 'Cancel Review' : 'Write a Review'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Review Form Area with Smooth Slide & Push Transition */}
-        <div
-          id="review-form-area"
-          className={`transition-all duration-700 ease-in-out overflow-hidden ${
-            showForm
-              ? 'max-h-[1200px] opacity-100 mb-16'
-              : 'max-h-0 opacity-0 mb-0 pointer-events-none'
-          }`}
-        >
-          <div className="max-w-3xl mx-auto py-8">
-            <ReviewForm onCancel={() => setShowForm(false)} />
+        {/* Review Form Area */}
+        {showForm && reviewableItem && (
+          <div className="border-b border-zinc-100 mb-12 animate-in fade-in slide-in-from-top-4 duration-500 bg-zinc-50/30">
+            <ReviewForm
+              productId={productId}
+              orderItemId={reviewableItem.id}
+              onCancel={() => setShowForm(false)}
+            />
           </div>
-        </div>
+        )}
 
         {/* Filter Status & Sort */}
         <div className="flex items-center justify-between mb-8 pb-4 border-b border-zinc-100">
@@ -332,10 +192,34 @@ export default function ReviewList({ productId }: { productId: string }) {
           </div>
         </div>
 
-        {/* Reviews List */}
         <div className="flex flex-col min-h-[400px] text-left">
-          {currentReviews.length > 0 ? (
-            currentReviews.map((review) => <ReviewItem key={review.id} {...review} />)
+          {isReviewsLoading ? (
+            <div className="flex flex-col gap-8">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="animate-pulse space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-zinc-100" />
+                    <div className="h-4 w-32 bg-zinc-100" />
+                  </div>
+                  <div className="h-4 w-full bg-zinc-100 pl-11" />
+                  <div className="h-4 w-2/3 bg-zinc-100 pl-11" />
+                </div>
+              ))}
+            </div>
+          ) : reviews.length > 0 ? (
+            reviews.map((review) => (
+              <ReviewItem
+                key={review.id}
+                id={review.id}
+                author={review.customer?.username || 'Customer'}
+                rating={review.rating}
+                date={review.created_at}
+                comment={review.content}
+                title={review.title}
+                images={review.review_images?.map((img: ReviewImage) => img.asset.path) || []}
+                isVerified={review.is_verified}
+              />
+            ))
           ) : (
             <div className="py-20 text-center space-y-4">
               <p className="text-zinc-400 font-medium">No reviews match your selected rating.</p>
@@ -383,7 +267,7 @@ export default function ReviewList({ productId }: { productId: string }) {
                         }}
                         className={
                           currentPage === page
-                            ? 'bg-primary-500 border-primary-500 hover:bg-primary-600'
+                            ? 'bg-primary-500 border-primary-500 hover:bg-primary-600 text-white'
                             : 'cursor-pointer'
                         }
                       >

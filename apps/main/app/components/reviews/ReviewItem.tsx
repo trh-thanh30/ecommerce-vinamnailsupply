@@ -7,7 +7,6 @@ import StarRating from '../ui/StarRating';
 export interface ReviewItemProps {
   id: string;
   author: string;
-  avatar?: string;
   rating: number;
   date: string;
   comment: string;
