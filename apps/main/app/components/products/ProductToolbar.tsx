@@ -2,12 +2,11 @@
 
 import React from 'react';
 import { SlidersHorizontal } from 'lucide-react';
+import { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import ShowingResults from '@/app/components/ui/ShowingResults';
 import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
 import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import SortSelect from '@/app/components/ui/SortSelect';
-import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
-import { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 
 interface FilterOption {
   label: string;
@@ -36,14 +35,6 @@ interface ProductToolbarProps {
   selectedBrand: string | null;
   setSelectedBrand: (value: string | null) => void;
 
-  colorOptions: FilterOption[];
-  selectedColor: string | null;
-  setSelectedColor: (value: string | null) => void;
-
-  priceOptions: FilterOption[];
-  selectedPrice: string | null;
-  setSelectedPrice: (value: string | null) => void;
-
   // Advanced Filters
   advancedFilters: AdvancedFilters;
   setAdvancedFilters: (filters: AdvancedFilters) => void;
@@ -60,37 +51,39 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
   sortValue = 'menu_order',
   onSortSelect = (v) => console.log('Sort changed to:', v),
   showSortOnMobile = true,
-  brandOptions,
   selectedBrand,
   setSelectedBrand,
-  colorOptions,
-  selectedColor,
-  setSelectedColor,
-  priceOptions,
-  selectedPrice,
-  setSelectedPrice,
   advancedFilters,
   setAdvancedFilters,
   onOpenAdvancedFilters,
 }) => {
   const hasActiveFilters =
     selectedBrand ||
-    selectedColor ||
-    selectedPrice ||
-    advancedFilters.finishes.length > 0 ||
-    advancedFilters.sizes.length > 0 ||
-    advancedFilters.inStockOnly;
+    advancedFilters.minPrice !== null ||
+    advancedFilters.maxPrice !== null ||
+    advancedFilters.inStockOnly ||
+    advancedFilters.isFeatured ||
+    advancedFilters.brandId ||
+    advancedFilters.categoryId;
 
   const countAdvancedFilters =
-    (advancedFilters.finishes.length > 0 ? 1 : 0) +
-    (advancedFilters.sizes.length > 0 ? 1 : 0) +
-    (advancedFilters.inStockOnly ? 1 : 0);
+    (advancedFilters.minPrice !== null ? 1 : 0) +
+    (advancedFilters.maxPrice !== null ? 1 : 0) +
+    (advancedFilters.inStockOnly ? 1 : 0) +
+    (advancedFilters.isFeatured ? 1 : 0) +
+    (advancedFilters.brandId ? 1 : 0) +
+    (advancedFilters.categoryId ? 1 : 0);
 
   const clearAllFilters = () => {
     setSelectedBrand(null);
-    setSelectedColor(null);
-    setSelectedPrice(null);
-    setAdvancedFilters({ finishes: [], sizes: [], inStockOnly: false });
+    setAdvancedFilters({
+      minPrice: null,
+      maxPrice: null,
+      inStockOnly: false,
+      isFeatured: false,
+      brandId: null,
+      categoryId: null,
+    });
   };
 
   return (
@@ -133,44 +126,24 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
       <div className="h-px bg-[#eaddcf]/40 mx-5 md:mx-8 hidden md:block" />
 
       {/* Bottom Row: Quick Filters */}
-      <div className="hidden md:flex flex-wrap items-center gap-2 p-4 md:px-8 md:py-5">
-        <QuickFilterDropdown
-          label="Brand"
-          options={brandOptions}
-          selectedValue={selectedBrand}
-          onSelect={setSelectedBrand}
-        />
-        <QuickFilterDropdown
-          label="Color"
-          options={colorOptions}
-          selectedValue={selectedColor}
-          onSelect={setSelectedColor}
-          isColorMode
-        />
-        <QuickFilterDropdown
-          label="Price"
-          options={priceOptions}
-          selectedValue={selectedPrice}
-          onSelect={setSelectedPrice}
-        />
-
+      <div className="hidden md:flex items-center gap-2 p-4 md:px-8 md:py-5 flex-wrap">
         <button
           onClick={onOpenAdvancedFilters}
-          className={`hidden md:inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-sm
+          className={`inline-flex items-center justify-center text-sm gap-1.5 rounded-full border px-6 py-2.5 font-semibold transition-all duration-300 shadow-sm mr-2
             ${
               countAdvancedFilters > 0
-                ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800'
-                : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300'
+                ? 'border-primary-100 bg-primary-100 text-primary-400 hover:bg-primary-100 shadow-md shadow-primary-400/10'
+                : 'border-gray-100 bg-white text-zinc-700 hover:border-gray-200 hover:bg-gray-50 cursor-pointer'
             }
           `}
         >
           <SlidersHorizontal
             size={14}
-            className={countAdvancedFilters > 0 ? 'text-zinc-300' : 'text-zinc-500'}
+            className={countAdvancedFilters > 0 ? 'text-primary-400' : 'text-gray-400'}
           />
           Filters
           {countAdvancedFilters > 0 && (
-            <span className="ml-1 bg-white text-zinc-900 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold">
+            <span className="ml-1 bg-white text-primary-400 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold shadow-xs">
               {countAdvancedFilters}
             </span>
           )}
@@ -178,7 +151,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
 
         <div className="flex-1" />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 text-primary-400">
           <div className="h-6 w-px bg-[#eaddcf]/60 mx-1 hidden lg:block" />
           <SortSelect value={sortValue} onSelect={onSortSelect} />
         </div>

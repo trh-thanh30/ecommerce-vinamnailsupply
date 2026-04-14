@@ -20,34 +20,21 @@ import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
 
-import { useCategoryBySlug } from '@/app/hooks/useCategory';
+import { useCategoryBySlug, useCategories } from '@/app/hooks/useCategory';
 import { useBrands } from '@/app/hooks/useBrand';
-
-const COLOR_OPTIONS = [
-  { label: 'Red', value: 'red', colorHex: '#ef4444' },
-  { label: 'Pink', value: 'pink', colorHex: '#ec4899' },
-  { label: 'Nude', value: 'nude', colorHex: '#fcd34d' },
-  { label: 'Black', value: 'black', colorHex: '#000000' },
-  { label: 'White', value: 'white', colorHex: '#ffffff' },
-];
-
-const PRICE_OPTIONS = [
-  { label: 'Under £10', value: 'under-10' },
-  { label: '£10 - £20', value: '10-20' },
-  { label: 'Over £20', value: 'over-20' },
-];
 
 export default function CategoryView({ slug }: { slug: string }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
 
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
-    finishes: [],
-    sizes: [],
+    minPrice: null,
+    maxPrice: null,
     inStockOnly: false,
+    isFeatured: false,
+    brandId: null,
+    categoryId: null,
   });
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -56,6 +43,9 @@ export default function CategoryView({ slug }: { slug: string }) {
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+
+  const { data: categoriesData } = useCategories({ limit: 100 });
+  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
 
   // Mapping sortValue to ProductQueryParams
   let sortBy: string | undefined;
@@ -86,16 +76,15 @@ export default function CategoryView({ slug }: { slug: string }) {
 
   const { data: productsData, isLoading } = useProducts(
     {
-      limit: itemsPerPage,
       page: currentPage,
-      category_id: categoryData?.id,
-      brand_id: selectedBrand || undefined,
+      limit: itemsPerPage,
+      is_featured: advancedFilters.isFeatured || undefined,
       sort_by: sortBy,
       sort: sortDir,
+      min_base_price: advancedFilters.minPrice ?? undefined,
+      max_base_price: advancedFilters.maxPrice ?? undefined,
     },
-    {
-      enabled: !!categoryData?.id,
-    },
+    { enabled: !!categoryData?.id },
   );
 
   const currentProducts = productsData?.data || [];
@@ -169,12 +158,6 @@ export default function CategoryView({ slug }: { slug: string }) {
             brandOptions={brandOptions}
             selectedBrand={selectedBrand}
             setSelectedBrand={setSelectedBrand}
-            colorOptions={COLOR_OPTIONS}
-            selectedColor={selectedColor}
-            setSelectedColor={setSelectedColor}
-            priceOptions={PRICE_OPTIONS}
-            selectedPrice={selectedPrice}
-            setSelectedPrice={setSelectedPrice}
             advancedFilters={advancedFilters}
             setAdvancedFilters={setAdvancedFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
@@ -185,6 +168,9 @@ export default function CategoryView({ slug }: { slug: string }) {
             onClose={() => setIsMoreFiltersOpen(false)}
             initialFilters={advancedFilters}
             onApply={(filters) => setAdvancedFilters(filters)}
+            brandOptions={brandOptions}
+            categoryOptions={categoryOptions}
+            isLoading={isLoading}
           />
 
           {/* Product Grid matching home page ProductCard styling */}

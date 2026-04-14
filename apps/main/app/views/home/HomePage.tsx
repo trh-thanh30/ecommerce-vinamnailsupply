@@ -41,7 +41,9 @@ export default function HomePage() {
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400" />
         </div>
       ) : (
-        <ProductCard products={bestSellers} />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 md:mb-16">
+          <ProductCard products={bestSellers} />
+        </div>
       )}
 
       {/* 4 ─ Campaign promo banners */}
@@ -56,7 +58,9 @@ export default function HomePage() {
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400" />
         </div>
       ) : (
-        <ProductCard products={latestProducts} />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 md:mb-16">
+          <ProductCard products={latestProducts} />
+        </div>
       )}
 
       {/* 6 ─ Mini hero banners */}

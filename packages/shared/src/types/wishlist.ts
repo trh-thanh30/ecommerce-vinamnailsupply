@@ -16,6 +16,7 @@ export interface WishItem {
     brand_name?: string;
     view_count?: number;
     quantity?: number;
+    is_featured?: boolean;
   };
   variant?: {
     image_url: string | null;

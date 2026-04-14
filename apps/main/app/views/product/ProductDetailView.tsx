@@ -9,6 +9,7 @@ import ProductInfo from '@/app/(shop)/product-category/components/ProductInfo';
 import AdditionalInfo from '@/app/(shop)/product-category/components/AdditionalInfo';
 import RelatedProducts from '@/app/(shop)/product-category/components/RelatedProducts';
 import StickyAddToBasket from '@/app/(shop)/product-category/components/StickyAddToBasket';
+import ReviewList from '@/app/components/reviews/ReviewList';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 
 export default function ProductDetailView() {
@@ -89,6 +90,10 @@ export default function ProductDetailView() {
         </div>
       </div>
 
+      {/* Review Section */}
+      <ReviewList productId={product.id} />
+
+      {/* Related Products */}
       <RelatedProducts />
 
       {/* Sticky Add to Cart Bar */}

@@ -14,25 +14,12 @@ import {
 import { cn, getGridClasses } from '@/lib/utils';
 import { useToast, type Product } from '@repo/shared';
 import { useBrands } from '@/app/hooks/useBrand';
+import { useCategories } from '@/app/hooks/useCategory';
 
 import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { EmptyWishlist } from '@/app/components/wishlist/EmptyWishlist';
 import { WishlistSkeleton } from '@/app/components/wishlist/WishlistSkeleton';
 import { renderPaginationItems } from '@/app/components/wishlist/WishlistPagination';
-
-const COLOR_OPTIONS = [
-  { label: 'Red', value: 'red', colorHex: '#ef4444' },
-  { label: 'Pink', value: 'pink', colorHex: '#ec4899' },
-  { label: 'Nude', value: 'nude', colorHex: '#fcd34d' },
-  { label: 'Black', value: 'black', colorHex: '#000000' },
-  { label: 'White', value: 'white', colorHex: '#ffffff' },
-];
-
-const PRICE_OPTIONS = [
-  { label: 'Under £10', value: 'under-10' },
-  { label: '£10 - £20', value: '10-20' },
-  { label: 'Over £20', value: 'over-20' },
-];
 
 export default function WishListView({ isProfileView = false }: { isProfileView?: boolean } = {}) {
   const { items, removeAll, syncWishlist, isLoading } = useWishlist();
@@ -47,17 +34,21 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
 
   // Filter States
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
-    finishes: [],
-    sizes: [],
+    minPrice: null,
+    maxPrice: null,
     inStockOnly: false,
+    isFeatured: false,
+    brandId: null,
+    categoryId: null,
   });
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+
+  const { data: categoriesData } = useCategories({ limit: 100 });
+  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
 
   useEffect(() => {
     setMounted(true);
@@ -67,25 +58,36 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
   // Reset to page 1 when sorting or items per page or filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [sortValue, itemsPerPage, selectedBrand, selectedColor, selectedPrice, advancedFilters]);
+  }, [sortValue, itemsPerPage, selectedBrand, advancedFilters]);
 
   // Logic: Filter, Sort and Paginate
   const { filteredItems, processedItems } = useMemo(() => {
     let result = [...items];
 
     // 1. Filtering
-    if (selectedBrand) {
-      result = result.filter((item) => item.product?.brand_id === selectedBrand);
+    if (selectedBrand || advancedFilters.brandId) {
+      const brandToFilter = selectedBrand || advancedFilters.brandId;
+      result = result.filter((item) => item.product?.brand_id === brandToFilter);
     }
 
-    if (selectedPrice) {
-      if (selectedPrice === 'under-10') {
-        result = result.filter((item) => Number(item.price) < 10);
-      } else if (selectedPrice === '10-20') {
-        result = result.filter((item) => Number(item.price) >= 10 && Number(item.price) <= 20);
-      } else if (selectedPrice === 'over-20') {
-        result = result.filter((item) => Number(item.price) > 20);
-      }
+    if (advancedFilters.categoryId) {
+      result = result.filter((item) => item.product?.category_id === advancedFilters.categoryId);
+    }
+
+    if (advancedFilters.isFeatured) {
+      result = result.filter((item) => item.product?.is_featured);
+    }
+
+    if (advancedFilters.minPrice !== null) {
+      result = result.filter((item) =>
+        item.product ? Number(item.price) >= advancedFilters.minPrice! : true,
+      );
+    }
+
+    if (advancedFilters.maxPrice !== null) {
+      result = result.filter((item) =>
+        item.product ? Number(item.price) <= advancedFilters.maxPrice! : true,
+      );
     }
 
     // Advanced Filters (Mocking logic since WishItem doesn't have all metadata)
@@ -113,7 +115,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
     const paginated = result.slice(startIndex, startIndex + itemsPerPage);
 
     return { filteredItems: result, processedItems: paginated, totalFiltered: filteredCount };
-  }, [items, sortValue, currentPage, itemsPerPage, selectedBrand, selectedPrice, advancedFilters]);
+  }, [items, sortValue, currentPage, itemsPerPage, selectedBrand, advancedFilters]);
 
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
 
@@ -154,12 +156,6 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
             brandOptions={brandOptions}
             selectedBrand={selectedBrand}
             setSelectedBrand={setSelectedBrand}
-            colorOptions={COLOR_OPTIONS}
-            selectedColor={selectedColor}
-            setSelectedColor={setSelectedColor}
-            priceOptions={PRICE_OPTIONS}
-            selectedPrice={selectedPrice}
-            setSelectedPrice={setSelectedPrice}
             advancedFilters={advancedFilters}
             setAdvancedFilters={setAdvancedFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
@@ -170,6 +166,9 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
             onClose={() => setIsMoreFiltersOpen(false)}
             initialFilters={advancedFilters}
             onApply={(filters) => setAdvancedFilters(filters)}
+            brandOptions={brandOptions}
+            categoryOptions={categoryOptions}
+            isLoading={isLoading}
           />
 
           {/* Grid/List Content */}
@@ -180,8 +179,14 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
                 <button
                   onClick={() => {
                     setSelectedBrand(null);
-                    setSelectedPrice(null);
-                    setAdvancedFilters({ finishes: [], sizes: [], inStockOnly: false });
+                    setAdvancedFilters({
+                      minPrice: null,
+                      maxPrice: null,
+                      inStockOnly: false,
+                      isFeatured: false,
+                      brandId: null,
+                      categoryId: null,
+                    });
                   }}
                   className="mt-4 text-primary-500 font-semibold hover:underline"
                 >
