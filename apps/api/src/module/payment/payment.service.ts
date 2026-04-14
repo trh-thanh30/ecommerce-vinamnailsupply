@@ -63,9 +63,33 @@ export class PaymentService {
 
       // Phase 1: Persist Order in DB transaction
       const order = await this.prisma.$transaction(async (tx) => {
+        let orderAddress = address;
+
+        // If the address is a mock one (from direct checkout input), persist it
+        if (!address.id) {
+          orderAddress = await this.addressService.create(
+            customerId,
+            {
+              first_name: address.first_name,
+              last_name: address.last_name,
+              email: address.email || '',
+              receiver_name: address.receiver_name || '',
+              phone: address.phone,
+              address_line1: address.address_line1,
+              address_line2: address.address_line2 ?? undefined,
+              city: address.city,
+              state: address.state ?? undefined,
+              country: address.country,
+              postal_code: address.postal_code,
+              is_default: false,
+            },
+            tx,
+          );
+        }
+
         const newOrder = await this.orderService.createOrder(
           customerId,
-          address,
+          orderAddress,
           selectedItems,
           coupon,
           subtotal,
