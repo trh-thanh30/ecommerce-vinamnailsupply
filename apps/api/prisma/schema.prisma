@@ -866,3 +866,15 @@ enum payment_method {
   BANK_TRANSFER
   CASH_ON_DELIVERY
 }
+
+model ActivityLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  admin_id    String?  @db.Uuid
+  admin_name  String
+  action      String
+  type        String   // e.g., "UPDATE", "CREATE", "DELETE"
+  created_at  DateTime @default(now())
+
+  @@index([created_at])
+  @@map("activity_log")
+}

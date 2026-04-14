@@ -51,71 +51,15 @@ export class PaymentService {
       totalAmount = Number(order.total_amount);
       order_code = order.order_code;
     } else {
-      // ── Scenario 1: New Checkout (Create Order First) ──────────────────
-      if (!dto.selected_item_ids || dto.selected_item_ids.length === 0) {
-        throw new BadRequestError(
-          'Must select at least 1 product (or provide order_id)',
-        );
-      }
-
-      const { selectedItems, subtotal } =
-        await this.cartService.getSelectedItemsWithTotals(
-          customerId,
-          dto.selected_item_ids,
-        );
-
-      let address: Address;
-      if (dto.address_id) {
-        address = await this.resolveAddress(customerId, dto.address_id);
-      } else if (dto.address_line1) {
-        address = await this.addressService.create(customerId, {
-          receiver_name: `${dto.first_name} ${dto.last_name}`,
-          first_name: dto.first_name || '',
-          last_name: dto.last_name || '',
-          phone: dto.phone || '',
-          email: dto.email || '',
-          address_line1: dto.address_line1,
-          address_line2: dto.address_line2,
-          city: dto.city || '',
-          state: dto.state,
-          country: dto.country || 'GB',
-          postal_code: dto.postal_code || '',
-          is_default: false,
-        });
-      } else {
-        address = await this.resolveAddress(customerId, undefined);
-      }
-
-      const shippingFee = await this.shippingFeeService.calculateFee({
-        country: address.country,
-        area: address.city,
-        orderValue: subtotal,
-      });
-
-      let discountAmount = 0;
-      let finalShippingFee = shippingFee;
-      let coupon: Coupon | null = null;
-
-      if (dto.coupon_code) {
-        const result = await this.couponService.validateAndCalc(
-          dto.coupon_code,
-          customerId,
-          subtotal,
-          shippingFee,
-          selectedItems.map((item) => ({
-            product_id: item.product_id,
-            category_id: item.product.category_id,
-            total_price:
-              item.quantity *
-              Number(item.variant?.price ?? item.product.base_price),
-          })),
-        );
-        coupon = result.coupon;
-        discountAmount = result.discountAmount;
-        finalShippingFee = result.finalShippingFee;
-      }
-
-      totalAmount = subtotal - discountAmount + finalShippingFee;
+      const {
+        subtotal,
+        discountAmount,
+        finalShippingFee,
+        totalAmount,
+        selectedItems,
+        address,
+        coupon,
+      } = await this.calculateCheckoutState(dto, customerId);
 
       // Phase 1: Persist Order in DB transaction
       const order = await this.prisma.$transaction(async (tx) => {
@@ -169,7 +113,46 @@ export class PaymentService {
       return { order: { id: order_id, order_code }, payment };
     }
 
-    // Phase 2: Stripe Payment Intent
+    // Phase 2: Handle Zero Amount or Low Amount for Stripe
+    if (totalAmount === 0) {
+      const payment = await this.prisma.payment.create({
+        data: {
+          order_id: order_id,
+          status: payment_status.PAID,
+          amount: new Prisma.Decimal(0),
+          transaction_id: `free_${order_id}`,
+          client_secret: null,
+          gateway_ref: `free_${order_id}`,
+        },
+      });
+
+      // Update order status if it's already paid (only if it was PENDING)
+      await this.prisma.order.update({
+        where: { id: order_id },
+        data: { status: order_status.CONFIRMED },
+      });
+
+      // Cleanup cart items for free purchase
+      if (dto.selected_item_ids && dto.selected_item_ids.length > 0) {
+        await this.prisma.cartItem.deleteMany({
+          where: { id: { in: dto.selected_item_ids } },
+        });
+      }
+
+      return {
+        order: { id: order_id, order_code },
+        payment,
+      };
+    }
+
+    // Stripe minimum charge is usually 0.30 for GBP
+    if (totalAmount < 0.3) {
+      throw new BadRequestError(
+        'The minimum order amount for card payments is £0.30. Please add more items to your cart or use a different payment method.',
+      );
+    }
+
+    // Normal Stripe Payment Intent creation
     const intent = await this.stripe.paymentIntents.create({
       amount: Math.round(totalAmount * 100),
       currency: 'gbp',
@@ -192,6 +175,175 @@ export class PaymentService {
     return {
       order: { id: order_id, order_code },
       payment,
+    };
+  }
+
+  async refund(paymentId: string) {
+    const payment = await this.prisma.payment.findUnique({
+      where: { id: paymentId },
+    });
+
+    if (!payment) {
+      throw new NotFoundError('Payment record not found');
+    }
+
+    if (payment.status !== payment_status.PAID) {
+      throw new BadRequestError('Only PAID payments can be refunded');
+    }
+
+    if (!payment.transaction_id) {
+      throw new BadRequestError('No transaction ID found for this payment');
+    }
+
+    try {
+      // 1. Check if it is a Stripe payment
+      if (payment.transaction_id.startsWith('pi_')) {
+        const refund = await this.stripe.refunds.create({
+          payment_intent: payment.transaction_id,
+        });
+        return refund;
+      }
+
+      // 2. Handle other methods or manual refund
+      throw new BadRequestError(
+        'Automated refund is only supported for Stripe payments',
+      );
+    } catch (error) {
+      this.logger.error(`Refund failed for payment ${paymentId}`, error);
+      throw new BadRequestError(`Refund failed: ${error.message || error}`);
+    }
+  }
+
+  async previewCheckout(dto: CreatePaymentDto, customerId: string) {
+    const {
+      subtotal,
+      discountAmount,
+      finalShippingFee,
+      totalAmount,
+      coupon,
+      address,
+    } = await this.calculateCheckoutState(dto, customerId);
+
+    return {
+      subtotal,
+      discountAmount,
+      shippingFee: finalShippingFee,
+      totalAmount,
+      coupon_code: coupon?.code ?? null,
+      address: {
+        country: address.country,
+        city: address.city,
+      },
+    };
+  }
+
+  private async calculateCheckoutState(
+    dto: CreatePaymentDto,
+    customerId: string,
+  ) {
+    if (!dto.selected_item_ids || dto.selected_item_ids.length === 0) {
+      throw new BadRequestError('Must select at least 1 product');
+    }
+
+    const { selectedItems, subtotal } =
+      await this.cartService.getSelectedItemsWithTotals(
+        customerId,
+        dto.selected_item_ids,
+      );
+
+    let address: Address;
+    if (dto.address_id) {
+      address = await this.resolveAddress(customerId, dto.address_id);
+    } else if (dto.address_line1) {
+      // In preview mode, we might not want to PERMANENTLY create the address
+      // But for simplicity/consistency with creation flow, we use a temporary mocked address if line1 is provided but it's just a preview
+      // Actually, if it's just a preview, we can calculate fee based on input without saving to DB.
+      address = {
+        id: '', // Temporary ID for preview
+        customer_id: customerId,
+        email: dto.email || null,
+        receiver_name: `${dto.first_name} ${dto.last_name}`,
+        first_name: dto.first_name || '',
+        last_name: dto.last_name || '',
+        phone: dto.phone || '',
+        address_line1: dto.address_line1,
+        address_line2: dto.address_line2 || '',
+        city: dto.city || '',
+        state: dto.state || '',
+        postal_code: dto.postal_code || '',
+        country: dto.country || 'GB',
+        note: null,
+        is_default: false,
+        created_at: new Date(),
+        updated_at: new Date(),
+      } as Address;
+    } else {
+      // Try to get default address
+      try {
+        address = await this.resolveAddress(customerId, undefined);
+      } catch {
+        // Mock address for shipping calculation if no address exists yet
+        address = {
+          id: '',
+          customer_id: customerId,
+          email: null,
+          receiver_name: null,
+          first_name: '',
+          last_name: '',
+          phone: '',
+          address_line1: '',
+          address_line2: '',
+          city: '',
+          state: '',
+          postal_code: '',
+          country: 'GB',
+          note: null,
+          is_default: false,
+          created_at: new Date(),
+          updated_at: new Date(),
+        } as Address;
+      }
+    }
+
+    const shippingFee = await this.shippingFeeService.calculateFee({
+      country: address.country,
+      area: address.city,
+      orderValue: subtotal,
+    });
+
+    let discountAmount = 0;
+    let finalShippingFee = shippingFee;
+    let coupon: Coupon | null = null;
+
+    if (dto.coupon_code) {
+      const result = await this.couponService.validateAndCalc(
+        dto.coupon_code,
+        customerId,
+        subtotal,
+        shippingFee,
+        selectedItems.map((item) => ({
+          product_id: item.product_id,
+          category_id: item.product.category_id,
+          total_price:
+            item.quantity *
+            Number(item.variant?.price ?? item.product.base_price),
+        })),
+      );
+      coupon = result.coupon;
+      discountAmount = result.discountAmount;
+      finalShippingFee = result.finalShippingFee;
+    }
+
+    const totalAmount = subtotal - discountAmount + finalShippingFee;
+
+    return {
+      subtotal,
+      discountAmount,
+      finalShippingFee,
+      totalAmount,
+      selectedItems,
+      address,
+      coupon,
     };
   }
 

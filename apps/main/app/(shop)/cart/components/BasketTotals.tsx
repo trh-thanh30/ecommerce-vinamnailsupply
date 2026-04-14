@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
 import { useCart } from '@/app/hooks/useCart';
-import ProcessToCheckoutButton from './ProcessToCheckoutButton';
-import ContinueShoppingButton from './ContinueShoppingButton';
-import PromoCode from './PromoCode';
+import { useState } from 'react';
 import { CalculateShippingDialog } from './CalculateShippingDialog';
+import ContinueShoppingButton from './ContinueShoppingButton';
+import ProcessToCheckoutButton from './ProcessToCheckoutButton';
+import PromoCode from './PromoCode';
 
 export default function BasketTotals() {
   const { getSelectedItemCount, getSelectedTotalPrice, shippingFee, shippingAddress } = useCart();

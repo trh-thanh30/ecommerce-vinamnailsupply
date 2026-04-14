@@ -1,8 +1,10 @@
-import { Controller, Post, Body } from '@nestjs/common';
-import { PaymentService } from './payment.service';
-import { CreatePaymentDto } from './dto/create-payment.dto';
+import { Body, Controller, Param, Post } from '@nestjs/common';
+import { user_role } from '@prisma/client';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
+import { Roles } from 'app/common/decorators/roles.decorator';
+import { CreatePaymentDto } from './dto/create-payment.dto';
+import { PaymentService } from './payment.service';
 
 @Controller('payment')
 export class PaymentController {
@@ -18,5 +20,19 @@ export class PaymentController {
       createPaymentDto,
       customerId,
     );
+  }
+
+  @Post('preview')
+  preview(
+    @Body() createPaymentDto: CreatePaymentDto,
+    @CurrentCustomerId() customerId: string,
+  ) {
+    return this.paymentService.previewCheckout(createPaymentDto, customerId);
+  }
+
+  @Post('refund/:id')
+  @Roles([user_role.ADMIN])
+  refund(@Param('id') id: string) {
+    return this.paymentService.refund(id);
   }
 }

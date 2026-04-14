@@ -3,13 +3,27 @@
 import React from 'react';
 import Image from 'next/image';
 import { useCart } from '@/app/hooks/useCart';
+import { cn } from '@/lib/utils';
 
-export default function OrderReview() {
+export default function OrderReview({
+  previewData,
+  isPreviewLoading,
+}: {
+  previewData?: {
+    subtotal: number;
+    discountAmount: number;
+    shippingFee: number;
+    totalAmount: number;
+    coupon_code: string | null;
+  } | null;
+  isPreviewLoading?: boolean;
+}) {
   const { items, selectedItemIds, getSelectedTotalPrice } = useCart();
 
   const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
   const selectedItems = items.filter((item) => (selection || []).includes(item.id));
-  const totalPrice = getSelectedTotalPrice();
+  const subtotal = previewData?.subtotal ?? getSelectedTotalPrice();
+  const total = previewData?.totalAmount ?? subtotal;
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -59,34 +73,56 @@ export default function OrderReview() {
         </div>
 
         {/* Summary Totals */}
-        <div className="space-y-4 pt-6 border-t border-zinc-100">
+        <div
+          className={cn(
+            'space-y-4 pt-6 border-t border-zinc-100',
+            isPreviewLoading && 'animate-pulse opacity-50',
+          )}
+        >
           <div className="flex justify-between text-xs font-medium text-zinc-500 uppercase tracking-widest">
             <span>Subtotal</span>
-            <span className="text-base font-semibold text-gray-900">£{totalPrice.toFixed(2)}</span>
+            <span className="text-base font-semibold text-gray-900">£{subtotal.toFixed(2)}</span>
           </div>
+
+          {previewData && previewData.discountAmount > 0 && (
+            <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
+              <span>Discount ({previewData.coupon_code})</span>
+              <span className="text-base font-semibold">
+                -£{previewData.discountAmount.toFixed(2)}
+              </span>
+            </div>
+          )}
 
           <div className="flex justify-between items-start text-xs pt-4 border-t border-zinc-50">
             <span className="font-medium text-zinc-500 uppercase tracking-widest">Shipping</span>
             <div className="text-right">
-              <p className="text-gray-900 font-medium uppercase text-[11px] tracking-widest bg-zinc-50 px-2 py-0.5 inline-block border border-zinc-100">
-                Free Shipping
-              </p>
+              {previewData ? (
+                previewData.shippingFee === 0 ? (
+                  <p className="text-primary-400 font-bold uppercase text-[11px] tracking-widest bg-primary-50 px-2 py-0.5 inline-block border border-primary-100">
+                    Free Shipping
+                  </p>
+                ) : (
+                  <p className="text-gray-900 font-semibold text-base tracking-tight">
+                    £{previewData.shippingFee.toFixed(2)}
+                  </p>
+                )
+              ) : (
+                <p className="text-[11px] text-zinc-400 font-medium italic">
+                  Calculated at next step
+                </p>
+              )}
               <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
                 to United Kingdom
               </p>
             </div>
           </div>
 
-          <div className="flex justify-between items-end pt-6 border-t border-zinc-100">
-            <span className="text-2xl font-semibold text-zinc-900 uppercase tracking-widest">
-              Total
-            </span>
+          <div className="flex justify-between items-end pt-6 border-t border-zinc-100 text-zinc-900">
+            <span className="text-2xl font-bold uppercase tracking-widest">Total</span>
             <div className="text-right">
-              <p className="text-4xl font-medium text-primary-400 tracking-tight">
-                £{totalPrice.toFixed(2)}
-              </p>
+              <p className="text-4xl font-black tracking-tighter">£{total.toFixed(2)}</p>
               <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
-                Includes £{(totalPrice * 0.2).toFixed(2)} VAT
+                Includes £{(total * 0.2).toFixed(2)} VAT
               </p>
             </div>
           </div>

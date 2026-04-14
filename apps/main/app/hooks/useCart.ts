@@ -1,9 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
-import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
-import { useToast } from '@repo/shared';
-import { type Product } from '@repo/shared';
 import { useCartStore } from '@/app/(shop)/store/useCartStore';
+import { useToast, type Product } from '@repo/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef } from 'react';
+import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
 import { useLoadingStore } from '../store/useLoadingStore';
 
 export interface CartItem {
@@ -150,21 +149,25 @@ export const useCart = () => {
     removeItemMutation.mutate(id);
   };
 
-  const items: CartItem[] = (cart?.items || [])
-    .map((item: RawCartItem) => ({
-      id: item.id,
-      product_id: item.product_id,
-      variant_id: item.variant_id,
-      name: item.product?.name || 'Unknown',
-      price: Number(
-        item.variant?.price ?? item.product?.sale_price ?? item.product?.base_price ?? 0,
-      ),
-      image: item.variant?.image_url || item.product?.images?.[0] || '',
-      quantity: item.quantity,
-      variant_name: item.variant?.name,
-      slug: item.product?.slug || '',
-    }))
-    .sort((a: CartItem, b: CartItem) => a.id.localeCompare(b.id));
+  const items: CartItem[] = useMemo(
+    () =>
+      (cart?.items || [])
+        .map((item: RawCartItem) => ({
+          id: item.id,
+          product_id: item.product_id,
+          variant_id: item.variant_id,
+          name: item.product?.name || 'Unknown',
+          price: Number(
+            item.variant?.price ?? item.product?.sale_price ?? item.product?.base_price ?? 0,
+          ),
+          image: item.variant?.image_url || item.product?.images?.[0] || '',
+          quantity: item.quantity,
+          variant_name: item.variant?.name,
+          slug: item.product?.slug || '',
+        }))
+        .sort((a: CartItem, b: CartItem) => a.id.localeCompare(b.id)),
+    [cart?.items],
+  );
 
   useEffect(() => {
     if (!isLoading && items.length > 0 && selectedItemIds === null) {

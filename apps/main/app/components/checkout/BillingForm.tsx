@@ -3,7 +3,7 @@
 import { Address } from '@/app/api/address.api';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
 import { cn } from '@/lib/utils';
-import { Check, ChevronDown, MapPin, Truck, User } from 'lucide-react';
+import { ChevronDown, MapPin, Truck, User } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
@@ -15,7 +15,7 @@ interface BillingFormProps {
   errors: FieldErrors<CheckoutFormData>;
   setValue: UseFormSetValue<CheckoutFormData>;
   shipToDifferent: boolean;
-  setShipToDifferent: (val: boolean) => void;
+  setShipToDifferent?: (val: boolean) => void;
 }
 
 export default function BillingForm({
@@ -24,14 +24,12 @@ export default function BillingForm({
   errors,
   setValue,
   shipToDifferent,
-  setShipToDifferent,
 }: BillingFormProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const shippingRef = useRef<HTMLDivElement>(null);
-  const shippingToggleRef = useRef<HTMLDivElement>(null);
 
   // Auto-open form if there are errors
   useEffect(() => {
@@ -64,29 +62,6 @@ export default function BillingForm({
         });
       }
     }, 350);
-  };
-
-  const handleShippingToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const isChecked = e.target.checked;
-    setShipToDifferent(isChecked);
-
-    setTimeout(
-      () => {
-        if (shippingToggleRef.current) {
-          const headerHeight =
-            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-          const elementPosition =
-            shippingToggleRef.current.getBoundingClientRect().top + window.scrollY;
-          const offsetPosition = elementPosition - headerHeight - 20;
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth',
-          });
-        }
-      },
-      isChecked ? 100 : 300,
-    );
   };
 
   const handleAddressSelect = (address: Address) => {
@@ -213,32 +188,12 @@ export default function BillingForm({
 
           {/* Checkboxes */}
           <div className="pt-8 space-y-5 border-t border-zinc-100">
-            <div ref={shippingToggleRef}>
-              <label className="flex items-center gap-4 cursor-pointer group w-fit">
-                <div className="relative w-5 h-5">
-                  <input
-                    type="checkbox"
-                    className="peer sr-only"
-                    checked={shipToDifferent}
-                    onChange={handleShippingToggle}
-                  />
-                  <div className="w-5 h-5 border border-zinc-200 rounded-none transition-all duration-300 bg-white peer-checked:bg-primary-500 peer-checked:border-primary-500 group-hover:border-primary-400" />
-                  <div className="absolute inset-0 scale-0 peer-checked:scale-100 transition-transform duration-300 text-white flex items-center justify-center">
-                    <Check size={14} strokeWidth={4} />
-                  </div>
-                </div>
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest group-hover:text-gray-900 transition-all">
-                  Ship to a different address?
-                </span>
-              </label>
-            </div>
-
             <div
               ref={shippingRef}
               className={cn(
                 'overflow-hidden transition-all duration-700 ease-in-out',
                 shipToDifferent
-                  ? 'max-h-[2000px] opacity-100 mt-8 pt-8 border-t border-dashed border-zinc-200 visible'
+                  ? 'max-h-500 opacity-100 mt-8 pt-8 border-t border-dashed border-zinc-200 visible'
                   : 'max-h-0 opacity-0 p-0 m-0 invisible border-none',
               )}
             >

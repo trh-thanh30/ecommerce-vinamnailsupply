@@ -9,6 +9,8 @@ import MiniHero from '@/app/views/home/components/MiniHero';
 import TrustBar from '@/app/components/layout/TrustBar';
 import { ShoppingBag, Sparkles } from 'lucide-react';
 
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
+
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const { data: bestSellersData, isLoading: isBestSellersLoading } = useProducts({
@@ -36,15 +38,7 @@ export default function HomePage() {
 
       {/* 3 ─ Best Sellers */}
       <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
-      {isBestSellersLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400" />
-        </div>
-      ) : (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 md:mb-16">
-          <ProductCard products={bestSellers} />
-        </div>
-      )}
+      {isBestSellersLoading ? <ProductGridSkeleton /> : <ProductCard products={bestSellers} />}
 
       {/* 4 ─ Campaign promo banners */}
       <div className="mt-8 md:mt-16">
@@ -54,9 +48,7 @@ export default function HomePage() {
       {/* 5 ─ Latest Products */}
       <SectionDivider title="LATEST PRODUCTS" icon={Sparkles} />
       {isLatestProductsLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400" />
-        </div>
+        <ProductGridSkeleton />
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 md:mb-16">
           <ProductCard products={latestProducts} />

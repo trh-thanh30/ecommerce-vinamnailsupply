@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { User, Tag, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ChevronDown, Tag } from 'lucide-react';
+import React, { useState } from 'react';
 
 const CustomToggleCard = ({
   icon: Icon,
@@ -25,7 +25,7 @@ const CustomToggleCard = ({
       onClick={onToggle}
       className={cn(
         'flex items-center justify-between p-5 border cursor-pointer transition-all duration-300 group bg-white',
-        isOpen ? 'border-zinc-900' : 'border-zinc-100 hover:border-primary-500',
+        isOpen ? 'border-primary-500' : 'border-zinc-100 hover:border-primary-500',
       )}
     >
       <div className="flex items-center gap-4">
@@ -39,7 +39,7 @@ const CustomToggleCard = ({
         <div>
           <p
             className={cn(
-              'text-[11px] font-bold uppercase tracking-widest transition-colors',
+              'text-[11px] font-semibold uppercase tracking-widest transition-colors',
               isOpen ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-gray-900',
             )}
           >
@@ -61,7 +61,7 @@ const CustomToggleCard = ({
       className={cn(
         'overflow-hidden transition-all duration-500 ease-in-out border-x border-b border-zinc-100 bg-white',
         isOpen
-          ? 'max-h-[500px] opacity-100 p-6 visible'
+          ? 'max-h-125 opacity-100 p-6 visible'
           : 'max-h-0 opacity-0 p-0 invisible border-none',
       )}
     >
@@ -70,49 +70,16 @@ const CustomToggleCard = ({
   </div>
 );
 
-export default function CouponLoginToggles() {
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
+export default function CouponLoginToggles({
+  onApplyCoupon,
+}: {
+  onApplyCoupon: (code: string) => void;
+}) {
   const [isCouponOpen, setIsCouponOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
 
   return (
     <div className="space-y-2 mb-2">
-      <CustomToggleCard
-        icon={User}
-        title="Returning customer?"
-        linkText="Click here to login"
-        isOpen={isLoginOpen}
-        onToggle={() => setIsLoginOpen(!isLoginOpen)}
-      >
-        <p className="text-xs mb-6 font-bold text-zinc-400 uppercase tracking-widest leading-relaxed">
-          If you have shopped with us before, please enter your details below. If you are a new
-          customer, please proceed to the Billing section.
-        </p>
-        <div className="space-y-4 max-w-md">
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest">
-              Username or email <span className="text-primary-400">*</span>
-            </label>
-            <input
-              className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300"
-              placeholder="Username or email"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest">
-              Password <span className="text-primary-400">*</span>
-            </label>
-            <input
-              className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300"
-              type="password"
-              placeholder="Password"
-            />
-          </div>
-          <button className="bg-zinc-900 text-white px-8 py-3 rounded-none font-bold uppercase text-xs tracking-widest hover:bg-primary-500 transition-all">
-            Login
-          </button>
-        </div>
-      </CustomToggleCard>
-
       <CustomToggleCard
         icon={Tag}
         title="Have a coupon?"
@@ -122,16 +89,22 @@ export default function CouponLoginToggles() {
       >
         <div className="flex gap-3 max-w-md">
           <div className="grow space-y-1.5">
-            <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest">
+            <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
               Coupon code
             </label>
             <input
               className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300"
               placeholder="Coupon code"
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value)}
             />
           </div>
           <div className="flex items-end">
-            <button className="bg-zinc-900 text-white px-8 py-3 rounded-none font-bold uppercase text-xs tracking-widest hover:bg-primary-500 transition-all h-[46px]">
+            <button
+              type="button"
+              onClick={() => onApplyCoupon(couponInput)}
+              className="bg-primary-500 hover:cursor-pointer text-white px-8 py-3 rounded-none font-semibold uppercase text-xs tracking-widest hover:bg-primary-500 transition-all h-11.5"
+            >
               Apply
             </button>
           </div>

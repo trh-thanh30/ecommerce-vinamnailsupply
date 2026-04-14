@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { order_status } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
+import { order_status, Prisma } from '@prisma/client';
 import {
   BadRequestError,
   ForbiddenError,
@@ -9,62 +9,69 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 
+type ReviewDbClient = Prisma.TransactionClient | PrismaService;
+
 @Injectable()
 export class ReviewService {
-  private readonly logger = new Logger(ReviewService.name);
-
   constructor(private readonly prisma: PrismaService) {}
 
   async canReview(customerId: string, orderItemId: string) {
-    const orderItem = await this.prisma.orderItem.findUnique({
-      where: { id: orderItemId },
-      include: {
-        order: true,
-        review: true,
-      },
-    });
-
-    if (!orderItem) {
-      throw new NotFoundError('Order item not found');
-    }
-
-    if (orderItem.order.customer_id !== customerId) {
-      throw new ForbiddenError('This order item does not belong to you');
-    }
+    const orderItem = await this.getReviewableOrderItem(
+      customerId,
+      orderItemId,
+    );
 
     if (orderItem.review) {
       return { canReview: false, reason: 'ALREADY_REVIEWED' };
-    }
-
-    if (orderItem.order.status !== order_status.DELIVERED) {
-      return { canReview: false, reason: 'ORDER_NOT_DELIVERED' };
     }
 
     return { canReview: true };
   }
 
   async create(customerId: string, dto: CreateReviewDto) {
-    const check = await this.canReview(customerId, dto.order_item_id);
-    if (!check.canReview) {
-      throw new BadRequestError(`Cannot review: ${check.reason}`);
+    const orderItem = await this.getReviewableOrderItem(
+      customerId,
+      dto.order_item_id,
+    );
+    const eligibility = this.getEligibilityResult(orderItem);
+
+    if (!eligibility.canReview) {
+      throw new BadRequestError(`Cannot review: ${eligibility.reason}`);
     }
 
-    return await this.prisma.review.create({
-      data: {
-        customer_id: customerId,
-        product_id: dto.product_id,
-        order_item_id: dto.order_item_id,
-        rating: dto.rating,
-        title: dto.title,
-        content: dto.content,
-        is_verified: true,
-        is_approved: false, // Default false for moderation
-        review_images: {
-          create: dto.images?.map((assetId) => ({
-            asset_id: assetId,
-          })),
+    if (!orderItem.product_id) {
+      throw new BadRequestError('Only product order items can be reviewed');
+    }
+
+    if (orderItem.product_id !== dto.product_id) {
+      throw new BadRequestError('Review product does not match the order item');
+    }
+
+    const imageIds = this.normalizeImageIds(dto.images);
+
+    return await this.prisma.$transaction(async (tx) => {
+      const review = await tx.review.create({
+        data: {
+          customer_id: customerId,
+          product_id: dto.product_id,
+          order_item_id: dto.order_item_id,
+          rating: dto.rating,
+          title: dto.title,
+          content: dto.content,
+          images: imageIds,
+          is_verified: true,
+          is_approved: true,
+          review_images: {
+            create: imageIds.map((assetId) => ({
+              asset_id: assetId,
+            })),
+          },
         },
-      },
+      });
+
+      await this.syncProductReviewStats(tx, dto.product_id);
+
+      return review;
     });
   }
 
@@ -73,28 +80,43 @@ export class ReviewService {
       where: { id: reviewId },
     });
 
-    if (!review) throw new NotFoundError('Review not found');
-    if (review.customer_id !== customerId)
-      throw new ForbiddenError('Not your review');
-    if (review.is_approved) {
-      throw new BadRequestError(
-        'Cannot edit product review after it has been approved',
-      );
+    if (!review) {
+      throw new NotFoundError('Review not found');
     }
 
-    return await this.prisma.review.update({
-      where: { id: reviewId },
-      data: {
-        rating: dto.rating,
-        title: dto.title,
-        content: dto.content,
-        ...(dto.images && {
-          review_images: {
-            deleteMany: {},
-            create: dto.images.map((assetId) => ({ asset_id: assetId })),
-          },
-        }),
-      },
+    if (review.customer_id !== customerId) {
+      throw new ForbiddenError('Not your review');
+    }
+
+    const imageIds =
+      dto.images !== undefined ? this.normalizeImageIds(dto.images) : undefined;
+
+    return await this.prisma.$transaction(async (tx) => {
+      const updatedReview = await tx.review.update({
+        where: { id: reviewId },
+        data: {
+          rating: dto.rating,
+          title: dto.title,
+          content: dto.content,
+          ...(imageIds !== undefined && {
+            images: imageIds,
+            review_images: {
+              deleteMany: {},
+              create: imageIds.map((assetId) => ({ asset_id: assetId })),
+            },
+          }),
+        },
+      });
+
+      if (
+        review.is_approved &&
+        dto.rating !== undefined &&
+        dto.rating !== review.rating
+      ) {
+        await this.syncProductReviewStats(tx, review.product_id);
+      }
+
+      return updatedReview;
     });
   }
 
@@ -103,55 +125,37 @@ export class ReviewService {
       where: { id: reviewId },
     });
 
-    if (!review) throw new NotFoundError('Review not found');
-    if (review.is_approved)
+    if (!review) {
+      throw new NotFoundError('Review not found');
+    }
+
+    if (review.is_approved) {
       throw new BadRequestError('Review already approved');
+    }
 
     return await this.prisma.$transaction(async (tx) => {
-      // 1. Approve
       const updatedReview = await tx.review.update({
         where: { id: reviewId },
         data: { is_approved: true },
       });
 
-      // 2. Update Product Stats
-      const product = await tx.product.findUnique({
-        where: { id: review.product_id },
-      });
-
-      if (!product) throw new NotFoundError('Product not found');
-
-      const r = review.rating;
-      const newReviewCount = product.review_count + 1;
-      const ratingField = `rating_${r}_count` as keyof typeof product;
-      const currentRatingCount = (product[ratingField] as number) || 0;
-
-      // New Average = (OldAvg * OldCount + NewRating) / NewCount
-      const newAvgRating =
-        (product.avg_rating * product.review_count + r) / newReviewCount;
-
-      await tx.product.update({
-        where: { id: review.product_id },
-        data: {
-          avg_rating: newAvgRating,
-          review_count: newReviewCount,
-          [ratingField]: currentRatingCount + 1,
-        },
-      });
+      await this.syncProductReviewStats(tx, review.product_id);
 
       return updatedReview;
     });
   }
 
   async findByProduct(productId: string, page = 1, limit = 10) {
-    const skip = (page - 1) * limit;
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.max(1, limit);
+    const skip = (safePage - 1) * safeLimit;
 
     const [total, items] = await Promise.all([
       this.prisma.review.count({
-        where: { product_id: productId, is_approved: true },
+        where: { product_id: productId },
       }),
       this.prisma.review.findMany({
-        where: { product_id: productId, is_approved: true },
+        where: { product_id: productId },
         include: {
           customer: {
             select: { username: true },
@@ -162,7 +166,7 @@ export class ReviewService {
         },
         orderBy: { created_at: 'desc' },
         skip,
-        take: limit,
+        take: safeLimit,
       }),
     ]);
 
@@ -170,8 +174,8 @@ export class ReviewService {
       items,
       meta: {
         total,
-        page,
-        last_page: Math.ceil(total / limit),
+        page: safePage,
+        last_page: Math.ceil(total / safeLimit),
       },
     };
   }
@@ -190,7 +194,9 @@ export class ReviewService {
       },
     });
 
-    if (!product) throw new NotFoundError('Product not found');
+    if (!product) {
+      throw new NotFoundError('Product not found');
+    }
 
     return product;
   }
@@ -200,49 +206,150 @@ export class ReviewService {
       where: { id: reviewId },
     });
 
-    if (!review) throw new NotFoundError('Review not found');
-
-    if (!review.is_approved) {
-      // Just delete if not approved
-      return await this.prisma.review.delete({ where: { id: reviewId } });
+    if (!review) {
+      throw new NotFoundError('Review not found');
     }
 
-    // If approved, we must update product stats in transaction
     return await this.prisma.$transaction(async (tx) => {
-      // 1. Delete review
       const deletedReview = await tx.review.delete({
         where: { id: reviewId },
       });
 
-      // 2. Update Product Stats (Reverse)
-      const product = await tx.product.findUnique({
-        where: { id: review.product_id },
-      });
-
-      if (!product) return deletedReview; // Product might have been deleted too
-
-      const r = review.rating;
-      const newReviewCount = Math.max(0, product.review_count - 1);
-      const ratingField = `rating_${r}_count` as keyof typeof product;
-      const currentRatingCount = (product[ratingField] as number) || 0;
-
-      let newAvgRating = 0;
-      if (newReviewCount > 0) {
-        // New Average = (OldAvg * OldCount - DeletedRating) / NewCount
-        newAvgRating =
-          (product.avg_rating * product.review_count - r) / newReviewCount;
+      if (review.is_approved) {
+        await this.syncProductReviewStats(tx, review.product_id);
       }
 
-      await tx.product.update({
-        where: { id: review.product_id },
-        data: {
-          avg_rating: newAvgRating,
-          review_count: newReviewCount,
-          [ratingField]: Math.max(0, currentRatingCount - 1),
-        },
-      });
-
       return deletedReview;
+    });
+  }
+
+  private async getReviewableOrderItem(
+    customerId: string,
+    orderItemId: string,
+  ) {
+    const orderItem = await this.prisma.orderItem.findUnique({
+      where: { id: orderItemId },
+      include: {
+        order: {
+          select: {
+            customer_id: true,
+            status: true,
+          },
+        },
+        review: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!orderItem) {
+      throw new NotFoundError('Order item not found');
+    }
+
+    if (orderItem.order.customer_id !== customerId) {
+      throw new ForbiddenError('This order item does not belong to you');
+    }
+
+    return orderItem;
+  }
+
+  private getEligibilityResult(orderItem: {
+    review: { id: string } | null;
+    order: { status: order_status };
+  }) {
+    if (orderItem.review) {
+      return { canReview: false, reason: 'ALREADY_REVIEWED' } as const;
+    }
+
+    return { canReview: true } as const;
+  }
+
+  private normalizeImageIds(images?: string[]) {
+    if (!images?.length) {
+      return [];
+    }
+
+    return [...new Set(images.map((image) => image.trim()).filter(Boolean))];
+  }
+
+  private async syncProductReviewStats(db: ReviewDbClient, productId: string) {
+    const product = await db.product.findUnique({
+      where: { id: productId },
+      select: { id: true },
+    });
+
+    if (!product) {
+      throw new NotFoundError('Product not found');
+    }
+
+    const [reviewAggregate, reviewBreakdown] = await Promise.all([
+      db.review.aggregate({
+        where: {
+          product_id: productId,
+          is_approved: true,
+        },
+        _avg: {
+          rating: true,
+        },
+        _count: {
+          id: true,
+        },
+      }),
+      db.review.groupBy({
+        by: ['rating'],
+        where: {
+          product_id: productId,
+          is_approved: true,
+        },
+        _count: {
+          rating: true,
+        },
+      }),
+    ]);
+
+    const ratingCountMap = {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0,
+    };
+
+    for (const item of reviewBreakdown) {
+      switch (item.rating) {
+        case 1:
+          ratingCountMap[1] = item._count.rating;
+          break;
+        case 2:
+          ratingCountMap[2] = item._count.rating;
+          break;
+        case 3:
+          ratingCountMap[3] = item._count.rating;
+          break;
+        case 4:
+          ratingCountMap[4] = item._count.rating;
+          break;
+        case 5:
+          ratingCountMap[5] = item._count.rating;
+          break;
+        default:
+          break;
+      }
+    }
+
+    await db.product.update({
+      where: { id: productId },
+      data: {
+        avg_rating: reviewAggregate._avg.rating ?? 0,
+        review_count: reviewAggregate._count.id,
+        rating_1_count: ratingCountMap[1],
+        rating_2_count: ratingCountMap[2],
+        rating_3_count: ratingCountMap[3],
+        rating_4_count: ratingCountMap[4],
+        rating_5_count: ratingCountMap[5],
+      },
     });
   }
 }

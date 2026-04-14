@@ -33,7 +33,21 @@ export interface PaymentIntentResponse {
   };
 }
 
+export interface CheckoutPreviewResponse {
+  success: boolean;
+  data: {
+    subtotal: number;
+    discountAmount: number;
+    shippingFee: number;
+    totalAmount: number;
+    coupon_code: string | null;
+  };
+}
+
 export const paymentApi = {
   createPaymentIntent: (data: CreatePaymentIntentDto) =>
     http.post<PaymentIntentResponse>('/payment', data),
+
+  previewCheckout: (data: CreatePaymentIntentDto) =>
+    http.post<CheckoutPreviewResponse>('/payment/preview', data),
 };

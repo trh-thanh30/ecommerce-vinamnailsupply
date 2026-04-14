@@ -64,6 +64,11 @@ export class WebhookController {
           console.log('Payment Failed');
           break;
 
+        case 'charge.refunded':
+          await this.webhookService.handleRefundSucceeded(event.data.object);
+          console.log('Charge Refunded');
+          break;
+
         default:
           // Không throw — Stripe sẽ retry nếu trả về non-2xx
           break;

@@ -3,11 +3,12 @@
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useCart } from '@/app/hooks/useCart';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
 import { paymentApi } from '@/app/api/payment.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
+import CouponLoginToggles from '@/app/components/checkout/CouponLoginToggles';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
@@ -33,11 +34,54 @@ if (!isValidKey) {
 
 const stripePromise = isValidKey ? loadStripe(stripePublicKey!) : null;
 
+/**
+ * Maps Stripe error codes to user-friendly messages.
+ * @param code Stripe error code
+ * @returns Human-readable message
+ */
+const mapStripeError = (code?: string): string => {
+  switch (code) {
+    case 'card_declined':
+      return 'Your card was declined. Please try another payment method.';
+    case 'expired_card':
+      return 'Your card has expired. Please use a different card.';
+    case 'incorrect_cvc':
+      return 'The CVC code is incorrect. Please check and try again.';
+    case 'processing_error':
+      return 'An error occurred while processing your card. Please try again.';
+    case 'rate_limit':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'incomplete_number':
+      return 'The card number is incomplete.';
+    case 'incomplete_expiry':
+      return 'The expiration date is incomplete.';
+    case 'incomplete_cvc':
+      return 'The CVC code is incomplete.';
+    default:
+      return 'Payment failed. Please check your details and try again.';
+  }
+};
+
 function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: string) => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const { items, getSelectedTotalPrice, selectedItemIds, clearSelection } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const [previewData, setPreviewData] = useState<{
+    subtotal: number;
+    discountAmount: number;
+    shippingFee: number;
+    totalAmount: number;
+    coupon_code: string | null;
+  } | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<string>('');
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isStickyVisible, setIsStickyVisible] = useState(false);
@@ -78,6 +122,90 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
       setValue('billing_email', user.email);
     }
   }, [user?.email, billingEmail, setValue]);
+
+  // --- Checkout Preview Logic ---
+  const billingAddressId = watch('billing_address_id');
+  const billingCountry = watch('billing_country');
+  const billingCity = watch('billing_city');
+  const prevCouponRef = useRef<string>('');
+
+  useEffect(() => {
+    const fetchPreview = async () => {
+      if (!mounted) return;
+
+      const validSelectedIds = (selectedItemIds || []).filter((id) =>
+        items.some((item) => item.id === id),
+      );
+      const cartItemIds =
+        validSelectedIds.length > 0 ? validSelectedIds : items.map((item) => item.id);
+
+      if (cartItemIds.length === 0) return;
+
+      setIsPreviewLoading(true);
+      try {
+        const payload = {
+          selected_item_ids: cartItemIds,
+          address_id: billingAddressId,
+          coupon_code: appliedCoupon || undefined,
+          // Add basic address info if address_id not yet provided
+          country: billingCountry,
+          city: billingCity,
+        };
+
+        const response = await paymentApi.previewCheckout(payload);
+        if (response.data.success) {
+          setPreviewData(response.data.data);
+
+          // If the user just applied a coupon, show success toast
+          if (appliedCoupon && appliedCoupon !== prevCouponRef.current) {
+            if (response.data.data.coupon_code) {
+              toast.success(`Coupon "${appliedCoupon}" applied!`);
+            } else {
+              toast.error('Coupon is not valid for this order.');
+            }
+          }
+        }
+      } catch (error: unknown) {
+        console.error('[Checkout] Preview error:', error);
+
+        // If the error occurred while applying a coupon specifically
+        if (appliedCoupon && appliedCoupon !== prevCouponRef.current) {
+          interface ApiError {
+            response?: {
+              data?: {
+                message?: string;
+                error?: { message?: string };
+              };
+            };
+            message?: string;
+          }
+
+          const err = error as ApiError;
+          const message =
+            err.response?.data?.error?.message ||
+            err.response?.data?.message ||
+            err.message ||
+            'Could not apply coupon.';
+          toast.error(message);
+          setAppliedCoupon('');
+        }
+      } finally {
+        setIsPreviewLoading(false);
+        prevCouponRef.current = appliedCoupon;
+      }
+    };
+
+    fetchPreview();
+  }, [
+    mounted,
+    selectedItemIds,
+    items,
+    appliedCoupon,
+    billingAddressId,
+    billingCountry,
+    billingCity,
+  ]);
+  // -----------------------------
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     const isStripeMethod = data.payment_method === 'STRIPE';
@@ -147,6 +275,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
         // Step 2: Create Payment Intent + Order in Backend
         const response = await paymentApi.createPaymentIntent({
           selected_item_ids: cartItemIds,
+          coupon_code: appliedCoupon || undefined,
           ...addressPayload,
         });
 
@@ -154,6 +283,12 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
         const { order_code } = response.data.data.order;
 
         if (!client_secret) {
+          // If the amount is 0, it's a free checkout handled by the backend
+          if (previewData?.totalAmount === 0 || Number(response.data.data.payment.amount) === 0) {
+            handleSuccessRedirect('🎉 Order placed successfully!', order_code);
+            return;
+          }
+
           toast.error('Failed to initialize payment. Please try again.');
           setIsSubmitting(false);
           return;
@@ -174,7 +309,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
         onSetSuccess(order_code);
 
         if (result.error) {
-          toast.error(result.error.message || 'Payment failed. Please try again.');
+          toast.error(mapStripeError(result.error.code));
           setIsSubmitting(false);
           return;
         }
@@ -185,6 +320,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
         const response = await paymentApi.createPaymentIntent({
           selected_item_ids: cartItemIds,
           payment_method: 'CASH_ON_DELIVERY',
+          coupon_code: appliedCoupon || undefined,
           ...addressPayload,
         });
 
@@ -270,6 +406,8 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
           noValidate
           className="space-y-8"
         >
+          <CouponLoginToggles onApplyCoupon={(code) => setAppliedCoupon(code)} />
+
           <div className="bg-white shadow-sm overflow-hidden">
             <BillingForm
               register={register}
@@ -312,18 +450,32 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
                 </span>
                 <div className="h-px w-12 bg-white/20 group-hover:w-16 transition-all duration-500" />
                 <span className="relative z-10 font-black text-xl md:text-2xl group-hover:scale-110 transition-transform duration-500">
-                  £{getSelectedTotalPrice().toFixed(2)}
+                  £{(previewData?.totalAmount ?? getSelectedTotalPrice()).toFixed(2)}
                 </span>
               </>
             )}
           </button>
         </form>
       </div>
+
+      {/* Full-page Loading Overlay for Payment Confirmation */}
+      {isSubmitting && (
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-md z-9999 flex flex-col items-center justify-center animate-in fade-in duration-500 overflow-hidden">
+          <div className="relative w-24 h-24 mb-8">
+            <div className="absolute inset-0 border-4 border-zinc-100 rounded-full" />
+            <div className="absolute inset-0 border-4 border-primary-500 rounded-full border-t-transparent animate-spin" />
+          </div>
+          <h3 className="text-2xl font-bold tracking-tight mb-2">Processing Your Order</h3>
+          <p className="text-zinc-500 animate-pulse">
+            Please do not refresh the page or close the window...
+          </p>
+        </div>
+      )}
       {/* Right Column: Order Summary & Review */}
       <div className="lg:col-span-5 relative">
         <div className="sticky top-10 space-y-6">
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
-            <OrderReview />
+            <OrderReview previewData={previewData} isPreviewLoading={isPreviewLoading} />
           </div>
 
           {/* Spacer on mobile so the fixed button doesn't hide the bottom content */}

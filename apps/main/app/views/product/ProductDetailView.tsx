@@ -2,7 +2,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 import ProductGallery from '@/app/(shop)/product-category/components/ProductGallery';
 import ProductInfo from '@/app/(shop)/product-category/components/ProductInfo';
@@ -12,6 +12,8 @@ import StickyAddToBasket from '@/app/(shop)/product-category/components/StickyAd
 import ReviewList from '@/app/components/reviews/ReviewList';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 
+import ProductDetailSkeleton from './components/ProductDetailSkeleton';
+
 export default function ProductDetailView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
@@ -19,14 +21,7 @@ export default function ProductDetailView() {
   const { data: product, isLoading, error } = useProductBySlug(slug);
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Loader2 className="w-12 h-12 animate-spin text-primary-400" />
-        <p className="text-sm font-bold uppercase tracking-widest text-zinc-400">
-          Loading Product...
-        </p>
-      </div>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   if (error || !product) {

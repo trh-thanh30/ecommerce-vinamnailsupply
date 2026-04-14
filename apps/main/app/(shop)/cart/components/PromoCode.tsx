@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
 import { Ticket } from 'lucide-react';
+import React, { useState } from 'react';
 
 export default function PromoCode() {
   const [code, setCode] = useState('');
