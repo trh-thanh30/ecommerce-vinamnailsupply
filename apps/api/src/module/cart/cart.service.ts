@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AddCartItemDto, UpdateCartItemDto } from './dto/cart.dto';
 import { BadRequestError, NotFoundError } from 'app/common/response';
+import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 
 @Injectable()
 export class CartService {
@@ -47,10 +48,11 @@ export class CartService {
     const cart = await this.getCart(customerId, tx);
 
     const subtotal = cart.items.reduce((sum, item) => {
-      const price =
-        item.variant?.price ??
-        item.product.sale_price ??
-        item.product.base_price;
+      const price = resolveEffectivePrice({
+        variantPrice: item.variant?.price,
+        salePrice: item.product.sale_price,
+        basePrice: item.product.base_price,
+      });
       return sum + Number(price) * item.quantity;
     }, 0);
 
@@ -88,10 +90,11 @@ export class CartService {
 
     // Tính subtotal chỉ từ selected items
     const subtotal = selectedItems.reduce((sum, item) => {
-      const price =
-        item.variant?.price ??
-        item.product.sale_price ??
-        item.product.base_price;
+      const price = resolveEffectivePrice({
+        variantPrice: item.variant?.price,
+        salePrice: item.product.sale_price,
+        basePrice: item.product.base_price,
+      });
       return sum + Number(price) * item.quantity;
     }, 0);
 

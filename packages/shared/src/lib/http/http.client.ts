@@ -27,6 +27,14 @@ function hasRefreshTokenCookie(): boolean {
   return tokenStore.hasRefreshToken();
 }
 
+function isAccessTokenAuthMessage(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return (
+    normalized.includes('invalid or expired access token') ||
+    normalized.includes('access token not found in authorization header')
+  );
+}
+
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -156,16 +164,18 @@ function buildApiError(error: AxiosError | unknown, suppressToast = false): ApiE
     const message =
       resData?.error?.message ?? resData?.message ?? error.message ?? 'An unknown error occurred';
 
-    if (!suppressToast) {
+    const silent = suppressToast || (status === 401 && isAccessTokenAuthMessage(message));
+
+    if (!silent) {
       toast.error(message);
     }
 
-    return new ApiError(status, message, resData);
+    return new ApiError(status, message, resData, silent);
   }
 
   const unknownMessage = String(error);
   if (!suppressToast) {
     toast.error(unknownMessage);
   }
-  return new ApiError(0, unknownMessage);
+  return new ApiError(0, unknownMessage, undefined, suppressToast);
 }

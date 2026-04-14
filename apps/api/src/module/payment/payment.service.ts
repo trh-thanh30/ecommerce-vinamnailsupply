@@ -2,16 +2,19 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   Address,
   Coupon,
+  inventory_action,
   order_status,
   payment_method,
   payment_status,
   Prisma,
 } from '@prisma/client';
+import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AddressService } from 'app/module/address/address.service';
 import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
+import { InventoryService } from 'app/module/inventory/inventory.service';
 import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service';
 import Stripe from 'stripe';
 import { OrderService } from './../order/order.service';
@@ -26,6 +29,7 @@ export class PaymentService {
     private readonly shippingFeeService: ShippingFeeService,
     private readonly addressService: AddressService,
     private readonly orderService: OrderService,
+    private readonly inventoryService: InventoryService,
     private readonly stripe: Stripe,
     private readonly logger: Logger,
   ) {}
@@ -55,7 +59,7 @@ export class PaymentService {
         subtotal,
         discountAmount,
         finalShippingFee,
-        totalAmount,
+        totalAmount: checkoutTotalAmount,
         selectedItems,
         address,
         coupon,
@@ -95,7 +99,7 @@ export class PaymentService {
           subtotal,
           discountAmount,
           finalShippingFee,
-          totalAmount,
+          checkoutTotalAmount,
           tx,
         );
 
@@ -113,6 +117,7 @@ export class PaymentService {
 
       order_id = order.id;
       order_code = order.order_code;
+      totalAmount = checkoutTotalAmount;
     }
 
     // Cash on Delivery handler
@@ -121,6 +126,7 @@ export class PaymentService {
         data: {
           order_id: order_id,
           status: payment_status.PENDING,
+          payment_method: payment_method.CASH_ON_DELIVERY,
           amount: new Prisma.Decimal(totalAmount),
           transaction_id: `cod_${order_id}`,
           client_secret: null,
@@ -137,31 +143,33 @@ export class PaymentService {
       return { order: { id: order_id, order_code }, payment };
     }
 
-    // Phase 2: Handle Zero Amount or Low Amount for Stripe
     if (totalAmount === 0) {
-      const payment = await this.prisma.payment.create({
-        data: {
-          order_id: order_id,
-          status: payment_status.PAID,
-          amount: new Prisma.Decimal(0),
-          transaction_id: `free_${order_id}`,
-          client_secret: null,
-          gateway_ref: `free_${order_id}`,
-        },
-      });
-
-      // Update order status if it's already paid (only if it was PENDING)
-      await this.prisma.order.update({
-        where: { id: order_id },
-        data: { status: order_status.CONFIRMED },
-      });
-
-      // Cleanup cart items for free purchase
-      if (dto.selected_item_ids && dto.selected_item_ids.length > 0) {
-        await this.prisma.cartItem.deleteMany({
-          where: { id: { in: dto.selected_item_ids } },
+      const payment = await this.prisma.$transaction(async (tx) => {
+        const freePayment = await tx.payment.create({
+          data: {
+            order_id: order_id,
+            status: payment_status.PAID,
+            payment_method: payment_method.STRIPE,
+            amount: new Prisma.Decimal(0),
+            transaction_id: `free_${order_id}`,
+            client_secret: null,
+            gateway_ref: `free_${order_id}`,
+            paid_at: new Date(),
+            gateway_data: {
+              provider: 'stripe',
+              skipped_payment_intent: true,
+              reason:
+                'Stripe PaymentIntent does not support a zero amount charge.',
+              total_amount: '0.00',
+              currency: 'gbp',
+            } as Prisma.InputJsonValue,
+          },
         });
-      }
+
+        await this.fulfillPaidOrder(order_id, customerId, tx);
+
+        return freePayment;
+      });
 
       return {
         order: { id: order_id, order_code },
@@ -181,7 +189,11 @@ export class PaymentService {
       amount: Math.round(totalAmount * 100),
       currency: 'gbp',
       automatic_payment_methods: { enabled: true },
-      metadata: { customer_id: customerId, order_id: order_id },
+      metadata: {
+        customer_id: customerId,
+        order_id: order_id,
+        total_amount: totalAmount.toFixed(2),
+      },
     });
 
     // Phase 3: Persist Payment record
@@ -189,8 +201,10 @@ export class PaymentService {
       data: {
         order_id: order_id,
         status: payment_status.PENDING,
+        payment_method: payment_method.STRIPE,
         amount: new Prisma.Decimal(totalAmount),
         transaction_id: intent.id,
+        payment_intent_id: intent.id,
         client_secret: intent.client_secret,
         gateway_ref: intent.id,
       },
@@ -350,7 +364,11 @@ export class PaymentService {
           category_id: item.product.category_id,
           total_price:
             item.quantity *
-            Number(item.variant?.price ?? item.product.base_price),
+            resolveEffectivePrice({
+              variantPrice: item.variant?.price,
+              salePrice: item.product.sale_price,
+              basePrice: item.product.base_price,
+            }),
         })),
       );
       coupon = result.coupon;
@@ -369,6 +387,69 @@ export class PaymentService {
       address,
       coupon,
     };
+  }
+
+  private async fulfillPaidOrder(
+    orderId: string,
+    customerId: string | undefined,
+    tx: Prisma.TransactionClient,
+  ) {
+    await tx.order.update({
+      where: { id: orderId },
+      data: { status: order_status.PROCESSING },
+    });
+
+    const orderItems = await tx.orderItem.findMany({
+      where: { order_id: orderId },
+    });
+
+    for (const item of orderItems) {
+      const inventory = await tx.inventory.findFirst({
+        where: {
+          ...(item.variant_id
+            ? { variant_id: item.variant_id }
+            : { product_id: item.product_id }),
+        },
+      });
+
+      if (inventory && inventory.is_tracking) {
+        await this.inventoryService.updateStock(
+          inventory.id,
+          {
+            action: inventory_action.EXPORT,
+            quantity: item.quantity,
+            note: `Automatically deducted after successful payment for order #${orderId}`,
+            ref_id: orderId,
+          },
+          undefined,
+          tx,
+        );
+      }
+    }
+
+    if (!customerId) {
+      return;
+    }
+
+    const cart = await tx.cart.findUnique({
+      where: { customer_id: customerId },
+    });
+
+    if (!cart) {
+      return;
+    }
+
+    for (const item of orderItems) {
+      if (item.product_id) {
+        await tx.cartItem.deleteMany({
+          where: {
+            cart_id: cart.id,
+            product_id: item.product_id,
+            variant_id: item.variant_id,
+          },
+        });
+      }
+    }
   }
 
   /**

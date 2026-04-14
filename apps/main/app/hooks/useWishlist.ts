@@ -1,4 +1,4 @@
-import { useToast, type WishItem } from '@repo/shared';
+import { isSilentAuthError, useToast, type WishItem } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { wishlistApi } from '../api/wishlist.api';
 import { useLoadingStore } from '../store/useLoadingStore';
@@ -36,6 +36,10 @@ export const useWishlist = () => {
       queryClient.invalidateQueries({ queryKey: ['wishlist'] });
     },
     onError: (error) => {
+      if (isSilentAuthError(error)) {
+        return;
+      }
+
       toast.error(error.message || 'Action failed');
     },
     onSettled: () => stopLoading(),

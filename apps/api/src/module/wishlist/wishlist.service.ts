@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { product_status, WishItem } from '@prisma/client';
+import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AddWishListDto } from './dto/add-wishlist.dto';
@@ -40,7 +41,10 @@ export class WishlistService {
     }
 
     let variantName: string | null = null;
-    let itemPrice = product.sale_price ?? product.base_price;
+    let itemPrice = resolveEffectivePrice({
+      salePrice: product.sale_price,
+      basePrice: product.base_price,
+    });
 
     if (dto.variant_id) {
       const variant = product.variants.find((v) => v.id === dto.variant_id);
@@ -50,7 +54,11 @@ export class WishlistService {
         );
       }
       variantName = variant.name;
-      itemPrice = variant.price;
+      itemPrice = resolveEffectivePrice({
+        variantPrice: variant.price,
+        salePrice: product.sale_price,
+        basePrice: product.base_price,
+      });
     }
 
     const wishlist = await this.prisma.wishlist.upsert({

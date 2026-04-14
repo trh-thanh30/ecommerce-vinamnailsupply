@@ -10,6 +10,7 @@ import { stripeConfig } from 'app/config';
 import { ConfigType } from '@nestjs/config';
 import Stripe from 'stripe';
 import { OrderModule } from 'app/module/order/order.module';
+import { InventoryModule } from 'app/module/inventory/inventory.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { OrderModule } from 'app/module/order/order.module';
     ShippingFeeModule,
     AddressModule,
     OrderModule,
+    InventoryModule,
   ],
   controllers: [PaymentController],
   providers: [

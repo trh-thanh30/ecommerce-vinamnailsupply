@@ -6,6 +6,7 @@ import Stripe from 'stripe';
 import {
   Controller,
   Inject,
+  Logger,
   Post,
   type RawBodyRequest,
   Req,
@@ -13,8 +14,10 @@ import {
 import { BadRequestError } from 'app/common/response';
 import { Public } from 'app/common/decorators/public.decorator';
 
-@Controller('webhook')
+@Controller(['webhook', 'webhooks'])
 export class WebhookController {
+  private readonly logger = new Logger(WebhookController.name);
+
   constructor(
     private readonly webhookService: WebhookService,
     private readonly stripe: Stripe,
@@ -23,11 +26,12 @@ export class WebhookController {
   ) {}
 
   @Public()
-  @Post('payment')
+  @Post(['payment', 'stripe'])
   async handleWebhook(@Req() req: RawBodyRequest<Request>) {
     const sigHeader = req.headers['stripe-signature'];
+    const signature = Array.isArray(sigHeader) ? sigHeader[0] : sigHeader;
 
-    if (!sigHeader) {
+    if (!signature) {
       throw new BadRequestError('Missing stripe-signature header');
     }
 
@@ -42,11 +46,10 @@ export class WebhookController {
     try {
       event = this.stripe.webhooks.constructEvent(
         rawBody,
-        sigHeader,
+        signature,
         this.configStripe.webhookSecret,
       );
-      console.log(event);
-      console.log(event.type);
+      this.logger.log(`Received Stripe webhook event: ${event.type}`);
     } catch (err: any) {
       throw new BadRequestError(`Webhook signature invalid: ${err.message}`);
     }
@@ -56,24 +59,26 @@ export class WebhookController {
       switch (event.type) {
         case 'payment_intent.succeeded':
           await this.webhookService.handlePaymentSucceeded(event.data.object);
-          console.log('Payment Succeeded');
           break;
 
         case 'payment_intent.payment_failed':
           await this.webhookService.handlePaymentFailed(event.data.object);
-          console.log('Payment Failed');
           break;
 
         case 'charge.refunded':
           await this.webhookService.handleRefundSucceeded(event.data.object);
-          console.log('Charge Refunded');
           break;
 
         default:
+          this.logger.debug(`Unhandled Stripe webhook event: ${event.type}`);
           // Không throw — Stripe sẽ retry nếu trả về non-2xx
           break;
       }
     } catch (err) {
+      this.logger.error(
+        `Stripe webhook handler failed for event ${event.type}`,
+        err instanceof Error ? err.stack : String(err),
+      );
       throw new BadRequestError(`Webhook handler error: ${err.message}`);
     }
 
