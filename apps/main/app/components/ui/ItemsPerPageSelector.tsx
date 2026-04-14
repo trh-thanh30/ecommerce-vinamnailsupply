@@ -27,12 +27,12 @@ export default function ItemsPerPageSelector({ value, onChange }: ItemsPerPageSe
 
   return (
     <div className="relative flex items-center gap-2 select-none" ref={dropdownRef}>
-      <span className="text-xs font-semibold text-zinc-700 uppercase tracking-widest hidden sm:inline">
+      <span className="text-xs font-semibold text-primary-400 uppercase tracking-widest hidden sm:inline">
         Items per page
       </span>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-4.5 py-1.5 bg-white border border-zinc-50 rounded-full hover:cursor-pointer transition-colors shadow-xs"
+        className="flex items-center gap-2 px-4.5 py-1.5 bg-white border border-primary-400 rounded-full hover:cursor-pointer transition-colors shadow-xs"
       >
         {value}
         <ChevronDown
