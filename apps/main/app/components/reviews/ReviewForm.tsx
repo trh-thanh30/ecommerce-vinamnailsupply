@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Send, Image as ImageIcon, X, Camera } from 'lucide-react';
+import { useState } from 'react';
+import { Send, X, Camera } from 'lucide-react';
+import Image from 'next/image';
 import StarRating from '../ui/StarRating';
 
 export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
@@ -28,7 +29,7 @@ export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log({ rating, title, comment });
+    console.log({ rating, title, comment, images });
     alert('Review submitted successfully (Mock)!');
     onCancel?.();
   };
@@ -94,7 +95,7 @@ export default function ReviewForm({ onCancel }: { onCancel?: () => void }) {
                   key={index}
                   className="relative w-20 h-20 md:w-24 md:h-24 bg-zinc-50 border border-zinc-100 group"
                 >
-                  <img src={preview} alt="Preview" className="w-full h-full object-cover" />
+                  <Image src={preview} alt="Preview" fill className="object-cover" unoptimized />
                   <button
                     type="button"
                     onClick={() => removeImage(index)}

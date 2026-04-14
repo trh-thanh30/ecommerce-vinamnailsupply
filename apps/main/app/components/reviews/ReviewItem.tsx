@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
 import { User } from 'lucide-react';
+import Image from 'next/image';
 import StarRating from '../ui/StarRating';
 
 export interface ReviewItemProps {
@@ -70,12 +70,13 @@ export default function ReviewItem({
             {images.map((img, index) => (
               <div
                 key={index}
-                className="w-20 h-20 md:w-24 md:h-24 bg-zinc-50 border border-zinc-100 overflow-hidden cursor-zoom-in hover:border-primary-400 transition-colors"
+                className="relative w-20 h-20 md:w-24 md:h-24 bg-zinc-50 border border-zinc-100 overflow-hidden cursor-zoom-in hover:border-primary-400 transition-colors"
               >
-                <img
+                <Image
                   src={img}
                   alt={`Review attachment ${index + 1}`}
-                  className="w-full h-full object-cover"
+                  fill
+                  className="object-cover"
                 />
               </div>
             ))}
