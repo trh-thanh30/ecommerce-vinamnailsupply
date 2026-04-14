@@ -38,7 +38,13 @@ export default function HomePage() {
 
       {/* 3 ─ Best Sellers */}
       <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
-      {isBestSellersLoading ? <ProductGridSkeleton /> : <ProductCard products={bestSellers} />}
+      {isBestSellersLoading ? (
+        <ProductGridSkeleton />
+      ) : (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ProductCard products={bestSellers} />
+        </div>
+      )}
 
       {/* 4 ─ Campaign promo banners */}
       <div className="mt-8 md:mt-16">

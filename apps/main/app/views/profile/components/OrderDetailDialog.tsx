@@ -18,13 +18,14 @@ import {
 import { cn, formatPrice } from '@/lib/utils';
 import Image from 'next/image';
 import { useOrder } from '@/app/hooks/useOrders';
-import { OrderStatus } from '@repo/shared';
+import { OrderStatus, OrderItem } from '@repo/shared';
 import { format } from 'date-fns';
 
 interface OrderDetailDialogProps {
   orderId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onReview?: (item: OrderItem) => void;
 }
 
 const getStatusConfig = (status: OrderStatus) => {
@@ -45,7 +46,12 @@ const getStatusConfig = (status: OrderStatus) => {
   }
 };
 
-export function OrderDetailDialog({ orderId, open, onOpenChange }: OrderDetailDialogProps) {
+export function OrderDetailDialog({
+  orderId,
+  open,
+  onOpenChange,
+  onReview,
+}: OrderDetailDialogProps) {
   const { data: order, isLoading } = useOrder(orderId || '');
 
   return (
@@ -150,7 +156,17 @@ export function OrderDetailDialog({ orderId, open, onOpenChange }: OrderDetailDi
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-bold text-zinc-900 truncate">{item.name}</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-bold text-zinc-900 truncate">{item.name}</div>
+                        {order.status === 'DELIVERED' && (
+                          <button
+                            onClick={() => onReview?.(item)}
+                            className="px-3 py-1 bg-primary-50 text-primary-400 text-[10px] font-bold uppercase tracking-wider rounded-lg hover:bg-primary-400 hover:text-white transition-all cursor-pointer"
+                          >
+                            Review
+                          </button>
+                        )}
+                      </div>
                       <div className="text-[11px] text-zinc-400 font-medium">
                         SKU: {item.sku || 'N/A'} • Qty: {item.quantity}
                       </div>

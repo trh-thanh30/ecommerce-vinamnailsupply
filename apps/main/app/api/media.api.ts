@@ -8,4 +8,16 @@ export const mediaApi = {
     });
     return response.data.data;
   },
+
+  /**
+   * Upload a file and receive asset metadata
+   */
+  uploadFile: async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // We don't include headers here as axios/http handles FormData boundary automatically
+    const response = await http.post<ApiResponse<Asset>>('/assets/upload', formData);
+    return response.data.data;
+  },
 };

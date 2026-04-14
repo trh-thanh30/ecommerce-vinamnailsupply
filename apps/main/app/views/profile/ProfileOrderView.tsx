@@ -17,10 +17,18 @@ import {
 import { cn, formatPrice } from '@/lib/utils';
 import Image from 'next/image';
 import { useOrders } from '@/app/hooks/useOrders';
-import { OrderStatus } from '@repo/shared';
+import { OrderStatus, OrderItem } from '@repo/shared';
 import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { OrderDetailDialog } from './components/OrderDetailDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
+import ReviewForm from '@/app/components/reviews/ReviewForm';
+
+interface ReviewingItem {
+  productId: string;
+  orderItemId: string;
+  productName: string;
+}
 
 const statusFilters = [
   { label: 'All Orders', value: '' },
@@ -54,6 +62,7 @@ export default function ProfileOrderView() {
   const [viewType, setViewType] = useState<'card' | 'table'>('card');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [reviewingItem, setReviewingItem] = useState<ReviewingItem | null>(null);
 
   const { data: ordersResponse, isLoading } = useOrders({
     status: activeFilter || undefined,
@@ -65,6 +74,17 @@ export default function ProfileOrderView() {
   const handleOrderClick = (id: string) => {
     setSelectedOrderId(id);
     setIsDialogOpen(true);
+  };
+
+  const handleReviewClick = (e: React.MouseEvent, item: OrderItem) => {
+    e.stopPropagation();
+    if (!item.product_id) return;
+
+    setReviewingItem({
+      productId: item.product_id,
+      orderItemId: item.id,
+      productName: item.name,
+    });
   };
 
   return (
@@ -212,9 +232,19 @@ export default function ProfileOrderView() {
                               </div>
                             )}
                           </div>
-                          <div>
-                            <div className="text-xs font-semibold text-zinc-900 max-w-37.5 truncate">
-                              {item.name}
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="text-xs font-semibold text-zinc-900 max-w-[150px] truncate">
+                                {item.name}
+                              </div>
+                              {order.status === 'DELIVERED' && (
+                                <button
+                                  onClick={(e) => handleReviewClick(e, item)}
+                                  className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer"
+                                >
+                                  Review
+                                </button>
+                              )}
                             </div>
                             <div className="text-[10px] text-zinc-400 font-medium">
                               Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
@@ -318,7 +348,31 @@ export default function ProfileOrderView() {
         orderId={selectedOrderId}
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
+        onReview={(item) => {
+          if (!item.product_id) return;
+          setIsDialogOpen(false);
+          setReviewingItem({
+            productId: item.product_id,
+            orderItemId: item.id,
+            productName: item.name,
+          });
+        }}
       />
+
+      <Dialog open={!!reviewingItem} onOpenChange={(open) => !open && setReviewingItem(null)}>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-3xl border-none">
+          <DialogHeader className="hidden">
+            <DialogTitle>Review {reviewingItem?.productName}</DialogTitle>
+          </DialogHeader>
+          {reviewingItem && (
+            <ReviewForm
+              productId={reviewingItem.productId}
+              orderItemId={reviewingItem.orderItemId}
+              onCancel={() => setReviewingItem(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

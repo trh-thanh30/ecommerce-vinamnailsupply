@@ -1,0 +1,69 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { reviewApi } from '../api/review.api';
+import { ReviewQueryParams, CreateReviewDto } from '@repo/shared';
+
+/**
+ * Hook to fetch reviews for a specific product
+ */
+export const useReviews = (productId: string, params?: ReviewQueryParams) => {
+  return useQuery({
+    queryKey: ['reviews', productId, params],
+    queryFn: () => reviewApi.getProductReviews(productId, params),
+    enabled: !!productId,
+  });
+};
+
+/**
+ * Hook to fetch review statistics for a product
+ */
+export const useReviewStats = (productId: string) => {
+  return useQuery({
+    queryKey: ['review-stats', productId],
+    queryFn: () => reviewApi.getProductReviewStats(productId),
+    enabled: !!productId,
+  });
+};
+
+/**
+ * Hook to check if an order item can be reviewed
+ */
+export const useCanReview = (orderItemId: string | null) => {
+  return useQuery({
+    queryKey: ['can-review', orderItemId],
+    queryFn: () => reviewApi.checkCanReview(orderItemId!),
+    enabled: !!orderItemId,
+  });
+};
+
+/**
+ * Hook to create a new review
+ */
+export const useCreateReview = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateReviewDto) => reviewApi.createReview(data),
+    onSuccess: (_, variables) => {
+      // Invalidate relevant queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ['reviews', variables.product_id] });
+      queryClient.invalidateQueries({ queryKey: ['review-stats', variables.product_id] });
+      queryClient.invalidateQueries({ queryKey: ['can-review', variables.order_item_id] });
+    },
+  });
+};
+
+/**
+ * Hook to update an existing review
+ */
+export const useUpdateReview = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<CreateReviewDto>; productId: string }) =>
+      reviewApi.updateReview(id, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['reviews', variables.productId] });
+      queryClient.invalidateQueries({ queryKey: ['review-stats', variables.productId] });
+    },
+  });
+};

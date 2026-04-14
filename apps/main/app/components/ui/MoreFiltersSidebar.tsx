@@ -95,7 +95,7 @@ export default function MoreFiltersSidebar({
           {/* Price Range Section (First) */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-zinc-900 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-primary-400 uppercase tracking-wider">
                 Price Range
               </h3>
               <span className="text-xs font-medium text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-full">
@@ -122,13 +122,15 @@ export default function MoreFiltersSidebar({
 
           {/* Availability Section */}
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
               Availability
             </h3>
             <label className="flex items-center justify-between cursor-pointer group">
-              <span className="text-sm text-zinc-700 group-hover:text-zinc-900">In Stock Only</span>
+              <span className="text-sm text-zinc-700 group-hover:text-primary-400 transition-colors">
+                In Stock Only
+              </span>
               <div
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${localFilters.inStockOnly ? 'bg-primary-400' : 'bg-zinc-300'}`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${localFilters.inStockOnly ? 'bg-primary-400' : 'bg-zinc-200'}`}
                 onClick={(e) => {
                   e.preventDefault();
                   setLocalFilters((prev) => ({ ...prev, inStockOnly: !prev.inStockOnly }));
@@ -143,15 +145,15 @@ export default function MoreFiltersSidebar({
 
           {/* Featured Section */}
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
               Special
             </h3>
             <label className="flex items-center justify-between cursor-pointer group">
-              <span className="text-sm text-zinc-700 group-hover:text-zinc-900">
+              <span className="text-sm text-zinc-700 group-hover:text-primary-400 transition-colors">
                 Featured Items
               </span>
               <div
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${localFilters.isFeatured ? 'bg-primary-400' : 'bg-zinc-300'}`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${localFilters.isFeatured ? 'bg-primary-400' : 'bg-zinc-200'}`}
                 onClick={(e) => {
                   e.preventDefault();
                   setLocalFilters((prev) => ({ ...prev, isFeatured: !prev.isFeatured }));
@@ -167,7 +169,7 @@ export default function MoreFiltersSidebar({
           {/* Brands Section */}
           {brandOptions.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
                 Brands
               </h3>
               <div className="space-y-3">
@@ -186,13 +188,13 @@ export default function MoreFiltersSidebar({
                     >
                       <div
                         className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors
-                        ${isSelected ? 'bg-zinc-900 border-zinc-900 text-white' : 'border-zinc-300 bg-white group-hover:border-zinc-400'}
+                        ${isSelected ? 'bg-primary-400 border-primary-400 text-white' : 'border-zinc-300 bg-white group-hover:border-primary-400'}
                       `}
                       >
                         {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                       </div>
                       <span
-                        className={`text-sm tracking-tight transition-colors ${isSelected ? 'text-zinc-900 font-bold' : 'text-zinc-600 group-hover:text-zinc-900'}`}
+                        className={`text-sm tracking-tight transition-colors ${isSelected ? 'text-primary-400 font-semibold' : 'text-zinc-600 group-hover:text-primary-400'}`}
                       >
                         {brand.label}
                       </span>
@@ -206,7 +208,7 @@ export default function MoreFiltersSidebar({
           {/* Categories Section */}
           {categoryOptions.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
                 Categories
               </h3>
               <div className="space-y-3">
@@ -225,13 +227,13 @@ export default function MoreFiltersSidebar({
                     >
                       <div
                         className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors
-                        ${isSelected ? 'bg-zinc-900 border-zinc-900 text-white' : 'border-zinc-300 bg-white group-hover:border-zinc-400'}
+                        ${isSelected ? 'bg-primary-400 border-primary-400 text-white' : 'border-zinc-300 bg-white group-hover:border-primary-400'}
                       `}
                       >
                         {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                       </div>
                       <span
-                        className={`text-sm tracking-tight transition-colors ${isSelected ? 'text-zinc-900 font-bold' : 'text-zinc-600 group-hover:text-zinc-900'}`}
+                        className={`text-sm tracking-tight transition-colors ${isSelected ? 'text-primary-400 font-semibold' : 'text-zinc-600 group-hover:text-primary-400'}`}
                       >
                         {cat.label}
                       </span>
@@ -247,14 +249,14 @@ export default function MoreFiltersSidebar({
         <div className="p-6 border-t border-zinc-100 bg-zinc-50 flex items-center justify-between gap-4">
           <button
             onClick={handleClear}
-            className="px-4 py-2.5 text-sm font-semibold text-zinc-500 hover:text-zinc-900 transition-colors"
+            className="px-4 py-2.5 text-sm font-semibold text-zinc-400 hover:text-primary-400 transition-colors cursor-pointer"
           >
             Clear all
           </button>
           <button
             onClick={handleApply}
             disabled={isLoading}
-            className="flex-1 bg-primary-400 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-primary-500 transition-all active:scale-95 shadow-lg shadow-zinc-900/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="flex-1 bg-primary-400 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-primary-500 transition-all active:scale-95 shadow-lg shadow-zinc-900/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             {isLoading && <Loader2 size={16} className="animate-spin" />}
             {isLoading ? 'Applying...' : 'Apply Filters'}
