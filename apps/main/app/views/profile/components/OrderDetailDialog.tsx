@@ -1,25 +1,34 @@
 'use client';
 
-import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
+import Link from 'next/link';
+import { reviewApi } from '@/app/api/review.api';
 import {
-  Package,
-  Clock,
-  CheckCircle2,
-  Truck,
-  XCircle,
-  X,
-  AlertCircle,
-  MapPin,
-  CreditCard,
-  Calendar,
-  Loader2,
-} from 'lucide-react';
-import { cn, formatPrice } from '@/lib/utils';
-import Image from 'next/image';
+  getLatestPayment,
+  getPaymentMethodLabel,
+  PaymentStatusBadge,
+} from '@/app/components/orders/paymentMeta';
 import { useOrder } from '@/app/hooks/useOrders';
-import { OrderStatus, OrderItem } from '@repo/shared';
+import { cn, formatPrice } from '@/lib/utils';
+import { OrderItem, OrderStatus } from '@repo/shared';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
+import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Loader2,
+  MapPin,
+  MessageSquarePlus,
+  Package,
+  Truck,
+  X,
+  XCircle,
+} from 'lucide-react';
+import Image from 'next/image';
+import React, { useMemo } from 'react';
 
 interface OrderDetailDialogProps {
   orderId: string | null;
@@ -31,18 +40,19 @@ interface OrderDetailDialogProps {
 const getStatusConfig = (status: OrderStatus) => {
   switch (status) {
     case 'DELIVERED':
-      return { color: 'text-green-500 bg-green-50', icon: CheckCircle2, label: 'Delivered' };
-    case 'SHIPPING':
-      return { color: 'text-blue-500 bg-blue-50', icon: Truck, label: 'In Transit' };
-    case 'PROCESSING':
+      return { color: 'text-green-500 ', icon: CheckCircle2, label: 'Delivered' };
     case 'CONFIRMED':
-      return { color: 'text-orange-500 bg-orange-50', icon: Clock, label: 'Processing' };
+      return { color: 'text-sky-500', icon: CheckCircle2, label: 'Confirmed' };
+    case 'SHIPPING':
+      return { color: 'text-blue-500', icon: Truck, label: 'In Transit' };
+    case 'PROCESSING':
+      return { color: 'text-orange-500', icon: Clock, label: 'Processing' };
     case 'PENDING':
-      return { color: 'text-zinc-500 bg-zinc-50', icon: Clock, label: 'Pending' };
+      return { color: 'text-zinc-500', icon: Clock, label: 'Pending' };
     case 'CANCELLED':
-      return { color: 'text-red-500 bg-red-50', icon: XCircle, label: 'Cancelled' };
+      return { color: 'text-red-500', icon: XCircle, label: 'Cancelled' };
     default:
-      return { color: 'text-zinc-500 bg-zinc-50', icon: AlertCircle, label: status };
+      return { color: 'text-zinc-500', icon: AlertCircle, label: status };
   }
 };
 
@@ -53,6 +63,35 @@ export function OrderDetailDialog({
   onReview,
 }: OrderDetailDialogProps) {
   const { data: order, isLoading } = useOrder(orderId || '');
+  const latestPayment = order ? getLatestPayment(order) : undefined;
+  const reviewableProducts = useMemo(
+    () =>
+      order?.status === 'DELIVERED' ? (order.items || []).filter((item) => !!item.product_id) : [],
+    [order],
+  );
+  const reviewQueries = useQueries({
+    queries: reviewableProducts.map((item) => ({
+      queryKey: ['can-review', item.id],
+      queryFn: () => reviewApi.checkCanReview(item.id),
+      enabled: !!order && order.status === 'DELIVERED',
+      staleTime: 60_000,
+    })),
+  });
+
+  const getReviewState = (itemId: string) => {
+    const itemIndex = reviewableProducts.findIndex((item) => item.id === itemId);
+    const query = itemIndex >= 0 ? reviewQueries[itemIndex] : undefined;
+
+    if (!query || query.isLoading || query.isPending) {
+      return 'checking' as const;
+    }
+
+    if (query.data?.canReview) {
+      return 'eligible' as const;
+    }
+
+    return 'reviewed' as const;
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -91,13 +130,11 @@ export function OrderDetailDialog({
         ) : order ? (
           <div className="p-6 space-y-6">
             {/* Status Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div
                 className={cn(
-                  'p-4 rounded-2xl border flex items-center gap-4 transition-all duration-500',
-                  getStatusConfig(order.status)
-                    .color.replace('text-', 'border-')
-                    .replace('bg-', 'bg-'), // Simple hack for border/bg
+                  'p-4 rounded-2xl border border-zinc-100 bg-white  flex items-center gap-4 transition-all duration-500',
+                  getStatusConfig(order.status).color.replace('text-', 'border-'),
                 )}
               >
                 <div
@@ -114,6 +151,23 @@ export function OrderDetailDialog({
                   </div>
                   <div className="text-sm font-bold text-zinc-900">
                     {getStatusConfig(order.status).label}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-zinc-100 bg-white flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-zinc-50 flex items-center justify-center text-zinc-400">
+                  <CreditCard size={20} />
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase font-bold tracking-widest text-zinc-400 mb-1">
+                    Payment
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <PaymentStatusBadge status={latestPayment?.status} />
+                    <span className="text-xs font-semibold text-zinc-600">
+                      {getPaymentMethodLabel(latestPayment?.payment_method)}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -157,13 +211,24 @@ export function OrderDetailDialog({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-sm font-bold text-zinc-900 truncate">{item.name}</div>
-                        {order.status === 'DELIVERED' && (
+                        {item.product?.slug ? (
+                          <Link
+                            href={`/product/${item.product.slug}`}
+                            className="text-sm font-bold text-zinc-900 truncate hover:text-primary-400 transition-colors"
+                          >
+                            {item.name}
+                          </Link>
+                        ) : (
+                          <div className="text-sm font-bold text-zinc-900 truncate">
+                            {item.name}
+                          </div>
+                        )}
+                        {order.status === 'DELIVERED' && getReviewState(item.id) === 'eligible' && (
                           <button
                             onClick={() => onReview?.(item)}
                             className="px-3 py-1 bg-primary-50 text-primary-400 text-[10px] font-bold uppercase tracking-wider rounded-lg hover:bg-primary-400 hover:text-white transition-all cursor-pointer"
                           >
-                            Review
+                            Write Review
                           </button>
                         )}
                       </div>
@@ -183,6 +248,18 @@ export function OrderDetailDialog({
                 ))}
               </div>
             </div>
+
+            {order.status !== 'DELIVERED' && (
+              <div className="bg-amber-50/70 rounded-2xl border border-amber-100 p-5">
+                <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-700 mb-2">
+                  Review Availability
+                </h3>
+                <p className="text-xs text-amber-800 font-medium leading-relaxed">
+                  Reviews are available after the order is marked as <strong>Delivered</strong>.
+                  Current status: <strong>{getStatusConfig(order.status).label}</strong>.
+                </p>
+              </div>
+            )}
 
             {/* Details Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -211,6 +288,14 @@ export function OrderDetailDialog({
                 </h3>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center text-xs font-medium text-zinc-500">
+                    <span>Payment Status</span>
+                    <PaymentStatusBadge status={latestPayment?.status} />
+                  </div>
+                  <div className="flex justify-between items-center text-xs font-medium text-zinc-500">
+                    <span>Payment Method</span>
+                    <span>{getPaymentMethodLabel(latestPayment?.payment_method)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs font-medium text-zinc-500">
                     <span>Subtotal</span>
                     <span>£{formatPrice(Number(order.subtotal))}</span>
                   </div>
@@ -233,6 +318,73 @@ export function OrderDetailDialog({
                 </div>
               </div>
             </div>
+
+            {order.status === 'DELIVERED' && reviewableProducts.length > 0 && (
+              <div className="bg-white rounded-2xl border border-zinc-100 overflow-hidden">
+                <div className="px-5 py-4 border-b border-zinc-50 bg-primary-50/20">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-primary-400 flex items-center gap-2">
+                    <MessageSquarePlus size={14} /> Review Your Purchase
+                  </h3>
+                </div>
+                <div className="divide-y divide-zinc-50">
+                  {reviewableProducts.map((item) => {
+                    const reviewState = getReviewState(item.id);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-zinc-50 border border-zinc-100 shrink-0">
+                            {item.image_url ? (
+                              <Image
+                                src={item.image_url}
+                                alt={item.name}
+                                fill
+                                className="object-cover p-1"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <Package size={18} className="text-zinc-200" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-zinc-900 truncate">{item.name}</p>
+                            <p className="text-[11px] text-zinc-400 font-medium">
+                              Qty: {item.quantity} • SKU: {item.sku || 'N/A'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          {reviewState === 'checking' && (
+                            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                              <Loader2 size={14} className="animate-spin" />
+                              Checking
+                            </span>
+                          )}
+                          {reviewState === 'reviewed' && (
+                            <span className="inline-flex items-center rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500">
+                              Reviewed
+                            </span>
+                          )}
+                          {reviewState === 'eligible' && (
+                            <button
+                              onClick={() => onReview?.(item)}
+                              className="px-4 h-9 bg-primary-400 text-white text-[10px] font-bold uppercase tracking-wider rounded-lg hover:bg-primary-500 transition-all cursor-pointer"
+                            >
+                              Write Review
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {order.note && (
               <div className="bg-primary-50/30 rounded-2xl border border-primary-50/50 p-5">

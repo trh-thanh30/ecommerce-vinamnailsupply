@@ -86,7 +86,7 @@ export default function ProductDetailView() {
       </div>
 
       {/* Review Section */}
-      <ReviewList productId={product.id} />
+      <ReviewList product={product} />
 
       {/* Related Products */}
       <RelatedProducts />

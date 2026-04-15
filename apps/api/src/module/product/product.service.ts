@@ -222,6 +222,7 @@ export class ProductService {
         },
         inventory: true,
         tags: true,
+        reviews: true,
       },
     });
 
@@ -248,6 +249,30 @@ export class ProductService {
           },
           inventory: true,
           tags: true,
+          reviews: {
+            where: {
+              is_approved: true,
+            },
+            include: {
+              customer: {
+                select: {
+                  username: true,
+                },
+              },
+              review_images: {
+                include: {
+                  asset: {
+                    select: {
+                      path: true,
+                    },
+                  },
+                },
+              },
+            },
+            orderBy: {
+              created_at: 'desc',
+            },
+          },
         },
       });
 

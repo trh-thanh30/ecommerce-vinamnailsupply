@@ -102,7 +102,20 @@ export class OrderService {
         skip,
         orderBy,
         include: {
-          items: true,
+          items: {
+            include: {
+              product: {
+                select: {
+                  slug: true,
+                },
+              },
+            },
+          },
+          payments: {
+            orderBy: {
+              created_at: 'desc',
+            },
+          },
         },
       }),
       this.prisma.order.count({ where: finalWhere }),
@@ -123,7 +136,20 @@ export class OrderService {
     return this.prisma.order.findUnique({
       where: { id, customer_id: customerId },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: {
+              select: {
+                slug: true,
+              },
+            },
+          },
+        },
+        payments: {
+          orderBy: {
+            created_at: 'desc',
+          },
+        },
       },
     });
   }

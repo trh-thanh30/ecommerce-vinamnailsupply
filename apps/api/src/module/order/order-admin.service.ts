@@ -6,6 +6,30 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 export class OrderAdminService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private buildStatusUpdateData(status: order_status) {
+    const now = new Date();
+
+    switch (status) {
+      case order_status.CONFIRMED:
+        return {
+          status,
+          confirmed_at: now,
+        };
+      case order_status.SHIPPING:
+        return {
+          status,
+          shipped_at: now,
+        };
+      case order_status.DELIVERED:
+        return {
+          status,
+          delivered_at: now,
+        };
+      default:
+        return { status };
+    }
+  }
+
   async findAll(query: {
     where: Record<string, unknown>;
     skip: number;
@@ -22,6 +46,11 @@ export class OrderAdminService {
         orderBy,
         include: {
           items: true,
+          payments: {
+            orderBy: {
+              created_at: 'desc',
+            },
+          },
           customer: {
             include: {
               user: {
@@ -54,6 +83,11 @@ export class OrderAdminService {
       where: { id },
       include: {
         items: true,
+        payments: {
+          orderBy: {
+            created_at: 'desc',
+          },
+        },
         customer: {
           include: {
             user: {
@@ -80,6 +114,11 @@ export class OrderAdminService {
       where: { order_code },
       include: {
         items: true,
+        payments: {
+          orderBy: {
+            created_at: 'desc',
+          },
+        },
         customer: {
           include: {
             user: {
@@ -112,7 +151,7 @@ export class OrderAdminService {
 
     return this.prisma.order.update({
       where: { id },
-      data: { status },
+      data: this.buildStatusUpdateData(status),
     });
   }
 
@@ -127,7 +166,7 @@ export class OrderAdminService {
 
     return this.prisma.order.update({
       where: { order_code },
-      data: { status },
+      data: this.buildStatusUpdateData(status),
     });
   }
 

@@ -1,0 +1,60 @@
+'use client';
+
+import { type Order, type PaymentMethod, type PaymentStatus } from '@repo/shared';
+import { cn } from '@/lib/utils';
+
+export const getLatestPayment = (order: Order) => order.payments?.[0];
+
+export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
+  switch (method) {
+    case 'STRIPE':
+      return 'Card';
+    case 'CASH_ON_DELIVERY':
+      return 'Cash on Delivery';
+    default:
+      return 'Not set';
+  }
+};
+
+export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
+  switch (status) {
+    case 'PAID':
+      return 'Paid';
+    case 'PENDING':
+      return 'Pending';
+    case 'FAILED':
+      return 'Failed';
+    case 'REFUNDED':
+      return 'Refunded';
+    default:
+      return 'Not set';
+  }
+};
+
+export const getPaymentStatusClassName = (status?: PaymentStatus | null) => {
+  switch (status) {
+    case 'PAID':
+      return 'bg-green-50 text-green-600';
+    case 'PENDING':
+      return 'bg-amber-50 text-amber-600';
+    case 'FAILED':
+      return 'bg-red-50 text-red-600';
+    case 'REFUNDED':
+      return 'bg-zinc-100 text-zinc-600';
+    default:
+      return 'bg-zinc-100 text-zinc-500';
+  }
+};
+
+export function PaymentStatusBadge({ status }: { status?: PaymentStatus | null }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider',
+        getPaymentStatusClassName(status),
+      )}
+    >
+      {getPaymentStatusLabel(status)}
+    </span>
+  );
+}
