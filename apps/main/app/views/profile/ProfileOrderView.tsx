@@ -1,29 +1,34 @@
 'use client';
 
-import React, { useState } from 'react';
 import {
-  Search,
-  Package,
-  ChevronRight,
-  Clock,
-  CheckCircle2,
-  Truck,
-  XCircle,
-  LayoutGrid,
-  Table as TableIcon,
-  AlertCircle,
-  Loader2,
-} from 'lucide-react';
-import { cn, formatPrice } from '@/lib/utils';
-import Image from 'next/image';
+  getLatestPayment,
+  getPaymentMethodLabel,
+  PaymentStatusBadge,
+} from '@/app/components/orders/paymentMeta';
+import ReviewForm from '@/app/components/reviews/ReviewForm';
 import { useOrders } from '@/app/hooks/useOrders';
-import { OrderStatus, OrderItem } from '@repo/shared';
-import { format } from 'date-fns';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
-import { OrderDetailDialog } from './components/OrderDetailDialog';
+import { cn, formatPrice } from '@/lib/utils';
+import { OrderItem, OrderStatus } from '@repo/shared';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import ReviewForm from '@/app/components/reviews/ReviewForm';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { format } from 'date-fns';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  LayoutGrid,
+  Loader2,
+  Package,
+  Search,
+  Table as TableIcon,
+  Truck,
+  XCircle,
+} from 'lucide-react';
+import Image from 'next/image';
+import React, { useState } from 'react';
+import { OrderDetailDialog } from './components/OrderDetailDialog';
 
 interface ReviewingItem {
   productId: string;
@@ -43,10 +48,11 @@ const getStatusConfig = (status: OrderStatus) => {
   switch (status) {
     case 'DELIVERED':
       return { color: 'text-green-500 bg-green-50', icon: CheckCircle2, label: 'Delivered' };
+    case 'CONFIRMED':
+      return { color: 'text-sky-500 bg-sky-50', icon: CheckCircle2, label: 'Confirmed' };
     case 'SHIPPING':
       return { color: 'text-blue-500 bg-blue-50', icon: Truck, label: 'In Transit' };
     case 'PROCESSING':
-    case 'CONFIRMED':
       return { color: 'text-orange-500 bg-orange-50', icon: Clock, label: 'Processing' };
     case 'PENDING':
       return { color: 'text-zinc-500 bg-zinc-50', icon: Clock, label: 'Pending' };
@@ -196,6 +202,7 @@ export default function ProfileOrderView() {
           <div className="space-y-4">
             {orders.map((order) => {
               const config = getStatusConfig(order.status);
+              const latestPayment = getLatestPayment(order);
               return (
                 <div
                   key={order.id}
@@ -233,9 +240,20 @@ export default function ProfileOrderView() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-6 mt-4 sm:mt-0 pt-4 sm:pt-0 border-t border-zinc-50 sm:border-0">
-                        <div className="text-left sm:text-right">
-                          <div className="text-sm text-primary-400 uppercase font-semibold tracking-widest mb-1">
+                      <div className="flex items-center gap-6">
+                        <div className="hidden md:flex flex-col items-start">
+                          <div className="text-[10px] text-zinc-400 uppercase font-semibold tracking-widest mb-1">
+                            Payment
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <PaymentStatusBadge status={latestPayment?.status} />
+                            <span className="text-xs font-semibold text-zinc-600">
+                              {getPaymentMethodLabel(latestPayment?.payment_method)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-xs text-zinc-400 uppercase font-semibold tracking-widest mb-1">
                             Total Amount
                           </div>
                           <div className="text-base sm:text-lg font-semibold text-zinc-900">
@@ -252,46 +270,54 @@ export default function ProfileOrderView() {
                     </div>
 
                     {/* Items Preview */}
-                    <div className="flex flex-wrap gap-4">
-                      {order.items?.map((item, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-center gap-4 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50"
-                        >
-                          <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white border border-zinc-100">
-                            {item.image_url ? (
-                              <Image
-                                src={item.image_url}
-                                alt={item.name}
-                                fill
-                                className="object-cover p-1"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-zinc-50">
-                                <Package size={16} className="text-zinc-300" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="text-xs font-semibold text-zinc-900 max-w-[150px] truncate">
-                                {item.name}
-                              </div>
-                              {order.status === 'DELIVERED' && (
-                                <button
-                                  onClick={(e) => handleReviewClick(e, item)}
-                                  className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer"
-                                >
-                                  Review
-                                </button>
+                    <div className="flex flex-col gap-4">
+                      <div className="flex md:hidden items-center gap-2">
+                        <PaymentStatusBadge status={latestPayment?.status} />
+                        <span className="text-xs font-semibold text-zinc-600">
+                          {getPaymentMethodLabel(latestPayment?.payment_method)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-4">
+                        {order.items?.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-4 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50"
+                          >
+                            <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white border border-zinc-100">
+                              {item.image_url ? (
+                                <Image
+                                  src={item.image_url}
+                                  alt={item.name}
+                                  fill
+                                  className="object-cover p-1"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-zinc-50">
+                                  <Package size={16} className="text-zinc-300" />
+                                </div>
                               )}
                             </div>
-                            <div className="text-xs text-zinc-400 font-medium">
-                              Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="text-xs font-semibold text-zinc-900 max-w-[150px] truncate">
+                                  {item.name}
+                                </div>
+                                {order.status === 'DELIVERED' && (
+                                  <button
+                                    onClick={(e) => handleReviewClick(e, item)}
+                                    className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer"
+                                  >
+                                    Review
+                                  </button>
+                                )}
+                              </div>
+                              <div className="text-[10px] text-zinc-400 font-medium">
+                                Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -313,6 +339,12 @@ export default function ProfileOrderView() {
                     Status
                   </TableHead>
                   <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                    Payment Status
+                  </TableHead>
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                    Payment Method
+                  </TableHead>
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
                     Items
                   </TableHead>
                   <TableHead className="text-right text-zinc-400 uppercase text-[10px] font-bold tracking-widest pr-6">
@@ -323,6 +355,7 @@ export default function ProfileOrderView() {
               <TableBody>
                 {orders.map((order) => {
                   const config = getStatusConfig(order.status);
+                  const latestPayment = getLatestPayment(order);
                   return (
                     <TableRow
                       key={order.id}
@@ -345,6 +378,12 @@ export default function ProfileOrderView() {
                           <config.icon size={12} />
                           {config.label}
                         </span>
+                      </TableCell>
+                      <TableCell>
+                        <PaymentStatusBadge status={latestPayment?.status} />
+                      </TableCell>
+                      <TableCell className="text-zinc-500 text-sm font-semibold">
+                        {getPaymentMethodLabel(latestPayment?.payment_method)}
                       </TableCell>
                       <TableCell className="text-zinc-500 text-sm">
                         {order.items?.length || 0} items
@@ -400,7 +439,7 @@ export default function ProfileOrderView() {
       />
 
       <Dialog open={!!reviewingItem} onOpenChange={(open) => !open && setReviewingItem(null)}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-3xl border-none">
+        <DialogContent className="max-w-3xl p-0 overflow-hidden rounded-3xl border-none">
           <DialogHeader className="hidden">
             <DialogTitle>Review {reviewingItem?.productName}</DialogTitle>
           </DialogHeader>

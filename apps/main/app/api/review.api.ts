@@ -1,18 +1,32 @@
-import { http, type ApiResponse, type PaginatedResponse } from '@repo/shared';
 import {
-  type Review,
-  type ReviewStats,
-  type CreateReviewDto,
-  type ReviewQueryParams,
+  http,
+  type ApiResponse,
   type CanReviewResponse,
+  type CreateReviewDto,
+  type Review,
+  type ReviewQueryParams,
+  type ReviewStats,
 } from '@repo/shared';
+
+export interface CreateReviewPayload extends CreateReviewDto {
+  imageFiles?: File[];
+}
+
+export interface ReviewListResponse {
+  items: Review[];
+  meta: {
+    total: number;
+    page: number;
+    last_page: number;
+  };
+}
 
 export const reviewApi = {
   /**
    * Fetch a paginated list of reviews for a specific product
    */
   getProductReviews: async (productId: string, params?: ReviewQueryParams) => {
-    const response = await http.get<PaginatedResponse<Review>>(`/review/product/${productId}`, {
+    const response = await http.get<ReviewListResponse>(`/review/product/${productId}`, {
       params,
     });
     return response.data;
@@ -39,8 +53,35 @@ export const reviewApi = {
   /**
    * Submit a new review
    */
-  createReview: async (data: CreateReviewDto) => {
-    const response = await http.post<ApiResponse<Review>>('/review', data);
+  createReview: async (data: CreateReviewPayload) => {
+    const hasFiles = Array.isArray(data.imageFiles) && data.imageFiles.length > 0;
+
+    if (!hasFiles) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { imageFiles, ...payload } = data;
+      const response = await http.post<ApiResponse<Review>>('/review', payload);
+      return response.data.data;
+    }
+
+    const formData = new FormData();
+    formData.append('product_id', data.product_id);
+    formData.append('order_item_id', data.order_item_id);
+    formData.append('rating', String(data.rating));
+
+    if (data.title) {
+      formData.append('title', data.title);
+    }
+    if (data.content) {
+      formData.append('content', data.content);
+    }
+    if (data.images?.length) {
+      formData.append('images', JSON.stringify(data.images));
+    }
+    for (const file of data.imageFiles || []) {
+      formData.append('images', file);
+    }
+
+    const response = await http.post<ApiResponse<Review>>('/review', formData);
     return response.data.data;
   },
 

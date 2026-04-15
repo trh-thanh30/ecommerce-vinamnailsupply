@@ -22,6 +22,11 @@ import Link from 'next/link';
 import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
 import { type OrderStatus, type OrderItem } from '@repo/shared';
 import Image from 'next/image';
+import {
+  getLatestPayment,
+  getPaymentMethodLabel,
+  PaymentStatusBadge,
+} from '../../features/orders/components/PaymentMeta';
 
 interface OrderDetailViewProps {
   order_code: string;
@@ -41,6 +46,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const { data: order, isLoading } = useOrderDetail(order_code);
   const updateStatus = useUpdateOrderStatus();
   const { success: toastSuccess, error: toastError } = useToast();
+  const latestPayment = order ? getLatestPayment(order) : undefined;
 
   const handleStatusChange = async (newStatus: string) => {
     try {
@@ -232,6 +238,16 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-4 max-w-sm ml-auto">
+                <div className="flex justify-between text-sm items-center gap-4">
+                  <span className="text-muted-foreground font-medium">Payment Status</span>
+                  <PaymentStatusBadge status={latestPayment?.status} />
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground font-medium">Payment Method</span>
+                  <span className="font-bold">
+                    {getPaymentMethodLabel(latestPayment?.payment_method)}
+                  </span>
+                </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground font-medium">Subtotal</span>
                   <span className="font-bold">${Number(order.subtotal).toLocaleString()}</span>
@@ -284,6 +300,17 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
               </div>
 
               <div className="space-y-4 pt-4 border-t border-dashed">
+                <div className="bg-muted/40 p-4 rounded-xl border">
+                  <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2">
+                    Payment Overview
+                  </p>
+                  <div className="flex items-center justify-between gap-3">
+                    <PaymentStatusBadge status={latestPayment?.status} />
+                    <span className="text-xs font-bold text-gray-700">
+                      {getPaymentMethodLabel(latestPayment?.payment_method)}
+                    </span>
+                  </div>
+                </div>
                 <div className="flex items-start gap-3">
                   <Phone className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                   <span className="text-xs font-bold text-gray-700">{order.receiver_phone}</span>

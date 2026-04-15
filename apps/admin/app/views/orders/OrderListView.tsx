@@ -14,6 +14,11 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { OrderStats } from '../../features/orders/components/OrderStats';
 import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
+import {
+  getLatestPayment,
+  getPaymentMethodLabel,
+  PaymentStatusBadge,
+} from '../../features/orders/components/PaymentMeta';
 
 export function OrderListView() {
   const {
@@ -110,6 +115,22 @@ export function OrderListView() {
       accessorKey: 'status',
       sortable: true,
       cell: (order) => <OrderStatusBadge status={order.status} />,
+    },
+    {
+      header: 'Payment',
+      accessorKey: 'payments',
+      cell: (order) => {
+        const latestPayment = getLatestPayment(order);
+
+        return (
+          <div className="flex flex-col gap-1 min-w-32">
+            <PaymentStatusBadge status={latestPayment?.status} />
+            <span className="text-[10px] text-muted-foreground font-semibold">
+              {getPaymentMethodLabel(latestPayment?.payment_method)}
+            </span>
+          </div>
+        );
+      },
     },
     {
       header: 'Actions',

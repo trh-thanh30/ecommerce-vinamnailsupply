@@ -7,6 +7,25 @@ export type OrderStatus =
   | 'CANCELLED'
   | 'REFUNDED';
 
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+
+export type PaymentMethod = 'STRIPE' | 'CASH_ON_DELIVERY';
+
+export interface Payment {
+  id: string;
+  order_id: string;
+  status: PaymentStatus;
+  payment_method: PaymentMethod;
+  amount: number;
+  payment_intent_id?: string | null;
+  client_secret?: string | null;
+  transaction_id?: string | null;
+  gateway_ref?: string | null;
+  paid_at?: Date | string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
 export interface OrderItem {
   id: string;
   order_id: string;
@@ -22,6 +41,9 @@ export interface OrderItem {
   total_price: number;
   created_at?: Date | string;
   updated_at?: Date | string;
+  product?: {
+    slug?: string | null;
+  } | null;
 }
 
 export interface Order {
@@ -47,6 +69,7 @@ export interface Order {
   created_at: Date | string;
   updated_at: Date | string;
   items?: OrderItem[];
+  payments?: Payment[];
   user?: {
     id: string;
     email: string;

@@ -1,13 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { orderApi } from '../api/order.api';
 
-export const useOrders = (params?: Record<string, unknown>) => {
+export const useOrders = (
+  params?: Record<string, unknown>,
+  options?: {
+    enabled?: boolean;
+  },
+) => {
   return useQuery({
     queryKey: ['orders', params],
     queryFn: async () => {
       const response = await orderApi.getOrders(params);
       return response;
     },
+    enabled: options?.enabled ?? true,
   });
 };
 

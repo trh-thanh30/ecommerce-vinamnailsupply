@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { Send, X, Camera, Loader2 } from 'lucide-react';
-import Image from 'next/image';
-import StarRating from '../ui/StarRating';
-import { toast } from 'react-hot-toast';
 import { useCreateReview } from '@/app/hooks/useReview';
-import { mediaApi } from '@/app/api/media.api';
+import { Camera, Loader2, Send, X } from 'lucide-react';
+import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import { toast } from 'react-hot-toast';
+import StarRating from '../ui/StarRating';
 
 interface ReviewFormProps {
   productId: string;
@@ -24,6 +23,12 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
 
   const createReviewMutation = useCreateReview();
 
+  useEffect(() => {
+    return () => {
+      previews.forEach((preview) => URL.revokeObjectURL(preview));
+    };
+  }, [previews]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
@@ -39,6 +44,7 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
   };
 
   const removeImage = (index: number) => {
+    URL.revokeObjectURL(previews[index] || '');
     setImages((prev) => prev.filter((_, i) => i !== index));
     setPreviews((prev) => prev.filter((_, i) => i !== index));
   };
@@ -54,22 +60,22 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
     const toastId = toast.loading('Submitting your review...');
 
     try {
-      // 1. Upload images first
-      const uploadPromises = images.map((file) => mediaApi.uploadFile(file));
-      const uploadedAssets = await Promise.all(uploadPromises);
-      const assetIds = uploadedAssets.filter(Boolean).map((asset) => asset!.id);
-
-      // 2. Submit review
       await createReviewMutation.mutateAsync({
         product_id: productId,
         order_item_id: orderItemId,
         rating,
         title,
         content: comment,
-        images: assetIds,
+        imageFiles: images,
       });
 
       toast.success('Review submitted successfully!', { id: toastId });
+      setRating(0);
+      setTitle('');
+      setComment('');
+      previews.forEach((preview) => URL.revokeObjectURL(preview));
+      setImages([]);
+      setPreviews([]);
       onCancel?.();
     } catch (error: unknown) {
       console.error('Submit review error:', error);
@@ -83,7 +89,7 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white p-6 md:p-10 flex flex-col gap-8 transition-all"
+      className="bg-white py-6 md:py-10 flex flex-col gap-8 transition-all"
     >
       <div className="flex flex-col gap-2 border-b border-zinc-100 pb-6">
         <h3 className="text-xl md:text-2xl font-bold uppercase tracking-tight text-primary-400 text-center">
