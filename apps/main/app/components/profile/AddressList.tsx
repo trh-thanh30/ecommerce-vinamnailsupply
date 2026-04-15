@@ -63,27 +63,29 @@ export function AddressList() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header with Call to Action */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-zinc-100">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <MapPin size={18} className="text-primary-400" />
-            <h2 className="text-3xl font-semibold text-primary-400 tracking-tight">
-              My Saved Addresses
-            </h2>
+    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+      {/* Header with Call to Action - matched style */}
+      <div className="space-y-10 pb-10 border-b border-zinc-100 w-full">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 w-full">
+          <div className="space-y-2 flex-1">
+            <div className="flex items-center gap-3">
+              <MapPin size={32} className="text-primary-400 shrink-0" />
+              <h2 className="text-2xl font-semibold text-primary-400 tracking-tight">
+                My Saved Addresses
+              </h2>
+            </div>
+            <p className="text-sm text-zinc-500 font-medium">
+              Manage your shipping and billing addresses for a faster checkout experience.
+            </p>
           </div>
-          <p className="text-sm text-zinc-500 font-medium">
-            Manage your shipping and billing addresses for a faster checkout experience.
-          </p>
+          <button
+            onClick={handleCreate}
+            className="bg-white border border-primary-400 hover:bg-primary-50 hover:text-primary-500 cursor-pointer rounded-xs text-primary-400 px-6 py-4 text-sm font-semibold uppercase tracking-widest transition-all flex items-center justify-center gap-2 focus:outline-none"
+          >
+            <Plus size={14} />
+            Add New Address
+          </button>
         </div>
-        <button
-          onClick={handleCreate}
-          className="bg-white border border-primary-400 hover:bg-primary-50 hover:text-primary-500 cursor-pointer rounded-xs text-primary-400 px-6 py-4 text-sm font-semibold uppercase tracking-widest transition-all flex items-center justify-center gap-2"
-        >
-          <Plus size={14} />
-          Add New Address
-        </button>
       </div>
 
       {addresses.length === 0 ? (

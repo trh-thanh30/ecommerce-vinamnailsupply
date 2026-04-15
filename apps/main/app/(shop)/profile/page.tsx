@@ -39,25 +39,35 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Header section remains the same */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-        <div className="flex items-center gap-6">
+    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+      {/* Header section - Standalone title with improved spacing */}
+      <div className="space-y-10 pb-10 border-b border-zinc-100 w-full">
+        <div className="space-y-2 w-full">
+          <div className="flex items-center gap-3">
+            <User size={32} className="text-primary-400 shrink-0" />
+            <h1 className="text-2xl font-semibold text-primary-400 tracking-tight">My Profile</h1>
+          </div>
+          <p className="text-sm text-zinc-500 font-medium">
+            Manage your personal information and account security.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-10">
           <div className="relative group">
-            <Avatar className="h-24 w-24 md:h-32 md:w-32 border-4 border-white shadow-xl">
+            <Avatar className="h-24 w-24 md:h-28 md:w-28 border-4 border-white shadow-xl">
               <AvatarImage src={user?.avatar_url} />
-              <AvatarFallback className="text-2xl font-semibold bg-pink-50 text-pink-600">
+              <AvatarFallback className="text-2xl font-semibold bg-primary-50 text-primary-400">
                 {user?.full_name?.[0] || user?.username?.[0]}
               </AvatarFallback>
             </Avatar>
-            <button className="absolute bottom-1 right-1 p-2 bg-pink-600 text-white rounded-full shadow-lg hover:bg-pink-700 transition-all active:scale-90">
-              <Camera size={18} />
+            <button className="absolute -bottom-1 -right-1 p-2.5 bg-primary-400 text-white rounded-full shadow-lg hover:bg-primary-500 transition-all active:scale-90 focus:outline-none">
+              <Camera size={16} />
             </button>
           </div>
-          <div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-zinc-900 tracking-tight">
+          <div className="space-y-1.5">
+            <h2 className="text-2xl md:text-3xl font-semibold text-zinc-900 tracking-tight">
               {user?.full_name || user?.username}
-            </h1>
+            </h2>
             <p className="text-zinc-500 font-medium">Customer since March 2026</p>
           </div>
         </div>
@@ -67,8 +77,8 @@ export default function ProfilePage() {
         {/* Personal Info Card remains the same */}
         <div className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-zinc-900 flex items-center gap-2">
-              <User size={20} className="text-pink-600" />
+            <h3 className="text-sm font-semibold text-primary-400 flex items-center gap-2">
+              <User size={20} className="text-primary-400" />
               Personal Information
             </h3>
             {isEditing ? (
@@ -89,7 +99,7 @@ export default function ProfilePage() {
             ) : (
               <button
                 onClick={() => setIsEditing(true)}
-                className="text-xs font-semibold text-primary-400 hover:underline"
+                className="text-xs font-semibold text-primary-400 hover:underline hover:cursor-pointer"
               >
                 Edit
               </button>
@@ -104,7 +114,7 @@ export default function ProfilePage() {
                 </Label>
                 <Input
                   {...register('full_name')}
-                  className="bg-zinc-50 border-zinc-100 rounded-xl"
+                  className="bg-zinc-50 border-zinc-100 rounded-xl focus:ring-primary-400/20"
                 />
                 {errors.full_name && (
                   <p className="text-[10px] text-red-500 font-semibold">
@@ -117,7 +127,10 @@ export default function ProfilePage() {
                 <Label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Email Address
                 </Label>
-                <Input {...register('email')} className="bg-zinc-50 border-zinc-100 rounded-xl" />
+                <Input
+                  {...register('email')}
+                  className="bg-zinc-50 border-zinc-100 rounded-xl focus:ring-primary-400/20"
+                />
                 {errors.email && (
                   <p className="text-[10px] text-red-500 font-semibold">{errors.email.message}</p>
                 )}
@@ -127,14 +140,14 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={handleSubmit(onSave)}
-                  className="flex-1 py-3 bg-pink-600 text-white text-xs font-semibold rounded-xl hover:bg-pink-700 transition-all"
+                  className="flex-1 py-3 bg-primary-400 text-white text-xs font-semibold rounded-xl hover:bg-primary-500 transition-all cursor-pointer"
                 >
                   Save Changes
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="flex-1 py-3 bg-white border border-zinc-200 text-zinc-600 text-xs font-semibold rounded-xl"
+                  className="flex-1 py-3 bg-white border border-zinc-200 text-zinc-600 text-xs font-semibold rounded-xl hover:bg-zinc-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -169,8 +182,8 @@ export default function ProfilePage() {
         {/* Shipping Address Card */}
         <div className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-zinc-900 flex items-center gap-2">
-              <MapPin size={20} className="text-pink-400" />
+            <h3 className="text-sm font-semibold text-primary-400 flex items-center gap-2">
+              <MapPin size={20} className="text-primary-400" />
               Default Address
             </h3>
           </div>

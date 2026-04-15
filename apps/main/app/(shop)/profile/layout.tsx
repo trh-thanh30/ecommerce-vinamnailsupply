@@ -17,12 +17,12 @@ const sidebarItems = [
     icon: MapPin,
   },
   {
-    title: 'My Orders',
+    title: 'Orders',
     href: '/profile/orders',
     icon: Package,
   },
   {
-    title: 'My Wishlist',
+    title: 'Wishlist',
     href: '/profile/wishlist',
     icon: Star,
   },
@@ -37,8 +37,8 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
   const pathname = usePathname();
 
   return (
-    <div className="bg-zinc-50/50 min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="bg-zinc-50/50 min-h-screen relative">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-col md:flex-row gap-8">
           {/* Sidebar */}
           <aside className="hidden md:block w-full md:w-72 shrink-0">
@@ -53,8 +53,8 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                       className={cn(
                         'flex items-center justify-between px-4 py-3 rounded-md transition-all duration-300 group',
                         isActive
-                          ? 'bg-pink-50 text-pink-500 font-semibold shadow-sm shadow-pink-100/50'
-                          : 'text-zinc-500 hover:bg-primary-50 hover:text-primary-500',
+                          ? 'bg-primary-50 text-primary-400 font-semibold'
+                          : 'text-zinc-500 hover:bg-zinc-50 hover:text-primary-400',
                       )}
                     >
                       <div className="flex items-center gap-3">
@@ -63,8 +63,8 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                           className={cn(
                             'transition-colors',
                             isActive
-                              ? 'text-pink-600'
-                              : 'text-zinc-400 group-hover:text-primary-500',
+                              ? 'text-primary-400'
+                              : 'text-zinc-400 group-hover:text-primary-400',
                           )}
                         />
                         <span className="text-sm">{item.title}</span>
@@ -78,9 +78,43 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
           </aside>
 
           {/* Main Content */}
-          <div className="flex-1">{children}</div>
+          <div className="flex-1 space-y-6 pb-24 md:pb-0">{children}</div>
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation - Highly accessible "Jump Fast" menu */}
+      <nav className="md:hidden fixed bottom-1.5 left-1.5 right-1.5 bg-white/80 backdrop-blur-xl border border-zinc-100 px-2 py-2 pb-safe flex justify-between items-center z-50 shadow-lg rounded-2xl">
+        {sidebarItems.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex flex-col items-center gap-1 px-1 rounded-xl transition-all duration-300 flex-1 min-w-0',
+                isActive ? 'text-primary-400' : 'text-zinc-400 hover:text-zinc-600',
+              )}
+            >
+              <div
+                className={cn(
+                  'p-1 rounded-xl transition-all duration-300',
+                  isActive ? 'bg-primary-50' : 'bg-transparent',
+                )}
+              >
+                <item.icon size={18} strokeWidth={isActive ? 2.5 : 2} />
+              </div>
+              <span
+                className={cn(
+                  'text-[9px] font-semibold uppercase tracking-tight truncate w-full text-center',
+                  isActive ? 'opacity-100' : 'opacity-60',
+                )}
+              >
+                {item.title}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }
