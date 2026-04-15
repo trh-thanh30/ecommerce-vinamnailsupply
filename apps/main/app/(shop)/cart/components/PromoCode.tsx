@@ -25,7 +25,7 @@ export default function PromoCode() {
     <div className="mt-8 pt-6 border-t border-zinc-100">
       <label
         htmlFor="promo-code"
-        className="block text-gray-500 mb-4 uppercase text-base tracking-wider font-semibold cursor-pointer"
+        className="block text-primary-400 mb-4 uppercase text-base tracking-wider font-semibold cursor-pointer"
       >
         Have a promo code?
       </label>

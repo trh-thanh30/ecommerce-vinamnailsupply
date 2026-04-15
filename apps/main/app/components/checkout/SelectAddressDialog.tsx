@@ -35,7 +35,7 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden sm:rounded-none border-zinc-100">
         <DialogHeader className="p-4 sm:p-8 border-b border-zinc-50 bg-white sticky top-0 z-10 flex-row items-center justify-between">
-          <DialogTitle className="text-sm sm:text-4xl font-semibold text-gray-900 uppercase tracking-tight flex items-center gap-2 sm:gap-4 flex-1">
+          <DialogTitle className="text-lg sm:text-4xl font-semibold text-primary-400 uppercase tracking-tight flex items-center gap-2 sm:gap-4 flex-1">
             <div className="p-2 sm:p-3 bg-primary-50 rounded-full shrink-0">
               <MapPin className="text-primary-400 w-4 h-4 sm:w-6 sm:h-6" />
             </div>
