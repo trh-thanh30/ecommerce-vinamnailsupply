@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { reviewApi } from '../api/review.api';
+import { reviewApi, type CreateReviewPayload } from '../api/review.api';
 import { ReviewQueryParams, CreateReviewDto } from '@repo/shared';
 
 /**
@@ -42,12 +42,13 @@ export const useCreateReview = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateReviewDto) => reviewApi.createReview(data),
+    mutationFn: (data: CreateReviewPayload) => reviewApi.createReview(data),
     onSuccess: (_, variables) => {
       // Invalidate relevant queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['reviews', variables.product_id] });
       queryClient.invalidateQueries({ queryKey: ['review-stats', variables.product_id] });
       queryClient.invalidateQueries({ queryKey: ['can-review', variables.order_item_id] });
+      queryClient.invalidateQueries({ queryKey: ['product'] });
     },
   });
 };

@@ -1,19 +1,25 @@
 import { Injectable } from '@nestjs/common';
-import { order_status, Prisma } from '@prisma/client';
+import { User, asset_type, order_status, Prisma } from '@prisma/client';
 import {
   BadRequestError,
   ForbiddenError,
   NotFoundError,
 } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { AssetsService } from '../assets/assets.service';
+import { AssetAccessTypeDto } from '../assets/dto/upload-asset.dto';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 
 type ReviewDbClient = Prisma.TransactionClient | PrismaService;
+type ReviewSortField = 'created_at' | 'rating';
 
 @Injectable()
 export class ReviewService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly assetsService: AssetsService,
+  ) {}
 
   async canReview(customerId: string, orderItemId: string) {
     const orderItem = await this.getReviewableOrderItem(
@@ -21,18 +27,30 @@ export class ReviewService {
       orderItemId,
     );
 
-    if (orderItem.review) {
-      return { canReview: false, reason: 'ALREADY_REVIEWED' };
+    if (orderItem.order.status !== order_status.DELIVERED) {
+      return { canReview: false, reason: 'ORDER_NOT_DELIVERED' } as const;
     }
 
-    return { canReview: true };
+    return this.getEligibilityResult(orderItem);
   }
 
-  async create(customerId: string, dto: CreateReviewDto) {
+  async create(
+    customerId: string,
+    user: User,
+    dto: CreateReviewDto,
+    files?: {
+      images?: Express.Multer.File[];
+    },
+  ) {
     const orderItem = await this.getReviewableOrderItem(
       customerId,
       dto.order_item_id,
     );
+
+    if (orderItem.order.status !== order_status.DELIVERED) {
+      throw new BadRequestError('Cannot review: ORDER_NOT_DELIVERED');
+    }
+
     const eligibility = this.getEligibilityResult(orderItem);
 
     if (!eligibility.canReview) {
@@ -47,7 +65,14 @@ export class ReviewService {
       throw new BadRequestError('Review product does not match the order item');
     }
 
-    const imageIds = this.normalizeImageIds(dto.images);
+    const assets = await this.resolveReviewAssets(
+      user,
+      dto.product_id,
+      dto.images,
+      files?.images,
+    );
+    const imageIds = assets.map((asset) => asset.id);
+    const imageUrls = assets.map((asset) => asset.url);
 
     return await this.prisma.$transaction(async (tx) => {
       const review = await tx.review.create({
@@ -58,7 +83,7 @@ export class ReviewService {
           rating: dto.rating,
           title: dto.title,
           content: dto.content,
-          images: imageIds,
+          images: imageUrls,
           is_verified: true,
           is_approved: true,
           review_images: {
@@ -88,8 +113,14 @@ export class ReviewService {
       throw new ForbiddenError('Not your review');
     }
 
-    const imageIds =
-      dto.images !== undefined ? this.normalizeImageIds(dto.images) : undefined;
+    const imageAssetIds =
+      dto.images !== undefined
+        ? await this.normalizeExistingAssetIds(dto.images)
+        : undefined;
+    const imageUrls =
+      imageAssetIds !== undefined
+        ? await this.getAssetUrlsByIds(imageAssetIds)
+        : undefined;
 
     return await this.prisma.$transaction(async (tx) => {
       const updatedReview = await tx.review.update({
@@ -98,11 +129,11 @@ export class ReviewService {
           rating: dto.rating,
           title: dto.title,
           content: dto.content,
-          ...(imageIds !== undefined && {
-            images: imageIds,
+          ...(imageAssetIds !== undefined && {
+            images: imageUrls,
             review_images: {
               deleteMany: {},
-              create: imageIds.map((assetId) => ({ asset_id: assetId })),
+              create: imageAssetIds.map((assetId) => ({ asset_id: assetId })),
             },
           }),
         },
@@ -145,17 +176,34 @@ export class ReviewService {
     });
   }
 
-  async findByProduct(productId: string, page = 1, limit = 10) {
+  async findByProduct(
+    productId: string,
+    page = 1,
+    limit = 10,
+    filters?: {
+      rating?: number;
+      sort_by?: ReviewSortField;
+      sort?: 'asc' | 'desc';
+    },
+  ) {
     const safePage = Math.max(1, page);
     const safeLimit = Math.max(1, limit);
     const skip = (safePage - 1) * safeLimit;
+    const where: Prisma.ReviewWhereInput = {
+      product_id: productId,
+      is_approved: true,
+      ...(filters?.rating ? { rating: filters.rating } : {}),
+    };
+    const orderBy: Prisma.ReviewOrderByWithRelationInput = {
+      [filters?.sort_by ?? 'created_at']: filters?.sort ?? 'desc',
+    };
 
     const [total, items] = await Promise.all([
       this.prisma.review.count({
-        where: { product_id: productId },
+        where,
       }),
       this.prisma.review.findMany({
-        where: { product_id: productId },
+        where,
         include: {
           customer: {
             select: { username: true },
@@ -164,7 +212,7 @@ export class ReviewService {
             include: { asset: { select: { path: true } } },
           },
         },
-        orderBy: { created_at: 'desc' },
+        orderBy,
         skip,
         take: safeLimit,
       }),
@@ -259,6 +307,10 @@ export class ReviewService {
     review: { id: string } | null;
     order: { status: order_status };
   }) {
+    if (orderItem.order.status !== order_status.DELIVERED) {
+      return { canReview: false, reason: 'ORDER_NOT_DELIVERED' } as const;
+    }
+
     if (orderItem.review) {
       return { canReview: false, reason: 'ALREADY_REVIEWED' } as const;
     }
@@ -266,12 +318,63 @@ export class ReviewService {
     return { canReview: true } as const;
   }
 
-  private normalizeImageIds(images?: string[]) {
+  private async resolveReviewAssets(
+    user: User,
+    productId: string,
+    images?: string[],
+    files?: Express.Multer.File[],
+  ) {
+    const existingAssetIds = await this.normalizeExistingAssetIds(images);
+    const existingAssets = existingAssetIds.length
+      ? await this.getAssetsByIds(existingAssetIds)
+      : [];
+    const uploadedAssets = files?.length
+      ? await Promise.all(
+          files.map((file) =>
+            this.assetsService.uploadFile(user, file, {
+              folder: 'reviews',
+              entityId: productId,
+              entityType: 'review',
+              accessType: AssetAccessTypeDto.PUBLIC,
+              type: asset_type.IMAGE,
+            }),
+          ),
+        )
+      : [];
+
+    const mergedAssets = [...existingAssets, ...uploadedAssets];
+    const deduped = new Map(mergedAssets.map((asset) => [asset.id, asset]));
+
+    return [...deduped.values()];
+  }
+
+  private async normalizeExistingAssetIds(images?: string[]) {
     if (!images?.length) {
       return [];
     }
 
-    return [...new Set(images.map((image) => image.trim()).filter(Boolean))];
+    const normalized = [
+      ...new Set(images.map((image) => image.trim()).filter(Boolean)),
+    ];
+    if (!normalized.length) {
+      return [];
+    }
+
+    const assets = await this.getAssetsByIds(normalized);
+    return assets.map((asset) => asset.id);
+  }
+
+  private async getAssetsByIds(assetIds: string[]) {
+    const assets = await Promise.all(
+      assetIds.map((assetId) => this.assetsService.getAsset(assetId)),
+    );
+
+    return assets.filter((asset) => asset.type === asset_type.IMAGE);
+  }
+
+  private async getAssetUrlsByIds(assetIds: string[]) {
+    const assets = await this.getAssetsByIds(assetIds);
+    return assets.map((asset) => asset.url);
   }
 
   private async syncProductReviewStats(db: ReviewDbClient, productId: string) {

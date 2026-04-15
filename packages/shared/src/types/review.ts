@@ -55,9 +55,12 @@ export interface UpdateReviewDto {
 export interface ReviewQueryParams {
   page?: number;
   limit?: number;
+  rating?: number;
+  sort_by?: 'created_at' | 'rating';
+  sort?: 'asc' | 'desc';
 }
 
 export interface CanReviewResponse {
   canReview: boolean;
-  reason?: 'ALREADY_REVIEWED';
+  reason?: 'ALREADY_REVIEWED' | 'ORDER_NOT_DELIVERED';
 }
