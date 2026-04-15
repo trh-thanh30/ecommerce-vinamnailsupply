@@ -22,6 +22,7 @@ import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { OrderDetailDialog } from './components/OrderDetailDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import ReviewForm from '@/app/components/reviews/ReviewForm';
 
 interface ReviewingItem {
@@ -88,74 +89,102 @@ export default function ProfileOrderView() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
+    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-10 border-b border-zinc-100 w-full">
+        <div className="space-y-2 flex-1">
+          <h1 className="text-2xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
             <Package className="text-primary-400 shrink-0" size={32} />
             My Orders
           </h1>
-          <p className="text-sm text-gray-500 font-medium">
+          <p className="text-sm text-zinc-500 font-medium">
             Track and manage your boutique purchases
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
-            <input
-              type="text"
-              placeholder="Search orders..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 pr-4 py-2 bg-white border border-zinc-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-pink-400/20 focus:border-pink-500 transition-all w-full sm:w-64 shadow-sm"
-            />
+        {!isLoading && (
+          <div className="flex items-center gap-3 w-full sm:w-auto animate-in fade-in duration-500">
+            <div className="relative flex-1 sm:flex-none">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+                size={18}
+              />
+              <input
+                type="text"
+                placeholder="Search orders..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-10 pr-4 py-2 bg-white border border-zinc-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-400/20 focus:border-primary-400 transition-all w-full sm:w-64 shadow-sm"
+              />
+            </div>
+
+            <div className="hidden sm:flex bg-gray-50 p-2 rounded-sm">
+              <button
+                onClick={() => setViewType('card')}
+                className={cn(
+                  'p-1.5 rounded-lg transition-all',
+                  viewType === 'card'
+                    ? 'bg-white shadow-sm text-primary-400'
+                    : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
+                )}
+              >
+                <LayoutGrid size={18} />
+              </button>
+              <button
+                onClick={() => setViewType('table')}
+                className={cn(
+                  'p-1.5 rounded-lg transition-all',
+                  viewType === 'table'
+                    ? 'bg-white shadow-sm text-primary-400'
+                    : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
+                )}
+              >
+                <TableIcon size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {!isLoading && (
+        <div className="animate-in fade-in slide-in-from-top-2 duration-500 space-y-4">
+          {/* Filters */}
+          <div className="hidden sm:flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            {statusFilters.map((filter) => (
+              <button
+                key={filter.label}
+                onClick={() => setActiveFilter(filter.value)}
+                className={cn(
+                  'whitespace-nowrap px-6 py-2 rounded-full text-xs font-semibold transition-all border cursor-pointer',
+                  activeFilter === filter.value
+                    ? 'bg-primary-400 border-primary-400 text-white shadow-md shadow-zinc-200'
+                    : 'bg-white border-zinc-100 text-primary-400 hover:border-primary-400 hover:text-primary-400',
+                )}
+              >
+                {filter.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex bg-gray-50 p-2 rounded-sm">
-            <button
-              onClick={() => setViewType('card')}
-              className={cn(
-                'p-1.5 rounded-lg transition-all',
-                viewType === 'card'
-                  ? 'bg-white shadow-sm text-primary-400'
-                  : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
-              )}
+          {/* Mobile Filters Dropdown */}
+          <div className="sm:hidden block">
+            <Select
+              value={activeFilter || 'ALL'}
+              onValueChange={(v) => setActiveFilter(v === 'ALL' ? '' : v)}
             >
-              <LayoutGrid size={18} />
-            </button>
-            <button
-              onClick={() => setViewType('table')}
-              className={cn(
-                'p-1.5 rounded-lg transition-all',
-                viewType === 'table'
-                  ? 'bg-white shadow-sm text-primary-400'
-                  : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
-              )}
-            >
-              <TableIcon size={18} />
-            </button>
+              <SelectTrigger className="w-full bg-white border-zinc-100 rounded-xl h-12 focus:outline-none text-primary-400">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-zinc-100">
+                {statusFilters.map((filter) => (
+                  <SelectItem key={filter.label} value={filter.value || 'ALL'}>
+                    {filter.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
-      </div>
-
-      {/* Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
-        {statusFilters.map((filter) => (
-          <button
-            key={filter.label}
-            onClick={() => setActiveFilter(filter.value)}
-            className={cn(
-              'whitespace-nowrap px-6 py-2 rounded-full text-xs font-semibold transition-all border cursor-pointer',
-              activeFilter === filter.value
-                ? 'bg-primary-400 border-primary-400 text-white shadow-md shadow-zinc-200'
-                : 'bg-white border-zinc-100 text-primary-400 hover:border-primary-400 hover:text-primary-400',
-            )}
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
+      )}
 
       {isLoading ? (
         <div className="py-24 flex flex-col items-center justify-center space-y-4">
@@ -172,39 +201,50 @@ export default function ProfileOrderView() {
                   key={order.id}
                   className="group bg-white border border-zinc-100 rounded-3xl overflow-hidden hover:shadow-xl hover:shadow-zinc-200/50 transition-all duration-500"
                 >
-                  <div className="p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-6 border-b border-zinc-50">
-                      <div className="flex items-center gap-4">
-                        <div
+                  <div className="p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-zinc-50">
+                      <div className="flex items-center justify-between sm:justify-start gap-4">
+                        <div className="flex items-center gap-4">
+                          <div
+                            className={cn(
+                              'w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0',
+                              config.color,
+                            )}
+                          >
+                            <config.icon size={20} className="sm:hidden" />
+                            <config.icon size={22} className="hidden sm:block" />
+                          </div>
+                          <div>
+                            <div className="text-sm sm:text-base font-semibold text-zinc-900">
+                              {order.order_code}
+                            </div>
+                            <div className="text-[10px] sm:text-xs text-zinc-400 font-medium">
+                              {format(new Date(order.created_at), 'MMM dd, yyyy')}
+                            </div>
+                          </div>
+                        </div>
+                        <span
                           className={cn(
-                            'w-12 h-12 rounded-2xl flex items-center justify-center shrink-0',
+                            'sm:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wider',
                             config.color,
                           )}
                         >
-                          <config.icon size={22} />
-                        </div>
-                        <div>
-                          <div className="text-sm font-semibold text-zinc-900">
-                            {order.order_code}
-                          </div>
-                          <div className="text-xs text-zinc-400 font-medium">
-                            {format(new Date(order.created_at), 'MMMM dd, yyyy')}
-                          </div>
-                        </div>
+                          {config.label}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-6">
-                        <div className="text-right">
-                          <div className="text-xs text-zinc-400 uppercase font-semibold tracking-widest mb-1">
+                      <div className="flex items-center justify-between sm:justify-end gap-6 mt-4 sm:mt-0 pt-4 sm:pt-0 border-t border-zinc-50 sm:border-0">
+                        <div className="text-left sm:text-right">
+                          <div className="text-sm text-primary-400 uppercase font-semibold tracking-widest mb-1">
                             Total Amount
                           </div>
-                          <div className="text-lg font-semibold text-zinc-900">
+                          <div className="text-base sm:text-lg font-semibold text-zinc-900">
                             £{formatPrice(Number(order.total_amount))}
                           </div>
                         </div>
                         <button
                           onClick={() => handleOrderClick(order.id)}
-                          className="w-10 h-10 rounded-full border hover:cursor-pointer border-zinc-50 flex items-center justify-center text-zinc-400 hover:bg-primary-50 hover:text-primary-400 hover:border-primary-100 transition-all group-hover:translate-x-1"
+                          className="w-10 h-10 rounded-full border hover:cursor-pointer border-zinc-50 flex items-center justify-center text-primary-400 hover:bg-primary-50 hover:text-primary-400 hover:border-primary-100 transition-all group-hover:translate-x-1 shrink-0"
                         >
                           <ChevronRight size={20} />
                         </button>
@@ -246,7 +286,7 @@ export default function ProfileOrderView() {
                                 </button>
                               )}
                             </div>
-                            <div className="text-[10px] text-zinc-400 font-medium">
+                            <div className="text-xs text-zinc-400 font-medium">
                               Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
                             </div>
                           </div>

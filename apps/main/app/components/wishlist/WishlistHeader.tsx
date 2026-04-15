@@ -10,15 +10,13 @@ interface WishlistHeaderProps {
 
 export function WishlistHeader({ itemCount, onClear, renderLeft }: WishlistHeaderProps) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-      <div>
-        <h1 className="text-3xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
+    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-zinc-100 mb-10 w-full">
+      <div className="space-y-2 flex-1">
+        <div className="flex items-center gap-3">
           <Star className="text-primary-400 shrink-0" size={32} />
-          My Wishlist
-        </h1>
-        <p className="text-sm font-semibold text-secondary-900 uppercase tracking-[0.2em] mt-2">
-          Keep track of your favorite items
-        </p>
+          <h1 className="text-2xl font-semibold text-primary-400 tracking-tight">My Wishlist</h1>
+        </div>
+        <p className="text-sm text-zinc-500 font-medium">Keep track of your favorite items</p>
       </div>
 
       {itemCount > 0 && (

@@ -56,19 +56,19 @@ export function OrderDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 gap-0 border-none">
-        <DialogHeader className="p-6 bg-white border-b border-zinc-100 sticky top-0 z-10 flex flex-row items-center justify-between space-y-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400">
+      <DialogContent className="max-w-[100vw] sm:max-w-4xl w-full sm:w-[95vw] h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-x-hidden overflow-y-auto p-0 gap-0 border-none rounded-none sm:rounded-2xl flex flex-col">
+        <DialogHeader className="p-4 sm:p-6 bg-white border-b border-zinc-100 sticky top-0 z-10 flex flex-row items-start sm:items-center justify-between space-y-0 min-w-0 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 overflow-hidden pr-8">
+            <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400 shrink-0">
               <Package size={20} />
             </div>
-            <div>
-              <DialogTitle className="text-xl font-semibold text-zinc-900">
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="text-lg sm:text-xl font-semibold text-primary-400 truncate">
                 Order {order?.order_code || 'Details'}
               </DialogTitle>
               {order && (
-                <p className="text-xs text-zinc-400 font-medium">
-                  Placed on {format(new Date(order.created_at), 'MMMM dd, yyyy • HH:mm')}
+                <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">
+                  Placed on {format(new Date(order.created_at), 'MMM dd, yyyy • HH:mm')}
                 </p>
               )}
             </div>
@@ -89,7 +89,7 @@ export function OrderDetailDialog({
             </p>
           </div>
         ) : order ? (
-          <div className="p-6 space-y-6">
+          <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 flex-1 min-w-0 w-full overflow-x-hidden overflow-y-auto">
             {/* Status Summary */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div
@@ -109,24 +109,24 @@ export function OrderDetailDialog({
                   {React.createElement(getStatusConfig(order.status).icon, { size: 20 })}
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase font-bold tracking-widest text-zinc-400 mb-0.5">
+                  <div className="text-xs uppercase font-semibold tracking-widest text-zinc-400 mb-0.5">
                     Order Status
                   </div>
-                  <div className="text-sm font-bold text-zinc-900">
+                  <div className="text-sm font-semibold text-zinc-900">
                     {getStatusConfig(order.status).label}
                   </div>
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl border border-zinc-100 bg-white flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-zinc-50 flex items-center justify-center text-zinc-400">
+                <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400">
                   <Calendar size={20} />
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase font-bold tracking-widest text-zinc-400 mb-0.5">
+                  <div className="text-xs uppercase font-semibold tracking-widest text-zinc-400 mb-0.5">
                     Delivery Estimate
                   </div>
-                  <div className="text-sm font-bold text-zinc-900">3-5 Business Days</div>
+                  <div className="text-sm font-semibold text-zinc-900">3-5 Business Days</div>
                 </div>
               </div>
             </div>
@@ -134,7 +134,7 @@ export function OrderDetailDialog({
             {/* Items */}
             <div className="bg-white rounded-2xl border border-zinc-100 overflow-hidden">
               <div className="px-5 py-4 border-b border-zinc-50 bg-zinc-50/30">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-primary-400 flex items-center gap-2">
                   <Package size={14} /> Order Items ({order.items?.length || 0})
                 </h3>
               </div>
@@ -157,7 +157,9 @@ export function OrderDetailDialog({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-sm font-bold text-zinc-900 truncate">{item.name}</div>
+                        <div className="text-sm font-semibold text-zinc-900 truncate">
+                          {item.name}
+                        </div>
                         {order.status === 'DELIVERED' && (
                           <button
                             onClick={() => onReview?.(item)}
@@ -172,7 +174,7 @@ export function OrderDetailDialog({
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-sm font-bold text-zinc-900">
+                      <div className="text-sm font-semibold text-zinc-900">
                         £{formatPrice(Number(item.total_price))}
                       </div>
                       <div className="text-[10px] text-zinc-400 font-medium">
@@ -188,11 +190,11 @@ export function OrderDetailDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Shipping Address */}
               <div className="bg-white rounded-2xl border border-zinc-100 p-5 space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2 mb-4">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-primary-400 flex items-center gap-2 mb-4">
                   <MapPin size={14} /> Shipping Information
                 </h3>
                 <div className="space-y-1.5">
-                  <div className="text-sm font-bold text-zinc-900">{order.receiver_name}</div>
+                  <div className="text-sm font-semibold text-zinc-900">{order.receiver_name}</div>
                   <div className="text-xs text-zinc-500 leading-relaxed font-medium">
                     {order.shipping_address}
                     <br />
@@ -206,7 +208,7 @@ export function OrderDetailDialog({
 
               {/* Summary */}
               <div className="bg-white rounded-2xl border border-zinc-100 p-5 space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2 mb-4">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-primary-400 flex items-center gap-2 mb-4">
                   <CreditCard size={14} /> Order Summary
                 </h3>
                 <div className="space-y-3">
@@ -225,8 +227,8 @@ export function OrderDetailDialog({
                     </div>
                   )}
                   <div className="pt-3 border-t border-zinc-50 flex justify-between items-center">
-                    <span className="text-sm font-bold text-zinc-900">Total Amount</span>
-                    <span className="text-lg font-bold text-primary-400">
+                    <span className="text-sm font-semibold text-zinc-900">Total Amount</span>
+                    <span className="text-lg font-semibold text-primary-400">
                       £{formatPrice(Number(order.total_amount))}
                     </span>
                   </div>

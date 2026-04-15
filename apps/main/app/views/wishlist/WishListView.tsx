@@ -127,7 +127,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
     <div
       className={cn(
         'animate-in fade-in slide-in-from-bottom-4 duration-700',
-        isProfileView ? 'pt-0 pb-12 w-full' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12',
+        isProfileView ? 'space-y-10 pb-20 w-full' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12',
       )}
     >
       <WishlistHeader
