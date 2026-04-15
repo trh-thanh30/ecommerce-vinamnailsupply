@@ -24,26 +24,28 @@ const CustomToggleCard = ({
     <div
       onClick={onToggle}
       className={cn(
-        'flex items-center justify-between p-5 border cursor-pointer transition-all duration-300 group bg-white',
-        isOpen ? 'border-primary-500' : 'border-zinc-100 hover:border-primary-500',
+        'flex items-center justify-between p-6 border cursor-pointer transition-all duration-300 group bg-white',
+        isOpen ? 'border-primary-400' : 'border-zinc-100 hover:border-primary-500',
       )}
     >
-      <div className="flex items-center gap-4">
-        <Icon
-          size={18}
+      <div className="flex items-center gap-5">
+        <div
           className={cn(
-            'transition-colors',
-            isOpen ? 'text-gray-900' : 'text-zinc-400 group-hover:text-gray-900',
+            'p-3 rounded-full transition-all duration-500 bg-primary-50',
+            isOpen ? 'text-primary-500' : 'text-primary-400 group-hover:text-primary-500',
           )}
-        />
+        >
+          <Icon size={20} className="transition-colors" />
+        </div>
         <div>
           <p
             className={cn(
-              'text-[11px] font-semibold uppercase tracking-widest transition-colors',
-              isOpen ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-gray-900',
+              'text-xs font-semibold uppercase tracking-[0.2em] transition-colors',
+              isOpen ? 'text-primary-500' : 'text-zinc-500 group-hover:text-primary-500',
             )}
           >
-            {title} <span className="text-primary-400 ml-1">{linkText}</span>
+            {title}{' '}
+            <span className="text-primary-400 uppercase ml-2 hidden md:inline">- {linkText}</span>
           </p>
         </div>
       </div>
@@ -51,7 +53,7 @@ const CustomToggleCard = ({
         size={18}
         className={cn(
           'transition-all duration-300',
-          isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-300 group-hover:text-gray-900',
+          isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-500 group-hover:text-primary-500',
         )}
       />
     </div>
