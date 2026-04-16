@@ -182,12 +182,22 @@ export class CustomerService {
         : {}),
     };
 
+    const prioritizedOrderBy: Prisma.CustomerOrderByWithRelationInput[] = [
+      {
+        user_id: {
+          sort: 'asc',
+          nulls: 'last',
+        },
+      },
+      orderBy,
+    ];
+
     const [data, total] = await Promise.all([
       this.prisma.customer.findMany({
         where: finalWhere,
         skip,
         take,
-        orderBy,
+        orderBy: prioritizedOrderBy,
         include: {
           user: {
             select: customerUserSelect,
