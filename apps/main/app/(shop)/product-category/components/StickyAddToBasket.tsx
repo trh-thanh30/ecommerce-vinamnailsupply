@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { type Product } from '@repo/shared';
 import QuantitySelector from './QuantitySelector';
@@ -10,15 +10,9 @@ import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 
 interface StickyAddToBasketProps {
   product: Product;
-  quantity: number;
-  setQuantity: (quantity: number) => void;
 }
 
-export default function StickyAddToBasket({
-  product,
-  quantity,
-  setQuantity,
-}: StickyAddToBasketProps) {
+export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const priceNow = product.display_price ?? product.sale_price ?? product.base_price;
