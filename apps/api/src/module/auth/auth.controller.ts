@@ -77,6 +77,7 @@ export class AuthController {
         email: result.user.email,
         username: result.user.username,
         role: result.user.role,
+        customer_tier: result.user.customer_tier,
       },
     };
   }
@@ -112,6 +113,7 @@ export class AuthController {
         email: result.user.email,
         username: result.user.username,
         role: result.user.role,
+        customer_tier: result.user.customer_tier,
       },
     };
   }

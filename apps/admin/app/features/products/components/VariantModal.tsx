@@ -41,6 +41,7 @@ export function VariantModal({
       name: '',
       sku: '',
       price: 0,
+      wholesale_price: undefined,
       cost_price: undefined,
       options: [{ name: '', value: '' }],
       is_active: true,
@@ -61,6 +62,7 @@ export function VariantModal({
         name: initialData.name || '',
         sku: initialData.sku || '',
         price: initialData.price || 0,
+        wholesale_price: initialData.wholesale_price,
         cost_price: initialData.cost_price,
         options: initialData.options?.length ? initialData.options : [{ name: '', value: '' }],
         is_active: initialData.is_active ?? true,
@@ -73,6 +75,7 @@ export function VariantModal({
         name: '',
         sku: '',
         price: 0,
+        wholesale_price: undefined,
         cost_price: undefined,
         options: [{ name: '', value: '' }],
         is_active: true,
@@ -136,8 +139,8 @@ export function VariantModal({
               </div>
             </div>
 
-            {/* Row 2: Price + Cost Price */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Row 2: Price + Wholesale + Cost Price */}
+            <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="v_price">Price *</Label>
                 <Controller
@@ -155,6 +158,30 @@ export function VariantModal({
                 />
                 {form.formState.errors.price && (
                   <p className="text-xs text-red-500">{form.formState.errors.price.message}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="v_wholesale_price">
+                  Wholesale Price{' '}
+                  <span className="text-[10px] text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <Controller
+                  name="wholesale_price"
+                  control={form.control}
+                  render={({ field }) => (
+                    <NumericInput
+                      id="v_wholesale_price"
+                      prefix="$"
+                      allowDecimals
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    />
+                  )}
+                />
+                {form.formState.errors.wholesale_price && (
+                  <p className="text-xs text-red-500">
+                    {form.formState.errors.wholesale_price.message}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">

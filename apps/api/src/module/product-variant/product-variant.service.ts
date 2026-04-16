@@ -62,6 +62,8 @@ export class ProductVariantService {
       );
     }
 
+    this.validateVariantPrices(dto.price, dto.wholesale_price, dto.cost_price);
+
     // 2. Handle SKU uniqueness
     let sku = variantData.sku?.trim() || null;
     if (sku) {
@@ -189,6 +191,14 @@ export class ProductVariantService {
   ): Promise<ProductVariant> {
     const variant = await this.findOne(id);
 
+    this.validateVariantPrices(
+      dto.price ?? Number(variant.price),
+      dto.wholesale_price ??
+        (variant.wholesale_price ? Number(variant.wholesale_price) : undefined),
+      dto.cost_price ??
+        (variant.cost_price ? Number(variant.cost_price) : undefined),
+    );
+
     // Business Logic: SKU/Barcode uniqueness check
     const existingVariantInProduct = await this.prisma.productVariant.findFirst(
       {
@@ -278,5 +288,31 @@ export class ProductVariantService {
         name: `${variant.name} (DELETED)`,
       },
     });
+  }
+
+  private validateVariantPrices(
+    price: number,
+    wholesalePrice?: number,
+    costPrice?: number,
+  ) {
+    if (price < 0) {
+      throw new BadRequestException('Variant price must be at least 0');
+    }
+
+    if (
+      wholesalePrice !== undefined &&
+      wholesalePrice !== null &&
+      wholesalePrice >= price
+    ) {
+      throw new BadRequestException(
+        'Variant wholesale price must be lower than variant price',
+      );
+    }
+
+    if (costPrice !== undefined && costPrice !== null && costPrice > price) {
+      throw new BadRequestException(
+        'Variant cost price cannot be higher than variant price',
+      );
+    }
   }
 }

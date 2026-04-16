@@ -7,6 +7,7 @@ export const variantSchema = z
     sku: z.string().optional(), // optional — backend auto-generates if empty
     barcode: z.string().optional(),
     price: z.number().min(0, 'Price must be at least 0'),
+    wholesale_price: z.number().min(0).optional(),
     cost_price: z.number().min(0).optional(),
     // options are optional — empty name/value rows are stripped before submit
     options: z
@@ -24,6 +25,18 @@ export const variantSchema = z
     is_tracking: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
+    if (
+      data.wholesale_price !== undefined &&
+      data.wholesale_price !== null &&
+      data.wholesale_price >= data.price
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Wholesale price must be lower than price',
+        path: ['wholesale_price'],
+      });
+    }
+
     if (data.is_tracking) {
       if (data.quantity === undefined || data.quantity === null) {
         ctx.addIssue({

@@ -342,7 +342,10 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                             {product.name}
                           </h4>
                           <div className="mt-auto font-bold text-gray-900 text-base">
-                            £{formatPrice(product.sale_price ?? product.base_price)}
+                            £
+                            {formatPrice(
+                              product.display_price ?? product.sale_price ?? product.base_price,
+                            )}
                           </div>
                         </div>
                       </Link>
@@ -584,7 +587,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                               {p.name}
                             </div>
                             <div className="mt-auto font-bold text-gray-900 text-base">
-                              £{formatPrice(p.sale_price ?? p.base_price)}
+                              £{formatPrice(p.display_price ?? p.sale_price ?? p.base_price)}
                             </div>
                           </div>
                         </Link>

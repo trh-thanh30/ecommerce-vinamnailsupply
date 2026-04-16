@@ -1,26 +1,36 @@
 import { z } from 'zod';
 
-export const customerSchema = z
-  .object({
-    email: z.string().email('Invalid email address'),
-    username: z.string().min(3, 'Username must be at least 3 characters'),
-    full_name: z.string().min(2, 'Full name must be at least 2 characters'),
-    phone: z.string().min(10, 'Phone must be at least 10 characters'),
-    password: z.string().min(6, 'Password must be at least 6 characters').optional(),
-    confirmPassword: z.string().optional(),
-    avatar_url: z.string().optional(),
-  })
-  .refine(
-    (data) => {
-      if (data.password && data.password !== data.confirmPassword) {
-        return false;
-      }
-      return true;
-    },
-    {
-      message: "Passwords don't match",
-      path: ['confirmPassword'],
-    },
-  );
+const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
 
-export type CustomerFormValues = z.infer<typeof customerSchema>;
+export const customerInfoSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  username: z.string().min(3, 'Username must be at least 3 characters'),
+  full_name: z.string().min(2, 'Full name must be at least 2 characters'),
+  phone: z.string().min(10, 'Phone must be at least 10 characters'),
+  avatar_url: z.string().optional(),
+  customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
+});
+
+export const customerPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, 'Please confirm the password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
+
+export const customerCreateSchema = customerInfoSchema
+  .extend({
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, 'Please confirm the password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
+
+export type CustomerInfoFormValues = z.infer<typeof customerInfoSchema>;
+export type CustomerPasswordFormValues = z.infer<typeof customerPasswordSchema>;
+export type CustomerCreateFormValues = z.infer<typeof customerCreateSchema>;

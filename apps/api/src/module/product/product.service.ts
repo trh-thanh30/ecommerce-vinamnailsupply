@@ -4,8 +4,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Product, ProductVariant, User } from '@prisma/client';
+import {
+  Prisma,
+  Product,
+  ProductVariant,
+  User,
+  customer_tier,
+} from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { resolvePrice } from 'app/common/helpers/price.util';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../assets/assets.service';
 import { InventoryService } from '../inventory/inventory.service';
@@ -46,7 +53,12 @@ export class ProductService {
         `Product with name "${dto.name}" already exists`,
       );
     }
-    this.validatePrices(dto.base_price, dto.sale_price, dto.cost_price);
+    this.validatePrices(
+      dto.base_price,
+      dto.sale_price,
+      dto.wholesale_price,
+      dto.cost_price,
+    );
 
     // 2. Resolve relationships
     const category = await this.prisma.category.findUnique({
@@ -101,6 +113,7 @@ export class ProductService {
           name: dto.name,
           base_price: dto.base_price,
           sale_price: dto.sale_price,
+          wholesale_price: dto.wholesale_price,
           cost_price: dto.cost_price,
           description: dto.description,
           short_desc: dto.short_desc,
@@ -160,19 +173,22 @@ export class ProductService {
         },
       });
 
-      return fullProduct!;
+      return this.serializeProduct(fullProduct!, user.customer_tier);
     });
   }
 
   /**
    * List products with standardized filtering and pagination.
    */
-  async findAll(query: {
-    where: Record<string, unknown>;
-    skip: number;
-    take: number;
-    orderBy: Record<string, 'asc' | 'desc'>;
-  }) {
+  async findAll(
+    query: {
+      where: Record<string, unknown>;
+      skip: number;
+      take: number;
+      orderBy: Record<string, 'asc' | 'desc'>;
+    },
+    currentUser?: Pick<User, 'customer_tier'> | null,
+  ) {
     const { where, skip, take, orderBy } = query;
 
     const finalWhere = {
@@ -197,7 +213,9 @@ export class ProductService {
     ]);
 
     return {
-      data,
+      data: data.map((product) =>
+        this.serializeProduct(product, currentUser?.customer_tier),
+      ),
       pagination: {
         total,
         page: Math.floor(skip / take) + 1,
@@ -210,7 +228,10 @@ export class ProductService {
   /**
    * Get product by ID — excludes deleted products.
    */
-  async findOne(id: string): Promise<Product> {
+  async findOne(
+    id: string,
+    currentUser?: Pick<User, 'customer_tier'> | null,
+  ): Promise<Product> {
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
@@ -230,13 +251,16 @@ export class ProductService {
       throw new NotFoundException('Product not found');
     }
 
-    return product;
+    return this.serializeProduct(product, currentUser?.customer_tier);
   }
 
   /**
    * Get product by slug
    */
-  async findBySlug(slug: string): Promise<Product> {
+  async findBySlug(
+    slug: string,
+    currentUser?: Pick<User, 'customer_tier'> | null,
+  ): Promise<Product> {
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.product.findFirst({
         where: { slug, is_deleted: false },
@@ -284,7 +308,7 @@ export class ProductService {
         data: { view_count: { increment: 1 } },
       });
 
-      return product;
+      return this.serializeProduct(product, currentUser?.customer_tier);
     });
   }
 
@@ -306,6 +330,8 @@ export class ProductService {
       dto.base_price ?? Number(product.base_price),
       dto.sale_price ??
         (product.sale_price ? Number(product.sale_price) : undefined),
+      dto.wholesale_price ??
+        (product.wholesale_price ? Number(product.wholesale_price) : undefined),
       dto.cost_price ??
         (product.cost_price ? Number(product.cost_price) : undefined),
     );
@@ -413,6 +439,7 @@ export class ProductService {
           name,
           base_price: dto.base_price,
           sale_price: dto.sale_price,
+          wholesale_price: dto.wholesale_price,
           cost_price: dto.cost_price,
           description: dto.description,
           short_desc: dto.short_desc,
@@ -469,7 +496,7 @@ export class ProductService {
         },
       });
 
-      return freshProduct!;
+      return this.serializeProduct(freshProduct!, user.customer_tier);
     });
   }
 
@@ -633,18 +660,71 @@ export class ProductService {
   /**
    * Price validation
    */
-  private validatePrices(base: number, sale?: number, cost?: number) {
+  private validatePrices(
+    base: number,
+    sale?: number,
+    wholesale?: number,
+    cost?: number,
+  ) {
     if (base < 0) {
       throw new BadRequestException('Base price must be at least 0');
     }
     if (sale !== undefined && sale !== null && sale >= base) {
       throw new BadRequestException('Sale price must be lower than base price');
     }
+    if (wholesale !== undefined && wholesale !== null && wholesale >= base) {
+      throw new BadRequestException(
+        'Wholesale price must be lower than base price',
+      );
+    }
     if (cost !== undefined && cost !== null && cost > base) {
       throw new BadRequestException(
         'Cost price cannot be higher than base price',
       );
     }
+  }
+
+  private serializeProduct<
+    T extends {
+      base_price: Prisma.Decimal | number;
+      sale_price: Prisma.Decimal | number | null;
+      wholesale_price: Prisma.Decimal | number | null;
+      variants: Array<{
+        price: Prisma.Decimal | number;
+        wholesale_price?: Prisma.Decimal | number | null;
+      }>;
+    },
+  >(product: T, customerTier?: customer_tier | null) {
+    const resolvedPrice = resolvePrice({
+      basePrice: product.base_price,
+      salePrice: product.sale_price,
+      wholesalePrice: product.wholesale_price,
+      customerTier,
+    });
+
+    return {
+      ...product,
+      display_price: resolvedPrice.display_price,
+      display_compare_price: resolvedPrice.display_compare_price,
+      price_tier: resolvedPrice.price_tier,
+      variants: product.variants.map((variant) => {
+        const variantResolvedPrice = resolvePrice({
+          basePrice: product.base_price,
+          salePrice: product.sale_price,
+          wholesalePrice: product.wholesale_price,
+          variantPrice: variant.price,
+          variantWholesalePrice: variant.wholesale_price,
+          customerTier,
+        });
+
+        return {
+          ...variant,
+          display_price: variantResolvedPrice.display_price,
+          display_compare_price: variantResolvedPrice.display_compare_price,
+          price_tier: variantResolvedPrice.price_tier,
+        };
+      }),
+    };
   }
 
   /**

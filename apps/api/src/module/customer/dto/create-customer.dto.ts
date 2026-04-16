@@ -1,8 +1,16 @@
 import { Match } from 'app/common/decorators';
-import { IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import { customer_tier } from '@prisma/client';
+import {
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MinLength,
+} from 'class-validator';
 
 export class CreateCustomerDto {
-  @IsString()
+  @IsEmail()
   @IsNotEmpty({
     message: 'Email is required',
   })
@@ -35,4 +43,8 @@ export class CreateCustomerDto {
   @IsString()
   @IsOptional()
   avatar_url: string;
+
+  @IsOptional()
+  @IsEnum(customer_tier)
+  customer_tier?: customer_tier;
 }

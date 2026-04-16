@@ -49,8 +49,9 @@ export default function ProductInfo({
     }
   }, [product, dynamicAttributes]);
 
-  const priceNow = product.sale_price ?? product.base_price;
-  const originPrice = product.base_price;
+  const priceNow = product.display_price ?? product.sale_price ?? product.base_price;
+  const originPrice = product.display_compare_price;
+  const hasDiscount = originPrice !== null && originPrice !== undefined && originPrice > priceNow;
   const currency = CURRENCY_SYMBOL;
 
   const handleAttributeSelect = (name: string, term: string) => {
@@ -88,7 +89,7 @@ export default function ProductInfo({
 
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            {product.sale_price && (
+            {hasDiscount && (
               <span className="text-[10px] text-zinc-400 font-semibold line-through">
                 {currency}
                 {formatPrice(originPrice)}
@@ -110,6 +111,11 @@ export default function ProductInfo({
               <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
                 inc. VAT
               </span>
+              {product.price_tier === 'WHOLESALE' && (
+                <span className="text-[10px] font-bold text-primary-500 uppercase tracking-widest">
+                  Wholesale
+                </span>
+              )}
             </div>
           </div>
 
@@ -174,7 +180,7 @@ export default function ProductInfo({
       </header>
 
       {/* Promo Banner - Optional, using a placeholder logic for now since API doesn't have it explicitly */}
-      {product.sale_price && (
+      {hasDiscount && (
         <div
           className={
             isHorizontal
@@ -183,7 +189,7 @@ export default function ProductInfo({
           }
         >
           <p className="text-[12px] font-semibold  text-primary-600 uppercase tracking-tight">
-            Special Offer: SAVE {Math.round((1 - product.sale_price / product.base_price) * 100)}%
+            Special Offer: SAVE {Math.round((1 - priceNow / originPrice) * 100)}%
           </p>
           {isHorizontal && !isList && (
             <span className="text-[10px] font-black text-primary-400 uppercase group-hover:text-primary-600 transition-colors">

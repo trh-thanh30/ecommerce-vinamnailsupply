@@ -27,8 +27,9 @@ interface RawCartItem {
     slug: string;
     sale_price?: number;
     base_price: number;
+    display_price?: number;
   };
-  variant?: { name: string; price?: number; image_url?: string };
+  variant?: { name: string; price?: number; display_price?: number; image_url?: string };
   quantity: number;
 }
 
@@ -162,7 +163,12 @@ export const useCart = () => {
           variant_id: item.variant_id,
           name: item.product?.name || 'Unknown',
           price: Number(
-            item.variant?.price ?? item.product?.sale_price ?? item.product?.base_price ?? 0,
+            item.variant?.display_price ??
+              item.product?.display_price ??
+              item.variant?.price ??
+              item.product?.sale_price ??
+              item.product?.base_price ??
+              0,
           ),
           image: item.variant?.image_url || item.product?.images?.[0] || '',
           quantity: item.quantity,

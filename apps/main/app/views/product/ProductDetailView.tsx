@@ -41,8 +41,13 @@ export default function ProductDetailView() {
     );
   }
 
-  const discount = product.sale_price
-    ? Math.round((1 - Number(product.sale_price) / Number(product.base_price)) * 100)
+  const discount = product.display_compare_price
+    ? Math.round(
+        (1 -
+          Number(product.display_price ?? product.sale_price ?? product.base_price) /
+            Number(product.display_compare_price)) *
+          100,
+      )
     : undefined;
 
   return (

@@ -7,7 +7,11 @@ export interface ProductVariant {
   sku: string;
   barcode: string | null;
   price: number;
+  wholesale_price?: number | null;
   cost_price: number | null;
+  display_price?: number;
+  display_compare_price?: number | null;
+  price_tier?: 'PUBLIC' | 'WHOLESALE';
   attributes: Record<string, string>;
   image_url: string | null;
   is_active: boolean;
@@ -24,6 +28,7 @@ export interface CreateProductVariantPayload {
   sku?: string; // optional — backend auto-generates if not provided
   barcode?: string;
   price: number;
+  wholesale_price?: number;
   cost_price?: number;
   /** Options e.g. [{name: "Color", value: "Red"}] — backend converts to attributes JSON */
   options?: { name: string; value: string }[];

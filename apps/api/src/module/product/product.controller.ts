@@ -23,6 +23,7 @@ import {
   FilterParse,
   type FilterParseResult,
 } from 'common/decorators/filter-parse.decorator';
+import { OptionalAuth } from 'common/decorators/option-auth.decorator';
 import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
 import { User as CurrentUser } from 'common/decorators/user.decorator';
@@ -56,7 +57,7 @@ export class ProductController {
   }
 
   @Get()
-  @Public()
+  @OptionalAuth()
   @ApiOperation({ summary: 'List products with filters and pagination' })
   async findAll(
     @FilterParse({
@@ -90,9 +91,11 @@ export class ProductController {
       }),
     })
     query: FilterParseResult<any>,
+    @CurrentUser() user?: User,
   ) {
     const { data, pagination } = await this.productService.findAll(
       query.prismaQuery,
+      user,
     );
     return PaginatedResponse.from(
       data,
@@ -111,10 +114,10 @@ export class ProductController {
   }
 
   @Get(':id')
-  @Public()
+  @OptionalAuth()
   @ApiOperation({ summary: 'Get product by ID' })
-  async findOne(@Param('id') id: string) {
-    const product = await this.productService.findOne(id);
+  async findOne(@Param('id') id: string, @CurrentUser() user?: User) {
+    const product = await this.productService.findOne(id, user);
     await this.productService.incrementViewCount(id);
     return product;
   }
@@ -128,10 +131,10 @@ export class ProductController {
   }
 
   @Get('slug/:slug')
-  @Public()
+  @OptionalAuth()
   @ApiOperation({ summary: 'Get product by slug' })
-  async findBySlug(@Param('slug') slug: string) {
-    const product = await this.productService.findBySlug(slug);
+  async findBySlug(@Param('slug') slug: string, @CurrentUser() user?: User) {
+    const product = await this.productService.findBySlug(slug, user);
     await this.productService.incrementViewCount(product.id);
     return product;
   }

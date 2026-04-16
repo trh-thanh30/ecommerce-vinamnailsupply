@@ -17,6 +17,7 @@ export const productSchema = z
     short_desc: z.string().optional(),
     base_price: z.number().min(0, 'Price must be at least 0'),
     sale_price: z.number().min(0).optional(),
+    wholesale_price: z.number().min(0).optional(),
     cost_price: z.number().min(0).optional(),
     weight: z.number().min(0).optional(),
     status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
@@ -32,6 +33,18 @@ export const productSchema = z
     variants: z.array(variantSchema).optional(),
   })
   .superRefine((data, ctx) => {
+    if (
+      data.wholesale_price !== undefined &&
+      data.wholesale_price !== null &&
+      data.wholesale_price >= data.base_price
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Wholesale price must be lower than base price',
+        path: ['wholesale_price'],
+      });
+    }
+
     if (data.is_tracking) {
       if (data.quantity === undefined || data.quantity === null) {
         ctx.addIssue({

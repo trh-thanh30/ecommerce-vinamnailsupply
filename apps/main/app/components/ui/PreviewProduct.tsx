@@ -80,6 +80,10 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
 
   if (!product && !isLoading) return null;
 
+  const priceNow = product?.display_price ?? product?.sale_price ?? product?.base_price ?? 0;
+  const comparePrice = product?.display_compare_price ?? null;
+  const hasDiscount = comparePrice !== null && comparePrice > priceNow;
+
   const handleAttributeSelect = (name: string, term: string) => {
     setSelectedAttributes((prev) => ({
       ...prev,
@@ -280,7 +284,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   </>
                 )}
 
-                {product.base_price > (product.sale_price ?? product.base_price) && (
+                {hasDiscount && (
                   <motion.div
                     initial={{ scale: 0, rotate: -15 }}
                     animate={{ scale: 1, rotate: 0 }}
@@ -346,12 +350,12 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 className="mb-4  flex items-baseline gap-4"
               >
                 <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] font-primary leading-none">
-                  £{formatPrice(product.sale_price ?? product.base_price)}
+                  £{formatPrice(priceNow)}
                 </span>
-                {product.sale_price && product.sale_price !== product.base_price && (
+                {hasDiscount && (
                   <div className="flex items-baseline gap-2">
                     <span className="text-lg text-gray-900/10 line-through font-semibold">
-                      £{formatPrice(product.base_price)}
+                      £{formatPrice(comparePrice)}
                     </span>
                   </div>
                 )}
@@ -451,7 +455,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       product={{
                         id: product.id || '',
                         name: product.name || '',
-                        price: product.sale_price ?? product.base_price,
+                        price: priceNow,
                         image: product.images?.[0] || PLACEHOLDER_IMAGE,
                       }}
                       quantity={quantity}
@@ -462,7 +466,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       product={{
                         id: product.id || '',
                         name: product.name || '',
-                        price: product.sale_price ?? product.base_price,
+                        price: priceNow,
                         image: product.images?.[0] || PLACEHOLDER_IMAGE,
                       }}
                       variant="minimal"

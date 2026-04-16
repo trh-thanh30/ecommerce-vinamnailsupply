@@ -1,8 +1,8 @@
 import {
+  asset_access_type,
+  asset_type,
   PrismaClient,
   product_status,
-  asset_type,
-  asset_access_type,
 } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -168,6 +168,10 @@ export async function seedProductsJSON(
     const basePrice = Math.round(rawPrice / Math.pow(10, minorUnit));
 
     // Images & Synchronization
+    // Temporary: keep original image URLs instead of rewriting them to the current CDN URL.
+    // const images = p.images?.map((img) => replaceCdnUrl(img.src)) || [];
+    // const images = p.images?.map((img) => img.src) || [];
+    // if using the replcae url to cdn url
     const images = p.images?.map((img) => replaceCdnUrl(img.src)) || [];
 
     // Download images locally and create Asset records

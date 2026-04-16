@@ -57,6 +57,7 @@ export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
     brand_id: product.brand_id || '',
     base_price: Number(product.base_price),
     sale_price: product.sale_price ? Number(product.sale_price) : undefined,
+    wholesale_price: product.wholesale_price ? Number(product.wholesale_price) : undefined,
     cost_price: product.cost_price ? Number(product.cost_price) : undefined,
     weight: product.weight ? Number(product.weight) : undefined,
     status: product.status,
@@ -69,6 +70,7 @@ export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
       sku: v.sku || '',
       barcode: v.barcode || '',
       price: Number(v.price),
+      wholesale_price: v.wholesale_price ? Number(v.wholesale_price) : undefined,
       cost_price: Number(v.cost_price || 0),
       options: v.attributes
         ? Object.entries(v.attributes).map(([name, value]) => ({ name, value }))

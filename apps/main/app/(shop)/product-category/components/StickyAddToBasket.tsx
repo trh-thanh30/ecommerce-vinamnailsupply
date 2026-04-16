@@ -15,7 +15,7 @@ interface StickyAddToBasketProps {
 export default function StickyAddToBasket({ product }: StickyAddToBasketProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
-  const priceNow = product.sale_price ?? product.base_price;
+  const priceNow = product.display_price ?? product.sale_price ?? product.base_price;
   const currency = CURRENCY_SYMBOL;
 
   useEffect(() => {

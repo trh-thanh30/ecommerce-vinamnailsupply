@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   Address,
   Coupon,
+  customer_tier,
   inventory_action,
   order_status,
   payment_method,
@@ -279,6 +280,8 @@ export class PaymentService {
     dto: CreatePaymentDto,
     customerId: string,
   ) {
+    const customerTier = await this.getCustomerTier(customerId);
+
     if (!dto.selected_item_ids || dto.selected_item_ids.length === 0) {
       throw new BadRequestError('Must select at least 1 product');
     }
@@ -366,8 +369,11 @@ export class PaymentService {
             item.quantity *
             resolveEffectivePrice({
               variantPrice: item.variant?.price,
+              variantWholesalePrice: item.variant?.wholesale_price,
               salePrice: item.product.sale_price,
               basePrice: item.product.base_price,
+              wholesalePrice: item.product.wholesale_price,
+              customerTier,
             }),
         })),
       );
@@ -387,6 +393,15 @@ export class PaymentService {
       address,
       coupon,
     };
+  }
+
+  private async getCustomerTier(customerId: string) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: customerId },
+      select: { user: { select: { customer_tier: true } } },
+    });
+
+    return customer?.user?.customer_tier ?? customer_tier.MEMBER;
   }
 
   private async fulfillPaidOrder(
