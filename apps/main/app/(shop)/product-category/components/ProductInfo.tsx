@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import { type Product } from '@repo/shared';
@@ -10,18 +10,11 @@ import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 export default function ProductInfo({
   product,
   layout = 'default',
-  quantity: propQuantity,
-  setQuantity: propSetQuantity,
 }: {
   product: Product;
   layout?: 'default' | 'horizontal' | 'list';
-  quantity?: number;
-  setQuantity?: (quantity: number) => void;
 }) {
-  const [localQuantity, setLocalQuantity] = useState(1);
-  const quantity = propQuantity ?? localQuantity;
-  const setQuantity = propSetQuantity ?? setLocalQuantity;
-
+  const [quantity, setQuantity] = useState(1);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
 
   const isHorizontal = layout === 'horizontal' || layout === 'list';
@@ -56,8 +49,9 @@ export default function ProductInfo({
     }
   }, [product, dynamicAttributes]);
 
-  const priceNow = product.sale_price ?? product.base_price;
-  const originPrice = product.base_price;
+  const priceNow = product.display_price ?? product.sale_price ?? product.base_price;
+  const originPrice = product.display_compare_price;
+  const hasDiscount = originPrice !== null && originPrice !== undefined && originPrice > priceNow;
   const currency = CURRENCY_SYMBOL;
 
   const handleAttributeSelect = (name: string, term: string) => {
@@ -95,7 +89,7 @@ export default function ProductInfo({
 
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            {product.sale_price && (
+            {hasDiscount && (
               <span className="text-[10px] text-zinc-400 font-semibold line-through">
                 {currency}
                 {formatPrice(originPrice)}
@@ -117,6 +111,11 @@ export default function ProductInfo({
               <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
                 inc. VAT
               </span>
+              {product.price_tier === 'WHOLESALE' && (
+                <span className="text-[10px] font-bold text-primary-500 uppercase tracking-widest">
+                  Wholesale
+                </span>
+              )}
             </div>
           </div>
 
@@ -181,7 +180,7 @@ export default function ProductInfo({
       </header>
 
       {/* Promo Banner - Optional, using a placeholder logic for now since API doesn't have it explicitly */}
-      {product.sale_price && (
+      {hasDiscount && (
         <div
           className={
             isHorizontal
@@ -190,7 +189,7 @@ export default function ProductInfo({
           }
         >
           <p className="text-[12px] font-semibold  text-primary-600 uppercase tracking-tight">
-            Special Offer: SAVE {Math.round((1 - product.sale_price / product.base_price) * 100)}%
+            Special Offer: SAVE {Math.round((1 - priceNow / originPrice) * 100)}%
           </p>
           {isHorizontal && !isList && (
             <span className="text-[10px] font-black text-primary-400 uppercase group-hover:text-primary-600 transition-colors">
@@ -345,11 +344,11 @@ export default function ProductInfo({
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-zinc-500 uppercase tracking-widest">
-              <div className="flex text-primary-400 gap-0.5 tracking-tighter">
+              <div className="flex text-zinc-900 gap-0.5 tracking-tighter">
                 {'★'.repeat(5)}
                 {'☆'.repeat(0)}
               </div>
-              <span className="text-xs text-primary-400">Reviews</span>
+              <span className="text-sm text-gray-700">Reviews</span>
               <span className="text-zinc-400">|</span>
               <span className="hover:text-primary-500 cursor-pointer transition-colors">1200+</span>
             </div>

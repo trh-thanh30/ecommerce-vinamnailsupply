@@ -48,6 +48,13 @@ export class InlineCreateVariantDto {
   @Type(() => Number)
   price: number;
 
+  @ApiPropertyOptional({ description: 'Wholesale price' })
+  @IsNumber()
+  @Min(0, { message: 'Wholesale price must be at least 0' })
+  @IsOptional()
+  @Type(() => Number)
+  wholesale_price?: number;
+
   @ApiPropertyOptional({ description: 'Cost price' })
   @IsNumber()
   @Min(0, { message: 'Cost price must be at least 0' })

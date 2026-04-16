@@ -1,23 +1,39 @@
 import { Injectable } from '@nestjs/common';
-import { Customer, User, user_role } from '@prisma/client';
+import {
+  Customer,
+  Prisma,
+  User,
+  customer_tier,
+  user_role,
+} from '@prisma/client';
 import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
 } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { BcryptService } from 'common/helpers/bcrypt.util';
+import { ChangeCustomerPasswordDto } from './dto/change-customer-password.dto';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
+const customerUserSelect = {
+  id: true,
+  email: true,
+  username: true,
+  phone: true,
+  full_name: true,
+  avatar_url: true,
+  customer_tier: true,
+} satisfies Prisma.UserSelect;
+
 @Injectable()
 export class CustomerService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly bcryptService: BcryptService,
+  ) {}
 
-  /**
-   * Resolve or create a customer based on userId or guestId.
-   * If userId is provided, it links the user to a customer.
-   * If only guestId is provided, it uses the guestId as the customerId.
-   */
   async resolveOrCreateCustomer(options: {
     userId?: string;
     guestId?: string;
@@ -28,14 +44,12 @@ export class CustomerService {
     const { userId, guestId, email, phone, username } = options;
 
     if (userId) {
-      // 1. Check if user already linked to a customer
       let customer = await this.prisma.customer.findFirst({
         where: { user_id: userId },
       });
 
       if (customer) return customer;
 
-      // 2. If not linked, check if a guest customer exists that matches this user's email/phone
       if (email || phone) {
         customer = await this.prisma.customer.findFirst({
           where: {
@@ -45,7 +59,6 @@ export class CustomerService {
         });
 
         if (customer) {
-          // Link existing guest customer to user
           return this.prisma.customer.update({
             where: { id: customer.id },
             data: { user_id: userId },
@@ -53,7 +66,6 @@ export class CustomerService {
         }
       }
 
-      // 3. Fallback: Create new customer for this user
       return this.prisma.customer.create({
         data: {
           user_id: userId,
@@ -65,7 +77,6 @@ export class CustomerService {
     }
 
     if (guestId) {
-      // Find or create customer by guestId (UUID)
       let customer = await this.prisma.customer.findUnique({
         where: { id: guestId },
       });
@@ -88,81 +99,146 @@ export class CustomerService {
   }
 
   async create(dto: CreateCustomerDto) {
-    return await this.prisma.$transaction(async (tx) => {
-      const existUser = await tx.user.findFirst({
-        where: {
-          email: dto.email,
-          username: dto.username,
-        },
-      });
+    const existingUser = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: dto.email },
+          { username: dto.username },
+          { phone: dto.phone },
+        ],
+      },
+    });
 
-      if (existUser) {
-        throw new ConflictError('Email or username already exists');
-      }
+    if (existingUser) {
+      throw new ConflictError('Email, username, or phone already exists');
+    }
+
+    const hashedPassword = await this.bcryptService.hashPassword(dto.password);
+
+    return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
           email: dto.email,
           username: dto.username,
-          password: dto.password,
+          password: hashedPassword,
           avatar_url: dto.avatar_url,
           phone: dto.phone,
           full_name: dto.full_name,
           role: user_role.USER,
+          customer_tier: dto.customer_tier ?? customer_tier.MEMBER,
         },
       });
-      return await tx.customer.create({
+
+      return tx.customer.create({
         data: {
           user_id: user.id,
           email: dto.email,
           username: dto.username,
           phone: dto.phone,
         },
+        include: {
+          user: {
+            select: customerUserSelect,
+          },
+        },
       });
     });
   }
 
-  async findAll(currentUser: User) {
-    if (currentUser.role === user_role.ADMIN) {
-      return this.prisma.customer.findMany({
-        include: { user: true },
-      });
-    }
+  async findAll(
+    query: {
+      where: Record<string, unknown>;
+      skip: number;
+      take: number;
+      orderBy:
+        | Record<string, 'asc' | 'desc'>
+        | Record<string, 'asc' | 'desc'>[];
+    },
+    currentUser: User,
+  ) {
+    this.ensureAdminAccess(currentUser);
 
-    return this.prisma.customer.findMany({
-      where: { user_id: currentUser.id },
-      include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            username: true,
-            phone: true,
-            full_name: true,
-            avatar_url: true,
+    const { where, skip, take, orderBy } = query;
+    const searchTerm = this.extractSearchTerm(where.OR);
+    const baseWhere = { ...where } as Record<string, unknown>;
+    delete baseWhere.OR;
+
+    const finalWhere: Prisma.CustomerWhereInput = {
+      ...baseWhere,
+      ...(searchTerm
+        ? {
+            OR: [
+              ...(Array.isArray(where.OR)
+                ? (where.OR as Prisma.CustomerWhereInput[])
+                : []),
+              {
+                user: {
+                  full_name: {
+                    contains: searchTerm,
+                    mode: 'insensitive',
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const normalizedOrderBy = Array.isArray(orderBy) ? orderBy : [orderBy];
+
+    const prioritizedOrderBy: Prisma.CustomerOrderByWithRelationInput[] = [
+      {
+        user_id: {
+          sort: 'asc',
+          nulls: 'last',
+        },
+      },
+      ...normalizedOrderBy,
+    ];
+
+    const [data, total] = await Promise.all([
+      this.prisma.customer.findMany({
+        where: finalWhere,
+        skip,
+        take,
+        orderBy: prioritizedOrderBy,
+        include: {
+          user: {
+            select: customerUserSelect,
           },
         },
-        orders: true,
-        addresses: true,
-        reviews: true,
+      }),
+      this.prisma.customer.count({ where: finalWhere }),
+    ]);
+
+    return {
+      data,
+      pagination: {
+        total,
+        page: Math.floor(skip / take) + 1,
+        limit: take,
+        totalPages: Math.ceil(total / take),
       },
-    });
+    };
   }
 
   async findOne(id: string, currentUser: User) {
+    this.ensureAdminAccess(currentUser);
+
     const customer = await this.prisma.customer.findUnique({
       where: { id },
       include: {
         user: {
-          select: {
-            id: true,
-            email: true,
-            username: true,
-            phone: true,
-            full_name: true,
-            avatar_url: true,
+          select: customerUserSelect,
+        },
+        orders: {
+          include: {
+            items: true,
+          },
+          orderBy: {
+            created_at: 'desc',
           },
         },
-        orders: true,
         addresses: true,
         reviews: true,
       },
@@ -172,42 +248,240 @@ export class CustomerService {
       throw new NotFoundError('Customer not found');
     }
 
-    this.checkOwnership(customer, currentUser);
-
     return customer;
   }
 
+  async findOrders(
+    id: string,
+    query: {
+      where: Record<string, unknown>;
+      skip: number;
+      take: number;
+      orderBy: Record<string, 'asc' | 'desc'>;
+    },
+    currentUser: User,
+  ) {
+    this.ensureAdminAccess(currentUser);
+    await this.getCustomerOrThrow(id);
+
+    const { where, skip, take, orderBy } = query;
+    const finalWhere: Prisma.OrderWhereInput = {
+      ...(where as Prisma.OrderWhereInput),
+      customer_id: id,
+    };
+
+    const [data, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where: finalWhere,
+        skip,
+        take,
+        orderBy,
+        include: {
+          items: true,
+        },
+      }),
+      this.prisma.order.count({ where: finalWhere }),
+    ]);
+
+    return {
+      data,
+      pagination: {
+        total,
+        page: Math.floor(skip / take) + 1,
+        limit: take,
+        totalPages: Math.ceil(total / take),
+      },
+    };
+  }
+
   async update(id: string, dto: UpdateCustomerDto, currentUser: User) {
-    const customer = await this.prisma.customer.findUnique({ where: { id } });
+    this.ensureAdminAccess(currentUser);
+
+    const customer = await this.prisma.customer.findUnique({
+      where: { id },
+      include: {
+        user: true,
+      },
+    });
+
     if (!customer) {
       throw new NotFoundError('Customer not found');
     }
 
-    this.checkOwnership(customer, currentUser);
+    await this.ensureUniqueFields(dto, id, customer.user_id);
 
-    return this.prisma.customer.update({
+    const { customer_tier, full_name, avatar_url, email, username, phone } =
+      dto;
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedCustomer = await tx.customer.update({
+        where: { id },
+        data: {
+          ...(email !== undefined ? { email } : {}),
+          ...(username !== undefined ? { username } : {}),
+          ...(phone !== undefined ? { phone } : {}),
+        },
+      });
+
+      if (customer.user_id) {
+        await tx.user.update({
+          where: { id: customer.user_id },
+          data: {
+            ...(email !== undefined ? { email } : {}),
+            ...(username !== undefined ? { username } : {}),
+            ...(phone !== undefined ? { phone } : {}),
+            ...(full_name !== undefined ? { full_name } : {}),
+            ...(avatar_url !== undefined ? { avatar_url } : {}),
+            ...(customer_tier !== undefined ? { customer_tier } : {}),
+          },
+        });
+      }
+
+      return tx.customer.findUnique({
+        where: { id: updatedCustomer.id },
+        include: {
+          user: {
+            select: customerUserSelect,
+          },
+        },
+      });
+    });
+  }
+
+  async changePassword(
+    id: string,
+    dto: ChangeCustomerPasswordDto,
+    currentUser: User,
+  ) {
+    this.ensureAdminAccess(currentUser);
+
+    const customer = await this.prisma.customer.findUnique({
       where: { id },
-      data: dto,
+    });
+
+    if (!customer) {
+      throw new NotFoundError('Customer not found');
+    }
+
+    if (!customer.user_id) {
+      throw new ConflictError(
+        'Guest customer does not have an account password',
+      );
+    }
+
+    const hashedPassword = await this.bcryptService.hashPassword(dto.password);
+
+    await this.prisma.user.update({
+      where: { id: customer.user_id },
+      data: { password: hashedPassword },
+    });
+
+    return this.prisma.customer.findUnique({
+      where: { id },
+      include: {
+        user: {
+          select: customerUserSelect,
+        },
+      },
     });
   }
 
   async remove(id: string, currentUser: User) {
-    const customer = await this.prisma.customer.findUnique({ where: { id } });
+    this.ensureAdminAccess(currentUser);
+
+    const customer = await this.getCustomerOrThrow(id);
+
+    return this.prisma.customer.delete({
+      where: { id: customer.id },
+    });
+  }
+
+  private async ensureUniqueFields(
+    dto: UpdateCustomerDto,
+    customerId: string,
+    userId: string | null,
+  ) {
+    if (!dto.email && !dto.username && !dto.phone) {
+      return;
+    }
+
+    const existingCustomer = await this.prisma.customer.findFirst({
+      where: {
+        id: { not: customerId },
+        OR: [
+          ...(dto.email ? [{ email: dto.email }] : []),
+          ...(dto.username ? [{ username: dto.username }] : []),
+          ...(dto.phone ? [{ phone: dto.phone }] : []),
+        ],
+      },
+    });
+
+    if (existingCustomer) {
+      throw new ConflictError('Email, username, or phone already exists');
+    }
+
+    if (!userId) {
+      return;
+    }
+
+    const existingUser = await this.prisma.user.findFirst({
+      where: {
+        id: { not: userId },
+        OR: [
+          ...(dto.email ? [{ email: dto.email }] : []),
+          ...(dto.username ? [{ username: dto.username }] : []),
+          ...(dto.phone ? [{ phone: dto.phone }] : []),
+        ],
+      },
+    });
+
+    if (existingUser) {
+      throw new ConflictError('Email, username, or phone already exists');
+    }
+  }
+
+  private async getCustomerOrThrow(id: string) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id },
+    });
+
     if (!customer) {
       throw new NotFoundError('Customer not found');
     }
 
-    this.checkOwnership(customer, currentUser);
-
-    return this.prisma.customer.delete({
-      where: { id },
-    });
+    return customer;
   }
 
-  private checkOwnership(customer: Customer, currentUser: User) {
+  private extractSearchTerm(orFilters: unknown): string | undefined {
+    if (!Array.isArray(orFilters)) {
+      return undefined;
+    }
+
+    for (const filter of orFilters) {
+      if (!filter || typeof filter !== 'object') {
+        continue;
+      }
+
+      const values = Object.values(filter as Record<string, unknown>);
+      for (const value of values) {
+        if (
+          value &&
+          typeof value === 'object' &&
+          'contains' in (value as Record<string, unknown>) &&
+          typeof (value as Record<string, unknown>).contains === 'string'
+        ) {
+          return (value as Record<string, string>).contains;
+        }
+      }
+    }
+
+    return undefined;
+  }
+
+  private ensureAdminAccess(currentUser: User) {
     if (
       currentUser.role !== user_role.ADMIN &&
-      customer.id !== currentUser.id
+      currentUser.role !== user_role.STAFF
     ) {
       throw new ForbiddenError(
         'You do not have permission to access this resource.',

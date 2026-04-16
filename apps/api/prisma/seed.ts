@@ -1,16 +1,16 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, user_role, user_status } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import { Pool } from 'pg';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Pool } from 'pg';
 
 import { seedBrands } from './seed-brands';
 import { seedCategoriesJSON } from './seed-categories';
+import { seedCoupons } from './seed-coupons';
+import { seedShippingFees } from './seed-shipping-fees';
 import { seedTags } from './seed-tags';
 import { seedProductsJSON } from './seed-products';
-import { seedShippingFees } from './seed-shipping-fees';
-import { seedCoupons } from './seed-coupons';
 
 let prisma: PrismaClient;
 
@@ -110,7 +110,7 @@ async function main() {
   await seedTags(prisma, dataDir);
 
   // 7. Seed products (Seed another 100 after first 150)
-  await seedProductsJSON(prisma, dataDir, 100, 400);
+  await seedProductsJSON(prisma, dataDir, 100, 250);
 
   // 8. Seed shipping fees
   await seedShippingFees(prisma, dataDir);

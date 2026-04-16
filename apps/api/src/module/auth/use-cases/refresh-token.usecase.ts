@@ -61,6 +61,7 @@ export class RefreshTokenUseCase extends BaseUseCase<
         email: user.email,
         username: user.username,
         role: user.role,
+        customer_tier: user.customer_tier,
         status: user.status,
       });
 

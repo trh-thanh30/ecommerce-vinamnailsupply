@@ -28,7 +28,18 @@ export function ProductCardItem({
   variant = 'default',
   className = '',
 }: ProductCardItemProps) {
-  const { id, images, slug, name, category_name, base_price, sale_price, is_featured } = product;
+  const {
+    id,
+    images,
+    slug,
+    name,
+    category_name,
+    base_price,
+    sale_price,
+    display_price,
+    display_compare_price,
+    is_featured,
+  } = product;
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
@@ -53,8 +64,9 @@ export function ProductCardItem({
 
   const img = imgSrc; // Keep naming consistent with existing code
   const link = `/product/${slug}`;
-  const priceNow = Number(sale_price || base_price);
-  const originPrice = Number(base_price);
+  const priceNow = Number(display_price ?? sale_price ?? base_price);
+  const originPrice = Number(display_compare_price ?? 0);
+  const hasDiscount = !!display_compare_price && originPrice > priceNow;
   const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
 
   if (variant === 'list') {
@@ -77,7 +89,7 @@ export function ProductCardItem({
           </Link>
           <div className="absolute top-3 left-3 z-10 flex flex-col gap-2">
             {isNew && <SaleBtn text="NEW" className="relative! top-0! left-0!" />}
-            {originPrice > priceNow && <SaleBtn className="relative! top-0! left-0!" />}
+            {hasDiscount && <SaleBtn className="relative! top-0! left-0!" />}
           </div>
         </div>
 
@@ -172,7 +184,7 @@ export function ProductCardItem({
               <SaleBtn text="NEW" className="top-0! left-0!" />
             </div>
           )}
-          {originPrice > priceNow && (
+          {hasDiscount && (
             <div className="relative h-7 w-20">
               <SaleBtn className="top-0! left-0!" />
             </div>
@@ -246,7 +258,7 @@ export function ProductCardItem({
             <div className="hidden md:block relative h-12 overflow-hidden">
               <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
                 <div className="flex items-baseline justify-center gap-x-3">
-                  {originPrice > priceNow && (
+                  {hasDiscount && (
                     <span className="text-xs text-gray-900/30 line-through font-semibold">
                       £{formatPrice(originPrice)}
                     </span>

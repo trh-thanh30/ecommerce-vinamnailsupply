@@ -170,6 +170,7 @@ export function VariantSection({
                       <th className="px-4 py-2 text-left font-medium">Variant</th>
                       <th className="px-4 py-2 text-left font-medium">SKU</th>
                       <th className="px-4 py-2 text-left font-medium">Price</th>
+                      <th className="px-4 py-2 text-left font-medium">Wholesale</th>
                       <th className="px-4 py-2 text-left font-medium">Stock</th>
                       {showActions && <th className="px-4 py-2 text-right font-medium">Actions</th>}
                     </tr>
@@ -192,6 +193,11 @@ export function VariantSection({
                         </td>
                         <td className="px-4 py-3 font-medium text-primary">
                           ${v.price.toFixed(2)}
+                        </td>
+                        <td className="px-4 py-3 font-medium">
+                          {v.wholesale_price !== undefined && v.wholesale_price !== null
+                            ? `$${v.wholesale_price.toFixed(2)}`
+                            : '—'}
                         </td>
                         <td className="px-4 py-3">
                           <span

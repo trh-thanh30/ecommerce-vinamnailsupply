@@ -9,6 +9,7 @@ export interface User {
   full_name?: string;
   avatar_url?: string;
   role: 'USER' | 'ADMIN' | 'STAFF';
+  customer_tier: 'MEMBER' | 'WHOLESALE';
   status?: string;
 }
 

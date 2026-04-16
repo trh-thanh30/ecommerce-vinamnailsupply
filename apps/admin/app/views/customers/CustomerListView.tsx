@@ -1,20 +1,33 @@
 'use client';
 
 import type { Column } from '@/app/components/data-table/data-table';
+import { DataTable } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
 import type { Customer } from '@/app/features/customers/api/customer.api';
-import { useCustomers, useDeleteCustomer } from '@/app/features/customers/hooks/use-customers';
+import {
+  useCustomerOrders,
+  useCustomers,
+  useDeleteCustomer,
+} from '@/app/features/customers/hooks/use-customers';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, useToast } from '@repo/shared';
+import { formatDate, type Order, useToast } from '@repo/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Edit, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Edit, Eye, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 export function CustomerListView() {
   const {
@@ -41,7 +54,6 @@ export function CustomerListView() {
 
   const deleteCustomer = useDeleteCustomer();
   const { success: toastSuccess, error: toastError } = useToast();
-
   const customers = useMemo<Customer[]>(() => data?.data ?? [], [data?.data]);
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
@@ -50,12 +62,12 @@ export function CustomerListView() {
     {
       header: 'Customer',
       accessorKey: 'full_name',
-      sortable: true,
       cell: (customer) => {
         const fallbackId =
           customer.user?.full_name?.charAt(0).toUpperCase() ||
           customer.username.charAt(0).toUpperCase() ||
           'C';
+
         return (
           <div className="flex items-center gap-3">
             <Avatar className="h-9 w-9">
@@ -66,7 +78,7 @@ export function CustomerListView() {
               <AvatarFallback>{fallbackId}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
-              <span className="font-medium">{customer.user?.full_name || 'Guest'}</span>
+              <span className="font-medium">{customer.user?.full_name || customer.username}</span>
               <span className="text-xs text-muted-foreground">{customer.email}</span>
             </div>
           </div>
@@ -84,6 +96,15 @@ export function CustomerListView() {
       sortable: true,
     },
     {
+      header: 'Tier',
+      accessorKey: 'customer_tier',
+      cell: (customer) => (
+        <span className="text-xs font-medium uppercase tracking-wide">
+          {customer.user?.customer_tier || 'MEMBER'}
+        </span>
+      ),
+    },
+    {
       header: 'Created At',
       accessorKey: 'created_at',
       sortable: true,
@@ -98,11 +119,14 @@ export function CustomerListView() {
       className: 'text-right',
       cell: (customer) => (
         <div className="flex items-center justify-start gap-2">
+          <CustomerOrdersDialog customer={customer} />
+
           <Link href={`/customers/edit/${customer.id}`}>
             <Button variant="ghost" size="icon" className="hover:cursor-pointer">
               <Edit className="h-4 w-4" />
             </Button>
           </Link>
+
           <ConfirmDialog
             title="Delete Customer"
             description={
@@ -126,8 +150,8 @@ export function CustomerListView() {
                 onSuccess: () => {
                   toastSuccess('Customer deleted successfully');
                 },
-                onError: (err) => {
-                  toastError(err.message || 'Failed to delete customer');
+                onError: (error) => {
+                  toastError(error.message || 'Failed to delete customer');
                 },
               });
             }}
@@ -171,6 +195,7 @@ export function CustomerListView() {
         columns={columns}
         getRowId={(c) => c.id}
         isLoading={isLoading}
+        isFetching={isFetching}
         emptyMessage="No customers found."
         sortField={sortField}
         sortOrder={sortOrder}
@@ -183,5 +208,114 @@ export function CustomerListView() {
         onPageSizeChange={setPageSize}
       />
     </ListLayOut>
+  );
+}
+
+function CustomerOrdersDialog({ customer }: { customer: Customer }) {
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const { data, isLoading, isFetching } = useCustomerOrders(
+    customer.id,
+    {
+      page,
+      limit: pageSize,
+      sort_by: 'created_at',
+      sort: 'desc',
+    },
+    open,
+  );
+
+  const orders = useMemo<Order[]>(() => data?.data ?? [], [data?.data]);
+  const totalItems = data?.pagination?.total ?? 0;
+  const totalPages = data?.pagination?.totalPages ?? 1;
+
+  const orderColumns: Column<Order>[] = [
+    {
+      header: 'Order Code',
+      accessorKey: 'order_code',
+      cell: (order) => (
+        <span className="font-mono text-xs font-semibold uppercase">#{order.order_code}</span>
+      ),
+    },
+    {
+      header: 'Date',
+      accessorKey: 'created_at',
+      cell: (order) => formatDate(order.created_at, { showTime: true }),
+    },
+    {
+      header: 'Items',
+      accessorKey: 'items',
+      cell: (order) => order.items?.length || 0,
+    },
+    {
+      header: 'Total',
+      accessorKey: 'total_amount',
+      cell: (order) => Number(order.total_amount).toLocaleString(),
+    },
+    {
+      header: 'Status',
+      accessorKey: 'status',
+      cell: (order) => <span className="text-xs font-medium uppercase">{order.status}</span>,
+    },
+    {
+      header: 'Details',
+      accessorKey: 'id',
+      cell: (order) => (
+        <Link href={`/orders/${order.order_code}`}>
+          <Button variant="ghost" size="icon" className="h-8 w-8">
+            <Eye className="h-4 w-4" />
+          </Button>
+        </Link>
+      ),
+    },
+  ];
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) {
+          setPage(1);
+          setPageSize(10);
+        }
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" className="hover:cursor-pointer">
+          <ShoppingBag className="h-4 w-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-5xl max-h-[85vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Customer Orders</DialogTitle>
+          <DialogDescription>
+            Order history for {customer.user?.full_name || customer.username}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex-1 min-h-0">
+          <DataTable
+            data={orders}
+            columns={orderColumns}
+            getRowId={(order) => order.id}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            emptyMessage="This customer has no orders yet."
+            currentPage={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

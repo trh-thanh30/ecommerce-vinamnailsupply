@@ -70,15 +70,76 @@ const processQueue = (error: unknown, token: string | null = null) => {
   refreshQueue = [];
 };
 
+function isTokenExpired(token: string, skewSeconds = 30): boolean {
+  try {
+    const [, payload] = token.split('.');
+    if (!payload) return true;
+
+    const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
+      exp?: number;
+    };
+
+    if (!decoded.exp) return true;
+
+    return decoded.exp * 1000 <= Date.now() + skewSeconds * 1000;
+  } catch {
+    return true;
+  }
+}
+
+async function refreshAccessToken(): Promise<string> {
+  if (isRefreshing) {
+    return new Promise<string>((resolve, reject) => {
+      refreshQueue.push({ resolve, reject });
+    });
+  }
+
+  isRefreshing = true;
+
+  try {
+    const { data } = await axios.post<{ data: RefreshTokenResponse }>(
+      `${BASE_URL}${REFRESH_ENDPOINT}`,
+      {},
+      { withCredentials: true },
+    );
+
+    const newToken = data.data.access_token;
+    tokenStore.set(newToken);
+    processQueue(null, newToken);
+    return newToken;
+  } catch (refreshError) {
+    handleSignOut();
+    processQueue(refreshError, null);
+    throw refreshError;
+  } finally {
+    isRefreshing = false;
+  }
+}
+
 // ─── Request Interceptor ──────────────────────────────────────────────────────
 // Attach the in-memory access token to every outgoing request.
 
 http.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = tokenStore.get();
+  async (config: InternalAxiosRequestConfig) => {
+    const isAuthRoute =
+      config.url?.includes('/auth/login') ||
+      config.url === REFRESH_ENDPOINT ||
+      config.url?.includes('/auth/logout');
+
+    let token = tokenStore.get();
+
+    if (!isAuthRoute && hasRefreshTokenCookie() && (!token || isTokenExpired(token))) {
+      try {
+        token = await refreshAccessToken();
+      } catch (error) {
+        return Promise.reject(buildApiError(error as AxiosError));
+      }
+    }
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
     return config;
   },
   (error: unknown) => Promise.reject(error),
@@ -125,30 +186,16 @@ http.interceptors.response.use(
     }
 
     originalRequest._retry = true;
-    isRefreshing = true;
 
     try {
-      const { data } = await axios.post<{ data: RefreshTokenResponse }>(
-        `${BASE_URL}${REFRESH_ENDPOINT}`,
-        {},
-        { withCredentials: true },
-      );
-
-      const newToken = data.data.access_token;
-      tokenStore.set(newToken);
-      processQueue(null, newToken);
+      const newToken = await refreshAccessToken();
 
       // Replay original request with new token
       originalRequest.headers.Authorization = `Bearer ${newToken}`;
       return http(originalRequest);
     } catch (refreshError) {
-      // Refresh failed → clear token and reject all queued requests
-      handleSignOut();
-      processQueue(refreshError, null);
       // For refresh failures, we want the toast to show
       return Promise.reject(buildApiError(refreshError as AxiosError));
-    } finally {
-      isRefreshing = false;
     }
   },
 );

@@ -87,6 +87,7 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
       id: user.id,
       email: user.email,
       role: user.role,
+      customer_tier: user.customer_tier,
       status: user.status,
       username: user.username,
     });

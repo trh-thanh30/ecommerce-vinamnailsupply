@@ -64,9 +64,12 @@
     "dev:worker": "pnpm --filter @repo/api run start:worker:email",
     "start:worker": "pnpm --filter @repo/api run start:worker:email:prod",
     "------ Infrastructure ------": "---",
-    "infra:up": "docker compose up db redis -d",
-    "infra:down": "docker compose down",
-    "infra:logs": "docker compose logs -f"
+    "infra:up:dev": "docker compose -f docker-compose.dev.yml up db redis -d",
+    "infra:down": "docker compose -f docker-compose.dev.yml down",
+    "infra:logs": "docker compose -f docker-compose.dev.yml logs -f",
+    "infra:up:prod": "docker compose -f docker-compose.prod.yml up db redis -d",
+    "infra:down:prod": "docker compose -f docker-compose.prod.yml down",
+    "infra:logs:prod": "docker compose -f docker-compose.prod.yml logs -f"
   },
   "prisma": {
     "schema": "apps/api/prisma/schema.prisma"

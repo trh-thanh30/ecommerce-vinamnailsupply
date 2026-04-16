@@ -156,7 +156,7 @@ export default function BillingForm({
           size={18}
           className={cn(
             'transition-all duration-500',
-            isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-500 group-hover:text-primary-500',
+            isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-300 group-hover:text-gray-900',
           )}
         />
       </div>

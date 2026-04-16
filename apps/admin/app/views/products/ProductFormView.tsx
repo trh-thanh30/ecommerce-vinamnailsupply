@@ -66,6 +66,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       category_id: initialData?.category_id || '',
       brand_id: initialData?.brand_id || '',
       base_price: initialData?.base_price || 0,
+      wholesale_price: initialData?.wholesale_price,
       status: initialData?.status || 'ACTIVE',
       is_featured: initialData?.is_featured || false,
       is_tracking: initialData?.is_tracking ?? false,
@@ -173,6 +174,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       description: data.description,
       short_desc: data.short_desc,
       sale_price: data.sale_price,
+      wholesale_price: data.wholesale_price,
       cost_price: data.cost_price,
       weight: data.weight,
       status: data.status,
@@ -188,6 +190,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         sku: v.sku,
         barcode: v.barcode,
         price: v.price,
+        wholesale_price: v.wholesale_price,
         cost_price: v.cost_price,
         options: (v.options || [])
           .filter((opt) => opt.name && opt.value)
@@ -351,7 +354,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                 <CardTitle>Pricing</CardTitle>
                 <CardDescription>Manage your product&apos;s pricing and costs.</CardDescription>
               </CardHeader>
-              <CardContent className="grid grid-cols-3 gap-4">
+              <CardContent className="grid grid-cols-4 gap-4">
                 <div className="space-y-2">
                   <Label
                     htmlFor="base_price"
@@ -398,6 +401,28 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       />
                     )}
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="wholesale_price">Wholesale Price</Label>
+                  <Controller
+                    name="wholesale_price"
+                    control={form.control}
+                    render={({ field }) => (
+                      <NumericInput
+                        id="wholesale_price"
+                        prefix="$"
+                        allowDecimals
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={isReadOnly}
+                      />
+                    )}
+                  />
+                  {form.formState.errors.wholesale_price && (
+                    <p className="text-xs text-red-500">
+                      {form.formState.errors.wholesale_price.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="cost_price">Cost Price</Label>

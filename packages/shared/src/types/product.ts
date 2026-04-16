@@ -21,7 +21,11 @@ export interface Product {
   short_desc: string | null;
   base_price: number;
   sale_price: number | null;
+  wholesale_price?: number | null;
   cost_price: number | null;
+  display_price?: number;
+  display_compare_price?: number | null;
+  price_tier?: 'PUBLIC' | 'WHOLESALE';
   images: string[];
   weight: number | null;
   quantity: number;
@@ -76,6 +80,7 @@ export type CreateProductPayload = {
   description?: string;
   short_desc?: string;
   sale_price?: number;
+  wholesale_price?: number;
   cost_price?: number;
   images?: string[];
   weight?: number;

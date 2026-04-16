@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, customer_tier } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AddCartItemDto, UpdateCartItemDto } from './dto/cart.dto';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import { resolveEffectivePrice } from 'app/common/helpers/price.util';
+import {
+  resolveEffectivePrice,
+  resolvePrice,
+} from 'app/common/helpers/price.util';
 
 @Injectable()
 export class CartService {
@@ -11,6 +14,7 @@ export class CartService {
 
   async getCart(customerId: string, tx?: Prisma.TransactionClient) {
     const client = tx || this.prisma;
+    const customerTier = await this.getCustomerTier(customerId, client);
 
     const cart = await client.cart.findFirst({
       where: { customer_id: customerId },
@@ -25,7 +29,7 @@ export class CartService {
       return this.createCart(customerId, client);
     }
 
-    return cart;
+    return this.attachResolvedPrices(cart, customerTier);
   }
 
   private async createCart(
@@ -46,12 +50,19 @@ export class CartService {
 
   async getCartWithTotals(customerId: string, tx?: Prisma.TransactionClient) {
     const cart = await this.getCart(customerId, tx);
+    const customerTier = await this.getCustomerTier(
+      customerId,
+      tx || this.prisma,
+    );
 
     const subtotal = cart.items.reduce((sum, item) => {
       const price = resolveEffectivePrice({
         variantPrice: item.variant?.price,
+        variantWholesalePrice: item.variant?.wholesale_price,
         salePrice: item.product.sale_price,
         basePrice: item.product.base_price,
+        wholesalePrice: item.product.wholesale_price,
+        customerTier,
       });
       return sum + Number(price) * item.quantity;
     }, 0);
@@ -66,6 +77,10 @@ export class CartService {
   ) {
     // ✅ check cart trước khi dùng
     const cart = await this.getCart(customerId, tx);
+    const customerTier = await this.getCustomerTier(
+      customerId,
+      tx || this.prisma,
+    );
 
     if (!cart || !cart.items.length) {
       throw new NotFoundError('Cart is empty');
@@ -92,8 +107,11 @@ export class CartService {
     const subtotal = selectedItems.reduce((sum, item) => {
       const price = resolveEffectivePrice({
         variantPrice: item.variant?.price,
+        variantWholesalePrice: item.variant?.wholesale_price,
         salePrice: item.product.sale_price,
         basePrice: item.product.base_price,
+        wholesalePrice: item.product.wholesale_price,
+        customerTier,
       });
       return sum + Number(price) * item.quantity;
     }, 0);
@@ -261,5 +279,63 @@ export class CartService {
         data: { customer_id: userCustomerId },
       }),
     ]);
+  }
+
+  private async getCustomerTier(
+    customerId: string,
+    client: Prisma.TransactionClient | PrismaService,
+  ) {
+    const customer = await client.customer.findUnique({
+      where: { id: customerId },
+      select: { user: { select: { customer_tier: true } } },
+    });
+
+    return customer?.user?.customer_tier ?? customer_tier.MEMBER;
+  }
+
+  private attachResolvedPrices<
+    T extends Prisma.CartGetPayload<{
+      include: { items: { include: { product: true; variant: true } } };
+    }>,
+  >(cart: T, customerTier: customer_tier) {
+    return {
+      ...cart,
+      items: cart.items.map((item) => {
+        const productPricing = resolvePrice({
+          basePrice: item.product.base_price,
+          salePrice: item.product.sale_price,
+          wholesalePrice: item.product.wholesale_price,
+          customerTier,
+        });
+        const variantPricing = item.variant
+          ? resolvePrice({
+              basePrice: item.product.base_price,
+              salePrice: item.product.sale_price,
+              wholesalePrice: item.product.wholesale_price,
+              variantPrice: item.variant.price,
+              variantWholesalePrice: item.variant.wholesale_price,
+              customerTier,
+            })
+          : null;
+
+        return {
+          ...item,
+          product: {
+            ...item.product,
+            display_price: productPricing.display_price,
+            display_compare_price: productPricing.display_compare_price,
+            price_tier: productPricing.price_tier,
+          },
+          variant: item.variant
+            ? {
+                ...item.variant,
+                display_price: variantPricing!.display_price,
+                display_compare_price: variantPricing!.display_compare_price,
+                price_tier: variantPricing!.price_tier,
+              }
+            : item.variant,
+        };
+      }),
+    };
   }
 }

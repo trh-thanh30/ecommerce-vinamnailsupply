@@ -1,8 +1,9 @@
 import { http } from '@repo/shared';
+import { type CustomerTier, type Order, type OrderQueryParams } from '@repo/shared';
 
 export interface Customer {
   id: string;
-  user_id: string;
+  user_id: string | null;
   email: string;
   username: string;
   phone: string;
@@ -14,8 +15,9 @@ export interface Customer {
     username: string;
     phone: string;
     full_name: string;
-    avatar_url?: string;
-  };
+    avatar_url?: string | null;
+    customer_tier?: CustomerTier;
+  } | null;
 }
 
 export interface CustomerQueryParams {
@@ -26,28 +28,59 @@ export interface CustomerQueryParams {
   sort?: 'asc' | 'desc';
 }
 
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNext?: boolean;
+  hasPrev?: boolean;
+}
+
 export interface PaginatedCustomersResponse {
+  success: boolean;
   data: Customer[];
-  pagination: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
+  pagination: PaginationMeta;
+  meta?: {
+    timestamp: string;
+    version: string;
+  };
+}
+
+export interface PaginatedCustomerOrdersResponse {
+  success: boolean;
+  data: Order[];
+  pagination: PaginationMeta;
+  meta?: {
+    timestamp: string;
+    version: string;
   };
 }
 
 export interface CreateCustomerPayload {
   email: string;
   username: string;
-  password?: string;
+  password: string;
+  confirmPassword: string;
   full_name: string;
   phone: string;
   avatar_url?: string;
+  customer_tier?: CustomerTier;
 }
 
-export type UpdateCustomerPayload = Partial<CreateCustomerPayload>;
+export interface UpdateCustomerInfoPayload {
+  email?: string;
+  username?: string;
+  full_name?: string;
+  phone?: string;
+  avatar_url?: string;
+  customer_tier?: CustomerTier;
+}
 
-// ─── Query Keys ───────────────────────────────────────────────────────────────
+export interface ChangeCustomerPasswordPayload {
+  password: string;
+  confirmPassword: string;
+}
 
 export const customerKeys = {
   all: ['customers'] as const,
@@ -55,64 +88,47 @@ export const customerKeys = {
   list: (params?: CustomerQueryParams) => [...customerKeys.lists(), params] as const,
   details: () => [...customerKeys.all, 'detail'] as const,
   detail: (id: string) => [...customerKeys.details(), id] as const,
+  orders: () => [...customerKeys.all, 'orders'] as const,
+  ordersByCustomer: (id: string, params?: OrderQueryParams) =>
+    [...customerKeys.orders(), id, params] as const,
 };
 
-// ─── API ──────────────────────────────────────────────────────────────────────
-
 export const customerApi = {
-  /**
-   * Get paginated list of customers
-   */
   getAll: async (params?: CustomerQueryParams): Promise<PaginatedCustomersResponse> => {
-    // Note: The backend findAll currently doesn't seem to support pagination in customer.service.ts
-    // but the pattern usually expects it. I'll check the service again.
-    // Actually, looking at customer.service.ts, it just does findMany().
-    // I will assume for now it might return just an array or we might need to wrap it.
-    const { data } = await http.get<Customer[] | PaginatedCustomersResponse>('/customer', {
-      params,
-    });
-
-    if (Array.isArray(data)) {
-      return {
-        data,
-        pagination: {
-          total: data.length,
-          page: 1,
-          limit: data.length,
-          totalPages: 1,
-        },
-      };
-    }
+    const { data } = await http.get<PaginatedCustomersResponse>('/customer', { params });
     return data;
   },
 
-  /**
-   * Get a single customer by ID
-   */
   getById: async (id: string): Promise<Customer> => {
     const { data } = await http.get<{ data: Customer }>(`/customer/${id}`);
     return data.data;
   },
 
-  /**
-   * Create a new customer
-   */
   create: async (payload: CreateCustomerPayload): Promise<Customer> => {
     const { data } = await http.post<{ data: Customer }>('/customer', payload);
     return data.data;
   },
 
-  /**
-   * Update an existing customer
-   */
-  update: async (id: string, payload: UpdateCustomerPayload): Promise<Customer> => {
+  updateInfo: async (id: string, payload: UpdateCustomerInfoPayload): Promise<Customer> => {
     const { data } = await http.patch<{ data: Customer }>(`/customer/${id}`, payload);
     return data.data;
   },
 
-  /**
-   * Remove a customer
-   */
+  changePassword: async (id: string, payload: ChangeCustomerPasswordPayload): Promise<Customer> => {
+    const { data } = await http.patch<{ data: Customer }>(`/customer/${id}/password`, payload);
+    return data.data;
+  },
+
+  getOrders: async (
+    id: string,
+    params?: OrderQueryParams,
+  ): Promise<PaginatedCustomerOrdersResponse> => {
+    const { data } = await http.get<PaginatedCustomerOrdersResponse>(`/customer/${id}/orders`, {
+      params,
+    });
+    return data;
+  },
+
   remove: async (id: string): Promise<void> => {
     await http.delete(`/customer/${id}`);
   },

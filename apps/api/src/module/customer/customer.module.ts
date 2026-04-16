@@ -3,6 +3,7 @@ import { IdentityMiddleware } from 'app/common/middleware/identity.middleware';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
+import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CustomerController } from './customer.controller';
 import { CustomerService } from './customer.service';
 
@@ -12,6 +13,7 @@ import { CustomerService } from './customer.service';
   providers: [
     CustomerService,
     PrismaService,
+    BcryptService,
     AuthTokenService,
     IdentityMiddleware,
   ],

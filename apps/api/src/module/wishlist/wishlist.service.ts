@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { product_status, WishItem } from '@prisma/client';
+import { customer_tier, product_status, WishItem } from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
@@ -18,6 +18,7 @@ export class WishlistService {
     dto: AddWishListDto,
     customerId: string,
   ): Promise<AddWishlistResult> {
+    const customerTier = await this.getCustomerTier(customerId);
     const product = await this.prisma.product.findUnique({
       where: { id: dto.product_id },
       include: {
@@ -44,6 +45,8 @@ export class WishlistService {
     let itemPrice = resolveEffectivePrice({
       salePrice: product.sale_price,
       basePrice: product.base_price,
+      wholesalePrice: product.wholesale_price,
+      customerTier,
     });
 
     if (dto.variant_id) {
@@ -56,8 +59,11 @@ export class WishlistService {
       variantName = variant.name;
       itemPrice = resolveEffectivePrice({
         variantPrice: variant.price,
+        variantWholesalePrice: variant.wholesale_price,
         salePrice: product.sale_price,
         basePrice: product.base_price,
+        wholesalePrice: product.wholesale_price,
+        customerTier,
       });
     }
 
@@ -196,5 +202,14 @@ export class WishlistService {
     await this.prisma.wishItem.deleteMany({
       where: { wishlist_id: guestWishlist.id },
     });
+  }
+
+  private async getCustomerTier(customerId: string) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: customerId },
+      select: { user: { select: { customer_tier: true } } },
+    });
+
+    return customer?.user?.customer_tier ?? customer_tier.MEMBER;
   }
 }

@@ -14,6 +14,7 @@ export interface IUserTokenPayload {
   email: string;
   username: string;
   role: string;
+  customer_tier: string;
   status: string;
 }
 

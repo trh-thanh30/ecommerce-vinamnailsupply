@@ -19,7 +19,7 @@ export default function ShippingOptions() {
             Order notes (optional)
           </label>
           <textarea
-            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-base placeholder:text-zinc-300 min-h-[100px] resize-none"
+            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300 min-h-[100px] resize-none"
             placeholder="Notes about your order, e.g. special notes for delivery."
           />
         </div>
@@ -35,16 +35,13 @@ export default function ShippingOptions() {
               { id: 'contact', label: 'Wait for us to contact you' },
             ].map((opt) => (
               <label key={opt.id} className="flex items-center gap-3 cursor-pointer group">
-                <div className="relative flex items-center justify-center">
-                  <input
-                    type="radio"
-                    name="stock_pref"
-                    className="peer sr-only"
-                    defaultChecked={opt.id === 'refund'}
-                  />
-                  <div className="h-4 w-4 border border-zinc-300 rounded-full bg-white transition-all duration-200 peer-checked:border-primary-500" />
-                  <div className="absolute h-2 w-2 rounded-full bg-primary-500 scale-0 peer-checked:scale-100 transition-transform duration-200" />
-                </div>
+                <input
+                  type="radio"
+                  name="stock_pref"
+                  className="peer sr-only"
+                  defaultChecked={opt.id === 'refund'}
+                />
+                <div className="h-4 w-4 border border-zinc-300 rounded-full peer-checked:border-primary-500 peer-checked:border-[5px] transition-all duration-200 bg-white" />
                 <span className="text-xs font-medium uppercase tracking-tight text-gray-500 group-hover:text-gray-900 transition-colors">
                   {opt.label}
                 </span>

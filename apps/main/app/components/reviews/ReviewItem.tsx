@@ -25,42 +25,40 @@ export default function ReviewItem({
   isVerified = false,
 }: ReviewItemProps) {
   return (
-    <div className="border border-zinc-200 p-6 mb-6 bg-white flex flex-col gap-4 group hover:border-primary-200 transition-colors">
-      {/* 1. Header: User Info (Left) & Rating (Right) */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-zinc-50 border border-zinc-100 flex items-center justify-center text-primary-400 shrink-0">
-            <User size={16} />
-          </div>
-          <div className="flex flex-col">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-widest text-zinc-900">
-                {author}
-              </span>
-              {isVerified && (
-                <span className="px-2 py-0.5 bg-primary-400 text-[10px] font-semibold text-white uppercase tracking-widest rounded-sm">
-                  Verified
-                </span>
-              )}
-            </div>
-            <span className="text-[10px] font-semibold text-zinc-400 tracking-widest">
-              {new Date(date).toLocaleDateString('en-US', {
-                month: '2-digit',
-                day: '2-digit',
-                year: 'numeric',
-              })}
-            </span>
-          </div>
+    <div className="py-8 border-b border-zinc-100 last:border-0 flex flex-col gap-4">
+      {/* 1. User Profile & Verified Badge (MOVED TO TOP) */}
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 rounded-full bg-zinc-50 border border-zinc-100 flex items-center justify-center text-primary-400">
+          <User size={16} />
         </div>
-
-        <div className="flex items-center gap-2 sm:self-start">
-          <span className="text-xs font-bold text-zinc-900 tabular-nums">{rating.toFixed(1)}</span>
-          <StarRating rating={rating} size={16} className="text-primary-500" />
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-widest text-zinc-900">
+            {author}
+          </span>
+          {isVerified && (
+            <span className="px-2 py-0.5 bg-primary-400 text-xs font-semibold text-white uppercase tracking-widest rounded-sm">
+              Verified
+            </span>
+          )}
         </div>
       </div>
 
-      {/* 2. Comment Content */}
-      <div className="mt-1 sm:pl-11 flex flex-col gap-4">
+      {/* 2. Stars and Date */}
+      <div className="flex justify-between items-center pl-11">
+        <div className="flex items-center gap-4">
+          <StarRating rating={rating} size={16} className="text-primary-500" />
+          <span className="text-xs font-semibold text-zinc-400 tracking-widest">
+            {new Date(date).toLocaleDateString('en-US', {
+              month: '2-digit',
+              day: '2-digit',
+              year: 'numeric',
+            })}
+          </span>
+        </div>
+      </div>
+
+      {/* 3. Comment Content */}
+      <div className="mt-1 pl-11 flex flex-col gap-4">
         {title && (
           <h4 className="text-sm font-semibold text-zinc-900 uppercase tracking-tight">{title}</h4>
         )}
@@ -71,7 +69,7 @@ export default function ReviewItem({
             {images.map((img, index) => (
               <div
                 key={index}
-                className="relative w-20 h-20 md:w-24 md:h-24 bg-zinc-50 border border-zinc-200 overflow-hidden cursor-zoom-in hover:border-primary-400 transition-all"
+                className="relative w-20 h-20 md:w-24 md:h-24 bg-zinc-50 border border-zinc-100 overflow-hidden cursor-zoom-in hover:border-primary-400 transition-colors"
               >
                 <Image
                   src={img}

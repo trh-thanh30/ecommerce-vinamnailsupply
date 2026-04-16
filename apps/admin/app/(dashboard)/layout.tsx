@@ -17,7 +17,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div
           className={cn(
             'flex flex-col flex-1 h-screen overflow-hidden transition-all duration-300 ease-in-out',
-            isCollapsed ? 'pl-20' : 'pl-64',
+            isCollapsed ? 'pl-20' : 'pl-72',
           )}
         >
           <Navbar />

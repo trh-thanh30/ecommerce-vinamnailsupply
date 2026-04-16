@@ -1,4 +1,5 @@
 import type { LoginFormValues } from '@/app/schema/login.schema';
+import type { AdminChangePasswordFormValues } from '@/app/schema/settings.schema';
 import { accessTokenAtom } from '@/app/store/auth';
 import { ApiError, tokenStore } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -38,11 +39,16 @@ export const useAuth = () => {
     },
   });
 
+  const changePasswordMutation = useMutation<void, ApiError, AdminChangePasswordFormValues>({
+    mutationFn: (payload) => authApi.changePassword(payload),
+  });
+
   return {
     user: userQuery.data,
     isLoading: userQuery.isLoading && (!!token || tokenStore.hasRefreshToken()),
     isAuthenticated: !!userQuery.data,
     login: loginMutation,
     logout: logoutMutation,
+    changePassword: changePasswordMutation,
   };
 };
