@@ -6,13 +6,13 @@ import {
   customer_tier,
   user_role,
 } from '@prisma/client';
-import { BcryptService } from 'common/helpers/bcrypt.util';
 import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
 } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { BcryptService } from 'common/helpers/bcrypt.util';
 import { ChangeCustomerPasswordDto } from './dto/change-customer-password.dto';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
@@ -150,7 +150,9 @@ export class CustomerService {
       where: Record<string, unknown>;
       skip: number;
       take: number;
-      orderBy: Record<string, 'asc' | 'desc'>;
+      orderBy:
+        | Record<string, 'asc' | 'desc'>
+        | Record<string, 'asc' | 'desc'>[];
     },
     currentUser: User,
   ) {
@@ -182,6 +184,8 @@ export class CustomerService {
         : {}),
     };
 
+    const normalizedOrderBy = Array.isArray(orderBy) ? orderBy : [orderBy];
+
     const prioritizedOrderBy: Prisma.CustomerOrderByWithRelationInput[] = [
       {
         user_id: {
@@ -189,7 +193,7 @@ export class CustomerService {
           nulls: 'last',
         },
       },
-      orderBy,
+      ...normalizedOrderBy,
     ];
 
     const [data, total] = await Promise.all([
