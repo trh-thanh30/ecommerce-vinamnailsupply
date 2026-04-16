@@ -1,7 +1,9 @@
-import { cookieConfig } from 'app/config';
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { cookieConfig } from 'app/config';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { RedisModule } from 'app/database/redis/redis.module';
+import { ChangePasswordUseCase } from 'app/module/auth/use-cases/change-password.usecase';
 import { ForgotPasswordUseCase } from 'app/module/auth/use-cases/forgot-password.usecase';
 import { RefreshTokenUseCase } from 'app/module/auth/use-cases/refresh-token.usecase';
 import { ResetPasswordUseCase } from 'app/module/auth/use-cases/reset-password.usecase';
@@ -15,10 +17,9 @@ import { AuthTokenService } from './service/auth-token.service';
 import { VerificationSessionService } from './service/verification-session.service';
 import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
+import { RequestVerificationUseCase } from './use-cases/request-verification.usecase';
 import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
-import { RequestVerificationUseCase } from './use-cases/request-verification.usecase';
-import { ConfigModule } from '@nestjs/config';
 
 @Module({
   controllers: [AuthController],
@@ -36,6 +37,7 @@ import { ConfigModule } from '@nestjs/config';
     AuthTokenService,
     VerificationSessionService,
     BcryptService,
+    ChangePasswordUseCase,
   ],
   imports: [
     UsersModule,

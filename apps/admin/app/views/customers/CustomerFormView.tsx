@@ -7,11 +7,11 @@ import {
 } from '@/app/features/customers/hooks/use-customers';
 import {
   type CustomerCreateFormValues,
-  type CustomerInfoFormValues,
   type CustomerPasswordFormValues,
+  type CustomerUpdateFormValues,
   customerCreateSchema,
-  customerInfoSchema,
   customerPasswordSchema,
+  customerUpdateSchema,
 } from '@/app/schema/customer.schema';
 import {
   CreateCustomerInfoFields,
@@ -33,7 +33,7 @@ import { useForm } from 'react-hook-form';
 
 interface CustomerFormViewProps {
   customerId?: string;
-  initialData?: Partial<CustomerInfoFormValues>;
+  initialData?: Partial<CustomerUpdateFormValues>;
   mode?: 'create' | 'edit';
 }
 
@@ -62,8 +62,8 @@ export function CustomerFormView({
     },
   });
 
-  const infoForm = useForm<CustomerInfoFormValues>({
-    resolver: zodResolver(customerInfoSchema),
+  const infoForm = useForm<CustomerUpdateFormValues>({
+    resolver: zodResolver(customerUpdateSchema),
     defaultValues: {
       email: initialData?.email || '',
       username: initialData?.username || '',
@@ -107,10 +107,14 @@ export function CustomerFormView({
     });
   };
 
-  const handleInfoUpdate = (data: CustomerInfoFormValues) => {
+  const handleInfoUpdate = (data: CustomerUpdateFormValues) => {
     if (!customerId) return;
 
-    updateCustomerInfo.mutate(data, {
+    const payload = Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined && value !== ''),
+    );
+
+    updateCustomerInfo.mutate(payload, {
       onSuccess: (updatedCustomer) => {
         infoForm.reset({
           email: updatedCustomer.email,

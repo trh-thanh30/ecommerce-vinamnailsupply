@@ -2,7 +2,7 @@
 
 import type {
   CustomerCreateFormValues,
-  CustomerInfoFormValues,
+  CustomerUpdateFormValues,
 } from '@/app/schema/customer.schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
@@ -110,7 +110,7 @@ export function EditCustomerInfoFields({
   form,
   footer,
 }: BaseCustomerInfoFieldsProps & {
-  form: UseFormReturn<CustomerInfoFormValues>;
+  form: UseFormReturn<CustomerUpdateFormValues>;
 }) {
   return (
     <Card>

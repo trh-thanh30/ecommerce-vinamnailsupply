@@ -7,6 +7,7 @@ import { Bell, LogOut, Search, UserCircle, Settings } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { useMounted } from '@/app/hooks/use-mounted';
 import { useAuth } from '@/app/features/auth/hooks/use-auth';
+import Link from 'next/link';
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -83,13 +84,15 @@ export function Navbar() {
                   </p>
                 </div>
 
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start gap-2 text-sm font-medium h-9 cursor-pointer hover:bg-accent"
-                >
-                  <Settings className="h-4 w-4 text-muted-foreground" />
-                  Settings
-                </Button>
+                <Link href="/settings" onClick={() => setIsOpen(false)}>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start gap-2 text-sm font-medium h-9 cursor-pointer hover:bg-accent"
+                  >
+                    <Settings className="h-4 w-4 text-muted-foreground" />
+                    Settings
+                  </Button>
+                </Link>
 
                 <div className="h-px bg-border my-1" />
 

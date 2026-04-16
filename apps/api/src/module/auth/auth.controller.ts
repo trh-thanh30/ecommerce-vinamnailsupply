@@ -1,25 +1,36 @@
-import { Body, Controller, Get, Inject, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Patch,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { type ConfigType } from '@nestjs/config';
 import { type User as CurrentUser, user_role } from '@prisma/client';
+import { User } from 'app/common/decorators/user.decorator';
+import { cookieConfig } from 'app/config';
+import { ChangePasswordUseCase } from 'app/module/auth/use-cases/change-password.usecase';
 import { RefreshTokenUseCase } from 'app/module/auth/use-cases/refresh-token.usecase';
 import { ApiSuccess } from 'common/decorators';
 import { Public } from 'common/decorators/public.decorator';
 import express from 'express';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RequestVerificationDto } from './dto/request-verification.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
-import { User } from 'app/common/decorators/user.decorator';
 import { ForgotPasswordUseCase } from './use-cases/forgot-password.usecase';
 import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
+import { RequestVerificationUseCase } from './use-cases/request-verification.usecase';
+import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
 import { ResetPasswordUseCase } from './use-cases/reset-password.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
-import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
-import { RequestVerificationUseCase } from './use-cases/request-verification.usecase';
-import { RequestVerificationDto } from './dto/request-verification.dto';
-import { cookieConfig } from 'app/config';
-import { type ConfigType } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
@@ -32,6 +43,7 @@ export class AuthController {
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
     private readonly resendVerificationUseCase: ResendVerificationUseCase,
     private readonly requestVerificationUseCase: RequestVerificationUseCase,
+    private readonly changePasswordUseCase: ChangePasswordUseCase,
     @Inject(cookieConfig.KEY)
     private readonly configCookie: ConfigType<typeof cookieConfig>,
   ) {}
@@ -153,6 +165,20 @@ export class AuthController {
   @ApiSuccess('User profile retrieved successfully')
   me(@User() user: CurrentUser) {
     return user;
+  }
+
+  @Patch('change-password')
+  @ApiSuccess('Password changed successfully')
+  async changePassword(
+    @User() user: CurrentUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: express.Response,
+  ) {
+    const { success } = await this.changePasswordUseCase.execute(user.id, dto);
+    if (success) {
+      res.clearCookie('refresh_token');
+      res.clearCookie('has_rt');
+    }
   }
 
   @Public()

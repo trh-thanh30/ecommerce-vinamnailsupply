@@ -1,5 +1,6 @@
 import type { LoginFormValues } from '@/app/schema/login.schema';
 import { http, tokenStore } from '@repo/shared';
+import type { AdminChangePasswordFormValues } from '@/app/schema/settings.schema';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -33,5 +34,9 @@ export const authApi = {
   logout: async (): Promise<void> => {
     await http.post('/auth/logout');
     tokenStore.clear();
+  },
+
+  changePassword: async (payload: AdminChangePasswordFormValues): Promise<void> => {
+    await http.patch('/auth/change-password', payload);
   },
 };
