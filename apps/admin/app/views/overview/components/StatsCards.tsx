@@ -1,47 +1,48 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ArrowDownRight, ArrowUpRight, CreditCard, DollarSign, Package, Users } from 'lucide-react';
 import { cn } from '@repo/ui/lib/utils';
+import { Skeleton } from '@repo/ui/skeleton';
+import { DashboardStat } from '../../../features/dashboard/api/dashboard.api';
 
-const mockStats = [
-  {
-    title: 'Total Revenue',
-    value: '$124,500.00',
-    icon: DollarSign,
-    trend: 'up',
-    trendValue: '12.5%',
-    trendLabel: 'vs last month',
-  },
-  {
-    title: 'Total Orders',
-    value: '1,240',
-    icon: CreditCard,
-    trend: 'up',
-    trendValue: '8%',
-    trendLabel: 'vs last month',
-  },
-  {
-    title: 'Active Customers',
-    value: '850',
-    icon: Users,
-    trend: 'up',
-    trendValue: '15.2%',
-    trendLabel: 'vs last month',
-  },
-  {
-    title: 'Active Products',
-    value: '573',
-    icon: Package,
-    trend: 'down',
-    trendValue: '2.1%',
-    trendLabel: 'vs last month',
-  },
-];
+interface StatsCardsProps {
+  data?: DashboardStat[];
+  isLoading?: boolean;
+}
 
-export function StatsCards() {
+const iconMap: Record<string, any> = {
+  'Total Revenue': DollarSign,
+  'Total Orders': CreditCard,
+  'New Customers': Users,
+  'New Active Products': Package,
+};
+
+export function StatsCards({ data, isLoading }: StatsCardsProps) {
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[...Array(4)].map((_, i) => (
+          <Card key={i} className="border-muted/60">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-8 w-8 rounded-lg" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-8 w-32" />
+              <Skeleton className="h-4 w-40 mt-2" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  const stats = data || [];
+
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {mockStats.map((stat) => {
+      {stats.map((stat) => {
         const isUp = stat.trend === 'up';
+        const Icon = iconMap[stat.title] || Package;
         return (
           <Card
             key={stat.title}
@@ -52,11 +53,18 @@ export function StatsCards() {
                 {stat.title}
               </CardTitle>
               <div className="h-8 w-8 rounded-lg bg-muted/50 flex items-center justify-center">
-                <stat.icon className="h-4 w-4 text-primary/80" />
+                <Icon className="h-4 w-4 text-primary/80" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold tracking-tight">{stat.value}</div>
+              <div className="text-2xl font-bold tracking-tight">
+                {stat.title === 'Total Revenue'
+                  ? `$${stat.value.toLocaleString()}`
+                  : stat.value.toLocaleString()}
+                <span className="text-sm font-normal text-muted-foreground ml-1">
+                  {stat.suffix}
+                </span>
+              </div>
               <div className="flex items-center gap-1.5 mt-2">
                 <div
                   className={cn(

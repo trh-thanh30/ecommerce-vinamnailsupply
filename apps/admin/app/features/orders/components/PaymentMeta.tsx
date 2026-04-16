@@ -14,6 +14,8 @@ export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
   }
 };
 
+import { Badge } from '@repo/ui/badge';
+
 export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
   switch (status) {
     case 'PAID':
@@ -36,26 +38,27 @@ export function PaymentStatusBadge({
   status?: PaymentStatus | null;
   className?: string;
 }) {
-  const tone =
-    status === 'PAID'
-      ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-      : status === 'PENDING'
-        ? 'bg-amber-100 text-amber-700 border-amber-200'
-        : status === 'FAILED'
-          ? 'bg-red-100 text-red-700 border-red-200'
-          : status === 'REFUNDED'
-            ? 'bg-zinc-100 text-zinc-700 border-zinc-200'
-            : 'bg-zinc-100 text-zinc-500 border-zinc-200';
+  const variantMap: Record<
+    string,
+    'success' | 'warning' | 'error' | 'secondary' | 'outline' | 'default'
+  > = {
+    PAID: 'success',
+    PENDING: 'warning',
+    FAILED: 'error',
+    REFUNDED: 'secondary',
+  };
+
+  const variant = (status && variantMap[status]) || 'outline';
 
   return (
-    <span
+    <Badge
+      variant={variant}
       className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold border uppercase tracking-wider',
-        tone,
+        'text-[10px] px-2 py-0.5 font-black uppercase tracking-widest border shadow-sm',
         className,
       )}
     >
       {getPaymentStatusLabel(status)}
-    </span>
+    </Badge>
   );
 }
