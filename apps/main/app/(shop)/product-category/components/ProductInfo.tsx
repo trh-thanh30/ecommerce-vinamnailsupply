@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import { type Product } from '@repo/shared';
@@ -10,11 +10,18 @@ import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 export default function ProductInfo({
   product,
   layout = 'default',
+  quantity: propQuantity,
+  setQuantity: propSetQuantity,
 }: {
   product: Product;
   layout?: 'default' | 'horizontal' | 'list';
+  quantity?: number;
+  setQuantity?: (quantity: number) => void;
 }) {
-  const [quantity, setQuantity] = useState(1);
+  const [localQuantity, setLocalQuantity] = useState(1);
+  const quantity = propQuantity ?? localQuantity;
+  const setQuantity = propSetQuantity ?? setLocalQuantity;
+
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
 
   const isHorizontal = layout === 'horizontal' || layout === 'list';
@@ -344,11 +351,11 @@ export default function ProductInfo({
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-zinc-500 uppercase tracking-widest">
-              <div className="flex text-zinc-900 gap-0.5 tracking-tighter">
+              <div className="flex text-primary-400 gap-0.5 tracking-tighter">
                 {'★'.repeat(5)}
                 {'☆'.repeat(0)}
               </div>
-              <span className="text-sm text-gray-700">Reviews</span>
+              <span className="text-xs text-primary-400">Reviews</span>
               <span className="text-zinc-400">|</span>
               <span className="hover:text-primary-500 cursor-pointer transition-colors">1200+</span>
             </div>
