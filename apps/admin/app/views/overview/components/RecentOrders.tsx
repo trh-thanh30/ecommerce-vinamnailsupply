@@ -6,7 +6,13 @@ import { Skeleton } from '@repo/ui/skeleton';
 import { useRecentOrders } from '../../../features/dashboard/hooks/use-dashboard';
 import { Badge } from '@repo/ui/badge';
 
-const statusMap: Record<string, { label: string; variant: any }> = {
+const statusMap: Record<
+  string,
+  {
+    label: string;
+    variant: 'warning' | 'info' | 'success' | 'error' | 'secondary' | 'outline' | 'default';
+  }
+> = {
   PENDING: { label: 'Pending', variant: 'warning' },
   CONFIRMED: { label: 'Confirmed', variant: 'info' },
   PROCESSING: { label: 'Processing', variant: 'info' },

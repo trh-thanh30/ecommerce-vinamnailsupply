@@ -13,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { startOfMonth, endOfMonth, differenceInDays, startOfDay, endOfDay } from 'date-fns';
 import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
 import { useDashboardChart } from '../../../features/dashboard/hooks/use-dashboard';
-import { DashboardChartResponse } from '../../../features/dashboard/api/dashboard.api';
 
 const chartConfig = {
   revenue: {
@@ -66,7 +65,7 @@ export function RevenueChart() {
     };
   }, [dateRange]);
 
-  const { data: chartResponse, isLoading } = useDashboardChart(from, to, precision);
+  const { data: chartResponse } = useDashboardChart(from, to, precision);
 
   const handleRangeChange = (value: string) => {
     setRangeType(value);

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMounted } from '@/app/hooks/use-mounted';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
-import { TrendingUp } from 'lucide-react';
+import Image from 'next/image';
 import { Tabs, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import { Skeleton } from '@repo/ui/skeleton';
 import { useTopProducts } from '../../../features/dashboard/hooks/use-dashboard';
@@ -100,9 +100,11 @@ export function TopSellingProducts() {
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted overflow-hidden border">
                         {product.image ? (
-                          <img
+                          <Image
                             src={product.image}
                             alt={product.name}
+                            width={40}
+                            height={40}
                             className="h-full w-full object-cover"
                           />
                         ) : (

@@ -9,7 +9,9 @@ interface StatsCardsProps {
   isLoading?: boolean;
 }
 
-const iconMap: Record<string, any> = {
+import { LucideIcon } from 'lucide-react';
+
+const iconMap: Record<string, LucideIcon> = {
   'Total Revenue': DollarSign,
   'Total Orders': CreditCard,
   'New Customers': Users,
