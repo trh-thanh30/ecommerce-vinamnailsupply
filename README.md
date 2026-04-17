@@ -97,9 +97,9 @@ ecommerce-base/
    pnpm dev
 
    # Hoặc từng app riêng lẻ
-   pnpm dev:be      # API (port 3000)
-   pnpm dev:main    # Storefront (port 3001)
-   pnpm dev:admin   # Admin Dashboard (port 3002)
+   pnpm run dev:api      # API (port 3000)
+   pnpm run dev:client:shope    # Storefront (port 3001)
+   pnpm run dev:client:admin   # Admin Dashboard (port 3002)
    ```
 
 6. **Access**
@@ -111,21 +111,21 @@ ecommerce-base/
 
 ### Root Scripts
 
-| Command                | Description                        |
-| :--------------------- | :--------------------------------- |
-| `pnpm dev`             | Start all apps in development mode |
-| `pnpm build`           | Build all apps                     |
-| `pnpm lint`            | Lint all apps                      |
-| `pnpm format`          | Format all files with Prettier     |
-| `pnpm check-types`     | Type-check all apps                |
-| `pnpm dev:be`          | Start Backend API only             |
-| `pnpm dev:main`        | Start Storefront only              |
-| `pnpm dev:admin`       | Start Admin Dashboard only         |
-| `pnpm test:be`         | Run backend unit tests             |
-| `pnpm test:be:cov`     | Run backend tests with coverage    |
-| `pnpm prisma:migrate`  | Run database migrations (dev)      |
-| `pnpm prisma:generate` | Generate Prisma client             |
-| `pnpm prisma:studio`   | Open Prisma Studio                 |
+| Command                     | Description                        |
+| :-------------------------- | :--------------------------------- |
+| `pnpm run dev`              | Start all apps in development mode |
+| `pnpm run build`            | Build all apps                     |
+| `pnpm run lint`             | Lint all apps                      |
+| `pnpm run format`           | Format all files with Prettier     |
+| `pnpm run check-types`      | Type-check all apps                |
+| `pnpm run dev:api`          | Start Backend API only             |
+| `pnpm run dev:client:shop`  | Start Storefront only              |
+| `pnpm run dev:client:admin` | Start Admin Dashboard only         |
+| `pnpm run test:be`          | Run backend unit tests             |
+| `pnpm run test:be:cov`      | Run backend tests with coverage    |
+| `pnpm run prisma:migrate`   | Run database migrations (dev)      |
+| `pnpm run prisma:generate`  | Generate Prisma client             |
+| `pnpm run prisma:studio`    | Open Prisma Studio                 |
 
 ### Makefile Commands
 

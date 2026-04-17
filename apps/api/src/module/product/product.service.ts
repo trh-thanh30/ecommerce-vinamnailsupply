@@ -11,8 +11,8 @@ import {
   User,
   customer_tier,
 } from '@prisma/client';
-import { PrismaService } from 'app/database/prisma/prisma.service';
 import { resolvePrice } from 'app/common/helpers/price.util';
+import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../assets/assets.service';
 import { InventoryService } from '../inventory/inventory.service';
