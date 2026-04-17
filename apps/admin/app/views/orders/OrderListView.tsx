@@ -178,7 +178,7 @@ export function OrderListView() {
 
   return (
     <ListLayOut>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 h-full">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-3xl font-semibold tracking-tight">Orders</h2>
@@ -205,7 +205,7 @@ export function OrderListView() {
 
         <OrderStats />
 
-        <div className="space-y-4">
+        <div className="space-y-4 flex-1 min-h-0 flex flex-col">
           <DataTableCard
             searchQuery={searchQuery ?? undefined}
             onSearchChange={setSearchQuery}

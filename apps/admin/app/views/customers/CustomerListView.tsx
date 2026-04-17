@@ -164,49 +164,53 @@ export function CustomerListView() {
 
   return (
     <ListLayOut>
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Customers</h2>
-          <p className="text-muted-foreground">Manage your store customers and users.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            className="flex items-center gap-2 cursor-pointer"
-            disabled={isFetching}
-            onClick={() => refetch()}
-          >
-            <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
-            {isFetching ? 'Refreshing...' : 'Refresh'}
-          </Button>
-          <Link href="/customers/create">
-            <Button className="flex items-center gap-2 cursor-pointer">
-              <Plus className="h-4 w-4" /> Add Customer
+      <div className="flex flex-col gap-6 h-full">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Customers</h2>
+            <p className="text-muted-foreground">Manage your store customers and users.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              className="flex items-center gap-2 cursor-pointer"
+              disabled={isFetching}
+              onClick={() => refetch()}
+            >
+              <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
+              {isFetching ? 'Refreshing...' : 'Refresh'}
             </Button>
-          </Link>
+            <Link href="/customers/create">
+              <Button className="flex items-center gap-2 cursor-pointer">
+                <Plus className="h-4 w-4" /> Add Customer
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 flex flex-col">
+          <DataTableCard
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Search customers..."
+            data={customers}
+            columns={columns}
+            getRowId={(c) => c.id}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            emptyMessage="No customers found."
+            sortField={sortField}
+            sortOrder={sortOrder}
+            onSort={handleSort}
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       </div>
-
-      <DataTableCard
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search customers..."
-        data={customers}
-        columns={columns}
-        getRowId={(c) => c.id}
-        isLoading={isLoading}
-        isFetching={isFetching}
-        emptyMessage="No customers found."
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={handleSort}
-        currentPage={currentPage}
-        pageSize={pageSize}
-        totalItems={totalItems}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-        onPageSizeChange={setPageSize}
-      />
     </ListLayOut>
   );
 }

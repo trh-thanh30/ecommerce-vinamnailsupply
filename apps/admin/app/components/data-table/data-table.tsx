@@ -97,7 +97,7 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col h-full gap-4 relative text-nowrap">
-      <div className="rounded-md border flex-1 min-h-0 overflow-y-auto relative">
+      <div className="rounded-md border flex-1 min-h-0 overflow-auto relative">
         {/* Progress Bar Loader */}
         <div
           className={cn(
@@ -109,11 +109,14 @@ export function DataTable<T>({
         </div>
 
         <Table className="border-separate border-spacing-0" wrapperClassName="overflow-visible">
-          <TableHeader className="sticky top-0 z-10 bg-background shadow-sm">
+          <TableHeader className="bg-background">
             <TableRow>
               {columns.map((column, index) => {
                 return (
-                  <TableHead key={index} className={column.className}>
+                  <TableHead
+                    key={index}
+                    className={cn('sticky top-0 z-10 bg-background shadow-sm', column.className)}
+                  >
                     <div
                       className={cn(
                         'flex items-center gap-1.5 w-full',

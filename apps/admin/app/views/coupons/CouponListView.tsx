@@ -22,30 +22,34 @@ export function CouponListView() {
 
   return (
     <ListLayOut>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Coupons</h2>
-          <p className="text-muted-foreground">Manage discount codes and promotional offers.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            className="flex items-center gap-2 cursor-pointer"
-            disabled={isRefreshing}
-            onClick={handleRefresh}
-          >
-            <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-            {isRefreshing ? 'Refreshing...' : 'Refresh'}
-          </Button>
-          <Link href="/coupons/new">
-            <Button className="flex items-center gap-2 cursor-pointer">
-              <Plus className="h-4 w-4" /> Create Coupon
+      <div className="flex flex-col gap-6 h-full overflow-hidden">
+        <div className="flex items-center justify-between shrink-0">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Coupons</h2>
+            <p className="text-muted-foreground">Manage discount codes and promotional offers.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              className="flex items-center gap-2 cursor-pointer"
+              disabled={isRefreshing}
+              onClick={handleRefresh}
+            >
+              <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
-          </Link>
+            <Link href="/coupons/new">
+              <Button className="flex items-center gap-2 cursor-pointer">
+                <Plus className="h-4 w-4" /> Create Coupon
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-auto flex flex-col">
+          <CouponTable />
         </div>
       </div>
-
-      <CouponTable />
     </ListLayOut>
   );
 }

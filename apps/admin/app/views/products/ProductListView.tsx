@@ -381,84 +381,88 @@ export function ProductListView() {
 
   return (
     <ListLayOut>
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Products</h2>
-          <p className="text-muted-foreground">Manage your product catalog and inventory.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            className="flex items-center gap-2 cursor-pointer"
-            disabled={isRefreshing}
-            onClick={() => {
-              refetchProducts();
-              refetchStats();
-            }}
-          >
-            <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-            {isRefreshing ? 'Refreshing...' : 'Refresh'}
-          </Button>
-          <Link href="/products/create">
-            <Button className="flex items-center gap-2 cursor-pointer">
-              <Plus className="h-4 w-4" /> Add Product
+      <div className="flex flex-col gap-6 h-full">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Products</h2>
+            <p className="text-muted-foreground">Manage your product catalog and inventory.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              className="flex items-center gap-2 cursor-pointer"
+              disabled={isRefreshing}
+              onClick={() => {
+                refetchProducts();
+                refetchStats();
+              }}
+            >
+              <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
-          </Link>
+            <Link href="/products/create">
+              <Button className="flex items-center gap-2 cursor-pointer">
+                <Plus className="h-4 w-4" /> Add Product
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+          {isStatsLoading
+            ? Array.from({ length: 5 }).map((_, i) => (
+                <Card key={i}>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-4 w-4 rounded-full" />
+                  </CardHeader>
+                  <CardContent>
+                    <Skeleton className="h-8 w-16 mb-1" />
+                    <Skeleton className="h-3 w-32" />
+                  </CardContent>
+                </Card>
+              ))
+            : productStats.map((stat) => (
+                <Card key={stat.title} className="hover:shadow-md transition-shadow">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                    <stat.icon className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{stat.value}</div>
+                    <p className="text-xs text-muted-foreground mt-1">{stat.description}</p>
+                  </CardContent>
+                </Card>
+              ))}
+        </div>
+
+        <div className="flex-1 min-h-0 flex flex-col">
+          <DataTableCard
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Search products..."
+            dateRange={dateRange}
+            onDateRangeChange={setDateRange}
+            showDatePicker={true}
+            data={products}
+            columns={columns}
+            renderSubRow={renderSubRow}
+            getRowId={(p) => p.id}
+            isLoading={isLoading}
+            emptyMessage="No products found."
+            sortField={sortField}
+            sortOrder={sortOrder}
+            onSort={handleSort}
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       </div>
-
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
-        {isStatsLoading
-          ? Array.from({ length: 5 }).map((_, i) => (
-              <Card key={i}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-4 w-4 rounded-full" />
-                </CardHeader>
-                <CardContent>
-                  <Skeleton className="h-8 w-16 mb-1" />
-                  <Skeleton className="h-3 w-32" />
-                </CardContent>
-              </Card>
-            ))
-          : productStats.map((stat) => (
-              <Card key={stat.title} className="hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                  <stat.icon className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stat.value}</div>
-                  <p className="text-xs text-muted-foreground mt-1">{stat.description}</p>
-                </CardContent>
-              </Card>
-            ))}
-      </div>
-
-      <DataTableCard
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search products..."
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        showDatePicker={true}
-        data={products}
-        columns={columns}
-        renderSubRow={renderSubRow}
-        getRowId={(p) => p.id}
-        isLoading={isLoading}
-        emptyMessage="No products found."
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={handleSort}
-        currentPage={currentPage}
-        pageSize={pageSize}
-        totalItems={totalItems}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-        onPageSizeChange={setPageSize}
-      />
     </ListLayOut>
   );
 }
