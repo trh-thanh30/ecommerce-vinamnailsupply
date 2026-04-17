@@ -10,7 +10,7 @@ import { cn } from '@repo/ui/lib/utils';
 import { DollarSign, ShoppingBag, RotateCw, Users, Package } from 'lucide-react';
 import { Button } from '@repo/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { startOfMonth, endOfMonth, differenceInDays, startOfDay, endOfDay } from 'date-fns';
+import { startOfMonth, differenceInDays, startOfDay, endOfDay } from 'date-fns';
 import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
 import { useDashboardChart } from '../../../features/dashboard/hooks/use-dashboard';
 
