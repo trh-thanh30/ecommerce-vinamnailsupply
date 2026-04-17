@@ -39,6 +39,7 @@ interface OrderTableToolbarProps {
 
   // Date props
   dateRange?: { from?: string; to?: string };
+  initialDateRange?: { from?: string; to?: string };
   onDateRangeChange: (range: { from?: string; to?: string } | undefined) => void;
 }
 
@@ -53,6 +54,7 @@ export function OrderTableToolbar({
   paymentMethod,
   onPaymentFilterChange,
   dateRange,
+  initialDateRange,
   onDateRangeChange,
 }: OrderTableToolbarProps) {
   return (
@@ -69,7 +71,7 @@ export function OrderTableToolbar({
           }
         }}
       >
-        <SelectTrigger className="h-9 w-[190px] text-xs font-semibold gap-1.5">
+        <SelectTrigger className="h-9 w-[210px] text-xs font-semibold gap-1.5">
           <ArrowUpDown className="h-3 w-3 text-muted-foreground shrink-0" />
           <SelectValue placeholder="Sort by..." />
         </SelectTrigger>
@@ -135,7 +137,7 @@ export function OrderTableToolbar({
       {/* Status Filter Select */}
       <div className="flex items-center gap-1">
         <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger className="h-9 w-[170px] text-xs font-semibold">
+          <SelectTrigger className="h-9 w-[185px] text-xs font-semibold">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -221,7 +223,7 @@ export function OrderTableToolbar({
             }
           }}
         >
-          <SelectTrigger className="h-9 w-[170px] text-xs font-semibold">
+          <SelectTrigger className="h-9 w-[200px] text-xs font-semibold">
             <SelectValue placeholder="All Payments" />
           </SelectTrigger>
           <SelectContent>
@@ -291,17 +293,18 @@ export function OrderTableToolbar({
           }
           disabled={{ after: new Date() }}
         />
-        {(dateRange?.from || dateRange?.to) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-dashed transition-all"
-            onClick={() => onDateRangeChange(undefined)}
-            title="Clear date range"
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        )}
+        {dateRange &&
+          (dateRange.from !== initialDateRange?.from || dateRange.to !== initialDateRange?.to) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-dashed transition-all"
+              onClick={() => onDateRangeChange(initialDateRange)}
+              title="Reset to default date range"
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          )}
       </div>
     </div>
   );

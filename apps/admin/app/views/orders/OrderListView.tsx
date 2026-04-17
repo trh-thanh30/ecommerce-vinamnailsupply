@@ -20,9 +20,20 @@ import {
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
 import { OrderTableToolbar } from './components/OrderTableToolbar';
+import { type FilterConfig } from '@/app/hooks/use-table-controls';
 
 // --- Order List View ---
 export function OrderListView() {
+  // Default date range: 1st of current month to today
+  const initialDateRange = useMemo(() => {
+    const now = new Date();
+    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    return {
+      from: firstDayOfMonth.toISOString(),
+      to: now.toISOString(),
+    };
+  }, []);
+
   const {
     currentPage,
     pageSize,
@@ -42,7 +53,9 @@ export function OrderListView() {
     setSortDirect,
     setFilters,
     resetAll,
-  } = useTableControls();
+  } = useTableControls({
+    initialDateRange,
+  });
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 
@@ -214,7 +227,7 @@ export function OrderListView() {
             sortSelect={
               <OrderTableToolbar
                 sortField={sortField ?? undefined}
-                sortOrder={(sortOrder as any) ?? undefined}
+                sortOrder={(sortOrder as 'asc' | 'desc' | undefined) ?? undefined}
                 onSortClear={clearSort}
                 onSortChange={setSortDirect}
                 status={status}
@@ -222,9 +235,10 @@ export function OrderListView() {
                 paymentStatus={filters.paymentStatus as string}
                 paymentMethod={filters.paymentMethod as string}
                 onPaymentFilterChange={(newFilters) =>
-                  setFilters((prev: any) => ({ ...prev, ...newFilters }))
+                  setFilters((prev: FilterConfig) => ({ ...prev, ...newFilters }))
                 }
                 dateRange={dateRange}
+                initialDateRange={initialDateRange}
                 onDateRangeChange={setDateRange}
               />
             }

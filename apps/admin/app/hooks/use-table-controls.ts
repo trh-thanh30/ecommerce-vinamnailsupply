@@ -16,13 +16,22 @@ export interface PaginationConfig {
   totalPages: number;
 }
 
-export function useTableControls() {
+export interface TableControlsOptions {
+  initialDateRange?: { from?: string; to?: string };
+  initialStatus?: string;
+  initialSort?: SortConfig | null;
+  initialFilters?: FilterConfig;
+}
+
+export function useTableControls(options: TableControlsOptions = {}) {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSizeState] = useState(10);
   const [searchQuery, setSearchQueryState] = useState('');
-  const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
-  const [filters, setFilters] = useState<FilterConfig>({});
-  const [dateRange, setDateRangeState] = useState<{ from?: string; to?: string } | undefined>();
+  const [sortConfig, setSortConfig] = useState<SortConfig | null>(options.initialSort ?? null);
+  const [filters, setFilters] = useState<FilterConfig>(options.initialFilters ?? {});
+  const [dateRange, setDateRangeState] = useState<{ from?: string; to?: string } | undefined>(
+    options.initialDateRange,
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   const setPageSize = useCallback((size: number) => {
@@ -56,7 +65,7 @@ export function useTableControls() {
     setCurrentPage(1);
   }, []);
 
-  const [status, setStatusState] = useState<string>('ALL');
+  const [status, setStatusState] = useState<string>(options.initialStatus ?? 'ALL');
 
   const setStatus = useCallback((s: string) => {
     setStatusState(s);
@@ -96,11 +105,11 @@ export function useTableControls() {
     setCurrentPage(1);
     setPageSizeState(10);
     setSearchQueryState('');
-    setSortConfig(null);
-    setFilters({});
-    setDateRangeState(undefined);
-    setStatusState('ALL');
-  }, []);
+    setSortConfig(options.initialSort ?? null);
+    setFilters(options.initialFilters ?? {});
+    setDateRangeState(options.initialDateRange);
+    setStatusState(options.initialStatus ?? 'ALL');
+  }, [options]);
 
   return {
     // Pagination
