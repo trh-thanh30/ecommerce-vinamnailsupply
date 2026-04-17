@@ -127,6 +127,7 @@ export function RevenueChart() {
               date={dateRange}
               setDate={setDateRange}
               className="h-8 [&>button]:h-8 [&>button]:w-[260px] [&>button]:text-xs [&>button]:bg-background"
+              disabled={{ after: new Date() }}
             />
             <Button
               variant="outline"

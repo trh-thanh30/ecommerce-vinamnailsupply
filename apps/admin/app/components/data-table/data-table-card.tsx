@@ -1,3 +1,4 @@
+import React from 'react';
 import { Card, CardContent, CardHeader } from '@repo/ui/card';
 import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
 import { Input } from '@repo/ui/input';
@@ -15,6 +16,9 @@ export interface DataTableCardProps<T> extends DataTableProps<T> {
   onDateRangeChange?: (range?: { from?: string; to?: string }) => void;
   showDatePicker?: boolean;
   isFetching?: boolean;
+
+  // Sort Select
+  sortSelect?: React.ReactNode;
 }
 
 export function DataTableCard<T>({
@@ -25,12 +29,13 @@ export function DataTableCard<T>({
   showDatePicker = false,
   onSearchChange,
   isFetching,
+  sortSelect,
   ...tableProps
 }: DataTableCardProps<T>) {
   return (
     <Card className="flex flex-col flex-1 min-h-0">
       <CardHeader className="pb-3 shrink-0">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div className="relative w-full max-sm:max-w-none max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -40,8 +45,9 @@ export function DataTableCard<T>({
               onChange={(e) => onSearchChange?.(e.target.value)}
             />
           </div>
-          {showDatePicker && onDateRangeChange && (
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            {sortSelect}
+            {showDatePicker && onDateRangeChange && (
               <DatePickerWithRange
                 date={{
                   from: dateRange?.from ? new Date(dateRange.from) : undefined,
@@ -57,9 +63,10 @@ export function DataTableCard<T>({
                       : undefined,
                   )
                 }
+                disabled={{ after: new Date() }}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="flex-1 min-h-0 overflow-hidden">
