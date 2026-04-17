@@ -209,16 +209,22 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-right font-bold text-gray-700">
-                          ${Number(item.unit_price).toLocaleString()}
+                        <td className="px-6 py-4 text-right font-bold text-gray-700 tracking-widest">
+                          <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">
+                            $
+                          </span>
+                          {Number(item.unit_price).toLocaleString()}
                         </td>
                         <td className="px-6 py-4 text-center">
                           <span className="bg-secondary/50 px-2 py-0.5 rounded-lg font-black text-xs">
                             × {item.quantity}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right font-black text-gray-900">
-                          ${Number(item.total_price).toLocaleString()}
+                        <td className="px-6 py-4 text-right font-black text-gray-900 tracking-widest">
+                          <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">
+                            $
+                          </span>
+                          {Number(item.total_price).toLocaleString()}
                         </td>
                       </tr>
                     ))}
@@ -249,25 +255,30 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground font-medium">Subtotal</span>
-                  <span className="font-bold">${Number(order.subtotal).toLocaleString()}</span>
+                  <span className="font-bold tracking-widest">
+                    <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                    {Number(order.subtotal).toLocaleString()}
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground font-medium">Shipping Fee</span>
-                  <span className="font-bold text-blue-600">
-                    +${Number(order.shipping_fee).toLocaleString()}
+                  <span className="font-bold text-blue-600 tracking-widest">
+                    +<span className="mr-0.5 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                    {Number(order.shipping_fee).toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground font-medium">Discount</span>
-                  <span className="font-bold text-red-600">
-                    -${Number(order.discount_amount).toLocaleString()}
+                  <span className="font-bold text-red-600 tracking-widest">
+                    -<span className="mr-0.5 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                    {Number(order.discount_amount).toLocaleString()}
                   </span>
                 </div>
                 <div className="pt-4 border-t flex justify-between items-center mt-4">
                   <span className="font-black text-lg uppercase tracking-wider">Total</span>
-                  <span className="font-black text-2xl text-emerald-600">
-                    ${Number(order.total_amount).toLocaleString()}
+                  <span className="font-black text-2xl text-emerald-600 tracking-widest">
+                    <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                    {Number(order.total_amount).toLocaleString()}
                   </span>
                 </div>
               </div>

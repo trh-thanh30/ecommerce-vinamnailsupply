@@ -93,7 +93,7 @@ export function OrderListView() {
       accessorKey: 'items',
       className: 'text-center',
       cell: (order) => (
-        <div className="flex items-center justify-center">
+        <div className="flex items-center justify-center w-full">
           <span className="bg-secondary/50 text-secondary-foreground text-[10px] font-bold px-2 py-0.5 rounded-md min-w-6">
             {order.items?.length || 0}
           </span>
@@ -105,7 +105,7 @@ export function OrderListView() {
       accessorKey: 'total_amount',
       sortable: true,
       cell: (order) => (
-        <span className="font-bold text-sm text-emerald-600">
+        <span className="font-semibold text-sm tracking-wider text-emerald-600">
           ${Number(order.total_amount).toLocaleString()}
         </span>
       ),

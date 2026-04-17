@@ -122,7 +122,13 @@ export function DataTable<T>({
                   )}
                   onClick={() => column.sortable && onSort?.(column.accessorKey as string)}
                 >
-                  <div className="flex items-center gap-2">
+                  <div
+                    className={cn(
+                      'flex items-center gap-2 w-full',
+                      column.className?.includes('text-center') && 'justify-center',
+                      column.className?.includes('text-right') && 'justify-end',
+                    )}
+                  >
                     {column.header}
                     {column.sortable && sortField === column.accessorKey && (
                       <span className="text-primary truncate">
