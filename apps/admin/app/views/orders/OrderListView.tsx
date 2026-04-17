@@ -55,7 +55,7 @@ export function OrderListView() {
       accessorKey: 'order_code',
       sortable: true,
       cell: (order) => (
-        <span className="font-bold text-primary font-mono text-sm tracking-tighter uppercase whitespace-nowrap">
+        <span className="font-semibold text-primary font-mono text-sm tracking-wider uppercase whitespace-nowrap">
           #{order.order_code}
         </span>
       ),
@@ -66,10 +66,10 @@ export function OrderListView() {
       sortable: true,
       cell: (order) => (
         <div className="flex flex-col">
-          <span className="text-xs font-semibold whitespace-nowrap">
+          <span className="text-sm font-semibold whitespace-nowrap">
             {formatDate(order.created_at, { showTime: false })}
           </span>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {formatDate(order.created_at, { showTime: true }).split(' ')[1]}
           </span>
         </div>
@@ -81,10 +81,8 @@ export function OrderListView() {
       sortable: true,
       cell: (order) => (
         <div className="flex flex-col max-w-50">
-          <span className="font-bold text-xs truncate capitalize">{order.receiver_name}</span>
-          <span className="text-[10px] text-muted-foreground font-mono">
-            {order.receiver_phone}
-          </span>
+          <span className="font-semibold text-sm truncate capitalize">{order.receiver_name}</span>
+          <span className="text-xs text-muted-foreground font-mono">{order.receiver_phone}</span>
         </div>
       ),
     },
@@ -94,7 +92,7 @@ export function OrderListView() {
       className: 'text-center',
       cell: (order) => (
         <div className="flex items-center justify-center w-full">
-          <span className="bg-secondary/50 text-secondary-foreground text-[10px] font-bold px-2 py-0.5 rounded-md min-w-6">
+          <span className="bg-secondary/50 text-secondary-foreground text-sm font-semibold px-2 py-0.5 rounded-md min-w-6">
             {order.items?.length || 0}
           </span>
         </div>
@@ -125,7 +123,7 @@ export function OrderListView() {
         return (
           <div className="flex flex-col gap-1 min-w-32">
             <PaymentStatusBadge status={latestPayment?.status} />
-            <span className="text-[10px] text-muted-foreground font-semibold">
+            <span className="text-xs text-muted-foreground font-semibold py-0.5">
               {getPaymentMethodLabel(latestPayment?.payment_method)}
             </span>
           </div>
@@ -155,7 +153,7 @@ export function OrderListView() {
       <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight">Order Management</h2>
+            <h2 className="text-3xl font-semibold tracking-tight">Order Management</h2>
             <p className="text-sm text-muted-foreground mt-1 font-medium">
               Monitoring and processing customer orders.
             </p>
