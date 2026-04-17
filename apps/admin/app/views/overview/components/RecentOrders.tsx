@@ -1,126 +1,123 @@
-import { Badge } from '@repo/ui/badge';
+'use client';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
-import { CheckCircle2, Clock, Loader2, Truck, ShoppingCart, XCircle } from 'lucide-react';
-
-const recentOrders = [
-  {
-    id: 'ORD001',
-    customer: 'John Doe',
-    email: 'john@example.com',
-    amount: '$250.00',
-    status: 'DELIVERED',
-    date: '2024-03-20',
-  },
-  {
-    id: 'ORD002',
-    customer: 'Jane Smith',
-    email: 'jane@example.com',
-    amount: '$120.50',
-    status: 'PROCESSING',
-    date: '2024-03-21',
-  },
-  {
-    id: 'ORD003',
-    customer: 'Robert Johnson',
-    email: 'robert@example.com',
-    amount: '$540.00',
-    status: 'PENDING',
-    date: '2024-03-21',
-  },
-  {
-    id: 'ORD004',
-    customer: 'Emily Davis',
-    email: 'emily@example.com',
-    amount: '$89.99',
-    status: 'SHIPPING',
-    date: '2024-03-22',
-  },
-  {
-    id: 'ORD005',
-    customer: 'Michael Brown',
-    email: 'michael@example.com',
-    amount: '$310.00',
-    status: 'CANCELLED',
-    date: '2024-03-22',
-  },
-];
+import { Skeleton } from '@repo/ui/skeleton';
+import { useRecentOrders } from '../../../features/dashboard/hooks/use-dashboard';
+import { Badge } from '@repo/ui/badge';
 
 const statusMap: Record<
   string,
   {
     label: string;
-    variant:
-      | 'success'
-      | 'pending'
-      | 'warning'
-      | 'info'
-      | 'error'
-      | 'destructive'
-      | 'outline'
-      | 'default'
-      | 'secondary'
-      | null
-      | undefined;
-    icon: React.ElementType;
+    variant: 'warning' | 'info' | 'success' | 'error' | 'secondary' | 'outline' | 'default';
   }
 > = {
-  PENDING: { label: 'Pending', variant: 'warning', icon: Clock },
-  PROCESSING: { label: 'Processing', variant: 'pending', icon: Loader2 },
-  SHIPPING: { label: 'Shipping', variant: 'info', icon: Truck },
-  DELIVERED: { label: 'Delivered', variant: 'success', icon: CheckCircle2 },
-  CANCELLED: { label: 'Cancelled', variant: 'error', icon: XCircle },
+  PENDING: { label: 'Pending', variant: 'warning' },
+  CONFIRMED: { label: 'Confirmed', variant: 'info' },
+  PROCESSING: { label: 'Processing', variant: 'info' },
+  SHIPPING: { label: 'Shipping', variant: 'info' },
+  DELIVERED: { label: 'Delivered', variant: 'success' },
+  CANCELLED: { label: 'Cancelled', variant: 'error' },
+  REFUNDED: { label: 'Refunded', variant: 'secondary' },
 };
 
 export function RecentOrders() {
+  const { data, isLoading } = useRecentOrders(5);
+  const orders = data?.orders || [];
+
   return (
-    <Card className="h-full flex flex-col">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium">Recent Orders</CardTitle>
-        <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+    <Card className="h-full border-muted/60 flex flex-col overflow-hidden">
+      <CardHeader className="h-[84px] border-b bg-muted/10 flex flex-col justify-center">
+        <CardTitle className="text-lg font-medium">Recent Orders</CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 overflow-auto p-0">
+      <CardContent className="p-0">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-[100px] pl-6">Order</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right pr-6">Amount</TableHead>
+            <TableRow className="bg-muted/30 hover:bg-muted/30">
+              <TableHead className="pl-6 h-9 text-xs uppercase font-bold tracking-wider w-[20%]">
+                Order ID
+              </TableHead>
+              <TableHead className="h-9 text-xs uppercase font-bold tracking-wider w-[40%]">
+                Customer
+              </TableHead>
+              <TableHead className="h-9 text-xs uppercase font-bold tracking-wider w-[20%]">
+                Status
+              </TableHead>
+              <TableHead className="pr-6 h-9 text-right text-xs uppercase font-bold tracking-wider w-[20%]">
+                Amount
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {recentOrders.map((order) => {
-              const status = statusMap[order.status];
-              return (
-                <TableRow key={order.id}>
-                  <TableCell className="font-medium text-xs font-mono pl-6">{order.id}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium">{order.customer}</span>
-                      <span className="text-xs text-muted-foreground">{order.email}</span>
+            {isLoading ? (
+              [...Array(5)].map((_, i) => (
+                <TableRow key={i} className="h-[72px]">
+                  <TableCell className="pl-6 py-4">
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell className="py-4">
+                    <div className="flex flex-col gap-1">
+                      <Skeleton className="h-3 w-32" />
+                      <Skeleton className="h-2 w-40" />
                     </div>
                   </TableCell>
-                  <TableCell>
-                    {status && (
-                      <Badge
-                        variant={status.variant}
-                        className="text-xs px-2 py-0.5 flex items-center gap-1 w-fit font-bold uppercase tracking-wider"
-                      >
-                        <status.icon className="h-3 w-3" />
-                        {status.label}
-                      </Badge>
-                    )}
+                  <TableCell className="py-4">
+                    <Skeleton className="h-5 w-20" />
                   </TableCell>
-                  <TableCell className="text-right font-semibold pr-6">
-                    <div className="flex justify-between w-[70px] ml-auto font-mono text-sm tabular-nums font-bold">
-                      <span className="text-muted-foreground">$</span>
-                      <span>{order.amount.replace('$', '')}</span>
-                    </div>
+                  <TableCell className="pr-6 py-4 text-right">
+                    <Skeleton className="h-4 w-16 ml-auto" />
                   </TableCell>
                 </TableRow>
-              );
-            })}
+              ))
+            ) : orders.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground text-sm">
+                  No recent orders found.
+                </TableCell>
+              </TableRow>
+            ) : (
+              orders.map((order) => {
+                const status = statusMap[order.status] || {
+                  label: order.status,
+                  variant: 'outline',
+                };
+                return (
+                  <TableRow
+                    key={order.id}
+                    className="h-[72px] group hover:bg-muted/10 transition-colors"
+                  >
+                    <TableCell className="pl-6 py-4">
+                      <span className="font-mono text-xs font-semibold text-primary">
+                        {order.id}
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-4">
+                      <div className="flex flex-col">
+                        <span className="text-xs font-semibold leading-none">{order.customer}</span>
+                        <span className="text-[10px] font-medium text-muted-foreground mt-1">
+                          {order.email}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-4">
+                      <Badge
+                        variant={status.variant}
+                        className="text-[9px] px-1.5 py-0 font-bold uppercase tracking-wider"
+                      >
+                        {status.label}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="pr-6 py-4 text-right font-semibold">
+                      <div className="flex justify-end gap-1.5 ml-auto font-mono text-sm tabular-nums font-bold">
+                        <span className="text-muted-foreground">$</span>
+                        <span>{order.amount.toLocaleString()}</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
           </TableBody>
         </Table>
       </CardContent>

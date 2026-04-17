@@ -1,27 +1,30 @@
 'use client';
 
-import { AdminActivityLog } from './components/AdminActivityLog';
 import { LowStockAlerts } from './components/LowStockAlerts';
 import { RecentOrders } from './components/RecentOrders';
 import { RevenueChart } from './components/RevenueChart';
 import { StatsCards } from './components/StatsCards';
 import { TopSellingProducts } from './components/TopSellingProducts';
 
+import { useDashboardStats } from '@/app/features/dashboard/hooks/use-dashboard';
+
 export function OverviewView() {
+  const { data: statsData, isLoading: isStatsLoading } = useDashboardStats('month');
+
   return (
     <div className="flex flex-col gap-6">
       {/* Header section */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b pb-6">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-bold tracking-tight">Dashboard Overview</h1>
-          <p className="text-sm text-muted-foreground">
-            Welcome back! Here&apos;s what&apos;s happening with your store today.
+          <p className="text-sm text-muted-foreground font-medium">
+            Welcome back! Here&apos;s what&apos;s happening with your store this month.
           </p>
         </div>
       </div>
 
       {/* Stats row */}
-      <StatsCards />
+      <StatsCards data={statsData?.stats} isLoading={isStatsLoading} />
 
       {/* Middle Grid: Main Data Visualization */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12 auto-rows-fr">
@@ -36,16 +39,13 @@ export function OverviewView() {
         </div>
       </div>
 
-      {/* Operational row: Recent Orders | Top Selling | Activity */}
-      <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-12 auto-rows-fr">
-        <div className="lg:col-span-4 h-full">
+      {/* Operational row: Recent Orders | Top Selling */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12 auto-rows-fr">
+        <div className="lg:col-span-6 h-full">
           <RecentOrders />
         </div>
-        <div className="lg:col-span-5 h-full">
+        <div className="lg:col-span-6 h-full">
           <TopSellingProducts />
-        </div>
-        <div className="lg:col-span-3 h-full">
-          <AdminActivityLog />
         </div>
       </div>
 

@@ -18,15 +18,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   }, [isLoading, isAuthenticated, router, mounted]);
 
-  if (!mounted) {
-    return null;
-  }
-
-  if (isLoading) {
+  if (!mounted || isLoading) {
     return (
-      <div className="h-screen w-full flex flex-col items-center space-y-4 justify-center gap-4 bg-background">
+      <div className="h-screen w-full flex flex-col items-center justify-center gap-4 bg-background">
         <div className="relative flex items-center justify-center">
-          <Loader2 className="h-10 w-10 absolute text-primary animate-spin" />
+          <Loader2 className="h-16 w-16 text-primary animate-spin" />
         </div>
         <div className="flex flex-col items-center gap-1">
           <h2 className="text-xl font-semibold tracking-tight">Securing your session</h2>

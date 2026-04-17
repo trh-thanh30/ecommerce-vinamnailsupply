@@ -110,9 +110,11 @@ export class DashboardService {
         _sum: { total_amount: true },
         _count: { id: true },
       }),
-      this.prisma.customer.count(),
+      this.prisma.customer.count({
+        where: customerWhere,
+      }),
       this.prisma.product.count({
-        where: { status: product_status.ACTIVE },
+        where: productWhere,
       }),
     ]);
 
