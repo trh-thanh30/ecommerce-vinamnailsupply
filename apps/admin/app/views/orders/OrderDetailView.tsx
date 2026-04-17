@@ -1,5 +1,7 @@
 'use client';
 
+import { useRef } from 'react';
+import { useReactToPrint } from 'react-to-print';
 import { useOrderDetail, useUpdateOrderStatus } from '@/app/features/orders/hooks/useOrders';
 import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
@@ -21,7 +23,9 @@ import {
 import Link from 'next/link';
 import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
 import { type OrderStatus, type OrderItem } from '@repo/shared';
+import { cn } from '@repo/ui/lib/utils';
 import Image from 'next/image';
+import { OrderInvoice } from '../../features/orders/components/OrderInvoice';
 import {
   getLatestPayment,
   getPaymentMethodLabel,
@@ -42,11 +46,26 @@ const STATUS_OPTIONS: OrderStatus[] = [
   'REFUNDED',
 ];
 
+const STATUS_COLORS: Record<OrderStatus, string> = {
+  PENDING: 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200/50',
+  CONFIRMED: 'bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-200/50',
+  PROCESSING: 'bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-200/50',
+  SHIPPING: 'bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-200/50',
+  DELIVERED: 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200/50',
+  CANCELLED: 'bg-red-100 text-red-800 border-red-200 hover:bg-red-200/50',
+  REFUNDED: 'bg-secondary text-secondary-foreground border-border hover:bg-secondary/80',
+};
+
 export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const { data: order, isLoading } = useOrderDetail(order_code);
   const updateStatus = useUpdateOrderStatus();
   const { success: toastSuccess, error: toastError } = useToast();
   const latestPayment = order ? getLatestPayment(order) : undefined;
+
+  const contentRef = useRef<HTMLDivElement>(null);
+  const handlePrint = useReactToPrint({
+    contentRef,
+  });
 
   const handleStatusChange = async (newStatus: string) => {
     try {
@@ -105,7 +124,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           </Link>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-black tracking-tighter uppercase">
+              <h1 className="text-3xl font-semibold tracking-tighter uppercase">
                 Order #{order.order_code}
               </h1>
               <OrderStatusBadge status={order.status} className="h-6 px-3" />
@@ -117,7 +136,12 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="font-bold gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="font-semibold gap-2"
+            onClick={() => handlePrint()}
+          >
             <Printer className="h-4 w-4" /> Print Invoice
           </Button>
           <div className="w-48">
@@ -126,7 +150,12 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
               onValueChange={handleStatusChange}
               disabled={updateStatus.isPending}
             >
-              <SelectTrigger className="h-9 font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+              <SelectTrigger
+                className={cn(
+                  'h-9 font-semibold transition-colors border shadow-sm rounded-full',
+                  STATUS_COLORS[order.status as OrderStatus],
+                )}
+              >
                 <SelectValue placeholder="Update Status" />
               </SelectTrigger>
               <SelectContent>
@@ -151,7 +180,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           {/* Order Items */}
           <Card className="border-none shadow-xl shadow-gray-200/50 overflow-hidden rounded-2xl">
             <CardHeader className="bg-muted/30 border-b py-4">
-              <CardTitle className="text-base font-black flex items-center gap-2 uppercase tracking-tight">
+              <CardTitle className="text-xl font-semibold flex items-center gap-2 uppercase tracking-tight">
                 <Package className="h-4 w-4 text-primary" />
                 Order Items ({order.items?.length || 0})
               </CardTitle>
@@ -161,16 +190,16 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                 <table className="w-full text-sm">
                   <thead className="bg-muted/10 border-b">
                     <tr>
-                      <th className="px-6 py-3 text-left font-black text-muted-foreground text-[10px] uppercase tracking-widest">
+                      <th className="px-6 py-3 text-left font-semibold text-muted-foreground text-xs uppercase tracking-widest">
                         Product
                       </th>
-                      <th className="px-6 py-3 text-right font-black text-muted-foreground text-[10px] uppercase tracking-widest">
+                      <th className="px-6 py-3 text-right font-semibold text-muted-foreground text-xs uppercase tracking-widest">
                         Price
                       </th>
-                      <th className="px-6 py-3 text-center font-black text-muted-foreground text-[10px] uppercase tracking-widest">
+                      <th className="px-6 py-3 text-center font-semibold text-muted-foreground text-xs uppercase tracking-widest">
                         Qty
                       </th>
-                      <th className="px-6 py-3 text-right font-black text-muted-foreground text-[10px] uppercase tracking-widest">
+                      <th className="px-6 py-3 text-right font-semibold text-muted-foreground text-xs uppercase tracking-widest">
                         Subtotal
                       </th>
                     </tr>
@@ -193,7 +222,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                               )}
                             </div>
                             <div className="flex flex-col">
-                              <span className="font-black text-sm text-gray-900 line-clamp-1">
+                              <span className="font-semibold text-xs text-gray-900 line-clamp-1">
                                 {item.name}
                               </span>
                               {item.attributes && Object.entries(item.attributes).length > 0 && (
@@ -203,27 +232,23 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                                     .join(' | ')}
                                 </span>
                               )}
-                              <span className="text-[10px] text-primary/60 font-mono font-bold mt-1">
+                              <span className="text-xs text-primary/60 font-mono font-semibold mt-1">
                                 SKU: {item.sku || 'N/A'}
                               </span>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-right font-bold text-gray-700 tracking-widest">
-                          <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">
-                            $
-                          </span>
+                        <td className="px-6 py-4 text-right font-bold text-gray-700 tracking-widest text-xs">
+                          <span className="mr-1 text-xs opacity-70 font-medium font-mono">$</span>
                           {Number(item.unit_price).toLocaleString()}
                         </td>
                         <td className="px-6 py-4 text-center">
-                          <span className="bg-secondary/50 px-2 py-0.5 rounded-lg font-black text-xs">
+                          <span className=" px-2 py-0.5 rounded-lg font-bold text-gray-700 text-xs">
                             × {item.quantity}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right font-black text-gray-900 tracking-widest">
-                          <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">
-                            $
-                          </span>
+                        <td className="px-6 py-4 text-right font-bold text-gray-700 tracking-widest text-xs">
+                          <span className="mr-1 text-xs opacity-70 font-medium font-mono">$</span>
                           {Number(item.total_price).toLocaleString()}
                         </td>
                       </tr>
@@ -237,7 +262,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           {/* Payment Detail Details (Could be a summary card) */}
           <Card className="border-none shadow-xl shadow-gray-200/50 rounded-2xl">
             <CardHeader className="border-b py-4">
-              <CardTitle className="text-base font-black flex items-center gap-2 uppercase tracking-tight">
+              <CardTitle className="text-xl font-semibold flex items-center gap-2 uppercase tracking-tight">
                 <CreditCard className="h-4 w-4 text-primary" />
                 Cost Breakdown
               </CardTitle>
@@ -250,34 +275,35 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground font-medium">Payment Method</span>
-                  <span className="font-bold">
+                  <span className="font-semibold">
                     {getPaymentMethodLabel(latestPayment?.payment_method)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="font-bold tracking-widest">
-                    <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                  <span className="text-muted-foreground font-medium">Subtotal</span>
+                  <span className="font-semibold tracking-widest text-sm">
+                    <span className="mr-1 text-sm opacity-70 font-medium font-mono">$</span>
                     {Number(order.subtotal).toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground font-medium">Shipping Fee</span>
-                  <span className="font-bold text-blue-600 tracking-widest">
-                    +<span className="mr-0.5 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                  <span className="text-sm text-blue-600 tracking-widest">
+                    +<span className="mr-0.5 text-sm opacity-70 font-medium font-mono">$</span>
                     {Number(order.shipping_fee).toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground font-medium">Discount</span>
-                  <span className="font-bold text-red-600 tracking-widest">
-                    -<span className="mr-0.5 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                  <span className="font-semibold text-sm text-red-600 tracking-widest">
+                    -<span className="mr-0.5 text-sm opacity-70 font-medium font-mono">$</span>
                     {Number(order.discount_amount).toLocaleString()}
                   </span>
                 </div>
                 <div className="pt-4 border-t flex justify-between items-center mt-4">
-                  <span className="font-black text-lg uppercase tracking-wider">Total</span>
-                  <span className="font-black text-2xl text-emerald-600 tracking-widest">
-                    <span className="mr-1 text-[0.9em] opacity-70 font-medium font-sans">$</span>
+                  <span className="font-semibold text-lg uppercase tracking-wider">Total</span>
+                  <span className="font-semibold text-2xl text-emerald-600 tracking-widest">
+                    <span className="mr-1 text-xl opacity-70 font-medium font-sans">$</span>
                     {Number(order.total_amount).toLocaleString()}
                   </span>
                 </div>
@@ -290,59 +316,58 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         <div className="space-y-8">
           {/* Customer Card */}
           <Card className="border-none shadow-xl shadow-gray-200/50 rounded-2xl overflow-hidden">
-            <div className="h-2 w-full bg-primary" />
             <CardHeader>
-              <CardTitle className="text-base font-black flex items-center gap-2 uppercase tracking-tight">
+              <CardTitle className="text-xl font-semibold flex items-center gap-2 uppercase tracking-tight">
                 <User className="h-4 w-4 text-primary" />
                 Customer Profile
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center font-black text-xl text-primary uppercase">
+                <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center font-semibold text-xl text-primary uppercase">
                   {order.receiver_name.charAt(0)}
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-black text-sm uppercase">{order.receiver_name}</span>
-                  <span className="text-[10px] text-muted-foreground font-bold">
-                    REGULAR CUSTOMER
-                  </span>
+                  <span className="font-semibold text-lg uppercase">{order.receiver_name}</span>
+                  <span className="text-xs text-muted-foreground font-bold">REGULAR CUSTOMER</span>
                 </div>
               </div>
 
               <div className="space-y-4 pt-4 border-t border-dashed">
                 <div className="bg-muted/40 p-4 rounded-xl border">
-                  <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">
                     Payment Overview
                   </p>
                   <div className="flex items-center justify-between gap-3">
                     <PaymentStatusBadge status={latestPayment?.status} />
-                    <span className="text-xs font-bold text-gray-700">
+                    <span className="text-xs font-medium text-gray-700">
                       {getPaymentMethodLabel(latestPayment?.payment_method)}
                     </span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Phone className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <span className="text-xs font-bold text-gray-700">{order.receiver_phone}</span>
+                  <span className="text-xs font-semibold text-gray-700">
+                    {order.receiver_phone}
+                  </span>
                 </div>
                 <div className="flex items-start gap-3">
                   <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs font-bold text-gray-700 leading-relaxed">
+                    <span className="text-xs font-semibold text-gray-700 leading-relaxed">
                       {order.shipping_address}
                     </span>
-                    <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">
+                    <span className="text-xs text-muted-foreground uppercase font-semibold tracking-widest">
                       Zip: {order.zip_code}
                     </span>
                   </div>
                 </div>
                 {order.note && (
                   <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 mt-2">
-                    <p className="text-[10px] font-black text-amber-800 uppercase flex items-center gap-1.5 mb-1.5">
+                    <p className="text-xs font-semibold text-amber-800 uppercase flex items-center gap-1.5 mb-1.5">
                       <AlertCircle className="h-3 w-3" /> Note from Customer
                     </p>
-                    <p className="text-[11px] font-medium text-amber-900 leading-relaxed italic">
+                    <p className="text-xs font-medium text-amber-900 leading-relaxed italic">
                       &quot;{order.note}&quot;
                     </p>
                   </div>
@@ -356,19 +381,24 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             <CardContent className="p-6 flex flex-col gap-4">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                <span className="font-black text-sm uppercase tracking-wider">
+                <span className="font-semibold text-sm uppercase tracking-wider">
                   Ready to process?
                 </span>
               </div>
-              <p className="text-[11px] text-gray-400 font-medium">
+              <p className="text-xs text-gray-400 font-medium">
                 Verify all items and customer info before updating the status to Shipping.
               </p>
-              <Button className="w-full bg-white text-black hover:bg-gray-100 font-black text-xs uppercase h-10 mt-2">
+              <Button className="w-full bg-white text-black hover:bg-gray-100 font-semibold text-xs uppercase h-10 mt-2">
                 Send Order Confirmation Email
               </Button>
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      {/* Hidden Invoice for Printing */}
+      <div className="hidden">
+        <OrderInvoice ref={contentRef} order={order} />
       </div>
     </div>
   );
