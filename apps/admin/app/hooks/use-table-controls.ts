@@ -47,6 +47,22 @@ export function useTableControls() {
     });
   }, []);
 
+  const clearSort = useCallback(() => {
+    setSortConfig(null);
+  }, []);
+
+  const setSortDirect = useCallback((field: string, order: 'asc' | 'desc') => {
+    setSortConfig({ field, order });
+    setCurrentPage(1);
+  }, []);
+
+  const [status, setStatusState] = useState<string>('ALL');
+
+  const setStatus = useCallback((s: string) => {
+    setStatusState(s);
+    setCurrentPage(1);
+  }, []);
+
   const addFilter = useCallback((key: string, value: unknown) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
     setCurrentPage(1);
@@ -83,6 +99,7 @@ export function useTableControls() {
     setSortConfig(null);
     setFilters({});
     setDateRangeState(undefined);
+    setStatusState('ALL');
   }, []);
 
   return {
@@ -96,6 +113,8 @@ export function useTableControls() {
     sortField: sortConfig?.field ?? null,
     sortOrder: sortConfig?.order ?? null,
     handleSort,
+    clearSort,
+    setSortDirect,
 
     // Filter
     filters,
@@ -103,6 +122,10 @@ export function useTableControls() {
     addFilter,
     removeFilter,
     resetFilters,
+
+    // Status
+    status,
+    setStatus,
 
     // Search
     searchQuery,

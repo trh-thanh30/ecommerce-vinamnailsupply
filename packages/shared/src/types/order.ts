@@ -93,6 +93,13 @@ export interface OrderQueryParams {
   status?: OrderStatus;
   sort_by?: string;
   sort?: 'asc' | 'desc';
+  startDate?: string;
+  endDate?: string;
+  minItems?: number;
+  min_total_amount?: number;
+  max_total_amount?: number;
+  paymentStatus?: string;
+  paymentMethod?: string;
 }
 
 export interface GlobalOrderStats {
