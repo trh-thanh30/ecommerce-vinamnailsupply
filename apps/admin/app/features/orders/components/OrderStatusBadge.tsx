@@ -2,7 +2,7 @@ import { type OrderStatus } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { cn } from '@repo/ui/lib/utils';
 
-const statusConfig: Record<
+export const statusConfig: Record<
   string,
   {
     label: string;

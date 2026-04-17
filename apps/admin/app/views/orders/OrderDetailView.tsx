@@ -21,11 +21,12 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import Link from 'next/link';
-import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
+import { OrderStatusBadge, statusConfig } from '../../features/orders/components/OrderStatusBadge';
 import { type OrderStatus, type OrderItem } from '@repo/shared';
 import { cn } from '@repo/ui/lib/utils';
 import Image from 'next/image';
 import { OrderInvoice } from '../../features/orders/components/OrderInvoice';
+import { badgeVariants } from '@repo/ui/badge';
 import {
   getLatestPayment,
   getPaymentMethodLabel,
@@ -45,16 +46,6 @@ const STATUS_OPTIONS: OrderStatus[] = [
   'CANCELLED',
   'REFUNDED',
 ];
-
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  PENDING: 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200/50',
-  CONFIRMED: 'bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-200/50',
-  PROCESSING: 'bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-200/50',
-  SHIPPING: 'bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-200/50',
-  DELIVERED: 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200/50',
-  CANCELLED: 'bg-red-100 text-red-800 border-red-200 hover:bg-red-200/50',
-  REFUNDED: 'bg-secondary text-secondary-foreground border-border hover:bg-secondary/80',
-};
 
 export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const { data: order, isLoading } = useOrderDetail(order_code);
@@ -153,7 +144,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
               <SelectTrigger
                 className={cn(
                   'h-9 font-semibold transition-colors border shadow-sm rounded-full',
-                  STATUS_COLORS[order.status as OrderStatus],
+                  badgeVariants({ variant: statusConfig[order.status]?.variant || 'default' }),
                 )}
               >
                 <SelectValue placeholder="Update Status" />
