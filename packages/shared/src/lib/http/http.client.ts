@@ -35,6 +35,16 @@ function isAccessTokenAuthMessage(message: string): boolean {
   );
 }
 
+function isSilentAuthMessage(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return (
+    isAccessTokenAuthMessage(message) ||
+    normalized.includes('refresh token is missing') ||
+    normalized.includes('invalid or expired refresh token') ||
+    normalized.includes('refresh token not found')
+  );
+}
+
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -211,7 +221,7 @@ function buildApiError(error: AxiosError | unknown, suppressToast = false): ApiE
     const message =
       resData?.error?.message ?? resData?.message ?? error.message ?? 'An unknown error occurred';
 
-    const silent = suppressToast || (status === 401 && isAccessTokenAuthMessage(message));
+    const silent = suppressToast || (status === 401 && isSilentAuthMessage(message));
 
     if (!silent) {
       toast.error(message);

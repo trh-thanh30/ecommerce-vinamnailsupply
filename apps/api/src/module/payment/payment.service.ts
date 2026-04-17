@@ -18,6 +18,7 @@ import { CouponService } from 'app/module/coupon/coupon.service';
 import { InventoryService } from 'app/module/inventory/inventory.service';
 import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service';
 import Stripe from 'stripe';
+import { OrderNotificationService } from './../order/order-notification.service';
 import { OrderService } from './../order/order.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 
@@ -30,6 +31,7 @@ export class PaymentService {
     private readonly shippingFeeService: ShippingFeeService,
     private readonly addressService: AddressService,
     private readonly orderService: OrderService,
+    private readonly orderNotificationService: OrderNotificationService,
     private readonly inventoryService: InventoryService,
     private readonly stripe: Stripe,
     private readonly logger: Logger,
@@ -39,6 +41,8 @@ export class PaymentService {
     let order_id = dto.order_id;
     let order_code = '';
     let totalAmount = 0;
+
+    await this.syncGuestCustomerProfile(customerId, dto);
 
     if (order_id) {
       // ── Scenario 2: Retry Payment ───────────────────────────────────
@@ -101,6 +105,7 @@ export class PaymentService {
           discountAmount,
           finalShippingFee,
           checkoutTotalAmount,
+          dto.note,
           tx,
         );
 
@@ -141,6 +146,8 @@ export class PaymentService {
         });
       }
 
+      await this.orderNotificationService.sendOrderConfirmation(order_id);
+
       return { order: { id: order_id, order_code }, payment };
     }
 
@@ -171,6 +178,8 @@ export class PaymentService {
 
         return freePayment;
       });
+
+      await this.orderNotificationService.sendOrderConfirmation(order_id);
 
       return {
         order: { id: order_id, order_code },
@@ -254,6 +263,8 @@ export class PaymentService {
   }
 
   async previewCheckout(dto: CreatePaymentDto, customerId: string) {
+    await this.syncGuestCustomerProfile(customerId, dto);
+
     const {
       subtotal,
       discountAmount,
@@ -261,7 +272,7 @@ export class PaymentService {
       totalAmount,
       coupon,
       address,
-    } = await this.calculateCheckoutState(dto, customerId);
+    } = await this.calculateCheckoutState(dto, customerId, false);
 
     return {
       subtotal,
@@ -279,7 +290,19 @@ export class PaymentService {
   private async calculateCheckoutState(
     dto: CreatePaymentDto,
     customerId: string,
+    requireGuestCheckoutDetails = true,
   ) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: customerId },
+      select: { user_id: true },
+    });
+
+    this.validateGuestCheckoutInput(
+      dto,
+      !customer?.user_id,
+      requireGuestCheckoutDetails,
+    );
+
     const customerTier = await this.getCustomerTier(customerId);
 
     if (!dto.selected_item_ids || dto.selected_item_ids.length === 0) {
@@ -402,6 +425,95 @@ export class PaymentService {
     });
 
     return customer?.user?.customer_tier ?? customer_tier.MEMBER;
+  }
+
+  private async syncGuestCustomerProfile(
+    customerId: string,
+    dto: Pick<CreatePaymentDto, 'email' | 'phone' | 'first_name' | 'last_name'>,
+  ) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: customerId },
+      select: {
+        id: true,
+        user_id: true,
+        email: true,
+        phone: true,
+        username: true,
+      },
+    });
+
+    if (!customer || customer.user_id) {
+      return;
+    }
+
+    const nextEmail = dto.email?.trim();
+    const nextPhone = dto.phone?.trim();
+    const nextUsername = [dto.first_name?.trim(), dto.last_name?.trim()]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
+    const hasChanges =
+      (nextEmail && nextEmail !== customer.email) ||
+      (nextPhone && nextPhone !== customer.phone) ||
+      (nextUsername && nextUsername !== customer.username);
+
+    if (!hasChanges) {
+      return;
+    }
+
+    await this.prisma.customer.update({
+      where: { id: customer.id },
+      data: {
+        ...(nextEmail ? { email: nextEmail } : {}),
+        ...(nextPhone ? { phone: nextPhone } : {}),
+        ...(nextUsername ? { username: nextUsername } : {}),
+      },
+    });
+  }
+
+  private validateGuestCheckoutInput(
+    dto: CreatePaymentDto,
+    isGuestCheckout: boolean,
+    requireFullDetails: boolean,
+  ) {
+    if (!isGuestCheckout) {
+      return;
+    }
+
+    if (!requireFullDetails) {
+      return;
+    }
+
+    const requiredContactFields: Array<[string | undefined, string]> = [
+      [dto.email, 'Email is required for guest checkout'],
+      [dto.first_name, 'First name is required for guest checkout'],
+      [dto.last_name, 'Last name is required for guest checkout'],
+      [dto.phone, 'Phone is required for guest checkout'],
+    ];
+
+    for (const [value, message] of requiredContactFields) {
+      if (!value?.trim()) {
+        throw new BadRequestError(message);
+      }
+    }
+
+    if (dto.address_id) {
+      return;
+    }
+
+    const requiredAddressFields: Array<[string | undefined, string]> = [
+      [dto.address_line1, 'Address line 1 is required for guest checkout'],
+      [dto.city, 'City is required for guest checkout'],
+      [dto.postal_code, 'Postal code is required for guest checkout'],
+      [dto.country, 'Country is required for guest checkout'],
+    ];
+
+    for (const [value, message] of requiredAddressFields) {
+      if (!value?.trim()) {
+        throw new BadRequestError(message);
+      }
+    }
   }
 
   private async fulfillPaidOrder(

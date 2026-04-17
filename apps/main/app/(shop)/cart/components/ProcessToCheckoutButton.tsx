@@ -5,7 +5,6 @@ import { CreditCard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/app/hooks/useCart';
-import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 
 interface ProcessToCheckoutButtonProps {
   className?: string;
@@ -19,7 +18,6 @@ const ProcessToCheckoutButton = ({
   variant = 'solid',
 }: ProcessToCheckoutButtonProps) => {
   const { getSelectedItemCount } = useCart();
-  const { isAuthenticated, setShowAuthModal } = useAuthStore();
   const router = useRouter();
   const selectionCount = getSelectedItemCount();
   const hasSelection = selectionCount > 0;
@@ -37,10 +35,6 @@ const ProcessToCheckoutButton = ({
   const buttonStyles = cn(baseStyles, variants[variant]);
 
   const handleCheckout = () => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
-      return;
-    }
     router.push('/checkout');
   };
 

@@ -24,6 +24,8 @@ export class SendVerificationEmailUseCase implements BaseUseCase<
       to,
       template: 'verification',
       context: {
+        to,
+        year: new Date().getFullYear(),
         code,
         ttl: ttlInMinutes,
         subject: 'Verify your email to complete registration',

@@ -13,10 +13,13 @@ import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
 import { CheckoutFormData, checkoutSchema } from '@/app/schema/billingform.schema';
+import mapStripeError from '@/lib/constants/stripe-code';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isSilentAuthError } from '@repo/shared';
+import { Checkbox } from '@repo/ui/checkbox';
 import { Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
@@ -34,34 +37,6 @@ if (!isValidKey) {
 }
 
 const stripePromise = isValidKey ? loadStripe(stripePublicKey!) : null;
-
-/**
- * Maps Stripe error codes to user-friendly messages.
- * @param code Stripe error code
- * @returns Human-readable message
- */
-const mapStripeError = (code?: string): string => {
-  switch (code) {
-    case 'card_declined':
-      return 'Your card was declined. Please try another payment method.';
-    case 'expired_card':
-      return 'Your card has expired. Please use a different card.';
-    case 'incorrect_cvc':
-      return 'The CVC code is incorrect. Please check and try again.';
-    case 'processing_error':
-      return 'An error occurred while processing your card. Please try again.';
-    case 'rate_limit':
-      return 'Too many attempts. Please wait a moment and try again.';
-    case 'incomplete_number':
-      return 'The card number is incomplete.';
-    case 'incomplete_expiry':
-      return 'The expiration date is incomplete.';
-    case 'incomplete_cvc':
-      return 'The CVC code is incomplete.';
-    default:
-      return 'Payment failed. Please check your details and try again.';
-  }
-};
 
 function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: string) => void }) {
   const stripe = useStripe();
@@ -108,6 +83,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
     defaultValues: {
       create_account: false,
       ship_to_different: false,
+      confirm_order: false,
       billing_country: 'GB',
       billing_email: user?.email || '',
     },
@@ -116,6 +92,14 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
   const shipToDifferent = watch('ship_to_different');
   const paymentMethod = watch('payment_method');
   const billingEmail = watch('billing_email');
+  const confirmOrder = watch('confirm_order');
+  const handleConfirmOrderChange = (checked: boolean | 'indeterminate') => {
+    setValue('confirm_order', checked === true, {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate: true,
+    });
+  };
 
   // Dynamically set billing email if user logs in during checkout and it's currently empty
   useEffect(() => {
@@ -234,6 +218,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
 
       const addressPayload = {
         address_id: data.billing_address_id,
+        note: data.note,
         email: data.billing_email,
         first_name: data.billing_first_name,
         last_name: data.billing_last_name,
@@ -426,6 +411,24 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
           noValidate
           className="space-y-8"
         >
+          {!user && (
+            <div className="border border-amber-200 bg-amber-50/70 px-6 py-5 text-sm">
+              <p className="font-semibold uppercase tracking-[0.16em] text-amber-900">
+                Checkout as Guest
+              </p>
+              <p className="mt-2 text-amber-800">
+                You can place this order without signing in. Use your email address to receive
+                invoice and order updates.
+              </p>
+              <p className="mt-2 text-amber-900">
+                Already have an account?{' '}
+                <Link href="/login" className="font-semibold underline underline-offset-4">
+                  Sign in
+                </Link>
+              </p>
+            </div>
+          )}
+
           <CouponLoginToggles onApplyCoupon={(code) => setAppliedCoupon(code)} />
 
           <div className="bg-white shadow-sm overflow-hidden">
@@ -439,7 +442,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
           </div>
 
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
-            <ShippingOptions />
+            <ShippingOptions register={register} />
           </div>
 
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
@@ -449,9 +452,48 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
             />
           </div>
 
+          <div className="bg-white py-4 px-6 md:p-8 border border-zinc-100 shadow-sm space-y-4">
+            <div>
+              <p className="text-base font-semibold uppercase  text-primary-400">Confirm Order</p>
+              <p className="mt-2 text-sm text-gray-500">
+                Please review your contact information, shipping details, and order total before
+                continuing to payment.
+              </p>
+            </div>
+
+            <label className="group flex items-start gap-3 cursor-pointer">
+              <Checkbox
+                checked={confirmOrder}
+                onCheckedChange={handleConfirmOrderChange}
+                aria-label="Confirm order details"
+                className="mt-0.5"
+              />
+              <span className="text-sm text-primary-400 transition-colors duration-200 group-hover:text-primary-500">
+                I confirm that my email, delivery address, and selected items are correct.
+              </span>
+            </label>
+
+            <div
+              className={`overflow-hidden transition-all duration-200 ease-out ${
+                errors.confirm_order
+                  ? 'max-h-10 opacity-100 visible'
+                  : 'max-h-0 opacity-0 invisible'
+              }`}
+            >
+              <p
+                aria-live="polite"
+                className={`pt-1 text-xs text-red-500 transition-all duration-200 ${
+                  errors.confirm_order ? 'translate-y-0' : '-translate-y-1'
+                }`}
+              >
+                {errors.confirm_order?.message}
+              </p>
+            </div>
+          </div>
+
           <button
             type="submit"
-            disabled={isSubmitting || !stripe}
+            disabled={isSubmitting || (paymentMethod === 'STRIPE' && !stripe) || !confirmOrder}
             className={`w-full bg-primary-400 text-white pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:py-5 rounded-none font-semibold text-lg md:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:md:translate-y-2 active:md:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-6 md:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] md:shadow-xl hover:md:shadow-primary-500/20 z-50 ${
               isStickyVisible
                 ? 'fixed left-0 right-0 bottom-0 translate-y-0'
@@ -508,7 +550,6 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
 
 export default function CheckOutView() {
   const { items, getSelectedTotalPrice } = useCart();
-  const { isAuthenticated } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
@@ -522,14 +563,11 @@ export default function CheckOutView() {
     if (mounted && !isSuccess) {
       if (items.length === 0) {
         router.push('/cart');
-      } else if (!isAuthenticated) {
-        // Safety check for direct URL access as a guest
-        router.push('/cart');
       }
     }
-  }, [mounted, items.length, router, isSuccess, isAuthenticated]);
+  }, [mounted, items.length, router, isSuccess]);
 
-  if (!mounted || (items.length === 0 && !isSuccess) || !isAuthenticated) return null;
+  if (!mounted || (items.length === 0 && !isSuccess)) return null;
 
   return (
     <div className="bg-white min-h-screen">

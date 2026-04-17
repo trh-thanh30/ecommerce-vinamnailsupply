@@ -1,11 +1,11 @@
 'use client';
 
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { addressApi, AddressSearchResult } from '@/app/api/address.api';
 import { cn } from '@/lib/utils';
 import { useClickOutside, useDebounce } from '@repo/shared';
 import { ChevronDown, Loader2, MapPin, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import {
   FieldError,
   FieldErrors,
@@ -283,6 +283,7 @@ export function CommonAddressForm<T extends FieldValues>({
         {fieldNames.email && (
           <InputField
             label="Email Address"
+            required
             type="email"
             name={fieldNames.email}
             register={register}
