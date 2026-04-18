@@ -9,6 +9,7 @@ export interface BrandSeed {
   description?: string;
   logo_url?: string;
   status?: string;
+  is_active?: boolean;
 }
 
 export async function seedBrands(prisma: PrismaClient, dataDir: string) {

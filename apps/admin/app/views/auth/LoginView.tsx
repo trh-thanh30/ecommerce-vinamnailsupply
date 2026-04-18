@@ -52,7 +52,7 @@ export function LoginView() {
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-foreground">
             <ShieldCheck className="h-5 w-5 text-background" />
           </div>
-          <span className="text-[15px] font-semibold tracking-tight text-foreground">
+          <span className="text-[14px] font-semibold tracking-tight text-foreground">
             Admin Portal
           </span>
         </div>
