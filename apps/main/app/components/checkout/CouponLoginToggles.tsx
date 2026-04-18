@@ -91,7 +91,6 @@ export default function CouponLoginToggles({
 }: {
   onApplyCoupon: (code: string) => void;
 }) {
-  const { user, setShowAuthModal } = useAuthStore();
   const [isCouponOpen, setIsCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState('');
 
