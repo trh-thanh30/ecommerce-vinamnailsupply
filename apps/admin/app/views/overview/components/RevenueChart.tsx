@@ -10,7 +10,7 @@ import { cn } from '@repo/ui/lib/utils';
 import { DollarSign, ShoppingBag, RotateCw, Users, Package } from 'lucide-react';
 import { Button } from '@repo/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { startOfMonth, endOfMonth, differenceInDays, startOfDay, endOfDay } from 'date-fns';
+import { startOfMonth, differenceInDays, startOfDay, endOfDay } from 'date-fns';
 import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
 import { useDashboardChart } from '../../../features/dashboard/hooks/use-dashboard';
 
@@ -43,14 +43,14 @@ export function RevenueChart() {
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
-    to: endOfMonth(new Date()),
+    to: new Date(),
   });
   const [rangeType, setRangeType] = useState<string>('month');
 
   // Calculate API parameters
   const { from, to, precision } = useMemo(() => {
     const fromDate = dateRange?.from || startOfMonth(new Date());
-    const toDate = dateRange?.to || fromDate;
+    const toDate = dateRange?.to || new Date();
 
     const diff = differenceInDays(toDate, fromDate);
     let prec: 'hour' | 'day' | 'month' = 'day';
@@ -73,7 +73,7 @@ export function RevenueChart() {
     if (value === 'day') {
       setDateRange({ from: startOfDay(now), to: endOfDay(now) });
     } else if (value === 'month') {
-      setDateRange({ from: startOfMonth(now), to: endOfMonth(now) });
+      setDateRange({ from: startOfMonth(now), to: now });
     } else if (value === 'year') {
       setDateRange({
         from: new Date(now.getFullYear(), 0, 1),
@@ -84,7 +84,7 @@ export function RevenueChart() {
 
   const handleReset = () => {
     setRangeType('month');
-    setDateRange({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) });
+    setDateRange({ from: startOfMonth(new Date()), to: new Date() });
   };
 
   const chartPoints = chartResponse?.data || [];
@@ -127,6 +127,7 @@ export function RevenueChart() {
               date={dateRange}
               setDate={setDateRange}
               className="h-8 [&>button]:h-8 [&>button]:w-[260px] [&>button]:text-xs [&>button]:bg-background"
+              disabled={{ after: new Date() }}
             />
             <Button
               variant="outline"

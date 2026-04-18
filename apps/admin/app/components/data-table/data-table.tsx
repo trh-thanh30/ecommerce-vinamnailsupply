@@ -59,7 +59,6 @@ export function DataTable<T>({
   pageSize = 10,
   totalItems = 0,
   totalPages = 1,
-  onSort,
   onPageChange,
   onPageSizeChange,
   renderSubRow,
@@ -98,7 +97,7 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col h-full gap-4 relative text-nowrap">
-      <div className="rounded-md border flex-1 min-h-0 overflow-y-auto relative">
+      <div className="rounded-md border flex-1 min-h-0 overflow-auto relative">
         {/* Progress Bar Loader */}
         <div
           className={cn(
@@ -110,32 +109,36 @@ export function DataTable<T>({
         </div>
 
         <Table className="border-separate border-spacing-0" wrapperClassName="overflow-visible">
-          <TableHeader className="sticky top-0 z-10 bg-background shadow-sm">
+          <TableHeader className="bg-background">
             <TableRow>
-              {columns.map((column, index) => (
-                <TableHead
-                  key={index}
-                  className={cn(
-                    column.sortable &&
-                      'cursor-pointer select-none hover:bg-muted/50 transition-colors',
-                    column.className,
-                  )}
-                  onClick={() => column.sortable && onSort?.(column.accessorKey as string)}
-                >
-                  <div className="flex items-center gap-2">
-                    {column.header}
-                    {column.sortable && sortField === column.accessorKey && (
-                      <span className="text-primary truncate">
-                        {sortOrder === 'asc' ? (
-                          <ArrowUp className="h-4 w-4" />
-                        ) : (
-                          <ArrowDown className="h-4 w-4" />
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </TableHead>
-              ))}
+              {columns.map((column, index) => {
+                return (
+                  <TableHead
+                    key={index}
+                    className={cn('sticky top-0 z-10 bg-background shadow-sm', column.className)}
+                  >
+                    <div
+                      className={cn(
+                        'flex items-center gap-1.5 w-full',
+                        column.className?.includes('text-center') && 'justify-center',
+                        column.className?.includes('text-right') && 'justify-end',
+                      )}
+                    >
+                      <span>{column.header}</span>
+
+                      {column.sortable && sortField === column.accessorKey && (
+                        <span className="text-primary">
+                          {sortOrder === 'asc' ? (
+                            <ArrowUp className="h-4 w-4" />
+                          ) : (
+                            <ArrowDown className="h-4 w-4" />
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </TableHead>
+                );
+              })}
             </TableRow>
           </TableHeader>
           <TableBody>

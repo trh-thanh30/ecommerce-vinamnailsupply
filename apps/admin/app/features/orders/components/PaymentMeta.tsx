@@ -54,7 +54,7 @@ export function PaymentStatusBadge({
     <Badge
       variant={variant}
       className={cn(
-        'text-[10px] px-2 py-0.5 font-black uppercase tracking-widest border shadow-sm',
+        'text-xs px-1.5 py-0 font-semibold uppercase tracking-wider border shadow-sm w-fit',
         className,
       )}
     >

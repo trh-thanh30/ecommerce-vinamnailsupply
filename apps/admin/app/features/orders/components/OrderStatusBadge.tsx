@@ -2,7 +2,7 @@ import { type OrderStatus } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { cn } from '@repo/ui/lib/utils';
 
-const statusConfig: Record<
+export const statusConfig: Record<
   string,
   {
     label: string;
@@ -34,7 +34,7 @@ export function OrderStatusBadge({
     <Badge
       variant={config.variant}
       className={cn(
-        'text-[10px] px-2 py-0.5 font-black uppercase tracking-widest border shadow-sm',
+        'text-xs px-2 py-0.5 font-semibold uppercase tracking-widest border shadow-sm',
         className,
       )}
     >

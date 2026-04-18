@@ -3,7 +3,7 @@
 import { format } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import * as React from 'react';
-import { DateRange } from 'react-day-picker';
+import { DateRange, DayPicker } from 'react-day-picker';
 import { Button } from './button';
 import { Calendar } from './calendar';
 import { cn } from './lib/utils';
@@ -13,9 +13,11 @@ export function DatePickerWithRange({
   className,
   date,
   setDate,
+  disabled,
 }: React.HTMLAttributes<HTMLDivElement> & {
   date: DateRange | undefined;
   setDate: (date: DateRange | undefined) => void;
+  disabled?: React.ComponentProps<typeof DayPicker>['disabled'];
 }) {
   return (
     <div className={cn('grid gap-2', className)}>
@@ -52,6 +54,7 @@ export function DatePickerWithRange({
             selected={date}
             onSelect={setDate}
             numberOfMonths={1}
+            disabled={disabled}
           />
         </PopoverContent>
       </Popover>

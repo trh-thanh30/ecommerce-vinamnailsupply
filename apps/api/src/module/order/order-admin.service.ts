@@ -31,12 +31,32 @@ export class OrderAdminService {
   }
 
   async findAll(query: {
-    where: Record<string, unknown>;
+    where: Record<string, any>;
     skip: number;
     take: number;
-    orderBy: Record<string, 'asc' | 'desc'>;
+    orderBy: Record<string, 'asc' | 'desc'>[];
   }) {
     const { where, skip, take, orderBy } = query;
+
+    // ─── Transform relation filters ─────────────────────────────────────────
+    // paymentStatus & paymentMethod live on the Payment table (1-N relation),
+    // so we must convert them to a Prisma `some` nested filter.
+    const paymentsFilter: Record<string, any> = {};
+
+    if (where.paymentStatus) {
+      paymentsFilter.status = where.paymentStatus;
+      delete where.paymentStatus;
+    }
+
+    if (where.paymentMethod) {
+      paymentsFilter.payment_method = where.paymentMethod;
+      delete where.paymentMethod;
+    }
+
+    if (Object.keys(paymentsFilter).length > 0) {
+      where.payments = { some: paymentsFilter };
+    }
+    // ────────────────────────────────────────────────────────────────────────
 
     const [data, total] = await Promise.all([
       this.prisma.order.findMany({

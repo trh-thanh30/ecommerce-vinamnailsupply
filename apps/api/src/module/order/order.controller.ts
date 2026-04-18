@@ -37,10 +37,16 @@ export class OrderController {
       allowedSortBy: ['created_at', 'total_amount', 'status'],
       searchBy: ['order_code', 'receiver_name', 'receiver_phone'],
       searchKey: 'q',
+      rangeFields: ['total_amount'],
       schema: z.object({
         q: z.string().optional(),
         order_code: z.string().optional(),
         status: z.nativeEnum(order_status).optional(),
+        paymentStatus: z.string().optional(),
+        paymentMethod: z.string().optional(),
+        minItems: z.coerce.number().optional(),
+        min_total_amount: z.coerce.number().optional(),
+        max_total_amount: z.coerce.number().optional(),
       }),
     })
     query: FilterParseResult<any>,
