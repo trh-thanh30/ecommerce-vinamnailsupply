@@ -53,8 +53,11 @@ export const checkoutSchema = z
     shipping_postcode: z.string().optional(),
     shipping_phone: z.string().optional(),
 
+    note: z.string().optional(),
+
     // Payment Logic
     payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY']).default('STRIPE'),
+    confirm_order: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
     // Validate password if create_account is checked
@@ -96,6 +99,14 @@ export const checkoutSchema = z
             path: [f.key],
           });
         }
+      });
+    }
+
+    if (!data.confirm_order) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Please confirm your order details before placing the order',
+        path: ['confirm_order'],
       });
     }
   });

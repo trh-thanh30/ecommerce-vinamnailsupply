@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { InventoryService } from 'app/module/inventory/inventory.service';
+import { OrderNotificationService } from 'app/module/order/order-notification.service';
 import Stripe from 'stripe';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class WebhookService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly inventoryService: InventoryService,
+    private readonly orderNotificationService: OrderNotificationService,
   ) {}
 
   async handlePaymentSucceeded(intent: Stripe.PaymentIntent) {
@@ -30,6 +32,8 @@ export class WebhookService {
       return;
     }
     try {
+      let shouldSendConfirmation = false;
+
       await this.prisma.$transaction(async (tx) => {
         const existingPayment = await tx.payment.findUnique({
           where: { transaction_id: intent.id },
@@ -73,7 +77,13 @@ export class WebhookService {
         });
 
         await this.fulfillPaidOrder(orderId, customerId, tx);
+        shouldSendConfirmation = true;
       });
+
+      if (shouldSendConfirmation) {
+        await this.orderNotificationService.sendOrderConfirmation(orderId);
+      }
+
       this.logger.log(
         `Successfully processed successful payment for order ${orderId}`,
       );

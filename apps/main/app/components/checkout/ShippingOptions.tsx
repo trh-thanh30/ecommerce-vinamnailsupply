@@ -1,8 +1,13 @@
 'use client';
 
-import React from 'react';
+import { CheckoutFormData } from '@/app/schema/billingform.schema';
+import { UseFormRegister } from 'react-hook-form';
 
-export default function ShippingOptions() {
+interface BillingFormProps {
+  register: UseFormRegister<CheckoutFormData>;
+}
+
+export default function ShippingOptions({ register }: BillingFormProps) {
   return (
     <div className="space-y-4 animate-in fade-in duration-700 pt-4">
       {/* Additional Info Section */}
@@ -19,7 +24,9 @@ export default function ShippingOptions() {
             Order notes (optional)
           </label>
           <textarea
-            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300 min-h-[100px] resize-none"
+            {...register('note')}
+            name="note"
+            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300 min-h-25 resize-none"
             placeholder="Notes about your order, e.g. special notes for delivery."
           />
         </div>

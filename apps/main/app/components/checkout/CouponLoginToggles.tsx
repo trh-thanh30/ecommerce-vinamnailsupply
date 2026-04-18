@@ -33,14 +33,14 @@ const CustomToggleCard = ({
           size={18}
           className={cn(
             'transition-colors',
-            isOpen ? 'text-gray-900' : 'text-zinc-400 group-hover:text-gray-900',
+            isOpen ? 'text-primary-500' : 'text-zinc-400 group-hover:text-primary-500',
           )}
         />
         <div>
           <p
             className={cn(
               'text-[11px] font-semibold uppercase tracking-widest transition-colors',
-              isOpen ? 'text-zinc-900' : 'text-zinc-500 group-hover:text-gray-900',
+              isOpen ? 'text-primary-500' : 'text-zinc-500 group-hover:text-primary-500',
             )}
           >
             {title} <span className="text-primary-400 ml-1">{linkText}</span>

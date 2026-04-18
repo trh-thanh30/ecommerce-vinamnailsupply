@@ -30,6 +30,7 @@ export class OrderService {
     discountAmount: number,
     finalShippingFee: number,
     totalAmount: number,
+    note?: string,
     tx?: Prisma.TransactionClient,
   ) {
     const client = tx || this.prisma;
@@ -57,6 +58,7 @@ export class OrderService {
         discount_amount: new Prisma.Decimal(discountAmount),
         shipping_fee: new Prisma.Decimal(finalShippingFee),
         total_amount: new Prisma.Decimal(totalAmount),
+        note: note ?? null,
         items: {
           create: selectedItems.map((item) => {
             const unitPrice = resolveEffectivePrice({

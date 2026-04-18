@@ -5,6 +5,8 @@ export interface CreatePaymentIntentDto {
   address_id?: string;
   coupon_code?: string;
   payment_method?: 'STRIPE' | 'CASH_ON_DELIVERY';
+  note?: string;
+  email?: string;
   first_name?: string;
   last_name?: string;
   phone?: string;
