@@ -23,7 +23,7 @@ push main           -> deploy production when ENABLE_PROD_DEPLOY=true
 
 Trigger:
 
-1. `push` vao `main`, `develop`
+1. `push` vao moi branch
 2. `pull_request` vao `main`, `develop`
 
 No detect thay doi theo tung app:
@@ -72,20 +72,20 @@ No se:
 
 ## Required GitHub secrets
 
-1. `DOCKER_USERNAME`
-2. `DOCKERHUB_TOKEN`
-3. `PROD_SSH_HOST`
-4. `PROD_SSH_USER`
-5. `PROD_SSH_PRIVATE_KEY`
-6. `PROD_SSH_PORT`
-7. `ENV_FILE_PRODUCTION`
-8. `PRODUCTION_STRIPE_PUBLIC_KEY`
+1. `DOCKERHUB_TOKEN`
+2. `PROD_SSH_HOST`
+3. `PROD_SSH_USER`
+4. `PROD_SSH_PRIVATE_KEY`
+5. `PROD_SSH_PORT`
+6. `ENV_FILE_PRODUCTION`
 
 ## Required GitHub variables
 
-1. `PRODUCTION_NEXT_PUBLIC_API_URL`
-2. `PRODUCTION_URL`
-3. `ENABLE_PROD_DEPLOY`
+1. `DOCKER_USERNAME`
+2. `PRODUCTION_NEXT_PUBLIC_API_URL`
+3. `PRODUCTION_STRIPE_PUBLIC_KEY`
+4. `PRODUCTION_URL`
+5. `ENABLE_PROD_DEPLOY`
 
 ## Deployment reference
 

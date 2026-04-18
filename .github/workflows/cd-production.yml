@@ -12,9 +12,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  API_IMAGE: ${{ secrets.DOCKER_USERNAME }}/ecommerce-api
-  MAIN_IMAGE: ${{ secrets.DOCKER_USERNAME }}/ecommerce-main
-  ADMIN_IMAGE: ${{ secrets.DOCKER_USERNAME }}/ecommerce-admin
+  API_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-api
+  MAIN_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-main
+  ADMIN_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-admin
   DEPLOY_DIR: ~/ecommerce-production
   DEPLOY_COMPOSE_FILE: docker-compose.deploy.yml
 
@@ -84,7 +84,7 @@ jobs:
       == 'workflow_dispatch' || needs.detect_changes.outputs.api == 'true')
     uses: ./.github/workflows/docker-build.yml
     with:
-      image_name: ${{ secrets.DOCKER_USERNAME }}/ecommerce-api
+      image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-api
       image_tag: latest
       dockerfile: apps/api/Dockerfile
       push: true
@@ -99,12 +99,12 @@ jobs:
       == 'workflow_dispatch' || needs.detect_changes.outputs.main == 'true')
     uses: ./.github/workflows/docker-build.yml
     with:
-      image_name: ${{ secrets.DOCKER_USERNAME }}/ecommerce-main
+      image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-main
       image_tag: latest
       dockerfile: apps/main/Dockerfile
       build_args: |
         NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
-        NEXT_PUBLIC_STRIPE_PUBLIC_KEY=${{ secrets.PRODUCTION_STRIPE_PUBLIC_KEY }}
+        NEXT_PUBLIC_STRIPE_PUBLIC_KEY=${{ vars.PRODUCTION_STRIPE_PUBLIC_KEY }}
       push: true
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
@@ -117,7 +117,7 @@ jobs:
       == 'workflow_dispatch' || needs.detect_changes.outputs.admin == 'true')
     uses: ./.github/workflows/docker-build.yml
     with:
-      image_name: ${{ secrets.DOCKER_USERNAME }}/ecommerce-admin
+      image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-admin
       image_tag: latest
       dockerfile: apps/admin/Dockerfile
       build_args: |
