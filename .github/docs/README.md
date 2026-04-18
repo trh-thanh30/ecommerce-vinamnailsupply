@@ -23,7 +23,7 @@ push main           -> deploy production when ENABLE_PROD_DEPLOY=true
 
 Trigger:
 
-1. `push` vao `main`, `develop`
+1. `push` vao moi branch
 2. `pull_request` vao `main`, `develop`
 
 No detect thay doi theo tung app:
