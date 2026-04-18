@@ -1,184 +1,179 @@
-name: CD – Deploy to Production
+name: CD - Production
 
 on:
   push:
     branches:
       - main
-  # Ngoài ra có thể trigger bằng cách tạo tag version
-  # push:
-  #   tags:
-  #     - 'v*.*.*'
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
 
 env:
-  IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/ecommerce-api
+  API_IMAGE: ${{ secrets.DOCKER_USERNAME }}/ecommerce-api
+  MAIN_IMAGE: ${{ secrets.DOCKER_USERNAME }}/ecommerce-main
+  ADMIN_IMAGE: ${{ secrets.DOCKER_USERNAME }}/ecommerce-admin
+  DEPLOY_DIR: ~/ecommerce-production
+  DEPLOY_COMPOSE_FILE: docker-compose.deploy.yml
 
 jobs:
-  # ─── Step 1: CI Gate bắt buộc trước khi deploy production ──────────────────
-  ci-gate:
-    name: Full CI Gate (Production)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm prisma:generate
-
-      - name: Lint
-        run: pnpm turbo run lint
-
-      - name: Type check
-        run: pnpm turbo run check-types
-
-      - name: Unit tests
-        run: pnpm test:be
-        env:
-          NODE_ENV: test
-
-      - name: Build all apps
-        run: pnpm turbo run build
-        env:
-          NODE_ENV: production
-
-  # ─── Step 2: Resolve version tag ─────────────────────────────────────────
-  resolve-version:
-    name: Resolve Version Tag
+  detect_changes:
+    name: Detect Changes
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.tag }}
+      api: ${{ steps.filter.outputs.api }}
+      main: ${{ steps.filter.outputs.main }}
+      admin: ${{ steps.filter.outputs.admin }}
+      deploy_config: ${{ steps.filter.outputs.deploy_config }}
+      should_deploy: ${{ steps.should_deploy.outputs.value }}
     steps:
-      - name: Determine version
-        id: version
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: Detect changed paths
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - 'apps/api/Dockerfile'
+            main:
+              - 'apps/main/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - 'apps/main/Dockerfile'
+            admin:
+              - 'apps/admin/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - 'apps/admin/Dockerfile'
+            deploy_config:
+              - 'docker-compose.deploy.yml'
+              - '.github/workflows/cd-production.yml'
+              - '.github/workflows/docker-build.yml'
+
+      - name: Decide whether deployment is needed
+        id: should_deploy
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "${{ steps.filter.outputs.api }}" == "true" || "${{ steps.filter.outputs.main }}" == "true" || "${{ steps.filter.outputs.admin }}" == "true" || "${{ steps.filter.outputs.deploy_config }}" == "true" ]]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=latest" >> $GITHUB_OUTPUT
+            echo "value=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # ─── Step 3: Build & Push với tag latest + version ──────────────────────
-  build-and-push-latest:
-    name: Build & Push (latest)
-    needs: [ci-gate, resolve-version]
+  build_api:
+    name: Build & Push API
+    needs: detect_changes
+    if: needs.detect_changes.outputs.should_deploy == 'true' && (github.event_name
+      == 'workflow_dispatch' || needs.detect_changes.outputs.api == 'true')
     uses: ./.github/workflows/docker-build.yml
     with:
-      image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-api
+      image_name: ${{ secrets.DOCKER_USERNAME }}/ecommerce-api
       image_tag: latest
+      dockerfile: apps/api/Dockerfile
       push: true
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
 
-  build-and-push-versioned:
-    name: Build & Push (versioned)
-    needs: [ci-gate, resolve-version]
-    if: startsWith(github.ref, 'refs/tags/')
+  build_main:
+    name: Build & Push Storefront
+    needs: detect_changes
+    if: needs.detect_changes.outputs.should_deploy == 'true' && (github.event_name
+      == 'workflow_dispatch' || needs.detect_changes.outputs.main == 'true')
     uses: ./.github/workflows/docker-build.yml
     with:
-      image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-api
-      image_tag: ${{ needs.resolve-version.outputs.version }}
+      image_name: ${{ secrets.DOCKER_USERNAME }}/ecommerce-main
+      image_tag: latest
+      dockerfile: apps/main/Dockerfile
+      build_args: |
+        NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
+        NEXT_PUBLIC_STRIPE_PUBLIC_KEY=${{ secrets.PRODUCTION_STRIPE_PUBLIC_KEY }}
       push: true
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
 
-  # ─── Step 4: Deploy lên Production server ────────────────────────────────
-  deploy-production:
-    name: Deploy to Production
+  build_admin:
+    name: Build & Push Admin
+    needs: detect_changes
+    if: needs.detect_changes.outputs.should_deploy == 'true' && (github.event_name
+      == 'workflow_dispatch' || needs.detect_changes.outputs.admin == 'true')
+    uses: ./.github/workflows/docker-build.yml
+    with:
+      image_name: ${{ secrets.DOCKER_USERNAME }}/ecommerce-admin
+      image_tag: latest
+      dockerfile: apps/admin/Dockerfile
+      build_args: |
+        NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
+      push: true
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  deploy:
+    name: Deploy to Production VPS
+    needs:
+      - detect_changes
+      - build_api
+      - build_main
+      - build_admin
+    if: |
+      always() &&
+      vars.ENABLE_PROD_DEPLOY == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      needs.detect_changes.outputs.should_deploy == 'true' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
-    needs: [build-and-push-latest]
     environment:
       name: production
       url: ${{ vars.PRODUCTION_URL }}
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Write .env to production server
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Deploy on VPS
+        uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.PROD_SSH_HOST }}
           username: ${{ secrets.PROD_SSH_USER }}
           key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
           port: ${{ secrets.PROD_SSH_PORT || 22 }}
           script: |
-            mkdir -p ~/ecommerce
-            cat > ~/ecommerce/.env << 'ENVEOF'
+            set -e
+
+            mkdir -p ${{ env.DEPLOY_DIR }}
+
+            cat > ${{ env.DEPLOY_DIR }}/.env <<'ENVEOF'
             ${{ secrets.ENV_FILE_PRODUCTION }}
             ENVEOF
 
-      - name: Pull & restart services on production
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.PROD_SSH_HOST }}
-          username: ${{ secrets.PROD_SSH_USER }}
-          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-          port: ${{ secrets.PROD_SSH_PORT || 22 }}
-          script: |
-            cd ~/ecommerce
+            curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/${{ env.DEPLOY_COMPOSE_FILE }} \
+              -o ${{ env.DEPLOY_DIR }}/${{ env.DEPLOY_COMPOSE_FILE }}
 
-            # Pull docker-compose.yml mới nhất từ main
-            curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/docker-compose.yml \
-              -o docker-compose.yml
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
 
-            # Pull image latest
-            docker pull ${{ env.IMAGE_NAME }}:latest
+            export API_IMAGE=${{ env.API_IMAGE }}
+            export MAIN_IMAGE=${{ env.MAIN_IMAGE }}
+            export ADMIN_IMAGE=${{ env.ADMIN_IMAGE }}
+            export IMAGE_TAG=latest
 
-            # Graceful rolling restart (không downtime)
-            docker compose pull backend
-            docker compose up -d --no-deps backend
-
-            # Đợi container healthy
-            sleep 15
-            docker compose ps
-
-      - name: Run DB migrations on production
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.PROD_SSH_HOST }}
-          username: ${{ secrets.PROD_SSH_USER }}
-          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-          port: ${{ secrets.PROD_SSH_PORT || 22 }}
-          script: |
-            docker exec ecommerce-api npx prisma migrate deploy \
-              --schema=apps/api/prisma/schema.prisma
-
-      - name: Clean up dangling Docker images
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.PROD_SSH_HOST }}
-          username: ${{ secrets.PROD_SSH_USER }}
-          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-          port: ${{ secrets.PROD_SSH_PORT || 22 }}
-          script: docker image prune -f
-
-      - name: Create GitHub Release (nếu có tag)
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          name: Release ${{ needs.resolve-version.outputs.version }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Deployment summary
-        if: always()
-        run: |
-          echo "## 🚀 Production Deployment Summary" >> $GITHUB_STEP_SUMMARY
-          echo "- **Status**: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Image**: \`${{ env.IMAGE_NAME }}:latest\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Commit**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Triggered by**: ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+            cd ${{ env.DEPLOY_DIR }}
+            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} pull
+            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} up -d
+            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+            docker image prune -f

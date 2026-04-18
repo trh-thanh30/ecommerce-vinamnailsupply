@@ -258,6 +258,47 @@ script-health-prod:
 	chmod +x ./scripts/health-check-prod.sh
 	./scripts/health-check-prod.sh
 
+# Docker Hub deployment commands
+.PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-prune docker-login docker-pull-images
+
+DEPLOY_ENV_FILE ?= .env.production
+DEPLOY_COMPOSE_FILE ?= docker-compose.deploy.yml
+
+docker-login:
+	@test -n "$(DOCKER_USERNAME)" || (echo "DOCKER_USERNAME is required" && exit 1)
+	@test -n "$(DOCKERHUB_TOKEN)" || (echo "DOCKERHUB_TOKEN is required" && exit 1)
+	echo "$(DOCKERHUB_TOKEN)" | docker login -u "$(DOCKER_USERNAME)" --password-stdin
+
+docker-pull-images:
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) pull
+
+deploy-up:
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) up -d
+
+deploy-down:
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) down
+
+deploy-restart:
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) down
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) up -d
+
+deploy-logs:
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs -f
+
+deploy-ps:
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
+
+deploy-migrate:
+	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+
+deploy-prune:
+	docker image prune -f
+
+deploy-pull:
+	$(MAKE) docker-pull-images
+	$(MAKE) deploy-up
+	$(MAKE) deploy-migrate
+
 script-fix-permissions:
 	chmod +x ./scripts/fix-docker-permissions.sh
 	./scripts/fix-docker-permissions.sh
