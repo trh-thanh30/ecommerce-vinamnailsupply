@@ -1,6 +1,5 @@
 'use client';
 
-import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { cn } from '@/lib/utils';
 import { ChevronDown, Tag } from 'lucide-react';
 import React, { useState } from 'react';
