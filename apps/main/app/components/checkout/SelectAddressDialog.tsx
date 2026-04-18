@@ -35,7 +35,7 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden sm:rounded-none border-zinc-100">
         <DialogHeader className="p-4 sm:p-8 border-b border-zinc-50 bg-white sticky top-0 z-10 flex-row items-center justify-between">
-          <DialogTitle className="text-sm sm:text-4xl font-semibold text-gray-900 uppercase tracking-tight flex items-center gap-2 sm:gap-4 flex-1">
+          <DialogTitle className="text-lg sm:text-4xl font-semibold text-primary-400 uppercase tracking-tight flex items-center gap-2 sm:gap-4 flex-1">
             <div className="p-2 sm:p-3 bg-primary-50 rounded-full shrink-0">
               <MapPin className="text-primary-400 w-4 h-4 sm:w-6 sm:h-6" />
             </div>
@@ -66,10 +66,10 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
             </div>
           ) : addresses.length === 0 ? (
             <div className="text-center py-16 space-y-6">
-              <div className="w-20 h-20 bg-zinc-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <MapPin className="text-zinc-300" size={40} />
+              <div className="w-20 h-20 bg-primary-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                <MapPin className="text-primary-400" size={40} />
               </div>
-              <p className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
+              <p className="text-sm font-semibold text-primary-400 uppercase tracking-widest">
                 No addresses found
               </p>
               <p className="text-xs text-zinc-400 max-w-70 mx-auto leading-relaxed font-medium">

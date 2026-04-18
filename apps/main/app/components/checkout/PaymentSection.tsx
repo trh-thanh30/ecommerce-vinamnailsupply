@@ -78,7 +78,7 @@ export default function PaymentSection({
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
       <div className="flex items-center gap-4 mb-2">
-        <h3 className="text-base font-semibold text-gray-900 uppercase tracking-tight lg:text-2xl">
+        <h3 className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl">
           Payment Methods
         </h3>
         <div className="h-px grow bg-zinc-100" />

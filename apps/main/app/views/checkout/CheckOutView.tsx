@@ -19,7 +19,6 @@ import { isSilentAuthError } from '@repo/shared';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
@@ -42,9 +41,9 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
   const stripe = useStripe();
   const elements = useElements();
   const { items, getSelectedTotalPrice, selectedItemIds, clearSelection } = useCart();
+  const [mounted, setMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -61,7 +60,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isStickyVisible, setIsStickyVisible] = useState(false);
-  const { user } = useAuthStore();
+  const { user, setShowAuthModal } = useAuthStore();
 
   useEffect(() => {
     const handleScroll = () => setIsStickyVisible(window.scrollY > 100);
@@ -420,11 +419,15 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
                 You can place this order without signing in. Use your email address to receive
                 invoice and order updates.
               </p>
-              <p className="mt-2 text-amber-900">
+              <p className="mt-2 text-zinc-900">
                 Already have an account?{' '}
-                <Link href="/login" className="font-semibold underline underline-offset-4">
+                <button
+                  type="button"
+                  onClick={() => setShowAuthModal(true)}
+                  className="font-semibold underline underline-offset-4 cursor-pointer"
+                >
                   Sign in
-                </Link>
+                </button>
               </p>
             </div>
           )}
@@ -454,7 +457,9 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
 
           <div className="bg-white py-4 px-6 md:p-8 border border-zinc-100 shadow-sm space-y-4">
             <div>
-              <p className="text-base font-semibold uppercase  text-primary-400">Confirm Order</p>
+              <p className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl text-center">
+                Confirm Order
+              </p>
               <p className="mt-2 text-sm text-gray-500">
                 Please review your contact information, shipping details, and order total before
                 continuing to payment.
@@ -507,7 +512,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
               </div>
             ) : (
               <>
-                <span className="relative z-10 group-hover:translate-x-1 transition-transform duration-500">
+                <span className="relative z-10 group-hover:translate-x-1 transition-transform duration-500 text-nowrap">
                   Place Order
                 </span>
                 <div className="h-px w-12 bg-white/20 group-hover:w-16 transition-all duration-500" />
@@ -527,8 +532,10 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
             <div className="absolute inset-0 border-4 border-zinc-100 rounded-full" />
             <div className="absolute inset-0 border-4 border-primary-500 rounded-full border-t-transparent animate-spin" />
           </div>
-          <h3 className="text-2xl font-bold tracking-tight mb-2">Processing Your Order</h3>
-          <p className="text-zinc-500 animate-pulse">
+          <h3 className="text-2xl font-semibold tracking-tight text-primary-400 mb-2">
+            Processing Your Order
+          </h3>
+          <p className="text-zinc-500 animate-pulse text-xs">
             Please do not refresh the page or close the window...
           </p>
         </div>
