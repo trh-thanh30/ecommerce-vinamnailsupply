@@ -45,8 +45,8 @@ ecommerce-base/
 ├── .github/
 │   ├── workflows/      # CI/CD Pipelines (ci, cd-staging, cd-production, docker-build)
 │   └── docs/           # GitHub-related documentation
-├── docker-compose.yml       # Production Docker Compose
 ├── docker-compose.dev.yml   # Development Docker Compose
+├── docker-compose.deploy.yml # Production Docker Compose (Docker Hub images)
 ├── pnpm-workspace.yaml      # Workspace config
 └── turbo.json               # Turborepo pipeline
 ```
