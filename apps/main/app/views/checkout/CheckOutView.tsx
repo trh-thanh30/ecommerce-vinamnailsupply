@@ -457,7 +457,9 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
 
           <div className="bg-white py-4 px-6 md:p-8 border border-zinc-100 shadow-sm space-y-4">
             <div>
-              <p className="text-base font-semibold uppercase  text-primary-400">Confirm Order</p>
+              <p className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl text-center">
+                Confirm Order
+              </p>
               <p className="mt-2 text-sm text-gray-500">
                 Please review your contact information, shipping details, and order total before
                 continuing to payment.
@@ -510,7 +512,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
               </div>
             ) : (
               <>
-                <span className="relative z-10 group-hover:translate-x-1 transition-transform duration-500">
+                <span className="relative z-10 group-hover:translate-x-1 transition-transform duration-500 text-nowrap">
                   Place Order
                 </span>
                 <div className="h-px w-12 bg-white/20 group-hover:w-16 transition-all duration-500" />
@@ -530,8 +532,10 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
             <div className="absolute inset-0 border-4 border-zinc-100 rounded-full" />
             <div className="absolute inset-0 border-4 border-primary-500 rounded-full border-t-transparent animate-spin" />
           </div>
-          <h3 className="text-2xl font-bold tracking-tight mb-2">Processing Your Order</h3>
-          <p className="text-zinc-500 animate-pulse">
+          <h3 className="text-2xl font-semibold tracking-tight text-primary-400 mb-2">
+            Processing Your Order
+          </h3>
+          <p className="text-zinc-500 animate-pulse text-xs">
             Please do not refresh the page or close the window...
           </p>
         </div>

@@ -28,7 +28,7 @@ export default function OrderReview({
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
       <div className="flex items-center gap-4 mb-2">
-        <h3 className="text-base lg:text-lg font-semibold text-gray-900 uppercase tracking-tight text-center w-full">
+        <h3 className="text-base lg:text-2xl font-semibold text-primary-400 uppercase tracking-[0.2em] text-center w-full">
           Your Order
         </h3>
       </div>
@@ -118,9 +118,13 @@ export default function OrderReview({
           </div>
 
           <div className="flex justify-between items-end pt-6 border-t border-zinc-100 text-zinc-900">
-            <span className="text-2xl font-bold uppercase tracking-widest">Total</span>
+            <span className="text-3xl text-primary-400 font-semibold uppercase tracking-widest">
+              Total
+            </span>
             <div className="text-right">
-              <p className="text-4xl font-black tracking-tighter">£{total.toFixed(2)}</p>
+              <p className="text-3xl sm:text-4xl text-primary-400 font-semibold tracking-wider">
+                £{total.toFixed(2)}
+              </p>
               <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
                 Includes £{(total * 0.2).toFixed(2)} VAT
               </p>

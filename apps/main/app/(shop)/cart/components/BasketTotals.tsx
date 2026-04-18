@@ -62,11 +62,11 @@ export default function BasketTotals() {
 
         <div className="pt-6 border-t-2 border-zinc-100">
           <div className="flex justify-between items-end">
-            <span className="font-semibold text-zinc-900 uppercase text-base tracking-widest">
+            <span className="text-xl sm:text-2xl text-primary-400 font-semibold uppercase tracking-widest">
               Total
             </span>
             <div className="text-right">
-              <span className="text-3xl font-semibold text-gray-900 tracking-tighter leading-none">
+              <span className="text-2xl sm:text-3xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
               </span>
               {/* <p className="text-xs text-zinc-400 font-semibold uppercase mt-1.5 tracking-wider">

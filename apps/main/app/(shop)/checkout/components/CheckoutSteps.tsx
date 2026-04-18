@@ -22,7 +22,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
       {/* Mobile View: Simple current step indicator */}
       <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-white border-2 border-primary-500 flex items-center justify-center shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-white border-2 border-primary-400 flex items-center justify-center shadow-sm">
             <span className="text-gray-900 font-semibold text-xs">{currentStep}</span>
           </div>
           <div className="flex flex-col">
@@ -37,7 +37,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
         {/* Simple progress bar for mobile */}
         <div className="w-48 h-1 bg-zinc-200 mt-4 rounded-full overflow-hidden">
           <div
-            className="h-full bg-primary-500 transition-all duration-700 ease-out"
+            className="h-full bg-primary-400 transition-all duration-700 ease-out"
             style={{ width: `${(currentStep / steps.length) * 100}%` }}
           />
         </div>
@@ -52,7 +52,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
 
         {/* Animated Progress Fill */}
         <div
-          className="absolute top-6 left-0 h-1 bg-primary-500 -translate-y-1/2 z-0 transition-all duration-1000 cubic-bezier(0.4, 0, 0.2, 1) rounded-full shadow-primary-50"
+          className="absolute top-6 left-0 h-1 bg-primary-400 -translate-y-1/2 z-0 transition-all duration-1000 cubic-bezier(0.4, 0, 0.2, 1) rounded-full shadow-primary-50"
           style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
         />
 
@@ -67,7 +67,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                 className={cn(
                   'w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] relative z-10',
                   isActive
-                    ? 'bg-white border-primary-500 text-primary-500 shadow-[0_4px_15px_-4px_rgba(251,47,154,0.1)]'
+                    ? 'bg-white border-primary-400 text-primary-400 shadow-[0_4px_15px_-4px_rgba(251,47,154,0.1)]'
                     : 'bg-white border-zinc-100 text-zinc-300',
                   isClickable && 'group-hover:bg-zinc-50 group-hover:scale-110 cursor-pointer',
                 )}

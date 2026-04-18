@@ -13,7 +13,7 @@ export default function ShippingOptions({ register }: BillingFormProps) {
       {/* Additional Info Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-4 mb-2">
-          <h3 className="text-base font-semibold text-gray-900 uppercase tracking-tight lg:text-2xl ">
+          <h3 className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl">
             Additional Information
           </h3>
           <div className="h-px grow bg-zinc-100" />
@@ -32,23 +32,26 @@ export default function ShippingOptions({ register }: BillingFormProps) {
         </div>
 
         <div className="space-y-4 p-5 border border-dashed border-zinc-200 bg-zinc-50/50">
-          <p className="text-xs font-semibold text-gray-900 uppercase tracking-widest">
+          <p className="text-xs font-semibold text-zinc-900 uppercase tracking-widest">
             What should we do if an item is out of stock?{' '}
             <span className="text-primary-400">*</span>
           </p>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {[
               { id: 'refund', label: 'Refund out of stock item and dispatch remainder' },
               { id: 'contact', label: 'Wait for us to contact you' },
             ].map((opt) => (
               <label key={opt.id} className="flex items-center gap-3 cursor-pointer group">
-                <input
-                  type="radio"
-                  name="stock_pref"
-                  className="peer sr-only"
-                  defaultChecked={opt.id === 'refund'}
-                />
-                <div className="h-4 w-4 border border-zinc-300 rounded-full peer-checked:border-primary-500 peer-checked:border-[5px] transition-all duration-200 bg-white" />
+                <div className="relative flex items-center justify-center">
+                  <input
+                    type="radio"
+                    name="stock_pref"
+                    className="peer sr-only"
+                    defaultChecked={opt.id === 'refund'}
+                  />
+                  <div className="h-4 w-4 border border-zinc-300 rounded-full bg-white transition-all duration-200 peer-checked:border-primary-400" />
+                  <div className="absolute h-2 w-2 rounded-full bg-primary-400 scale-0 peer-checked:scale-100 transition-transform duration-200" />
+                </div>
                 <span className="text-xs font-medium uppercase tracking-tight text-gray-500 group-hover:text-gray-900 transition-colors">
                   {opt.label}
                 </span>

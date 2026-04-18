@@ -2,7 +2,7 @@
 
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { cn } from '@/lib/utils';
-import { ChevronDown, Tag, User } from 'lucide-react';
+import { ChevronDown, Tag } from 'lucide-react';
 import React, { useState } from 'react';
 
 const CustomToggleCard = ({
@@ -29,28 +29,31 @@ const CustomToggleCard = ({
     <div
       onClick={onToggle}
       className={cn(
-        'flex items-center justify-between p-5 border cursor-pointer transition-all duration-300 group bg-white',
-        !isStatic && isOpen ? 'border-primary-500' : 'border-zinc-100 hover:border-primary-500',
+        'flex items-center justify-between p-6 border cursor-pointer transition-all duration-500 group bg-white',
+        !isStatic && isOpen ? 'border-primary-400' : 'border-zinc-100 hover:border-primary-400',
       )}
     >
-      <div className="flex items-center gap-4">
-        <Icon
-          size={18}
+      <div className="flex items-center gap-5">
+        <div
           className={cn(
-            'transition-colors',
-            !isStatic && isOpen ? 'text-primary-500' : 'text-zinc-400 group-hover:text-primary-500',
+            'p-3 rounded-full transition-all duration-500 bg-primary-50',
+            !isStatic && isOpen
+              ? 'text-primary-400'
+              : 'text-primary-400 group-hover:text-primary-500',
           )}
-        />
+        >
+          <Icon size={20} />
+        </div>
         <div>
           <p
             className={cn(
-              'text-[11px] font-semibold uppercase tracking-widest transition-colors',
+              'text-xs font-semibold uppercase tracking-[0.2em] transition-all duration-400',
               !isStatic && isOpen
                 ? 'text-primary-500'
                 : 'text-zinc-500 group-hover:text-primary-500',
             )}
           >
-            {title} <span className="text-primary-400 ml-1">{linkText}</span>
+            {title} <span className="text-primary-400 ml-1 hidden sm:inline">{linkText}</span>
           </p>
         </div>
       </div>
@@ -59,7 +62,9 @@ const CustomToggleCard = ({
           size={18}
           className={cn(
             'transition-all duration-300',
-            isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-300 group-hover:text-gray-900',
+            isOpen
+              ? 'rotate-180 text-primary-500'
+              : 'text-primary-400 group-hover:text-primary-500',
           )}
         />
       )}
@@ -92,17 +97,6 @@ export default function CouponLoginToggles({
 
   return (
     <div className="space-y-2 mb-2">
-      {!user && (
-        <CustomToggleCard
-          id="login-trigger"
-          icon={User}
-          title="Returning customer?"
-          linkText="Click here to login"
-          onToggle={() => setShowAuthModal(true)}
-          isStatic
-        />
-      )}
-
       <CustomToggleCard
         icon={Tag}
         title="Have a coupon?"
@@ -116,7 +110,7 @@ export default function CouponLoginToggles({
               Coupon code
             </label>
             <input
-              className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300"
+              className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400/20 transition-all text-sm font-medium placeholder:text-zinc-300"
               placeholder="Coupon code"
               value={couponInput}
               onChange={(e) => setCouponInput(e.target.value)}
@@ -126,7 +120,7 @@ export default function CouponLoginToggles({
             <button
               type="button"
               onClick={() => onApplyCoupon(couponInput)}
-              className="bg-primary-500 hover:cursor-pointer text-white px-8 py-3 rounded-none font-semibold uppercase text-xs tracking-widest hover:bg-primary-500 transition-all h-11.5"
+              className="bg-primary-400 hover:cursor-pointer text-white px-8 py-3 rounded-none font-semibold uppercase text-xs tracking-widest hover:bg-primary-500 transition-all h-11.5"
             >
               Apply
             </button>
