@@ -59,7 +59,7 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
 
   return (
     <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <Card className="w-full border-pink-100/50 backdrop-blur-sm bg-white/95">
+      <Card className="w-full border-pink-100/50 backdrop-blur-sm bg-white/95 shadow-sm">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center text-zinc-800">Sign In</CardTitle>
           <CardDescription className="text-center">

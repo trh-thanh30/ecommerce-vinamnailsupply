@@ -19,7 +19,6 @@ import { isSilentAuthError } from '@repo/shared';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
@@ -42,9 +41,9 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
   const stripe = useStripe();
   const elements = useElements();
   const { items, getSelectedTotalPrice, selectedItemIds, clearSelection } = useCart();
+  const [mounted, setMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -61,7 +60,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isStickyVisible, setIsStickyVisible] = useState(false);
-  const { user } = useAuthStore();
+  const { user, setShowAuthModal } = useAuthStore();
 
   useEffect(() => {
     const handleScroll = () => setIsStickyVisible(window.scrollY > 100);
@@ -420,11 +419,15 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
                 You can place this order without signing in. Use your email address to receive
                 invoice and order updates.
               </p>
-              <p className="mt-2 text-amber-900">
+              <p className="mt-2 text-zinc-900">
                 Already have an account?{' '}
-                <Link href="/login" className="font-semibold underline underline-offset-4">
+                <button
+                  type="button"
+                  onClick={() => setShowAuthModal(true)}
+                  className="font-semibold underline underline-offset-4 cursor-pointer"
+                >
                   Sign in
-                </Link>
+                </button>
               </p>
             </div>
           )}

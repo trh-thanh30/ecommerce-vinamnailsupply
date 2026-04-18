@@ -1,7 +1,8 @@
 'use client';
 
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { cn } from '@/lib/utils';
-import { ChevronDown, Tag } from 'lucide-react';
+import { ChevronDown, Tag, User } from 'lucide-react';
 import React, { useState } from 'react';
 
 const CustomToggleCard = ({
@@ -11,21 +12,25 @@ const CustomToggleCard = ({
   children,
   isOpen,
   onToggle,
+  id,
+  isStatic = false,
 }: {
   icon: React.ElementType;
   title: string;
   linkText: string;
-  children: React.ReactNode;
-  isOpen: boolean;
+  children?: React.ReactNode;
+  isOpen?: boolean;
   onToggle: () => void;
+  id?: string;
+  isStatic?: boolean;
 }) => (
-  <div className="animate-in fade-in slide-in-from-top-4 duration-700">
+  <div id={id} className="animate-in fade-in slide-in-from-top-4 duration-700">
     {/* Toggle Header */}
     <div
       onClick={onToggle}
       className={cn(
         'flex items-center justify-between p-5 border cursor-pointer transition-all duration-300 group bg-white',
-        isOpen ? 'border-primary-500' : 'border-zinc-100 hover:border-primary-500',
+        !isStatic && isOpen ? 'border-primary-500' : 'border-zinc-100 hover:border-primary-500',
       )}
     >
       <div className="flex items-center gap-4">
@@ -33,40 +38,46 @@ const CustomToggleCard = ({
           size={18}
           className={cn(
             'transition-colors',
-            isOpen ? 'text-primary-500' : 'text-zinc-400 group-hover:text-primary-500',
+            !isStatic && isOpen ? 'text-primary-500' : 'text-zinc-400 group-hover:text-primary-500',
           )}
         />
         <div>
           <p
             className={cn(
               'text-[11px] font-semibold uppercase tracking-widest transition-colors',
-              isOpen ? 'text-primary-500' : 'text-zinc-500 group-hover:text-primary-500',
+              !isStatic && isOpen
+                ? 'text-primary-500'
+                : 'text-zinc-500 group-hover:text-primary-500',
             )}
           >
             {title} <span className="text-primary-400 ml-1">{linkText}</span>
           </p>
         </div>
       </div>
-      <ChevronDown
-        size={18}
-        className={cn(
-          'transition-all duration-300',
-          isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-300 group-hover:text-gray-900',
-        )}
-      />
+      {!isStatic && (
+        <ChevronDown
+          size={18}
+          className={cn(
+            'transition-all duration-300',
+            isOpen ? 'rotate-180 text-gray-900' : 'text-zinc-300 group-hover:text-gray-900',
+          )}
+        />
+      )}
     </div>
 
     {/* Expandable Content */}
-    <div
-      className={cn(
-        'overflow-hidden transition-all duration-500 ease-in-out border-x border-b border-zinc-100 bg-white',
-        isOpen
-          ? 'max-h-125 opacity-100 p-6 visible'
-          : 'max-h-0 opacity-0 p-0 invisible border-none',
-      )}
-    >
-      {children}
-    </div>
+    {!isStatic && children && (
+      <div
+        className={cn(
+          'overflow-hidden transition-all duration-500 ease-in-out border-x border-b border-zinc-100 bg-white',
+          isOpen
+            ? 'max-h-[800px] opacity-100 p-6 visible'
+            : 'max-h-0 opacity-0 p-0 invisible border-none',
+        )}
+      >
+        {children}
+      </div>
+    )}
   </div>
 );
 
@@ -75,11 +86,23 @@ export default function CouponLoginToggles({
 }: {
   onApplyCoupon: (code: string) => void;
 }) {
+  const { user, setShowAuthModal } = useAuthStore();
   const [isCouponOpen, setIsCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState('');
 
   return (
     <div className="space-y-2 mb-2">
+      {!user && (
+        <CustomToggleCard
+          id="login-trigger"
+          icon={User}
+          title="Returning customer?"
+          linkText="Click here to login"
+          onToggle={() => setShowAuthModal(true)}
+          isStatic
+        />
+      )}
+
       <CustomToggleCard
         icon={Tag}
         title="Have a coupon?"
