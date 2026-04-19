@@ -109,10 +109,6 @@ docker-build-no-cache:
 	@echo "🔨 Building production Docker image (no cache)..."
 	docker build --no-cache -t pos-system:latest .
 
-docker-build-no-cache:
-	chmod +x ./scripts/docker-build.sh
-	./scripts/docker-build.sh --no-cache
-
 docker-logs:
 	docker-compose --env-file .env.production logs -f
 
@@ -260,9 +256,11 @@ script-health-prod:
 
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-prune docker-login docker-pull-images
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-deploy prod-prune prod-shell
 
 DEPLOY_ENV_FILE ?= .env.production
 DEPLOY_COMPOSE_FILE ?= docker-compose.deploy.yml
+SERVICE ?=
 
 docker-login:
 	@test -n "$(DOCKER_USERNAME)" || (echo "DOCKER_USERNAME is required" && exit 1)
@@ -270,26 +268,26 @@ docker-login:
 	echo "$(DOCKERHUB_TOKEN)" | docker login -u "$(DOCKER_USERNAME)" --password-stdin
 
 docker-pull-images:
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) pull
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) pull
 
 deploy-up:
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) up -d
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) up -d
 
 deploy-down:
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) down
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) down
 
 deploy-restart:
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) down
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) up -d
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) down
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) up -d
 
 deploy-logs:
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs -f
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs -f
 
 deploy-ps:
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
 
 deploy-migrate:
-	docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend npx prisma migrate deploy --schema=prisma/schema.prisma
 
 deploy-prune:
 	docker image prune -f
@@ -298,6 +296,33 @@ deploy-pull:
 	$(MAKE) docker-pull-images
 	$(MAKE) deploy-up
 	$(MAKE) deploy-migrate
+
+# Short aliases for production Docker Hub deployment flow
+prod-login: docker-login
+
+prod-pull:
+	$(MAKE) docker-pull-images
+
+prod-up: deploy-up
+
+prod-down: deploy-down
+
+prod-restart: deploy-restart
+
+prod-logs:
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs -f $(SERVICE)
+
+prod-ps: deploy-ps
+
+prod-migrate: deploy-migrate
+
+prod-deploy: deploy-pull
+
+prod-prune: deploy-prune
+
+prod-shell:
+	@test -n "$(SERVICE)" || (echo "SERVICE is required, e.g. make prod-shell SERVICE=backend" && exit 1)
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) exec $(SERVICE) sh
 
 script-fix-permissions:
 	chmod +x ./scripts/fix-docker-permissions.sh
@@ -418,6 +443,17 @@ help:
 	@echo "    make docker-debug       - Debug container permissions and user"
 	@echo "    make docker-shell       - Open shell in app container"
 	@echo "  Production Deployment:"
+	@echo "    make prod-login DOCKER_USERNAME=... DOCKERHUB_TOKEN=... - Login Docker Hub on VPS"
+	@echo "    make prod-pull      - Pull latest production images from Docker Hub"
+	@echo "    make prod-up        - Start production stack"
+	@echo "    make prod-down      - Stop production stack"
+	@echo "    make prod-restart   - Restart production stack"
+	@echo "    make prod-logs SERVICE=backend - Tail logs, optional SERVICE=backend|storefront|admin|db|redis"
+	@echo "    make prod-ps        - Show production container status"
+	@echo "    make prod-migrate   - Run Prisma migrations in production"
+	@echo "    make prod-deploy    - Pull + up + migrate"
+	@echo "    make prod-shell SERVICE=backend - Open shell inside a production container"
+	@echo "    make prod-prune     - Remove dangling Docker images"
 	@echo "    make deploy-prod        - Deploy to production (build + up + migrate)"
 	@echo "    make deploy-prod-build  - Build and deploy with no cache"
 	@echo "    make deploy-prod-restart - Restart production services"

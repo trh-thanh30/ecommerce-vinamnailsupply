@@ -175,5 +175,5 @@ jobs:
             cd ${{ env.DEPLOY_DIR }}
             docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} pull
             docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} up -d
-            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} run --rm backend npx prisma migrate deploy --schema=prisma/schema.prisma
             docker image prune -f
