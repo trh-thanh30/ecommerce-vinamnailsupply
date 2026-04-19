@@ -44,6 +44,7 @@ ENV HUSKY=0
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
+RUN npm pkg delete scripts.prepare
 RUN pnpm install --prod --frozen-lockfile
 
 # Stage 6: Runner - Final production image
