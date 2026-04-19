@@ -1,5 +1,4 @@
 'use client';
-
 import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import { useMounted } from '@/app/hooks/use-mounted';
 import { LoginView } from '@/app/views';
@@ -9,6 +8,7 @@ import { useEffect } from 'react';
 
 export default function LoginPage() {
   const { isAuthenticated, isLoading } = useAuth();
+
   const router = useRouter();
   const mounted = useMounted();
 

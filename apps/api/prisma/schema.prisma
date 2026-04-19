@@ -473,8 +473,8 @@ model CouponUsage {
 /// Đơn hàng của khách hàng
 model Order {
   id               String       @id @default(uuid()) @db.Uuid
-  /// Mã đơn hàng hiển thị (ví dụ: ORD-20240101-001)
   
+  /// Mã đơn hàng hiển thị (ví dụ: ORD-20240101-001)
   order_code       String       @unique
   /// ID khách hàng
   customer_id      String       @db.Uuid
