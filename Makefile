@@ -255,8 +255,8 @@ script-health-prod:
 	./scripts/health-check-prod.sh
 
 # Docker Hub deployment commands
-.PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-prune docker-login docker-pull-images
-.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-deploy prod-prune prod-shell prod-status prod-health down api-logs
+.PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
 DEPLOY_COMPOSE_FILE ?= docker-compose.deploy.yml
@@ -287,7 +287,10 @@ deploy-ps:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
 
 deploy-migrate:
-	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
+
+deploy-seed:
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" node apps/api/node_modules/ts-node/dist/bin.js apps/api/prisma/seed.ts'
 
 deploy-prune:
 	docker image prune -f
@@ -315,6 +318,8 @@ prod-logs:
 prod-ps: deploy-ps
 
 prod-migrate: deploy-migrate
+
+prod-seed: deploy-seed
 
 prod-deploy: deploy-pull
 
@@ -477,6 +482,7 @@ help:
 	@echo "    make prod-status    - Show production container status and resolved image names"
 	@echo "    make prod-health    - Show recent logs for backend, storefront, and admin"
 	@echo "    make prod-migrate   - Run Prisma migrations in production"
+	@echo "    make prod-seed      - Seed production data using the API container"
 	@echo "    make prod-deploy    - Pull + up + migrate"
 	@echo "    make prod-shell SERVICE=backend - Open shell inside a production container"
 	@echo "    make prod-prune     - Remove dangling Docker images"

@@ -37,17 +37,7 @@ COPY --from=pruner /app/out/full/ .
 # Build the application
 RUN pnpm run build --filter=@repo/api...
 
-# Stage 5: deps-prod - Install only production dependencies
-FROM base AS deps-prod
-WORKDIR /app
-ENV HUSKY=0
-COPY --from=pruner /app/out/json/ .
-COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
-RUN node -e "const fs=require('fs'); for (const p of ['package.json','apps/api/package.json']) { const pkg=JSON.parse(fs.readFileSync(p,'utf8')); if (pkg.scripts) delete pkg.scripts.prepare; fs.writeFileSync(p, JSON.stringify(pkg, null, 2)); }"
-RUN pnpm install --prod --frozen-lockfile
-
-# Stage 6: Runner - Final production image
+# Stage 5: Runner - Final production image
 FROM base AS runner
 WORKDIR /app
 
@@ -58,9 +48,10 @@ COPY --from=ffmpeg-source /ffprobe /usr/local/bin/
 # Security: Don't run as root
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 
-# Copy production node_modules and built assets
-COPY --from=deps-prod --chown=nestjs:nodejs /app/node_modules ./node_modules
-COPY --from=deps-prod --chown=nestjs:nodejs /app/apps/api/node_modules ./apps/api/node_modules
+# Copy workspace dependencies from the builder stage. This keeps runtime
+# operational commands such as Prisma migrate/seed working inside the image.
+COPY --from=builder --chown=nestjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/package.json
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
