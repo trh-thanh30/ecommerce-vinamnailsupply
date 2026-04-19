@@ -1,11 +1,11 @@
 'use client';
 
-import { LoginView } from '@/app/views';
 import { useAuth } from '@/app/features/auth/hooks/use-auth';
+import { useMounted } from '@/app/hooks/use-mounted';
+import { LoginView } from '@/app/views';
+import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useMounted } from '@/app/hooks/use-mounted';
-import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -23,7 +23,7 @@ export default function LoginPage() {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-4 bg-background">
         <div className="relative flex items-center justify-center">
-          <Loader2 className="h-16 w-16 text-primary animate-spin" />
+          <Loader2 className="h-15 w-15 text-primary animate-spin" />
         </div>
         <div className="flex flex-col items-center gap-1">
           <h2 className="text-xl font-semibold tracking-tight">Securing your session</h2>
