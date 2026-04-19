@@ -72,7 +72,7 @@ RUN mkdir -p logs storage && chown -R nestjs:nodejs logs storage
 USER nestjs
 EXPOSE 3000
 
-CMD ["node", "apps/api/dist/main"]
+CMD ["node", "apps/api/dist/src/main"]
 
 # Stage 7: Development - For local dev with volumes
 FROM base AS development

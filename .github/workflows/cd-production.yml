@@ -87,6 +87,7 @@ jobs:
       image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-api
       image_tag: latest
       dockerfile: apps/api/Dockerfile
+      target: runner
       push: true
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
@@ -102,6 +103,7 @@ jobs:
       image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-main
       image_tag: latest
       dockerfile: apps/main/Dockerfile
+      target: runner
       build_args: |
         NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
         NEXT_PUBLIC_STRIPE_PUBLIC_KEY=${{ vars.PRODUCTION_STRIPE_PUBLIC_KEY }}
@@ -120,6 +122,7 @@ jobs:
       image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-admin
       image_tag: latest
       dockerfile: apps/admin/Dockerfile
+      target: runner
       build_args: |
         NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
       push: true
@@ -175,5 +178,5 @@ jobs:
             cd ${{ env.DEPLOY_DIR }}
             docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} pull
             docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} up -d
-            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} run --rm backend npx prisma migrate deploy --schema=prisma/schema.prisma
+            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
             docker image prune -f

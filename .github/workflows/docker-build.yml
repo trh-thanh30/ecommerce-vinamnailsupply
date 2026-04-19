@@ -25,6 +25,11 @@ on:
         required: false
         default: linux/amd64
         type: string
+      target:
+        description: Optional Docker target stage
+        required: false
+        default: ''
+        type: string
       build_args:
         description: Optional build args
         required: false
@@ -77,6 +82,7 @@ jobs:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
           platforms: ${{ inputs.platforms }}
+          target: ${{ inputs.target }}
           push: ${{ inputs.push }}
           build-args: ${{ inputs.build_args }}
           tags: ${{ steps.meta.outputs.tags }}

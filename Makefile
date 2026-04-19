@@ -256,7 +256,7 @@ script-health-prod:
 
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-prune docker-login docker-pull-images
-.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-deploy prod-prune prod-shell
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-deploy prod-prune prod-shell prod-status prod-health down
 
 DEPLOY_ENV_FILE ?= .env.production
 DEPLOY_COMPOSE_FILE ?= docker-compose.deploy.yml
@@ -287,7 +287,7 @@ deploy-ps:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
 
 deploy-migrate:
-	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend npx prisma migrate deploy --schema=prisma/schema.prisma
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
 
 deploy-prune:
 	docker image prune -f
@@ -323,6 +323,25 @@ prod-prune: deploy-prune
 prod-shell:
 	@test -n "$(SERVICE)" || (echo "SERVICE is required, e.g. make prod-shell SERVICE=backend" && exit 1)
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) exec $(SERVICE) sh
+
+prod-status:
+	@echo "Production services:"
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
+	@echo ""
+	@echo "Resolved images:"
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) config | rg "image:"
+
+prod-health:
+	@echo "Backend logs:"
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs --tail=50 backend
+	@echo ""
+	@echo "Storefront logs:"
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs --tail=50 storefront
+	@echo ""
+	@echo "Admin logs:"
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs --tail=50 admin
+
+down: prod-down
 
 script-fix-permissions:
 	chmod +x ./scripts/fix-docker-permissions.sh
@@ -447,9 +466,12 @@ help:
 	@echo "    make prod-pull      - Pull latest production images from Docker Hub"
 	@echo "    make prod-up        - Start production stack"
 	@echo "    make prod-down      - Stop production stack"
+	@echo "    make down           - Alias for prod-down"
 	@echo "    make prod-restart   - Restart production stack"
 	@echo "    make prod-logs SERVICE=backend - Tail logs, optional SERVICE=backend|storefront|admin|db|redis"
 	@echo "    make prod-ps        - Show production container status"
+	@echo "    make prod-status    - Show production container status and resolved image names"
+	@echo "    make prod-health    - Show recent logs for backend, storefront, and admin"
 	@echo "    make prod-migrate   - Run Prisma migrations in production"
 	@echo "    make prod-deploy    - Pull + up + migrate"
 	@echo "    make prod-shell SERVICE=backend - Open shell inside a production container"
