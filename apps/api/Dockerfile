@@ -44,7 +44,7 @@ ENV HUSKY=0
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
-RUN npm pkg delete scripts.prepare
+RUN node -e "const fs=require('fs'); for (const p of ['package.json','apps/api/package.json']) { const pkg=JSON.parse(fs.readFileSync(p,'utf8')); if (pkg.scripts) delete pkg.scripts.prepare; fs.writeFileSync(p, JSON.stringify(pkg, null, 2)); }"
 RUN pnpm install --prod --frozen-lockfile
 
 # Stage 6: Runner - Final production image
