@@ -178,5 +178,5 @@ jobs:
             cd ${{ env.DEPLOY_DIR }}
             docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} pull
             docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} up -d
-            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+            docker compose -f ${{ env.DEPLOY_COMPOSE_FILE }} run --rm backend sh -lc 'DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?schema=${DB_SCHEMA:-public}" ./node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
             docker image prune -f

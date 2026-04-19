@@ -62,6 +62,7 @@ RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 COPY --from=deps-prod --chown=nestjs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/package.json
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --from=builder --chown=nestjs:nodejs /app/package.json ./package.json
 
 # Copy required workspace packages
@@ -77,7 +78,7 @@ RUN mkdir -p logs storage && chown -R nestjs:nodejs logs storage
 USER nestjs
 EXPOSE 3000
 
-CMD ["node", "apps/api/dist/src/main"]
+CMD ["node", "apps/api/dist/main"]
 
 # Stage 7: Development - For local dev with volumes
 FROM base AS development

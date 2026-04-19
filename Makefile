@@ -256,7 +256,7 @@ script-health-prod:
 
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-prune docker-login docker-pull-images
-.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-deploy prod-prune prod-shell prod-status prod-health down
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-deploy prod-prune prod-shell prod-status prod-health down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
 DEPLOY_COMPOSE_FILE ?= docker-compose.deploy.yml
@@ -287,7 +287,7 @@ deploy-ps:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
 
 deploy-migrate:
-	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
 
 deploy-prune:
 	docker image prune -f
@@ -342,6 +342,9 @@ prod-health:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs --tail=50 admin
 
 down: prod-down
+
+api-logs:
+	$(MAKE) prod-logs SERVICE=backend
 
 script-fix-permissions:
 	chmod +x ./scripts/fix-docker-permissions.sh
@@ -469,6 +472,7 @@ help:
 	@echo "    make down           - Alias for prod-down"
 	@echo "    make prod-restart   - Restart production stack"
 	@echo "    make prod-logs SERVICE=backend - Tail logs, optional SERVICE=backend|storefront|admin|db|redis"
+	@echo "    make api-logs      - Tail backend/API logs"
 	@echo "    make prod-ps        - Show production container status"
 	@echo "    make prod-status    - Show production container status and resolved image names"
 	@echo "    make prod-health    - Show recent logs for backend, storefront, and admin"
