@@ -483,8 +483,10 @@ model Order {
   /// ID địa chỉ giao hàng đã lưu
   address_id       String?      @db.Uuid
   /// ID mã giảm giá áp dụng
+  
   coupon_id        String?      @db.Uuid
   /// Trạng thái đơn hàng
+
   status           order_status @default(PENDING)
   /// Tên người nhận
   receiver_name    String
