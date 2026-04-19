@@ -8,7 +8,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { decodeHtmlEntities, downloadFile, replaceCdnUrl } from './seed-utils';
 
-const publicDir = path.join(__dirname, '..', 'storage', 'public');
+const storageRootDir = process.env.STORAGE_ROOT_DIR || '/app/storage';
+const publicDir = path.join(
+  storageRootDir,
+  process.env.STORAGE_PUBLIC_DIR_NAME || 'public',
+);
 
 export interface ProductSeed {
   id: number;
