@@ -114,9 +114,22 @@ const envPath = join(rootDir, envFile);
     }),
     LoggerCoreModule,
     LoggerModule.forFeature(['HTTP', 'DATABASE', 'APP', 'EMAIL']),
-    ServeStaticModule.forRoot({
-      rootPath: join(process.cwd(), 'storage', 'public'),
-      serveRoot: '/cdn',
+    ServeStaticModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const storageRootDir =
+          config.get<string>('storage.rootDir') ?? '/app/storage';
+        const publicDirName =
+          config.get<string>('storage.publicDirName') ?? 'public';
+
+        return [
+          {
+            rootPath: join(storageRootDir, publicDirName),
+            serveRoot: '/cdn',
+          },
+        ];
+      },
     }),
     PrismaModule,
     RedisModule,
