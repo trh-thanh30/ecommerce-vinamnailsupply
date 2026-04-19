@@ -38,6 +38,8 @@ services:
     restart: unless-stopped
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
+    volumes:
+      - ./prisma-data:/app/apps/api/prisma/data:ro
     environment:
       NODE_ENV: production
       PORT: 3000
