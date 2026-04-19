@@ -25,6 +25,8 @@ WORKDIR /app
 # Copy pruned workspace metadata
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+# Prisma postinstall reads the schema path from the root package.json config.
+COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
 
 # Install ALL dependencies (including devDependencies for building)
 RUN pnpm install --frozen-lockfile
@@ -38,8 +40,10 @@ RUN pnpm run build --filter=@repo/api...
 # Stage 5: deps-prod - Install only production dependencies
 FROM base AS deps-prod
 WORKDIR /app
+ENV HUSKY=0
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
 RUN pnpm install --prod --frozen-lockfile
 
 # Stage 6: Runner - Final production image
