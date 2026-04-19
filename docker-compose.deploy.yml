@@ -59,6 +59,31 @@ services:
       redis:
         condition: service_healthy
 
+  worker:
+    image: ${API_IMAGE}:${IMAGE_TAG}
+    container_name: ecommerce-worker
+    restart: unless-stopped
+    env_file:
+      - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
+    command: ['node', 'apps/api/dist/workers/email/worker.main.js']
+    volumes:
+      - ./prisma-data:/app/apps/api/prisma/data:ro
+      - ./storage:/app/storage
+    environment:
+      NODE_ENV: production
+      APP_ROLE: worker
+      DB_HOST: db
+      DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?schema=${DB_SCHEMA:-public}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   storefront:
     image: ${MAIN_IMAGE}:${IMAGE_TAG}
     container_name: ecommerce-main
