@@ -257,7 +257,7 @@ script-health-prod:
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
 .PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health
-.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-migrate vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
+.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-migrate vps-migrate-reset vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
 .PHONY: down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
@@ -369,6 +369,9 @@ vps-ps:
 
 vps-migrate:
 	$(MAKE) prod-migrate DEPLOY_ENV_FILE=.env
+
+vps-migrate-reset:
+	DEPLOY_RUNTIME_ENV_FILE=.env docker compose --env-file .env -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate reset --force --schema=apps/api/prisma/schema.prisma'
 
 vps-seed:
 	$(MAKE) prod-seed DEPLOY_ENV_FILE=.env
