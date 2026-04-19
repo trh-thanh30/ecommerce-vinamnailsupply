@@ -256,7 +256,9 @@ script-health-prod:
 
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
-.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health down api-logs
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health
+.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-migrate vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
+.PHONY: down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
 DEPLOY_COMPOSE_FILE ?= docker-compose.deploy.yml
@@ -345,6 +347,46 @@ prod-health:
 	@echo ""
 	@echo "Admin logs:"
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs --tail=50 admin
+
+# VPS aliases use the runtime .env written on the server instead of .env.production.
+vps-pull:
+	$(MAKE) prod-pull DEPLOY_ENV_FILE=.env
+
+vps-up:
+	$(MAKE) prod-up DEPLOY_ENV_FILE=.env
+
+vps-down:
+	$(MAKE) prod-down DEPLOY_ENV_FILE=.env
+
+vps-restart:
+	$(MAKE) prod-restart DEPLOY_ENV_FILE=.env
+
+vps-logs:
+	$(MAKE) prod-logs DEPLOY_ENV_FILE=.env SERVICE="$(SERVICE)"
+
+vps-ps:
+	$(MAKE) prod-ps DEPLOY_ENV_FILE=.env
+
+vps-migrate:
+	$(MAKE) prod-migrate DEPLOY_ENV_FILE=.env
+
+vps-seed:
+	$(MAKE) prod-seed DEPLOY_ENV_FILE=.env
+
+vps-deploy:
+	$(MAKE) prod-deploy DEPLOY_ENV_FILE=.env
+
+vps-prune:
+	$(MAKE) prod-prune DEPLOY_ENV_FILE=.env
+
+vps-shell:
+	$(MAKE) prod-shell DEPLOY_ENV_FILE=.env SERVICE="$(SERVICE)"
+
+vps-status:
+	$(MAKE) prod-status DEPLOY_ENV_FILE=.env
+
+vps-health:
+	$(MAKE) prod-health DEPLOY_ENV_FILE=.env
 
 down: prod-down
 

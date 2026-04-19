@@ -2,15 +2,18 @@
 
 ## Muc tieu
 
-Flow deploy production cua repo nay:
+Flow deploy hien tai cua repo:
 
 1. GitHub Actions build image
 2. Push image len Docker Hub
-3. VPS `docker compose pull`
-4. VPS `docker compose up -d`
-5. VPS chay `prisma migrate deploy`
+3. GitHub Actions SSH vao VPS
+4. Ghi `.env`, `docker-compose.deploy.yml`, va `Makefile` len VPS
+5. VPS chay `make vps-deploy`
+6. VPS `docker compose pull`
+7. VPS `docker compose up -d`
+8. VPS chay `prisma migrate deploy`
 
-Khong co staging.
+Repo hien khong co staging rieng. Workflow dang cho phep deploy tu `main` va `develop`, nen can can nhac ky truoc khi de `develop` deploy vao production VPS.
 
 ## Docker Hub repositories
 
@@ -24,13 +27,12 @@ Trang tao repo:
 
 `https://hub.docker.com/repositories/<your-dockerhub-user>`
 
-Sau khi tao xong, dat ten image trong GitHub Actions va trong file `.env.production`:
+Workflow su dung cac image:
 
-```env
-API_IMAGE=your-dockerhub-user/ecommerce-api
-MAIN_IMAGE=your-dockerhub-user/ecommerce-main
-ADMIN_IMAGE=your-dockerhub-user/ecommerce-admin
-IMAGE_TAG=latest
+```text
+<docker-username>/ecommerce-api:latest
+<docker-username>/ecommerce-main:latest
+<docker-username>/ecommerce-admin:latest
 ```
 
 ## GitHub configuration
@@ -39,12 +41,26 @@ IMAGE_TAG=latest
 
 Can dat cac secret sau trong GitHub repository:
 
-1. `DOCKERHUB_TOKEN`
-2. `PROD_SSH_HOST`
-3. `PROD_SSH_USER`
-4. `PROD_SSH_PRIVATE_KEY`
-5. `PROD_SSH_PORT`
-6. `ENV_FILE_PRODUCTION`
+1. `DOCKER_USERNAME`
+2. `DOCKERHUB_TOKEN`
+3. `PROD_SSH_HOST`
+4. `PROD_SSH_USER`
+5. `PROD_SSH_PRIVATE_KEY`
+6. `PROD_SSH_PORT`
+7. `ENV_FILE_PRODUCTION`
+
+Luu y:
+
+1. `PROD_SSH_PRIVATE_KEY` phai la private key dang:
+
+```text
+-----BEGIN OPENSSH PRIVATE KEY-----
+...
+-----END OPENSSH PRIVATE KEY-----
+```
+
+2. `ENV_FILE_PRODUCTION` la toan bo noi dung file env production, nhung khi deploy len VPS se duoc ghi thanh file `.env`.
+3. `DOCKERHUB_TOKEN` nen la Docker Hub Personal Access Token, khong dung password account.
 
 ### Variables
 
@@ -63,43 +79,91 @@ DOCKER_USERNAME=your-dockerhub-user
 PRODUCTION_NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
 PRODUCTION_STRIPE_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxxx
 PRODUCTION_URL=https://shop.example.com
-ENABLE_PROD_DEPLOY=false
+ENABLE_PROD_DEPLOY=true
 ```
 
 ## VPS preparation
 
 Tren VPS, can co:
 
-1. Docker
-2. Docker Compose plugin
-3. SSH access
-4. Port mo cho reverse proxy hoac app
+1. Ubuntu LTS
+2. Docker
+3. Docker Compose plugin
+4. `make`
+5. SSH access
+6. Port mo cho reverse proxy hoac app
 
-Vi du cai Docker tren Ubuntu:
+Vi du cai dependency tren Ubuntu:
 
 ```bash
+apt update && apt upgrade -y
+apt install -y ca-certificates curl gnupg ufw git make
 curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER
-newgrp docker
 docker --version
 docker compose version
 ```
 
+Neu dung firewall:
+
+```bash
+ufw allow OpenSSH
+ufw allow 80
+ufw allow 443
+ufw enable
+```
+
+## SSH setup cho GitHub Actions
+
+GitHub Actions can SSH key hop le de vao VPS.
+
+Flow dung:
+
+1. Tao key tren may local:
+
+```bash
+ssh-keygen -t ed25519 -C "github-actions-deploy"
+```
+
+2. Lay public key:
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+3. Add public key vao VPS, vi du voi `root`:
+
+```bash
+mkdir -p /root/.ssh
+chmod 700 /root/.ssh
+printf '%s\n' 'ssh-ed25519 AAAA... github-actions-deploy' >> /root/.ssh/authorized_keys
+chmod 600 /root/.ssh/authorized_keys
+```
+
+4. Test tu local:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 root@<vps-ip>
+```
+
+Neu lenh nay con hoi root password, nghia la SSH key auth chua dung.
+
 ## Production env file
 
-Tao file `.env.production` tren local dua theo:
+Tren local, tao file env production dua theo:
 
 [.env.production.example](/home/trh_thanh30/Documents/ecommerce-base/.env.production.example)
 
 Luu y:
 
-1. `DB_HOST=db` va `REDIS_HOST=redis` khi chay trong `docker-compose.deploy.yml`
-2. `NEXT_PUBLIC_API_URL` phai la public URL cua API
-3. `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` la publishable key, khong phai secret key
+1. Noi dung file nay duoc copy vao GitHub secret `ENV_FILE_PRODUCTION`
+2. Tren VPS, workflow se ghi noi dung do thanh `~/ecommerce-production/.env`
+3. `DB_HOST=db` va `REDIS_HOST=redis` khi chay trong [docker-compose.deploy.yml](/home/trh_thanh30/Documents/ecommerce-base/docker-compose.deploy.yml)
+4. `NEXT_PUBLIC_API_URL` phai la public URL cua API
+5. `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` la publishable key, khong phai secret key
 
 ## Docker compose deploy
 
-File deploy dung image tu Docker Hub:
+File deploy:
 
 [docker-compose.deploy.yml](/home/trh_thanh30/Documents/ecommerce-base/docker-compose.deploy.yml)
 
@@ -111,87 +175,99 @@ Services:
 4. `storefront`
 5. `admin`
 
+Port mapping mac dinh:
+
+1. `backend -> 3000`
+2. `storefront -> 3001`
+3. `admin -> 3002`
+
 ## Make commands
 
-Repo da co cac lenh `make` cho deploy bang Docker Hub image:
+Repo hien dung chung [Makefile](/home/trh_thanh30/Documents/ecommerce-base/Makefile) cho local va VPS.
 
-### Dang nhap Docker Hub
+### Local / generic deploy targets
 
-```bash
-make docker-login DOCKER_USERNAME=your-dockerhub-user DOCKERHUB_TOKEN=your-token
-```
-
-### Pull image moi nhat
+Co the dung voi env file tuy chon:
 
 ```bash
-make docker-pull-images DEPLOY_ENV_FILE=.env.production
+make prod-pull DEPLOY_ENV_FILE=.env.production
+make prod-up DEPLOY_ENV_FILE=.env.production
+make prod-migrate DEPLOY_ENV_FILE=.env.production
+make prod-seed DEPLOY_ENV_FILE=.env.production
+make prod-logs DEPLOY_ENV_FILE=.env.production SERVICE=backend
 ```
 
-### Start production stack
+### VPS targets
+
+Tren VPS, workflow ghi runtime env thanh `.env`, vi vay dung nhom lenh `vps-*`:
 
 ```bash
-make deploy-up DEPLOY_ENV_FILE=.env.production
+make vps-deploy
+make vps-seed
+make vps-health
+make vps-logs SERVICE=backend
+make vps-shell SERVICE=backend
 ```
 
-### Stop production stack
+Y nghia:
 
-```bash
-make deploy-down DEPLOY_ENV_FILE=.env.production
-```
-
-### Restart production stack
-
-```bash
-make deploy-restart DEPLOY_ENV_FILE=.env.production
-```
-
-### Run DB migration
-
-```bash
-make deploy-migrate DEPLOY_ENV_FILE=.env.production
-```
-
-### Full pull + up + migrate
-
-```bash
-make deploy-pull DEPLOY_ENV_FILE=.env.production
-```
-
-### Xem logs
-
-```bash
-make deploy-logs DEPLOY_ENV_FILE=.env.production
-```
-
-### Xem trang thai container
-
-```bash
-make deploy-ps DEPLOY_ENV_FILE=.env.production
-```
-
-### Don dep image cu
-
-```bash
-make deploy-prune
-```
+1. `make vps-deploy` = `pull + up -d + migrate`
+2. `make vps-seed` = seed data vao database dang chay tren VPS
+3. `make vps-health` = xem nhanh logs cua `backend`, `storefront`, `admin`
 
 ## GitHub Actions production flow
 
-Workflow production nam o:
+Workflow:
 
-[cd-production.yml](/home/trh_thanh30/Documents/ecommerce-base/.github/workflows/cd-production.yml)
+[.github/workflows/cd-production.yml](/home/trh_thanh30/Documents/ecommerce-base/.github/workflows/cd-production.yml)
 
 No se:
 
 1. detect service nao thay doi
 2. build va push image can thiet
-3. neu push `main` hoac `develop`, workflow van chay build/push image
-4. chi deploy len VPS khi `ENABLE_PROD_DEPLOY=true` va branch la `main`
-5. ghi `.env`
-6. tai `docker-compose.deploy.yml`
-7. `docker compose pull`
-8. `docker compose up -d`
-9. chay migration
+3. deploy khi:
+   `ENABLE_PROD_DEPLOY=true`
+4. branch deploy duoc phep hien tai la:
+   `main` hoac `develop`
+5. `checkout` repo trong runner
+6. doc `docker-compose.deploy.yml` va `Makefile` tu repo
+7. SSH vao VPS
+8. ghi `.env`, `docker-compose.deploy.yml`, `Makefile` len VPS
+9. chay:
+
+```bash
+make vps-deploy
+make vps-prune
+```
+
+Luu y:
+
+1. Workflow khong con `curl` file tu `raw.githubusercontent.com`
+2. Cach nay phu hop hon cho repo private
+
+## Manual deploy tren VPS
+
+Neu muon deploy tay tren VPS:
+
+```bash
+cd ~/ecommerce-production
+make vps-deploy
+```
+
+Neu muon seed data:
+
+```bash
+cd ~/ecommerce-production
+make vps-seed
+```
+
+Neu muon xem trang thai:
+
+```bash
+cd ~/ecommerce-production
+make vps-status
+make vps-health
+```
 
 ## Docker Hub checklist
 
@@ -199,20 +275,18 @@ Truoc khi deploy, check cac muc sau:
 
 1. Da tao 3 repositories tren Docker Hub
 2. `DOCKER_USERNAME` trong GitHub dung voi namespace Docker Hub
-3. `DOCKERHUB_TOKEN` la access token, khong dung password account
-4. Image names trong workflow va `.env.production` khop nhau
+3. `DOCKERHUB_TOKEN` la access token
+4. GitHub secrets va variables da dat day du
 5. VPS co the `docker login` vao Docker Hub
-6. VPS co the pull duoc:
+6. VPS co the pull duoc image:
    `docker pull your-dockerhub-user/ecommerce-api:latest`
-7. VPS co `.env` day du secrets production
-8. Domain/reverse proxy da route:
-   - `api.example.com -> :3000`
-   - `shop.example.com -> :3001`
-   - `admin.example.com -> :3002`
+7. VPS co `make`, `docker`, `docker compose`
+8. VPS co quyen SSH bang public key, khong chi bang password
+9. Domain/reverse proxy da route dung neu deploy production that
 
 ## Reverse proxy
 
-Repo nay hien moi dung Docker Compose. Reverse proxy co the dat ben ngoai bang:
+Repo hien moi dung Docker Compose. Reverse proxy co the dat ben ngoai bang:
 
 1. Nginx tren VPS
 2. Caddy
@@ -229,11 +303,12 @@ Neu chua dung reverse proxy, ban van co the test tam bang:
 1. Tao Docker Hub repositories
 2. Dat GitHub secrets va variables
 3. Tao `.env.production`
-4. Dat `ENABLE_PROD_DEPLOY=false` neu chi muon test build/push image
-5. Push len `develop` hoac `main`
-6. Xac nhan GitHub Action push image thanh cong
-7. Xac nhan local hoac VPS pull image thanh cong
-8. Kiem tra `docker compose ps`
-9. Kiem tra logs cua `backend`, `storefront`, `admin`
-10. Kiem tra migration da chay
-11. Khi co VPS that, doi `ENABLE_PROD_DEPLOY=true`
+4. Copy noi dung `.env.production` vao secret `ENV_FILE_PRODUCTION`
+5. Cau hinh SSH key auth vao VPS
+6. Cai Docker, Docker Compose, `make` tren VPS
+7. Push len `main` hoac `develop`, hoac chay `workflow_dispatch`
+8. Xac nhan GitHub Action build/push image thanh cong
+9. Xac nhan job deploy SSH vao VPS thanh cong
+10. Kiem tra `make vps-status`
+11. Kiem tra `make vps-health`
+12. Chi seed data khi chac chan muon dua sample data vao database production
