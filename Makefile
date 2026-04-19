@@ -257,7 +257,7 @@ script-health-prod:
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
 .PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health
-.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-migrate vps-migrate-reset vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
+.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-migrate vps-migrate-reset vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
 .PHONY: down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
@@ -367,6 +367,11 @@ vps-logs:
 vps-ps:
 	$(MAKE) prod-ps DEPLOY_ENV_FILE=.env
 
+vps-prepare-storage:
+	mkdir -p storage/public storage/private storage/temp prisma-data
+	chown -R 1001:1001 storage prisma-data
+	chmod -R 775 storage prisma-data
+
 vps-migrate:
 	$(MAKE) prod-migrate DEPLOY_ENV_FILE=.env
 
@@ -377,6 +382,7 @@ vps-seed:
 	$(MAKE) prod-seed DEPLOY_ENV_FILE=.env
 
 vps-deploy:
+	$(MAKE) vps-prepare-storage
 	$(MAKE) prod-deploy DEPLOY_ENV_FILE=.env
 
 vps-prune:
