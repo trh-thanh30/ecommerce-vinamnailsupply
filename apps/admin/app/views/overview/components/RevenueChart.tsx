@@ -161,7 +161,7 @@ export function RevenueChart() {
                 className={cn(
                   'flex min-w-0 flex-col justify-center gap-1 rounded-2xl border px-4 py-4 text-left transition-all duration-200 sm:px-5',
                   'border-border/70 bg-background hover:border-border hover:bg-muted/20',
-                  isActive && 'border-[var(--color-primary)] bg-background shadow-sm',
+                  isActive && 'border-(--color-primary) bg-background shadow-sm',
                 )}
                 style={
                   {
