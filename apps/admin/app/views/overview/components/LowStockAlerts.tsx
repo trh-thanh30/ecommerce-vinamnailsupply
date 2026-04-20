@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
+import { AlertCircle, AlertTriangle, ArrowRight } from 'lucide-react';
 import { Badge } from '@repo/ui/badge';
+import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
-import { AlertCircle, AlertTriangle } from 'lucide-react';
 import { Skeleton } from '@repo/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useLowStock } from '../../../features/dashboard/hooks/use-dashboard';
 
 export function LowStockAlerts() {
@@ -12,79 +14,144 @@ export function LowStockAlerts() {
   const products = data?.products || [];
 
   return (
-    <Card className="col-span-1 lg:col-span-4 h-full flex flex-col border-muted/60 overflow-hidden">
-      <CardHeader className="h-[84px] bg-muted/10 border-b flex flex-row items-center justify-between">
-        <CardTitle className="text-lg font-medium">Low Stock Alerts</CardTitle>
+    <Card className="flex h-full min-w-0 flex-col overflow-hidden border-muted/60 shadow-sm">
+      <CardHeader className="flex flex-col gap-2 border-b bg-muted/10 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div>
+          <CardTitle className="text-lg font-semibold">Low Stock Alerts</CardTitle>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Products that need replenishment soon.
+          </p>
+        </div>
+        <Button asChild variant="ghost" size="sm" className="w-fit">
+          <Link href="/inventory">
+            Inventory
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Button>
       </CardHeader>
-      <CardContent className="flex-1 overflow-auto p-0">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/30 hover:bg-muted/30">
-              <TableHead className="pl-6 h-9 text-xs uppercase font-bold tracking-wider">
-                Product
-              </TableHead>
-              <TableHead className="h-9 text-xs uppercase font-bold tracking-wider">
-                Stock
-              </TableHead>
-              <TableHead className="pr-6 h-9 text-right text-xs uppercase font-bold tracking-wider">
-                Status
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              [...Array(5)].map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell className="pl-6 py-3">
-                    <div className="flex flex-col gap-1">
-                      <Skeleton className="h-3 w-32" />
-                      <Skeleton className="h-2 w-16" />
+
+      <CardContent className="min-w-0 flex-1 overflow-x-hidden p-3 sm:p-0">
+        {isLoading ? (
+          <div className="space-y-2 sm:p-6">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="rounded-2xl border border-border/70 p-4 sm:border-0 sm:p-0">
+                <div className="space-y-2 sm:hidden">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-16" />
+                  <div className="flex items-center justify-between">
+                    <Skeleton className="h-4 w-10" />
+                    <Skeleton className="h-5 w-24" />
+                  </div>
+                </div>
+                <div className="hidden sm:grid sm:grid-cols-[1.7fr_0.7fr_1fr] sm:items-center sm:gap-4">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-10" />
+                  <Skeleton className="ml-auto h-5 w-24" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="flex h-full min-h-40 items-center justify-center text-center text-sm text-muted-foreground">
+            All products are well stocked.
+          </div>
+        ) : (
+          <>
+            <div className="space-y-2 sm:hidden">
+              {products.map((product) => {
+                const isOut = product.status === 'OUT_OF_STOCK';
+                return (
+                  <Link
+                    key={product.sku ?? product.name}
+                    href="/inventory"
+                    className="block min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background p-3 transition-colors hover:bg-muted/20"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{product.name}</p>
+                        <p className="mt-1 text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                          {product.sku ?? 'NO-SKU'}
+                        </p>
+                      </div>
+                      <Badge
+                        variant={isOut ? 'error' : 'warning'}
+                        className="shrink-0 px-2 py-1 text-[10px] font-bold uppercase tracking-wider"
+                      >
+                        {isOut ? 'Out' : 'Critical'}
+                      </Badge>
                     </div>
-                  </TableCell>
-                  <TableCell className="py-3">
-                    <Skeleton className="h-3 w-8" />
-                  </TableCell>
-                  <TableCell className="pr-6 py-3 text-right">
-                    <Skeleton className="h-5 w-20 ml-auto" />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : products.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground text-sm">
-                  All products are well stocked.
-                </TableCell>
-              </TableRow>
-            ) : (
-              products.map((product) => (
-                <TableRow key={product.sku} className="group hover:bg-muted/20 transition-colors">
-                  <TableCell className="pl-6 py-3">
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-xs leading-none">{product.name}</span>
-                      <span className="text-[10px] text-muted-foreground mt-1 font-mono uppercase">
-                        {product.sku}
-                      </span>
+                    <div className="mt-3 flex min-w-0 items-end justify-between gap-3">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                          Stock
+                        </p>
+                        <p className="mt-1 text-base font-bold">{product.stock}</p>
+                      </div>
+                      <p className="shrink-0 text-xs text-muted-foreground">
+                        Min{' '}
+                        <span className="font-semibold text-foreground">{product.minStock}</span>
+                      </p>
                     </div>
-                  </TableCell>
-                  <TableCell className="py-3 text-xs font-semibold">{product.stock}</TableCell>
-                  <TableCell className="pr-6 py-3 text-right">
-                    <Badge
-                      variant={product.status === 'OUT_OF_STOCK' ? 'error' : 'warning'}
-                      className="text-[9px] px-1.5 py-0.5 uppercase tracking-wider flex items-center gap-1 w-fit ml-auto font-bold"
-                    >
-                      {product.status === 'OUT_OF_STOCK' ? (
-                        <AlertCircle className="h-2.5 w-2.5" />
-                      ) : (
-                        <AlertTriangle className="h-2.5 w-2.5" />
-                      )}
-                      {product.status.replace(/_/g, ' ')}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="hidden sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/30 hover:bg-muted/30">
+                    <TableHead className="h-10 pl-6 text-xs font-bold uppercase tracking-wider">
+                      Product
+                    </TableHead>
+                    <TableHead className="h-10 text-xs font-bold uppercase tracking-wider">
+                      Stock
+                    </TableHead>
+                    <TableHead className="h-10 pr-6 text-right text-xs font-bold uppercase tracking-wider">
+                      Status
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products.map((product) => {
+                    const isOut = product.status === 'OUT_OF_STOCK';
+                    return (
+                      <TableRow
+                        key={product.sku ?? product.name}
+                        className="transition-colors hover:bg-muted/20"
+                      >
+                        <TableCell className="pl-6 py-4">
+                          <div className="flex flex-col">
+                            <span className="text-sm font-semibold">{product.name}</span>
+                            <span className="mt-1 text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                              {product.sku ?? 'NO-SKU'}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-4 text-sm font-semibold">
+                          {product.stock}
+                        </TableCell>
+                        <TableCell className="pr-6 py-4 text-right">
+                          <Badge
+                            variant={isOut ? 'error' : 'warning'}
+                            className="ml-auto flex w-fit items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase tracking-wider"
+                          >
+                            {isOut ? (
+                              <AlertCircle className="h-3 w-3" />
+                            ) : (
+                              <AlertTriangle className="h-3 w-3" />
+                            )}
+                            {product.status.replace(/_/g, ' ')}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );

@@ -98,14 +98,20 @@ export function RevenueChart() {
   if (!mounted) return null;
 
   return (
-    <Card className="col-span-4 h-full flex flex-col border-muted/60 shadow-sm overflow-hidden">
-      <CardHeader className="flex flex-col items-stretch border-b p-0 sm:flex-row bg-muted/5">
-        <div className="flex flex-1 flex-col justify-center gap-1.5 px-6 py-5 sm:py-6">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg font-semibold">Financial Overview</CardTitle>
-            <div className="flex items-center gap-2">
+    <Card className="col-span-4 flex h-full min-w-0 flex-col overflow-hidden border-muted/60 shadow-sm">
+      <CardHeader className="bg-muted/5 p-0">
+        <div className="flex min-w-0 flex-col gap-4 border-b px-4 py-5 sm:px-6 sm:py-6">
+          <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+            <div className="min-w-0">
+              <CardTitle className="text-lg font-semibold">Financial Overview</CardTitle>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Compare revenue, orders, customers, and products in one place.
+              </p>
+            </div>
+
+            <div className="grid min-w-0 grid-cols-1 gap-2 xl:w-[560px] xl:grid-cols-[120px_minmax(0,1fr)]">
               <Select value={rangeType} onValueChange={handleRangeChange}>
-                <SelectTrigger className="h-7 w-[120px] text-xs font-medium bg-background border-muted/60">
+                <SelectTrigger className="h-9 w-full border-muted/60 bg-background text-xs font-medium">
                   <SelectValue placeholder="Range" />
                 </SelectTrigger>
                 <SelectContent>
@@ -120,27 +126,29 @@ export function RevenueChart() {
                   </SelectItem>
                 </SelectContent>
               </Select>
+
+              <div className="flex min-w-0 items-center gap-2">
+                <DatePickerWithRange
+                  date={dateRange}
+                  setDate={setDateRange}
+                  className="h-9 min-w-0 flex-1 [&>button]:h-9 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs [&>button]:bg-background"
+                  disabled={{ after: new Date() }}
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 shrink-0 hover:bg-muted"
+                  onClick={handleReset}
+                  title="Reset to default month"
+                >
+                  <RotateCw className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3 mt-1">
-            <DatePickerWithRange
-              date={dateRange}
-              setDate={setDateRange}
-              className="h-8 [&>button]:h-8 [&>button]:w-[260px] [&>button]:text-xs [&>button]:bg-background"
-              disabled={{ after: new Date() }}
-            />
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8 hover:bg-muted"
-              onClick={handleReset}
-              title="Reset to default month"
-            >
-              <RotateCw className="h-3.5 w-3.5 text-muted-foreground" />
-            </Button>
-          </div>
         </div>
-        <div className="flex border-t sm:border-t-0 sm:border-l overflow-x-auto no-scrollbar">
+
+        <div className="grid grid-cols-1 gap-2 border-b px-4 py-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-4">
           {Object.keys(chartConfig).map((key) => {
             const chart = key as keyof typeof chartConfig;
             const ConfigIcon = chartConfig[chart].icon;
@@ -151,9 +159,9 @@ export function RevenueChart() {
                 key={chart}
                 data-active={isActive}
                 className={cn(
-                  'flex flex-1 min-w-[124px] flex-col justify-center gap-0.5 border-r last:border-r-0 px-6 py-4 transition-all duration-200 items-center',
-                  'data-[active=true]:bg-background data-[active=true]:shadow-[inset_0_-2px_0_0_var(--color-primary)]',
-                  'hover:bg-muted/30',
+                  'flex min-w-0 flex-col justify-center gap-1 rounded-2xl border px-4 py-4 text-left transition-all duration-200 sm:px-5',
+                  'border-border/70 bg-background hover:border-border hover:bg-muted/20',
+                  isActive && 'border-[var(--color-primary)] bg-background shadow-sm',
                 )}
                 style={
                   {
@@ -162,7 +170,7 @@ export function RevenueChart() {
                 }
                 onClick={() => setActiveChart(chart)}
               >
-                <span className="text-[10px] text-muted-foreground/80 uppercase tracking-widest font-medium">
+                <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground/80">
                   {chartConfig[chart].label}
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -170,8 +178,10 @@ export function RevenueChart() {
                     className="h-3.5 w-3.5"
                     style={{ color: isActive ? chartConfig[chart].color : undefined }}
                   />
-                  <span className="text-xl leading-none font-bold tabular-nums">
-                    {totals[chart].toLocaleString()}
+                  <span className="truncate text-lg font-bold leading-none tabular-nums sm:text-xl">
+                    {chart === 'revenue'
+                      ? `$${totals[chart].toLocaleString()}`
+                      : totals[chart].toLocaleString()}
                   </span>
                 </div>
               </button>
@@ -179,9 +189,13 @@ export function RevenueChart() {
           })}
         </div>
       </CardHeader>
-      <CardContent className="px-2 pb-6 pt-6 sm:px-6 flex-1">
-        <ChartContainer config={chartConfig} className="aspect-auto h-[320px] w-full">
-          <AreaChart accessibilityLayer data={chartPoints} margin={{ left: 0, right: 12, top: 10 }}>
+      <CardContent className="flex-1 px-2 pb-4 pt-5 sm:px-6 sm:pb-6">
+        <ChartContainer config={chartConfig} className="aspect-auto h-[240px] w-full sm:h-[320px]">
+          <AreaChart
+            accessibilityLayer
+            data={chartPoints}
+            margin={{ left: 8, right: 16, top: 10, bottom: 4 }}
+          >
             <defs>
               <linearGradient id="fillColor" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor={chartConfig[activeChart].color} stopOpacity={0.3} />
@@ -210,6 +224,7 @@ export function RevenueChart() {
             <YAxis
               tickLine={false}
               axisLine={false}
+              width={48}
               tickMargin={8}
               allowDecimals={activeChart === 'revenue'}
               className="text-[10px] font-medium text-muted-foreground"

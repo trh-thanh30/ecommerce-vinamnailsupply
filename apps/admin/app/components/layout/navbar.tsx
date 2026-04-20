@@ -6,14 +6,41 @@ import { useMounted } from '@/app/hooks/use-mounted';
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { Bell, Loader2, LogOut, Search, Settings, UserCircle } from 'lucide-react';
+import { useAtom } from 'jotai';
+import { Bell, Loader2, LogOut, Menu, Search, Settings, UserCircle, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { isSidebarMobileOpenAtom } from '../../store/sidebar';
+
+const routeTitleMap: Record<string, string> = {
+  '/': 'Overview',
+  '/products': 'Products',
+  '/inventory': 'Inventory',
+  '/categories': 'Categories',
+  '/brands': 'Brands',
+  '/media': 'Media',
+  '/orders': 'Orders',
+  '/coupons': 'Coupons',
+  '/shipping-fees': 'Shipping',
+  '/customers': 'Customers',
+  '/settings': 'Settings',
+};
+
+function getPageTitle(pathname: string) {
+  const matchedEntry = Object.entries(routeTitleMap)
+    .sort((a, b) => b[0].length - a[0].length)
+    .find(([route]) =>
+      route === '/' ? pathname === '/' : pathname === route || pathname.startsWith(`${route}/`),
+    );
+
+  return matchedEntry?.[1] ?? 'Dashboard';
+}
 
 export function Navbar() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const [isSidebarMobileOpen, setIsSidebarMobileOpen] = useAtom(isSidebarMobileOpenAtom);
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -53,13 +80,32 @@ export function Navbar() {
   }, [normalizedSearchValue]);
 
   const showSearchPanel = isSearchOpen && effectiveQuery.length >= 1;
+  const pageTitle = getPageTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b bg-background/95 px-6 backdrop-blur transition-all">
-      <div className="flex flex-1 items-center gap-4">
+    <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b bg-background/95 px-4 backdrop-blur transition-all md:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="shrink-0 lg:hidden"
+          onClick={() => setIsSidebarMobileOpen(!isSidebarMobileOpen)}
+          aria-label={isSidebarMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        >
+          {isSidebarMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </Button>
+
+        <div className="min-w-0 md:hidden">
+          <p className="truncate text-sm font-semibold text-foreground">{pageTitle}</p>
+          <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            Admin panel
+          </p>
+        </div>
+
         <Popover open={showSearchPanel} onOpenChange={setIsSearchOpen}>
           <PopoverTrigger asChild>
-            <div className="relative w-full max-w-md">
+            <div className="relative hidden w-full max-w-md md:block">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 type="search"
@@ -142,7 +188,7 @@ export function Navbar() {
         </Popover>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:gap-4">
         <Button
           variant="ghost"
           size="icon"
@@ -152,7 +198,7 @@ export function Navbar() {
           <span className="absolute top-2 right-2 flex h-2 w-2 rounded-full bg-destructive"></span>
         </Button>
 
-        <div className="h-8 w-px bg-border mx-2" />
+        <div className="mx-1 hidden h-8 w-px bg-border md:mx-2 md:block" />
 
         <div className="relative" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
           {mounted && (
@@ -160,9 +206,9 @@ export function Navbar() {
               <PopoverTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="flex items-center gap-3 px-2 hover:bg-muted/50 transition-all cursor-pointer rounded-lg"
+                  className="flex items-center gap-2 rounded-lg px-2 transition-all hover:bg-muted/50 cursor-pointer md:gap-3"
                 >
-                  <div className="flex flex-col items-end">
+                  <div className="hidden flex-col items-end md:flex">
                     <span className="text-sm font-semibold leading-none">
                       {user?.username || user?.email || 'Admin User'}
                     </span>
@@ -215,9 +261,9 @@ export function Navbar() {
           {!mounted && (
             <Button
               variant="ghost"
-              className="flex items-center gap-3 px-2 hover:bg-muted/50 transition-all cursor-pointer rounded-lg"
+              className="flex items-center gap-2 rounded-lg px-2 transition-all hover:bg-muted/50 cursor-pointer md:gap-3"
             >
-              <div className="flex flex-col items-end">
+              <div className="hidden flex-col items-end md:flex">
                 <span className="text-sm font-semibold leading-none">Loading...</span>
                 <span className="text-xs text-muted-foreground uppercase tracking-tight">---</span>
               </div>
