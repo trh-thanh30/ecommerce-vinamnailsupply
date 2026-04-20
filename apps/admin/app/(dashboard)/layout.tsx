@@ -32,7 +32,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           )}
         >
           <Navbar />
-          <main className="flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-4 lg:p-6 animate-in fade-in duration-500">
+          <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 sm:p-4 lg:p-6 animate-in fade-in duration-500">
             <div className="mx-auto min-w-0">{children}</div>
           </main>
         </div>
