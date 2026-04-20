@@ -507,7 +507,7 @@ export function ProductListView() {
 
   return (
     <ListLayOut>
-      <div className="flex h-full min-w-0 flex-col gap-4 sm:gap-6">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Products</h2>
@@ -565,7 +565,7 @@ export function ProductListView() {
               ))}
         </div>
 
-        <div className="flex min-w-0 flex-1 min-h-0 flex-col">
+        <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
           <DataTableCard
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}

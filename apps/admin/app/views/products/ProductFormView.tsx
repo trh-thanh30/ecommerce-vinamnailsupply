@@ -19,8 +19,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { NumericInput } from '@repo/ui/numeric-input';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, Plus, Upload, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  Loader2,
+  MoreHorizontal,
+  Plus,
+  RotateCcw,
+  Save,
+  Upload,
+  X,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -47,6 +57,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
+  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
 
   const isSubmitting = createProduct.isPending || updateProduct.isPending;
 
@@ -58,9 +69,8 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         : [];
   }, [initialData?.tags]);
 
-  const form = useForm<ProductFormValues>({
-    resolver: zodResolver(productSchema),
-    defaultValues: {
+  const defaultFormValues = useMemo<ProductFormValues>(
+    () => ({
       name: initialData?.name || '',
       images: initialData?.images || [],
       category_id: initialData?.category_id || '',
@@ -75,19 +85,21 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       tag_items: initialTags.map((v) => ({ value: v })),
       variants: initialData?.variants || [],
       ...initialData,
-    },
+    }),
+    [initialData, initialTags],
+  );
+
+  const form = useForm<ProductFormValues>({
+    resolver: zodResolver(productSchema),
+    defaultValues: defaultFormValues,
   });
 
   // Keep form in sync with initialData, especially for 'details' mode where data might load async
   useEffect(() => {
     if (initialData && Object.keys(initialData).length > 0) {
-      form.reset({
-        ...form.getValues(),
-        ...initialData,
-        tag_items: initialData.tag_items || initialTags.map((v) => ({ value: v })),
-      });
+      form.reset(defaultFormValues);
     }
-  }, [initialData, form, initialTags]);
+  }, [defaultFormValues, initialData, form]);
 
   const initImages = useMemo(() => {
     const urls: string[] = [];
@@ -229,20 +241,42 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     }
   };
 
+  const handleBack = () => {
+    setIsQuickActionOpen(false);
+    router.back();
+  };
+
+  const handleDiscard = () => {
+    form.reset(defaultFormValues);
+    setPreviewImages(initImages);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    setIsQuickActionOpen(false);
+  };
+
+  const handleQuickSubmit = () => {
+    setIsQuickActionOpen(false);
+    void form.handleSubmit(onSubmit)();
+  };
+
   const isTracking = form.watch('is_tracking');
   const isReadOnly = false; // Form is always editable in this view
 
   return (
     <>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-6xl mx-auto pb-10 ">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-8">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6"
+      >
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <Link href="/products">
-              <Button variant="outline" size="icon-sm" className="h-8 w-8" type="button">
+              <Button variant="outline" size="icon-sm" className="h-8 w-8 shrink-0" type="button">
                 <ChevronLeft className="h-4 w-4" />
               </Button>
             </Link>
-            <h2 className="text-2xl font-semibold tracking-tight">
+            <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
               {mode === 'create'
                 ? 'Add Product'
                 : mode === 'edit'
@@ -250,22 +284,31 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                   : 'Product Details'}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" type="button" onClick={() => router.push('/products')}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Button
+              variant="outline"
+              type="button"
+              className="w-full sm:w-auto"
+              onClick={handleDiscard}
+            >
               Discard
             </Button>
 
-            <Button type="submit" disabled={isSubmitting} className="cursor-pointer">
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full cursor-pointer sm:w-auto"
+            >
               {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {mode === 'create' ? 'Save Product' : 'Update Product'}
             </Button>
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-3">
           {/* Left Column: Main Information */}
-          <div className="md:col-span-2 space-y-6">
-            <Card>
+          <div className="min-w-0 space-y-6 lg:col-span-2">
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>General Information</CardTitle>
                 <CardDescription>Enter the basic product details.</CardDescription>
@@ -287,7 +330,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="sku">SKU</Label>
                     <Input
@@ -349,12 +392,12 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Pricing</CardTitle>
                 <CardDescription>Manage your product&apos;s pricing and costs.</CardDescription>
               </CardHeader>
-              <CardContent className="grid grid-cols-4 gap-4">
+              <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="space-y-2">
                   <Label
                     htmlFor="base_price"
@@ -444,7 +487,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Media</CardTitle>
                 <CardDescription>
@@ -452,7 +495,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {!isReadOnly && (
                     <div
                       className="aspect-square border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
@@ -495,7 +538,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                     </div>
                   ))}
                   {isReadOnly && previewImages.length === 0 && (
-                    <div className="col-span-4 py-8 text-center text-muted-foreground italic text-sm">
+                    <div className="col-span-2 py-8 text-center text-muted-foreground italic text-sm sm:col-span-3 lg:col-span-4">
                       No images uploaded
                     </div>
                   )}
@@ -518,8 +561,8 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
           </div>
 
           {/* Right Column: Sidebar Options */}
-          <div className="space-y-6">
-            <Card>
+          <div className="min-w-0 space-y-6">
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Status &amp; Visibility</CardTitle>
               </CardHeader>
@@ -563,7 +606,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Organization</CardTitle>
               </CardHeader>
@@ -669,7 +712,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Inventory Tracking</CardTitle>
                 <CardDescription>
@@ -761,7 +804,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Shipping</CardTitle>
               </CardHeader>
@@ -789,6 +832,55 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
           </div>
         </div>
       </form>
+      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
+        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              size="icon-lg"
+              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
+              aria-label="Open quick actions"
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" side="top" className="w-56 p-2">
+            <div className="space-y-1">
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={handleBack}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={handleDiscard}
+              >
+                <RotateCcw className="h-4 w-4" />
+                Discard
+              </Button>
+              <Button
+                type="button"
+                className="w-full justify-start"
+                disabled={isSubmitting}
+                onClick={handleQuickSubmit}
+              >
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {mode === 'create' ? 'Save Product' : 'Update Product'}
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
       <CreateCategoryModal
         open={isCategoryModalOpen}
         onOpenChange={setIsCategoryModalOpen}

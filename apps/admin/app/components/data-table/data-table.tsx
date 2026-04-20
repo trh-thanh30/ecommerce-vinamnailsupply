@@ -100,7 +100,7 @@ export function DataTable<T>({
   const showSkeletons = isLoading && data.length === 0;
 
   return (
-    <div className="relative flex h-full min-w-0 flex-col gap-4">
+    <div className="relative flex min-w-0 flex-col gap-4 md:h-full">
       {renderMobileCard && (
         <div className="space-y-3 md:hidden">
           {showSkeletons ? (
@@ -131,7 +131,7 @@ export function DataTable<T>({
 
       <div
         className={cn(
-          'relative flex-1 min-h-0 min-w-0 overflow-x-auto overflow-y-auto rounded-md border',
+          'relative min-w-0 overflow-x-auto overflow-y-auto rounded-md border md:flex-1 md:min-h-0',
           renderMobileCard && 'hidden md:flex',
         )}
       >

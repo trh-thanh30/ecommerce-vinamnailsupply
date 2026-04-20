@@ -33,7 +33,7 @@ export function DataTableCard<T>({
   ...tableProps
 }: DataTableCardProps<T>) {
   return (
-    <Card className="flex min-w-0 flex-1 flex-col min-h-0 overflow-hidden">
+    <Card className="flex min-w-0 flex-col overflow-hidden md:flex-1 md:min-h-0">
       <CardHeader className="shrink-0 pb-3">
         <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="relative w-full min-w-0 max-w-full md:max-w-sm">
@@ -70,7 +70,7 @@ export function DataTableCard<T>({
           </div>
         </div>
       </CardHeader>
-      <CardContent className="flex-1 min-h-0 min-w-0 overflow-hidden">
+      <CardContent className="min-w-0 overflow-hidden md:flex-1 md:min-h-0">
         <DataTable
           renderSubRow={tableProps.renderSubRow}
           getRowId={tableProps.getRowId}
