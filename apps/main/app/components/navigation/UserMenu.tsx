@@ -84,7 +84,11 @@ export default function UserMenu() {
             <Avatar
               className={`h-10 w-10  group-hover:border-primary-200 group-hover:shadow-md group-hover:shadow-primary-200/10 transition-all duration-300 ${pathName.includes('profile') && 'border-primary-200  shadow-md shadow-primary-200/10 '}`}
             >
-              <AvatarImage src={user?.avatar_url} alt={userName} className="object-cover" />
+              <AvatarImage
+                src={user?.avatar_url || undefined}
+                alt={userName}
+                className="object-cover"
+              />
               <AvatarFallback
                 className={`border border-gray-100 bg-white hover:bg-primary-50 hover:text-primary-400 hover:border-primary-50 transition-colors duration-300 ${pathName.includes('profile') && 'bg-primary-50  text-primary-400 border-primary-50'}`}
               >

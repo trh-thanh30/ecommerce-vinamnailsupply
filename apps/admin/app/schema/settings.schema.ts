@@ -1,6 +1,22 @@
 import { z } from 'zod';
 
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
+const optionalText = z
+  .string()
+  .trim()
+  .transform((value) => (value.length > 0 ? value : undefined))
+  .optional();
+
+export const adminProfileSchema = z.object({
+  full_name: optionalText,
+  username: z
+    .string()
+    .trim()
+    .min(2, 'Username must be at least 2 characters')
+    .max(80, 'Username is too long'),
+  email: z.string().trim().email('Enter a valid email address').max(160, 'Email is too long'),
+  phone: optionalText,
+});
 
 export const adminChangePasswordSchema = z
   .object({
@@ -14,3 +30,4 @@ export const adminChangePasswordSchema = z
   });
 
 export type AdminChangePasswordFormValues = z.infer<typeof adminChangePasswordSchema>;
+export type AdminProfileFormValues = z.infer<typeof adminProfileSchema>;

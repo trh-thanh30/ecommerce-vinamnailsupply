@@ -11,6 +11,19 @@ import {
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useRouter } from 'next/navigation';
 
+type UpdateProfilePayload = {
+  full_name?: string;
+  username?: string;
+  email?: string;
+  phone?: string;
+};
+
+type ChangePasswordPayload = {
+  currentPassword: string;
+  password: string;
+  confirmPassword: string;
+};
+
 export const useAuth = () => {
   const setUser = useAuthStore((state) => state.setUser);
   const logoutStore = useAuthStore((state) => state.logout);
@@ -130,6 +143,42 @@ export const useAuth = () => {
     },
   });
 
+  const updateProfileMutation = useMutation({
+    mutationFn: async (payload: UpdateProfilePayload) => {
+      const response = await http.patch('/auth/me', payload);
+      return response.data.data;
+    },
+    onSuccess: (data) => {
+      setUser(data);
+      queryClient.setQueryData(['user-profile'], data);
+    },
+  });
+
+  const updateAvatarMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await http.patch('/auth/me/avatar', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data.data;
+    },
+    onSuccess: (data) => {
+      setUser(data);
+      queryClient.setQueryData(['user-profile'], data);
+    },
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async (payload: ChangePasswordPayload) => {
+      const response = await http.patch('/auth/change-password', payload);
+      return response.data;
+    },
+  });
+
   // Gửi lại mã xác thực
   const resendVerificationMutation = useMutation({
     mutationFn: async (sessionId: string) => {
@@ -157,6 +206,9 @@ export const useAuth = () => {
     forgotPassword: forgotPasswordMutation.mutateAsync,
     resetPassword: resetPasswordMutation.mutateAsync,
     getProfile: getProfileMutation.mutateAsync,
+    updateProfile: updateProfileMutation.mutateAsync,
+    updateAvatar: updateAvatarMutation.mutateAsync,
+    changePassword: changePasswordMutation.mutateAsync,
     resendVerification: resendVerificationMutation.mutateAsync,
     requestVerification: requestVerificationMutation.mutateAsync,
 
@@ -169,6 +221,9 @@ export const useAuth = () => {
       forgotPasswordMutation.isPending ||
       resetPasswordMutation.isPending ||
       getProfileMutation.isPending ||
+      updateProfileMutation.isPending ||
+      updateAvatarMutation.isPending ||
+      changePasswordMutation.isPending ||
       resendVerificationMutation.isPending ||
       requestVerificationMutation.isPending,
     isLoginLoading: loginMutation.isPending,
@@ -181,6 +236,8 @@ export const useAuth = () => {
     isForgotPasswordLoading: forgotPasswordMutation.isPending,
     isResetPasswordLoading: resetPasswordMutation.isPending,
     isProfileLoading: getProfileMutation.isPending,
+    isUpdatingProfile: updateProfileMutation.isPending || updateAvatarMutation.isPending,
+    isChangingPassword: changePasswordMutation.isPending,
     isRequestingVerification: requestVerificationMutation.isPending,
   };
 };

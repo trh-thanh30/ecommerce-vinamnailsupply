@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { cookieConfig } from 'app/config';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { AssetsModule } from 'app/module/assets/assets.module';
 import { RedisModule } from 'app/database/redis/redis.module';
 import { ChangePasswordUseCase } from 'app/module/auth/use-cases/change-password.usecase';
 import { ForgotPasswordUseCase } from 'app/module/auth/use-cases/forgot-password.usecase';
@@ -40,6 +41,7 @@ import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
     ChangePasswordUseCase,
   ],
   imports: [
+    AssetsModule,
     UsersModule,
     EmailModule,
     VerificationModule,

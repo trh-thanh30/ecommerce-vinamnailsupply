@@ -1,5 +1,8 @@
 import type { LoginFormValues } from '@/app/schema/login.schema';
-import type { AdminChangePasswordFormValues } from '@/app/schema/settings.schema';
+import type {
+  AdminChangePasswordFormValues,
+  AdminProfileFormValues,
+} from '@/app/schema/settings.schema';
 import { accessTokenAtom } from '@/app/store/auth';
 import { ApiError, tokenStore } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,12 +46,32 @@ export const useAuth = () => {
     mutationFn: (payload) => authApi.changePassword(payload),
   });
 
+  const updateProfileMutation = useMutation<
+    LoginResponse['data']['user'],
+    ApiError,
+    AdminProfileFormValues
+  >({
+    mutationFn: (payload) => authApi.updateProfile(payload),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['user'], updated);
+    },
+  });
+
+  const updateAvatarMutation = useMutation<LoginResponse['data']['user'], ApiError, File>({
+    mutationFn: (file) => authApi.updateAvatar(file),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['user'], updated);
+    },
+  });
+
   return {
     user: userQuery.data,
     isLoading: userQuery.isLoading && (!!token || tokenStore.hasRefreshToken()),
     isAuthenticated: !!userQuery.data,
     login: loginMutation,
     logout: logoutMutation,
+    updateProfile: updateProfileMutation,
+    updateAvatar: updateAvatarMutation,
     changePassword: changePasswordMutation,
   };
 };

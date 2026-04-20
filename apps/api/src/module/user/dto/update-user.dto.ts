@@ -12,6 +12,18 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
+  full_name?: string | null;
+
+  @IsOptional()
+  @IsString()
+  phone?: string | null;
+
+  @IsOptional()
+  @IsString()
+  avatar_url?: string | null;
+
+  @IsOptional()
+  @IsString()
   password?: string;
 
   @IsOptional()
