@@ -124,78 +124,85 @@ export function ShippingFeeTable() {
       onPageChange={setCurrentPage}
       onPageSizeChange={setPageSize}
       renderMobileCard={(fee) => (
-        <div className="p-4 space-y-4">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded bg-primary/10 flex items-center justify-center shrink-0">
-                {fee.area ? (
-                  <MapPin className="h-5 w-5 text-primary" />
-                ) : (
-                  <Globe className="h-5 w-5 text-primary" />
-                )}
+        <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
+          <div className="p-4 space-y-4">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded bg-primary/10 flex items-center justify-center shrink-0">
+                  {fee.area ? (
+                    <MapPin className="h-5 w-5 text-primary" />
+                  ) : (
+                    <Globe className="h-5 w-5 text-primary" />
+                  )}
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-bold text-lg leading-none">{fee.country}</span>
+                  <span className="text-sm text-muted-foreground mt-1 truncate">
+                    {fee.area || 'All Areas'}
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col min-w-0">
-                <span className="font-bold text-lg leading-none">{fee.country}</span>
-                <span className="text-sm text-muted-foreground mt-1 truncate">
-                  {fee.area || 'All Areas'}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 bg-muted/30 p-3 rounded-lg border border-border/50">
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                  Distance (km)
+                </span>
+                <span className="text-sm font-medium mt-0.5">
+                  {fee.min_distance !== null && fee.max_distance !== null
+                    ? `${fee.min_distance} - ${fee.max_distance}`
+                    : 'N/A'}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                  Base Fee
+                </span>
+                <span className="text-sm font-bold text-primary mt-0.5">${fee.base_fee}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                  Per Km Fee
+                </span>
+                <span className="text-sm font-medium mt-0.5">${fee.per_km_fee || 0}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                  Free Above
+                </span>
+                <span className="text-sm font-semibold text-emerald-600 mt-0.5">
+                  {fee.free_above ? `$${fee.free_above}` : 'None'}
                 </span>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Link href={`/shipping-fees/${fee.id}`}>
-                <Button variant="outline" size="icon" className="h-8 w-8">
-                  <Edit className="h-4 w-4" />
-                </Button>
-              </Link>
-              <ConfirmDialog
-                title="Delete Configuration"
-                description={`Delete configuration for ${fee.country}?`}
-                trigger={
-                  <Button variant="outline" size="icon" className="h-8 w-8 text-destructive">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                }
-                onConfirm={() => {
-                  deleteFee.mutate(fee.id, {
-                    onSuccess: () => toastSuccess('Configuration deleted successfully'),
-                  });
-                }}
-                confirmText="Delete"
-              />
-            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 bg-muted/30 p-3 rounded-lg border border-border/50">
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                Distance (km)
-              </span>
-              <span className="text-sm font-medium mt-0.5">
-                {fee.min_distance !== null && fee.max_distance !== null
-                  ? `${fee.min_distance} - ${fee.max_distance}`
-                  : 'N/A'}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                Base Fee
-              </span>
-              <span className="text-sm font-bold text-primary mt-0.5">${fee.base_fee}</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                Per Km Fee
-              </span>
-              <span className="text-sm font-medium mt-0.5">${fee.per_km_fee || 0}</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                Free Above
-              </span>
-              <span className="text-sm font-semibold text-emerald-600 mt-0.5">
-                {fee.free_above ? `$${fee.free_above}` : 'None'}
-              </span>
-            </div>
+          <div className="flex items-center justify-end gap-2 border-t bg-muted/5 px-4 py-2.5">
+            <Link href={`/shipping-fees/${fee.id}`}>
+              <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
+                Edit
+              </Button>
+            </Link>
+            <ConfirmDialog
+              title="Delete Configuration"
+              description={`Are you sure you want to delete the configuration for ${fee.country}?`}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              }
+              onConfirm={() => {
+                deleteFee.mutate(fee.id, {
+                  onSuccess: () => toastSuccess('Configuration deleted successfully'),
+                });
+              }}
+              confirmText="Delete"
+            />
           </div>
         </div>
       )}

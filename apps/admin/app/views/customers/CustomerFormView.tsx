@@ -156,7 +156,7 @@ export function CustomerFormView({
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-10">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Link href="/customers">
             <Button variant="outline" size="icon" className="h-8 w-8" type="button">
@@ -168,7 +168,12 @@ export function CustomerFormView({
           </h2>
         </div>
 
-        <Button variant="outline" type="button" onClick={() => router.push('/customers')}>
+        <Button
+          variant="outline"
+          type="button"
+          className="w-full sm:w-auto"
+          onClick={() => router.push('/customers')}
+        >
           {isCreateMode ? 'Cancel' : 'Back to Customers'}
         </Button>
       </div>
@@ -186,11 +191,16 @@ export function CustomerFormView({
             </CardContent>
           </Card>
 
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" type="button" onClick={() => router.push('/customers')}>
+          <div className="flex flex-col sm:flex-row justify-end gap-2">
+            <Button
+              variant="outline"
+              type="button"
+              className="flex-1 sm:flex-none"
+              onClick={() => router.push('/customers')}
+            >
               Discard
             </Button>
-            <Button type="submit" disabled={isCreateSubmitting}>
+            <Button type="submit" className="flex-1 sm:flex-none" disabled={isCreateSubmitting}>
               {isCreateSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Save Customer
             </Button>

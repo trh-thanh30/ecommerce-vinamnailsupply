@@ -247,8 +247,7 @@ export function CouponTable() {
 
         <div className="flex items-center justify-end gap-2 border-t bg-muted/5 px-4 py-2.5">
           <Link href={`/coupons/${coupon.id}`}>
-            <Button variant="ghost" size="sm" className="h-8 px-3 text-xs font-semibold">
-              <Edit className="mr-1.5 h-3.5 w-3.5" />
+            <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
               Edit
             </Button>
           </Link>
@@ -258,11 +257,10 @@ export function CouponTable() {
             trigger={
               <Button
                 variant="ghost"
-                size="sm"
-                className="h-8 px-3 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                size="icon"
+                className="h-8 w-8 text-destructive hover:bg-destructive/10"
               >
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                Delete
+                <Trash2 className="h-4 w-4" />
               </Button>
             }
             onConfirm={() => {
