@@ -18,6 +18,7 @@ import {
   XCircle,
   History,
   CreditCard,
+  RotateCw,
   Coins,
 } from 'lucide-react';
 
@@ -275,7 +276,7 @@ export function OrderTableToolbar({
       <div className="hidden h-6 w-px bg-border sm:block" />
 
       {/* Date Range Picker */}
-      <div className="flex min-w-0 items-center gap-1">
+      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
         <DatePickerWithRange
           date={{
             from: dateRange?.from ? new Date(dateRange.from) : undefined,
@@ -291,20 +292,36 @@ export function OrderTableToolbar({
                 : undefined,
             )
           }
+          className="w-full sm:w-[300px] flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs"
           disabled={{ after: new Date() }}
         />
+
+        {/* Reset to default date range */}
         {dateRange &&
           (dateRange.from !== initialDateRange?.from || dateRange.to !== initialDateRange?.to) && (
             <Button
               variant="ghost"
               size="sm"
-              className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+              className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-primary/10 hover:text-primary"
               onClick={() => onDateRangeChange(initialDateRange)}
-              title="Reset to default date range"
+              title="Reset to default range"
             >
-              <X className="h-3.5 w-3.5" />
+              <RotateCw className="h-3.5 w-3.5" />
             </Button>
           )}
+
+        {/* Clear date filter */}
+        {dateRange && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => onDateRangeChange(undefined)}
+            title="Clear date filter"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        )}
       </div>
     </div>
   );

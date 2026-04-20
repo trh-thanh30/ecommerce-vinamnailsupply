@@ -382,7 +382,9 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                   {order.receiver_name.charAt(0)}
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-semibold text-lg uppercase">{order.receiver_name}</span>
+                  <span className="font-semibold text-sm md:text-lg uppercase">
+                    {order.receiver_name}
+                  </span>
                   <span className="text-xs text-muted-foreground font-bold">REGULAR CUSTOMER</span>
                 </div>
               </div>
