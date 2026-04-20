@@ -8,12 +8,13 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, Save } from 'lucide-react';
+import { ChevronLeft, Loader2, MoreHorizontal, RotateCcw, Save } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -33,29 +34,29 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
   const { data: brand, isLoading: isFetching } = useBrand(id as string);
   const createBrand = useCreateBrand();
   const updateBrand = useUpdateBrand(id as string);
+  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+
+  const defaultFormValues = useMemo<BrandFormData>(
+    () => ({
+      name: brand?.name || '',
+      slug: brand?.slug || '',
+      description: brand?.description || '',
+      logo_url: brand?.logo_url || '',
+      status: brand?.status || 'ACTIVE',
+    }),
+    [brand],
+  );
 
   const form = useForm<BrandFormData>({
     resolver: zodResolver(brandSchema),
-    defaultValues: {
-      name: '',
-      slug: '',
-      description: '',
-      logo_url: '',
-      status: 'ACTIVE',
-    },
+    defaultValues: defaultFormValues,
   });
 
   useEffect(() => {
     if (brand && isEdit) {
-      form.reset({
-        name: brand.name,
-        slug: brand.slug,
-        description: brand.description || '',
-        logo_url: brand.logo_url || '',
-        status: brand.status,
-      });
+      form.reset(defaultFormValues);
     }
-  }, [brand, isEdit, form]);
+  }, [brand, defaultFormValues, isEdit, form]);
 
   const onSubmit = async (data: BrandFormData) => {
     try {
@@ -75,9 +76,24 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
 
   const isPending = createBrand.isPending || updateBrand.isPending;
 
+  const handleBack = () => {
+    setIsQuickActionOpen(false);
+    router.back();
+  };
+
+  const handleDiscard = () => {
+    form.reset(defaultFormValues);
+    setIsQuickActionOpen(false);
+  };
+
+  const handleQuickSubmit = () => {
+    setIsQuickActionOpen(false);
+    void form.handleSubmit(onSubmit)();
+  };
+
   if (isEdit && isFetching) {
     return (
-      <div className="flex h-100 items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -86,26 +102,36 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
-      className="flex-1 space-y-4 p-4 md:p-8 pt-6 max-w-6xl mx-auto"
+      className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <Link href="/brands">
-            <Button variant="ghost" size="icon" className="h-8 w-8 cursor-pointer" type="button">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0 cursor-pointer"
+              type="button"
+            >
               <ChevronLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h2 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">
             {isEdit ? 'Edit Brand' : 'Create Brand'}
           </h2>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Link href="/brands">
-            <Button variant="outline" type="button" disabled={isPending}>
+            <Button
+              variant="outline"
+              type="button"
+              disabled={isPending}
+              className="w-full sm:w-auto"
+            >
               Cancel
             </Button>
           </Link>
-          <Button type="submit" disabled={isPending} className="cursor-pointer">
+          <Button type="submit" disabled={isPending} className="w-full cursor-pointer sm:w-auto">
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             <Save className="mr-2 h-4 w-4" />
             {isEdit ? 'Update Brand' : 'Save Brand'}
@@ -113,9 +139,9 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-2 space-y-4">
-          <Card>
+      <div className="grid min-w-0 gap-4 md:grid-cols-3">
+        <div className="space-y-4 md:col-span-2">
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle>Basic Information</CardTitle>
               <CardDescription>The essential details of your brand.</CardDescription>
@@ -162,7 +188,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
         </div>
 
         <div className="space-y-4">
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle>Status & Media</CardTitle>
               <CardDescription>Brand availability and identity.</CardDescription>
@@ -216,6 +242,55 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
             </CardContent>
           </Card>
         </div>
+      </div>
+      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
+        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              size="icon-lg"
+              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
+              aria-label="Open quick actions"
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" side="top" className="w-56 p-2">
+            <div className="space-y-1">
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={handleBack}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={handleDiscard}
+              >
+                <RotateCcw className="h-4 w-4" />
+                Discard
+              </Button>
+              <Button
+                type="button"
+                className="w-full justify-start"
+                disabled={isPending}
+                onClick={handleQuickSubmit}
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {isEdit ? 'Update Brand' : 'Save Brand'}
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
     </form>
   );
