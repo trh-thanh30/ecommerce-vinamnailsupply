@@ -13,6 +13,7 @@ import {
 } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { cn } from '@repo/ui/lib/utils';
 import { NumericInput } from '@repo/ui/numeric-input';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
@@ -101,7 +102,7 @@ export function VariantModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-150 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:max-w-150 sm:rounded-lg sm:px-6">
         <form
           onSubmit={(e) => {
             e.stopPropagation();
@@ -115,7 +116,7 @@ export function VariantModal({
 
           <div className="grid gap-4 py-4">
             {/* Row 1: Name + SKU */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="v_name">Variant Name *</Label>
                 <Input
@@ -140,7 +141,7 @@ export function VariantModal({
             </div>
 
             {/* Row 2: Price + Wholesale + Cost Price */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor="v_price">Price *</Label>
                 <Controller
@@ -228,14 +229,17 @@ export function VariantModal({
               </div>
               <div className="space-y-2">
                 {fields.map((field, index) => (
-                  <div key={field.id} className="flex gap-2 items-center">
-                    <div className="flex-1">
+                  <div
+                    key={field.id}
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center"
+                  >
+                    <div className="min-w-0">
                       <Input
                         placeholder="Name (e.g. Color)"
                         {...form.register(`options.${index}.name` as const)}
                       />
                     </div>
-                    <div className="flex-1">
+                    <div className="min-w-0">
                       <Input
                         placeholder="Value (e.g. Red)"
                         {...form.register(`options.${index}.value` as const)}
@@ -245,6 +249,7 @@ export function VariantModal({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
+                      className="justify-self-end sm:justify-self-auto"
                       onClick={() => remove(index)}
                       disabled={fields.length === 1}
                     >
@@ -256,7 +261,7 @@ export function VariantModal({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="mt-2"
+                  className="mt-2 w-full sm:w-auto"
                   onClick={() => append({ name: '', value: '' })}
                 >
                   <Plus className="h-4 w-4 mr-2" /> Add Option
@@ -281,7 +286,7 @@ export function VariantModal({
                 />
               </div>
 
-              <div className={isTracking ? 'grid grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4'}>
+              <div className={cn('grid grid-cols-1 gap-4', isTracking && 'sm:grid-cols-2')}>
                 <div className="space-y-2">
                   <Label htmlFor="v_quantity">Stock Quantity</Label>
                   <Controller
@@ -325,16 +330,17 @@ export function VariantModal({
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
             <Button
               type="button"
               variant="outline"
+              className="w-full sm:w-auto"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Save Variant
             </Button>
