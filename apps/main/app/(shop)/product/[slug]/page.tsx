@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: product.name,
       description:
-        product.description?.substring(0, 160) || `Buy ${product.name} at Hollywood Nails Supply`,
+        product.description?.substring(0, 160) || `Buy ${product.name} at Moonshie Gel & Polish`,
       openGraph: {
         title: product.name,
         description: product.description?.substring(0, 160),

@@ -3,7 +3,7 @@ import { OrderSuccessView } from '@/app/views';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Order Successful | Hollywood Nails Supply',
+  title: 'Order Successful | Moonshie Gel & Polish',
   description: 'Your order has been placed successfully. Thank you for shopping with us!',
 };
 
