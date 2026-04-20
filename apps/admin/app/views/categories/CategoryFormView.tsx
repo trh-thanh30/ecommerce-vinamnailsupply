@@ -13,11 +13,12 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { ChevronLeft, Loader2, Plus } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
+import { ChevronLeft, Loader2, MoreHorizontal, Plus, RotateCcw, Save } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -44,16 +45,22 @@ export function CategoryFormView({
   const isSubmitting = createCategory.isPending || updateCategory.isPending;
 
   const [open, setOpen] = useState<boolean>(false);
+  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
 
-  const form = useForm<CategoryFormValues>({
-    resolver: zodResolver(categorySchema),
-    defaultValues: {
+  const defaultFormValues = useMemo<CategoryFormValues>(
+    () => ({
       name: initialData?.name || '',
       description: initialData?.description || '',
       parent_id: initialData?.parent_id || null,
       child_ids: (initialData as CategoryFormValues)?.child_ids || [],
       is_active: initialData?.is_active ?? true,
-    },
+    }),
+    [initialData],
+  );
+
+  const form = useForm<CategoryFormValues>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: defaultFormValues,
   });
 
   const onSubmit = (data: CategoryFormValues) => {
@@ -85,38 +92,60 @@ export function CategoryFormView({
     }
   };
 
+  const handleBack = () => {
+    setIsQuickActionOpen(false);
+    router.back();
+  };
+
+  const handleDiscard = () => {
+    form.reset(defaultFormValues);
+    setIsQuickActionOpen(false);
+  };
+
+  const handleQuickSubmit = () => {
+    setIsQuickActionOpen(false);
+    void form.handleSubmit(onSubmit)();
+  };
+
   return (
     <>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-4xl mx-auto pb-10">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6"
+      >
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <Link href="/categories">
-              <Button variant="outline" size="icon-sm" className="h-8 w-8" type="button">
+              <Button variant="outline" size="icon-sm" className="h-8 w-8 shrink-0" type="button">
                 <ChevronLeft className="h-4 w-4" />
               </Button>
             </Link>
-            <h2 className="text-2xl font-semibold tracking-tight">
+            <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
               {mode === 'create' ? 'Add Category' : 'Edit Category'}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
-              className="cursor-pointer"
+              className="w-full cursor-pointer sm:w-auto"
               type="button"
               onClick={() => router.push('/categories')}
             >
               Discard
             </Button>
-            <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
+            <Button
+              className="w-full cursor-pointer sm:w-auto"
+              type="submit"
+              disabled={isSubmitting}
+            >
               {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {mode === 'create' ? 'Save Category' : 'Update Category'}
             </Button>
           </div>
         </div>
 
-        <div className="grid gap-6">
-          <Card>
+        <div className="grid min-w-0 gap-6">
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle>General Information</CardTitle>
               <CardDescription>Enter the basic category details.</CardDescription>
@@ -138,14 +167,14 @@ export function CategoryFormView({
                 )}
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <Label htmlFor="child_ids">Child Categories</Label>
                   {mode === 'edit' && categoryId && (
                     <Button
                       onClick={() => setOpen(true)}
                       variant="outline"
                       size="icon-sm"
-                      className="h-8 w-8 hover:cursor-pointer"
+                      className="h-8 w-8 shrink-0 hover:cursor-pointer"
                       type="button"
                     >
                       <Plus size={20} />
@@ -200,6 +229,55 @@ export function CategoryFormView({
           </Card>
         </div>
       </form>
+      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
+        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              size="icon-lg"
+              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
+              aria-label="Open quick actions"
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" side="top" className="w-56 p-2">
+            <div className="space-y-1">
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={handleBack}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={handleDiscard}
+              >
+                <RotateCcw className="h-4 w-4" />
+                Discard
+              </Button>
+              <Button
+                type="button"
+                className="w-full justify-start"
+                disabled={isSubmitting}
+                onClick={handleQuickSubmit}
+              >
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {mode === 'create' ? 'Save Category' : 'Update Category'}
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
       <CreateCategoryModal open={open} onOpenChange={() => setOpen(false)} />
     </>
   );
