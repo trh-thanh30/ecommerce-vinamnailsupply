@@ -65,19 +65,19 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
       throw new ValidationError(this.errorMessages.ACCOUNT_INACTIVE);
     }
     // Check if user requires verification
-    // if (!user.is_verified) {
-    //   const sessionId = await this.verificationSessionService.createSession(
-    //     user.email,
-    //   );
-    //   throw new ValidationError(
-    //     this.errorMessages.EMAIL_NOT_VERIFIED,
-    //     'EMAIL_NOT_VERIFIED',
-    //     {
-    //       requiresVerification: true,
-    //       sessionId,
-    //     },
-    //   );
-    // }
+    if (!user.is_verified) {
+      const sessionId = await this.verificationSessionService.createSession(
+        user.email,
+      );
+      throw new ValidationError(
+        this.errorMessages.EMAIL_NOT_VERIFIED,
+        'EMAIL_NOT_VERIFIED',
+        {
+          requiresVerification: true,
+          sessionId,
+        },
+      );
+    }
 
     // Validate user can login
     this.validateUserCanLogin(user);

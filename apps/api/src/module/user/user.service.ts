@@ -40,6 +40,12 @@ export class UsersService {
     });
   }
 
+  async findByPhone(phone: string): Promise<User | null> {
+    return this.prismaService.user.findUnique({
+      where: { phone },
+    });
+  }
+
   /**
    * Find user by email or username
    * @param identifier - Email or username

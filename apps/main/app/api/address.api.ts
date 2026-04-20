@@ -1,4 +1,4 @@
-import { http, type ApiResponse } from '@repo/shared';
+import { http, type ApiResponse, type PaginationInfo } from '@repo/shared';
 import { AddressFormData } from '../schema/address.schema';
 
 export interface Address extends AddressFormData {
@@ -18,9 +18,35 @@ export interface AddressSearchResult {
   country: string;
 }
 
+export interface AddressListParams {
+  q?: string;
+  page?: number;
+  limit?: number;
+  sort_by?:
+    | 'created_at'
+    | 'updated_at'
+    | 'first_name'
+    | 'last_name'
+    | 'city'
+    | 'country'
+    | 'is_default';
+  sort?: 'asc' | 'desc';
+  city?: string;
+  state?: string;
+  country?: string;
+  is_default?: boolean;
+}
+
+export type AddressListResponse = ApiResponse<Address[]> & {
+  pagination: PaginationInfo & {
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+};
+
 export const addressApi = {
-  getAddresses: async (): Promise<ApiResponse<Address[]>> => {
-    const response = await http.get<ApiResponse<Address[]>>('/address');
+  getAddresses: async (params?: AddressListParams): Promise<AddressListResponse> => {
+    const response = await http.get<AddressListResponse>('/address', { params });
     return response.data;
   },
 

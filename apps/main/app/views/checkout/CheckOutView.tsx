@@ -74,7 +74,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { dirtyFields, errors, touchedFields },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema) as Resolver<CheckoutFormData>,
     mode: 'onTouched',
@@ -102,10 +102,19 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
 
   // Dynamically set billing email if user logs in during checkout and it's currently empty
   useEffect(() => {
-    if (user?.email && !billingEmail) {
-      setValue('billing_email', user.email);
+    if (
+      user?.email &&
+      !billingEmail &&
+      !dirtyFields.billing_email &&
+      !touchedFields.billing_email
+    ) {
+      setValue('billing_email', user.email, {
+        shouldDirty: false,
+        shouldTouch: false,
+        shouldValidate: true,
+      });
     }
-  }, [user?.email, billingEmail, setValue]);
+  }, [user?.email, billingEmail, dirtyFields.billing_email, touchedFields.billing_email, setValue]);
 
   // --- Checkout Preview Logic ---
   const billingAddressId = watch('billing_address_id');
