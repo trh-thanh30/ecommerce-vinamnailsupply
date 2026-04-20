@@ -33,19 +33,19 @@ export function DataTableCard<T>({
   ...tableProps
 }: DataTableCardProps<T>) {
   return (
-    <Card className="flex flex-col flex-1 min-h-0">
-      <CardHeader className="pb-3 shrink-0">
-        <div className="flex items-center justify-between gap-3">
-          <div className="relative w-full max-sm:max-w-none max-w-sm">
+    <Card className="flex min-w-0 flex-1 flex-col min-h-0 overflow-hidden">
+      <CardHeader className="shrink-0 pb-3">
+        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="relative w-full min-w-0 max-w-full md:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={searchPlaceholder}
-              className="pl-8"
+              className="w-full min-w-0 pl-8"
               value={searchQuery ?? ''}
               onChange={(e) => onSearchChange?.(e.target.value)}
             />
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row md:shrink-0">
             {sortSelect}
             {showDatePicker && onDateRangeChange && (
               <DatePickerWithRange
@@ -64,12 +64,13 @@ export function DataTableCard<T>({
                   )
                 }
                 disabled={{ after: new Date() }}
+                className="min-w-0 w-full [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate md:w-auto"
               />
             )}
           </div>
         </div>
       </CardHeader>
-      <CardContent className="flex-1 min-h-0 overflow-hidden">
+      <CardContent className="flex-1 min-h-0 min-w-0 overflow-hidden">
         <DataTable
           renderSubRow={tableProps.renderSubRow}
           getRowId={tableProps.getRowId}
