@@ -41,7 +41,7 @@ export function ShippingFeeTable() {
               )}
             </div>
             <div className="flex flex-col">
-              <span className="font-bold">{fee.country}</span>
+              <span className="font-semibold">{fee.country}</span>
               <span className="text-xs text-muted-foreground">{fee.area || 'All Areas'}</span>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function ShippingFeeTable() {
       {
         header: 'Base Fee',
         accessorKey: 'base_fee',
-        cell: (fee) => <span className="font-bold">${fee.base_fee}</span>,
+        cell: (fee) => <span className="font-semibold">${fee.base_fee}</span>,
       },
       {
         header: 'Per Km Fee',

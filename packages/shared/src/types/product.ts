@@ -66,6 +66,8 @@ export interface ProductQueryParams {
   sort?: 'asc' | 'desc';
   min_base_price?: number;
   max_base_price?: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 export type CreateProductPayload = {

@@ -52,7 +52,7 @@ export function CouponTable() {
               <Tag className="h-4 w-4 text-primary" />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-primary font-mono">{coupon.code}</span>
+              <span className="font-semibold text-primary font-mono">{coupon.code}</span>
               <span className="text-xs text-muted-foreground">{coupon.name}</span>
             </div>
           </div>
@@ -80,7 +80,7 @@ export function CouponTable() {
         header: 'Value',
         accessorKey: 'discount_value',
         cell: (coupon) => (
-          <span className="font-bold">
+          <span className="font-semibold tracking-wider">
             {coupon.type === 'PERCENTAGE'
               ? `${coupon.discount_value}%`
               : `$${coupon.discount_value}`}

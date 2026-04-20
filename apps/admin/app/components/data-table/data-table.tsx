@@ -214,7 +214,7 @@ export function DataTable<T>({
                       onClick={(e) => {
                         const target = e.target as HTMLElement;
                         const isInteractive = !!target.closest(
-                          'button, a, input, select, textarea, [role="button"]',
+                          'button, a, input, select, textarea, [role="button"], [data-confirm-dialog-trigger="true"], [data-confirm-dialog-content="true"], [role="dialog"], [role="alertdialog"]',
                         );
                         if (isInteractive) return;
                         if (renderSubRow) toggleRow(rowId);

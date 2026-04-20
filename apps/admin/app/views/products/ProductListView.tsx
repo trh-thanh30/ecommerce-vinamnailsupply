@@ -16,16 +16,20 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { cn } from '@repo/ui/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertTriangle,
+  ArrowUpDown,
   BarChart3,
+  Calendar,
   CheckCircle2,
   ChevronRight,
   Package,
   Plus,
   RefreshCw,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -69,12 +73,22 @@ export function ProductListView() {
     dateRange,
     setCurrentPage,
     setPageSize,
+    clearSort,
     setSearchQuery,
+    resetAll,
+    setSortDirect,
     setDateRange,
     handleSort,
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
+  const appliedDateRange =
+    dateRange?.from && dateRange?.to
+      ? {
+          startDate: dateRange.from,
+          endDate: dateRange.to,
+        }
+      : undefined;
 
   const {
     data,
@@ -87,6 +101,8 @@ export function ProductListView() {
     page: currentPage,
     sort_by: sortField || 'created_at',
     sort: sortOrder || 'desc',
+    startDate: appliedDateRange?.startDate,
+    endDate: appliedDateRange?.endDate,
   });
 
   const {
@@ -104,6 +120,63 @@ export function ProductListView() {
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || sortField || sortOrder || dateRange?.from || dateRange?.to,
+  );
+  const sortSelect = (
+    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <Select
+        value={sortField && sortOrder ? `${sortField}__${sortOrder}` : 'none'}
+        onValueChange={(value) => {
+          if (value === 'none') {
+            clearSort();
+            return;
+          }
+
+          const [field, order] = value.split('__');
+          if (field) {
+            setSortDirect(field, (order ?? 'desc') as 'asc' | 'desc');
+          }
+        }}
+      >
+        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[200px] [&>span]:truncate">
+          <div className="flex min-w-0 items-center gap-2">
+            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <SelectValue placeholder="Sort by created" />
+          </div>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none" className="text-xs font-medium text-muted-foreground">
+            Default order
+          </SelectItem>
+          <SelectItem value="created_at__desc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Newest first</span>
+            </div>
+          </SelectItem>
+          <SelectItem value="created_at__asc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Oldest first</span>
+            </div>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      {hasActiveFilters && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 shrink-0 border border-dashed text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+          onClick={resetAll}
+          title="Clear filters"
+        >
+          <X className="h-3.5 w-3.5" />
+        </Button>
+      )}
+    </div>
+  );
 
   // Compute stats from the real backend data
   const productStats = useMemo(() => {
@@ -573,6 +646,7 @@ export function ProductListView() {
             dateRange={dateRange}
             onDateRangeChange={setDateRange}
             showDatePicker={true}
+            sortSelect={sortSelect}
             data={products}
             columns={columns}
             renderMobileCard={renderMobileCard}

@@ -53,8 +53,27 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
-      <AlertDialogContent>
+      {trigger && (
+        <AlertDialogTrigger asChild>
+          <div
+            className="contents"
+            data-confirm-dialog-trigger="true"
+            role="presentation"
+            tabIndex={-1}
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            {trigger}
+          </div>
+        </AlertDialogTrigger>
+      )}
+      <AlertDialogContent
+        data-confirm-dialog-content="true"
+        onClick={(event) => event.stopPropagation()}
+        onMouseDown={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

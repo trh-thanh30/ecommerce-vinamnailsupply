@@ -142,7 +142,11 @@ export function SettingsView() {
               </div>
 
               <div className="flex justify-end pt-2">
-                <Button type="submit" disabled={changePassword.isPending}>
+                <Button
+                  type="submit"
+                  disabled={changePassword.isPending}
+                  className="cursor-pointer"
+                >
                   {changePassword.isPending ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : (
