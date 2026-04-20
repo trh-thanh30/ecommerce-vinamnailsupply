@@ -11,7 +11,6 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   Package,
-  PanelLeftClose,
   Settings,
   ShoppingCart,
   Tags,
@@ -203,17 +202,6 @@ export function Sidebar() {
     >
       <div className="flex h-full flex-col px-3 py-4">
         <div className="relative mb-4 flex items-center justify-between px-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute right-4 top-4 lg:hidden"
-            aria-label="Close navigation menu"
-            onClick={() => setIsSidebarMobileOpen(false)}
-          >
-            <PanelLeftClose className="h-5 w-5" />
-          </Button>
-
           {!isCompact ? (
             <Link href="/" className="mx-auto flex items-center justify-center">
               <div className="relative h-20 w-60">

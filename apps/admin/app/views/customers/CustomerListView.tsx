@@ -238,7 +238,7 @@ export function CustomerListView() {
 
                     <div className="grid grid-cols-2 gap-3 bg-muted/30 p-3 rounded-lg border border-border/50">
                       <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                           Username
                         </span>
                         <span className="text-sm font-medium mt-0.5 truncate">
@@ -246,11 +246,30 @@ export function CustomerListView() {
                         </span>
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                           Customer Tier
                         </span>
-                        <span className="text-sm font-bold text-primary mt-0.5">
+                        <span className="text-sm font-semibold text-primary mt-0.5">
                           {customer.user?.customer_tier || 'MEMBER'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 rounded-lg border border-dashed border-border/70 px-3 py-3">
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Phone
+                        </span>
+                        <span className="mt-0.5 truncate text-xs font-medium">
+                          {customer.phone || '—'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Created
+                        </span>
+                        <span className="mt-0.5 text-xs font-medium">
+                          {formatDate(customer.created_at)}
                         </span>
                       </div>
                     </div>
