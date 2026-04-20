@@ -121,15 +121,22 @@ export default function Footer() {
             <ul className="space-y-4 text-sm text-gray-900/70 font-medium">
               <li className="flex items-start space-x-3">
                 <MapPin size={18} className="text-primary-400 shrink-0 mt-0.5" />
-                <span>123 Nail Avenue, Fashion District, London, UK</span>
+                <span>Regent Street, Liverpool, United Kingdom, L3 7BN</span>
               </li>
               <li className="flex items-center space-x-3">
                 <Phone size={18} className="text-primary-400 shrink-0" />
-                <span>+44 20 1234 5678</span>
+                <a href="tel:+447727630150" className="transition-colors hover:text-primary-400">
+                  +44 7727 630150
+                </a>
               </li>
               <li className="flex items-center space-x-3">
                 <Mail size={18} className="text-primary-400 shrink-0" />
-                <span>hello@nailsupplies.co.uk</span>
+                <a
+                  href="mailto:vinamsupply@gmail.com"
+                  className="transition-colors hover:text-primary-400"
+                >
+                  vinamsupply@gmail.com
+                </a>
               </li>
               <li className="flex items-start space-x-3 pt-2">
                 <Clock size={18} className="text-primary-400 shrink-0 mt-0.5" />
