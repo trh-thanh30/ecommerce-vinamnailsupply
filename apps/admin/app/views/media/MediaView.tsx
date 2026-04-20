@@ -45,15 +45,18 @@ export default function MediaView() {
   const assetList = data?.pages.flatMap((page) => page.data?.data || []) || [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">System Assets</h1>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">System Assets</h1>
           <p className="text-muted-foreground">
             Browse and manage all uploaded assets including products, thumbnails, and banners.
           </p>
         </div>
-        <Button onClick={() => setIsUploadOpen(true)} className="gap-2 shadow-sm rounded-full px-5">
+        <Button
+          onClick={() => setIsUploadOpen(true)}
+          className="w-full gap-2 rounded-full px-5 shadow-sm sm:w-auto"
+        >
           <Upload className="size-4" />
           Upload Thumbnail
         </Button>
@@ -66,14 +69,14 @@ export default function MediaView() {
         </CardHeader>
         <CardContent className="px-0">
           {isLoading && assetList.length === 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 xl:grid-cols-6">
               {Array.from({ length: 10 }).map((_, i) => (
                 <Skeleton key={i} className="aspect-square rounded-xl" />
               ))}
             </div>
           ) : assetList.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 xl:grid-cols-6">
                 {assetList.map((asset) => (
                   <AssetItem
                     key={asset.id}
@@ -139,7 +142,7 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
   const isImage = ['IMAGE', 'THUMBNAIL', 'BANNER'].includes(asset.type);
 
   return (
-    <div className="group relative aspect-square rounded-xl overflow-hidden border bg-card hover:border-primary/50 transition-all duration-300 shadow-sm hover:shadow-md">
+    <div className="group relative aspect-square overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-300 hover:border-primary/50 hover:shadow-md">
       {isImage ? (
         <Image
           src={asset.url}
@@ -179,8 +182,8 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
       </div>
 
       {/* Overlay Actions */}
-      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
-        <div className="flex gap-2">
+      <div className="absolute inset-0 flex flex-col justify-between bg-black/60 p-3 opacity-100 transition-all duration-300 backdrop-blur-[2px] md:items-center md:justify-center md:gap-3 md:p-0 md:opacity-0 md:group-hover:opacity-100">
+        <div className="flex justify-end gap-2 md:justify-center">
           <Button
             size="icon-xs"
             variant="secondary"
@@ -206,11 +209,11 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
             )}
           </Button>
         </div>
-        <div className="text-[9px] text-white/90 text-center px-3 space-y-0.5">
-          <p className="font-bold truncate w-28 uppercase tracking-tighter">
+        <div className="mt-auto text-[10px] text-white/90 md:mt-0 md:px-3 md:text-center">
+          <p className="truncate font-bold uppercase tracking-tight md:w-28">
             {asset.original_name}
           </p>
-          <p className="opacity-70">{format(new Date(asset.created_at), 'MMM d, yyyy')}</p>
+          <p className="mt-0.5 opacity-70">{format(new Date(asset.created_at), 'MMM d, yyyy')}</p>
           <p className="opacity-50">{(asset.size / 1024).toFixed(1)} KB</p>
         </div>
       </div>
