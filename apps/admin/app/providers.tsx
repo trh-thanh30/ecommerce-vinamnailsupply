@@ -27,6 +27,13 @@ function AuthInitializer() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  tokenStore.configure({
+    storageKey: 'admin_at',
+    refreshFlagKey: 'admin_has_rt',
+    refreshFlagCookieName: 'admin_has_rt',
+    authContext: 'admin',
+  });
+
   const [queryClient] = useState(
     () =>
       new QueryClient({

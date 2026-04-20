@@ -67,7 +67,7 @@ export const useAuth = () => {
   return {
     user: userQuery.data,
     isLoading: userQuery.isLoading && (!!token || tokenStore.hasRefreshToken()),
-    isAuthenticated: !!userQuery.data,
+    isAuthenticated: userQuery.data?.role === 'ADMIN',
     login: loginMutation,
     logout: logoutMutation,
     updateProfile: updateProfileMutation,

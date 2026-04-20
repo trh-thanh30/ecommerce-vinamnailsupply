@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Inject,
   Patch,
   Post,
@@ -22,7 +23,12 @@ import { RefreshTokenUseCase } from 'app/module/auth/use-cases/refresh-token.use
 import { UsersService } from 'app/module/user/user.service';
 import { ApiSuccess } from 'common/decorators';
 import { Public } from 'common/decorators/public.decorator';
-import { BadRequestError, ConflictError, NotFoundError } from 'common/response';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+} from 'common/response';
 import express from 'express';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -76,21 +82,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: express.Response,
   ) {
     const result = await this.loginUserUseCase.execute(dto, user_role.ADMIN);
-    res.cookie('refresh_token', result.refresh_token, {
-      httpOnly: this.configCookie.httpOnly,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-      partitioned: this.configCookie.partitioned,
-    });
-    res.cookie('has_rt', '1', {
-      httpOnly: false,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-    });
+    this.setRefreshCookies(res, 'admin', result.refresh_token);
 
     return {
       access_token: result.access_token,
@@ -111,22 +103,8 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: express.Response,
   ) {
-    const result = await this.loginUserUseCase.execute(dto);
-    res.cookie('refresh_token', result.refresh_token, {
-      httpOnly: this.configCookie.httpOnly,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-      partitioned: this.configCookie.partitioned,
-    });
-    res.cookie('has_rt', '1', {
-      httpOnly: false,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-    });
+    const result = await this.loginUserUseCase.execute(dto, user_role.USER);
+    this.setRefreshCookies(res, 'client', result.refresh_token);
 
     return {
       access_token: result.access_token,
@@ -144,27 +122,21 @@ export class AuthController {
   @Post('refresh')
   @ApiSuccess('Token refreshed successfully')
   async refresh(
+    @Headers('x-auth-context') authContext: string | undefined,
     @Req() req: express.Request,
     @Res({ passthrough: true }) res: express.Response,
   ): Promise<{ access_token: string }> {
-    const refreshToken = (req.cookies as Record<string, string>)?.refresh_token;
-    const result = await this.refreshTokenUseCase.execute(refreshToken);
+    const context = this.resolveAuthContext(authContext);
+    const cookieNames = this.getRefreshCookieNames(context);
+    const refreshToken = (req.cookies as Record<string, string>)?.[
+      cookieNames.refreshToken
+    ];
+    const result = await this.refreshTokenUseCase.execute(
+      refreshToken,
+      this.getRequiredRole(context),
+    );
 
-    res.cookie('refresh_token', result.refresh_token, {
-      httpOnly: this.configCookie.httpOnly,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-      partitioned: this.configCookie.partitioned,
-    });
-    res.cookie('has_rt', '1', {
-      httpOnly: false,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      maxAge: this.configCookie.maxAge,
-    });
+    this.setRefreshCookies(res, context, result.refresh_token);
 
     return {
       access_token: result.access_token,
@@ -173,7 +145,15 @@ export class AuthController {
 
   @Get('me')
   @ApiSuccess('User profile retrieved successfully')
-  async me(@User() user: CurrentUser) {
+  async me(
+    @User() user: CurrentUser,
+    @Headers('x-auth-context') authContext: string | undefined,
+  ) {
+    this.assertUserMatchesAuthContext(
+      user,
+      this.resolveAuthContext(authContext),
+    );
+
     const profile = await this.usersService.findById(user.id);
     if (!profile) {
       throw new NotFoundError('User not found');
@@ -186,8 +166,13 @@ export class AuthController {
   @ApiSuccess('User profile updated successfully')
   async updateProfile(
     @User() user: CurrentUser,
+    @Headers('x-auth-context') authContext: string | undefined,
     @Body() dto: UpdateProfileDto,
   ) {
+    this.assertUserMatchesAuthContext(
+      user,
+      this.resolveAuthContext(authContext),
+    );
     await this.assertProfileIsUnique(user.id, dto);
 
     const updated = await this.usersService.update(user.id, dto);
@@ -199,8 +184,14 @@ export class AuthController {
   @ApiSuccess('User avatar updated successfully')
   async updateAvatar(
     @User() user: CurrentUser,
+    @Headers('x-auth-context') authContext: string | undefined,
     @UploadedFile() file: Express.Multer.File,
   ) {
+    this.assertUserMatchesAuthContext(
+      user,
+      this.resolveAuthContext(authContext),
+    );
+
     if (!file) {
       throw new BadRequestError('Avatar file is required');
     }
@@ -224,32 +215,26 @@ export class AuthController {
   async changePassword(
     @User() user: CurrentUser,
     @Body() dto: ChangePasswordDto,
+    @Headers('x-auth-context') authContext: string | undefined,
     @Res({ passthrough: true }) res: express.Response,
   ) {
+    const context = this.resolveAuthContext(authContext);
+    this.assertUserMatchesAuthContext(user, context);
+
     const { success } = await this.changePasswordUseCase.execute(user.id, dto);
     if (success) {
-      res.clearCookie('refresh_token');
-      res.clearCookie('has_rt');
+      this.clearRefreshCookies(res, context);
     }
   }
 
   @Public()
   @Post('logout')
   @ApiSuccess('Logged out successfully')
-  logout(@Res({ passthrough: true }) res: express.Response) {
-    res.clearCookie('refresh_token', {
-      httpOnly: this.configCookie.httpOnly,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-      partitioned: this.configCookie.partitioned,
-    });
-    res.clearCookie('has_rt', {
-      httpOnly: false,
-      secure: this.configCookie.secure,
-      sameSite: this.configCookie.sameSite,
-      path: this.configCookie.path,
-    });
+  logout(
+    @Headers('x-auth-context') authContext: string | undefined,
+    @Res({ passthrough: true }) res: express.Response,
+  ) {
+    this.clearRefreshCookies(res, this.resolveAuthContext(authContext));
   }
 
   @Public()
@@ -333,5 +318,93 @@ export class AuthController {
       created_at: user.created_at,
       updated_at: user.updated_at,
     };
+  }
+
+  private resolveAuthContext(authContext?: string): 'client' | 'admin' {
+    return authContext === 'admin' ? 'admin' : 'client';
+  }
+
+  private getRefreshCookieNames(context: 'client' | 'admin') {
+    return context === 'admin'
+      ? { refreshToken: 'admin_refresh_token', refreshFlag: 'admin_has_rt' }
+      : { refreshToken: 'client_refresh_token', refreshFlag: 'client_has_rt' };
+  }
+
+  private getRequiredRole(context: 'client' | 'admin'): user_role {
+    return context === 'admin' ? user_role.ADMIN : user_role.USER;
+  }
+
+  private assertUserMatchesAuthContext(
+    user: CurrentUser,
+    context: 'client' | 'admin',
+  ): void {
+    if (user.role !== this.getRequiredRole(context)) {
+      throw new UnauthorizedError('Invalid session for this app');
+    }
+  }
+
+  private setRefreshCookies(
+    res: express.Response,
+    context: 'client' | 'admin',
+    refreshToken: string,
+  ) {
+    const cookieNames = this.getRefreshCookieNames(context);
+
+    res.cookie(cookieNames.refreshToken, refreshToken, {
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
+      partitioned: this.configCookie.partitioned,
+    });
+    res.cookie(cookieNames.refreshFlag, '1', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      maxAge: this.configCookie.maxAge,
+    });
+
+    this.clearLegacyRefreshCookies(res);
+  }
+
+  private clearRefreshCookies(
+    res: express.Response,
+    context: 'client' | 'admin',
+  ) {
+    const cookieNames = this.getRefreshCookieNames(context);
+
+    res.clearCookie(cookieNames.refreshToken, {
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      partitioned: this.configCookie.partitioned,
+    });
+    res.clearCookie(cookieNames.refreshFlag, {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+    });
+
+    this.clearLegacyRefreshCookies(res);
+  }
+
+  private clearLegacyRefreshCookies(res: express.Response) {
+    res.clearCookie('refresh_token', {
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+      partitioned: this.configCookie.partitioned,
+    });
+    res.clearCookie('has_rt', {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      path: this.configCookie.path,
+    });
   }
 }

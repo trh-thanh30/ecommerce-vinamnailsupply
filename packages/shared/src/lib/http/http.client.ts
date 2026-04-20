@@ -49,6 +49,7 @@ function isSilentAuthMessage(message: string): boolean {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 const REFRESH_ENDPOINT = '/auth/refresh';
+const AUTH_CONTEXT_HEADER = 'X-Auth-Context';
 
 // ─── Axios Instance ───────────────────────────────────────────────────────────
 
@@ -110,7 +111,12 @@ async function refreshAccessToken(): Promise<string> {
     const { data } = await axios.post<{ data: RefreshTokenResponse }>(
       `${BASE_URL}${REFRESH_ENDPOINT}`,
       {},
-      { withCredentials: true },
+      {
+        withCredentials: true,
+        headers: {
+          [AUTH_CONTEXT_HEADER]: tokenStore.getAuthContext(),
+        },
+      },
     );
 
     const newToken = data.data.access_token;
@@ -149,6 +155,7 @@ http.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config.headers[AUTH_CONTEXT_HEADER] = tokenStore.getAuthContext();
 
     return config;
   },

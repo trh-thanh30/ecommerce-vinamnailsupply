@@ -1,9 +1,25 @@
 const IS_SERVER = typeof window === 'undefined';
-const STORAGE_KEY = 'at';
-const RT_FLAG_KEY = 'has_rt';
+const LEGACY_STORAGE_KEY = 'at';
+const LEGACY_RT_FLAG_KEY = 'has_rt';
 
-let accessToken: string | null = !IS_SERVER ? localStorage.getItem(STORAGE_KEY) : null;
-let hasRT: boolean = !IS_SERVER ? localStorage.getItem(RT_FLAG_KEY) === '1' : false;
+type AuthContext = 'client' | 'admin';
+
+type TokenStoreConfig = {
+  storageKey: string;
+  refreshFlagKey: string;
+  refreshFlagCookieName: string;
+  authContext: AuthContext;
+};
+
+let config: TokenStoreConfig = {
+  storageKey: LEGACY_STORAGE_KEY,
+  refreshFlagKey: LEGACY_RT_FLAG_KEY,
+  refreshFlagCookieName: LEGACY_RT_FLAG_KEY,
+  authContext: 'client',
+};
+
+let accessToken: string | null = !IS_SERVER ? localStorage.getItem(config.storageKey) : null;
+let hasRT: boolean = !IS_SERVER ? localStorage.getItem(config.refreshFlagKey) === '1' : false;
 
 function hasRefreshTokenCookie(): boolean {
   if (IS_SERVER) return false;
@@ -11,18 +27,29 @@ function hasRefreshTokenCookie(): boolean {
   return document.cookie
     .split(';')
     .map((item) => item.trim())
-    .some((item) => item === `${RT_FLAG_KEY}=1`);
+    .some((item) => item === `${config.refreshFlagCookieName}=1`);
 }
 
 export const tokenStore = {
+  configure: (nextConfig: TokenStoreConfig): void => {
+    config = nextConfig;
+    accessToken = !IS_SERVER ? localStorage.getItem(config.storageKey) : null;
+    hasRT = !IS_SERVER ? localStorage.getItem(config.refreshFlagKey) === '1' : false;
+
+    if (!IS_SERVER) {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_RT_FLAG_KEY);
+    }
+  },
+  getAuthContext: (): AuthContext => config.authContext,
   get: (): string | null => accessToken,
   set: (token: string | null): void => {
     accessToken = token;
     if (!IS_SERVER) {
       if (token) {
-        localStorage.setItem(STORAGE_KEY, token);
+        localStorage.setItem(config.storageKey, token);
       } else {
-        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(config.storageKey);
       }
     }
   },
@@ -30,14 +57,14 @@ export const tokenStore = {
     accessToken = null;
     hasRT = false;
     if (!IS_SERVER) {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(RT_FLAG_KEY);
+      localStorage.removeItem(config.storageKey);
+      localStorage.removeItem(config.refreshFlagKey);
     }
   },
   clearAccessToken: (): void => {
     accessToken = null;
     if (!IS_SERVER) {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(config.storageKey);
     }
   },
   hasRefreshToken: (): boolean => {
@@ -47,7 +74,7 @@ export const tokenStore = {
     if (hasCookie) {
       hasRT = true;
       if (!IS_SERVER) {
-        localStorage.setItem(RT_FLAG_KEY, '1');
+        localStorage.setItem(config.refreshFlagKey, '1');
       }
     }
 
@@ -56,13 +83,13 @@ export const tokenStore = {
   setRefreshTokenFlag: (): void => {
     hasRT = true;
     if (!IS_SERVER) {
-      localStorage.setItem(RT_FLAG_KEY, '1');
+      localStorage.setItem(config.refreshFlagKey, '1');
     }
   },
   clearRefreshTokenFlag: (): void => {
     hasRT = false;
     if (!IS_SERVER) {
-      localStorage.removeItem(RT_FLAG_KEY);
+      localStorage.removeItem(config.refreshFlagKey);
     }
   },
 };
