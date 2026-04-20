@@ -1,30 +1,21 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import { useToast } from '@repo/shared';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
-import {
-  Edit2,
-  LayoutGrid,
-  Loader2,
-  MapPin,
-  Plus,
-  Search,
-  Table as TableIcon,
-  Trash2,
-} from 'lucide-react';
+import { Edit2, Loader2, MapPin, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Address } from '../../api/address.api';
 import { useAddress } from '../../hooks/useAddress';
 import { AddressFormData } from '../../schema/address.schema';
 import { AddressCard } from './AddressCard';
 import { AddressFormDialog } from './AddressFormDialog';
+import { ProfileViewType, ViewTypeToggle } from './ViewTypeToggle';
 
 export function AddressList() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [viewType, setViewType] = useState<'card' | 'table'>('card');
+  const [viewType, setViewType] = useState<ProfileViewType>('card');
   const [page, setPage] = useState(1);
   const limit = 9;
   const {
@@ -153,34 +144,7 @@ export function AddressList() {
             />
           </div>
 
-          <div className="hidden items-center rounded-sm bg-gray-50 p-2 sm:flex">
-            <button
-              type="button"
-              onClick={() => setViewType('card')}
-              className={cn(
-                'rounded-lg p-1.5 transition-all',
-                viewType === 'card'
-                  ? 'bg-white text-primary-400 shadow-sm'
-                  : 'text-zinc-400 hover:cursor-pointer hover:text-primary-400',
-              )}
-              aria-label="View as cards"
-            >
-              <LayoutGrid size={18} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewType('table')}
-              className={cn(
-                'rounded-lg p-1.5 transition-all',
-                viewType === 'table'
-                  ? 'bg-white text-primary-400 shadow-sm'
-                  : 'text-zinc-400 hover:cursor-pointer hover:text-primary-400',
-              )}
-              aria-label="View as table"
-            >
-              <TableIcon size={18} />
-            </button>
-          </div>
+          <ViewTypeToggle viewType={viewType} onViewTypeChange={setViewType} />
         </div>
       </div>
 
