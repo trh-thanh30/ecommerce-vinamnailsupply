@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { user_role } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
@@ -21,7 +22,10 @@ export class RefreshTokenUseCase extends BaseUseCase<
     super();
   }
 
-  async execute(refreshToken: string): Promise<RefreshTokenResponse> {
+  async execute(
+    refreshToken: string,
+    requiredRole?: user_role,
+  ): Promise<RefreshTokenResponse> {
     if (!refreshToken) {
       throw new UnauthorizedError('Refresh token is missing');
     }
@@ -53,6 +57,10 @@ export class RefreshTokenUseCase extends BaseUseCase<
             : 'null',
           incomingTokenPreview: refreshToken.substring(0, 10) + '...',
         });
+      }
+
+      if (requiredRole && user.role !== requiredRole) {
+        throw new UnauthorizedError('Invalid refresh token for this app');
       }
 
       // 3. Generate new token pair

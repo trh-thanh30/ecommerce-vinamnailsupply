@@ -77,6 +77,7 @@ async function bootstrap() {
         'Content-Type',
         'Accept',
         'Authorization',
+        'X-Auth-Context',
         'X-Requested-With',
         'apollo-require-preflight',
       ],
