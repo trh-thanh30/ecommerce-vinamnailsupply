@@ -68,29 +68,10 @@ export class InventoryService {
         take,
         orderBy,
         include: {
-          product: {
-            select: {
-              id: true,
-              name: true,
-              sku: true,
-              status: true,
-              base_price: true,
-              category: { select: { name: true } },
-              brand: { select: { name: true } },
-            },
-          },
+          product: true,
           variant: {
             include: {
-              product: {
-                select: {
-                  id: true,
-                  name: true,
-                  sku: true,
-                  status: true,
-                  category: { select: { name: true } },
-                  brand: { select: { name: true } },
-                },
-              },
+              product: true,
             },
           },
         },

@@ -17,6 +17,7 @@ export interface InventoryItem {
     name: string;
     sku: string | null;
     status: string;
+    slug: string;
     base_price: number;
     images: string[];
     category?: { name: string } | null;

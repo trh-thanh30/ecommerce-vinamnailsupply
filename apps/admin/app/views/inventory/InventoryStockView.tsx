@@ -588,7 +588,7 @@ export function InventoryStockView() {
             <div className="flex flex-col overflow-hidden">
               {product?.id ? (
                 <Link
-                  href={`/products/details/${product.id}`}
+                  href={`/products/details/${product.slug}`}
                   className="font-semibold whitespace-nowrap hover:underline text-primary text-sm truncate"
                 >
                   {item.variant_name || item.product_name || '—'}
