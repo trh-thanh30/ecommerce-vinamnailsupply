@@ -1,26 +1,39 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { addressApi, Address } from '../api/address.api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { addressApi, type AddressListParams } from '../api/address.api';
 import { AddressFormData } from '../schema/address.schema';
 
-export const useAddress = () => {
+export const useAddress = (params: AddressListParams = {}) => {
   const queryClient = useQueryClient();
 
   // Fetch all addresses for the current user
   const {
-    data: addresses = [],
+    data: addressResponse,
+    isFetching,
     isLoading,
     error,
-  } = useQuery<Address[]>({
-    queryKey: ['addresses'],
+  } = useQuery({
+    queryKey: ['addresses', params],
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
-      const response = await addressApi.getAddresses();
+      const response = await addressApi.getAddresses(params);
       const data = response.data || [];
-      return data.sort((a, b) => {
-        if (a.is_default && !b.is_default) return -1;
-        if (!a.is_default && b.is_default) return 1;
-        return 0;
-      });
+      return {
+        data: data.sort((a, b) => {
+          if (a.is_default && !b.is_default) return -1;
+          if (!a.is_default && b.is_default) return 1;
+          return 0;
+        }),
+        pagination: response.pagination,
+      };
     },
+  });
+
+  const addresses = addressResponse?.data || [];
+
+  const sortedAddresses = [...addresses].sort((a, b) => {
+    if (a.is_default && !b.is_default) return -1;
+    if (!a.is_default && b.is_default) return 1;
+    return 0;
   });
 
   // Create address mutation
@@ -67,21 +80,24 @@ export const useAddress = () => {
   });
 
   const getAddressById = (id: string) => {
-    return (addresses as Address[]).find((addr) => addr.id === id);
+    return sortedAddresses.find((addr) => addr.id === id);
   };
 
   const getDefaultAddress = () => {
-    return (addresses as Address[]).find((addr) => addr.is_default);
+    return sortedAddresses.find((addr) => addr.is_default);
   };
 
   return {
-    addresses: addresses as Address[],
-    isLoading:
-      isLoading ||
+    addresses: sortedAddresses,
+    pagination: addressResponse?.pagination,
+    isInitialLoading: isLoading && !addressResponse,
+    isFetching,
+    isMutating:
       createMutation.isPending ||
       updateMutation.isPending ||
       deleteMutation.isPending ||
       setDefaultMutation.isPending,
+    isLoading: isLoading || isFetching,
     error: (error as Error)?.message || null,
     createAddress: createMutation.mutateAsync,
     updateAddress: updateMutation.mutateAsync,

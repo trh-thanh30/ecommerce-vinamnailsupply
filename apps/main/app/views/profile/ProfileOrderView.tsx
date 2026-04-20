@@ -18,16 +18,15 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  LayoutGrid,
   Loader2,
   Package,
   Search,
-  Table as TableIcon,
   Truck,
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
 import React, { useState } from 'react';
+import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
 import { OrderDetailDialog } from './components/OrderDetailDialog';
 
 interface ReviewingItem {
@@ -66,7 +65,7 @@ const getStatusConfig = (status: OrderStatus) => {
 export default function ProfileOrderView() {
   const [activeFilter, setActiveFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [viewType, setViewType] = useState<'card' | 'table'>('card');
+  const [viewType, setViewType] = useState<ProfileViewType>('card');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [reviewingItem, setReviewingItem] = useState<ReviewingItem | null>(null);
@@ -96,20 +95,20 @@ export default function ProfileOrderView() {
 
   return (
     <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-10 border-b border-zinc-100 w-full">
-        <div className="space-y-2 flex-1">
-          <h1 className="text-2xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
-            <Package className="text-primary-400 shrink-0" size={32} />
-            My Orders
-          </h1>
-          <p className="text-sm text-zinc-500 font-medium">
-            Track and manage your boutique purchases
-          </p>
-        </div>
+      <div className="flex w-full flex-col justify-between gap-6 border-b border-zinc-100 pb-10 lg:flex-row lg:items-end">
+        <div className="flex flex-1 flex-col gap-6">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
+              <Package className="text-primary-400 shrink-0" size={32} />
+              My Orders
+            </h1>
+            <p className="text-sm text-zinc-500 font-medium">
+              Track and manage your boutique purchases, delivery updates, and payment details
+            </p>
+          </div>
 
-        {!isLoading && (
-          <div className="flex items-center gap-3 w-full sm:w-auto animate-in fade-in duration-500">
-            <div className="relative flex-1 sm:flex-none">
+          {!isLoading && (
+            <div className="relative w-full animate-in fade-in duration-500 lg:max-w-xl">
               <Search
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
                 size={18}
@@ -119,35 +118,18 @@ export default function ProfileOrderView() {
                 placeholder="Search orders..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 pr-4 py-2 bg-white border border-zinc-50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-400/20 focus:border-primary-400 transition-all w-full sm:w-64 shadow-sm"
+                className="w-full rounded-md border border-zinc-50 bg-white py-2 pr-4 pl-10 text-sm shadow-sm transition-all focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20 focus:outline-none"
               />
             </div>
+          )}
+        </div>
 
-            <div className="hidden sm:flex bg-gray-50 p-2 rounded-sm">
-              <button
-                onClick={() => setViewType('card')}
-                className={cn(
-                  'p-1.5 rounded-lg transition-all',
-                  viewType === 'card'
-                    ? 'bg-white shadow-sm text-primary-400'
-                    : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
-                )}
-              >
-                <LayoutGrid size={18} />
-              </button>
-              <button
-                onClick={() => setViewType('table')}
-                className={cn(
-                  'p-1.5 rounded-lg transition-all',
-                  viewType === 'table'
-                    ? 'bg-white shadow-sm text-primary-400'
-                    : 'text-zinc-400 hover:text-primary-400 hover:cursor-pointer',
-                )}
-              >
-                <TableIcon size={18} />
-              </button>
-            </div>
-          </div>
+        {!isLoading && (
+          <ViewTypeToggle
+            viewType={viewType}
+            onViewTypeChange={setViewType}
+            className="w-full animate-in fade-in duration-500 lg:w-auto"
+          />
         )}
       </div>
 
