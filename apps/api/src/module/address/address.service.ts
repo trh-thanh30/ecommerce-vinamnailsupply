@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { CreateAddressDto } from './dto/create-address.dto';
-import { UpdateAddressDto } from './dto/update-address.dto';
+import { Address, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { CommonService } from '../common/common.service';
+import { CreateAddressDto } from './dto/create-address.dto';
+import { UpdateAddressDto } from './dto/update-address.dto';
 
 @Injectable()
 export class AddressService {
@@ -105,12 +105,80 @@ export class AddressService {
   async listCustomerAddresses(
     customerId: string,
     tx?: Prisma.TransactionClient,
-  ) {
-    const db = tx ?? this.prisma;
-    return db.address.findMany({
-      where: { customer_id: customerId },
-      orderBy: { created_at: 'desc' },
-    });
+  ): Promise<Address[]>;
+  async listCustomerAddresses(
+    customerId: string,
+    query: {
+      where?: Prisma.AddressWhereInput;
+      skip?: number;
+      take?: number;
+      orderBy?:
+        | Prisma.AddressOrderByWithRelationInput
+        | Prisma.AddressOrderByWithRelationInput[];
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<{ data: Address[]; pagination: { total: number } }>;
+  async listCustomerAddresses(
+    customerId: string,
+    queryOrTx?:
+      | {
+          where?: Prisma.AddressWhereInput;
+          skip?: number;
+          take?: number;
+          orderBy?:
+            | Prisma.AddressOrderByWithRelationInput
+            | Prisma.AddressOrderByWithRelationInput[];
+        }
+      | Prisma.TransactionClient,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Address[] | { data: Address[]; pagination: { total: number } }> {
+    const isQuery =
+      queryOrTx &&
+      ('where' in queryOrTx ||
+        'skip' in queryOrTx ||
+        'take' in queryOrTx ||
+        'orderBy' in queryOrTx);
+    const query = isQuery ? queryOrTx : undefined;
+    const db = (tx ?? (isQuery ? undefined : queryOrTx) ?? this.prisma) as
+      | Prisma.TransactionClient
+      | PrismaService;
+    const where: Prisma.AddressWhereInput = {
+      ...(query?.where ?? {}),
+      customer_id: customerId,
+    };
+    const hasOrderBy = Array.isArray(query?.orderBy)
+      ? query.orderBy.length > 0
+      : Boolean(query?.orderBy);
+    const requestedOrderBy = Array.isArray(query?.orderBy)
+      ? query.orderBy
+      : query?.orderBy
+        ? [query.orderBy]
+        : [];
+    const orderBy = hasOrderBy
+      ? [{ is_default: 'desc' as const }, ...requestedOrderBy]
+      : [{ is_default: 'desc' as const }, { created_at: 'desc' as const }];
+
+    if (!query) {
+      return db.address.findMany({
+        where,
+        orderBy,
+      });
+    }
+
+    const [data, total] = await Promise.all([
+      db.address.findMany({
+        where,
+        skip: query?.skip,
+        take: query?.take,
+        orderBy,
+      }),
+      db.address.count({ where }),
+    ]);
+
+    return {
+      data,
+      pagination: { total },
+    };
   }
 
   /**
