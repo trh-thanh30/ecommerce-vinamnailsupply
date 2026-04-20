@@ -18,6 +18,7 @@ import {
   XCircle,
   History,
   CreditCard,
+  RotateCw,
   Coins,
 } from 'lucide-react';
 
@@ -58,7 +59,7 @@ export function OrderTableToolbar({
   onDateRangeChange,
 }: OrderTableToolbarProps) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       {/* Sort Select */}
       <Select
         value={sortField && sortOrder ? `${sortField}__${sortOrder}` : 'none'}
@@ -71,7 +72,7 @@ export function OrderTableToolbar({
           }
         }}
       >
-        <SelectTrigger className="h-9 w-[210px] text-xs font-semibold gap-1.5">
+        <SelectTrigger className="h-9 w-full text-xs font-semibold gap-1.5 sm:w-[210px]">
           <ArrowUpDown className="h-3 w-3 text-muted-foreground shrink-0" />
           <SelectValue placeholder="Sort by..." />
         </SelectTrigger>
@@ -123,7 +124,7 @@ export function OrderTableToolbar({
         <Button
           variant="ghost"
           size="sm"
-          className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-dashed transition-all"
+          className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
           onClick={onSortClear}
           title="Clear sort"
         >
@@ -132,12 +133,12 @@ export function OrderTableToolbar({
       )}
 
       {/* Separator */}
-      <div className="w-px h-6 bg-border" />
+      <div className="hidden h-6 w-px bg-border sm:block" />
 
       {/* Status Filter Select */}
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 items-center gap-1">
         <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger className="h-9 w-[185px] text-xs font-semibold">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-[185px]">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -192,7 +193,7 @@ export function OrderTableToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-dashed transition-all"
+            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() => onStatusChange('ALL')}
             title="Clear status filter"
           >
@@ -202,7 +203,7 @@ export function OrderTableToolbar({
       </div>
 
       {/* Payment Filter Select */}
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 items-center gap-1">
         <Select
           value={
             paymentStatus
@@ -223,7 +224,7 @@ export function OrderTableToolbar({
             }
           }}
         >
-          <SelectTrigger className="h-9 w-[200px] text-xs font-semibold">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-[200px]">
             <SelectValue placeholder="All Payments" />
           </SelectTrigger>
           <SelectContent>
@@ -260,7 +261,7 @@ export function OrderTableToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-dashed transition-all"
+            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() =>
               onPaymentFilterChange({ paymentStatus: undefined, paymentMethod: undefined })
             }
@@ -272,10 +273,10 @@ export function OrderTableToolbar({
       </div>
 
       {/* Separator */}
-      <div className="w-px h-6 bg-border" />
+      <div className="hidden h-6 w-px bg-border sm:block" />
 
       {/* Date Range Picker */}
-      <div className="flex items-center gap-1">
+      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
         <DatePickerWithRange
           date={{
             from: dateRange?.from ? new Date(dateRange.from) : undefined,
@@ -291,20 +292,36 @@ export function OrderTableToolbar({
                 : undefined,
             )
           }
+          className="w-full sm:w-[300px] flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs"
           disabled={{ after: new Date() }}
         />
+
+        {/* Reset to default date range */}
         {dateRange &&
           (dateRange.from !== initialDateRange?.from || dateRange.to !== initialDateRange?.to) && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-dashed transition-all"
+              className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-primary/10 hover:text-primary"
               onClick={() => onDateRangeChange(initialDateRange)}
-              title="Reset to default date range"
+              title="Reset to default range"
             >
-              <X className="h-3.5 w-3.5" />
+              <RotateCw className="h-3.5 w-3.5" />
             </Button>
           )}
+
+        {/* Clear date filter */}
+        {dateRange && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => onDateRangeChange(undefined)}
+            title="Clear date filter"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        )}
       </div>
     </div>
   );

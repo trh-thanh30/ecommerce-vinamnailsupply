@@ -17,9 +17,9 @@ export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <Skeleton className="h-10 w-48" />
-        <Card>
+      <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
+        <Skeleton className="h-8 w-40 sm:h-10 sm:w-48" />
+        <Card className="min-w-0">
           <CardHeader>
             <Skeleton className="h-8 w-64" />
             <Skeleton className="h-4 w-full" />
@@ -35,14 +35,20 @@ export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
 
   if (error || !category) {
     return (
-      <div className="text-center py-20 h-screen flex items-center justify-center">
-        <h3 className="text-lg font-medium">Category not found</h3>
-        <p className="text-muted-foreground mt-1">
-          The category you are looking for does not exist or has been deleted.
-        </p>
-        <Button variant="outline" className="mt-4" onClick={() => router.push('/categories')}>
-          Back to Categories
-        </Button>
+      <div className="flex min-h-[60vh] items-center justify-center py-12">
+        <div className="max-w-md text-center">
+          <h3 className="text-lg font-medium">Category not found</h3>
+          <p className="mt-1 text-muted-foreground">
+            The category you are looking for does not exist or has been deleted.
+          </p>
+          <Button
+            variant="outline"
+            className="mt-4 w-full sm:w-auto"
+            onClick={() => router.push('/categories')}
+          >
+            Back to Categories
+          </Button>
+        </div>
       </div>
     );
   }

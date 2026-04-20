@@ -69,8 +69,8 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto pb-10">
-        <div className="flex items-center justify-between">
+      <div className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Skeleton className="h-10 w-32" />
           <Skeleton className="h-10 w-48" />
         </div>
@@ -100,42 +100,42 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   }
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-20 px-4">
+    <div className="mx-auto max-w-7xl space-y-6 px-3 pb-20 sm:px-4 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
           <Link href="/orders">
             <Button
               variant="outline"
               size="icon"
-              className="rounded-full shadow-sm hover:bg-primary/5"
+              className="shrink-0 rounded-full shadow-sm hover:bg-primary/5"
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tighter uppercase">
+          <div className="min-w-0">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <h1 className="truncate text-2xl font-semibold uppercase tracking-tighter sm:text-3xl">
                 Order #{order.order_code}
               </h1>
               <OrderStatusBadge status={order.status} className="h-6 px-3" />
             </div>
-            <p className="text-sm text-muted-foreground font-medium flex items-center gap-2 mt-1">
+            <p className="mt-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <Calendar className="h-3.5 w-3.5" />
               Placed on {formatDate(order.created_at, { showTime: true })}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button
             variant="outline"
             size="sm"
-            className="font-semibold gap-2"
+            className="w-full gap-2 font-semibold sm:w-auto"
             onClick={() => handlePrint()}
           >
             <Printer className="h-4 w-4" /> Print Invoice
           </Button>
-          <div className="w-48">
+          <div className="w-full sm:w-48">
             <Select
               defaultValue={order.status}
               onValueChange={handleStatusChange}
@@ -165,9 +165,9 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
         {/* Main Content (Order Items & Summary) */}
-        <div className="lg:col-span-2 space-y-8">
+        <div className="space-y-6 lg:col-span-2 lg:space-y-8">
           {/* Order Items */}
           <Card className="border-none shadow-xl shadow-gray-200/50 overflow-hidden rounded-2xl">
             <CardHeader className="bg-muted/30 border-b py-4">
@@ -177,7 +177,70 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="md:hidden">
+                <div className="space-y-3 p-4">
+                  {order.items?.map((item: OrderItem) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-border/70 bg-background p-4 shadow-sm"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white shadow-sm">
+                          {item.image_url ? (
+                            <Image
+                              src={item.image_url}
+                              alt={item.name}
+                              fill
+                              className="object-contain p-1"
+                            />
+                          ) : (
+                            <Package className="h-6 w-6 text-muted-foreground/30" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-sm font-semibold">{item.name}</p>
+                          {item.attributes && Object.entries(item.attributes).length > 0 && (
+                            <p className="mt-1 text-[10px] font-bold uppercase text-muted-foreground">
+                              {Object.entries(item.attributes)
+                                .map(([k, v]) => `${k}: ${v}`)
+                                .join(' | ')}
+                            </p>
+                          )}
+                          <p className="mt-1 text-[11px] font-semibold text-primary/70">
+                            SKU: {item.sku || 'N/A'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <div className="rounded-lg bg-muted/40 px-3 py-2">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                            Price
+                          </p>
+                          <p className="mt-1 text-xs font-bold">
+                            ${Number(item.unit_price).toLocaleString()}
+                          </p>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 px-3 py-2">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                            Qty
+                          </p>
+                          <p className="mt-1 text-xs font-bold">x {item.quantity}</p>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 px-3 py-2">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                            Total
+                          </p>
+                          <p className="mt-1 text-xs font-bold">
+                            ${Number(item.total_price).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/10 border-b">
                     <tr>
@@ -304,7 +367,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         </div>
 
         {/* Sidebar (Customer Info & Status) */}
-        <div className="space-y-8">
+        <div className="space-y-6 lg:space-y-8">
           {/* Customer Card */}
           <Card className="border-none shadow-xl shadow-gray-200/50 rounded-2xl overflow-hidden">
             <CardHeader>
@@ -319,7 +382,9 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                   {order.receiver_name.charAt(0)}
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-semibold text-lg uppercase">{order.receiver_name}</span>
+                  <span className="font-semibold text-sm md:text-lg uppercase">
+                    {order.receiver_name}
+                  </span>
                   <span className="text-xs text-muted-foreground font-bold">REGULAR CUSTOMER</span>
                 </div>
               </div>

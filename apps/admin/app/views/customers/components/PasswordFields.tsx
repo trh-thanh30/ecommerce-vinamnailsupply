@@ -10,7 +10,7 @@ import { type UseFormReturn } from 'react-hook-form';
 
 export function CreatePasswordFields({ form }: { form: UseFormReturn<CustomerCreateFormValues> }) {
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="space-y-2">
         <Label htmlFor="password">Password *</Label>
         <Input
@@ -47,7 +47,7 @@ export function ChangePasswordFields({
   form: UseFormReturn<CustomerPasswordFormValues>;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="space-y-2">
         <Label htmlFor="password">Password *</Label>
         <Input

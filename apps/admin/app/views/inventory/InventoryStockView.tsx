@@ -119,14 +119,20 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-7 px-2 text-xs cursor-pointer">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 w-full px-2 text-xs cursor-pointer sm:w-auto"
+        >
           <RefreshCcw className="h-3 w-3 mr-1" />
           Update
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-xl sm:rounded-lg sm:px-6">
         <DialogHeader>
-          <DialogTitle>Update Stock — {item.product_name ?? 'Unknown'}</DialogTitle>
+          <DialogTitle className="pr-8 text-left leading-tight">
+            Update Stock — {item.product_name ?? 'Unknown'}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
@@ -181,14 +187,14 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
             Cancel
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={updateStock.isPending}
-            className="cursor-pointer"
+            className="w-full cursor-pointer sm:w-auto"
           >
             {updateStock.isPending ? 'Updating...' : 'Confirm Update'}
           </Button>
@@ -224,14 +230,20 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-7 px-2 text-xs cursor-pointer ml-1">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 w-full px-2 text-xs cursor-pointer sm:w-auto"
+        >
           <History className="h-3 w-3 mr-1" />
           Logs
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col">
+      <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-1.5rem)] sm:max-w-3xl sm:rounded-lg sm:px-6">
         <DialogHeader>
-          <DialogTitle>Inventory History — {item.variant_name || item.product_name}</DialogTitle>
+          <DialogTitle className="pr-8 text-left leading-tight">
+            Inventory History — {item.variant_name || item.product_name}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-auto py-4">
@@ -246,62 +258,116 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
               No history found for this item.
             </div>
           ) : (
-            <div className="border rounded-md">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-muted/50 border-b">
-                    <th className="px-3 py-2 text-left font-medium">Date</th>
-                    <th className="px-3 py-2 text-left font-medium">Action</th>
-                    <th className="px-3 py-2 text-right font-medium">Change</th>
-                    <th className="px-3 py-2 text-right font-medium">Before</th>
-                    <th className="px-3 py-2 text-right font-medium">After</th>
-                    <th className="px-3 py-2 text-left font-medium">Note</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-muted/30">
-                      <td className="px-3 py-2 whitespace-nowrap text-xs text-muted-foreground">
-                        {formatDate(log.created_at, { showTime: true })}
-                      </td>
-                      <td className="px-3 py-2">
+            <>
+              <div className="space-y-3 md:hidden">
+                {logs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-border/70 bg-background p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(log.created_at, { showTime: true })}
+                        </p>
                         <span
                           className={cn(
-                            'text-[10px] uppercase font-bold px-1.5 py-0.5 rounded',
+                            'mt-2 inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold uppercase',
                             getActionColor(log.action),
                           )}
                         >
                           {log.action}
                         </span>
-                      </td>
-                      <td
+                      </div>
+                      <p
                         className={cn(
-                          'px-3 py-2 text-right font-semibold',
+                          'shrink-0 text-sm font-semibold',
                           log.quantity > 0 ? 'text-gray-900-600' : 'text-red-600',
                         )}
                       >
                         {log.quantity > 0 ? `+${log.quantity}` : log.quantity}
-                      </td>
-                      <td className="px-3 py-2 text-right text-muted-foreground">
-                        {log.before_qty}
-                      </td>
-                      <td className="px-3 py-2 text-right font-medium">{log.after_qty}</td>
-                      <td
-                        className="px-3 py-2 text-xs max-w-[200px] truncate"
-                        title={log.note || ''}
-                      >
-                        {log.note || '—'}
-                      </td>
+                      </p>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                          Before
+                        </p>
+                        <p className="mt-1 text-sm font-bold">{log.before_qty}</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                          After
+                        </p>
+                        <p className="mt-1 text-sm font-bold">{log.after_qty}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 rounded-lg border border-dashed border-border/70 px-3 py-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                        Note
+                      </p>
+                      <p className="mt-1 text-xs text-foreground">{log.note || '-'}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden rounded-md border md:block">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-muted/50 border-b">
+                      <th className="px-3 py-2 text-left font-medium">Date</th>
+                      <th className="px-3 py-2 text-left font-medium">Action</th>
+                      <th className="px-3 py-2 text-right font-medium">Change</th>
+                      <th className="px-3 py-2 text-right font-medium">Before</th>
+                      <th className="px-3 py-2 text-right font-medium">After</th>
+                      <th className="px-3 py-2 text-left font-medium">Note</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y">
+                    {logs.map((log) => (
+                      <tr key={log.id} className="hover:bg-muted/30">
+                        <td className="px-3 py-2 whitespace-nowrap text-xs text-muted-foreground">
+                          {formatDate(log.created_at, { showTime: true })}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span
+                            className={cn(
+                              'text-[10px] uppercase font-bold px-1.5 py-0.5 rounded',
+                              getActionColor(log.action),
+                            )}
+                          >
+                            {log.action}
+                          </span>
+                        </td>
+                        <td
+                          className={cn(
+                            'px-3 py-2 text-right font-semibold',
+                            log.quantity > 0 ? 'text-gray-900-600' : 'text-red-600',
+                          )}
+                        >
+                          {log.quantity > 0 ? `+${log.quantity}` : log.quantity}
+                        </td>
+                        <td className="px-3 py-2 text-right text-muted-foreground">
+                          {log.before_qty}
+                        </td>
+                        <td className="px-3 py-2 text-right font-medium">{log.after_qty}</td>
+                        <td
+                          className="px-3 py-2 text-xs max-w-[200px] truncate"
+                          title={log.note || ''}
+                        >
+                          {log.note || '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
             Close
           </Button>
         </DialogFooter>
@@ -634,19 +700,136 @@ export function InventoryStockView() {
     },
   ];
 
+  const renderMobileCard = (item: InventoryItem) => {
+    const product = item.product;
+    const imageUrl =
+      (product?.images && product.images.length > 0 ? product.images[0] : null) ||
+      'https://placehold.co/400x400?text=No+Image';
+    const available = item.quantity - item.reserved;
+
+    return (
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
+        <div className="flex items-start gap-3 p-4">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+            <Image
+              src={imageUrl}
+              alt={item.product_name ?? ''}
+              fill
+              className="object-cover"
+              sizes="56px"
+            />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                {product?.id ? (
+                  <Link
+                    href={`/products/details/${product.id}`}
+                    className="block truncate text-sm font-semibold text-primary hover:underline"
+                  >
+                    {item.variant_name || item.product_name || '—'}
+                  </Link>
+                ) : (
+                  <p className="truncate text-sm font-semibold">
+                    {item.variant_name || item.product_name || '—'}
+                  </p>
+                )}
+                {item.variant_name && item.product_name && (
+                  <p className="mt-1 truncate text-[11px] italic text-muted-foreground">
+                    {item.product_name}
+                  </p>
+                )}
+                {product?.sku && (
+                  <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                    {product.sku}
+                  </p>
+                )}
+              </div>
+              <div className="shrink-0">
+                <StockStatusBadge item={item} />
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {item.product?.category?.name ? (
+                <span className="rounded-md bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {item.product.category.name}
+                </span>
+              ) : null}
+              {item.product?.brand?.name ? (
+                <span className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
+                  {item.product.brand.name}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
+          <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Quantity
+            </p>
+            <p className="mt-1 text-sm font-bold">{item.quantity}</p>
+          </div>
+          <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Available
+            </p>
+            <p
+              className={cn(
+                'mt-1 text-sm font-bold',
+                available <= 0
+                  ? 'text-red-600'
+                  : available <= item.min_quantity
+                    ? 'text-amber-600'
+                    : 'text-gray-900-600',
+              )}
+            >
+              {available}
+            </p>
+          </div>
+          <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Reserved
+            </p>
+            <p className="mt-1 text-xs font-medium text-foreground">{item.reserved}</p>
+          </div>
+          <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Threshold
+            </p>
+            <p className="mt-1 text-xs font-medium text-foreground">{item.min_quantity}</p>
+          </div>
+        </div>
+
+        <div className="border-t px-4 py-3">
+          <p className="truncate text-xs text-muted-foreground">
+            Updated {formatDate(item.updated_at, { showTime: true })}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3">
+            <UpdateStockDialog item={item} />
+            <InventoryLogDialog item={item} />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <ListLayOut>
-      <div className="flex flex-col gap-6 h-full">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Inventory Stock</h2>
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Inventory Stock</h2>
             <p className="text-muted-foreground">Monitor and manage your product stock levels.</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
               disabled={isRefreshing}
               onClick={() => {
                 refetchInventory();
@@ -673,10 +856,10 @@ export function InventoryStockView() {
         </div>
 
         {/* Stat Cards */}
-        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <div className="grid min-w-0 gap-4 md:grid-cols-3 lg:grid-cols-5">
           {isStatsLoading
             ? Array.from({ length: 5 }).map((_, i) => (
-                <Card key={i}>
+                <Card key={i} className="min-w-0">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <Skeleton className="h-4 w-24" />
                     <Skeleton className="h-4 w-4 rounded-full" />
@@ -690,10 +873,12 @@ export function InventoryStockView() {
             : statCards.map((stat) => (
                 <Card
                   key={stat.title}
-                  className={`hover:shadow-md transition-shadow ${stat.alert ? 'border-amber-300' : ''}`}
+                  className={`min-w-0 transition-shadow hover:shadow-md ${stat.alert ? 'border-amber-300' : ''}`}
                 >
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                    <CardTitle className="min-w-0 truncate text-sm font-medium">
+                      {stat.title}
+                    </CardTitle>
                     <stat.icon
                       className={`h-4 w-4 ${stat.alert ? 'text-amber-500' : 'text-muted-foreground'}`}
                     />
@@ -709,13 +894,14 @@ export function InventoryStockView() {
         </div>
 
         {/* Data Table */}
-        <div className="flex-1 min-h-0 flex flex-col">
+        <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
           <DataTableCard
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             searchPlaceholder="Search by product name..."
             data={items}
             columns={columns}
+            renderMobileCard={renderMobileCard}
             isLoading={isLoading}
             isFetching={isFetching}
             emptyMessage="No inventory records found."

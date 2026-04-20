@@ -28,7 +28,7 @@ export function CreateCustomerInfoFields({
         <CardDescription>Update the customer profile and account details.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="full_name">Full Name *</Label>
             <Input id="full_name" placeholder="e.g. John Doe" {...form.register('full_name')} />
@@ -51,7 +51,7 @@ export function CreateCustomerInfoFields({
             )}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="username">Username *</Label>
             <Input id="username" placeholder="e.g. johndoe" {...form.register('username')} />
@@ -119,7 +119,7 @@ export function EditCustomerInfoFields({
         <CardDescription>Update the customer profile and account details.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="full_name">Full Name *</Label>
             <Input id="full_name" placeholder="e.g. John Doe" {...form.register('full_name')} />
@@ -142,7 +142,7 @@ export function EditCustomerInfoFields({
             )}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="username">Username *</Label>
             <Input id="username" placeholder="e.g. johndoe" {...form.register('username')} />

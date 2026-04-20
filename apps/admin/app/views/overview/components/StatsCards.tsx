@@ -21,9 +21,9 @@ const iconMap: Record<string, LucideIcon> = {
 export function StatsCards({ data, isLoading }: StatsCardsProps) {
   if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-4">
         {[...Array(4)].map((_, i) => (
-          <Card key={i} className="border-muted/60">
+          <Card key={i} className="min-w-0 border-muted/60">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-8 w-8 rounded-lg" />
@@ -41,14 +41,14 @@ export function StatsCards({ data, isLoading }: StatsCardsProps) {
   const stats = data || [];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-4">
       {stats.map((stat) => {
         const isUp = stat.trend === 'up';
         const Icon = iconMap[stat.title] || Package;
         return (
           <Card
             key={stat.title}
-            className="hover:shadow-md transition-all duration-200 border-muted/60"
+            className="min-w-0 border-muted/60 transition-all duration-200 hover:shadow-md"
           >
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">

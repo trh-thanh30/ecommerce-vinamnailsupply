@@ -274,20 +274,114 @@ export function CategoryListView() {
     [columns],
   );
 
+  const renderMobileCard = useCallback(
+    (category: Category) => (
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
+        <div className="flex items-start gap-3 p-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+            <Folder className="h-5 w-5 text-primary" />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Link
+                  href={`/categories/${category.id}`}
+                  className="block truncate text-sm font-semibold text-primary hover:underline"
+                >
+                  {category.name}
+                </Link>
+                <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                  {category.slug}
+                </p>
+              </div>
+
+              <span
+                className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${category.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'}`}
+              >
+                {category.is_active ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
+          <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Products
+            </p>
+            <p className="mt-1 text-sm font-bold">{category._count?.products ?? 0}</p>
+          </div>
+          <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Created
+            </p>
+            <p className="mt-1 text-xs font-medium text-foreground">
+              {formatDate(category.created_at)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t px-4 py-3">
+          <p className="truncate text-xs text-muted-foreground">
+            {category.children?.length
+              ? `${category.children.length} subcategories`
+              : 'No subcategories'}
+          </p>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link href={`/categories/${category.id}`}>
+              <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
+                View
+              </Button>
+            </Link>
+            <ConfirmDialog
+              title="Delete Category"
+              description={
+                <>
+                  Are you sure you want to delete the category &quot;
+                  <strong>{category.name}</strong>
+                  &quot;? This action cannot be undone.
+                </>
+              }
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              }
+              onConfirm={() => {
+                deleteCategory.mutate(category.id);
+                if (!deleteCategory.isPending) {
+                  toastSuccess('Category deleted successfully');
+                }
+              }}
+              confirmText="Delete Category"
+            />
+          </div>
+        </div>
+      </div>
+    ),
+    [deleteCategory, toastSuccess],
+  );
+
   return (
     <ListLayOut>
-      <div className="flex flex-col gap-6 h-full">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Categories</h2>
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Categories</h2>
             <p className="text-muted-foreground">
               Organize your products into hierarchical collections.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
               disabled={isRefreshing}
               onClick={() => {
                 refetchCategories();
@@ -298,7 +392,7 @@ export function CategoryListView() {
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Link href="/categories/create">
-              <Button className="flex items-center gap-2 cursor-pointer">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
                 <Plus className="h-4 w-4" /> Create Category
               </Button>
             </Link>
@@ -306,10 +400,10 @@ export function CategoryListView() {
         </div>
 
         {/* Category Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {isStatsLoading
             ? Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i}>
+                <Card key={i} className="min-w-0">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <Skeleton className="h-4 w-24" />
                     <Skeleton className="h-4 w-4 rounded-full" />
@@ -321,9 +415,11 @@ export function CategoryListView() {
                 </Card>
               ))
             : categoryStats.map((stat) => (
-                <Card key={stat.title} className="hover:shadow-md transition-shadow">
+                <Card key={stat.title} className="min-w-0 transition-shadow hover:shadow-md">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                    <CardTitle className="min-w-0 truncate text-sm font-medium">
+                      {stat.title}
+                    </CardTitle>
                     <stat.icon className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
@@ -334,7 +430,7 @@ export function CategoryListView() {
               ))}
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col">
+        <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
           <DataTableCard
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -344,6 +440,7 @@ export function CategoryListView() {
             showDatePicker={true}
             data={categories}
             columns={columns}
+            renderMobileCard={renderMobileCard}
             renderSubRow={renderSubRow}
             getRowId={(cat) => cat.id}
             isLoading={isLoading}

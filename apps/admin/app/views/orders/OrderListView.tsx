@@ -176,22 +176,88 @@ export function OrderListView() {
     },
   ];
 
+  const renderMobileCard = (order: Order) => {
+    const latestPayment = getLatestPayment(order);
+
+    return (
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
+        <div className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate font-mono text-sm font-semibold uppercase tracking-wider text-primary">
+                #{order.order_code}
+              </p>
+              <p className="mt-1 truncate text-sm font-semibold capitalize">
+                {order.receiver_name}
+              </p>
+              <p className="mt-1 text-[11px] font-mono text-muted-foreground">
+                {order.receiver_phone}
+              </p>
+            </div>
+            <OrderStatusBadge status={order.status} />
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-lg bg-muted/40 px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Total
+              </p>
+              <p className="mt-1 text-sm font-bold text-emerald-600">
+                ${Number(order.total_amount).toLocaleString()}
+              </p>
+            </div>
+            <div className="rounded-lg bg-muted/40 px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Items
+              </p>
+              <p className="mt-1 text-sm font-bold">{order.items?.length || 0}</p>
+            </div>
+          </div>
+
+          <div className="mt-3 rounded-lg border border-dashed border-border/70 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Payment
+            </p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <PaymentStatusBadge status={latestPayment?.status} />
+              <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                {getPaymentMethodLabel(latestPayment?.payment_method)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t px-4 py-3">
+          <p className="truncate text-xs text-muted-foreground">
+            {formatDate(order.created_at, { showTime: true })}
+          </p>
+          <Link href={`/orders/${order.order_code}`}>
+            <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
+              <Eye className="mr-1 h-3.5 w-3.5" />
+              Details
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <ListLayOut>
-      <div className="flex flex-col gap-6 h-full">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-semibold tracking-tight">Orders</h2>
-            <p className="text-sm text-muted-foreground mt-1 font-medium">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Orders</h2>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">
               Manage and track all customer orders from this central dashboard.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
               size="sm"
               className={cn(
-                'h-9 border-dashed font-semibold transition-all hover:border-solid hover:bg-accent/50',
+                'h-9 w-full border-dashed font-semibold transition-all hover:border-solid hover:bg-accent/50 sm:w-auto',
                 isFetching && 'bg-accent',
               )}
               disabled={isFetching}
@@ -205,13 +271,14 @@ export function OrderListView() {
 
         <OrderStats />
 
-        <div className="space-y-4 flex-1 min-h-0 flex flex-col">
+        <div className="flex min-w-0 flex-col space-y-4 lg:flex-1 lg:min-h-0">
           <DataTableCard
             searchQuery={searchQuery ?? undefined}
             onSearchChange={setSearchQuery}
             searchPlaceholder="Quick search..."
             data={orders}
             columns={columns}
+            renderMobileCard={renderMobileCard}
             getRowId={(o) => o.id}
             isLoading={isLoading}
             emptyMessage="No matching orders found."

@@ -205,18 +205,96 @@ export function BrandListView() {
     },
   ];
 
+  const renderMobileCard = (brand: Brand) => (
+    <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
+      <div className="flex items-start gap-3 p-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
+          {brand.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.logo_url} alt={brand.name} className="h-12 w-12 object-cover" />
+          ) : (
+            <ImageIcon className="h-5 w-5 text-muted-foreground" />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <Link
+                href={`/brands/${brand.id}`}
+                className="block truncate text-sm font-semibold text-primary hover:underline"
+              >
+                {brand.name}
+              </Link>
+              <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                {brand.slug}
+              </p>
+            </div>
+
+            <span
+              className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${getStatusBadgeClass(brand.status)}`}
+            >
+              {getStatusLabel(brand.status)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t px-4 py-3">
+        <div className="grid grid-cols-2 gap-2">
+          <Link href={`/brands/${brand.id}`}>
+            <Button variant="outline" size="sm" className="h-8 w-full text-xs">
+              View
+            </Button>
+          </Link>
+          <ConfirmDialog
+            title="Delete Brand"
+            description={
+              <>
+                Are you sure you want to delete the brand &quot;
+                <strong>{brand.name}</strong>
+                &quot;? This action cannot be undone.
+              </>
+            }
+            trigger={
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-full text-xs text-destructive hover:text-destructive"
+              >
+                <Trash2 className="mr-1 h-3.5 w-3.5" />
+                Delete
+              </Button>
+            }
+            onConfirm={() => {
+              deleteBrand.mutate(brand.id, {
+                onSuccess: () => {
+                  toastSuccess('Brand deleted successfully');
+                },
+                onError: (error) => {
+                  toastError(error.message);
+                },
+              });
+            }}
+            confirmText="Delete Brand"
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <ListLayOut>
-      <div className="flex flex-col gap-6 h-full">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Brands</h2>
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Brands</h2>
             <p className="text-muted-foreground">Manage your product brands.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
               disabled={isRefreshing}
               onClick={() => {
                 refetchBrands();
@@ -227,17 +305,17 @@ export function BrandListView() {
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Link href="/brands/create">
-              <Button className="flex items-center gap-2 cursor-pointer">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
                 <Plus className="h-4 w-4" /> Add Brand
               </Button>
             </Link>
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3 shrink-0">
+        <div className="grid min-w-0 shrink-0 gap-4 md:grid-cols-3">
           {isLoadingStats
             ? Array.from({ length: 3 }).map((_, i) => (
-                <Card key={i}>
+                <Card key={i} className="min-w-0">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <Skeleton className="h-4 w-24" />
                     <Skeleton className="h-4 w-4 rounded-full" />
@@ -249,9 +327,11 @@ export function BrandListView() {
                 </Card>
               ))
             : brandStats.map((stat) => (
-                <Card key={stat.title} className="hover:shadow-md transition-shadow">
+                <Card key={stat.title} className="min-w-0 transition-shadow hover:shadow-md">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                    <CardTitle className="min-w-0 truncate text-sm font-medium">
+                      {stat.title}
+                    </CardTitle>
                     <stat.icon className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
@@ -262,7 +342,7 @@ export function BrandListView() {
               ))}
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col">
+        <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
           <DataTableCard
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -272,6 +352,7 @@ export function BrandListView() {
             showDatePicker={true}
             data={brands}
             columns={columns}
+            renderMobileCard={renderMobileCard}
             isLoading={isLoading}
             emptyMessage="No brands found."
             sortField={sortField}

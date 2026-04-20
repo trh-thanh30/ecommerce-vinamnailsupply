@@ -16,16 +16,20 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { cn } from '@repo/ui/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertTriangle,
+  ArrowUpDown,
   BarChart3,
+  Calendar,
   CheckCircle2,
   ChevronRight,
   Package,
   Plus,
   RefreshCw,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -69,12 +73,22 @@ export function ProductListView() {
     dateRange,
     setCurrentPage,
     setPageSize,
+    clearSort,
     setSearchQuery,
+    resetAll,
+    setSortDirect,
     setDateRange,
     handleSort,
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
+  const appliedDateRange =
+    dateRange?.from && dateRange?.to
+      ? {
+          startDate: dateRange.from,
+          endDate: dateRange.to,
+        }
+      : undefined;
 
   const {
     data,
@@ -87,6 +101,8 @@ export function ProductListView() {
     page: currentPage,
     sort_by: sortField || 'created_at',
     sort: sortOrder || 'desc',
+    startDate: appliedDateRange?.startDate,
+    endDate: appliedDateRange?.endDate,
   });
 
   const {
@@ -104,6 +120,63 @@ export function ProductListView() {
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || sortField || sortOrder || dateRange?.from || dateRange?.to,
+  );
+  const sortSelect = (
+    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <Select
+        value={sortField && sortOrder ? `${sortField}__${sortOrder}` : 'none'}
+        onValueChange={(value) => {
+          if (value === 'none') {
+            clearSort();
+            return;
+          }
+
+          const [field, order] = value.split('__');
+          if (field) {
+            setSortDirect(field, (order ?? 'desc') as 'asc' | 'desc');
+          }
+        }}
+      >
+        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[200px] [&>span]:truncate">
+          <div className="flex min-w-0 items-center gap-2">
+            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <SelectValue placeholder="Sort by created" />
+          </div>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none" className="text-xs font-medium text-muted-foreground">
+            Default order
+          </SelectItem>
+          <SelectItem value="created_at__desc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Newest first</span>
+            </div>
+          </SelectItem>
+          <SelectItem value="created_at__asc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Oldest first</span>
+            </div>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      {hasActiveFilters && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 shrink-0 border border-dashed text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+          onClick={resetAll}
+          title="Clear filters"
+        >
+          <X className="h-3.5 w-3.5" />
+        </Button>
+      )}
+    </div>
+  );
 
   // Compute stats from the real backend data
   const productStats = useMemo(() => {
@@ -140,6 +213,132 @@ export function ProductListView() {
       },
     ];
   }, [stats]);
+
+  const renderMobileCard = useCallback(
+    (product: Product) => {
+      const imageUrl =
+        product.images && product.images.length > 0
+          ? product.images[0]
+          : 'https://placehold.co/400x400?text=No+Image';
+
+      return (
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
+          <div className="flex items-start gap-3 p-4">
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+              <Image
+                src={imageUrl || ''}
+                alt={product.name}
+                fill
+                className="object-cover"
+                sizes="56px"
+              />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/products/details/${product.slug}`}
+                    className="block truncate text-sm font-semibold text-primary hover:underline"
+                  >
+                    {product.name}
+                  </Link>
+                  <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                    {product.sku ?? 'NO-SKU'}
+                  </p>
+                </div>
+
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${getStatusBadgeClass(product.status)}`}
+                >
+                  {getStatusLabel(product.status)}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {product.category_name ? (
+                  <span className="rounded-md bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {product.category_name}
+                  </span>
+                ) : null}
+                {product.brand_name ? (
+                  <span className="rounded-md bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {product.brand_name}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
+            <div className="rounded-lg bg-muted/40 px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Price
+              </p>
+              <p className="mt-1 text-sm font-bold">${Number(product.base_price).toFixed(2)}</p>
+            </div>
+            <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Created
+              </p>
+              <p className="mt-1 truncate text-xs font-medium text-foreground">
+                {formatDate(product.created_at, { showTime: true })}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-t px-4 py-3">
+            <div className="flex min-w-0 flex-wrap gap-2">
+              {product.tags?.slice(0, 2).map((tag) => (
+                <span
+                  key={tag.name}
+                  className="rounded-md bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  {tag.name}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link href={`/products/details/${product.slug}`}>
+                <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
+                  View
+                </Button>
+              </Link>
+
+              <ConfirmDialog
+                title="Delete Product"
+                description={
+                  <>
+                    Are you sure you want to delete the product &quot;
+                    <strong>{product.name}</strong>
+                    &quot;? This action cannot be undone.
+                  </>
+                }
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                }
+                onConfirm={() => {
+                  deleteProduct.mutate(product.id);
+                  if (!deleteProduct.isPending) {
+                    toastSuccess('Product deleted successfully');
+                  }
+                }}
+                confirmText="Delete Product"
+              />
+            </div>
+          </div>
+        </div>
+      );
+    },
+    [deleteProduct, toastSuccess],
+  );
   const columns: Column<Product>[] = [
     {
       header: '',
@@ -381,16 +580,16 @@ export function ProductListView() {
 
   return (
     <ListLayOut>
-      <div className="flex flex-col gap-6 h-full">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Products</h2>
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Products</h2>
             <p className="text-muted-foreground">Manage your product catalog and inventory.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
               disabled={isRefreshing}
               onClick={() => {
                 refetchProducts();
@@ -401,7 +600,7 @@ export function ProductListView() {
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Link href="/products/create">
-              <Button className="flex items-center gap-2 cursor-pointer">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
                 <Plus className="h-4 w-4" /> Add Product
               </Button>
             </Link>
@@ -409,10 +608,10 @@ export function ProductListView() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <div className="grid min-w-0 gap-4 md:grid-cols-3 lg:grid-cols-5">
           {isStatsLoading
             ? Array.from({ length: 5 }).map((_, i) => (
-                <Card key={i}>
+                <Card key={i} className="min-w-0">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <Skeleton className="h-4 w-24" />
                     <Skeleton className="h-4 w-4 rounded-full" />
@@ -424,9 +623,11 @@ export function ProductListView() {
                 </Card>
               ))
             : productStats.map((stat) => (
-                <Card key={stat.title} className="hover:shadow-md transition-shadow">
+                <Card key={stat.title} className="min-w-0 transition-shadow hover:shadow-md">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                    <CardTitle className="min-w-0 truncate text-sm font-medium">
+                      {stat.title}
+                    </CardTitle>
                     <stat.icon className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
@@ -437,7 +638,7 @@ export function ProductListView() {
               ))}
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col">
+        <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
           <DataTableCard
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -445,8 +646,10 @@ export function ProductListView() {
             dateRange={dateRange}
             onDateRangeChange={setDateRange}
             showDatePicker={true}
+            sortSelect={sortSelect}
             data={products}
             columns={columns}
+            renderMobileCard={renderMobileCard}
             renderSubRow={renderSubRow}
             getRowId={(p) => p.id}
             isLoading={isLoading}

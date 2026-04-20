@@ -23,7 +23,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { isSidebarCollapsedAtom } from '../../store/sidebar';
+import { isSidebarCollapsedAtom, isSidebarMobileOpenAtom } from '../../store/sidebar';
 
 type SidebarChildItem = {
   label: string;
@@ -145,6 +145,8 @@ function getDefaultExpandedState(pathname: string) {
 export function Sidebar() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useAtom(isSidebarCollapsedAtom);
+  const [isSidebarMobileOpen, setIsSidebarMobileOpen] = useAtom(isSidebarMobileOpenAtom);
+  const isCompact = isCollapsed && !isSidebarMobileOpen;
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(() =>
     getDefaultExpandedState(pathname),
   );
@@ -168,6 +170,23 @@ export function Sidebar() {
     });
   }, [pathname]);
 
+  useEffect(() => {
+    setIsSidebarMobileOpen(false);
+  }, [pathname, setIsSidebarMobileOpen]);
+
+  useEffect(() => {
+    if (!isSidebarMobileOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsSidebarMobileOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSidebarMobileOpen, setIsSidebarMobileOpen]);
+
   const toggleExpanded = (label: string) => {
     setExpandedItems((prev) => ({ ...prev, [label]: !prev[label] }));
   };
@@ -175,13 +194,15 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'fixed left-0 top-0 z-40 custom-scrollbar h-screen border-r bg-background transition-all duration-300 ease-in-out',
-        isCollapsed ? 'w-20' : 'w-72',
+        'custom-scrollbar fixed left-0 top-0 z-40 h-screen overflow-y-auto overscroll-contain border-r bg-background transition-all duration-300 ease-in-out',
+        'w-72 -translate-x-full shadow-xl lg:translate-x-0 lg:shadow-none',
+        isSidebarMobileOpen && 'translate-x-0',
+        isCollapsed ? 'lg:w-20' : 'lg:w-72',
       )}
     >
       <div className="flex h-full flex-col px-3 py-4">
-        <div className="mb-4 flex items-center justify-between px-2">
-          {!isCollapsed ? (
+        <div className="relative mb-4 flex items-center justify-between px-2">
+          {!isCompact ? (
             <Link href="/" className="mx-auto flex items-center justify-center">
               <div className="relative h-20 w-60">
                 <Image
@@ -213,7 +234,7 @@ export function Sidebar() {
         <nav className="flex-1 space-y-5 overflow-y-auto pr-1">
           {sidebarGroups.map((group) => (
             <div key={group.label} className="space-y-2">
-              {!isCollapsed && (
+              {!isCompact && (
                 <p className="truncate  text-gray-800 text-nowrap px-3 text-xs font-semibold uppercase tracking-[0.24em] ">
                   {group.label}
                 </p>
@@ -231,7 +252,7 @@ export function Sidebar() {
                       <div
                         className={cn(
                           'group flex items-center rounded-xl transition-all',
-                          isCollapsed ? 'justify-center' : 'gap-2 px-1',
+                          isCompact ? 'justify-center' : 'gap-2 px-1',
                           (isActive || hasActiveNested) && 'bg-accent/80',
                         )}
                       >
@@ -240,12 +261,12 @@ export function Sidebar() {
                             href={item.href}
                             className={cn(
                               'flex min-w-0 flex-1 items-center rounded-xl text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground',
-                              isCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-3',
+                              isCompact ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-3',
                               isActive || hasActiveNested
                                 ? 'text-accent-foreground'
                                 : 'text-muted-foreground',
                             )}
-                            title={isCollapsed ? item.label : undefined}
+                            title={isCompact ? item.label : undefined}
                           >
                             <item.icon
                               className={cn(
@@ -253,7 +274,7 @@ export function Sidebar() {
                                 isActive || hasActiveNested ? 'text-primary' : 'text-current',
                               )}
                             />
-                            {!isCollapsed && (
+                            {!isCompact && (
                               <span className="truncate text-nowrap">{item.label}</span>
                             )}
                           </Link>
@@ -261,18 +282,18 @@ export function Sidebar() {
                           <div
                             className={cn(
                               'flex min-w-0 flex-1 items-center rounded-xl text-sm font-medium text-muted-foreground',
-                              isCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-3',
+                              isCompact ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-3',
                             )}
-                            title={isCollapsed ? item.label : undefined}
+                            title={isCompact ? item.label : undefined}
                           >
                             <item.icon className="h-4 w-4 shrink-0" />
-                            {!isCollapsed && (
+                            {!isCompact && (
                               <span className="truncate text-nowrap">{item.label}</span>
                             )}
                           </div>
                         )}
 
-                        {!isCollapsed && hasChildren && (
+                        {!isCompact && hasChildren && (
                           <Button
                             type="button"
                             variant="ghost"
@@ -291,7 +312,7 @@ export function Sidebar() {
                         )}
                       </div>
 
-                      {!isCollapsed && hasChildren && isExpanded && (
+                      {!isCompact && hasChildren && isExpanded && (
                         <div className="ml-5 space-y-1 border-l border-border/70 pl-4">
                           {item.children?.map((child) => {
                             const isChildActive = isPathActive(pathname, child.href);
@@ -321,7 +342,7 @@ export function Sidebar() {
           ))}
         </nav>
 
-        <div className={cn('mt-4 border-t pt-4', isCollapsed ? 'px-0' : 'px-1')}>
+        <div className={cn('mt-4 border-t pt-4', isCompact ? 'px-0' : 'px-1')}>
           <Button
             variant="ghost"
             size="sm"

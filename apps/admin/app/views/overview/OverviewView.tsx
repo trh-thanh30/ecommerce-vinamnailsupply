@@ -12,11 +12,11 @@ export function OverviewView() {
   const { data: statsData, isLoading: isStatsLoading } = useDashboardStats('month');
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-4 overflow-x-hidden sm:gap-6">
       {/* Header section */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b pb-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard Overview</h1>
+      <div className="flex min-w-0 flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-end sm:pb-6">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard Overview</h1>
           <p className="text-sm text-muted-foreground font-medium">
             Welcome back! Here&apos;s what&apos;s happening with your store this month.
           </p>
@@ -27,24 +27,24 @@ export function OverviewView() {
       <StatsCards data={statsData?.stats} isLoading={isStatsLoading} />
 
       {/* Middle Grid: Main Data Visualization */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12 auto-rows-fr">
+      <div className="grid min-w-0 auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-12">
         {/* Revenue Chart */}
-        <div className="lg:col-span-8 h-full">
+        <div className="min-w-0 lg:col-span-8 h-full">
           <RevenueChart />
         </div>
 
         {/* Low Stock Alerts */}
-        <div className="lg:col-span-4 h-full">
+        <div className="min-w-0 lg:col-span-4 h-full">
           <LowStockAlerts />
         </div>
       </div>
 
       {/* Operational row: Recent Orders | Top Selling */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-12 auto-rows-fr">
-        <div className="lg:col-span-6 h-full">
+      <div className="grid min-w-0 auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-6 h-full">
           <RecentOrders />
         </div>
-        <div className="lg:col-span-6 h-full">
+        <div className="min-w-0 lg:col-span-6 h-full">
           <TopSellingProducts />
         </div>
       </div>

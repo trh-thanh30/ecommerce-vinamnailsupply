@@ -23,25 +23,25 @@ export function ShippingFeeListView() {
   return (
     <ListLayOut>
       <div className="flex flex-col gap-6 h-full">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Shipping Fees</h2>
-            <p className="text-muted-foreground">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Shipping Fees</h2>
+            <p className="text-sm text-muted-foreground">
               Manage regional shipping rates and distance fees.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex-1 items-center gap-2 cursor-pointer sm:flex-none"
               disabled={isRefreshing}
               onClick={handleRefresh}
             >
               <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
-            <Link href="/shipping-fees/new">
-              <Button className="flex items-center gap-2 cursor-pointer">
+            <Link href="/shipping-fees/new" className="flex-1 sm:flex-none">
+              <Button className="w-full flex items-center justify-center gap-2 cursor-pointer">
                 <Plus className="h-4 w-4" /> Add Rate
               </Button>
             </Link>

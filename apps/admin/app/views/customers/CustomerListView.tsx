@@ -1,7 +1,6 @@
 'use client';
 
 import type { Column } from '@/app/components/data-table/data-table';
-import { DataTable } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
 import type { Customer } from '@/app/features/customers/api/customer.api';
@@ -165,7 +164,7 @@ export function CustomerListView() {
   return (
     <ListLayOut>
       <div className="flex flex-col gap-6 h-full">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-3xl font-bold tracking-tight">Customers</h2>
             <p className="text-muted-foreground">Manage your store customers and users.</p>
@@ -173,15 +172,15 @@ export function CustomerListView() {
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex-1 items-center gap-2 cursor-pointer sm:flex-none"
               disabled={isFetching}
               onClick={() => refetch()}
             >
               <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
               {isFetching ? 'Refreshing...' : 'Refresh'}
             </Button>
-            <Link href="/customers/create">
-              <Button className="flex items-center gap-2 cursor-pointer">
+            <Link href="/customers/create" className="flex-1 sm:flex-none">
+              <Button className="w-full flex items-center justify-center gap-2 cursor-pointer">
                 <Plus className="h-4 w-4" /> Add Customer
               </Button>
             </Link>
@@ -208,6 +207,108 @@ export function CustomerListView() {
             totalPages={totalPages}
             onPageChange={setCurrentPage}
             onPageSizeChange={setPageSize}
+            renderMobileCard={(customer) => {
+              const fallbackId =
+                customer.user?.full_name?.charAt(0).toUpperCase() ||
+                customer.username.charAt(0).toUpperCase() ||
+                'C';
+
+              return (
+                <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
+                  <div className="p-4 space-y-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage
+                            src={customer.user?.avatar_url || ''}
+                            alt={customer.user?.full_name || customer.username}
+                          />
+                          <AvatarFallback>{fallbackId}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-bold text-base truncate">
+                            {customer.user?.full_name || customer.username}
+                          </span>
+                          <span className="text-xs text-muted-foreground truncate">
+                            {customer.email}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 bg-muted/30 p-3 rounded-lg border border-border/50">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Username
+                        </span>
+                        <span className="text-sm font-medium mt-0.5 truncate">
+                          {customer.username}
+                        </span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Customer Tier
+                        </span>
+                        <span className="text-sm font-semibold text-primary mt-0.5">
+                          {customer.user?.customer_tier || 'MEMBER'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 rounded-lg border border-dashed border-border/70 px-3 py-3">
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Phone
+                        </span>
+                        <span className="mt-0.5 truncate text-xs font-medium">
+                          {customer.phone || '—'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Created
+                        </span>
+                        <span className="mt-0.5 text-xs font-medium">
+                          {formatDate(customer.created_at)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 border-t bg-muted/5 px-4 py-2.5">
+                    <CustomerOrdersDialog customer={customer} />
+                    <Link href={`/customers/edit/${customer.id}`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-4 text-xs font-semibold hover:cursor-pointer"
+                      >
+                        Edit
+                      </Button>
+                    </Link>
+                    <ConfirmDialog
+                      title="Delete Customer"
+                      description={`Are you sure you want to delete "${customer.user?.full_name || customer.username}"?`}
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      }
+                      onConfirm={() => {
+                        deleteCustomer.mutate(customer.id, {
+                          onSuccess: () => toastSuccess('Customer deleted successfully'),
+                        });
+                      }}
+                      confirmText="Delete"
+                    />
+                  </div>
+                </div>
+              );
+            }}
           />
         </div>
       </div>
@@ -292,16 +393,16 @@ function CustomerOrdersDialog({ customer }: { customer: Customer }) {
           <ShoppingBag className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-5xl max-h-[85vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="w-full h-full sm:max-w-5xl sm:h-[85vh] sm:max-h-[85vh] flex flex-col p-0 rounded-none sm:rounded-xl overflow-hidden">
+        <DialogHeader className="p-6 pb-0">
           <DialogTitle>Customer Orders</DialogTitle>
           <DialogDescription>
             Order history for {customer.user?.full_name || customer.username}.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0">
-          <DataTable
+        <div className="flex-1 min-h-0 overflow-auto p-6">
+          <DataTableCard
             data={orders}
             columns={orderColumns}
             getRowId={(order) => order.id}
@@ -317,6 +418,53 @@ function CustomerOrdersDialog({ customer }: { customer: Customer }) {
               setPageSize(size);
               setPage(1);
             }}
+            renderMobileCard={(order) => (
+              <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
+                <div className="p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-sm font-bold text-primary">
+                      #{order.order_code}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                      {order.status}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 bg-muted/30 p-3 rounded-lg">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                        Date
+                      </span>
+                      <span className="text-xs font-medium mt-0.5">
+                        {formatDate(order.created_at)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                        Total
+                      </span>
+                      <span className="text-sm font-bold">
+                        ${Number(order.total_amount).toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                        Items
+                      </span>
+                      <span className="text-xs font-medium mt-0.5">
+                        {order.items?.length || 0} items
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end px-4 py-2 bg-muted/10 border-t">
+                  <Link href={`/orders/${order.order_code}`}>
+                    <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
+                      View
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
           />
         </div>
       </DialogContent>

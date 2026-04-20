@@ -45,16 +45,16 @@ export function DynamicTagInput<
       {fields.map((field, index) => (
         <div
           key={field.id}
-          className="flex items-center gap-2 group animate-in fade-in slide-in-from-top-1 duration-200"
+          className="group flex flex-col gap-2 animate-in fade-in slide-in-from-top-1 duration-200 sm:flex-row sm:items-center"
         >
           <Input
             {...register(`${name}.${index}.value` as Path<TFieldValues>)}
             placeholder="Enter tag..."
-            className="flex-1 h-10"
+            className="h-10 flex-1"
             disabled={readOnly}
           />
           {!readOnly && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 self-end sm:self-auto">
               <Button
                 type="button"
                 variant="outline"

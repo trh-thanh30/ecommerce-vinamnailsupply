@@ -28,6 +28,8 @@ export interface DataTableProps<T> {
   isLoading?: boolean;
   isFetching?: boolean;
   emptyMessage?: string;
+  renderMobileCard?: (item: T, index: number) => React.ReactNode;
+  mobileCardSkeleton?: React.ReactNode;
 
   // Sorting
   sortField?: string | null;
@@ -53,6 +55,8 @@ export function DataTable<T>({
   isLoading,
   isFetching,
   emptyMessage = 'No results found.',
+  renderMobileCard,
+  mobileCardSkeleton,
   sortField,
   sortOrder,
   currentPage = 1,
@@ -96,8 +100,41 @@ export function DataTable<T>({
   const showSkeletons = isLoading && data.length === 0;
 
   return (
-    <div className="flex flex-col h-full gap-4 relative text-nowrap">
-      <div className="rounded-md border flex-1 min-h-0 overflow-auto relative">
+    <div className="relative flex min-w-0 flex-col gap-4 md:h-full">
+      {renderMobileCard && (
+        <div className="space-y-3 md:hidden">
+          {showSkeletons ? (
+            Array.from({ length: pageSize }).map((_, i) => (
+              <React.Fragment key={i}>
+                {mobileCardSkeleton ?? (
+                  <div className="rounded-xl border border-border/70 bg-background p-4">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="mt-3 h-4 w-24" />
+                    <Skeleton className="mt-3 h-10 w-full" />
+                  </div>
+                )}
+              </React.Fragment>
+            ))
+          ) : data.length === 0 ? (
+            <div className="flex min-h-40 items-center justify-center rounded-md border text-center text-sm text-muted-foreground">
+              {emptyMessage}
+            </div>
+          ) : (
+            data.map((item, index) => (
+              <React.Fragment key={getRowId ? getRowId(item) : index.toString()}>
+                {renderMobileCard(item, index)}
+              </React.Fragment>
+            ))
+          )}
+        </div>
+      )}
+
+      <div
+        className={cn(
+          'relative min-w-0 overflow-x-auto overflow-y-auto rounded-md border md:flex-1 md:min-h-0',
+          renderMobileCard && 'hidden md:flex',
+        )}
+      >
         {/* Progress Bar Loader */}
         <div
           className={cn(
@@ -108,7 +145,10 @@ export function DataTable<T>({
           <div className="h-full bg-primary animate-progress-indeterminate origin-left" />
         </div>
 
-        <Table className="border-separate border-spacing-0" wrapperClassName="overflow-visible">
+        <Table
+          className="min-w-[980px] border-separate border-spacing-0"
+          wrapperClassName="overflow-visible"
+        >
           <TableHeader className="bg-background">
             <TableRow>
               {columns.map((column, index) => {
@@ -146,7 +186,7 @@ export function DataTable<T>({
               Array.from({ length: pageSize }).map((_, i) => (
                 <TableRow key={i}>
                   {columns.map((_, j) => (
-                    <TableCell key={j}>
+                    <TableCell key={j} className="whitespace-nowrap">
                       <Skeleton className="h-6 w-full max-w-37.5" />
                     </TableCell>
                   ))}
@@ -174,14 +214,14 @@ export function DataTable<T>({
                       onClick={(e) => {
                         const target = e.target as HTMLElement;
                         const isInteractive = !!target.closest(
-                          'button, a, input, select, textarea, [role="button"]',
+                          'button, a, input, select, textarea, [role="button"], [data-confirm-dialog-trigger="true"], [data-confirm-dialog-content="true"], [role="dialog"], [role="alertdialog"]',
                         );
                         if (isInteractive) return;
                         if (renderSubRow) toggleRow(rowId);
                       }}
                     >
                       {columns.map((column, j) => (
-                        <TableCell key={j} className={column.className}>
+                        <TableCell key={j} className={cn('whitespace-nowrap', column.className)}>
                           {column.cell
                             ? column.cell(item)
                             : (item[column.accessorKey as keyof T] as React.ReactNode)}
@@ -207,32 +247,35 @@ export function DataTable<T>({
 
       {/* Pagination Controls */}
       {totalPages > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap">
-            <span>Rows per page:</span>
-            <Select
-              value={pageSize.toString()}
-              onValueChange={(value) => onPageSizeChange?.(Number(value))}
-            >
-              <SelectTrigger className="h-8 w-17.5">
-                <SelectValue placeholder={pageSize} />
-              </SelectTrigger>
-              <SelectContent side="top">
-                {[10, 20, 30, 40, 50].map((size) => (
-                  <SelectItem key={size} value={size.toString()}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="ml-4">
+        <div className="flex flex-col gap-4 border-t px-3 pt-4 sm:px-2 sm:pt-0">
+          <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <span>Rows per page:</span>
+              <Select
+                value={pageSize.toString()}
+                onValueChange={(value) => onPageSizeChange?.(Number(value))}
+              >
+                <SelectTrigger className="h-8 w-[70px]">
+                  <SelectValue placeholder={pageSize} />
+                </SelectTrigger>
+                <SelectContent side="top">
+                  {[10, 20, 30, 40, 50].map((size) => (
+                    <SelectItem key={size} value={size.toString()}>
+                      {size}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <p className="text-xs sm:text-sm">
               Showing {(currentPage - 1) * pageSize + 1} to{' '}
               {Math.min(currentPage * pageSize, totalItems)} of {totalItems}
-            </span>
+            </p>
           </div>
 
-          <Pagination className="w-auto mx-0">
-            <PaginationContent>
+          <Pagination className="mx-0 w-full justify-center sm:w-auto sm:justify-end">
+            <PaginationContent className="justify-center">
               <PaginationItem>
                 <PaginationPrevious
                   size={'sm'}
@@ -245,7 +288,7 @@ export function DataTable<T>({
               </PaginationItem>
 
               {pages.map((page, index) => (
-                <PaginationItem key={index}>
+                <PaginationItem key={index} className="hidden sm:inline-flex">
                   {page === '...' ? (
                     <PaginationEllipsis />
                   ) : (
@@ -263,6 +306,12 @@ export function DataTable<T>({
                   )}
                 </PaginationItem>
               ))}
+
+              <PaginationItem className="sm:hidden">
+                <span className="whitespace-nowrap px-3 text-sm font-medium text-muted-foreground">
+                  Page {currentPage} / {totalPages}
+                </span>
+              </PaginationItem>
 
               <PaginationItem>
                 <PaginationNext

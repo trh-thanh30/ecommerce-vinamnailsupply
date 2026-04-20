@@ -87,7 +87,7 @@ export function ShippingFeeForm({ feeId, initialData, mode = 'create' }: Shippin
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-4xl mx-auto pb-10">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Link href="/shipping-fees">
             <Button variant="outline" size="icon" className="h-8 w-8" type="button">
@@ -101,13 +101,17 @@ export function ShippingFeeForm({ feeId, initialData, mode = 'create' }: Shippin
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="cursor-pointer"
+            className="flex-1 cursor-pointer sm:flex-none"
             type="button"
             onClick={() => router.push('/shipping-fees')}
           >
             Discard
           </Button>
-          <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
+          <Button
+            className="flex-1 cursor-pointer sm:flex-none"
+            type="submit"
+            disabled={isSubmitting}
+          >
             {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {mode === 'create' ? 'Save Configuration' : 'Update Configuration'}
           </Button>
@@ -123,7 +127,7 @@ export function ShippingFeeForm({ feeId, initialData, mode = 'create' }: Shippin
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="country">Country *</Label>
                 <Controller
@@ -209,7 +213,7 @@ export function ShippingFeeForm({ feeId, initialData, mode = 'create' }: Shippin
             <CardDescription>Set rates based on distance or order value.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="base_fee">Base Fee ($) *</Label>
                 <Input id="base_fee" type="number" {...form.register('base_fee')} />
@@ -226,7 +230,7 @@ export function ShippingFeeForm({ feeId, initialData, mode = 'create' }: Shippin
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="min_distance">Min Distance (km)</Label>
                 <Input
