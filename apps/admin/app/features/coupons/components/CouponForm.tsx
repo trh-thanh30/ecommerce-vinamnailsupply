@@ -87,7 +87,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-4xl mx-auto pb-10">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Link href="/coupons">
             <Button variant="outline" size="icon" className="h-8 w-8" type="button">
@@ -101,13 +101,17 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="cursor-pointer"
+            className="flex-1 cursor-pointer sm:flex-none"
             type="button"
             onClick={() => router.push('/coupons')}
           >
             Discard
           </Button>
-          <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
+          <Button
+            className="flex-1 cursor-pointer sm:flex-none"
+            type="submit"
+            disabled={isSubmitting}
+          >
             {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {mode === 'create' ? 'Save Coupon' : 'Update Coupon'}
           </Button>
@@ -121,7 +125,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             <CardDescription>Basic settings for your coupon.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="code">Coupon Code *</Label>
                 <Input id="code" placeholder="e.g. SUMMER2024" {...form.register('code')} />
@@ -144,7 +148,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Type</Label>
                 <Controller
@@ -176,7 +180,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Target</Label>
                 <Controller
@@ -247,7 +251,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             <CardDescription>Control how and when the coupon is used.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="max_discount">Max Discount ($)</Label>
                 <Input
@@ -281,7 +285,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="start_at">Starts At</Label>
                 <Input id="start_at" type="datetime-local" {...form.register('start_at')} />
