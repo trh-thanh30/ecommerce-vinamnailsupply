@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-// Cấu trúc User thực tế từ NestJS/Prisma của bạn
+const AUTH_STORAGE_KEY = 'auth-storage';
+
 export interface User {
   id: string;
   email: string;
@@ -33,15 +34,21 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       showAuthModal: false,
       setUser: (user) => set({ user, isAuthenticated: !!user }),
-      logout: () => set({ user: null, isAuthenticated: false }),
+      logout: () => {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+        }
+
+        set({ user: null, isAuthenticated: false, showAuthModal: false });
+      },
       setShowAuthModal: (show) => set({ showAuthModal: show }),
     }),
     {
-      name: 'auth-storage', // Lưu trạng thái đăng nhập vào localStorage
+      name: AUTH_STORAGE_KEY,
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,
-      }), // Only persist user and isAuthenticated, not the modal state
+      }),
     },
   ),
 );

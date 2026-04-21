@@ -149,7 +149,7 @@ export function ForgotPasswordView() {
               <Button
                 type="submit"
                 disabled={isForgotPasswordLoading}
-                className="w-full bg-pink-600 hover:bg-pink-700 text-white h-11"
+                className="w-full cursor-pointer bg-primary-500 hover:bg-primary-600 text-white transition-colors h-10 text-sm"
               >
                 {isForgotPasswordLoading ? 'Sending...' : 'Send Reset Code'}
               </Button>
@@ -220,7 +220,7 @@ export function ForgotPasswordView() {
               <Button
                 type="submit"
                 disabled={isResetPasswordLoading}
-                className="w-full bg-pink-600 hover:bg-pink-700 text-white h-11"
+                className="w-full cursor-pointer bg-primary-500 hover:bg-primary-600 text-white transition-colors h-10 text-sm"
               >
                 {isResetPasswordLoading ? 'Updating...' : 'Update Password'}
               </Button>

@@ -88,7 +88,7 @@ export function VerifyView() {
                 placeholder="123456"
                 maxLength={6}
                 {...register('code')}
-                className={`text-center text-2xl tracking-[0.5em] font-bold h-14 focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${
+                className={`h-14 border-primary-100 text-center text-2xl font-bold tracking-[0.5em] focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${
                   errors.code ? 'border-red-500' : ''
                 }`}
               />
@@ -101,7 +101,7 @@ export function VerifyView() {
             <Button
               type="submit"
               disabled={isVerifyLoading || !sessionId}
-              className="w-full bg-pink-600 hover:bg-pink-700 text-white transition-colors h-11"
+              className="w-full cursor-pointer bg-primary-500 hover:bg-primary-600 text-white transition-colors h-10 text-sm"
             >
               {isVerifyLoading ? 'Verifying...' : 'Verify Account'}
             </Button>

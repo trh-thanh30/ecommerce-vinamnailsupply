@@ -144,6 +144,13 @@ http.interceptors.request.use(
 
     let token = tokenStore.get();
 
+    if (!isAuthRoute && token && isTokenExpired(token) && !hasRefreshTokenCookie()) {
+      handleSignOut();
+      return Promise.reject(
+        new ApiError(401, 'Session expired. Please sign in again.', undefined, true),
+      );
+    }
+
     if (!isAuthRoute && hasRefreshTokenCookie() && (!token || isTokenExpired(token))) {
       try {
         token = await refreshAccessToken();
