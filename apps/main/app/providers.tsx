@@ -3,7 +3,7 @@
 import { AuthDialog } from '@/app/components/auth/AuthDialog';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { setOnUnauthenticated, Toaster, tokenStore } from '@repo/shared';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -14,15 +14,34 @@ function AuthInitializer() {
   const user = useAuthStore((state) => state.user);
   const { getProfile } = useAuth();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
+    setOnUnauthenticated(() => {
+      logout();
+      queryClient.clear();
+      router.replace('/login');
+    });
+
     if (user && user.role !== 'USER') {
       tokenStore.clear();
       logout();
+      queryClient.clear();
+      router.replace('/login');
       return;
     }
 
-    if (!tokenStore.get() && !tokenStore.hasRefreshToken()) {
+    const hasAccessToken = !!tokenStore.get();
+    const hasRefreshToken = tokenStore.hasRefreshToken();
+
+    if (user && !hasAccessToken && !hasRefreshToken) {
+      logout();
+      queryClient.clear();
+      router.replace('/login');
+      return;
+    }
+
+    if (!hasAccessToken && !hasRefreshToken) {
       return;
     }
 
@@ -30,11 +49,7 @@ function AuthInitializer() {
     getProfile().catch(() => {
       // If fails, session is likely dead, http interceptor handles signout if 401
     });
-
-    setOnUnauthenticated(() => {
-      logout();
-    });
-  }, [logout, router, getProfile, user]);
+  }, [logout, router, getProfile, queryClient, user]);
 
   return null;
 }
