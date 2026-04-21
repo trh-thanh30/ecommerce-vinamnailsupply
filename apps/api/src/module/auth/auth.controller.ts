@@ -131,16 +131,22 @@ export class AuthController {
     const refreshToken = (req.cookies as Record<string, string>)?.[
       cookieNames.refreshToken
     ];
-    const result = await this.refreshTokenUseCase.execute(
-      refreshToken,
-      this.getRequiredRole(context),
-    );
 
-    this.setRefreshCookies(res, context, result.refresh_token);
+    try {
+      const result = await this.refreshTokenUseCase.execute(
+        refreshToken,
+        this.getRequiredRole(context),
+      );
 
-    return {
-      access_token: result.access_token,
-    };
+      this.setRefreshCookies(res, context, result.refresh_token);
+
+      return {
+        access_token: result.access_token,
+      };
+    } catch (error) {
+      this.clearRefreshCookies(res, context);
+      throw error;
+    }
   }
 
   @Get('me')
