@@ -8,9 +8,9 @@ import { Pool } from 'pg';
 import { seedBrands } from './seed-brands';
 import { seedCategoriesJSON } from './seed-categories';
 import { seedCoupons } from './seed-coupons';
+import { seedProductsJSON } from './seed-products';
 import { seedShippingFees } from './seed-shipping-fees';
 import { seedTags } from './seed-tags';
-import { seedProductsJSON } from './seed-products';
 
 let prisma: PrismaClient;
 
@@ -110,7 +110,7 @@ async function main() {
   await seedTags(prisma, dataDir);
 
   // 7. Seed products (Seed another 100 after first 150)
-  await seedProductsJSON(prisma, dataDir, 100, 250);
+  await seedProductsJSON(prisma, dataDir, 600, 0); // Seed 600 products, starting from index 0
 
   // 8. Seed shipping fees
   await seedShippingFees(prisma, dataDir);
