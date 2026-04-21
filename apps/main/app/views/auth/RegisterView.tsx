@@ -16,6 +16,7 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -29,6 +30,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register: signup, isLoading } = useAuth();
   const toast = useToast();
+  const router = useRouter();
 
   const {
     register,
@@ -40,7 +42,8 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
 
   const onSubmit = async (data: RegisterInput) => {
     try {
-      await signup(data);
+      const { sessionId } = await signup(data);
+      router.push(`/verify?sessionId=${sessionId}`);
       toast.success('Registration successful! Now you can login');
     } catch (error: unknown) {
       const message =

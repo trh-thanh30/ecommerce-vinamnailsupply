@@ -1,12 +1,10 @@
 'use client';
 
-import React from 'react';
-import { useForm } from 'react-hook-form';
+import { useAuth } from '@/app/hooks/useAuth';
+import { VerifyInput, verifySchema } from '@/app/schema/auth.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useSearchParams } from 'next/navigation';
+import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { Input } from '@repo/ui/input';
-import { Label } from '@repo/ui/label';
 import {
   Card,
   CardContent,
@@ -15,9 +13,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
-import { verifySchema, VerifyInput } from '@/app/schema/auth.schema';
-import { useAuth } from '@/app/hooks/useAuth';
-import { useToast } from '@repo/shared';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
+import { useSearchParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
 
 import { useCountdown } from '@/app/hooks/useCountdown';
 
