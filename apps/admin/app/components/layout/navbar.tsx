@@ -83,7 +83,7 @@ export function Navbar() {
   const pageTitle = getPageTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b bg-background/95 px-4 backdrop-blur transition-all md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between border-b bg-background/95 px-4 [transform:translateZ(0)] backdrop-blur transition-all md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
         <Button
           type="button"

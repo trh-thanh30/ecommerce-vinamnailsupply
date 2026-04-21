@@ -2,19 +2,21 @@
 
 import { cn } from '@/lib/utils';
 import { useAtomValue, useSetAtom } from 'jotai';
+import { usePathname } from 'next/navigation';
 import { Navbar } from '../components/layout/navbar';
 import { Sidebar } from '../components/layout/sidebar';
 import { isSidebarCollapsedAtom, isSidebarMobileOpenAtom } from '../store/sidebar';
 import { AuthGuard } from '../components/auth/AuthGuard';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const isCollapsed = useAtomValue(isSidebarCollapsedAtom);
   const isSidebarMobileOpen = useAtomValue(isSidebarMobileOpenAtom);
   const setIsSidebarMobileOpen = useSetAtom(isSidebarMobileOpenAtom);
 
   return (
     <AuthGuard>
-      <div className="h-screen overflow-hidden bg-muted/30 flex">
+      <div className="flex min-h-dvh bg-muted/30 lg:h-screen lg:overflow-hidden">
         <Sidebar />
         {isSidebarMobileOpen && (
           <button
@@ -26,13 +28,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         )}
         <div
           className={cn(
-            'flex min-w-0 flex-col flex-1 h-screen overflow-hidden transition-all duration-300 ease-in-out',
+            'flex min-w-0 flex-1 flex-col transition-all duration-300 ease-in-out min-h-dvh overflow-x-hidden lg:h-screen lg:overflow-hidden',
             'pl-0 lg:pl-72',
             isCollapsed && 'lg:pl-20',
           )}
         >
-          <Navbar />
-          <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 sm:p-4 lg:p-6 animate-in fade-in duration-500">
+          <Navbar key={pathname} />
+          <main className="flex-1 overflow-x-hidden p-3 animate-in fade-in duration-500 sm:p-4 lg:overflow-y-auto lg:overscroll-contain lg:p-6">
             <div className="mx-auto min-w-0">{children}</div>
           </main>
         </div>
