@@ -1,9 +1,11 @@
 'use client';
 
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { cn } from '@/lib/utils';
 import { ChevronRight, MapPin, Package, Settings, Star, UserCircle } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 const sidebarItems = [
   {
@@ -35,6 +37,28 @@ const sidebarItems = [
 
 export function ProfileShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { isAuthenticated } = useAuthStore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (mounted && !isAuthenticated) {
+      router.push('/login');
+    }
+  }, [mounted, isAuthenticated, router]);
+
+  // Prevent flashing content for guests
+  if (!mounted || !isAuthenticated) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center bg-zinc-50/50">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-400 border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen bg-zinc-50/50">
