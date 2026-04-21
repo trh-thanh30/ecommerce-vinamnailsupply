@@ -114,7 +114,9 @@ export function VerifyAccountDialog({
                 type="email"
                 placeholder="name@example.com"
                 {...emailForm.register('email')}
-                className={emailForm.formState.errors.email ? 'border-red-500' : ''}
+                className={`border-primary-100 focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${
+                  emailForm.formState.errors.email ? 'border-red-500' : ''
+                }`}
               />
               {emailForm.formState.errors.email && (
                 <p className="text-xs text-red-500 font-medium">
@@ -126,7 +128,7 @@ export function VerifyAccountDialog({
               size={'lg'}
               type="submit"
               disabled={isVerifyLoading}
-              className="w-full bg-primary-400 hover:bg-primary-500 text-white"
+              className="w-full cursor-pointer bg-primary-500 hover:bg-primary-600 text-white transition-colors h-10 text-sm"
             >
               {isVerifyLoading ? 'Sending...' : 'Send Verification Code'}
             </Button>
@@ -148,7 +150,7 @@ export function VerifyAccountDialog({
                 maxLength={6}
                 autoComplete="one-time-code"
                 {...codeForm.register('code')}
-                className={`text-center text-2xl tracking-[0.5em] font-bold h-12 ${
+                className={`h-12 border-primary-100 text-center text-2xl font-bold tracking-[0.5em] focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${
                   codeForm.formState.errors.code ? 'border-red-500' : ''
                 }`}
               />
@@ -161,7 +163,7 @@ export function VerifyAccountDialog({
             <Button
               type="submit"
               disabled={isVerifyLoading}
-              className="w-full bg-primary-400 hover:bg-primary-500 text-white"
+              className="w-full cursor-pointer bg-primary-500 hover:bg-primary-600 text-white transition-colors h-10 text-sm"
             >
               {isVerifyLoading ? 'Verifying...' : 'Verify Now'}
             </Button>

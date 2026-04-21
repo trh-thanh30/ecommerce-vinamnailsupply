@@ -107,17 +107,17 @@ export function LoginView({ onSwitchToRegister, isModal }: LoginViewProps) {
                 </button>
               </div>
               {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
-              <div className="flex items-center justify-between mt-3.5">
+              <div className="flex items-center justify-between gap-3 mt-3.5">
                 <button
                   type="button"
                   onClick={() => setShowVerifyDialog(true)}
-                  className="text-sm font-medium text-pink-600 hover:text-pink-700 hover:underline cursor-pointer"
+                  className="text-xs sm:text-sm font-medium text-pink-600 hover:text-pink-700 hover:underline cursor-pointer"
                 >
                   Verify account?
                 </button>
                 <Link
                   href="/forgot-password"
-                  className="text-sm font-medium text-pink-600 hover:text-pink-700 hover:underline"
+                  className="text-xs sm:text-sm font-medium text-pink-600 hover:text-pink-700 hover:underline"
                 >
                   Forgot password ?
                 </Link>

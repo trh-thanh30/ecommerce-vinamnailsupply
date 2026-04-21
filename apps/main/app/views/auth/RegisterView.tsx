@@ -71,7 +71,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
                 id="username"
                 placeholder="johndoe"
                 {...register('username')}
-                className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.username ? 'border-red-500' : ''}`}
+                className={`border-primary-100 focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${errors.username ? 'border-red-500' : ''}`}
               />
               {errors.username && <p className="text-xs text-red-500">{errors.username.message}</p>}
             </div>
@@ -84,7 +84,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
                 type="email"
                 placeholder="name@example.com"
                 {...register('email')}
-                className={`focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.email ? 'border-red-500' : ''}`}
+                className={`border-primary-100 focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${errors.email ? 'border-red-500' : ''}`}
               />
               {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
             </div>
@@ -98,7 +98,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   {...register('password')}
-                  className={`pr-10 focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.password ? 'border-red-500' : ''}`}
+                  className={`pr-10 border-primary-100 focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${errors.password ? 'border-red-500' : ''}`}
                 />
                 <button
                   type="button"
@@ -121,7 +121,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
                   type={showConfirmPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   {...register('confirmPassword')}
-                  className={`pr-10 focus-visible:border-pink-500 focus-visible:ring-pink-500/30 ${errors.confirmPassword ? 'border-red-500' : ''}`}
+                  className={`pr-10 border-primary-100 focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${errors.confirmPassword ? 'border-red-500' : ''}`}
                 />
                 <button
                   type="button"
@@ -141,7 +141,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
             <Button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-pink-600 hover:bg-pink-700 text-white transition-colors h-11"
+              className="w-full cursor-pointer bg-primary-500 hover:bg-primary-600 text-white transition-colors h-10 text-sm"
             >
               {isLoading ? (
                 <>
