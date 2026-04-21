@@ -7,7 +7,7 @@ import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Eye, EyeOff, Loader2, Lock, ShieldCheck, User } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -48,13 +48,8 @@ export function LoginView() {
       {/* ─── Left panel: Form ─────────────────────────────────────────────── */}
       <div className="flex w-full flex-col justify-center px-8 py-12 lg:w-1/2 lg:px-16 xl:px-24">
         {/* Logo / Brand */}
-        <div className="lg:mb-8 mb-5 flex items-center justify-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-foreground">
-            <ShieldCheck className="h-5 w-5 text-background" />
-          </div>
-          <span className="text-[14px] font-semibold tracking-tight text-foreground">
-            Admin Portal
-          </span>
+        <div className="lg:mb-4 mb-3 flex items-center justify-center gap-2.5">
+          <Image src={'/logo_black.png'} alt="Logo" width={200} height={200} />
         </div>
 
         {/* Heading */}

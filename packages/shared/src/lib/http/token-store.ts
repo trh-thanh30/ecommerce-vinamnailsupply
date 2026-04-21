@@ -30,6 +30,18 @@ function hasRefreshTokenCookie(): boolean {
     .some((item) => item === `${config.refreshFlagCookieName}=1`);
 }
 
+function clearCookie(name: string): void {
+  if (IS_SERVER) return;
+
+  document.cookie = `${name}=; Max-Age=0; path=/`;
+  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+}
+
+function clearRefreshFlagCookie(): void {
+  clearCookie(config.refreshFlagCookieName);
+  clearCookie(LEGACY_RT_FLAG_KEY);
+}
+
 export const tokenStore = {
   configure: (nextConfig: TokenStoreConfig): void => {
     config = nextConfig;
@@ -59,6 +71,7 @@ export const tokenStore = {
     if (!IS_SERVER) {
       localStorage.removeItem(config.storageKey);
       localStorage.removeItem(config.refreshFlagKey);
+      clearRefreshFlagCookie();
     }
   },
   clearAccessToken: (): void => {
@@ -68,13 +81,16 @@ export const tokenStore = {
     }
   },
   hasRefreshToken: (): boolean => {
-    if (hasRT) return true;
-
     const hasCookie = hasRefreshTokenCookie();
     if (hasCookie) {
       hasRT = true;
       if (!IS_SERVER) {
         localStorage.setItem(config.refreshFlagKey, '1');
+      }
+    } else {
+      hasRT = false;
+      if (!IS_SERVER) {
+        localStorage.removeItem(config.refreshFlagKey);
       }
     }
 
@@ -90,6 +106,7 @@ export const tokenStore = {
     hasRT = false;
     if (!IS_SERVER) {
       localStorage.removeItem(config.refreshFlagKey);
+      clearRefreshFlagCookie();
     }
   },
 };
