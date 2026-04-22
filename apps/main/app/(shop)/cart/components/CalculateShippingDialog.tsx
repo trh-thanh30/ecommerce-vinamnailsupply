@@ -22,9 +22,9 @@ export function CalculateShippingDialog({
   onOpenChange,
   orderValue,
 }: CalculateShippingDialogProps) {
-  const [country, setCountry] = useState('UK');
+  const country = 'GB';
   const [area, setArea] = useState('');
-  const [distance, setDistance] = useState<string>('0');
+  const [distance, setDistance] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [suggestions, setSuggestions] = useState<UkArea[]>([]);
@@ -36,18 +36,15 @@ export function CalculateShippingDialog({
   useEffect(() => {
     const fetchSuggestions = async () => {
       // Only search for UK areas and query length >= 1
-      if (debouncedArea.length < 1 || country !== 'UK' || debouncedArea.includes('(')) {
-        if (!debouncedArea.includes('(')) {
-          setSuggestions([]);
-          setShowSuggestions(false);
-        }
+      if (debouncedArea.length < 1 || country !== 'GB') {
+        setSuggestions([]);
+        setShowSuggestions(false);
         return;
       }
 
       setIsSearching(true);
       try {
         const results = await commonApi.getUkAreas(debouncedArea);
-        console.log(results.data);
         setSuggestions(results.data);
         setShowSuggestions(results.data.length > 0);
       } catch (error) {
@@ -101,9 +98,8 @@ export function CalculateShippingDialog({
             </Label>
             <Input
               id="country"
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              placeholder="e.g. UK"
+              value="United Kingdom (GB)"
+              readOnly
               className="rounded-none border-zinc-200 focus:border-primary-400 transition-colors"
             />
           </div>
@@ -144,7 +140,7 @@ export function CalculateShippingDialog({
                     type="button"
                     className="w-full text-left px-4 py-3 text-sm hover:bg-zinc-50 hover:cursor-pointer flex items-center gap-3 transition-colors border-b border-zinc-50 last:border-b-0"
                     onClick={() => {
-                      setArea(`${s.admin_district} (${s.postcode})`);
+                      setArea(s.admin_district);
                       setShowSuggestions(false);
                     }}
                   >
@@ -167,14 +163,14 @@ export function CalculateShippingDialog({
               htmlFor="distance"
               className="uppercase text-[10px] font-bold text-zinc-400 tracking-widest"
             >
-              Distance (km)
+              Distance (km, optional)
             </Label>
             <Input
               id="distance"
               type="number"
               value={distance}
               onChange={(e) => setDistance(e.target.value)}
-              placeholder="0"
+              placeholder="Only enter this for radius based rules"
               className="rounded-none border-zinc-200 focus:border-primary-400 transition-colors"
             />
           </div>

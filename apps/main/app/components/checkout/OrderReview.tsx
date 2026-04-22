@@ -15,6 +15,10 @@ export default function OrderReview({
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    address?: {
+      country?: string;
+      city?: string;
+    };
   } | null;
   isPreviewLoading?: boolean;
 }) {
@@ -24,6 +28,9 @@ export default function OrderReview({
   const selectedItems = items.filter((item) => (selection || []).includes(item.id));
   const subtotal = previewData?.subtotal ?? getSelectedTotalPrice();
   const total = previewData?.totalAmount ?? subtotal;
+  const shippingDestination = previewData?.address
+    ? [previewData.address.city, previewData.address.country].filter(Boolean).join(', ')
+    : null;
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -111,9 +118,11 @@ export default function OrderReview({
                   Calculated at next step
                 </p>
               )}
-              <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
-                to United Kingdom
-              </p>
+              {shippingDestination && (
+                <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
+                  to {shippingDestination}
+                </p>
+              )}
             </div>
           </div>
 
@@ -124,9 +133,6 @@ export default function OrderReview({
             <div className="text-right">
               <p className="text-3xl sm:text-4xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
-              </p>
-              <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
-                Includes £{(total * 0.2).toFixed(2)} VAT
               </p>
             </div>
           </div>

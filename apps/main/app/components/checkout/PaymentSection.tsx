@@ -70,9 +70,13 @@ function StripePaymentField() {
 
 export default function PaymentSection({
   selectedMethod,
+  codAvailable = true,
+  codUnavailableReason,
   onSelect,
 }: {
   selectedMethod: string;
+  codAvailable?: boolean;
+  codUnavailableReason?: string | null;
   onSelect: (id: string) => void;
 }) {
   return (
@@ -93,6 +97,8 @@ export default function PaymentSection({
               description={option.description}
               icons={option.icons}
               isSelected={selectedMethod === option.id}
+              disabled={option.id === 'CASH_ON_DELIVERY' && !codAvailable}
+              disabledReason={option.id === 'CASH_ON_DELIVERY' ? codUnavailableReason : undefined}
               onSelect={onSelect}
             />
             {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && <StripePaymentField />}

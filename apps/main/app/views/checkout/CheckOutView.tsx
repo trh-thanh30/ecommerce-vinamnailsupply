@@ -55,6 +55,16 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    codAvailability: {
+      available: boolean;
+      reason: string | null;
+      minOrderValue?: number | null;
+      maxOrderValue?: number | null;
+    };
+    address?: {
+      country?: string;
+      city?: string;
+    };
   } | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<string>('');
   const router = useRouter();
@@ -120,6 +130,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
   const billingAddressId = watch('billing_address_id');
   const billingCountry = watch('billing_country');
   const billingCity = watch('billing_city');
+  const billingPostcode = watch('billing_postcode');
   const prevCouponRef = useRef<string>('');
 
   useEffect(() => {
@@ -143,6 +154,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
           // Add basic address info if address_id not yet provided
           country: billingCountry,
           city: billingCity,
+          postal_code: billingPostcode,
         };
 
         const response = await paymentApi.previewCheckout(payload);
@@ -201,8 +213,15 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
     billingAddressId,
     billingCountry,
     billingCity,
+    billingPostcode,
   ]);
   // -----------------------------
+
+  useEffect(() => {
+    if (paymentMethod === 'CASH_ON_DELIVERY' && previewData?.codAvailability?.available === false) {
+      setValue('payment_method', 'STRIPE', { shouldDirty: true, shouldValidate: true });
+    }
+  }, [paymentMethod, previewData?.codAvailability?.available, setValue]);
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     const isStripeMethod = data.payment_method === 'STRIPE';
@@ -460,6 +479,8 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
             <PaymentSection
               selectedMethod={paymentMethod}
+              codAvailable={previewData?.codAvailability?.available ?? true}
+              codUnavailableReason={previewData?.codAvailability?.reason}
               onSelect={(val) => setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY')}
             />
           </div>

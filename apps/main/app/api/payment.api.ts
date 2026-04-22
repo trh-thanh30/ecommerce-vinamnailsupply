@@ -43,6 +43,16 @@ export interface CheckoutPreviewResponse {
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    codAvailability: {
+      available: boolean;
+      reason: string | null;
+      minOrderValue?: number | null;
+      maxOrderValue?: number | null;
+    };
+    address?: {
+      country?: string;
+      city?: string;
+    };
   };
 }
 

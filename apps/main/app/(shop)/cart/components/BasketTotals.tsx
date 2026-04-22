@@ -12,7 +12,8 @@ export default function BasketTotals() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const subtotal = getSelectedTotalPrice();
-  const total = subtotal + shippingFee;
+  const hasShippingEstimate = shippingFee !== null && shippingAddress !== null;
+  const total = subtotal + (shippingFee ?? 0);
 
   return (
     <div className="bg-white p-6 md:p-8 shadow-sm h-full flex flex-col">
@@ -36,7 +37,9 @@ export default function BasketTotals() {
               Shipping
             </span>
             <div className="text-right">
-              {shippingFee === 0 ? (
+              {!hasShippingEstimate ? (
+                <p className="font-semibold text-zinc-400 uppercase text-xs">Not calculated</p>
+              ) : shippingFee === 0 ? (
                 <p className="font-semibold text-gray-900 uppercase text-xs">Free Shipping</p>
               ) : (
                 <p className="font-semibold text-gray-900 uppercase text-xs">
@@ -46,7 +49,7 @@ export default function BasketTotals() {
               <p className="text-xs text-zinc-400 font-medium mt-1">
                 {shippingAddress
                   ? `Shipping to ${shippingAddress.area ? `${shippingAddress.area}, ` : ''}${shippingAddress.country}`
-                  : 'Shipping to United Kingdom'}
+                  : 'Enter delivery area to estimate'}
               </p>
             </div>
           </div>
@@ -69,9 +72,6 @@ export default function BasketTotals() {
               <span className="text-2xl sm:text-3xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
               </span>
-              {/* <p className="text-xs text-zinc-400 font-semibold uppercase mt-1.5 tracking-wider">
-                Includes £{(total * 0.2).toFixed(2)} VAT
-              </p> */}
             </div>
           </div>
         </div>

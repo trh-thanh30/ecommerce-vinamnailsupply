@@ -3,6 +3,7 @@ import { http } from '@repo/shared';
 export interface CalculateShippingDto {
   country?: string;
   area?: string;
+  postalCode?: string;
   distance?: number;
   orderValue?: number;
 }

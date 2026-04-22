@@ -40,12 +40,14 @@ export class ShippingFeeController {
   calculate(
     @Query('country') country?: string,
     @Query('area') area?: string,
+    @Query('postalCode') postalCode?: string,
     @Query('distance') distance?: string,
     @Query('orderValue') orderValue?: string,
   ) {
     return this.shippingFeeService.calculateFee({
       country,
       area,
+      postalCode,
       distance: distance ? parseFloat(distance) : undefined,
       orderValue: orderValue ? parseFloat(orderValue) : undefined,
     });

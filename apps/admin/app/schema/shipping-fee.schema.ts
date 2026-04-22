@@ -18,6 +18,9 @@ export const shippingFeeSchema = z.object({
   base_fee: z.coerce.number().min(0, 'Base fee must be at least 0'),
   per_km_fee: z.coerce.number().min(0).optional().nullable(),
   free_above: z.coerce.number().min(0).optional().nullable(),
+  cod_enabled: z.boolean(),
+  cod_min_order_value: z.coerce.number().min(0).optional().nullable(),
+  cod_max_order_value: z.coerce.number().min(0).optional().nullable(),
 });
 
 export type ShippingFeeFormValues = z.infer<typeof shippingFeeSchema>;

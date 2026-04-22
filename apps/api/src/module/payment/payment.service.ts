@@ -41,6 +41,9 @@ export class PaymentService {
     let order_id = dto.order_id;
     let order_code = '';
     let totalAmount = 0;
+    let codAvailability: Awaited<
+      ReturnType<ShippingFeeService['getCodAvailability']>
+    > | null = null;
 
     await this.syncGuestCustomerProfile(customerId, dto);
 
@@ -48,6 +51,7 @@ export class PaymentService {
       // ── Scenario 2: Retry Payment ───────────────────────────────────
       const order = await this.prisma.order.findUnique({
         where: { id: order_id, customer_id: customerId },
+        include: { address: true },
       });
       if (!order) {
         throw new NotFoundError('Order not found');
@@ -59,6 +63,12 @@ export class PaymentService {
       }
       totalAmount = Number(order.total_amount);
       order_code = order.order_code;
+      codAvailability = await this.shippingFeeService.getCodAvailability({
+        country: order.address?.country,
+        area: order.address?.city,
+        postalCode: order.address?.postal_code,
+        orderValue: totalAmount,
+      });
     } else {
       const {
         subtotal,
@@ -68,7 +78,18 @@ export class PaymentService {
         selectedItems,
         address,
         coupon,
+        codAvailability: checkoutCodAvailability,
       } = await this.calculateCheckoutState(dto, customerId);
+
+      if (
+        dto.payment_method === payment_method.CASH_ON_DELIVERY &&
+        !checkoutCodAvailability.available
+      ) {
+        throw new BadRequestError(
+          checkoutCodAvailability.reason ||
+            'Cash on Delivery is not available for this order.',
+        );
+      }
 
       // Phase 1: Persist Order in DB transaction
       const order = await this.prisma.$transaction(async (tx) => {
@@ -124,10 +145,18 @@ export class PaymentService {
       order_id = order.id;
       order_code = order.order_code;
       totalAmount = checkoutTotalAmount;
+      codAvailability = checkoutCodAvailability;
     }
 
     // Cash on Delivery handler
     if (dto.payment_method === payment_method.CASH_ON_DELIVERY) {
+      if (!codAvailability?.available) {
+        throw new BadRequestError(
+          codAvailability?.reason ||
+            'Cash on Delivery is not available for this order.',
+        );
+      }
+
       const payment = await this.prisma.payment.create({
         data: {
           order_id: order_id,
@@ -272,6 +301,7 @@ export class PaymentService {
       totalAmount,
       coupon,
       address,
+      codAvailability,
     } = await this.calculateCheckoutState(dto, customerId, false);
 
     return {
@@ -280,6 +310,7 @@ export class PaymentService {
       shippingFee: finalShippingFee,
       totalAmount,
       coupon_code: coupon?.code ?? null,
+      codAvailability,
       address: {
         country: address.country,
         city: address.city,
@@ -372,6 +403,7 @@ export class PaymentService {
     const shippingFee = await this.shippingFeeService.calculateFee({
       country: address.country,
       area: address.city,
+      postalCode: address.postal_code,
       orderValue: subtotal,
     });
 
@@ -406,6 +438,12 @@ export class PaymentService {
     }
 
     const totalAmount = subtotal - discountAmount + finalShippingFee;
+    const codAvailability = await this.shippingFeeService.getCodAvailability({
+      country: address.country,
+      area: address.city,
+      postalCode: address.postal_code,
+      orderValue: totalAmount,
+    });
 
     return {
       subtotal,
@@ -415,6 +453,7 @@ export class PaymentService {
       selectedItems,
       address,
       coupon,
+      codAvailability,
     };
   }
 

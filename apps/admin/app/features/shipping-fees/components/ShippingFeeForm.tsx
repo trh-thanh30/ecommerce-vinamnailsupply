@@ -10,6 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast, useClickOutside } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
+import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { ChevronLeft, Loader2 } from 'lucide-react';
@@ -50,10 +51,14 @@ export function ShippingFeeForm({ feeId, initialData, mode = 'create' }: Shippin
       base_fee: initialData?.base_fee || 0,
       per_km_fee: initialData?.per_km_fee ?? null,
       free_above: initialData?.free_above ?? null,
+      cod_enabled: initialData?.cod_enabled ?? false,
+      cod_min_order_value: initialData?.cod_min_order_value ?? null,
+      cod_max_order_value: initialData?.cod_max_order_value ?? null,
     },
   });
 
   const watchCountry = form.watch('country');
+  const codEnabled = form.watch('cod_enabled');
 
   useClickOutside(suggestionRef, () => setShowSuggestions(false));
 
@@ -257,6 +262,59 @@ export function ShippingFeeForm({ feeId, initialData, mode = 'create' }: Shippin
               <p className="text-[10px] text-muted-foreground mr-1">
                 Customers get free shipping if their order total exceeds this amount.
               </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Cash on Delivery</CardTitle>
+            <CardDescription>
+              Limit COD availability for this same area or distance rule.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <Controller
+              name="cod_enabled"
+              control={form.control}
+              render={({ field }) => (
+                <label className="flex items-start gap-3 cursor-pointer rounded border p-4">
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                    aria-label="Enable Cash on Delivery"
+                    className="mt-0.5"
+                  />
+                  <span className="space-y-1">
+                    <span className="block text-sm font-semibold">Enable COD for this rule</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Customers can choose COD only when their address matches this rule and their
+                      order total is within the limits below.
+                    </span>
+                  </span>
+                </label>
+              )}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="cod_min_order_value">COD Minimum Order Total ($)</Label>
+                <Input
+                  id="cod_min_order_value"
+                  type="number"
+                  disabled={!codEnabled}
+                  {...form.register('cod_min_order_value')}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cod_max_order_value">COD Maximum Order Total ($)</Label>
+                <Input
+                  id="cod_max_order_value"
+                  type="number"
+                  disabled={!codEnabled}
+                  {...form.register('cod_max_order_value')}
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

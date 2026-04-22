@@ -10,6 +10,8 @@ interface ToggleCardProps {
   description: string;
   icons?: string[];
   isSelected: boolean;
+  disabled?: boolean;
+  disabledReason?: string | null;
   onSelect: (id: string) => void;
 }
 
@@ -19,13 +21,18 @@ export default function ToggleCard({
   description,
   icons,
   isSelected,
+  disabled = false,
+  disabledReason,
   onSelect,
 }: ToggleCardProps) {
   return (
     <div
-      onClick={() => onSelect(id)}
+      onClick={() => {
+        if (!disabled) onSelect(id);
+      }}
       className={cn(
-        'relative cursor-pointer transition-all duration-500 overflow-hidden border rounded-none group',
+        'relative transition-all duration-500 overflow-hidden border rounded-none group',
+        disabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer',
         isSelected
           ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
           : 'bg-white border-zinc-100 text-zinc-600 hover:border-primary-500',
@@ -79,6 +86,11 @@ export default function ToggleCard({
           >
             {description}
           </p>
+          {disabled && disabledReason && (
+            <p className="mt-2 text-[11px] font-semibold text-amber-700 leading-relaxed">
+              {disabledReason}
+            </p>
+          )}
 
           <div
             className={cn(

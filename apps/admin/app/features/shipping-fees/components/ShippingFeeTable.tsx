@@ -77,6 +77,22 @@ export function ShippingFeeTable() {
         ),
       },
       {
+        header: 'COD',
+        accessorKey: 'cod_enabled',
+        cell: (fee) => (
+          <span className="text-sm font-medium">
+            {fee.cod_enabled
+              ? [
+                  fee.cod_min_order_value ? `from $${fee.cod_min_order_value}` : null,
+                  fee.cod_max_order_value ? `up to $${fee.cod_max_order_value}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ') || 'Enabled'
+              : 'Disabled'}
+          </span>
+        ),
+      },
+      {
         header: 'Actions',
         className: 'text-right',
         cell: (fee) => (
@@ -173,6 +189,14 @@ export function ShippingFeeTable() {
                 </span>
                 <span className="text-sm font-semibold text-emerald-600 mt-0.5">
                   {fee.free_above ? `$${fee.free_above}` : 'None'}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
+                  COD
+                </span>
+                <span className="text-sm font-medium mt-0.5">
+                  {fee.cod_enabled ? 'Enabled' : 'Disabled'}
                 </span>
               </div>
             </div>

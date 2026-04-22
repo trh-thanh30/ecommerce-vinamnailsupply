@@ -37,6 +37,9 @@ export function ShippingFeeFormView({ feeId, mode = 'create' }: ShippingFeeFormV
     free_above: Number(data?.free_above ?? 0),
     min_distance: Number(data?.min_distance ?? 0),
     max_distance: Number(data?.max_distance ?? 0),
+    cod_enabled: data?.cod_enabled ?? false,
+    cod_min_order_value: Number(data?.cod_min_order_value ?? 0),
+    cod_max_order_value: Number(data?.cod_max_order_value ?? 0),
   };
 
   return <ShippingFeeForm feeId={feeId} initialData={initialData} mode={mode} />;

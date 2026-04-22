@@ -9,7 +9,7 @@ export interface ShippingAddress {
 
 interface CartState {
   selectedItemIds: string[] | null; // null means 'not yet initialized/first visit'
-  shippingFee: number;
+  shippingFee: number | null;
   shippingAddress: ShippingAddress | null;
   toggleSelectItem: (id: string, allIds?: string[]) => void;
   setSelectedItems: (ids: string[]) => void;
@@ -21,7 +21,7 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       selectedItemIds: null, // Start with null to detect first-time entry
-      shippingFee: 0,
+      shippingFee: null,
       shippingAddress: null,
       toggleSelectItem: (id, allIds) =>
         set((state) => {
