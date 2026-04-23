@@ -141,23 +141,25 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
       ) : (
         <>
           {/* New ProductToolbar */}
-          <ProductToolbar
-            currentPage={currentPage}
-            itemsPerPage={itemsPerPage}
-            totalItems={filteredItems.length}
-            setItemsPerPage={setItemsPerPage}
-            gridCols={gridCols}
-            setGridCols={setGridCols}
-            sortValue={sortValue}
-            onSortSelect={setSortValue}
-            showSortOnMobile={true}
-            brandOptions={brandOptions}
-            selectedBrand={selectedBrand}
-            setSelectedBrand={setSelectedBrand}
-            advancedFilters={advancedFilters}
-            setAdvancedFilters={setAdvancedFilters}
-            onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
-          />
+          <div id="wishlist-listing-top">
+            <ProductToolbar
+              currentPage={currentPage}
+              itemsPerPage={itemsPerPage}
+              totalItems={filteredItems.length}
+              setItemsPerPage={setItemsPerPage}
+              gridCols={gridCols}
+              setGridCols={setGridCols}
+              sortValue={sortValue}
+              onSortSelect={setSortValue}
+              showSortOnMobile={true}
+              brandOptions={brandOptions}
+              selectedBrand={selectedBrand}
+              setSelectedBrand={setSelectedBrand}
+              advancedFilters={advancedFilters}
+              setAdvancedFilters={setAdvancedFilters}
+              onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
+            />
+          </div>
 
           <MoreFiltersSidebar
             isOpen={isMoreFiltersOpen}
@@ -225,6 +227,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
                 currentPage={currentPage}
                 totalPages={totalPages}
                 onPageChange={setCurrentPage}
+                scrollTargetId="wishlist-listing-top"
               />
             )}
           </div>

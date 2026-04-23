@@ -117,7 +117,7 @@ export default function CategoryView({ slug }: { slug: string }) {
       <div className="relative z-10">
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div id="category-listing-top" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <ProductToolbar
             currentPage={currentPage}
             itemsPerPage={itemsPerPage}
@@ -177,6 +177,7 @@ export default function CategoryView({ slug }: { slug: string }) {
                 currentPage={currentPage}
                 totalPages={totalPages}
                 onPageChange={setCurrentPage}
+                scrollTargetId="category-listing-top"
               />
             </div>
           )}
