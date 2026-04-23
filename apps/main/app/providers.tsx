@@ -1,6 +1,7 @@
 'use client';
 
 import { AuthDialog } from '@/app/components/auth/AuthDialog';
+import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { setOnUnauthenticated, Toaster, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
@@ -77,6 +78,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <TopLoadingBar />
       <AuthInitializer />
       <AuthDialog />
       {children}
