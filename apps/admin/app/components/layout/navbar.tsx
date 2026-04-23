@@ -1,16 +1,15 @@
 'use client';
 
-import { useAuth } from '@/app/features/auth/hooks/use-auth';
+import NavHeader from '@/app/components/ui/nav-header';
 import { useCatalogSearch } from '@/app/features/catalog/hooks/use-catalog-search';
-import { useMounted } from '@/app/hooks/use-mounted';
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { useAtom } from 'jotai';
-import { Bell, Loader2, LogOut, Menu, Search, Settings, UserCircle, X } from 'lucide-react';
+import { Loader2, Menu, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isSidebarMobileOpenAtom } from '../../store/sidebar';
 
 const routeTitleMap: Record<string, string> = {
@@ -21,6 +20,7 @@ const routeTitleMap: Record<string, string> = {
   '/brands': 'Brands',
   '/media': 'Media',
   '/orders': 'Orders',
+  '/notifications': 'Notifications',
   '/coupons': 'Coupons',
   '/shipping-fees': 'Shipping',
   '/customers': 'Customers',
@@ -38,29 +38,14 @@ function getPageTitle(pathname: string) {
 }
 
 export function Navbar() {
-  const { user, logout } = useAuth();
   const pathname = usePathname();
   const [isSidebarMobileOpen, setIsSidebarMobileOpen] = useAtom(isSidebarMobileOpenAtom);
-  const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [debouncedSearchValue, setDebouncedSearchValue] = useState('');
   const normalizedSearchValue = searchValue.trim();
   const effectiveQuery = debouncedSearchValue.length >= 1 ? debouncedSearchValue : '';
   const { data: searchResults, isFetching: isSearching } = useCatalogSearch(effectiveQuery);
-  const mounted = useMounted();
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const handleMouseEnter = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setIsOpen(true);
-  };
-
-  const handleMouseLeave = () => {
-    timeoutRef.current = setTimeout(() => {
-      setIsOpen(false);
-    }, 150); // 150ms delay to move from trigger to content
-  };
 
   useEffect(() => {
     setIsSearchOpen(false);
@@ -83,7 +68,7 @@ export function Navbar() {
   const pageTitle = getPageTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between border-b bg-background/95 px-4 [transform:translateZ(0)] backdrop-blur transition-all md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between border-b bg-background/95 px-4 transform-[translateZ(0)] backdrop-blur transition-all md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
         <Button
           type="button"
@@ -187,93 +172,7 @@ export function Navbar() {
           </PopoverContent>
         </Popover>
       </div>
-
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-2 right-2 flex h-2 w-2 rounded-full bg-destructive"></span>
-        </Button>
-
-        <div className="mx-1 hidden h-8 w-px bg-border md:mx-2 md:block" />
-
-        <div className="relative" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
-          {mounted && (
-            <Popover open={isOpen} onOpenChange={setIsOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="flex items-center gap-2 rounded-lg px-2 transition-all hover:bg-muted/50 cursor-pointer md:gap-3"
-                >
-                  <div className="hidden flex-col items-end md:flex">
-                    <span className="text-sm font-semibold leading-none">
-                      {user?.username || user?.email || 'Admin User'}
-                    </span>
-                    <span className="text-xs text-muted-foreground uppercase tracking-tight">
-                      {user?.role || 'Administrator'}
-                    </span>
-                  </div>
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                    <UserCircle className="h-6 w-6 text-primary" />
-                  </div>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-56 p-1 mr-4"
-                align="end"
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
-              >
-                <div className="px-3 py-2 border-b mb-1">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Account
-                  </p>
-                </div>
-
-                <Link href="/settings" onClick={() => setIsOpen(false)}>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start gap-2 text-sm font-medium h-9 cursor-pointer hover:bg-accent"
-                  >
-                    <Settings className="h-4 w-4 text-muted-foreground" />
-                    Settings
-                  </Button>
-                </Link>
-
-                <div className="h-px bg-border my-1" />
-
-                <Button
-                  variant="ghost"
-                  onClick={() => logout.mutate()}
-                  disabled={logout.isPending}
-                  className="w-full justify-start gap-2 text-sm font-medium h-9 cursor-pointer text-destructive hover:text-destructive hover:bg-destructive/10"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {logout.isPending ? 'Logging out...' : 'Logout'}
-                </Button>
-              </PopoverContent>
-            </Popover>
-          )}
-
-          {!mounted && (
-            <Button
-              variant="ghost"
-              className="flex items-center gap-2 rounded-lg px-2 transition-all hover:bg-muted/50 cursor-pointer md:gap-3"
-            >
-              <div className="hidden flex-col items-end md:flex">
-                <span className="text-sm font-semibold leading-none">Loading...</span>
-                <span className="text-xs text-muted-foreground uppercase tracking-tight">---</span>
-              </div>
-              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                <UserCircle className="h-6 w-6 text-primary" />
-              </div>
-            </Button>
-          )}
-        </div>
-      </div>
+      <NavHeader />
     </header>
   );
 }

@@ -1,7 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { payment_method } from '@prisma/client';
+import {
+  notification_scope,
+  payment_method,
+  Prisma,
+  user_role,
+} from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { EmailService } from 'app/module/email/email.service';
+import { NotificationService } from 'app/module/notification/service/notification.service';
+
+type OrderForNotification = Prisma.OrderGetPayload<{
+  include: {
+    address: true;
+    customer: true;
+    items: true;
+    payments: {
+      orderBy: { created_at: 'desc' };
+      take: 1;
+    };
+  };
+}>;
 
 @Injectable()
 export class OrderNotificationService {
@@ -10,21 +28,11 @@ export class OrderNotificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly notificationService: NotificationService,
   ) {}
 
   async sendOrderConfirmation(orderId: string) {
-    const order = await this.prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        address: true,
-        customer: true,
-        items: true,
-        payments: {
-          orderBy: { created_at: 'desc' },
-          take: 1,
-        },
-      },
-    });
+    const order = await this.findOrderForNotification(orderId);
 
     if (!order) {
       this.logger.warn(
@@ -32,6 +40,8 @@ export class OrderNotificationService {
       );
       return;
     }
+
+    await this.createOrderNotifications(order);
 
     const recipientEmail = order.address?.email || order.customer.email;
 
@@ -74,6 +84,81 @@ export class OrderNotificationService {
         })),
       },
       idempotencyKey: `order-confirmation:${order.id}`,
+    });
+  }
+
+  private async createOrderNotifications(order: OrderForNotification) {
+    const results = await Promise.allSettled([
+      this.createCustomerOrderNotification(order),
+      this.createAdminOrderNotification(order),
+    ]);
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        return;
+      }
+
+      const channel = index === 0 ? 'customer' : 'admin';
+
+      this.logger.warn(
+        `Cannot create ${channel} notification for order ${order.order_code}: ${
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason)
+        }`,
+      );
+    });
+  }
+
+  private createCustomerOrderNotification(order: OrderForNotification) {
+    if (!order.customer.user_id) {
+      return Promise.resolve();
+    }
+
+    return this.notificationService.createSystem({
+      title: `Order ${order.order_code} created`,
+      content: `Your order ${order.order_code} has been created successfully.`,
+      type: 'ORDER_CREATED',
+      scope: notification_scope.USER,
+      target_user_ids: [order.customer.user_id],
+      metadata: {
+        order_id: order.id,
+        order_code: order.order_code,
+        status: order.status,
+        total_amount: Number(order.total_amount),
+      },
+    });
+  }
+
+  private createAdminOrderNotification(order: OrderForNotification) {
+    return this.notificationService.createSystem({
+      title: `New order ${order.order_code}`,
+      content: `A new order ${order.order_code} has been placed.`,
+      type: 'ADMIN_ORDER_CREATED',
+      scope: notification_scope.ROLE,
+      target_roles: [user_role.ADMIN, user_role.STAFF],
+      metadata: {
+        order_id: order.id,
+        order_code: order.order_code,
+        status: order.status,
+        total_amount: Number(order.total_amount),
+        customer_id: order.customer_id,
+      },
+    });
+  }
+
+  private findOrderForNotification(orderId: string) {
+    return this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        address: true,
+        customer: true,
+        items: true,
+        payments: {
+          orderBy: { created_at: 'desc' },
+          take: 1,
+        },
+      },
     });
   }
 

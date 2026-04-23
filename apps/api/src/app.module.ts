@@ -60,6 +60,7 @@ import { WishlistModule } from './module/wishlist/wishlist.module';
 import { ReviewModule } from './module/review/review.module';
 import { DashboardModule } from './module/dashboard/dashboard.module';
 import { CatalogModule } from './module/catalog/catalog.module';
+import { NotificationModule } from './module/notification/notification.module';
 import { OptionalAuthGuard } from 'app/common/guards/optional-auth.guard';
 import { IdentityMiddleware } from './common/middleware/identity.middleware';
 import { NestModule, MiddlewareConsumer } from '@nestjs/common';
@@ -158,6 +159,7 @@ const envPath = join(rootDir, envFile);
     ReviewModule,
     DashboardModule,
     CatalogModule,
+    NotificationModule,
   ],
   providers: [
     HttpLogInterceptor,

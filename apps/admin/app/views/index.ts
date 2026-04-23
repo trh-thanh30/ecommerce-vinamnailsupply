@@ -11,3 +11,5 @@ export * from './shipping-fees/ShippingFeeFormView';
 export * from './overview/OverviewView';
 export * from './orders/OrderListView';
 export * from './orders/OrderDetailView';
+export * from './notifications/NotificationListView';
+export * from './notifications/NotificationFormView';
