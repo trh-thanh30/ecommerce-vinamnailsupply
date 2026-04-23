@@ -131,7 +131,7 @@ export default function NewProductView() {
           <div className={cn('w-full', getGridClasses(gridCols))}>
             {isLoading && products.length === 0 ? (
               <div className="col-span-full">
-                <ProductGridSkeleton gridCols={gridCols} />
+                <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
               </div>
             ) : products.length > 0 ? (
               products.map((product) => (

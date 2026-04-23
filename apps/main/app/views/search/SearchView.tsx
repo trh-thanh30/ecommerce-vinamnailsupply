@@ -159,7 +159,7 @@ function SearchResultsContent() {
             <div className={cn('w-full', getGridClasses(gridCols))}>
               {isLoading ? (
                 <div className="col-span-full">
-                  <ProductGridSkeleton gridCols={gridCols} />
+                  <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
                 </div>
               ) : (
                 currentProducts.map((product) => (
@@ -221,7 +221,7 @@ export default function SearchView() {
     <Suspense
       fallback={
         <div className="pt-20">
-          <ProductGridSkeleton gridCols={5} />
+          <ProductGridSkeleton gridCols={5} count={15} />
         </div>
       }
     >

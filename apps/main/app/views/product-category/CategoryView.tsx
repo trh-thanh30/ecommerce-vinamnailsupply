@@ -148,7 +148,7 @@ export default function CategoryView({ slug }: { slug: string }) {
           <div className={cn('w-full', getGridClasses(gridCols))}>
             {isLoading ? (
               <div className="col-span-full">
-                <ProductGridSkeleton gridCols={gridCols} />
+                <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
               </div>
             ) : currentProducts.length > 0 ? (
               currentProducts.map((product) => (
