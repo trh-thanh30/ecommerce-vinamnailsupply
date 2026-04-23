@@ -1,8 +1,8 @@
-import * as React from 'react';
+import { forwardRef, type ComponentProps, type MouseEventHandler } from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => (
+const Pagination = ({ className, ...props }: ComponentProps<'nav'>) => (
   <nav
     role="navigation"
     aria-label="pagination"
@@ -12,14 +12,14 @@ const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => (
 );
 Pagination.displayName = 'Pagination';
 
-const PaginationContent = React.forwardRef<HTMLUListElement, React.ComponentProps<'ul'>>(
+const PaginationContent = forwardRef<HTMLUListElement, ComponentProps<'ul'>>(
   ({ className, ...props }, ref) => (
     <ul ref={ref} className={cn('flex flex-row items-center gap-1', className)} {...props} />
   ),
 );
 PaginationContent.displayName = 'PaginationContent';
 
-const PaginationItem = React.forwardRef<HTMLLIElement, React.ComponentProps<'li'>>(
+const PaginationItem = forwardRef<HTMLLIElement, ComponentProps<'li'>>(
   ({ className, ...props }, ref) => <li ref={ref} className={cn('', className)} {...props} />,
 );
 PaginationItem.displayName = 'PaginationItem';
@@ -27,7 +27,9 @@ PaginationItem.displayName = 'PaginationItem';
 type PaginationLinkProps = {
   isActive?: boolean;
   size?: 'default' | 'icon' | 'sm' | 'lg';
-} & React.ComponentProps<'button'>;
+  scrollOffset?: number;
+  scrollTargetId?: string;
+} & ComponentProps<'button'>;
 
 const PaginationLink = ({
   className,
@@ -35,17 +37,29 @@ const PaginationLink = ({
   size = 'icon',
   onClick,
   disabled,
+  scrollOffset = 24,
+  scrollTargetId,
   ...props
 }: PaginationLinkProps) => {
-  const handleClick: React.MouseEventHandler<HTMLButtonElement> = (event) => {
+  const handleClick: MouseEventHandler<HTMLButtonElement> = (event) => {
     onClick?.(event);
 
     if (event.defaultPrevented || disabled) {
       return;
     }
 
+    const stickyHeaderHeight =
+      document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
+    const targetElement = scrollTargetId ? document.getElementById(scrollTargetId) : null;
+    const targetTop = targetElement
+      ? targetElement.getBoundingClientRect().top +
+        window.scrollY -
+        stickyHeaderHeight -
+        scrollOffset
+      : 0;
+
     window.scrollTo({
-      top: 0,
+      top: Math.max(0, targetTop),
       behavior: 'smooth',
     });
   };
@@ -69,10 +83,7 @@ const PaginationLink = ({
 };
 PaginationLink.displayName = 'PaginationLink';
 
-const PaginationPrevious = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
+const PaginationPrevious = ({ className, ...props }: ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
     aria-label="Go to previous page"
     size="default"
@@ -85,7 +96,7 @@ const PaginationPrevious = ({
 );
 PaginationPrevious.displayName = 'PaginationPrevious';
 
-const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof PaginationLink>) => (
+const PaginationNext = ({ className, ...props }: ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
     aria-label="Go to next page"
     size="default"
@@ -98,7 +109,7 @@ const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof Pag
 );
 PaginationNext.displayName = 'PaginationNext';
 
-const PaginationEllipsis = ({ className, ...props }: React.ComponentProps<'span'>) => (
+const PaginationEllipsis = ({ className, ...props }: ComponentProps<'span'>) => (
   <span
     aria-hidden
     className={cn('flex h-9 w-9 items-center justify-center text-primary-400', className)}

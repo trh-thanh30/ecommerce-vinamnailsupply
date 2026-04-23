@@ -127,7 +127,10 @@ export default function SubCategoryView() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div
+        id="subcategory-listing-top"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10"
+      >
         {/* New Shopify-style Box Toolbar */}
         <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-8">
           {/* Top Row: Showing & Display Controls */}
@@ -294,6 +297,7 @@ export default function SubCategoryView() {
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={setCurrentPage}
+              scrollTargetId="subcategory-listing-top"
             />
           </div>
         )}
