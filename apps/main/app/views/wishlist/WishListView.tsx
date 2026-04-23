@@ -46,6 +46,11 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
   useEffect(() => {
     setMounted(true);
     syncWishlist();
+
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setGridCols(2);
+      setItemsPerPage(10);
+    }
   }, [syncWishlist]);
 
   // Reset to page 1 when sorting or items per page or filters change

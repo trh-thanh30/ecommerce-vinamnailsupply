@@ -82,6 +82,7 @@ export default function NewProductView() {
     if (typeof window !== 'undefined') {
       if (window.innerWidth < 768) {
         setGridCols(2);
+        setItemsPerPage(10);
       } else if (window.innerWidth < 1024) {
         setGridCols(3);
       }
