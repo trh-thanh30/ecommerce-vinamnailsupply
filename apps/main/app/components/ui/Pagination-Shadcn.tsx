@@ -29,21 +29,44 @@ type PaginationLinkProps = {
   size?: 'default' | 'icon' | 'sm' | 'lg';
 } & React.ComponentProps<'button'>;
 
-const PaginationLink = ({ className, isActive, size = 'icon', ...props }: PaginationLinkProps) => (
-  <button
-    aria-current={isActive ? 'page' : undefined}
-    className={cn(
-      'inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
-      isActive
-        ? 'border border-zinc-200 bg-white shadow-sm hover:bg-zinc-100 text-zinc-900'
-        : 'hover:bg-zinc-100 hover:text-zinc-900',
-      size === 'icon' ? 'h-9 w-9' : 'h-9 px-4 py-2',
-      isActive && 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800', // Thêm style active đậm chất Shadcn
-      className,
-    )}
-    {...props}
-  />
-);
+const PaginationLink = ({
+  className,
+  isActive,
+  size = 'icon',
+  onClick,
+  disabled,
+  ...props
+}: PaginationLinkProps) => {
+  const handleClick: React.MouseEventHandler<HTMLButtonElement> = (event) => {
+    onClick?.(event);
+
+    if (event.defaultPrevented || disabled) {
+      return;
+    }
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
+  };
+
+  return (
+    <button
+      aria-current={isActive ? 'page' : undefined}
+      className={cn(
+        'inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+        isActive
+          ? 'border border-primary-400 bg-primary-400 shadow-sm text-white hover:bg-primary-500'
+          : 'text-primary-400 hover:bg-primary-50 hover:text-primary-500',
+        size === 'icon' ? 'h-9 w-9' : 'h-9 px-4 py-2',
+        className,
+      )}
+      disabled={disabled}
+      onClick={handleClick}
+      {...props}
+    />
+  );
+};
 PaginationLink.displayName = 'PaginationLink';
 
 const PaginationPrevious = ({
@@ -78,7 +101,7 @@ PaginationNext.displayName = 'PaginationNext';
 const PaginationEllipsis = ({ className, ...props }: React.ComponentProps<'span'>) => (
   <span
     aria-hidden
-    className={cn('flex h-9 w-9 items-center justify-center', className)}
+    className={cn('flex h-9 w-9 items-center justify-center text-primary-400', className)}
     {...props}
   >
     <MoreHorizontal className="h-4 w-4" />

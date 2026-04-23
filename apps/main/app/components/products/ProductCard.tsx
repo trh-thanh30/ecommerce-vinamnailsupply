@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SaleBtn from '@/app/components/ui/SaleBtn';
 import AddToBasketButton from './AddToBasketButton';
 import { Eye } from 'lucide-react';
@@ -49,7 +49,7 @@ export function ProductCardItem({
   const [imgSrcHover, setImgSrcHover] = useState(images?.[1] || null);
 
   // Reset image sources if product changes
-  React.useEffect(() => {
+  useEffect(() => {
     setImgSrc(images?.[0] || PLACEHOLDER_IMAGE);
     setImgSrcHover(images?.[1] || null);
   }, [images]);

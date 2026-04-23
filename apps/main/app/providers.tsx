@@ -1,13 +1,14 @@
 'use client';
 
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { AuthDialog } from '@/app/components/auth/AuthDialog';
 import ScrollToTopButton from '@/app/components/layout/ScrollToTopButton';
-import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { setOnUnauthenticated, Toaster, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import { useAuth } from './hooks/useAuth';
 
 function AuthInitializer() {
@@ -78,6 +79,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <TopLoadingBar />
       <AuthInitializer />
       <AuthDialog />
       {children}

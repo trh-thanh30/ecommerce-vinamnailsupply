@@ -1,5 +1,4 @@
 'use client';
-import React from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
@@ -11,6 +10,7 @@ import RelatedProducts from '@/app/(shop)/product-category/components/RelatedPro
 import StickyAddToBasket from '@/app/(shop)/product-category/components/StickyAddToBasket';
 import ReviewList from '@/app/components/reviews/ReviewList';
 import { useProductBySlug } from '@/app/hooks/useProduct';
+import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 
 import ProductDetailSkeleton from './components/ProductDetailSkeleton';
 
@@ -26,18 +26,11 @@ export default function ProductDetailView() {
 
   if (error || !product) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <h2 className="text-2xl font-semibold text-gray-900 uppercase">Product Not Found</h2>
-        <p className="text-zinc-500">
-          The product you are looking for does not exist or has been removed.
-        </p>
-        <Link
-          href="/"
-          className="mt-4 px-8 py-3 bg-primary-400 text-white font-black uppercase tracking-widest hover:bg-primary-500/90 transition-all"
-        >
-          Return to Home
-        </Link>
-      </div>
+      <ProductNotFoundState
+        actionHref="/"
+        actionLabel="Return to Home"
+        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+      />
     );
   }
 

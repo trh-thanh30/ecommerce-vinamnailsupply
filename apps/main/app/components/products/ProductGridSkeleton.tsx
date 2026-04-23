@@ -1,16 +1,56 @@
 'use client';
 
+import { cn, getGridClasses } from '@/lib/utils';
 import { Skeleton } from '@repo/ui/skeleton';
 
-export default function ProductGridSkeleton() {
+type ProductGridSkeletonProps = {
+  gridCols?: number;
+  count?: number;
+};
+
+export default function ProductGridSkeleton({
+  gridCols = 5,
+  count = gridCols === 1 ? 4 : Math.max(gridCols, 5),
+}: ProductGridSkeletonProps) {
+  if (gridCols === 1) {
+    return (
+      <div className="w-full mb-12 md:mb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-6">
+            {Array.from({ length: count }).map((_, i) => (
+              <div
+                key={i}
+                className="flex flex-col gap-4 rounded-2xl border border-zinc-100 bg-white p-4 md:flex-row md:items-start"
+              >
+                <Skeleton className="aspect-square w-full rounded-xl md:w-56 md:min-w-56" />
+                <div className="flex flex-1 flex-col gap-4 py-1">
+                  <div className="space-y-3">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-7 w-full max-w-xl" />
+                    <Skeleton className="h-4 w-full max-w-2xl" />
+                    <Skeleton className="h-4 w-2/3" />
+                  </div>
+                  <div className="space-y-3 pt-2">
+                    <Skeleton className="h-8 w-28" />
+                    <Skeleton className="h-11 w-full max-w-xs rounded-full" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full mb-12 md:mb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Desktop Skeleton Grid */}
-        <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {Array.from({ length: 5 }).map((_, i) => (
+        <div className={cn('hidden md:block', getGridClasses(gridCols))}>
+          {Array.from({ length: count }).map((_, i) => (
             <div key={i} className="flex flex-col h-full w-full space-y-4">
-              <Skeleton className="aspect-square w-full" />
+              <Skeleton className="aspect-square w-full rounded-xl" />
               <div className="space-y-2 p-2">
                 <Skeleton className="h-4 w-1/3 mx-auto" />
                 <Skeleton className="h-6 w-full" />
@@ -25,9 +65,9 @@ export default function ProductGridSkeleton() {
 
         {/* Mobile Skeleton Slider */}
         <div className="md:hidden flex gap-3 overflow-hidden py-4 -mx-4 px-4">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="min-w-[75%] space-y-4">
-              <Skeleton className="aspect-square w-full" />
+          {Array.from({ length: Math.min(count, 2) }).map((_, i) => (
+            <div key={i} className={cn('space-y-4', gridCols === 1 ? 'min-w-full' : 'min-w-[75%]')}>
+              <Skeleton className="aspect-square w-full rounded-xl" />
               <div className="space-y-2 p-2">
                 <Skeleton className="h-4 w-1/3 mx-auto" />
                 <Skeleton className="h-6 w-full" />
