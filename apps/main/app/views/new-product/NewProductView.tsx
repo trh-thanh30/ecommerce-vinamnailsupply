@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import EmptyState from '@/app/components/ui/EmptyState';
@@ -15,7 +16,7 @@ import { useCategories } from '@/app/hooks/useCategory';
 export default function NewProductView() {
   const [itemsPerPage, setItemsPerPage] = useState(15);
   const [visibleCount, setVisibleCount] = useState(itemsPerPage);
-  const [gridCols, setGridCols] = useState(4);
+  const [gridCols, setGridCols] = useState(5);
   const [sortValue, setSortValue] = useState('date'); // Default to date (created_at desc)
 
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
@@ -129,8 +130,8 @@ export default function NewProductView() {
 
           <div className={cn('w-full', getGridClasses(gridCols))}>
             {isLoading && products.length === 0 ? (
-              <div className="col-span-full flex justify-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
+              <div className="col-span-full">
+                <ProductGridSkeleton gridCols={gridCols} />
               </div>
             ) : products.length > 0 ? (
               products.map((product) => (

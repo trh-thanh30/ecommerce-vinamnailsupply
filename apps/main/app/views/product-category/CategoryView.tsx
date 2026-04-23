@@ -8,6 +8,7 @@ import SectionDivider from '@/app/components/ui/SectionDivider';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import ListPagination from '@/app/components/ui/ListPagination';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
@@ -146,8 +147,8 @@ export default function CategoryView({ slug }: { slug: string }) {
           {/* Product Grid matching home page ProductCard styling */}
           <div className={cn('w-full', getGridClasses(gridCols))}>
             {isLoading ? (
-              <div className="col-span-full flex justify-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
+              <div className="col-span-full">
+                <ProductGridSkeleton gridCols={gridCols} />
               </div>
             ) : currentProducts.length > 0 ? (
               currentProducts.map((product) => (

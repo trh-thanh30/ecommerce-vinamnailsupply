@@ -14,13 +14,13 @@ import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const { data: bestSellersData, isLoading: isBestSellersLoading } = useProducts({
-    limit: 10,
+    limit: 20,
     sort_by: 'view_count',
     sort: 'desc',
   });
 
   const { data: latestProductsData, isLoading: isLatestProductsLoading } = useProducts({
-    limit: 10,
+    limit: 20,
     sort_by: 'created_at',
     sort: 'desc',
   });
@@ -39,7 +39,7 @@ export default function HomePage() {
       {/* 3 ─ Best Sellers */}
       <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
       {isBestSellersLoading ? (
-        <ProductGridSkeleton />
+        <ProductGridSkeleton gridCols={5} />
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ProductCard products={bestSellers} />
@@ -54,7 +54,7 @@ export default function HomePage() {
       {/* 5 ─ Latest Products */}
       <SectionDivider title="LATEST PRODUCTS" icon={Sparkles} />
       {isLatestProductsLoading ? (
-        <ProductGridSkeleton />
+        <ProductGridSkeleton gridCols={5} />
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 md:mb-16">
           <ProductCard products={latestProducts} />

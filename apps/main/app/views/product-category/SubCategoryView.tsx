@@ -13,8 +13,8 @@ import ListPagination from '@/app/components/ui/ListPagination';
 import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
 import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import EmptyState from '@/app/components/ui/EmptyState';
-import { Skeleton } from '@repo/ui/skeleton';
 import ShowingResults from '@/app/components/ui/ShowingResults';
 
 import { type ProductQueryParams } from '@repo/shared';
@@ -263,15 +263,9 @@ export default function SubCategoryView() {
         {/* Product Grid */}
         <div className={cn('w-full', getGridClasses(gridCols))}>
           {isLoading ? (
-            Array.from({ length: itemsPerPage }).map((_, i) => (
-              <div key={i} className="space-y-4">
-                <Skeleton className="aspect-square w-full rounded-xl" />
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              </div>
-            ))
+            <div className="col-span-full">
+              <ProductGridSkeleton gridCols={gridCols} />
+            </div>
           ) : productList.length > 0 ? (
             productList.map((product) => (
               <ProductCardItem
