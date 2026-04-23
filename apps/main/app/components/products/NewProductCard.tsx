@@ -1,4 +1,4 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import AddToBasketButton from './AddToBasketButton';
 import SaleBtn from '@/app/components/ui/SaleBtn';
 import Image from 'next/image';
@@ -26,10 +26,10 @@ export default function NewProductCard({
 }: NewProductProps) {
   const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
 
-  const [imgSrc, setImgSrc] = React.useState(mainImage || PLACEHOLDER_IMAGE);
-  const [imgSrcHover, setImgSrcHover] = React.useState(hoverImage || null);
+  const [imgSrc, setImgSrc] = useState(mainImage || PLACEHOLDER_IMAGE);
+  const [imgSrcHover, setImgSrcHover] = useState(hoverImage || null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     setImgSrc(mainImage || PLACEHOLDER_IMAGE);
     setImgSrcHover(hoverImage || null);
   }, [mainImage, hoverImage]);

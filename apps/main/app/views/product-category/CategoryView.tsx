@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
@@ -58,9 +58,10 @@ export default function CategoryView({ slug }: { slug: string }) {
     sortDir = 'desc';
   }
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setGridCols(2);
+      setItemsPerPage(10);
     }
   }, []);
 

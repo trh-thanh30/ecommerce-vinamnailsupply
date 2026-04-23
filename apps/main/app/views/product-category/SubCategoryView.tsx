@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
@@ -82,9 +82,10 @@ export default function SubCategoryView() {
   const totalPages = pagination?.totalPages || 1;
   const totalItems = pagination?.total || 0;
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setGridCols(2);
+      setItemsPerPage(10);
     }
   }, []);
 
