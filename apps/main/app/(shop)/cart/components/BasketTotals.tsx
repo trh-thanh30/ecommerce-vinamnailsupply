@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { CalculateShippingDialog } from './CalculateShippingDialog';
 import ContinueShoppingButton from './ContinueShoppingButton';
 import ProcessToCheckoutButton from './ProcessToCheckoutButton';
-import PromoCode from './PromoCode';
+import ShippingPromoSlider from './ShippingPromoSlider';
 
 export default function BasketTotals() {
   const { getSelectedItemCount, getSelectedTotalPrice, shippingFee, shippingAddress } = useCart();
@@ -84,7 +84,7 @@ export default function BasketTotals() {
           showIcon={false}
         />
 
-        <PromoCode />
+        <ShippingPromoSlider subtotal={subtotal} />
       </div>
 
       <CalculateShippingDialog

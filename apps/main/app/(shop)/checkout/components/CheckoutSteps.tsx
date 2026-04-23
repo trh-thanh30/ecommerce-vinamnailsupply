@@ -23,13 +23,13 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
       <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-white border-2 border-primary-400 flex items-center justify-center shadow-sm">
-            <span className="text-gray-900 font-semibold text-xs">{currentStep}</span>
+            <span className="text-primary-400 font-semibold text-xs">{currentStep}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-xs text-gray-400 font-semibold uppercase tracking-widest">
+            <span className="text-xs text-primary-400 font-semibold uppercase tracking-widest">
               Step {currentStep} of {steps.length}
             </span>
-            <span className="text-sm font-semibold text-gray-900 uppercase tracking-wider">
+            <span className="text-sm font-semibold text-primary-400 uppercase tracking-wider">
               {currentStepData?.label}
             </span>
           </div>
