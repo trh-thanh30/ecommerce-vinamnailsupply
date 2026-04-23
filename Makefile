@@ -1,5 +1,5 @@
 # Application commands
-.PHONY: dev debug prod dev-full dev-be test test-watch test-cov test-e2e test-users-dev test-users-test test-users-prod format lint build
+.PHONY: dev debug prod dev-full dev-be test test-watch test-cov test-e2e test-users-dev test-users-test test-users-prod benchmark-smoke benchmark-load benchmark-load-100 benchmark-load-500 benchmark-load-1000 benchmark-stress benchmark-spike format lint build
 
 dev:
 	npm run start:dev
@@ -45,6 +45,27 @@ test-users-test:
 
 test-users-prod:
 	npm run test:users:prod
+
+benchmark-smoke:
+	pnpm benchmark:smoke
+
+benchmark-load:
+	pnpm benchmark:load
+
+benchmark-load-100:
+	pnpm benchmark:load:100
+
+benchmark-load-500:
+	pnpm benchmark:load:500
+
+benchmark-load-1000:
+	pnpm benchmark:load:1000
+
+benchmark-stress:
+	pnpm benchmark:stress
+
+benchmark-spike:
+	pnpm benchmark:spike
 
 format:
 	npm run format

@@ -123,6 +123,8 @@ ecommerce-base/
 | `pnpm run dev:client:admin` | Start Admin Dashboard only         |
 | `pnpm run test:be`          | Run backend unit tests             |
 | `pnpm run test:be:cov`      | Run backend tests with coverage    |
+| `pnpm run benchmark:smoke`  | Run k6 smoke test against API      |
+| `pnpm run benchmark:load`   | Run k6 load test against API       |
 | `pnpm run prisma:migrate`   | Run database migrations (dev)      |
 | `pnpm run prisma:generate`  | Generate Prisma client             |
 | `pnpm run prisma:studio`    | Open Prisma Studio                 |
@@ -192,6 +194,7 @@ git commit -m "docs: update API authentication guide"
 
 Tài liệu chi tiết trong thư mục `docs/`:
 
+- [Load Testing với k6](./benchmarks/k6/README.md) — Benchmark smoke/load/stress/spike cho Backend API
 - [Infrastructure Guide](./docs/infrastructure/MAKEFILE_GUIDE.md) — Makefile & DevOps
 - [Application Docs](./docs/application/) — API & feature documentation
 - [Architecture Patterns](./docs/pattern/) — Design patterns & best practices

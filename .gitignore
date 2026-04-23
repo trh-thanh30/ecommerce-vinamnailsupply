@@ -12,6 +12,8 @@ node_modules
 # Testing
 coverage
 .nyc_output
+benchmarks/k6/results/*
+!benchmarks/k6/results/.gitkeep
 
 # Turbo
 .turbo
