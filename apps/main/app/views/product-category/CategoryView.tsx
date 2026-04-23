@@ -6,15 +6,7 @@ import { ShoppingBag } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/app/components/ui/Pagination-Shadcn';
+import ListPagination from '@/app/components/ui/ListPagination';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
@@ -37,8 +29,8 @@ export default function CategoryView({ slug }: { slug: string }) {
     categoryId: null,
   });
 
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [gridCols, setGridCols] = useState(4);
+  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const [gridCols, setGridCols] = useState(5);
   const [sortValue, setSortValue] = useState('menu_order');
 
   const { data: brandsData } = useBrands({ limit: 100 });
@@ -90,28 +82,6 @@ export default function CategoryView({ slug }: { slug: string }) {
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const renderPageButtons = () => {
-    const buttons: React.ReactNode[] = [];
-    if (totalPages <= 1) return buttons;
-    for (let i = 1; i <= totalPages; i++) {
-      if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationLink onClick={() => setCurrentPage(i)} isActive={currentPage === i}>
-              {i}
-            </PaginationLink>
-          </PaginationItem>,
-        );
-      } else if (i === currentPage - 2 || i === currentPage + 2) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationEllipsis />
-          </PaginationItem>,
-        );
-      }
-    }
-    return buttons;
-  };
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
@@ -201,30 +171,11 @@ export default function CategoryView({ slug }: { slug: string }) {
 
           {totalItems > 0 && (
             <div className="mt-16 flex flex-col items-center gap-4 pt-12">
-              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                Page {currentPage} of {totalPages}
-              </p>
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                      disabled={currentPage === 1}
-                      className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
-                    />
-                  </PaginationItem>
-
-                  {renderPageButtons()}
-
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                      disabled={currentPage === totalPages}
-                      className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
+              <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
           )}
         </div>
