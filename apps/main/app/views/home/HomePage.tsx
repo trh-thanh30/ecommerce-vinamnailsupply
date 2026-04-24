@@ -37,7 +37,12 @@ export default function HomePage() {
       <TrustBar />
 
       {/* 3 ─ Best Sellers */}
-      <SectionDivider title="BEST SELLERS" icon={ShoppingBag} />
+      <SectionDivider
+        title="BEST SELLERS"
+        icon={ShoppingBag}
+        actionHref="/search?sort=popularity"
+        actionLabel="View all"
+      />
       {isBestSellersLoading ? (
         <ProductGridSkeleton gridCols={5} />
       ) : (
@@ -52,7 +57,12 @@ export default function HomePage() {
       </div>
 
       {/* 5 ─ Latest Products */}
-      <SectionDivider title="LATEST PRODUCTS" icon={Sparkles} />
+      <SectionDivider
+        title="LATEST PRODUCTS"
+        icon={Sparkles}
+        actionHref="/new-product"
+        actionLabel="View all"
+      />
       {isLatestProductsLoading ? (
         <ProductGridSkeleton gridCols={5} />
       ) : (

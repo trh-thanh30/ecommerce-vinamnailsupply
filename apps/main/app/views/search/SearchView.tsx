@@ -18,6 +18,7 @@ import { useCategories } from '@/app/hooks/useCategory';
 function SearchResultsContent() {
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || '';
+  const initialSort = searchParams.get('sort') || 'menu_order';
 
   const [visibleCount, setVisibleCount] = useState(15);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
@@ -34,7 +35,7 @@ function SearchResultsContent() {
 
   const [itemsPerPage, setItemsPerPage] = useState(15);
   const [gridCols, setGridCols] = useState(5); // Default to 5 columns on desktop
-  const [sortValue, setSortValue] = useState('menu_order');
+  const [sortValue, setSortValue] = useState(initialSort);
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
@@ -64,6 +65,10 @@ function SearchResultsContent() {
   useEffect(() => {
     setVisibleCount(itemsPerPage);
   }, [query, itemsPerPage]);
+
+  useEffect(() => {
+    setSortValue(initialSort);
+  }, [initialSort]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {

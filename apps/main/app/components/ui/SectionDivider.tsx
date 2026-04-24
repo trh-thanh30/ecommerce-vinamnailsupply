@@ -1,15 +1,23 @@
+import Link from 'next/link';
 import { LucideIcon } from 'lucide-react';
 
 interface SectionDividerProps {
   title: string;
   icon: LucideIcon;
+  actionHref?: string;
+  actionLabel?: string;
 }
 
-export default function SectionDivider({ title, icon: Icon }: SectionDividerProps) {
+export default function SectionDivider({
+  title,
+  icon: Icon,
+  actionHref,
+  actionLabel = 'View all',
+}: SectionDividerProps) {
   return (
     <div className="w-full my-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-4">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
           <div className="flex-1 h-[0.5px] bg-primary-100"></div>
           <div className="flex items-center gap-2 px-4 py-1 border border-primary-100 rounded-full bg-white shadow-xs">
             <Icon className="w-4 h-4 text-primary-400" />
@@ -17,7 +25,17 @@ export default function SectionDivider({ title, icon: Icon }: SectionDividerProp
               {title}
             </h2>
           </div>
-          <div className="flex-1 h-[0.5px] bg-primary-100"></div>
+          <div className="flex items-center gap-4">
+            <div className="h-[0.5px] flex-1 bg-primary-100"></div>
+            {actionHref && (
+              <Link
+                href={actionHref}
+                className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-400 transition-colors hover:text-primary-500 sm:block"
+              >
+                {actionLabel}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </div>
