@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
@@ -17,6 +18,7 @@ import ProductDetailSkeleton from './components/ProductDetailSkeleton';
 export default function ProductDetailView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
+  const [quantity, setQuantity] = useState(1);
 
   const { data: product, isLoading, error } = useProductBySlug(slug);
 
@@ -75,7 +77,7 @@ export default function ProductDetailView() {
           </div>
 
           <div className="lg:pl-4 xl:pl-8 flex flex-col">
-            <ProductInfo product={product} />
+            <ProductInfo product={product} quantity={quantity} setQuantity={setQuantity} />
             <div className="border-t border-zinc-100 pt-4 lg:pt-8">
               <AdditionalInfo product={product} />
             </div>
@@ -90,7 +92,7 @@ export default function ProductDetailView() {
       <RelatedProducts />
 
       {/* Sticky Add to Cart Bar */}
-      <StickyAddToBasket product={product} />
+      <StickyAddToBasket product={product} quantity={quantity} setQuantity={setQuantity} />
     </div>
   );
 }

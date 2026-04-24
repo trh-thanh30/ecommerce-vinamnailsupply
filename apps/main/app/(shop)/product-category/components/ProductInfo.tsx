@@ -10,12 +10,18 @@ import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 export default function ProductInfo({
   product,
   layout = 'default',
+  quantity: controlledQuantity,
+  setQuantity: controlledSetQuantity,
 }: {
   product: Product;
   layout?: 'default' | 'horizontal' | 'list';
+  quantity?: number;
+  setQuantity?: (quantity: number) => void;
 }) {
-  const [quantity, setQuantity] = useState(1);
+  const [localQuantity, setLocalQuantity] = useState(1);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+  const quantity = controlledQuantity ?? localQuantity;
+  const setQuantity = controlledSetQuantity ?? setLocalQuantity;
 
   const isHorizontal = layout === 'horizontal' || layout === 'list';
   const isList = layout === 'list';
