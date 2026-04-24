@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { ProductCardItem } from '@/app/components/products/ProductCard';
+import ProductCard, { ProductCardItem } from '@/app/components/products/ProductCard';
 
 import { useProducts } from '@/app/hooks/useProduct';
 
@@ -49,7 +49,11 @@ export default function RelatedProducts() {
         </h2>
       </div>
 
-      <div className="group/related grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 sm:gap-5 lg:grid-cols-[48px_minmax(0,1fr)_48px]">
+      <div className="md:hidden">
+        <ProductCard products={products} />
+      </div>
+
+      <div className="group/related hidden grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 sm:gap-5 md:grid lg:grid-cols-[48px_minmax(0,1fr)_48px]">
         <button
           type="button"
           onClick={() => scrollProducts('prev')}
