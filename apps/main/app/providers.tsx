@@ -3,6 +3,7 @@
 import { useAuthStore, User } from '@/app/(shop)/store/useAuthStore';
 import { AuthDialog } from '@/app/components/auth/AuthDialog';
 import ScrollToTopButton from '@/app/components/layout/ScrollToTopButton';
+import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import { http, setOnUnauthenticated, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
