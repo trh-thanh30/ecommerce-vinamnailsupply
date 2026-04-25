@@ -1,4 +1,5 @@
 import { registerAs } from '@nestjs/config';
+import { isAbsolute, resolve } from 'node:path';
 
 /**
  * Storage & Asset configuration
@@ -6,7 +7,9 @@ import { registerAs } from '@nestjs/config';
  */
 export default registerAs('storage', () => ({
   driver: process.env.STORAGE_DRIVER ?? 'local',
-  rootDir: process.env.STORAGE_ROOT_DIR ?? '/app/storage',
+  rootDir: resolveStorageRootDir(
+    process.env.STORAGE_ROOT_DIR ?? '/app/storage',
+  ),
   publicDirName: process.env.STORAGE_PUBLIC_DIR_NAME ?? 'public',
   privateDirName: process.env.STORAGE_PRIVATE_DIR_NAME ?? 'private',
   tempDirName: process.env.STORAGE_TEMP_DIR_NAME ?? 'temp',
@@ -20,3 +23,7 @@ export default registerAs('storage', () => ({
     'image/jpeg,image/png,image/gif,image/webp,image/svg+xml,video/mp4,video/quicktime,audio/mpeg,audio/wav,application/pdf'
   ).split(','),
 }));
+
+function resolveStorageRootDir(rootDir: string): string {
+  return isAbsolute(rootDir) ? rootDir : resolve(process.cwd(), rootDir);
+}
