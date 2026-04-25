@@ -25,6 +25,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronRight,
+  Edit,
   Package,
   Plus,
   RefreshCw,
@@ -302,7 +303,8 @@ export function ProductListView() {
             <div className="flex items-center gap-2">
               <Link href={`/products/details/${product.slug}`}>
                 <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-                  View
+                  <Edit className="mr-1 h-3.5 w-3.5" />
+                  Edit
                 </Button>
               </Link>
 
@@ -471,6 +473,17 @@ export function ProductListView() {
       className: 'text-left',
       cell: (product) => (
         <div className="flex items-center justify-start gap-2">
+          <Link href={`/products/details/${product.slug}`}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hover:cursor-pointer"
+              aria-label={`Edit ${product.name}`}
+              title="Edit product"
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Link>
           <ConfirmDialog
             title="Delete Product"
             description={

@@ -20,6 +20,7 @@ import { Skeleton } from '@repo/ui/skeleton';
 import {
   CheckCircle2,
   ChevronRight,
+  Edit,
   Folder,
   ListTree,
   Plus,
@@ -179,6 +180,17 @@ export function CategoryListView() {
         className: 'text-left',
         cell: (category) => (
           <div className="flex items-center justify-start gap-2">
+            <Link href={`/categories/${category.id}`}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hover:cursor-pointer"
+                aria-label={`Edit ${category.name}`}
+                title="Edit category"
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Link>
             <ConfirmDialog
               title="Delete Category"
               description={
@@ -332,7 +344,8 @@ export function CategoryListView() {
           <div className="flex shrink-0 items-center gap-2">
             <Link href={`/categories/${category.id}`}>
               <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-                View
+                <Edit className="mr-1 h-3.5 w-3.5" />
+                Edit
               </Button>
             </Link>
             <ConfirmDialog
