@@ -47,7 +47,12 @@ export function useMarkNotificationRead() {
 
   return useMutation<void, ApiError, string>({
     mutationFn: (notificationId) => notificationApi.markAsRead(notificationId),
-    onSuccess: (_, notificationId) => {
+    onMutate: async (notificationId) => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.inbox() });
+
+      const readAt = new Date().toISOString();
+      let shouldDecreaseUnreadCount = false;
+
       queryClient.setQueriesData<PaginatedInboxNotificationsResponse | undefined>(
         { queryKey: notificationKeys.inbox() },
         (current) => {
@@ -55,22 +60,33 @@ export function useMarkNotificationRead() {
 
           return {
             ...current,
-            data: current.data.map((item) =>
-              item.notification_id === notificationId
-                ? {
-                    ...item,
-                    status: 'READ',
-                    read_at: item.read_at ?? new Date().toISOString(),
-                  }
-                : item,
-            ),
+            data: current.data.map((item) => {
+              if (item.notification_id !== notificationId) {
+                return item;
+              }
+
+              if (item.status === 'UNREAD') {
+                shouldDecreaseUnreadCount = true;
+              }
+
+              return {
+                ...item,
+                status: 'READ',
+                read_at: item.read_at ?? readAt,
+              };
+            }),
           };
         },
       );
 
-      queryClient.setQueryData<number | undefined>(notificationKeys.unreadCount(), (current) =>
-        typeof current === 'number' ? Math.max(current - 1, 0) : current,
-      );
+      if (shouldDecreaseUnreadCount) {
+        queryClient.setQueryData<number | undefined>(notificationKeys.unreadCount(), (current) =>
+          typeof current === 'number' ? Math.max(current - 1, 0) : current,
+        );
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: notificationKeys.inbox() });
     },
   });
 }

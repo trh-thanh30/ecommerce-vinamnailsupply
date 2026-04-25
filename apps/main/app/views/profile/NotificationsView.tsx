@@ -1,22 +1,25 @@
 'use client';
 
 import {
+  getNotificationContentText,
+  getNotificationHref,
+  getNotificationTimeLabel,
+  getNotificationTypeLabel,
+} from '@/app/components/notifications/notification-utils';
+import { useDebounce } from '@/app/hooks/useDebounce';
+import type { InboxNotification } from '@/app/hooks/useNotifications';
+import {
   useInboxNotifications,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
 } from '@/app/hooks/useNotifications';
 import { cn } from '@/lib/utils';
+import type { NotificationReadStatus } from '@repo/shared';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Bell, CheckCheck, Loader2, Search } from 'lucide-react';
+import { Bell, CheckCheck, ExternalLink, Loader2, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import {
-  getNotificationHref,
-  getNotificationContentText,
-  getNotificationTimeLabel,
-  getNotificationTypeLabel,
-} from '@/app/components/notifications/notification-utils';
-import type { NotificationReadStatus } from '@repo/shared';
 
 const statusOptions: Array<{ label: string; value: NotificationReadStatus | 'ALL' }> = [
   { label: 'All', value: 'ALL' },
@@ -27,17 +30,34 @@ const statusOptions: Array<{ label: string; value: NotificationReadStatus | 'ALL
 export default function NotificationsView() {
   const [status, setStatus] = useState<NotificationReadStatus | undefined>();
   const [search, setSearch] = useState('');
+  const [selectedNotification, setSelectedNotification] = useState<InboxNotification | null>(null);
+  const debouncedSearch = useDebounce(search.trim(), 400);
   const { data, isLoading, isFetching } = useInboxNotifications({
     page: 1,
     limit: 30,
     status,
-    q: search || undefined,
+    q: debouncedSearch || undefined,
   });
   const markAsRead = useMarkNotificationRead();
   const markAllAsRead = useMarkAllNotificationsRead();
 
   const notifications = data?.data ?? [];
   const hasUnread = notifications.some((item) => item.status === 'UNREAD');
+  const selectedHref = selectedNotification ? getNotificationHref(selectedNotification) : undefined;
+
+  const handleOpenNotification = (item: InboxNotification) => {
+    if (item.status === 'UNREAD') {
+      setSelectedNotification({
+        ...item,
+        status: 'READ',
+        read_at: item.read_at ?? new Date().toISOString(),
+      });
+      markAsRead.mutate(item.notification_id);
+      return;
+    }
+
+    setSelectedNotification(item);
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
@@ -102,16 +122,12 @@ export default function NotificationsView() {
       ) : notifications.length > 0 ? (
         <div className="overflow-hidden rounded-md border border-zinc-100 bg-white shadow-xs">
           {notifications.map((item) => (
-            <Link
+            <button
               key={item.id}
-              href={getNotificationHref(item)}
-              onClick={() => {
-                if (item.status === 'UNREAD') {
-                  markAsRead.mutate(item.notification_id);
-                }
-              }}
+              type="button"
+              onClick={() => handleOpenNotification(item)}
               className={cn(
-                'block border-b border-zinc-50 px-4 py-4 transition-colors last:border-b-0 hover:bg-primary-50/40 sm:px-6',
+                'block w-full hover:cursor-pointer border-b border-zinc-50 px-4 py-4 text-left transition-colors last:border-b-0 hover:bg-primary-50/40 sm:px-6',
                 item.status === 'UNREAD' && 'bg-primary-50/30',
               )}
             >
@@ -137,7 +153,7 @@ export default function NotificationsView() {
                   </p>
                 </div>
               </div>
-            </Link>
+            </button>
           ))}
         </div>
       ) : (
@@ -149,6 +165,60 @@ export default function NotificationsView() {
           </p>
         </div>
       )}
+
+      <Dialog
+        open={!!selectedNotification}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedNotification(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-hidden rounded-md border-none p-0 sm:max-w-3xl">
+          {selectedNotification && (
+            <div className="flex max-h-[90vh] flex-col bg-white">
+              <DialogHeader className="border-b border-zinc-100 px-5 py-5 text-left sm:px-6">
+                <p className="text-sm font-semibold text-zinc-600">Notification details</p>
+                <DialogTitle className="pr-8 text-2xl leading-8 font-semibold tracking-tight text-zinc-950">
+                  {selectedNotification.notification.title}
+                </DialogTitle>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="rounded-full bg-primary-50 px-3 py-1 text-[11px] font-semibold tracking-widest text-primary-400 uppercase">
+                    {getNotificationTypeLabel(selectedNotification.notification.type)}
+                  </span>
+                  <span className="text-xs font-medium text-zinc-400">
+                    {getNotificationTimeLabel(selectedNotification.created_at)}
+                  </span>
+                </div>
+              </DialogHeader>
+
+              <div className="overflow-y-auto px-5 py-5 sm:px-6">
+                <div
+                  className="prose prose-sm max-w-none text-sm leading-7 text-zinc-700 prose-p:my-3 prose-ul:my-4 prose-li:my-2 prose-strong:text-zinc-950"
+                  dangerouslySetInnerHTML={{ __html: selectedNotification.notification.content }}
+                />
+              </div>
+
+              <div className="flex flex-col gap-3 border-t border-zinc-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <p className="text-xs font-medium text-zinc-400">
+                  {selectedNotification.read_at
+                    ? `Read at: ${new Date(selectedNotification.read_at).toLocaleString('en-GB')}`
+                    : 'Marked as read'}
+                </p>
+                {selectedHref && selectedHref !== '/profile/notifications' && (
+                  <Link
+                    href={selectedHref}
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase transition-colors hover:bg-primary-500"
+                  >
+                    View related page
+                    <ExternalLink size={14} />
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
