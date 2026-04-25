@@ -12,6 +12,7 @@ import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
+import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 
 import { useCategoryBySlug, useCategories } from '@/app/hooks/useCategory';
 import { useBrands } from '@/app/hooks/useBrand';
@@ -65,25 +66,48 @@ export default function CategoryView({ slug }: { slug: string }) {
     }
   }, []);
 
-  const { data: categoryData } = useCategoryBySlug(slug);
-  const categoryTitle = categoryData?.name || slug?.replace(/-/g, ' ').toUpperCase();
+  const {
+    data: categoryData,
+    isLoading: isCategoryLoading,
+    isError: isCategoryError,
+  } = useCategoryBySlug(slug);
+  const categoryTitle = categoryData?.name;
 
   const { data: productsData, isLoading } = useProducts(
     {
       page: currentPage,
       limit: itemsPerPage,
+      category_id: advancedFilters.categoryId || categoryData?.id,
+      brand_id: selectedBrand || advancedFilters.brandId || undefined,
       is_featured: advancedFilters.isFeatured || undefined,
       sort_by: sortBy,
       sort: sortDir,
       min_base_price: advancedFilters.minPrice ?? undefined,
       max_base_price: advancedFilters.maxPrice ?? undefined,
     },
-    { enabled: !!categoryData?.id },
+    { enabled: !!categoryData?.id && !isCategoryError },
   );
 
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const isPageLoading = isCategoryLoading || isLoading;
+
+  if (isCategoryLoading) {
+    return <div className="min-h-screen bg-white" />;
+  }
+
+  if (isCategoryError) {
+    return (
+      <ProductNotFoundState
+        title="Category Not Found"
+        message="The category you are looking for does not exist or has been removed."
+        actionHref="/"
+        actionLabel="Return to Home"
+        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
@@ -96,7 +120,7 @@ export default function CategoryView({ slug }: { slug: string }) {
       <div className="relative w-full h-70 md:h-120 flex items-center justify-center overflow-hidden mb-12  shadow-sm z-10">
         <Image
           src="/image-category-view.jpg"
-          alt={`${categoryTitle} Background`}
+          alt={`${categoryTitle || 'Category'} Background`}
           fill
           className="object-cover"
           priority
@@ -142,12 +166,12 @@ export default function CategoryView({ slug }: { slug: string }) {
             onApply={(filters) => setAdvancedFilters(filters)}
             brandOptions={brandOptions}
             categoryOptions={categoryOptions}
-            isLoading={isLoading}
+            isLoading={isPageLoading}
           />
 
           {/* Product Grid matching home page ProductCard styling */}
           <div className={cn('w-full', getGridClasses(gridCols))}>
-            {isLoading ? (
+            {isPageLoading ? (
               <div className="col-span-full">
                 <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
               </div>
