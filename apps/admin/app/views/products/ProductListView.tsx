@@ -575,7 +575,7 @@ export function ProductListView() {
                       </td>
                       <td className="p-4 py-2 align-middle">
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border ${variant.is_active ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}`}
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(variant.is_active ? 'ACTIVE' : 'INACTIVE')}`}
                         >
                           {variant.is_active ? 'Active' : 'Inactive'}
                         </span>
