@@ -68,6 +68,7 @@ export function ProductCardItem({
   const originPrice = Number(display_compare_price ?? 0);
   const hasDiscount = !!display_compare_price && originPrice > priceNow;
   const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
+  const badgeText = hasDiscount ? 'SALE' : isNew ? 'NEW' : null;
 
   if (variant === 'list') {
     return (
@@ -87,10 +88,7 @@ export function ProductCardItem({
               onError={handleImageError}
             />
           </Link>
-          <div className="absolute top-3 left-3 z-10 flex flex-col gap-2">
-            {isNew && <SaleBtn text="NEW" className="relative! top-0! left-0!" />}
-            {hasDiscount && <SaleBtn className="relative! top-0! left-0!" />}
-          </div>
+          {badgeText && <SaleBtn text={badgeText} className="relative! top-0! left-0!" />}
         </div>
 
         <div className="flex-1 md:pl-12 w-full">
@@ -111,7 +109,7 @@ export function ProductCardItem({
       <div
         className={`group bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full relative ${className}`}
       >
-        {isNew && <SaleBtn text="NEW" />}
+        {badgeText && <SaleBtn text={badgeText} />}
 
         {/* Wishlist Button - Visible on mobile, hover on desktop */}
         <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:scale-90 md:group-hover:scale-100">
@@ -177,19 +175,7 @@ export function ProductCardItem({
   return (
     <div className={`flex flex-col h-full w-full ${className}`}>
       <div className="group bg-white rounded-none  transition-all duration-500 flex flex-col grow relative shadow-sm overflow-hidden text-center">
-        {/* Container cho badges - dùng flex-col để chúng tự xếp chồng */}
-        <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
-          {isNew && (
-            <div className="relative h-7 w-20">
-              <SaleBtn text="NEW" className="top-0! left-0!" />
-            </div>
-          )}
-          {hasDiscount && (
-            <div className="relative h-7 w-20">
-              <SaleBtn className="top-0! left-0!" />
-            </div>
-          )}
-        </div>
+        {badgeText && <SaleBtn text={badgeText} />}
 
         <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-gray-200 mb-6 md:mb-0 mx-auto">
           <Link href={link} className="block w-full h-full relative">
