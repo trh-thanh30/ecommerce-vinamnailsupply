@@ -5,6 +5,7 @@ import {
   useCreateCustomer,
   useUpdateCustomerInfo,
 } from '@/app/features/customers/hooks/use-customers';
+import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import {
   type CustomerCreateFormValues,
   type CustomerPasswordFormValues,
@@ -28,7 +29,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 interface CustomerFormViewProps {
@@ -47,6 +48,9 @@ export function CustomerFormView({
   const createCustomer = useCreateCustomer();
   const updateCustomerInfo = useUpdateCustomerInfo(customerId ?? '');
   const changeCustomerPassword = useChangeCustomerPassword(customerId ?? '');
+  const uploadAvatar = useUploadAsset({ showSuccessToast: false });
+  const [createAvatarFile, setCreateAvatarFile] = useState<File | null>(null);
+  const [editAvatarFile, setEditAvatarFile] = useState<File | null>(null);
 
   const createForm = useForm<CustomerCreateFormValues>({
     resolver: zodResolver(customerCreateSchema),
@@ -92,30 +96,79 @@ export function CustomerFormView({
         avatar_url: initialData.avatar_url || '',
         customer_tier: initialData.customer_tier || 'MEMBER',
       });
+      setEditAvatarFile(null);
     }
   }, [initialData, infoForm, mode]);
 
-  const handleCreate = (data: CustomerCreateFormValues) => {
-    createCustomer.mutate(data, {
-      onSuccess: () => {
-        toastSuccess('Customer created successfully');
-        router.push('/customers');
+  const handleCreate = async (data: CustomerCreateFormValues) => {
+    let avatarUrl = data.avatar_url;
+
+    if (createAvatarFile) {
+      try {
+        const uploaded = await uploadAvatar.mutateAsync({
+          file: createAvatarFile,
+          params: { type: 'IMAGE', folder: 'avatars' },
+        });
+        avatarUrl = uploaded.data?.url || avatarUrl;
+      } catch {
+        return;
+      }
+    }
+
+    createCustomer.mutate(
+      { ...data, avatar_url: avatarUrl },
+      {
+        onSuccess: () => {
+          setCreateAvatarFile(null);
+          toastSuccess('Customer created successfully');
+          router.push('/customers');
+        },
+        onError: (error) => {
+          toastError(error?.message || 'Failed to create customer');
+        },
       },
-      onError: (error) => {
-        toastError(error?.message || 'Failed to create customer');
-      },
-    });
+    );
   };
 
-  const handleInfoUpdate = (data: CustomerUpdateFormValues) => {
+  const handleInfoUpdate = async (data: CustomerUpdateFormValues) => {
     if (!customerId) return;
 
+    let avatarUrl = data.avatar_url;
+    let didChangeAvatar = data.avatar_url !== (initialData?.avatar_url || '');
+
+    if (editAvatarFile) {
+      try {
+        const uploaded = await uploadAvatar.mutateAsync({
+          file: editAvatarFile,
+          params: { type: 'IMAGE', folder: 'avatars' },
+        });
+        avatarUrl = uploaded.data?.url || avatarUrl;
+        didChangeAvatar = true;
+      } catch {
+        return;
+      }
+    }
+
+    const nextData: CustomerUpdateFormValues = { ...data, avatar_url: avatarUrl };
+    const initialValues: CustomerUpdateFormValues = {
+      email: initialData?.email || '',
+      username: initialData?.username || '',
+      full_name: initialData?.full_name || '',
+      phone: initialData?.phone || '',
+      avatar_url: initialData?.avatar_url || '',
+      customer_tier: initialData?.customer_tier || 'MEMBER',
+    };
     const payload = Object.fromEntries(
-      Object.entries(data).filter(([, value]) => value !== undefined && value !== ''),
+      Object.entries(nextData).filter(([key, value]) => {
+        if (value === undefined) return false;
+        if (key === 'avatar_url') return didChangeAvatar;
+        return value !== initialValues[key as keyof CustomerUpdateFormValues];
+      }),
     );
 
     updateCustomerInfo.mutate(payload, {
       onSuccess: (updatedCustomer) => {
+        setEditAvatarFile(null);
         infoForm.reset({
           email: updatedCustomer.email,
           username: updatedCustomer.username,
@@ -150,8 +203,8 @@ export function CustomerFormView({
   };
 
   const isCreateMode = mode === 'create';
-  const isCreateSubmitting = createCustomer.isPending;
-  const isInfoSubmitting = updateCustomerInfo.isPending;
+  const isCreateSubmitting = createCustomer.isPending || uploadAvatar.isPending;
+  const isInfoSubmitting = updateCustomerInfo.isPending || uploadAvatar.isPending;
   const isPasswordSubmitting = changeCustomerPassword.isPending;
 
   return (
@@ -180,7 +233,12 @@ export function CustomerFormView({
 
       {isCreateMode ? (
         <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-6">
-          <CreateCustomerInfoFields form={createForm} />
+          <CreateCustomerInfoFields
+            form={createForm}
+            avatarFile={createAvatarFile}
+            onAvatarFileChange={setCreateAvatarFile}
+            isPending={isCreateSubmitting}
+          />
           <Card>
             <CardHeader>
               <CardTitle>Security</CardTitle>
@@ -211,6 +269,9 @@ export function CustomerFormView({
           <form onSubmit={infoForm.handleSubmit(handleInfoUpdate)}>
             <EditCustomerInfoFields
               form={infoForm}
+              avatarFile={editAvatarFile}
+              onAvatarFileChange={setEditAvatarFile}
+              isPending={isInfoSubmitting}
               footer={
                 <Button type="submit" disabled={isInfoSubmitting}>
                   {isInfoSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
