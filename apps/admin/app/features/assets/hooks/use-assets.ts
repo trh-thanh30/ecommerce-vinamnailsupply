@@ -46,9 +46,10 @@ export const useDeleteAsset = () => {
   });
 };
 
-export const useUploadAsset = () => {
+export const useUploadAsset = (options: { showSuccessToast?: boolean } = {}) => {
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
+  const showSuccessToast = options.showSuccessToast ?? true;
 
   return useMutation({
     mutationFn: ({
@@ -60,7 +61,9 @@ export const useUploadAsset = () => {
     }) => assetsApi.upload(file, params),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: assetKeys.all });
-      success('Asset uploaded successfully');
+      if (showSuccessToast) {
+        success('Asset uploaded successfully');
+      }
     },
     onError: (err: Error) => {
       toastError(err?.message || 'Failed to upload asset');

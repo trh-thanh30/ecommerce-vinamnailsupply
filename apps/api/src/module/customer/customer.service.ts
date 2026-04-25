@@ -27,6 +27,10 @@ const customerUserSelect = {
   customer_tier: true,
 } satisfies Prisma.UserSelect;
 
+type CustomerWithUser = Prisma.CustomerGetPayload<{ include: { user: true } }>;
+type CustomerUniqueField = 'email' | 'username' | 'phone';
+type ChangedUniqueField = [CustomerUniqueField, string];
+
 @Injectable()
 export class CustomerService {
   constructor(
@@ -308,7 +312,7 @@ export class CustomerService {
       throw new NotFoundError('Customer not found');
     }
 
-    await this.ensureUniqueFields(dto, id, customer.user_id);
+    await this.ensureUniqueFields(dto, customer);
 
     const { customer_tier, full_name, avatar_url, email, username, phone } =
       dto;
@@ -398,21 +402,22 @@ export class CustomerService {
 
   private async ensureUniqueFields(
     dto: UpdateCustomerDto,
-    customerId: string,
-    userId: string | null,
+    customer: CustomerWithUser,
   ) {
-    if (!dto.email && !dto.username && !dto.phone) {
+    const changedUniqueFields = this.getChangedUniqueFields(dto, customer);
+
+    if (changedUniqueFields.length === 0) {
       return;
     }
 
+    const uniqueFieldFilters = changedUniqueFields.map(([field, value]) => ({
+      [field]: value,
+    }));
+
     const existingCustomer = await this.prisma.customer.findFirst({
       where: {
-        id: { not: customerId },
-        OR: [
-          ...(dto.email ? [{ email: dto.email }] : []),
-          ...(dto.username ? [{ username: dto.username }] : []),
-          ...(dto.phone ? [{ phone: dto.phone }] : []),
-        ],
+        id: { not: customer.id },
+        OR: uniqueFieldFilters,
       },
     });
 
@@ -420,24 +425,41 @@ export class CustomerService {
       throw new ConflictError('Email, username, or phone already exists');
     }
 
-    if (!userId) {
+    if (!customer.user_id) {
       return;
     }
 
     const existingUser = await this.prisma.user.findFirst({
       where: {
-        id: { not: userId },
-        OR: [
-          ...(dto.email ? [{ email: dto.email }] : []),
-          ...(dto.username ? [{ username: dto.username }] : []),
-          ...(dto.phone ? [{ phone: dto.phone }] : []),
-        ],
+        id: { not: customer.user_id },
+        OR: uniqueFieldFilters,
       },
     });
 
     if (existingUser) {
       throw new ConflictError('Email, username, or phone already exists');
     }
+  }
+
+  private getChangedUniqueFields(
+    dto: UpdateCustomerDto,
+    customer: CustomerWithUser,
+  ): ChangedUniqueField[] {
+    const uniqueFields: CustomerUniqueField[] = ['email', 'username', 'phone'];
+
+    return uniqueFields.flatMap((field) => {
+      const value = dto[field];
+
+      if (
+        !value ||
+        value === customer[field] ||
+        value === customer.user?.[field]
+      ) {
+        return [];
+      }
+
+      return [[field, value]];
+    });
   }
 
   private async getCustomerOrThrow(id: string) {
