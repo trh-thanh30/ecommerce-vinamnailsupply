@@ -90,7 +90,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
 };
-import Providers from './providers';
+import { Providers } from './providers';
 
 export default function RootLayout({
   children,

@@ -11,3 +11,4 @@ export * from './asset';
 export * from './wishlist';
 export * from './order';
 export * from './review';
+export * from './notification';

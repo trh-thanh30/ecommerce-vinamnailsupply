@@ -1,81 +1,69 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 'use client';
-
-import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { useAuthStore, User } from '@/app/(shop)/store/useAuthStore';
 import { AuthDialog } from '@/app/components/auth/AuthDialog';
 import ScrollToTopButton from '@/app/components/layout/ScrollToTopButton';
-import { setOnUnauthenticated, Toaster, tokenStore } from '@repo/shared';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
+import { http, setOnUnauthenticated, tokenStore } from '@repo/shared';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-
-import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
-import { useAuth } from './hooks/useAuth';
+import { Toaster } from 'react-hot-toast';
 
 function AuthInitializer() {
-  const logout = useAuthStore((state) => state.logout);
-  const user = useAuthStore((state) => state.user);
-  const { getProfile } = useAuth();
+  const setUser = useAuthStore((s) => s.setUser);
+  const logout = useAuthStore((s) => s.logout);
   const router = useRouter();
   const queryClient = useQueryClient();
 
   useEffect(() => {
     setOnUnauthenticated(() => {
-      logout();
-      queryClient.clear();
-      router.replace('/login');
-    });
-
-    if (user && user.role !== 'USER') {
       tokenStore.clear();
       logout();
       queryClient.clear();
       router.replace('/login');
-      return;
-    }
-
-    const hasAccessToken = !!tokenStore.get();
-    const hasRefreshToken = tokenStore.hasRefreshToken();
-
-    if (user && !hasAccessToken && !hasRefreshToken) {
-      logout();
-      queryClient.clear();
-      router.replace('/login');
-      return;
-    }
-
-    if (!hasAccessToken && !hasRefreshToken) {
-      return;
-    }
-
-    // Initial profile fetch to rehydrate session
-    getProfile().catch(() => {
-      // If fails, session is likely dead, http interceptor handles signout if 401
     });
-  }, [logout, router, getProfile, queryClient, user]);
+  }, []);
+
+  const hasSession = tokenStore.hasRefreshToken();
+
+  const { data: profile } = useQuery({
+    queryKey: ['client-user-profile'],
+    queryFn: async () => {
+      const res = await http.get<{ data: User }>('/auth/me');
+      return res.data.data;
+    },
+    enabled: hasSession,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  useEffect(() => {
+    if (profile) setUser(profile);
+  }, [profile]);
 
   return null;
 }
 
-export default function Providers({ children }: { children: React.ReactNode }) {
-  tokenStore.configure({
-    storageKey: 'client_at',
-    refreshFlagKey: 'client_has_rt',
-    refreshFlagCookieName: 'client_has_rt',
-    authContext: 'client',
-  });
+export function Providers({ children }: { children: React.ReactNode }) {
+  const [queryClient] = useState(() => {
+    tokenStore.configure({
+      storageKey: 'client_at',
+      refreshFlagKey: 'client_has_rt',
+      refreshFlagCookieName: 'client_has_rt',
+      authContext: 'client',
+    });
 
-  // Tạo QueryClient một lần duy nhất
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000, // Dữ liệu cũ sau 1 phút
-            retry: 1, // Thử lại 1 lần nếu lỗi
-          },
+    return new QueryClient({
+      defaultOptions: {
+        queries: {
+          staleTime: 60 * 1000, // 1 minute
+          retry: 1,
+          refetchOnWindowFocus: false,
         },
-      }),
-  );
+      },
+    });
+  });
 
   return (
     <QueryClientProvider client={queryClient}>

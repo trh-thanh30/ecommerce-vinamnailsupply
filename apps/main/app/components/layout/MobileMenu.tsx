@@ -14,6 +14,7 @@ import {
   Star,
   Settings,
   MapPin,
+  Bell,
 } from 'lucide-react';
 import Image from 'next/image';
 import SearchBar from '@/app/components/products/SearchBar';
@@ -266,6 +267,13 @@ export default function MobileMenu() {
                                 className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
                                 <Star size={18} className="text-primary-400" /> My Wishlist
+                              </Link>
+                              <Link
+                                href="/profile/notifications"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                              >
+                                <Bell size={18} className="text-primary-400" /> Notifications
                               </Link>
                               <Link
                                 href="/profile/settings"
