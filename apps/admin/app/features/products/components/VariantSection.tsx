@@ -7,7 +7,7 @@ import {
   useUpdateVariant,
 } from '@/app/features/products/hooks/use-variants';
 import { type VariantFormValues } from '@/app/schema/variant.schema';
-import { useToast } from '@repo/shared';
+import { type ProductVariant, useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
@@ -24,6 +24,8 @@ interface VariantSectionProps {
   readOnly?: boolean;
   productId?: string;
 }
+
+type VariantMutationResult = ProductVariant | { data?: ProductVariant };
 
 export function VariantSection({
   variants,
@@ -46,6 +48,43 @@ export function VariantSection({
   const updateVariant = useUpdateVariant();
   const removeVariant = useRemoveVariant();
 
+  const refreshProductVariants = () => {
+    queryClient.invalidateQueries({ queryKey: productKeys.details() });
+    if (productId) {
+      queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) });
+    }
+  };
+
+  const unwrapVariant = (result: VariantMutationResult): ProductVariant => {
+    const envelope = result as { data?: ProductVariant };
+    return envelope.data ?? (result as ProductVariant);
+  };
+
+  const toFormVariant = (result: VariantMutationResult, fallback?: VariantFormValues) => {
+    const variant = unwrapVariant(result);
+
+    return {
+      id: variant.id,
+      name: variant.name,
+      sku: variant.sku || '',
+      barcode: variant.barcode || '',
+      price: Number(variant.price),
+      wholesale_price:
+        variant.wholesale_price !== undefined && variant.wholesale_price !== null
+          ? Number(variant.wholesale_price)
+          : undefined,
+      cost_price: variant.cost_price !== null ? Number(variant.cost_price) : undefined,
+      options: variant.attributes
+        ? Object.entries(variant.attributes).map(([name, value]) => ({ name, value }))
+        : [],
+      image_url: variant.image_url || '',
+      is_active: variant.is_active,
+      quantity: variant.quantity ?? fallback?.quantity ?? 0,
+      min_quantity: variant.min_quantity ?? fallback?.min_quantity ?? 0,
+      is_tracking: variant.is_tracking ?? fallback?.is_tracking ?? false,
+    };
+  };
+
   const handleAddVariant = async (data: VariantFormValues) => {
     if (isLive && productId) {
       try {
@@ -55,23 +94,26 @@ export function VariantSection({
           const variantId = variant.id;
           if (!variantId) throw new Error('Variant ID not found');
 
-          await updateVariant.mutateAsync({
+          const updatedVariant = await updateVariant.mutateAsync({
             id: variantId,
             payload: {
               ...data,
               product_id: productId,
             },
           });
+          const newVariants = [...variants];
+          newVariants[editingIndex] = toFormVariant(updatedVariant, data);
+          onChange(newVariants);
           toast.success('Variant updated successfully');
         } else {
-          await createVariant.mutateAsync({
+          const createdVariant = await createVariant.mutateAsync({
             ...data,
             product_id: productId,
           });
+          onChange([...variants, toFormVariant(createdVariant, data)]);
           toast.success('Variant created successfully');
         }
-        // Refresh product data to get the updated variants list
-        queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) });
+        refreshProductVariants();
         setEditingIndex(null);
         setIsModalOpen(false);
       } catch (error) {
@@ -107,8 +149,9 @@ export function VariantSection({
 
       try {
         await removeVariant.mutateAsync(variantId);
+        onChange(variants.filter((_, i) => i !== index));
         toast.success('Variant deleted successfully');
-        queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) });
+        refreshProductVariants();
       } catch (error) {
         const err = error as Error;
         toast.error(err.message || 'Failed to delete variant');
@@ -123,8 +166,6 @@ export function VariantSection({
 
   const showActions = !readOnly || isLive;
   const isPending = createVariant.isPending || updateVariant.isPending;
-
-  console.log(variants);
 
   return (
     <>
