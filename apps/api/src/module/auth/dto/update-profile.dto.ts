@@ -36,4 +36,8 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(32)
   phone?: string | null;
+
+  @IsOptional()
+  @IsString()
+  avatar_url?: string | null;
 }

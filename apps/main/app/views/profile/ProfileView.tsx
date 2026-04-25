@@ -59,6 +59,7 @@ export function ProfileView() {
   const [isEditing, setIsEditing] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [shouldRemoveAvatar, setShouldRemoveAvatar] = useState(false);
 
   const {
     register,
@@ -93,26 +94,37 @@ export function ProfileView() {
 
   const displayName = user?.full_name || user?.username || 'Customer';
   const avatarSrc = useMemo(
-    () => avatarPreview || user?.avatar_url || undefined,
-    [avatarPreview, user?.avatar_url],
+    () => (shouldRemoveAvatar ? undefined : avatarPreview || user?.avatar_url || undefined),
+    [avatarPreview, shouldRemoveAvatar, user?.avatar_url],
   );
 
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     setAvatarFile(file);
+    setShouldRemoveAvatar(false);
     event.target.value = '';
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    setShouldRemoveAvatar(true);
+    setIsEditing(true);
   };
 
   const handleCancel = () => {
     reset(getDefaultValues(user));
     setAvatarFile(null);
     setAvatarPreview(null);
+    setShouldRemoveAvatar(false);
     setIsEditing(false);
   };
 
   const onSave = async (data: ProfileFormInput) => {
     try {
-      const updatedProfile = await updateProfile(data);
+      const updatedProfile = await updateProfile(
+        shouldRemoveAvatar ? { ...data, avatar_url: null } : data,
+      );
       setUser(updatedProfile);
 
       if (avatarFile) {
@@ -122,6 +134,7 @@ export function ProfileView() {
 
       setAvatarFile(null);
       setAvatarPreview(null);
+      setShouldRemoveAvatar(false);
       setIsEditing(false);
       toast.success('Profile updated successfully');
     } catch (error) {
@@ -172,6 +185,17 @@ export function ProfileView() {
             >
               <Camera size={16} />
             </button>
+            {avatarSrc && (
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                disabled={isUpdatingProfile}
+                className="absolute -right-0.5 top-1 rounded-full border border-zinc-200 bg-white/90 p-1.5 text-zinc-400 opacity-0 shadow-sm backdrop-blur transition-all hover:border-primary-100 hover:bg-primary-50 hover:text-primary-400 group-hover:opacity-100 active:scale-90 disabled:pointer-events-none disabled:opacity-60"
+                aria-label="Remove avatar"
+              >
+                <X size={12} strokeWidth={2.5} />
+              </button>
+            )}
             <input
               ref={avatarInputRef}
               type="file"
@@ -203,7 +227,7 @@ export function ProfileView() {
               <User size={20} className="text-primary-400" />
               Personal Information
             </h3>
-            {isEditing || avatarFile ? (
+            {isEditing || avatarFile || shouldRemoveAvatar ? (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -239,7 +263,7 @@ export function ProfileView() {
             )}
           </div>
 
-          {isEditing || avatarFile ? (
+          {isEditing || avatarFile || shouldRemoveAvatar ? (
             <form className="space-y-4" onSubmit={handleSubmit(onSave)}>
               <div className="space-y-2">
                 <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
