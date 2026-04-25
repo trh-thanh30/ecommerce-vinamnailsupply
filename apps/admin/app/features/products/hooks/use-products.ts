@@ -1,5 +1,6 @@
 import { ApiError } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { inventoryKeys } from '../../inventory/api/inventory.api';
 import {
   type CreateProductFormPayload,
   type GlobalProductStats,
@@ -90,6 +91,7 @@ export function useUpdateProduct(id: string) {
     mutationFn: (payload) => productApi.update(id, payload),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.setQueryData(productKeys.detail(updated.id), updated);
     },
   });

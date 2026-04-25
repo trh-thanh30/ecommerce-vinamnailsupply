@@ -454,7 +454,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
 
       {/* Hidden Invoice for Printing */}
       <div className="hidden">
-        <OrderInvoice ref={contentRef} order={order} />
+        <OrderInvoice ref={contentRef} order={order} variant="print" />
       </div>
     </div>
   );

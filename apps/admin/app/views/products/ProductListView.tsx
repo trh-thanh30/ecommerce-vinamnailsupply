@@ -25,6 +25,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronRight,
+  Edit,
   Package,
   Plus,
   RefreshCw,
@@ -302,7 +303,8 @@ export function ProductListView() {
             <div className="flex items-center gap-2">
               <Link href={`/products/details/${product.slug}`}>
                 <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-                  View
+                  <Edit className="mr-1 h-3.5 w-3.5" />
+                  Edit
                 </Button>
               </Link>
 
@@ -471,6 +473,17 @@ export function ProductListView() {
       className: 'text-left',
       cell: (product) => (
         <div className="flex items-center justify-start gap-2">
+          <Link href={`/products/details/${product.slug}`}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hover:cursor-pointer"
+              aria-label={`Edit ${product.name}`}
+              title="Edit product"
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Link>
           <ConfirmDialog
             title="Delete Product"
             description={
@@ -562,7 +575,7 @@ export function ProductListView() {
                       </td>
                       <td className="p-4 py-2 align-middle">
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border ${variant.is_active ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}`}
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(variant.is_active ? 'ACTIVE' : 'INACTIVE')}`}
                         >
                           {variant.is_active ? 'Active' : 'Inactive'}
                         </span>

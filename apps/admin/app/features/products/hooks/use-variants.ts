@@ -1,5 +1,6 @@
 import { type UpdateProductVariantPayload } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { inventoryKeys } from '../../inventory/api/inventory.api';
 import { variantApi, variantKeys } from '../api/variant.api';
 
 /**
@@ -51,6 +52,7 @@ export function useUpdateVariant() {
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: variantKeys.all });
       queryClient.invalidateQueries({ queryKey: variantKeys.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       if (data.product_id) {
         queryClient.invalidateQueries({ queryKey: variantKeys.list(data.product_id) });
       }

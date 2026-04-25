@@ -96,7 +96,7 @@ export default function ProductInfo({
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
             {hasDiscount && (
-              <span className="text-[10px] text-zinc-400 font-semibold line-through">
+              <span className="text-xs text-zinc-400 font-semibold line-through">
                 {currency}
                 {formatPrice(originPrice)}
               </span>

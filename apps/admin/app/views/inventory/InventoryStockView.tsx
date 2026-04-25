@@ -723,9 +723,9 @@ export function InventoryStockView() {
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                {product?.id ? (
+                {product?.slug ? (
                   <Link
-                    href={`/products/details/${product.id}`}
+                    href={`/products/details/${product.slug}`}
                     className="block truncate text-sm font-semibold text-primary hover:underline"
                   >
                     {item.variant_name || item.product_name || '—'}
