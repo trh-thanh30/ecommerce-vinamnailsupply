@@ -247,7 +247,7 @@ export function DataTable<T>({
 
       {/* Pagination Controls */}
       {totalPages > 0 && (
-        <div className="flex flex-col gap-4 border-t px-3 pt-4 sm:px-2 sm:pt-0">
+        <div className="flex flex-col gap-4 border-t px-3 pt-4 sm:px-2">
           <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <span>Rows per page:</span>
