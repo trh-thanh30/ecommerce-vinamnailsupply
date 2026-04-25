@@ -8,6 +8,7 @@ import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import {
   getNotificationDeliveryStatusLabel,
+  getNotificationContentText,
   getNotificationScopeLabel,
   getNotificationSourceLabel,
   getNotificationTypeLabel,
@@ -35,6 +36,40 @@ function DeliveryBadge({ status }: { status: Notification['delivery_status'] }) 
 
 function SourceBadge({ source }: { source: Notification['source'] }) {
   return <Badge variant="outline">{getNotificationSourceLabel(source)}</Badge>;
+}
+
+const HIDDEN_INFO_DETAIL_KEYS = new Set(['order_id', 'customer_id']);
+
+function formatInfoLabel(key: string) {
+  return key
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function formatInfoValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') {
+    return 'N/A';
+  }
+
+  if (Array.isArray(value)) {
+    return value.length > 0 ? value.map(formatInfoValue).join(', ') : 'N/A';
+  }
+
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No';
+  }
+
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>);
+
+    return entries.length > 0
+      ? entries.map(([key, item]) => `${formatInfoLabel(key)}: ${formatInfoValue(item)}`).join('; ')
+      : 'N/A';
+  }
+
+  return String(value);
 }
 
 export function NotificationListView() {
@@ -78,7 +113,9 @@ export function NotificationListView() {
       cell: (notification) => (
         <div className="max-w-80 space-y-1">
           <p className="truncate text-sm font-semibold">{notification.title}</p>
-          <p className="line-clamp-2 text-xs text-muted-foreground">{notification.content}</p>
+          <p className="line-clamp-2 text-xs text-muted-foreground">
+            {getNotificationContentText(notification.content)}
+          </p>
         </div>
       ),
     },
@@ -130,7 +167,7 @@ export function NotificationListView() {
   const renderSubRow = (notification: Notification) => {
     const target = notification.metadata?.target;
     const metadataEntries = Object.entries(notification.metadata ?? {}).filter(
-      ([key]) => key !== 'target',
+      ([key]) => key !== 'target' && !HIDDEN_INFO_DETAIL_KEYS.has(key),
     );
 
     return (
@@ -140,17 +177,28 @@ export function NotificationListView() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Content
             </p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{notification.content}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
+              {getNotificationContentText(notification.content)}
+            </p>
           </div>
 
           {metadataEntries.length > 0 && (
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Metadata
+                Info details
               </p>
-              <pre className="mt-2 overflow-x-auto rounded-lg border bg-background p-3 text-xs leading-5">
-                {JSON.stringify(Object.fromEntries(metadataEntries), null, 2)}
-              </pre>
+              <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+                {metadataEntries.map(([key, value]) => (
+                  <div key={key} className="rounded-lg border bg-background px-3 py-2">
+                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                      {formatInfoLabel(key)}
+                    </dt>
+                    <dd className="mt-1 break-words text-sm font-medium text-foreground">
+                      {formatInfoValue(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           )}
         </div>
@@ -203,7 +251,7 @@ export function NotificationListView() {
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{notification.title}</p>
             <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-              {notification.content}
+              {getNotificationContentText(notification.content)}
             </p>
           </div>
           <DeliveryBadge status={notification.delivery_status} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCreateAdminNotification } from '@/app/features/notifications/hooks/use-notifications';
+import { useNotificationMetadataFields } from '@/app/features/notifications/hooks/use-notification-metadata-fields';
 import {
   notificationFormSchema,
   type NotificationFormInputValues,
@@ -14,10 +15,16 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Checkbox } from '@repo/ui/checkbox';
-import { ChevronLeft, Loader2 } from 'lucide-react';
+import { ChevronLeft, Loader2, Plus, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
+
+const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
+  ssr: false,
+  loading: () => <div className="h-32 w-full animate-pulse rounded-md bg-muted" />,
+});
 
 const roleOptions = ['ADMIN', 'STAFF', 'USER'] as const;
 
@@ -32,6 +39,7 @@ export function NotificationFormView() {
   const router = useRouter();
   const toast = useToast();
   const createNotification = useCreateAdminNotification();
+  const metadataFields = useNotificationMetadataFields();
 
   const form = useForm<NotificationFormInputValues, unknown, NotificationFormValues>({
     resolver: zodResolver(notificationFormSchema),
@@ -50,9 +58,12 @@ export function NotificationFormView() {
   const watchScope = form.watch('scope');
 
   const onSubmit = (values: NotificationFormValues) => {
-    const metadata = values.metadata?.trim()
-      ? (JSON.parse(values.metadata) as Record<string, unknown>)
-      : undefined;
+    const metadata = metadataFields.getMetadata();
+
+    if (metadata === null) {
+      toast.error('Please complete metadata details before saving');
+      return;
+    }
 
     createNotification.mutate(
       {
@@ -117,7 +128,11 @@ export function NotificationFormView() {
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="title">Title</Label>
-                <Input id="title" placeholder="New order alert" {...form.register('title')} />
+                <Input
+                  id="title"
+                  placeholder="Enter the notification title"
+                  {...form.register('title')}
+                />
                 {form.formState.errors.title ? (
                   <p className="text-xs text-red-500">{form.formState.errors.title.message}</p>
                 ) : null}
@@ -125,7 +140,11 @@ export function NotificationFormView() {
 
               <div className="space-y-2">
                 <Label htmlFor="type">Type</Label>
-                <Input id="type" placeholder="ADMIN_ORDER_CREATED" {...form.register('type')} />
+                <Input
+                  id="type"
+                  placeholder="Example: ADMIN_ORDER_CREATED"
+                  {...form.register('type')}
+                />
                 {form.formState.errors.type ? (
                   <p className="text-xs text-red-500">{form.formState.errors.type.message}</p>
                 ) : null}
@@ -134,12 +153,17 @@ export function NotificationFormView() {
 
             <div className="space-y-2">
               <Label htmlFor="content">Content</Label>
-              <textarea
-                id="content"
-                rows={6}
-                placeholder="Write the notification content..."
-                className="flex min-h-32 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                {...form.register('content')}
+              <Controller
+                name="content"
+                control={form.control}
+                render={({ field }) => (
+                  <RichTextEditor
+                    value={field.value || ''}
+                    onChange={field.onChange}
+                    placeholder="Enter the message that recipients will see"
+                    minHeight={160}
+                  />
+                )}
               />
               {form.formState.errors.content ? (
                 <p className="text-xs text-red-500">{form.formState.errors.content.message}</p>
@@ -176,7 +200,7 @@ export function NotificationFormView() {
                       value={field.value}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select audience" />
+                        <SelectValue placeholder="Choose who will receive this notification" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="ALL">All Users</SelectItem>
@@ -242,7 +266,7 @@ export function NotificationFormView() {
                 <textarea
                   id="target_user_ids"
                   rows={4}
-                  placeholder="uuid-1, uuid-2, uuid-3"
+                  placeholder="Enter user IDs separated by commas"
                   className="flex min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   {...form.register('target_user_ids')}
                 />
@@ -263,21 +287,66 @@ export function NotificationFormView() {
           <CardHeader>
             <CardTitle>Metadata</CardTitle>
             <CardDescription>
-              Optional JSON object attached to the notification for client handling.
+              Optional key and value details attached to the notification for client handling.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <Label htmlFor="metadata">Metadata JSON</Label>
-            <textarea
-              id="metadata"
-              rows={6}
-              placeholder='{"order_id":"...","priority":"high"}'
-              className="flex min-h-32 w-full rounded-md border bg-transparent px-3 py-2 font-mono text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              {...form.register('metadata')}
-            />
-            {form.formState.errors.metadata ? (
-              <p className="text-xs text-red-500">{form.formState.errors.metadata.message}</p>
-            ) : null}
+          <CardContent className="space-y-4">
+            <div className="space-y-3">
+              {metadataFields.fields.map((field, index) => (
+                <div
+                  key={field.id}
+                  className="grid gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1fr_auto]"
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor={`metadata-key-${field.id}`}>Key</Label>
+                    <Input
+                      id={`metadata-key-${field.id}`}
+                      placeholder="Example: order_code"
+                      value={field.key}
+                      onChange={(event) =>
+                        metadataFields.updateField(field.id, 'key', event.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`metadata-value-${field.id}`}>Value</Label>
+                    <Input
+                      id={`metadata-value-${field.id}`}
+                      placeholder="Example: ORD000001"
+                      value={field.value}
+                      onChange={(event) =>
+                        metadataFields.updateField(field.id, 'value', event.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="h-10 w-10"
+                      aria-label={`Remove metadata row ${index + 1}`}
+                      onClick={() => metadataFields.removeField(field.id)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  {metadataFields.errors[field.id] ? (
+                    <p className="text-xs text-red-500 md:col-span-3">
+                      {metadataFields.errors[field.id]}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+
+            <Button type="button" variant="outline" onClick={metadataFields.addField}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add metadata
+            </Button>
           </CardContent>
         </Card>
       </div>

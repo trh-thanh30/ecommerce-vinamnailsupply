@@ -16,6 +16,28 @@ function getNotificationTimeLabel(date: string | Date) {
   return formatDistanceToNow(new Date(date), { addSuffix: true });
 }
 
+function decodeHtmlEntities(value: string) {
+  return value
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function getNotificationContentText(content?: string | null) {
+  if (!content) {
+    return '';
+  }
+
+  return decodeHtmlEntities(content)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function normalizeNotificationType(type?: string | null) {
   return (type || '').trim().toUpperCase();
 }
@@ -120,6 +142,7 @@ function getNotificationDeliveryStatusLabel(status: Notification['delivery_statu
 export {
   getNotificationCategory,
   getNotificationCategoryLabel,
+  getNotificationContentText,
   getNotificationDeliveryStatusLabel,
   getNotificationHref,
   getNotificationScopeLabel,

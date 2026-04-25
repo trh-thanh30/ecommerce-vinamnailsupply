@@ -9,6 +9,7 @@ import { useMounted } from '@/app/hooks/use-mounted';
 import {
   getNotificationCategory,
   getNotificationCategoryLabel,
+  getNotificationContentText,
   getNotificationHref,
   getNotificationTimeLabel,
   getNotificationTypeLabel,
@@ -184,7 +185,7 @@ export default function NavHeader() {
                             {getNotificationTypeLabel(item.notification.type)}
                           </p>
                           <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
-                            {item.notification.content}
+                            {getNotificationContentText(item.notification.content)}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {getNotificationTimeLabel(item.created_at)}
@@ -237,7 +238,7 @@ export default function NavHeader() {
                             {getNotificationTypeLabel(item.notification.type)}
                           </p>
                           <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
-                            {item.notification.content}
+                            {getNotificationContentText(item.notification.content)}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {getNotificationTimeLabel(item.created_at)}
@@ -292,7 +293,7 @@ export default function NavHeader() {
                             </p>
                           </div>
                           <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
-                            {item.notification.content}
+                            {getNotificationContentText(item.notification.content)}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {getNotificationTimeLabel(item.created_at)}
