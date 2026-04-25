@@ -1,24 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/app/components/ui/Pagination-Shadcn';
+import ListPagination from '@/app/components/ui/ListPagination';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
+import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 
 import { useCategoryBySlug, useCategories } from '@/app/hooks/useCategory';
 import { useBrands } from '@/app/hooks/useBrand';
@@ -37,8 +31,8 @@ export default function CategoryView({ slug }: { slug: string }) {
     categoryId: null,
   });
 
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [gridCols, setGridCols] = useState(4);
+  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const [gridCols, setGridCols] = useState(5);
   const [sortValue, setSortValue] = useState('menu_order');
 
   const { data: brandsData } = useBrands({ limit: 100 });
@@ -65,53 +59,55 @@ export default function CategoryView({ slug }: { slug: string }) {
     sortDir = 'desc';
   }
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setGridCols(2);
+      setItemsPerPage(10);
     }
   }, []);
 
-  const { data: categoryData } = useCategoryBySlug(slug);
-  const categoryTitle = categoryData?.name || slug?.replace(/-/g, ' ').toUpperCase();
+  const {
+    data: categoryData,
+    isLoading: isCategoryLoading,
+    isError: isCategoryError,
+  } = useCategoryBySlug(slug);
+  const categoryTitle = categoryData?.name;
 
   const { data: productsData, isLoading } = useProducts(
     {
       page: currentPage,
       limit: itemsPerPage,
+      category_id: advancedFilters.categoryId || categoryData?.id,
+      brand_id: selectedBrand || advancedFilters.brandId || undefined,
       is_featured: advancedFilters.isFeatured || undefined,
       sort_by: sortBy,
       sort: sortDir,
       min_base_price: advancedFilters.minPrice ?? undefined,
       max_base_price: advancedFilters.maxPrice ?? undefined,
     },
-    { enabled: !!categoryData?.id },
+    { enabled: !!categoryData?.id && !isCategoryError },
   );
 
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const renderPageButtons = () => {
-    const buttons: React.ReactNode[] = [];
-    if (totalPages <= 1) return buttons;
-    for (let i = 1; i <= totalPages; i++) {
-      if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationLink onClick={() => setCurrentPage(i)} isActive={currentPage === i}>
-              {i}
-            </PaginationLink>
-          </PaginationItem>,
-        );
-      } else if (i === currentPage - 2 || i === currentPage + 2) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationEllipsis />
-          </PaginationItem>,
-        );
-      }
-    }
-    return buttons;
-  };
+  const isPageLoading = isCategoryLoading || isLoading;
+
+  if (isCategoryLoading) {
+    return <div className="min-h-screen bg-white" />;
+  }
+
+  if (isCategoryError) {
+    return (
+      <ProductNotFoundState
+        title="Category Not Found"
+        message="The category you are looking for does not exist or has been removed."
+        actionHref="/"
+        actionLabel="Return to Home"
+        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
@@ -124,7 +120,7 @@ export default function CategoryView({ slug }: { slug: string }) {
       <div className="relative w-full h-70 md:h-120 flex items-center justify-center overflow-hidden mb-12  shadow-sm z-10">
         <Image
           src="/image-category-view.jpg"
-          alt={`${categoryTitle} Background`}
+          alt={`${categoryTitle || 'Category'} Background`}
           fill
           className="object-cover"
           priority
@@ -145,7 +141,7 @@ export default function CategoryView({ slug }: { slug: string }) {
       <div className="relative z-10">
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div id="category-listing-top" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <ProductToolbar
             currentPage={currentPage}
             itemsPerPage={itemsPerPage}
@@ -170,14 +166,14 @@ export default function CategoryView({ slug }: { slug: string }) {
             onApply={(filters) => setAdvancedFilters(filters)}
             brandOptions={brandOptions}
             categoryOptions={categoryOptions}
-            isLoading={isLoading}
+            isLoading={isPageLoading}
           />
 
           {/* Product Grid matching home page ProductCard styling */}
           <div className={cn('w-full', getGridClasses(gridCols))}>
-            {isLoading ? (
-              <div className="col-span-full flex justify-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
+            {isPageLoading ? (
+              <div className="col-span-full">
+                <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
               </div>
             ) : currentProducts.length > 0 ? (
               currentProducts.map((product) => (
@@ -201,30 +197,12 @@ export default function CategoryView({ slug }: { slug: string }) {
 
           {totalItems > 0 && (
             <div className="mt-16 flex flex-col items-center gap-4 pt-12">
-              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                Page {currentPage} of {totalPages}
-              </p>
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                      disabled={currentPage === 1}
-                      className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
-                    />
-                  </PaginationItem>
-
-                  {renderPageButtons()}
-
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                      disabled={currentPage === totalPages}
-                      className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
+              <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                scrollTargetId="category-listing-top"
+              />
             </div>
           )}
         </div>

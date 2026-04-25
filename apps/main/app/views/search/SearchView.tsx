@@ -6,6 +6,7 @@ import { Loader2, Search } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import SearchBar from '@/app/components/products/SearchBar';
 import EmptyState from '@/app/components/ui/EmptyState';
@@ -17,8 +18,9 @@ import { useCategories } from '@/app/hooks/useCategory';
 function SearchResultsContent() {
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || '';
+  const initialSort = searchParams.get('sort') || 'menu_order';
 
-  const [visibleCount, setVisibleCount] = useState(10);
+  const [visibleCount, setVisibleCount] = useState(15);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
 
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
@@ -31,9 +33,9 @@ function SearchResultsContent() {
     categoryId: null,
   });
 
-  const [itemsPerPage, setItemsPerPage] = useState(10); // 20 items per page for search
-  const [gridCols, setGridCols] = useState(4); // Default to 4 columns on desktop
-  const [sortValue, setSortValue] = useState('menu_order');
+  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const [gridCols, setGridCols] = useState(5); // Default to 5 columns on desktop
+  const [sortValue, setSortValue] = useState(initialSort);
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
@@ -65,9 +67,14 @@ function SearchResultsContent() {
   }, [query, itemsPerPage]);
 
   useEffect(() => {
+    setSortValue(initialSort);
+  }, [initialSort]);
+
+  useEffect(() => {
     if (typeof window !== 'undefined') {
       if (window.innerWidth < 768) {
         setGridCols(2);
+        setItemsPerPage(10);
       } else if (window.innerWidth < 1024) {
         setGridCols(3);
       }
@@ -157,8 +164,8 @@ function SearchResultsContent() {
           {filteredProducts.length > 0 ? (
             <div className={cn('w-full', getGridClasses(gridCols))}>
               {isLoading ? (
-                <div className="col-span-full flex justify-center py-20">
-                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-400"></div>
+                <div className="col-span-full">
+                  <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
                 </div>
               ) : (
                 currentProducts.map((product) => (
@@ -219,8 +226,8 @@ export default function SearchView() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[50vh] flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-500"></div>
+        <div className="pt-20">
+          <ProductGridSkeleton gridCols={5} count={15} />
         </div>
       }
     >

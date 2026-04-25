@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
@@ -9,21 +9,12 @@ import { cn, getGridClasses } from '@/lib/utils';
 import SortSelect from '@/app/components/ui/SortSelect';
 import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import ListPagination from '@/app/components/ui/ListPagination';
 import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
 import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import EmptyState from '@/app/components/ui/EmptyState';
-import { Skeleton } from '@repo/ui/skeleton';
-
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/app/components/ui/Pagination-Shadcn';
 import ShowingResults from '@/app/components/ui/ShowingResults';
 
 import { type ProductQueryParams } from '@repo/shared';
@@ -49,8 +40,8 @@ export default function SubCategoryView() {
     categoryId: null,
   });
 
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [gridCols, setGridCols] = useState(3);
+  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const [gridCols, setGridCols] = useState(5);
 
   const { data: brandsData } = useBrands({ limit: 100 });
   const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
@@ -91,36 +82,15 @@ export default function SubCategoryView() {
   const totalPages = pagination?.totalPages || 1;
   const totalItems = pagination?.total || 0;
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       setGridCols(2);
+      setItemsPerPage(10);
     }
   }, []);
 
   const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
   const subCategoryTitle = subslug.replace(/-/g, ' ').toUpperCase();
-
-  const renderPageButtons = () => {
-    const buttons = [];
-    for (let i = 1; i <= totalPages; i++) {
-      if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationLink onClick={() => setCurrentPage(i)} isActive={currentPage === i}>
-              {i}
-            </PaginationLink>
-          </PaginationItem>,
-        );
-      } else if (i === currentPage - 2 || i === currentPage + 2) {
-        buttons.push(
-          <PaginationItem key={i}>
-            <PaginationEllipsis />
-          </PaginationItem>,
-        );
-      }
-    }
-    return buttons;
-  };
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
@@ -157,7 +127,10 @@ export default function SubCategoryView() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div
+        id="subcategory-listing-top"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10"
+      >
         {/* New Shopify-style Box Toolbar */}
         <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-8">
           {/* Top Row: Showing & Display Controls */}
@@ -294,15 +267,9 @@ export default function SubCategoryView() {
         {/* Product Grid */}
         <div className={cn('w-full', getGridClasses(gridCols))}>
           {isLoading ? (
-            Array.from({ length: itemsPerPage }).map((_, i) => (
-              <div key={i} className="space-y-4">
-                <Skeleton className="aspect-square w-full rounded-xl" />
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              </div>
-            ))
+            <div className="col-span-full">
+              <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
+            </div>
           ) : productList.length > 0 ? (
             productList.map((product) => (
               <ProductCardItem
@@ -326,30 +293,12 @@ export default function SubCategoryView() {
         {/* Pagination */}
         {totalItems > 0 && (
           <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/50">
-            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-              Page {currentPage} of {totalPages}
-            </p>
-            <Pagination>
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                    disabled={currentPage === 1}
-                    className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : ''}
-                  />
-                </PaginationItem>
-
-                {renderPageButtons()}
-
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                    disabled={currentPage === totalPages}
-                    className={currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : ''}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+            <ListPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              scrollTargetId="subcategory-listing-top"
+            />
           </div>
         )}
       </div>

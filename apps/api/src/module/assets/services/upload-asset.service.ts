@@ -105,9 +105,10 @@ export class UploadAssetService {
     id?: string,
   ): string {
     if (accessType === asset_access_type.PUBLIC) {
-      const cleanPath = filePath.startsWith('public/')
-        ? filePath.replace('public/', '')
-        : filePath;
+      const normalizedPath = filePath.trim().replace(/\\/g, '/');
+      const cleanPath = normalizedPath.startsWith('public/')
+        ? normalizedPath.replace(/^public\//, '')
+        : normalizedPath;
       return `${this.cdnUrl}/${cleanPath}`;
     }
 

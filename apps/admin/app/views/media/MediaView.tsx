@@ -165,17 +165,17 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
       {/* Badge based on type */}
       <div className="absolute top-2 left-2 flex gap-1">
         {asset.type === 'THUMBNAIL' && (
-          <span className="px-1.5 py-0.5 bg-amber-500 text-white text-[8px] font-black rounded shadow-sm">
+          <span className="rounded-full border border-amber-200/60 bg-amber-50/75 px-1.5 py-[2px] text-[7px] font-semibold tracking-[0.12em] text-amber-700 shadow-sm backdrop-blur-sm">
             THUMB
           </span>
         )}
         {asset.type === 'BANNER' && (
-          <span className="px-1.5 py-0.5 bg-purple-500 text-white text-[8px] font-black rounded shadow-sm">
+          <span className="rounded-full border border-fuchsia-200/60 bg-fuchsia-50/75 px-1.5 py-[2px] text-[7px] font-semibold tracking-[0.12em] text-fuchsia-700 shadow-sm backdrop-blur-sm">
             BANNER
           </span>
         )}
         {asset.uploaded_by_id && (
-          <span className="px-1.5 py-0.5 bg-blue-500 text-white text-[8px] font-black rounded shadow-sm uppercase">
+          <span className="rounded-full border border-sky-200/60 bg-sky-50/75 px-1.5 py-[2px] text-[7px] font-semibold uppercase tracking-[0.12em] text-sky-700 shadow-sm backdrop-blur-sm">
             User
           </span>
         )}

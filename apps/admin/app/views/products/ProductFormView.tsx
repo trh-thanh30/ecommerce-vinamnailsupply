@@ -62,15 +62,18 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
   const isSubmitting = createProduct.isPending || updateProduct.isPending;
 
   const initialTags = useMemo(() => {
-    return Array.isArray(initialData?.tags)
+    const tags = Array.isArray(initialData?.tags)
       ? initialData.tags
       : typeof initialData?.tags === 'string'
         ? (initialData.tags as string).split(',').map((t) => t.trim())
         : [];
+
+    return tags.filter(Boolean);
   }, [initialData?.tags]);
 
   const defaultFormValues = useMemo<ProductFormValues>(
     () => ({
+      ...initialData,
       name: initialData?.name || '',
       images: initialData?.images || [],
       category_id: initialData?.category_id || '',
@@ -82,9 +85,8 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       is_tracking: initialData?.is_tracking ?? false,
       min_quantity: initialData?.min_quantity ?? 0,
       quantity: initialData?.quantity ?? 0,
-      tag_items: initialTags.map((v) => ({ value: v })),
+      tag_items: initialTags.length > 0 ? initialTags.map((v) => ({ value: v })) : [{ value: '' }],
       variants: initialData?.variants || [],
-      ...initialData,
     }),
     [initialData, initialTags],
   );
@@ -277,11 +279,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </Button>
             </Link>
             <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
-              {mode === 'create'
-                ? 'Add Product'
-                : mode === 'edit'
-                  ? 'Edit Product'
-                  : 'Product Details'}
+              {mode === 'create' ? 'Add Product' : 'Edit Product'}
             </h2>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

@@ -4,13 +4,7 @@ import { useWishlist } from '@/app/hooks/useWishlist';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/app/components/ui/Pagination-Shadcn';
+import ListPagination from '@/app/components/ui/ListPagination';
 import { cn, getGridClasses } from '@/lib/utils';
 import { useToast, type Product } from '@repo/shared';
 import { useBrands } from '@/app/hooks/useBrand';
@@ -19,7 +13,6 @@ import { useCategories } from '@/app/hooks/useCategory';
 import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { EmptyWishlist } from '@/app/components/wishlist/EmptyWishlist';
 import { WishlistSkeleton } from '@/app/components/wishlist/WishlistSkeleton';
-import { renderPaginationItems } from '@/app/components/wishlist/WishlistPagination';
 
 export default function WishListView({ isProfileView = false }: { isProfileView?: boolean } = {}) {
   const { items, removeAll, syncWishlist, isLoading } = useWishlist();
@@ -27,8 +20,8 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
   const toast = useToast();
 
   // States for Toolbar
-  const [gridCols, setGridCols] = useState(4);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [gridCols, setGridCols] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(15);
   const [sortValue, setSortValue] = useState('menu_order');
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -53,6 +46,11 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
   useEffect(() => {
     setMounted(true);
     syncWishlist();
+
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setGridCols(2);
+      setItemsPerPage(10);
+    }
   }, [syncWishlist]);
 
   // Reset to page 1 when sorting or items per page or filters change
@@ -143,23 +141,25 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
       ) : (
         <>
           {/* New ProductToolbar */}
-          <ProductToolbar
-            currentPage={currentPage}
-            itemsPerPage={itemsPerPage}
-            totalItems={filteredItems.length}
-            setItemsPerPage={setItemsPerPage}
-            gridCols={gridCols}
-            setGridCols={setGridCols}
-            sortValue={sortValue}
-            onSortSelect={setSortValue}
-            showSortOnMobile={true}
-            brandOptions={brandOptions}
-            selectedBrand={selectedBrand}
-            setSelectedBrand={setSelectedBrand}
-            advancedFilters={advancedFilters}
-            setAdvancedFilters={setAdvancedFilters}
-            onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
-          />
+          <div id="wishlist-listing-top">
+            <ProductToolbar
+              currentPage={currentPage}
+              itemsPerPage={itemsPerPage}
+              totalItems={filteredItems.length}
+              setItemsPerPage={setItemsPerPage}
+              gridCols={gridCols}
+              setGridCols={setGridCols}
+              sortValue={sortValue}
+              onSortSelect={setSortValue}
+              showSortOnMobile={true}
+              brandOptions={brandOptions}
+              selectedBrand={selectedBrand}
+              setSelectedBrand={setSelectedBrand}
+              advancedFilters={advancedFilters}
+              setAdvancedFilters={setAdvancedFilters}
+              onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
+            />
+          </div>
 
           <MoreFiltersSidebar
             isOpen={isMoreFiltersOpen}
@@ -223,36 +223,12 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
           {/* Pagination & Footer Actions */}
           <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/30">
             {totalPages > 1 && (
-              <>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                  Page {currentPage} of {totalPages}
-                </p>
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                        className={cn(
-                          'cursor-pointer',
-                          currentPage === 1 && 'pointer-events-none opacity-50',
-                        )}
-                      />
-                    </PaginationItem>
-
-                    {renderPaginationItems(currentPage, totalPages, setCurrentPage)}
-
-                    <PaginationItem>
-                      <PaginationNext
-                        onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                        className={cn(
-                          'cursor-pointer',
-                          currentPage === totalPages && 'pointer-events-none opacity-50',
-                        )}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </>
+              <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                scrollTargetId="wishlist-listing-top"
+              />
             )}
           </div>
         </>

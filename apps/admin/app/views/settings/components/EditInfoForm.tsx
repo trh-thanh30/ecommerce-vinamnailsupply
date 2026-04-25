@@ -70,7 +70,7 @@ export function EditInfoForm({ user, isPending, onSubmit }: EditInfoFormProps) {
         >
           <div className="space-y-2">
             <Label>Avatar</Label>
-            <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-muted/20 p-4">
+            <div className="flex flex-col items-center gap-4 rounded-lg border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-start">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-background">
                 {avatarSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -79,16 +79,17 @@ export function EditInfoForm({ user, isPending, onSubmit }: EditInfoFormProps) {
                   <UserCircle className="h-12 w-12 text-muted-foreground" />
                 )}
               </div>
-              <div className="min-w-0 flex-1 space-y-2">
+              <div className="min-w-0 w-full flex-1 space-y-2 text-center sm:text-left">
                 {avatarFile && (
                   <p className="truncate text-xs text-muted-foreground">{avatarFile.name}</p>
                 )}
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
                   <Button
                     type="button"
                     variant="outline"
                     disabled={isPending}
                     onClick={() => avatarInputRef.current?.click()}
+                    className="w-full sm:w-auto"
                   >
                     <Upload className="mr-2 h-4 w-4" />
                     Upload Image
@@ -106,6 +107,7 @@ export function EditInfoForm({ user, isPending, onSubmit }: EditInfoFormProps) {
                       variant="ghost"
                       onClick={clearSelectedAvatar}
                       disabled={isPending}
+                      className="w-full sm:w-auto"
                     >
                       <X className="mr-2 h-4 w-4" />
                       Remove
@@ -165,8 +167,8 @@ export function EditInfoForm({ user, isPending, onSubmit }: EditInfoFormProps) {
             </div>
           </div>
 
-          <div className="flex justify-end pt-2">
-            <Button type="submit" disabled={isPending}>
+          <div className="flex justify-stretch pt-2 sm:justify-end">
+            <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
               {isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (

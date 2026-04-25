@@ -16,6 +16,7 @@ type UpdateProfilePayload = {
   username?: string;
   email?: string;
   phone?: string;
+  avatar_url?: string | null;
 };
 
 type ChangePasswordPayload = {

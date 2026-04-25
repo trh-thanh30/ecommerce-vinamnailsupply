@@ -15,6 +15,7 @@ import { Skeleton } from '@repo/ui/skeleton';
 import {
   Bookmark,
   CheckCircle2,
+  Edit,
   Image as ImageIcon,
   Plus,
   RefreshCw,
@@ -170,6 +171,17 @@ export function BrandListView() {
       className: 'text-left',
       cell: (brand) => (
         <div className="flex items-center justify-start gap-2">
+          <Link href={`/brands/${brand.id}`}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hover:cursor-pointer"
+              aria-label={`Edit ${brand.name}`}
+              title="Edit brand"
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Link>
           <ConfirmDialog
             title="Delete Brand"
             description={
@@ -244,7 +256,8 @@ export function BrandListView() {
         <div className="grid grid-cols-2 gap-2">
           <Link href={`/brands/${brand.id}`}>
             <Button variant="outline" size="sm" className="h-8 w-full text-xs">
-              View
+              <Edit className="mr-1 h-3.5 w-3.5" />
+              Edit
             </Button>
           </Link>
           <ConfirmDialog

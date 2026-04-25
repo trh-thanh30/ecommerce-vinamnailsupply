@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useState } from 'react';
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -25,7 +25,7 @@ export default function StarRating({
   interactive = false,
   onChange,
 }: StarRatingProps) {
-  const [hoverRating, setHoverRating] = React.useState<number | null>(null);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
 
   const displayRating = hoverRating !== null ? hoverRating : rating;
 

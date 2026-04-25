@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@repo/ui/dialog';
 import { BookUser, CheckCircle2, MapPin, Phone, User, X } from 'lucide-react';
 import { useAddress } from '@/app/hooks/useAddress';
@@ -9,12 +9,12 @@ import { useToast } from '@repo/shared';
 
 interface SelectAddressDialogProps {
   onSelect: (address: Address) => void;
-  trigger?: React.ReactNode;
+  trigger?: ReactNode;
 }
 
 export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogProps) {
   const { addresses, isLoading } = useAddress();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = useState(false);
   const toast = useToast();
 
   const handleSelect = (address: Address) => {

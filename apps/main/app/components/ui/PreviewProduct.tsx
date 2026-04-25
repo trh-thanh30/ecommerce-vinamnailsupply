@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@repo/ui/dialog';
 import Image from 'next/image';
 import Link from 'next/link';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
+import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import {
   Star,
   Truck,
@@ -159,21 +160,13 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
             </div>
           </div>
         ) : error || !product ? (
-          <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4 w-full">
-            <motion.h2
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-xl font-semibold text-gray-800 uppercase tracking-tighter"
-            >
-              Product Not Found
-            </motion.h2>
-            <button
-              onClick={onClose}
-              className="text-primary-400 uppercase font-black text-[10px] tracking-widest hover:tracking-[0.2em] transition-all duration-300 underline underline-offset-4"
-            >
-              Return to Shop
-            </button>
-          </div>
+          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
+            <ProductNotFoundState
+              actionLabel="Return to Shop"
+              className="text-[10px] font-black uppercase tracking-widest text-primary-400 underline underline-offset-4 duration-300 hover:tracking-[0.2em]"
+              onAction={onClose}
+            />
+          </motion.div>
         ) : (
           <div className="flex flex-col lg:flex-row h-full max-h-[92vh] lg:h-[85vh] min-h-125 lg:min-h-175 overflow-y-auto lg:overflow-hidden">
             {/* Column 1: Image Gallery */}

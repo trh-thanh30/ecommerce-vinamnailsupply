@@ -128,6 +128,10 @@ const envPath = join(rootDir, envFile);
           {
             rootPath: join(storageRootDir, publicDirName),
             serveRoot: '/cdn',
+            renderPath: '__cdn_disabled_spa_fallback__',
+            serveStaticOptions: {
+              index: false,
+            },
           },
         ];
       },
