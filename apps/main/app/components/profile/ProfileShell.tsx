@@ -1,8 +1,9 @@
 'use client';
 
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { useUnreadNotificationCount } from '@/app/hooks/useNotifications';
 import { cn } from '@/lib/utils';
-import { ChevronRight, MapPin, Package, Settings, Star, UserCircle } from 'lucide-react';
+import { Bell, ChevronRight, MapPin, Package, Settings, Star, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -29,6 +30,11 @@ const sidebarItems = [
     icon: Star,
   },
   {
+    title: 'Notifications',
+    href: '/profile/notifications',
+    icon: Bell,
+  },
+  {
     title: 'Settings',
     href: '/profile/settings',
     icon: Settings,
@@ -39,6 +45,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated } = useAuthStore();
+  const { data: unreadCount = 0 } = useUnreadNotificationCount();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -92,7 +99,14 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
                         />
                         <span className="text-sm">{item.title}</span>
                       </div>
-                      {isActive && <ChevronRight size={16} />}
+                      <div className="flex items-center gap-2">
+                        {item.href === '/profile/notifications' && unreadCount > 0 && (
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-400 px-1.5 text-[10px] font-bold text-white">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        )}
+                        {isActive && <ChevronRight size={16} />}
+                      </div>
                     </Link>
                   );
                 })}
@@ -116,13 +130,20 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
                 isActive ? 'text-primary-400' : 'text-zinc-400 hover:text-zinc-600',
               )}
             >
-              <div
-                className={cn(
-                  'rounded-xl p-1 transition-all duration-300',
-                  isActive ? 'bg-primary-50' : 'bg-transparent',
+              <div className="relative">
+                <div
+                  className={cn(
+                    'rounded-xl p-1 transition-all duration-300',
+                    isActive ? 'bg-primary-50' : 'bg-transparent',
+                  )}
+                >
+                  <item.icon size={18} strokeWidth={isActive ? 2.5 : 2} />
+                </div>
+                {item.href === '/profile/notifications' && unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-400 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
                 )}
-              >
-                <item.icon size={18} strokeWidth={isActive ? 2.5 : 2} />
               </div>
               <span
                 className={cn(

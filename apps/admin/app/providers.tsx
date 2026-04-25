@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 'use client';
 
 import { Toaster, setOnUnauthenticated, tokenStore } from '@repo/shared';
@@ -16,36 +17,36 @@ function AuthInitializer() {
   }, [token]);
 
   useEffect(() => {
-    setOnUnauthenticated(() => {
+    const handler = () => {
       setAccessToken(null);
-      queryClient.setQueryData(['user'], null);
       queryClient.removeQueries({ queryKey: ['user'] });
-    });
-  }, [queryClient, setAccessToken]);
+    };
+
+    setOnUnauthenticated(handler);
+  }, []);
 
   return null;
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  tokenStore.configure({
-    storageKey: 'admin_at',
-    refreshFlagKey: 'admin_has_rt',
-    refreshFlagCookieName: 'admin_has_rt',
-    authContext: 'admin',
-  });
+  const [queryClient] = useState(() => {
+    tokenStore.configure({
+      storageKey: 'admin_at',
+      refreshFlagKey: 'admin_has_rt',
+      refreshFlagCookieName: 'admin_has_rt',
+      authContext: 'admin',
+    });
 
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000, // 1 minute
-            retry: 1,
-            refetchOnWindowFocus: false,
-          },
+    return new QueryClient({
+      defaultOptions: {
+        queries: {
+          staleTime: 60 * 1000, // 1 minute
+          retry: 1,
+          refetchOnWindowFocus: false,
         },
-      }),
-  );
+      },
+    });
+  });
 
   return (
     <QueryClientProvider client={queryClient}>

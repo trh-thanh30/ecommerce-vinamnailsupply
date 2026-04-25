@@ -1,9 +1,10 @@
 'use client';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
+import { useUnreadNotificationCount } from '@/app/hooks/useNotifications';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { LogOut, Package, Settings, Star, UserCircle, User as UserIcon } from 'lucide-react';
+import { Bell, LogOut, Package, Settings, Star, UserCircle, User as UserIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -25,6 +26,11 @@ const menuItems = [
     icon: Star,
   },
   {
+    href: '/profile/notifications',
+    label: 'Notifications',
+    icon: Bell,
+  },
+  {
     href: '/profile/settings',
     label: 'Settings',
     icon: Settings,
@@ -35,6 +41,7 @@ export default function UserMenu() {
   const pathName = usePathname();
   const { user, isAuthenticated } = useAuthStore();
   const { logout } = useAuth();
+  const { data: unreadCount = 0 } = useUnreadNotificationCount();
   const [open, setOpen] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -81,20 +88,27 @@ export default function UserMenu() {
             href="/profile"
             className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500"
           >
-            <Avatar
-              className={`h-10 w-10  group-hover:border-primary-200 group-hover:shadow-md group-hover:shadow-primary-200/10 transition-all duration-300 ${pathName.includes('profile') && 'border-primary-200  shadow-md shadow-primary-200/10 '}`}
-            >
-              <AvatarImage
-                src={user?.avatar_url || undefined}
-                alt={userName}
-                className="object-cover"
-              />
-              <AvatarFallback
-                className={`border border-gray-100 bg-white hover:bg-primary-50 hover:text-primary-400 hover:border-primary-50 transition-colors duration-300 ${pathName.includes('profile') && 'bg-primary-50  text-primary-400 border-primary-50'}`}
+            <span className="relative">
+              <Avatar
+                className={`h-10 w-10  group-hover:border-primary-200 group-hover:shadow-md group-hover:shadow-primary-200/10 transition-all duration-300 ${pathName.includes('profile') && 'border-primary-200  shadow-md shadow-primary-200/10 '}`}
               >
-                {userInitials}
-              </AvatarFallback>
-            </Avatar>
+                <AvatarImage
+                  src={user?.avatar_url || undefined}
+                  alt={userName}
+                  className="object-cover"
+                />
+                <AvatarFallback
+                  className={`border border-gray-100 bg-white hover:bg-primary-50 hover:text-primary-400 hover:border-primary-50 transition-colors duration-300 ${pathName.includes('profile') && 'bg-primary-50  text-primary-400 border-primary-50'}`}
+                >
+                  {userInitials}
+                </AvatarFallback>
+              </Avatar>
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-400 px-1 text-[10px] font-bold text-white shadow-md ring-2 ring-white">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </span>
           </Link>
         </PopoverTrigger>
         <PopoverContent
@@ -117,10 +131,17 @@ export default function UserMenu() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex outline-none items-center gap-5 px-3 py-2 text-sm font-semibold text-gray-900/60 hover:bg-primary-50 hover:text-primary-400 rounded-md transition-colors group"
+                className="flex outline-none items-center justify-between gap-5 px-3 py-2 text-sm font-semibold text-gray-900/60 hover:bg-primary-50 hover:text-primary-400 rounded-md transition-colors group"
               >
-                <item.icon size={18} className="text-gray-900/60 group-hover:text-primary-400" />
-                {item.label}
+                <span className="flex items-center gap-5">
+                  <item.icon size={18} className="text-gray-900/60 group-hover:text-primary-400" />
+                  {item.label}
+                </span>
+                {item.href === '/profile/notifications' && unreadCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-400 px-1.5 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </Link>
             ))}
           </div>
