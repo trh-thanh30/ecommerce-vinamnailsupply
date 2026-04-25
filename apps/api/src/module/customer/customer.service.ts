@@ -308,7 +308,7 @@ export class CustomerService {
       throw new NotFoundError('Customer not found');
     }
 
-    await this.ensureUniqueFields(dto, id, customer.user_id);
+    await this.ensureUniqueFields(dto, customer);
 
     const { customer_tier, full_name, avatar_url, email, username, phone } =
       dto;
@@ -398,20 +398,38 @@ export class CustomerService {
 
   private async ensureUniqueFields(
     dto: UpdateCustomerDto,
-    customerId: string,
-    userId: string | null,
+    customer: Prisma.CustomerGetPayload<{ include: { user: true } }>,
   ) {
-    if (!dto.email && !dto.username && !dto.phone) {
+    const email =
+      dto.email !== undefined &&
+      dto.email !== customer.email &&
+      dto.email !== customer.user?.email
+        ? dto.email
+        : undefined;
+    const username =
+      dto.username !== undefined &&
+      dto.username !== customer.username &&
+      dto.username !== customer.user?.username
+        ? dto.username
+        : undefined;
+    const phone =
+      dto.phone !== undefined &&
+      dto.phone !== customer.phone &&
+      dto.phone !== customer.user?.phone
+        ? dto.phone
+        : undefined;
+
+    if (!email && !username && !phone) {
       return;
     }
 
     const existingCustomer = await this.prisma.customer.findFirst({
       where: {
-        id: { not: customerId },
+        id: { not: customer.id },
         OR: [
-          ...(dto.email ? [{ email: dto.email }] : []),
-          ...(dto.username ? [{ username: dto.username }] : []),
-          ...(dto.phone ? [{ phone: dto.phone }] : []),
+          ...(email ? [{ email }] : []),
+          ...(username ? [{ username }] : []),
+          ...(phone ? [{ phone }] : []),
         ],
       },
     });
@@ -420,17 +438,17 @@ export class CustomerService {
       throw new ConflictError('Email, username, or phone already exists');
     }
 
-    if (!userId) {
+    if (!customer.user_id) {
       return;
     }
 
     const existingUser = await this.prisma.user.findFirst({
       where: {
-        id: { not: userId },
+        id: { not: customer.user_id },
         OR: [
-          ...(dto.email ? [{ email: dto.email }] : []),
-          ...(dto.username ? [{ username: dto.username }] : []),
-          ...(dto.phone ? [{ phone: dto.phone }] : []),
+          ...(email ? [{ email }] : []),
+          ...(username ? [{ username }] : []),
+          ...(phone ? [{ phone }] : []),
         ],
       },
     });
