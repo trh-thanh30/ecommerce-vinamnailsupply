@@ -9,6 +9,7 @@ export interface CreatePaymentIntentDto {
   email?: string;
   first_name?: string;
   last_name?: string;
+  receiver_name?: string;
   phone?: string;
   address_line1?: string;
   address_line2?: string;
@@ -17,6 +18,7 @@ export interface CreatePaymentIntentDto {
   country?: string;
   postal_code?: string;
   order_id?: string;
+  company?: string;
 }
 
 // Backend returns: { success: true, data: { order, payment }, meta: {...} }

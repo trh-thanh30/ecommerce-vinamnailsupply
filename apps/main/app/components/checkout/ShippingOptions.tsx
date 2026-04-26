@@ -21,13 +21,13 @@ export default function ShippingOptions({ register }: BillingFormProps) {
 
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
-            Order notes (optional)
+            Do we need additional instructions to find this address? (optional)
           </label>
           <textarea
             {...register('note')}
             name="note"
-            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-medium placeholder:text-zinc-300 min-h-25 resize-none"
-            placeholder="Notes about your order, e.g. special notes for delivery."
+            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm placeholder:text-gray-500 font-medium placeholder:text-zinc-300 min-h-25 resize-none"
+            placeholder="Provide details such as building description, a nearby landmark, or other helpful information to ensure successful delivery."
           />
         </div>
 

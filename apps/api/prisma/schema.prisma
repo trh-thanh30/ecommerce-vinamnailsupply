@@ -78,6 +78,7 @@ model Address {
   id            String   @id @default(uuid()) @db.Uuid
   customer_id   String   @db.Uuid
   email         String?
+  company       String?
   receiver_name String?
   first_name    String
   last_name     String

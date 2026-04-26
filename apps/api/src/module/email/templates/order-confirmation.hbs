@@ -306,6 +306,12 @@
                     <p style='margin:0;'>
                       {{shippingAddress}}{{#if zipCode}}, {{zipCode}}{{/if}}
                     </p>
+                    {{#if orderNote}}
+                      <p style='margin:12px 0 0;'>
+                        <strong>Note:</strong>
+                        {{orderNote}}
+                      </p>
+                    {{/if}}
                   </td>
                   <td
                     class='shipping-gap'

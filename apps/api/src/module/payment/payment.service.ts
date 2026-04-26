@@ -82,6 +82,7 @@ export class PaymentService {
               first_name: address.first_name,
               last_name: address.last_name,
               email: address.email || '',
+              company: address.company ?? undefined,
               receiver_name: address.receiver_name || '',
               phone: address.phone,
               address_line1: address.address_line1,
@@ -90,6 +91,7 @@ export class PaymentService {
               state: address.state ?? undefined,
               country: address.country,
               postal_code: address.postal_code,
+              note: address.note ?? undefined,
               is_default: false,
             },
             tx,
@@ -318,25 +320,30 @@ export class PaymentService {
     let address: Address;
     if (dto.address_id) {
       address = await this.resolveAddress(customerId, dto.address_id);
-    } else if (dto.address_line1) {
-      // In preview mode, we might not want to PERMANENTLY create the address
-      // But for simplicity/consistency with creation flow, we use a temporary mocked address if line1 is provided but it's just a preview
-      // Actually, if it's just a preview, we can calculate fee based on input without saving to DB.
+    } else if (this.hasDirectAddressInput(dto)) {
+      // Direct checkout input is kept temporary for previews and persisted only when an order is created.
+      const firstName = dto.first_name?.trim() || '';
+      const lastName = dto.last_name?.trim() || '';
+      const receiverName = dto.receiver_name?.trim();
       address = {
         id: '', // Temporary ID for preview
         customer_id: customerId,
-        email: dto.email || null,
-        receiver_name: `${dto.first_name} ${dto.last_name}`,
-        first_name: dto.first_name || '',
-        last_name: dto.last_name || '',
-        phone: dto.phone || '',
-        address_line1: dto.address_line1,
-        address_line2: dto.address_line2 || '',
-        city: dto.city || '',
-        state: dto.state || '',
-        postal_code: dto.postal_code || '',
-        country: dto.country || 'GB',
-        note: null,
+        email: dto.email?.trim() || null,
+        company: dto.company?.trim() || null,
+        receiver_name:
+          receiverName ||
+          [firstName, lastName].filter(Boolean).join(' ') ||
+          null,
+        first_name: firstName,
+        last_name: lastName,
+        phone: dto.phone?.trim() || '',
+        address_line1: dto.address_line1?.trim() || '',
+        address_line2: dto.address_line2?.trim() || '',
+        city: dto.city?.trim() || '',
+        state: dto.state?.trim() || '',
+        postal_code: dto.postal_code?.trim() || '',
+        country: dto.country?.trim() || 'GB',
+        note: dto.note?.trim() || null,
         is_default: false,
         created_at: new Date(),
         updated_at: new Date(),
@@ -514,6 +521,23 @@ export class PaymentService {
         throw new BadRequestError(message);
       }
     }
+  }
+
+  private hasDirectAddressInput(dto: CreatePaymentDto) {
+    return [
+      dto.email,
+      dto.company,
+      dto.first_name,
+      dto.last_name,
+      dto.receiver_name,
+      dto.phone,
+      dto.address_line1,
+      dto.address_line2,
+      dto.city,
+      dto.state,
+      dto.postal_code,
+      dto.country,
+    ].some((value) => value?.trim());
   }
 
   private async fulfillPaidOrder(

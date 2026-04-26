@@ -14,6 +14,39 @@ type CartItemInput = Prisma.CartItemGetPayload<{
   include: { product: true; variant: true };
 }>;
 
+type ShippingAddressInput = Pick<
+  Address,
+  | 'company'
+  | 'email'
+  | 'receiver_name'
+  | 'first_name'
+  | 'last_name'
+  | 'phone'
+  | 'address_line1'
+  | 'address_line2'
+  | 'city'
+  | 'state'
+  | 'postal_code'
+  | 'country'
+  | 'note'
+>;
+
+export function buildShippingAddress(address: ShippingAddressInput) {
+  return [
+    address.company,
+    address.address_line1,
+    address.address_line2,
+    address.city,
+    address.state,
+    address.postal_code,
+    address.country,
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .filter((part, index, parts) => parts.indexOf(part) === index)
+    .join(', ');
+}
+
 @Injectable()
 export class OrderService {
   constructor(
@@ -45,14 +78,7 @@ export class OrderService {
         receiver_name:
           address.receiver_name || `${address.first_name} ${address.last_name}`,
         receiver_phone: address.phone || '',
-        shipping_address: [
-          address.city,
-          address.state,
-          address.postal_code,
-          address.country,
-        ]
-          .filter(Boolean)
-          .join(', '),
+        shipping_address: buildShippingAddress(address),
         zip_code: address.postal_code,
         subtotal: new Prisma.Decimal(subtotal),
         discount_amount: new Prisma.Decimal(discountAmount),

@@ -48,7 +48,15 @@ export class CreatePaymentDto {
 
   @IsOptional()
   @IsString()
+  company?: string;
+
+  @IsOptional()
+  @IsString()
   last_name?: string;
+
+  @IsOptional()
+  @IsString()
+  receiver_name?: string;
 
   @IsOptional()
   @IsString()

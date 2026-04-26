@@ -43,6 +43,8 @@ interface CommonAddressFormProps<T extends FieldValues> {
   className?: string;
 }
 
+const formatAddressLabel = (label: string) => label.replace(/_/g, ' ');
+
 export const InputField = <T extends FieldValues>({
   label,
   required,
@@ -62,7 +64,7 @@ export const InputField = <T extends FieldValues>({
 }) => (
   <div className="space-y-1.5 group/input">
     <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest flex items-center gap-1 group-focus-within/input:text-primary-400 transition-all duration-200">
-      {label}
+      {formatAddressLabel(label)}
       {required && <span className="text-primary-400 font-bold">*</span>}
     </label>
     <input
@@ -253,7 +255,7 @@ export function CommonAddressForm<T extends FieldValues>({
       <div className="border-t border-zinc-100 pt-6 space-y-6">
         <div className="grid grid-cols-2 gap-4">
           <InputField
-            label="First Name"
+            label="first_name"
             required
             name={fieldNames.first_name}
             register={register}
@@ -261,7 +263,7 @@ export function CommonAddressForm<T extends FieldValues>({
             placeholder="John"
           />
           <InputField
-            label="Last Name"
+            label="last_name"
             required
             name={fieldNames.last_name}
             register={register}
@@ -272,7 +274,7 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.receiver_name && (
           <InputField
-            label="Receiver Name (Optional)"
+            label="receiver_name"
             name={fieldNames.receiver_name}
             register={register}
             error={getError(fieldNames.receiver_name)}
@@ -282,7 +284,7 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.email && (
           <InputField
-            label="Email Address"
+            label="email"
             required
             type="email"
             name={fieldNames.email}
@@ -293,7 +295,7 @@ export function CommonAddressForm<T extends FieldValues>({
         )}
 
         <InputField
-          label="Phone"
+          label="phone"
           required
           type="tel"
           name={fieldNames.phone}
@@ -304,7 +306,7 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.company && (
           <InputField
-            label="Company name (optional)"
+            label="company"
             name={fieldNames.company}
             register={register}
             error={getError(fieldNames.company)}
@@ -314,7 +316,7 @@ export function CommonAddressForm<T extends FieldValues>({
 
         <div className="space-y-4">
           <InputField
-            label="Street Address"
+            label="address_line1"
             required
             name={fieldNames.address_line1}
             register={register}
@@ -322,7 +324,7 @@ export function CommonAddressForm<T extends FieldValues>({
             placeholder="House number and street name"
           />
           <InputField
-            label="Apartment, suite, etc. (Optional)"
+            label="address_line2"
             name={fieldNames.address_line2}
             register={register}
             error={getError(fieldNames.address_line2)}
@@ -333,7 +335,7 @@ export function CommonAddressForm<T extends FieldValues>({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 group/select">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold group-focus-within/select:text-primary-400 text-gray-500 uppercase tracking-widest flex items-center gap-1">
-              Country <span className="text-primary-400 font-bold">*</span>
+              {formatAddressLabel('country')} <span className="text-primary-400 font-bold">*</span>
             </label>
             <div className="relative group/select">
               <select
@@ -361,7 +363,7 @@ export function CommonAddressForm<T extends FieldValues>({
             )}
           </div>
           <InputField
-            label="Town / City"
+            label="city"
             required
             name={fieldNames.city}
             register={register}
@@ -372,14 +374,14 @@ export function CommonAddressForm<T extends FieldValues>({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField
-            label="County / State (Optional)"
+            label="state"
             name={fieldNames.state}
             register={register}
             error={getError(fieldNames.state)}
             placeholder="County / State"
           />
           <InputField
-            label="Postcode"
+            label="postal_code"
             required
             name={fieldNames.postal_code}
             register={register}
@@ -391,7 +393,7 @@ export function CommonAddressForm<T extends FieldValues>({
         {fieldNames.note && (
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest ">
-              Note (Optional)
+              {formatAddressLabel('note')}
             </label>
             <textarea
               {...register(fieldNames.note)}
