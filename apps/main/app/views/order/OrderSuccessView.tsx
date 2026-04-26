@@ -40,7 +40,7 @@ export default function OrderSuccessView() {
       }, 500);
       return () => clearTimeout(timeout);
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, queryClient]);
 
   // Handle auto-redirect timer
   useEffect(() => {
