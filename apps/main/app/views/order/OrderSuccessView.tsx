@@ -4,9 +4,12 @@ import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Home, Package } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { notificationKeys } from '../../api/notification.api';
 
 export default function OrderSuccessView() {
+  const queryClient = useQueryClient();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
@@ -27,6 +30,8 @@ export default function OrderSuccessView() {
     if (stripeSuccess || sessionSuccess) {
       setIsAuthorized(true);
       setOrderCode(urlOrderCode || sessionOrderCode || 'SUCCESSFUL');
+      // Invalidate notifications only once on success
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all });
     } else {
       // If none of the success flags are present, redirect to home
       // We use a tiny delay to allow hydration to settle in case of race conditions
@@ -35,7 +40,7 @@ export default function OrderSuccessView() {
       }, 500);
       return () => clearTimeout(timeout);
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, queryClient]);
 
   // Handle auto-redirect timer
   useEffect(() => {

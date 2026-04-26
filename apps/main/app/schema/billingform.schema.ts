@@ -59,7 +59,10 @@ export const checkoutSchema = z
     note: z.string().optional(),
 
     // Payment Logic
-    payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY']).default('STRIPE'),
+    payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY'], {
+      required_error: 'Please select a payment method',
+      invalid_type_error: 'Please select a payment method',
+    }),
     confirm_order: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
