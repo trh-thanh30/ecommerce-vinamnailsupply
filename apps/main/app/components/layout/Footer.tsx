@@ -11,6 +11,7 @@ import {
   Clock,
   Heart,
 } from 'lucide-react';
+import { CookieSettingsButton } from '../ui/CookieSettingsButton';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -103,6 +104,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/cookies"
+                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
+                >
+                  Cookie Policy
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/faqs"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
@@ -183,6 +192,8 @@ export default function Footer() {
               Made with <Heart size={10} className="mx-1 text-primary-400 fill-primary-400" /> for
               the nail industry.
             </span>
+            <span className="hidden sm:inline mx-2 text-gold">|</span>
+            <CookieSettingsButton />
           </p>
           <div className="flex items-center gap-2.5">
             {[
