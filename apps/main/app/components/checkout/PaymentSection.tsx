@@ -71,9 +71,11 @@ function StripePaymentField() {
 export default function PaymentSection({
   selectedMethod,
   onSelect,
+  error,
 }: {
-  selectedMethod: string;
+  selectedMethod?: string;
   onSelect: (id: string) => void;
+  error?: string;
 }) {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
@@ -99,6 +101,12 @@ export default function PaymentSection({
           </React.Fragment>
         ))}
       </div>
+
+      {error && (
+        <p aria-live="polite" className="text-xs font-medium text-red-500">
+          {error}
+        </p>
+      )}
 
       <div className="p-6 bg-zinc-50/50 rounded-none border border-zinc-100 border-dashed space-y-4">
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest text-center leading-relaxed">

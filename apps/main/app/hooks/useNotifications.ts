@@ -36,8 +36,30 @@ export function useMarkAllNotificationsRead() {
   return useMutation<void, ApiError>({
     mutationFn: () => notificationApi.markAllAsRead(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notificationKeys.inbox() });
+      const readAt = new Date().toISOString();
+
+      // Update cache: mark all UNREAD → READ
+      queryClient.setQueriesData<PaginatedInboxNotificationsResponse | undefined>(
+        { queryKey: notificationKeys.inbox() },
+        (current) => {
+          if (!current) return current;
+          return {
+            ...current,
+            data: current.data.map((item) =>
+              item.status === 'UNREAD'
+                ? { ...item, status: 'READ' as const, read_at: item.read_at ?? readAt }
+                : item,
+            ),
+          };
+        },
+      );
+
+      // Reset unread badge to 0
       queryClient.setQueryData(notificationKeys.unreadCount(), 0);
+    },
+    onSettled: () => {
+      // Sync with server after mutation completes (success or error)
+      queryClient.invalidateQueries({ queryKey: notificationKeys.inbox() });
     },
   });
 }
@@ -47,31 +69,21 @@ export function useMarkNotificationRead() {
 
   return useMutation<void, ApiError, string>({
     mutationFn: (notificationId) => notificationApi.markAsRead(notificationId),
-    onMutate: async (notificationId) => {
-      await queryClient.cancelQueries({ queryKey: notificationKeys.inbox() });
-
+    onSuccess: (_, notificationId) => {
       const readAt = new Date().toISOString();
-      let shouldDecreaseUnreadCount = false;
 
+      // Update the specific notification in all inbox caches
       queryClient.setQueriesData<PaginatedInboxNotificationsResponse | undefined>(
         { queryKey: notificationKeys.inbox() },
         (current) => {
           if (!current) return current;
-
           return {
             ...current,
             data: current.data.map((item) => {
-              if (item.notification_id !== notificationId) {
-                return item;
-              }
-
-              if (item.status === 'UNREAD') {
-                shouldDecreaseUnreadCount = true;
-              }
-
+              if (item.notification_id !== notificationId) return item;
               return {
                 ...item,
-                status: 'READ',
+                status: 'READ' as const,
                 read_at: item.read_at ?? readAt,
               };
             }),
@@ -79,13 +91,13 @@ export function useMarkNotificationRead() {
         },
       );
 
-      if (shouldDecreaseUnreadCount) {
-        queryClient.setQueryData<number | undefined>(notificationKeys.unreadCount(), (current) =>
-          typeof current === 'number' ? Math.max(current - 1, 0) : current,
-        );
-      }
+      // Decrease unread badge count by 1
+      queryClient.setQueryData<number | undefined>(notificationKeys.unreadCount(), (current) =>
+        typeof current === 'number' ? Math.max(current - 1, 0) : current,
+      );
     },
     onSettled: () => {
+      // Sync with server after mutation completes (success or error)
       queryClient.invalidateQueries({ queryKey: notificationKeys.inbox() });
     },
   });

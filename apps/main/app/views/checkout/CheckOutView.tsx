@@ -273,6 +273,7 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
         // Step 2: Create Payment Intent + Order in Backend
         const response = await paymentApi.createPaymentIntent({
           selected_item_ids: cartItemIds,
+          payment_method: 'STRIPE',
           coupon_code: appliedCoupon || undefined,
           ...addressPayload,
         });
@@ -460,7 +461,14 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
             <PaymentSection
               selectedMethod={paymentMethod}
-              onSelect={(val) => setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY')}
+              onSelect={(val) =>
+                setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY', {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                  shouldValidate: true,
+                })
+              }
+              error={errors.payment_method?.message}
             />
           </div>
 
@@ -507,7 +515,12 @@ function CheckoutFormContent({ onSetSuccess }: { onSetSuccess: (orderCode: strin
 
           <button
             type="submit"
-            disabled={isSubmitting || (paymentMethod === 'STRIPE' && !stripe) || !confirmOrder}
+            disabled={
+              isSubmitting ||
+              !paymentMethod ||
+              (paymentMethod === 'STRIPE' && !stripe) ||
+              !confirmOrder
+            }
             className={`w-full bg-primary-400 text-white pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:py-5 rounded-none font-semibold text-lg md:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:md:translate-y-2 active:md:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-6 md:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] md:shadow-xl hover:md:shadow-primary-500/20 z-50 ${
               isStickyVisible
                 ? 'fixed left-0 right-0 bottom-0 translate-y-0'
