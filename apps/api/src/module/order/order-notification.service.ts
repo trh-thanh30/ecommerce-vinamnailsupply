@@ -199,6 +199,7 @@ export class OrderNotificationService {
       receiverPhone: order.receiver_phone,
       shippingAddress: order.shipping_address,
       zipCode: order.zip_code,
+      orderNote: order.note,
       createdAt: order.created_at.toLocaleString('en-GB', {
         dateStyle: 'medium',
         timeStyle: 'short',

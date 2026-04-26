@@ -69,8 +69,10 @@ export default function BillingForm({
       setValue('billing_email', address.email, { shouldValidate: true });
     }
     setValue('billing_address_id', address.id, { shouldValidate: true });
+    setValue('billing_company', address.company || '', { shouldValidate: true });
     setValue('billing_first_name', address.first_name, { shouldValidate: true });
     setValue('billing_last_name', address.last_name, { shouldValidate: true });
+    setValue('billing_receiver_name', address.receiver_name || '', { shouldValidate: true });
     setValue('billing_phone', address.phone, { shouldValidate: true });
     setValue('billing_address_1', address.address_line1, { shouldValidate: true });
     setValue('billing_address_2', address.address_line2 || '', { shouldValidate: true });
@@ -92,6 +94,7 @@ export default function BillingForm({
     postal_code: 'billing_postcode',
     country: 'billing_country',
     company: 'billing_company',
+    receiver_name: 'billing_receiver_name',
   };
 
   const shippingFieldNames: AddressFormFieldNames<CheckoutFormData> = {
@@ -105,6 +108,7 @@ export default function BillingForm({
     postal_code: 'shipping_postcode',
     country: 'shipping_country',
     company: 'shipping_company',
+    receiver_name: 'shipping_receiver_name',
   };
 
   return (

@@ -13,11 +13,13 @@ export const checkoutSchema = z
       .min(1, 'Email is required')
       .email('Please enter a valid email address'),
 
+    billing_company: z.string().trim().optional(),
+
     billing_first_name: z.string().trim().min(2, 'First name must be at least 2 characters'),
 
     billing_last_name: z.string().trim().min(2, 'Last name must be at least 2 characters'),
 
-    billing_company: z.string().optional(),
+    billing_receiver_name: z.string().trim().optional(),
 
     billing_country: z.string().min(1, 'Please select a country'),
 
@@ -42,9 +44,10 @@ export const checkoutSchema = z
 
     // Shipping Logic
     ship_to_different: z.boolean().default(false),
+    shipping_company: z.string().optional(),
     shipping_first_name: z.string().optional(),
     shipping_last_name: z.string().optional(),
-    shipping_company: z.string().optional(),
+    shipping_receiver_name: z.string().optional(),
     shipping_country: z.string().optional(),
     shipping_address_1: z.string().optional(),
     shipping_address_2: z.string().optional(),

@@ -1,9 +1,8 @@
 'use client';
 
-import React from 'react';
-import Image from 'next/image';
 import { useCart } from '@/app/hooks/useCart';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 export default function OrderReview({
   previewData,
@@ -125,9 +124,9 @@ export default function OrderReview({
               <p className="text-3xl sm:text-4xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
               </p>
-              <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
+              {/* <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
                 Includes £{(total * 0.2).toFixed(2)} VAT
-              </p>
+              </p> */}
             </div>
           </div>
         </div>
