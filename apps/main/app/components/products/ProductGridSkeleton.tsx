@@ -10,7 +10,7 @@ type ProductGridSkeletonProps = {
 
 export default function ProductGridSkeleton({
   gridCols = 5,
-  count = gridCols === 1 ? 4 : Math.max(gridCols, 5),
+  count = gridCols === 1 ? 4 : Math.max(gridCols * 2, 5),
 }: ProductGridSkeletonProps) {
   if (gridCols === 1) {
     return (
@@ -47,16 +47,22 @@ export default function ProductGridSkeleton({
     <div className="w-full mb-12 md:mb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Desktop Skeleton Grid */}
-        <div className={cn('hidden md:block', getGridClasses(gridCols))}>
+        <div className={cn('hidden md:grid', getGridClasses(gridCols))}>
           {Array.from({ length: count }).map((_, i) => (
-            <div key={i} className="flex flex-col h-full w-full space-y-4">
-              <Skeleton className="aspect-square w-full rounded-xl" />
-              <div className="space-y-2 p-2">
-                <Skeleton className="h-4 w-1/3 mx-auto" />
-                <Skeleton className="h-6 w-full" />
-                <div className="pt-4 space-y-2">
-                  <Skeleton className="h-8 w-1/2 mx-auto" />
-                  <Skeleton className="h-10 w-full" />
+            <div
+              key={i}
+              className="flex h-full w-full flex-col border border-zinc-100 bg-white shadow-sm"
+            >
+              <Skeleton className="aspect-square w-full rounded-none" />
+              <div className="flex grow flex-col p-3 text-center">
+                <Skeleton className="mx-auto mb-2 h-3 w-2/5" />
+                <div className="space-y-2">
+                  <Skeleton className="mx-auto h-4 w-4/5" />
+                  <Skeleton className="mx-auto h-4 w-3/5" />
+                </div>
+                <div className="mt-auto pt-8">
+                  <Skeleton className="mx-auto h-6 w-24" />
+                  <Skeleton className="mt-3 h-10 w-full rounded-none" />
                 </div>
               </div>
             </div>
@@ -67,13 +73,18 @@ export default function ProductGridSkeleton({
         <div className="md:hidden flex gap-3 overflow-hidden py-4 -mx-4 px-4">
           {Array.from({ length: Math.min(count, 2) }).map((_, i) => (
             <div key={i} className={cn('space-y-4', gridCols === 1 ? 'min-w-full' : 'min-w-[75%]')}>
-              <Skeleton className="aspect-square w-full rounded-xl" />
-              <div className="space-y-2 p-2">
-                <Skeleton className="h-4 w-1/3 mx-auto" />
-                <Skeleton className="h-6 w-full" />
-                <div className="pt-4 space-y-2">
-                  <Skeleton className="h-8 w-1/2 mx-auto" />
-                  <Skeleton className="h-10 w-full" />
+              <div className="border border-zinc-100 bg-white shadow-sm">
+                <Skeleton className="aspect-square w-full rounded-none" />
+                <div className="p-3 text-center">
+                  <Skeleton className="mx-auto mb-2 h-3 w-2/5" />
+                  <div className="space-y-2">
+                    <Skeleton className="mx-auto h-4 w-4/5" />
+                    <Skeleton className="mx-auto h-4 w-3/5" />
+                  </div>
+                  <div className="pt-6 space-y-3">
+                    <Skeleton className="mx-auto h-6 w-24" />
+                    <Skeleton className="h-10 w-full rounded-none" />
+                  </div>
                 </div>
               </div>
             </div>
