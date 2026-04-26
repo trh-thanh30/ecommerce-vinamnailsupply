@@ -71,6 +71,7 @@ export function ProductListView() {
     sortField,
     searchQuery,
     sortOrder,
+    status,
     dateRange,
     setCurrentPage,
     setPageSize,
@@ -78,6 +79,7 @@ export function ProductListView() {
     setSearchQuery,
     resetAll,
     setSortDirect,
+    setStatus,
     setDateRange,
     handleSort,
   } = useTableControls();
@@ -102,6 +104,7 @@ export function ProductListView() {
     page: currentPage,
     sort_by: sortField || 'created_at',
     sort: sortOrder || 'desc',
+    status: status === 'ALL' ? undefined : (status as ProductStatus),
     startDate: appliedDateRange?.startDate,
     endDate: appliedDateRange?.endDate,
   });
@@ -122,10 +125,35 @@ export function ProductListView() {
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || sortField || sortOrder || dateRange?.from || dateRange?.to,
+    searchQuery.trim() ||
+    sortField ||
+    sortOrder ||
+    status !== 'ALL' ||
+    dateRange?.from ||
+    dateRange?.to,
   );
   const sortSelect = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <Select value={status} onValueChange={setStatus}>
+        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[160px] [&>span]:truncate">
+          <SelectValue placeholder="Status" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground">
+            All statuses
+          </SelectItem>
+          <SelectItem value="ACTIVE" className="text-xs font-medium">
+            Active
+          </SelectItem>
+          <SelectItem value="INACTIVE" className="text-xs font-medium">
+            Inactive
+          </SelectItem>
+          <SelectItem value="DRAFT" className="text-xs font-medium">
+            Draft
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
       <Select
         value={sortField && sortOrder ? `${sortField}__${sortOrder}` : 'none'}
         onValueChange={(value) => {

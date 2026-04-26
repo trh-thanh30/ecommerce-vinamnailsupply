@@ -47,6 +47,7 @@ export class CatalogService {
       await Promise.all([
         this.prisma.product.findMany({
           where: {
+            is_deleted: false,
             OR: [
               { name: { contains: query, mode: 'insensitive' } },
               { sku: { contains: query, mode: 'insensitive' } },
@@ -61,6 +62,7 @@ export class CatalogService {
             slug: true,
             sku: true,
             category_name: true,
+            status: true,
           },
         }),
         this.prisma.category.findMany({
@@ -167,7 +169,7 @@ export class CatalogService {
           type: 'product' as const,
           title: item.name,
           subtitle: item.sku || item.category_name || null,
-          meta: item.slug,
+          meta: item.status,
           href: `/products/details/${item.slug}`,
         })),
       },

@@ -23,7 +23,6 @@ export class CreateProductDto {
   category_id: string;
 
   @ApiPropertyOptional({ description: 'Brand ID', example: 'uuid' })
-  @IsUUID('4', { message: 'Invalid brand ID' })
   @IsOptional()
   brand_id?: string;
 

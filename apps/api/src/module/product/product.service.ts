@@ -10,6 +10,8 @@ import {
   ProductVariant,
   User,
   customer_tier,
+  product_status,
+  user_role,
 } from '@prisma/client';
 import { resolvePrice } from 'app/common/helpers/price.util';
 import { PrismaService } from 'app/database/prisma/prisma.service';
@@ -33,6 +35,10 @@ export class ProductService {
     private readonly variantService: ProductVariantService,
     private readonly inventoryService: InventoryService,
   ) {}
+
+  private canAccessInactiveProducts(user?: Pick<User, 'role'> | null): boolean {
+    return user?.role === user_role.ADMIN || user?.role === user_role.STAFF;
+  }
 
   /**
    * Create a new product, optionally with variants — fully atomic.
@@ -187,13 +193,16 @@ export class ProductService {
       take: number;
       orderBy: Record<string, 'asc' | 'desc'>;
     },
-    currentUser?: Pick<User, 'customer_tier'> | null,
+    currentUser?: Pick<User, 'customer_tier' | 'role'> | null,
   ) {
     const { where, skip, take, orderBy } = query;
+    const canFilterStatus = this.canAccessInactiveProducts(currentUser);
 
     const finalWhere = {
       ...where,
       is_deleted: false,
+      status:
+        canFilterStatus && where.status ? where.status : product_status.ACTIVE,
     };
 
     const [data, total] = await Promise.all([
@@ -230,10 +239,16 @@ export class ProductService {
    */
   async findOne(
     id: string,
-    currentUser?: Pick<User, 'customer_tier'> | null,
+    currentUser?: Pick<User, 'customer_tier' | 'role'> | null,
   ): Promise<Product> {
-    const product = await this.prisma.product.findUnique({
-      where: { id },
+    const product = await this.prisma.product.findFirst({
+      where: {
+        id,
+        is_deleted: false,
+        ...(this.canAccessInactiveProducts(currentUser)
+          ? {}
+          : { status: product_status.ACTIVE }),
+      },
       include: {
         category: true,
         brand: true,
@@ -247,7 +262,7 @@ export class ProductService {
       },
     });
 
-    if (!product || product.is_deleted) {
+    if (!product) {
       throw new NotFoundException('Product not found');
     }
 
@@ -259,11 +274,17 @@ export class ProductService {
    */
   async findBySlug(
     slug: string,
-    currentUser?: Pick<User, 'customer_tier'> | null,
+    currentUser?: Pick<User, 'customer_tier' | 'role'> | null,
   ): Promise<Product> {
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.product.findFirst({
-        where: { slug, is_deleted: false },
+        where: {
+          slug,
+          is_deleted: false,
+          ...(this.canAccessInactiveProducts(currentUser)
+            ? {}
+            : { status: product_status.ACTIVE }),
+        },
         include: {
           category: true,
           brand: true,
@@ -323,7 +344,7 @@ export class ProductService {
       images?: Express.Multer.File[];
     },
   ): Promise<Product> {
-    const product = await this.findOne(id);
+    const product = await this.findOne(id, user);
 
     // Business Logic: Price & Conflict validation
     this.validatePrices(
