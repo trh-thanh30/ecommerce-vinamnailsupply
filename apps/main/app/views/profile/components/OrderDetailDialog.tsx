@@ -22,6 +22,7 @@ import {
   MapPin,
   MessageSquarePlus,
   Package,
+  RefreshCw,
   Truck,
   X,
   XCircle,
@@ -29,6 +30,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import React, { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface OrderDetailDialogProps {
   orderId: string | null;
@@ -62,6 +64,7 @@ export function OrderDetailDialog({
   onOpenChange,
   onReview,
 }: OrderDetailDialogProps) {
+  const router = useRouter();
   const { data: order, isLoading } = useOrder(orderId || '');
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const reviewableProducts = useMemo(
@@ -249,7 +252,32 @@ export function OrderDetailDialog({
               </div>
             </div>
 
-            {order.status !== 'DELIVERED' && (
+            {/* Retry Payment CTA for PENDING orders */}
+            {order.status === 'PENDING' && (
+              <div className="bg-amber-50/70 rounded-2xl border border-amber-200 p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <RefreshCw size={16} className="text-amber-600" />
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-amber-700">
+                    Payment Required
+                  </h3>
+                </div>
+                <p className="text-xs text-amber-800 font-medium leading-relaxed">
+                  This order is awaiting payment. Complete your payment to proceed with processing.
+                </p>
+                <button
+                  onClick={() => {
+                    onOpenChange(false);
+                    router.push(`/retry-payment/${order.id}`);
+                  }}
+                  className="w-full bg-primary-400 text-white py-3 rounded-xl text-xs font-bold uppercase tracking-[0.15em] hover:bg-primary-500 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md shadow-primary-400/10"
+                >
+                  <RefreshCw size={14} />
+                  Complete Payment — £{formatPrice(Number(order.total_amount))}
+                </button>
+              </div>
+            )}
+
+            {order.status !== 'DELIVERED' && order.status !== 'PENDING' && (
               <div className="bg-amber-50/70 rounded-2xl border border-amber-100 p-5">
                 <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-700 mb-2">
                   Review Availability

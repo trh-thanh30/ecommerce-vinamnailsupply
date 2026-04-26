@@ -20,12 +20,14 @@ import {
   Clock,
   Loader2,
   Package,
+  RefreshCw,
   Search,
   Truck,
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
 import { OrderDetailDialog } from './components/OrderDetailDialog';
 
@@ -37,6 +39,7 @@ interface ReviewingItem {
 
 const statusFilters = [
   { label: 'All Orders', value: '' },
+  { label: 'Pending', value: 'PENDING' },
   { label: 'Processing', value: 'PROCESSING' },
   { label: 'In Transit', value: 'SHIPPING' },
   { label: 'Delivered', value: 'DELIVERED' },
@@ -69,6 +72,7 @@ export default function ProfileOrderView() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [reviewingItem, setReviewingItem] = useState<ReviewingItem | null>(null);
+  const router = useRouter();
 
   const { data: ordersResponse, isLoading } = useOrders({
     status: activeFilter || undefined,
@@ -301,6 +305,22 @@ export default function ProfileOrderView() {
                         ))}
                       </div>
                     </div>
+
+                    {/* Retry Payment for PENDING orders */}
+                    {order.status === 'PENDING' && (
+                      <div className="mt-4 pt-4 border-t border-zinc-50">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/retry-payment/${order.id}`);
+                          }}
+                          className="w-full sm:w-auto bg-amber-500 text-white px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-[0.12em] hover:bg-amber-600 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                        >
+                          <RefreshCw size={14} />
+                          Complete Payment
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
