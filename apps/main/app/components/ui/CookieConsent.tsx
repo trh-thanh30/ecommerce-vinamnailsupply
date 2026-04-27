@@ -158,15 +158,15 @@ export function CookieConsent() {
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className={`flex h-[52dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-zinc-100 bg-white shadow-2xl shadow-zinc-950/20 transition-all duration-300 ease-out sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:max-w-lg sm:rounded-2xl ${
+        className={`flex max-h-[calc(100dvh-80px)] w-full flex-col overflow-hidden rounded-t-3xl border border-zinc-100 bg-white shadow-2xl shadow-zinc-950/20 transition-all duration-300 ease-out sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:max-w-lg sm:rounded-2xl ${
           isOpen
             ? 'translate-y-0 opacity-100 sm:scale-100'
             : 'translate-y-8 opacity-0 sm:translate-y-4 sm:scale-[0.98]'
         }`}
       >
         <div className="shrink-0 px-5 pt-4 sm:border-b sm:border-zinc-100 sm:px-6 sm:py-4">
-          <div className="flex items-start justify-end gap-4 sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3 sm:hidden">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 flex-1 items-center gap-3 text-left sm:hidden">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500">
                 <Cookie size={18} />
               </span>
@@ -203,9 +203,12 @@ export function CookieConsent() {
           </div>
         </div>
 
-        <div ref={contentRef} className="min-h-0 overflow-y-auto px-5 pt-4 pb-3 sm:px-6 sm:py-4">
+        <div
+          ref={contentRef}
+          className="min-h-[214px] overflow-y-auto px-5 pt-4 pb-3 transition-[min-height] duration-300 ease-out sm:min-h-[184px] sm:px-6 sm:py-4"
+        >
           {showPreferences ? (
-            <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 transition-all duration-300 ease-out">
+            <div className="animate-in fade-in slide-in-from-bottom-1 divide-y divide-zinc-100 rounded-lg border border-zinc-200 transition-all duration-300 ease-out">
               <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-zinc-950 sm:text-sm">Necessary</p>
@@ -264,7 +267,7 @@ export function CookieConsent() {
               ))}
             </div>
           ) : (
-            <p className="text-sm leading-6 text-zinc-700 transition-opacity duration-300 ease-out">
+            <p className="animate-in fade-in slide-in-from-bottom-1 text-sm leading-6 text-zinc-700 transition-opacity duration-300 ease-out">
               To provide the best experiences, we use technologies like cookies to store and/or
               access device information. Consenting to these technologies will allow us to process
               data such as browsing behaviour or unique IDs on this site. Not consenting or
@@ -273,7 +276,7 @@ export function CookieConsent() {
           )}
         </div>
 
-        <div className="shrink-0 bg-white px-5 pb-4 sm:border-t sm:border-zinc-100 sm:px-6 sm:py-4">
+        <div className="shrink-0 bg-white px-5 pb-[calc(16px+env(safe-area-inset-bottom))] sm:border-t sm:border-zinc-100 sm:px-6 sm:py-4">
           <div className="grid gap-2.5 sm:gap-3">
             <button
               type="button"
