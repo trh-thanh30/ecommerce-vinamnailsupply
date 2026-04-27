@@ -14,6 +14,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { isSilentAuthError } from '@repo/shared';
 import { Checkbox } from '@repo/ui/checkbox';
 import { useElements, useStripe } from '@stripe/react-stripe-js';
+import type {
+  StripeExpressCheckoutElementClickEvent,
+  StripeExpressCheckoutElementConfirmEvent,
+} from '@stripe/stripe-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -119,6 +123,9 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       shouldValidate: true,
     });
   };
+
+  const checkoutAmount = previewData?.totalAmount ?? getSelectedTotalPrice();
+  const stripeAmount = Math.max(Math.round(checkoutAmount * 100), 100);
 
   useEffect(() => {
     if (
@@ -237,6 +244,12 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       window.clearTimeout(timeoutId);
     };
   }, [mounted, selectedItemIds, items, appliedCoupon, previewFormData]);
+
+  useEffect(() => {
+    if (!elements || checkoutAmount <= 0) return;
+
+    elements.update({ amount: stripeAmount });
+  }, [elements, checkoutAmount, stripeAmount]);
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     const isStripeMethod = data.payment_method === 'STRIPE';
@@ -377,6 +390,174 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     }
   };
 
+  const handleExpressCheckoutClick = (event: StripeExpressCheckoutElementClickEvent) => {
+    if (!stripe || !elements) {
+      toast.error(
+        'Card payments are not available. Please use Cash on Delivery or contact support.',
+      );
+      event.reject();
+      return;
+    }
+
+    if (!confirmOrder) {
+      toast.error('Please confirm your order details before using express checkout.');
+      event.reject();
+      return;
+    }
+
+    if (checkoutAmount <= 0) {
+      toast.error('Express checkout is not available for free orders. Please place the order.');
+      event.reject();
+      return;
+    }
+
+    setValue('payment_method', 'STRIPE', {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate: true,
+    });
+
+    event.resolve();
+  };
+
+  const submitExpressCheckoutPayment = async (
+    data: CheckoutFormData,
+    event: StripeExpressCheckoutElementConfirmEvent,
+  ) => {
+    if (!stripe || !elements) {
+      event.paymentFailed({
+        reason: 'fail',
+        message: 'Card payments are not available right now.',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const submitResult = await elements.submit();
+      if (submitResult.error) {
+        event.paymentFailed({
+          reason: 'invalid_payment_data',
+          message: submitResult.error.message || 'Please complete your payment details.',
+        });
+        toast.error(submitResult.error.message || 'Please complete your payment details.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const validSelectedIds = (selectedItemIds || []).filter((id) =>
+        items.some((item) => item.id === id),
+      );
+      const cartItemIds =
+        validSelectedIds.length > 0 ? validSelectedIds : items.map((item) => item.id);
+
+      const response = await paymentApi.createPaymentIntent({
+        selected_item_ids: cartItemIds,
+        payment_method: 'STRIPE',
+        coupon_code: appliedCoupon || undefined,
+        ...buildCheckoutAddressPayload(data),
+      });
+
+      const { client_secret } = response.data.data.payment;
+      const { order_code } = response.data.data.order;
+
+      if (!client_secret) {
+        event.paymentFailed({
+          reason: 'fail',
+          message: 'Failed to initialize payment. Please try again.',
+        });
+        toast.error('Failed to initialize payment. Please try again.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const result = await stripe.confirmPayment({
+        elements,
+        clientSecret: client_secret,
+        confirmParams: {
+          return_url: `${window.location.origin}/checkout/order-success?order_code=${order_code}`,
+        },
+        redirect: 'if_required',
+      });
+
+      if (result.error) {
+        event.paymentFailed({
+          reason: 'fail',
+          message: mapStripeError(result.error.code),
+        });
+        toast.error(mapStripeError(result.error.code));
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (result.paymentIntent?.status !== 'succeeded') {
+        const status = result.paymentIntent?.status;
+        const message =
+          status === 'processing'
+            ? 'Payment is processing. We will update your order once Stripe confirms it.'
+            : 'Payment has not been completed yet. Please try again.';
+
+        event.paymentFailed({ reason: 'fail', message });
+
+        if (status === 'processing') {
+          toast(message);
+        } else {
+          toast.error(message);
+        }
+
+        setIsSubmitting(false);
+        return;
+      }
+
+      toast.success('🎉 Order placed successfully!');
+      queryClient.setQueryData(['cart'], (oldData: { items: { id: string }[] } | undefined) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          items: oldData.items.filter((item) => !cartItemIds.includes(item.id)),
+        };
+      });
+      clearSelection();
+
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['cart'] });
+      }, 2000);
+
+      onSetSuccess(order_code);
+      router.push(`/checkout/order-success?order_code=${order_code}`);
+    } catch (error: unknown) {
+      console.error('[Checkout] express checkout error:', error);
+
+      const axiosError = error as {
+        response?: { data?: { error?: { message?: string }; message?: string } };
+        message?: string;
+      };
+      const message =
+        axiosError.response?.data?.error?.message ||
+        axiosError.response?.data?.message ||
+        axiosError.message ||
+        'Something went wrong. Please try again.';
+
+      event.paymentFailed({ reason: 'fail', message });
+      toast.error(message);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleExpressCheckoutConfirm = (event: StripeExpressCheckoutElementConfirmEvent) => {
+    handleSubmit(
+      (data) => submitExpressCheckoutPayment(data, event),
+      (formErrors) => {
+        event.paymentFailed({
+          reason: 'fail',
+          message: 'Please complete the checkout form before using express checkout.',
+        });
+        onError(formErrors);
+      },
+    )();
+  };
+
   const onError: SubmitErrorHandler<CheckoutFormData> = (formErrors) => {
     console.log('Validation Errors:', formErrors);
 
@@ -478,6 +659,9 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                 })
               }
               error={errors.payment_method?.message}
+              amount={checkoutAmount}
+              onExpressCheckoutClick={handleExpressCheckoutClick}
+              onExpressCheckoutConfirm={handleExpressCheckoutConfirm}
             />
           </div>
 

@@ -1,6 +1,11 @@
 import React from 'react';
 import ToggleCard from './ToggleCard';
-import { PaymentElement, useStripe } from '@stripe/react-stripe-js';
+import { ExpressCheckoutElement, PaymentElement, useStripe } from '@stripe/react-stripe-js';
+import type {
+  StripeExpressCheckoutElementClickEvent,
+  StripeExpressCheckoutElementConfirmEvent,
+  StripeExpressCheckoutElementReadyEvent,
+} from '@stripe/stripe-js';
 import toast from 'react-hot-toast';
 
 interface PaymentOption {
@@ -29,10 +34,19 @@ const paymentOptions: PaymentOption[] = [
   },
 ];
 
-function StripePaymentField() {
+function StripePaymentField({
+  amount,
+  onExpressCheckoutClick,
+  onExpressCheckoutConfirm,
+}: {
+  amount: number;
+  onExpressCheckoutClick: (event: StripeExpressCheckoutElementClickEvent) => void;
+  onExpressCheckoutConfirm: (event: StripeExpressCheckoutElementConfirmEvent) => void;
+}) {
   // useStripe returns null when called outside an Elements provider
   // (i.e., when NEXT_PUBLIC_STRIPE_PUBLIC_KEY is missing/invalid)
   const stripe = useStripe();
+  const [hasExpressCheckoutMethods, setHasExpressCheckoutMethods] = React.useState(false);
 
   if (!stripe) {
     return (
@@ -53,7 +67,48 @@ function StripePaymentField() {
   }
 
   return (
-    <div className="p-2 bg-zinc-50 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
+    <div className="p-2 bg-zinc-50 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500 space-y-4">
+      {amount > 0 && (
+        <div className={hasExpressCheckoutMethods ? 'space-y-4' : 'hidden'}>
+          <ExpressCheckoutElement
+            options={{
+              business: { name: 'Ecommerce Store' },
+              buttonHeight: 48,
+              buttonType: {
+                applePay: 'check-out',
+                googlePay: 'checkout',
+              },
+              buttonTheme: {
+                applePay: 'black',
+              },
+              layout: {
+                maxColumns: 2,
+                maxRows: 2,
+              },
+              paymentMethods: {
+                applePay: 'auto',
+                googlePay: 'auto',
+                link: 'auto',
+              },
+            }}
+            onReady={(event: StripeExpressCheckoutElementReadyEvent) => {
+              setHasExpressCheckoutMethods(Boolean(event.availablePaymentMethods));
+            }}
+            onClick={onExpressCheckoutClick}
+            onConfirm={onExpressCheckoutConfirm}
+            onLoadError={(event) => {
+              console.error('Stripe Express Checkout Element failed to load:', event.error);
+            }}
+          />
+          <div className="flex items-center gap-3">
+            <div className="h-px grow bg-zinc-200" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
+              Or pay by card
+            </span>
+            <div className="h-px grow bg-zinc-200" />
+          </div>
+        </div>
+      )}
       <PaymentElement
         options={{
           layout: 'accordion',
@@ -72,10 +127,16 @@ export default function PaymentSection({
   selectedMethod,
   onSelect,
   error,
+  amount,
+  onExpressCheckoutClick,
+  onExpressCheckoutConfirm,
 }: {
   selectedMethod?: string;
   onSelect: (id: string) => void;
   error?: string;
+  amount: number;
+  onExpressCheckoutClick: (event: StripeExpressCheckoutElementClickEvent) => void;
+  onExpressCheckoutConfirm: (event: StripeExpressCheckoutElementConfirmEvent) => void;
 }) {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
@@ -97,7 +158,13 @@ export default function PaymentSection({
               isSelected={selectedMethod === option.id}
               onSelect={onSelect}
             />
-            {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && <StripePaymentField />}
+            {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && (
+              <StripePaymentField
+                amount={amount}
+                onExpressCheckoutClick={onExpressCheckoutClick}
+                onExpressCheckoutConfirm={onExpressCheckoutConfirm}
+              />
+            )}
           </React.Fragment>
         ))}
       </div>
