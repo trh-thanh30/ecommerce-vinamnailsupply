@@ -11,6 +11,7 @@ import {
   Clock,
   Heart,
 } from 'lucide-react';
+import { CookieSettingsButton } from '../ui/CookieSettingsButton';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -72,6 +73,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/contact"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Contact Us
@@ -80,6 +83,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/shipping"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Shipping & Returns
@@ -88,6 +93,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Terms & Conditions
@@ -96,6 +103,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Privacy Policy
@@ -103,7 +112,19 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/cookies"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
+                >
+                  Cookie Policy
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/faqs"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   FAQs
@@ -183,6 +204,8 @@ export default function Footer() {
               Made with <Heart size={10} className="mx-1 text-primary-400 fill-primary-400" /> for
               the nail industry.
             </span>
+            <span className="hidden sm:inline mx-2 text-gold">|</span>
+            <CookieSettingsButton />
           </p>
           <div className="flex items-center gap-2.5">
             {[
