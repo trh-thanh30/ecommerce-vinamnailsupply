@@ -18,6 +18,7 @@ type StoredConsent = {
 
 const CONSENT_STORAGE_KEY = 'moonshie_cookie_consent';
 const OPEN_PREFERENCES_EVENT = 'open-cookie-preferences';
+const CLOSE_ANIMATION_MS = 240;
 
 const defaultPreferences: ConsentPreferences = {
   necessary: true,
@@ -70,12 +71,25 @@ export function openCookiePreferences() {
 
 export function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
   const [preferences, setPreferences] = useState<ConsentPreferences>(defaultPreferences);
   const contentRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setIsVisible(!hasSavedConsent());
+    if (hasSavedConsent()) return;
+
+    setIsVisible(true);
+    requestAnimationFrame(() => setIsOpen(true));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -91,9 +105,14 @@ export function CookieConsent() {
 
   useEffect(() => {
     const handleOpenPreferences = () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+      }
+
       setPreferences(getSavedPreferences());
       setShowPreferences(true);
       setIsVisible(true);
+      requestAnimationFrame(() => setIsOpen(true));
     };
 
     window.addEventListener(OPEN_PREFERENCES_EVENT, handleOpenPreferences);
@@ -104,7 +123,16 @@ export function CookieConsent() {
 
   const persist = (nextPreferences: ConsentPreferences) => {
     saveConsent(nextPreferences);
-    setIsVisible(false);
+    setIsOpen(false);
+
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+    }
+
+    closeTimerRef.current = setTimeout(() => {
+      setIsVisible(false);
+      setShowPreferences(false);
+    }, CLOSE_ANIMATION_MS);
   };
 
   const togglePreference = (key: 'analytics' | 'marketing') => {
@@ -122,8 +150,20 @@ export function CookieConsent() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/20 px-0 py-0 backdrop-blur-[1px] sm:items-center sm:bg-zinc-950/35 sm:px-4 sm:py-6 sm:backdrop-blur-sm">
-      <div className="flex h-[52dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-zinc-100 bg-white shadow-2xl shadow-zinc-950/20 sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:max-w-lg sm:rounded-2xl">
+    <div
+      onClick={() => persist(defaultPreferences)}
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/20 px-0 py-0 backdrop-blur-[1px] transition-opacity duration-300 ease-out sm:items-center sm:bg-zinc-950/35 sm:px-4 sm:py-6 sm:backdrop-blur-sm ${
+        isOpen ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className={`flex h-[52dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-zinc-100 bg-white shadow-2xl shadow-zinc-950/20 transition-all duration-300 ease-out sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:max-w-lg sm:rounded-2xl ${
+          isOpen
+            ? 'translate-y-0 opacity-100 sm:scale-100'
+            : 'translate-y-8 opacity-0 sm:translate-y-4 sm:scale-[0.98]'
+        }`}
+      >
         <div className="shrink-0 px-5 pt-4 sm:border-b sm:border-zinc-100 sm:px-6 sm:py-4">
           <div className="flex items-start justify-end gap-4 sm:justify-between">
             <div className="flex min-w-0 items-center gap-3 sm:hidden">
@@ -156,7 +196,7 @@ export function CookieConsent() {
               type="button"
               aria-label="Close cookie notice"
               onClick={() => persist(defaultPreferences)}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full text-zinc-900 transition hover:bg-zinc-100 sm:size-9"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full text-zinc-900 transition hover:bg-zinc-100 active:scale-95 sm:size-9"
             >
               <X size={20} strokeWidth={3} />
             </button>
@@ -165,7 +205,7 @@ export function CookieConsent() {
 
         <div ref={contentRef} className="min-h-0 overflow-y-auto px-5 pt-4 pb-3 sm:px-6 sm:py-4">
           {showPreferences ? (
-            <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+            <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 transition-all duration-300 ease-out">
               <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-zinc-950 sm:text-sm">Necessary</p>
@@ -210,12 +250,12 @@ export function CookieConsent() {
                     className="peer sr-only"
                   />
                   <span
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
                       preferences[item.key] ? 'bg-primary-400' : 'bg-zinc-200'
                     }`}
                   >
                     <span
-                      className={`absolute left-1 top-1 size-4 rounded-full bg-white shadow-sm transition-transform ${
+                      className={`absolute left-1 top-1 size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
                         preferences[item.key] ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
@@ -224,7 +264,7 @@ export function CookieConsent() {
               ))}
             </div>
           ) : (
-            <p className="text-sm leading-6 text-zinc-700">
+            <p className="text-sm leading-6 text-zinc-700 transition-opacity duration-300 ease-out">
               To provide the best experiences, we use technologies like cookies to store and/or
               access device information. Consenting to these technologies will allow us to process
               data such as browsing behaviour or unique IDs on this site. Not consenting or
@@ -244,30 +284,40 @@ export function CookieConsent() {
                   marketing: true,
                 })
               }
-              className="h-12 rounded-lg bg-primary-400 px-5 text-sm font-normal uppercase tracking-[0.14em] text-white transition hover:bg-primary-500 sm:h-13 sm:font-semibold sm:tracking-[0.18em]"
+              className="h-12 rounded-lg bg-primary-400 px-5 text-sm font-normal uppercase tracking-[0.14em] text-white transition hover:bg-primary-500 active:scale-[0.99] sm:h-13 sm:font-semibold sm:tracking-[0.18em]"
             >
               Accept
             </button>
             <button
               type="button"
               onClick={() => persist(defaultPreferences)}
-              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-zinc-300 hover:bg-zinc-50 sm:font-semibold sm:tracking-[0.18em]"
+              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.99] sm:font-semibold sm:tracking-[0.18em]"
             >
               Deny
             </button>
             <button
               type="button"
               onClick={() => (showPreferences ? persist(preferences) : openPreferences())}
-              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-primary-300 hover:text-primary-500 sm:font-semibold sm:tracking-[0.18em]"
+              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-primary-300 hover:text-primary-500 active:scale-[0.99] sm:font-semibold sm:tracking-[0.18em]"
             >
               {showPreferences ? 'Save preferences' : 'View preferences'}
             </button>
 
             <div className="mt-1 flex justify-center gap-5 text-xs">
-              <Link href="/cookies" className="text-primary-400 underline underline-offset-4">
+              <Link
+                href="/cookies"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-400 underline underline-offset-4"
+              >
                 Cookie Policy
               </Link>
-              <Link href="/privacy" className="text-primary-400 underline underline-offset-4">
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-400 underline underline-offset-4"
+              >
                 Privacy
               </Link>
             </div>

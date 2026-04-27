@@ -133,7 +133,12 @@ export default function PrivacyPolicyPage() {
             </p>
             <p className="mt-3">
               For more detail about cookie categories and consent choices, read our{' '}
-              <Link href="/cookies" className="text-primary-400 underline underline-offset-4">
+              <Link
+                href="/cookies"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-400 underline underline-offset-4"
+              >
                 Cookie Policy
               </Link>
               .

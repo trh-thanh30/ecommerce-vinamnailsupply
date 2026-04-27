@@ -73,6 +73,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/contact"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Contact Us
@@ -81,6 +83,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/shipping"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Shipping & Returns
@@ -89,6 +93,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Terms & Conditions
@@ -97,6 +103,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Privacy Policy
@@ -105,6 +113,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/cookies"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   Cookie Policy
@@ -113,6 +123,8 @@ export default function Footer() {
               <li>
                 <Link
                   href="/faqs"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
                 >
                   FAQs

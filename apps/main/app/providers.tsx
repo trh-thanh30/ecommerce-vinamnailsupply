@@ -7,7 +7,7 @@ import { CookieConsent } from '@/app/components/ui/CookieConsent';
 import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import { http, setOnUnauthenticated, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 
@@ -47,6 +47,16 @@ function AuthInitializer() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const shouldHideCookieConsent = [
+    '/contact',
+    '/shipping',
+    '/terms',
+    '/privacy',
+    '/cookies',
+    '/faqs',
+  ].includes(pathname);
+
   const [queryClient] = useState(() => {
     tokenStore.configure({
       storageKey: 'client_at',
@@ -73,7 +83,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <AuthDialog />
       {children}
       <ScrollToTopButton />
-      <CookieConsent />
+      {!shouldHideCookieConsent && <CookieConsent />}
       <Toaster />
     </QueryClientProvider>
   );

@@ -28,11 +28,21 @@ export default function TermsPage() {
               By accessing https://hn-supply.com, browsing the website, creating an account, or
               placing an order, you confirm that you have read, understood, and agree to these Terms
               & Conditions, together with our{' '}
-              <Link href="/privacy" className="text-primary-400 underline underline-offset-4">
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-400 underline underline-offset-4"
+              >
                 Privacy Policy
               </Link>
               ,{' '}
-              <Link href="/cookies" className="text-primary-400 underline underline-offset-4">
+              <Link
+                href="/cookies"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-400 underline underline-offset-4"
+              >
                 Cookie Policy
               </Link>
               , and{' '}
