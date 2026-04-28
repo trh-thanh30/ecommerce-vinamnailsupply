@@ -33,6 +33,7 @@ dist
 /uploads
 /apps/api/storage
 /apps/api/uploads
+/migration_output
 
 # Prisma
 /packages/db/src/generated
