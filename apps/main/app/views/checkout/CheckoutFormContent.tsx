@@ -372,6 +372,10 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
         return;
       }
 
+      if (message.toLowerCase().includes('available in stock')) {
+        await queryClient.invalidateQueries({ queryKey: ['cart'] });
+      }
+
       toast.error(message);
       setIsSubmitting(false);
     }

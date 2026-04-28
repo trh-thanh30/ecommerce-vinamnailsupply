@@ -12,16 +12,40 @@ interface StickyAddToBasketProps {
   product: Product;
   quantity: number;
   setQuantity: (quantity: number) => void;
+  selectedVariant?: {
+    id: string;
+    quantity: number;
+    display_price?: number;
+    display_compare_price?: number | null;
+    price?: number;
+  };
 }
 
 export default function StickyAddToBasket({
   product,
   quantity,
   setQuantity,
+  selectedVariant,
 }: StickyAddToBasketProps) {
   const [isVisible, setIsVisible] = React.useState(false);
-  const priceNow = product.display_price ?? product.sale_price ?? product.base_price;
+  const priceNow =
+    selectedVariant?.display_price ??
+    selectedVariant?.price ??
+    product.display_price ??
+    product.sale_price ??
+    product.base_price;
   const currency = CURRENCY_SYMBOL;
+  const availableQuantity = Math.max(0, selectedVariant?.quantity ?? product.quantity ?? 0);
+  const isOutOfStock = availableQuantity <= 0;
+
+  useEffect(() => {
+    if (isOutOfStock) return;
+
+    const nextQuantity = Math.min(Math.max(1, quantity), availableQuantity);
+    if (nextQuantity !== quantity) {
+      setQuantity(nextQuantity);
+    }
+  }, [availableQuantity, isOutOfStock, quantity, setQuantity]);
 
   useEffect(() => {
     const sentinel = document.getElementById('top-scroll-sentinel');
@@ -92,18 +116,24 @@ export default function StickyAddToBasket({
               Quantity
             </span>
             <div className="h-full">
-              <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
+              <QuantitySelector
+                quantity={quantity}
+                setQuantity={setQuantity}
+                maxQuantity={availableQuantity}
+              />
             </div>
           </div>
 
           <AddToBasketButton
             product={{
               id: product.id,
+              variant_id: selectedVariant?.id,
               name: product.name,
               price: priceNow,
               image: product.images[0] || '',
             }}
             quantity={quantity}
+            disabled={isOutOfStock}
             variant="outline"
             className="flex-1 md:flex-none h-11 md:h-12 px-6 md:px-10 text-xs md:text-sm font-semibold uppercase tracking-widest whitespace-nowrap transition-all active:scale-95 min-w-0 md:min-w-45"
           />

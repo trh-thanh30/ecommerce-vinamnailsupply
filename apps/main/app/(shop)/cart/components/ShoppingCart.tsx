@@ -78,6 +78,8 @@ export default function ShoppingCart() {
         <div className="flex flex-col gap-3">
           {items.map((item, index) => {
             const isSelected = (selectedItemIds || []).includes(item.id);
+            const maxQuantity = item.available_quantity;
+            const canIncrease = maxQuantity === undefined || item.quantity < maxQuantity;
             return (
               <div
                 key={`${item.id}-${index}`}
@@ -120,6 +122,11 @@ export default function ShoppingCart() {
                     <p className="text-xs font-medium text-gray-400 mt-1.5 uppercase tracking-wider">
                       Category: <span className="text-gray-500">Beauty & Care</span>
                     </p>
+                    {item.variant_name && (
+                      <p className="text-xs font-medium text-gray-400 mt-1 uppercase tracking-wider">
+                        Variant: <span className="text-gray-500">{item.variant_name}</span>
+                      </p>
+                    )}
 
                     {/* Mobile Price */}
                     <div className="lg:hidden mt-2 text-xs text-gray-500 font-semibold">
@@ -160,12 +167,21 @@ export default function ShoppingCart() {
                     >
                       <Minus size={10} strokeWidth={3} />
                     </button>
-                    <span className="w-10 text-center font-semibold text-zinc-900 text-xs">
-                      {item.quantity}
-                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={maxQuantity}
+                      value={item.quantity}
+                      onChange={(e) => updateQuantity(item.id, Number(e.target.value) || 1)}
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Quantity for ${item.name}`}
+                      className="w-10 h-full text-center font-semibold text-zinc-900 text-xs bg-transparent outline-none border-none focus:ring-0 appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-l border-zinc-100"
+                      disabled={!canIncrease}
+                      className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-l border-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={!canIncrease ? 'Stock limit reached' : 'Increase quantity'}
                     >
                       <Plus size={10} strokeWidth={3} />
                     </button>
@@ -183,12 +199,21 @@ export default function ShoppingCart() {
                     >
                       <Minus size={10} strokeWidth={3} />
                     </button>
-                    <span className="w-10 text-center font-semibold text-zinc-900 text-xs">
-                      {item.quantity}
-                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={maxQuantity}
+                      value={item.quantity}
+                      onChange={(e) => updateQuantity(item.id, Number(e.target.value) || 1)}
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Quantity for ${item.name}`}
+                      className="w-10 h-full text-center font-semibold text-zinc-900 text-xs bg-transparent outline-none border-none focus:ring-0 appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-l border-zinc-100"
+                      disabled={!canIncrease}
+                      className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-l border-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={!canIncrease ? 'Stock limit reached' : 'Increase quantity'}
                     >
                       <Plus size={10} strokeWidth={3} />
                     </button>

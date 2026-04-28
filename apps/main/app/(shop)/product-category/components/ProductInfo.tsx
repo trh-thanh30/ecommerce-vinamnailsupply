@@ -7,16 +7,27 @@ import { Facebook, Twitter, Mail, Instagram, Truck, ShieldCheck, RefreshCw } fro
 import { formatPrice } from '@/lib/utils';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 
+const VARIANT_NAME_ATTRIBUTE = 'Variant';
+type SelectedVariantSummary = {
+  id: string;
+  quantity: number;
+  display_price?: number;
+  display_compare_price?: number | null;
+  price?: number;
+};
+
 export default function ProductInfo({
   product,
   layout = 'default',
   quantity: controlledQuantity,
   setQuantity: controlledSetQuantity,
+  onSelectedVariantChange,
 }: {
   product: Product;
   layout?: 'default' | 'horizontal' | 'list';
   quantity?: number;
   setQuantity?: (quantity: number) => void;
+  onSelectedVariantChange?: (variant?: SelectedVariantSummary) => void;
 }) {
   const [localQuantity, setLocalQuantity] = useState(1);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
@@ -25,24 +36,37 @@ export default function ProductInfo({
 
   const isHorizontal = layout === 'horizontal' || layout === 'list';
   const isList = layout === 'list';
+  const activeVariants = useMemo(
+    () => product.variants?.filter((variant) => variant.is_active) ?? [],
+    [product.variants],
+  );
 
   // Extract unique attributes and their unique values from variants
   const dynamicAttributes = useMemo(() => {
-    if (!product?.variants) return [];
+    if (!activeVariants.length) return [];
 
     const attrMap: Record<string, Set<string>> = {};
-    product.variants.forEach((v) => {
-      Object.entries(v.attributes).forEach(([name, value]) => {
+    activeVariants.forEach((v) => {
+      Object.entries(v.attributes ?? {}).forEach(([name, value]) => {
         if (!attrMap[name]) attrMap[name] = new Set();
         attrMap[name].add(value as string);
       });
     });
 
+    if (Object.keys(attrMap).length === 0) {
+      return [
+        {
+          name: VARIANT_NAME_ATTRIBUTE,
+          terms: activeVariants.map((variant) => ({ name: variant.name })),
+        },
+      ];
+    }
+
     return Object.entries(attrMap).map(([name, values]) => ({
       name,
       terms: Array.from(values).map((v) => ({ name: v })),
     }));
-  }, [product]);
+  }, [activeVariants]);
 
   // Initial selection
   useEffect(() => {
@@ -55,10 +79,57 @@ export default function ProductInfo({
     }
   }, [product, dynamicAttributes]);
 
-  const priceNow = product.display_price ?? product.sale_price ?? product.base_price;
-  const originPrice = product.display_compare_price;
+  const selectedVariant = useMemo(() => {
+    if (!activeVariants.length || dynamicAttributes.length === 0) return undefined;
+
+    return activeVariants.find((variant) => {
+      if (VARIANT_NAME_ATTRIBUTE in selectedAttributes) {
+        return variant.name === selectedAttributes[VARIANT_NAME_ATTRIBUTE];
+      }
+
+      return Object.entries(selectedAttributes).every(
+        ([name, value]) => variant.attributes?.[name] === value,
+      );
+    });
+  }, [activeVariants, dynamicAttributes.length, selectedAttributes]);
+  const priceNow =
+    selectedVariant?.display_price ??
+    selectedVariant?.price ??
+    product.display_price ??
+    product.sale_price ??
+    product.base_price;
+  const originPrice = selectedVariant?.display_compare_price ?? product.display_compare_price;
   const hasDiscount = originPrice !== null && originPrice !== undefined && originPrice > priceNow;
   const currency = CURRENCY_SYMBOL;
+  const availableQuantity = Math.max(
+    0,
+    activeVariants.length ? (selectedVariant?.quantity ?? 0) : (product.quantity ?? 0),
+  );
+  const isOutOfStock = availableQuantity <= 0;
+
+  useEffect(() => {
+    if (isOutOfStock) return;
+
+    const nextQuantity = Math.min(Math.max(1, quantity), availableQuantity);
+    if (nextQuantity !== quantity) {
+      setQuantity(nextQuantity);
+    }
+  }, [availableQuantity, isOutOfStock, quantity, setQuantity]);
+  const availabilityClassName = isOutOfStock ? 'text-red-600' : 'text-green-600';
+
+  useEffect(() => {
+    onSelectedVariantChange?.(
+      selectedVariant
+        ? {
+            id: selectedVariant.id,
+            quantity: selectedVariant.quantity,
+            display_price: selectedVariant.display_price,
+            display_compare_price: selectedVariant.display_compare_price,
+            price: selectedVariant.price,
+          }
+        : undefined,
+    );
+  }, [onSelectedVariantChange, selectedVariant]);
 
   const handleAttributeSelect = (name: string, term: string) => {
     setSelectedAttributes((prev) => ({
@@ -132,12 +203,14 @@ export default function ProductInfo({
                 <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
                   Availability
                 </p>
-                <p className="text-xs font-black text-green-600 uppercase tracking-wide flex items-center gap-2">
+                <p
+                  className={`text-xs font-black uppercase tracking-wide flex items-center gap-2 ${availabilityClassName}`}
+                >
                   <span className="flex h-2 w-2 relative">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
                   </span>
-                  {product.quantity > 0 ? `In Stock (${product.quantity})` : 'In Stock'}
+                  {availableQuantity > 0 ? `In Stock (${availableQuantity})` : 'Out of Stock'}
                 </p>
               </div>
             </>
@@ -173,14 +246,16 @@ export default function ProductInfo({
         )}
 
         {!isHorizontal && (
-          <p className="text-xs font-semibold text-green-600 uppercase tracking-wide flex items-center gap-2 pt-1">
+          <p
+            className={`text-xs font-semibold uppercase tracking-wide flex items-center gap-2 pt-1 ${availabilityClassName}`}
+          >
             <span className="flex h-2 w-2 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
             </span>
-            {product.quantity > 0
-              ? `In Stock (${product.quantity}) – Usually dispatched within 24 hours`
-              : 'In Stock – Usually dispatched within 24 hours'}
+            {availableQuantity > 0
+              ? `In Stock (${availableQuantity}) – Usually dispatched within 24 hours`
+              : 'Out of Stock'}
           </p>
         )}
       </header>
@@ -207,29 +282,28 @@ export default function ProductInfo({
 
       {/* Variants Selection */}
       {dynamicAttributes.length > 0 && (
-        <div className="space-y-6 pt-6 border-t border-zinc-100">
+        <div className="space-y-5 pt-6 border-t border-zinc-100">
           {dynamicAttributes.map((attr, idx) => (
-            <div key={idx} className="space-y-3">
+            <div key={idx} className="space-y-2.5">
               <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black text-zinc-900 uppercase tracking-[0.2em]">
+                <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-[0.18em]">
                   {attr.name}
                 </span>
-                <span className="text-[9px] font-semibold  text-zinc-400 uppercase">
+                <span className="text-[10px] font-semibold text-primary-500 uppercase tracking-wide">
                   Selected: {selectedAttributes[attr.name]}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 {attr.terms.map((term, tIdx) => (
                   <button
                     key={tIdx}
                     onClick={() => handleAttributeSelect(attr.name, term.name)}
-                    className={`px-4 py-2 text-[10px] font-black transition-all border uppercase tracking-widest
-                                                            ${
-                                                              selectedAttributes[attr.name] ===
-                                                              term.name
-                                                                ? 'border-zinc-900 bg-zinc-900 text-white shadow-lg'
-                                                                : 'border-zinc-200 bg-white text-zinc-900 hover:border-zinc-900'
-                                                            }`}
+                    className={`min-h-10 px-4 py-2 text-[11px] font-semibold transition-all border uppercase tracking-[0.12em] shadow-sm
+                      ${
+                        selectedAttributes[attr.name] === term.name
+                          ? 'border-primary-400 bg-primary-50 text-primary-600 shadow-primary-100'
+                          : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50'
+                      }`}
                   >
                     {term.name}
                   </button>
@@ -303,16 +377,22 @@ export default function ProductInfo({
           className="flex flex-wrap items-stretch justify-start gap-3 md:gap-4"
         >
           <div className="shrink-0">
-            <QuantitySelector quantity={quantity} setQuantity={setQuantity} />
+            <QuantitySelector
+              quantity={quantity}
+              setQuantity={setQuantity}
+              maxQuantity={availableQuantity}
+            />
           </div>
           <AddToBasketButton
             product={{
               id: product.id,
+              variant_id: selectedVariant?.id,
               name: product.name,
               price: priceNow,
               image: product.images[0] || '',
             }}
             quantity={quantity}
+            disabled={isOutOfStock}
             variant={isList ? 'solid' : isHorizontal ? 'default' : 'outline'}
             className={
               isList

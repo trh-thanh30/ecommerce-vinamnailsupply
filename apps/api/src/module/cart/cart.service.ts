@@ -20,7 +20,10 @@ export class CartService {
       where: { customer_id: customerId },
       include: {
         items: {
-          include: { product: true, variant: true },
+          include: {
+            product: { include: { inventory: true } },
+            variant: { include: { inventory: true } },
+          },
         },
       },
     });
@@ -42,7 +45,10 @@ export class CartService {
       },
       include: {
         items: {
-          include: { product: true, variant: true },
+          include: {
+            product: { include: { inventory: true } },
+            variant: { include: { inventory: true } },
+          },
         },
       },
     });
@@ -101,6 +107,10 @@ export class CartService {
 
     if (!selectedItems.length) {
       throw new NotFoundError('No items selected');
+    }
+
+    for (const item of selectedItems) {
+      this.assertAvailableQuantity(item.variant ?? item.product, item.quantity);
     }
 
     // Tính subtotal chỉ từ selected items
@@ -311,7 +321,14 @@ export class CartService {
 
   private attachResolvedPrices<
     T extends Prisma.CartGetPayload<{
-      include: { items: { include: { product: true; variant: true } } };
+      include: {
+        items: {
+          include: {
+            product: { include: { inventory: true } };
+            variant: { include: { inventory: true } };
+          };
+        };
+      };
     }>,
   >(cart: T, customerTier: customer_tier) {
     return {
@@ -336,6 +353,9 @@ export class CartService {
 
         return {
           ...item,
+          available_quantity: this.getAvailableQuantity(
+            item.variant ?? item.product,
+          ),
           product: {
             ...item.product,
             display_price: productPricing.display_price,
@@ -371,5 +391,14 @@ export class CartService {
         `Only ${Math.max(0, availableQuantity)} item(s) available in stock`,
       );
     }
+  }
+
+  private getAvailableQuantity(item: {
+    quantity: number;
+    inventory?: { quantity: number; reserved: number } | null;
+  }) {
+    return item.inventory
+      ? Math.max(0, item.inventory.quantity - item.inventory.reserved)
+      : Math.max(0, item.quantity);
   }
 }
