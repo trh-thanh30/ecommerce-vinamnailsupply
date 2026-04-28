@@ -9,8 +9,6 @@ export function HeaderWrap() {
   const [isScrolled, setIsScrolled] = useState(false);
   const pathName = usePathname();
 
-  console.log(pathName);
-
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 0);

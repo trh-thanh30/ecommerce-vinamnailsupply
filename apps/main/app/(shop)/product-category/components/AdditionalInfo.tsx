@@ -1,10 +1,15 @@
 import { type Product } from '@repo/shared';
 
 export default function AdditionalInfo({ product }: { product: Product }) {
+  const tags = product.tags
+    ?.map((tag) => tag.name)
+    .filter(Boolean)
+    .join(', ');
   const infoData = [
     { label: 'SKU', value: product.sku || product.id.slice(-8) },
     { label: 'CATEGORY', value: product.category_name, hiddenOnMobile: true },
     { label: 'BRAND', value: product.brand_name || 'Professional' },
+    { label: 'TAGS', value: tags || 'N/A' },
   ];
 
   return (

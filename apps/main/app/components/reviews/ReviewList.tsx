@@ -132,7 +132,7 @@ export default function ReviewList({ product }: { product: Product }) {
   }, [reviewableItem]);
 
   return (
-    <div id="product-reviews" className="py-16 border-t border-zinc-100 text-left">
+    <div id="product-reviews" className="mt-8 py-16 border-t border-t-zinc-100 text-left">
       <div className="space-y-10">
         {/* Title - Flush Left */}
         <h2 className="text-[16px] md:text-[18px] font-semibold uppercase tracking-[0.2em] text-primary-500 mb-8">
@@ -261,7 +261,12 @@ export default function ReviewList({ product }: { product: Product }) {
           </div>
         </div>
 
-        <div className="flex flex-col min-h-100 text-left">
+        <div
+          className={cn(
+            'flex flex-col text-left',
+            reviews.length > 0 ? 'min-h-100' : 'min-h-44 border-b border-zinc-100',
+          )}
+        >
           {reviews.length > 0 ? (
             reviews.map((review: Review) => (
               <ReviewItem
@@ -277,7 +282,7 @@ export default function ReviewList({ product }: { product: Product }) {
               />
             ))
           ) : (
-            <div className="py-20 text-center space-y-4">
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
               <p className="text-zinc-400 font-medium">
                 {totalReviews > 0
                   ? 'No reviews match your selected rating.'

@@ -378,8 +378,6 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   };
 
   const onError: SubmitErrorHandler<CheckoutFormData> = (formErrors) => {
-    console.log('Validation Errors:', formErrors);
-
     const hasBillingErrors = Object.keys(formErrors).some(
       (key) =>
         key.startsWith('billing_') || key === 'account_password' || key.startsWith('shipping_'),

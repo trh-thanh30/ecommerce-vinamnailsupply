@@ -205,7 +205,6 @@ export function CommonAddressForm<T extends FieldValues>({
     }
     return undefined;
   };
-  console.log(suggestions);
 
   return (
     <div className={cn('space-y-6', className)}>

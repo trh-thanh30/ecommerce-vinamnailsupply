@@ -1,13 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useAuth } from '@/app/hooks/useAuth';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from '@repo/ui/button';
-import { Input } from '@repo/ui/input';
-import { Label } from '@repo/ui/label';
 import { useToast } from '@repo/shared';
+import { Button } from '@repo/ui/button';
 import {
   Card,
   CardContent,
@@ -16,14 +12,18 @@ import {
   CardHeader,
   CardTitle,
 } from '@repo/ui/card';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import {
-  forgotPasswordSchema,
   ForgotPasswordInput,
-  resetPasswordSchema,
+  forgotPasswordSchema,
   ResetPasswordInput,
+  resetPasswordSchema,
 } from '../../schema/auth.schema';
-import { useAuth } from '@/app/hooks/useAuth';
 
 import { useCountdown } from '@/app/hooks/useCountdown';
 
@@ -52,7 +52,6 @@ export function ForgotPasswordView() {
   const onRequestSubmit = async (data: ForgotPasswordInput) => {
     try {
       const result = await forgotPassword(data);
-      console.log('Forgot password result:', result);
 
       // Kiểm tra sessionId trả về từ BE
       const sId = result?.sessionId || result;
