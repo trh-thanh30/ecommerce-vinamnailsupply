@@ -1,17 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import SaleBtn from '@/app/components/ui/SaleBtn';
-import AddToBasketButton from './AddToBasketButton';
-import { Eye } from 'lucide-react';
-import Link from 'next/link';
-import Image from 'next/image';
 import PreviewProduct from '@/app/components/ui/PreviewProduct';
-import AddToWishlistButton from './AddToWishlistButton';
+import SaleBtn from '@/app/components/ui/SaleBtn';
 import { cn } from '@/lib/utils';
+import { Eye } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import AddToBasketButton from './AddToBasketButton';
+import AddToWishlistButton from './AddToWishlistButton';
 
-import { type Product } from '@repo/shared';
 import { formatPrice } from '@/lib/utils';
+import { type Product } from '@repo/shared';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -228,7 +228,7 @@ export function ProductCardItem({
         </div>
 
         <div className="p-2 md:p-3 flex flex-col grow relative">
-          <span className="text-[10px] md:text-[11px] font-bold text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300 block min-h-[16px]">
+          <span className="text-[10px] md:text-[11px] font-bold text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300 block min-h-4">
             {category_name}
           </span>
           <Link href={link} className="block mb-3">

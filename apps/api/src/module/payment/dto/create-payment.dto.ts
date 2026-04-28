@@ -1,22 +1,12 @@
 // payment/dto/create-payment.dto.ts
 import { payment_method } from '@prisma/client';
-import {
-  ArrayMinSize,
-  IsArray,
-  IsEnum,
-  IsOptional,
-  IsString,
-  IsUUID,
-} from 'class-validator';
+import { IsArray, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class CreatePaymentDto {
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1, {
-    message: 'At least 1 product must be selected for payment',
-  })
   @IsUUID('all', { each: true })
-  selected_item_ids?: string[]; // Có thể trống nếu đang retry qua order_id
+  selected_item_ids?: string[]; // Empty or omitted when retrying via order_id
 
   @IsOptional()
   @IsUUID()
