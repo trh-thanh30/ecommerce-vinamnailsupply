@@ -9,6 +9,10 @@ export const variantSchema = z
     price: z.number().min(0, 'Price must be at least 0'),
     wholesale_price: z.number().min(0).optional(),
     cost_price: z.number().min(0).optional(),
+    weight: z.number().min(0).optional(),
+    length: z.number().min(0).optional(),
+    width: z.number().min(0).optional(),
+    height: z.number().min(0).optional(),
     // options are optional — empty name/value rows are stripped before submit
     options: z
       .array(

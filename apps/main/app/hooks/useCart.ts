@@ -15,6 +15,25 @@ export interface CartItem {
   product_id: string;
   variant_id?: string;
   slug: string;
+  shipping_product: {
+    id: string;
+    name?: string | null;
+    is_physical?: boolean;
+    weight?: number | null;
+    length?: number | null;
+    width?: number | null;
+    height?: number | null;
+    parcel_type?: string | null;
+    is_liquid?: boolean;
+    is_flammable?: boolean;
+  };
+  shipping_variant?: {
+    id: string;
+    weight?: number | null;
+    length?: number | null;
+    width?: number | null;
+    height?: number | null;
+  } | null;
 }
 
 interface RawCartItem {
@@ -28,8 +47,26 @@ interface RawCartItem {
     sale_price?: number;
     base_price: number;
     display_price?: number;
+    is_physical?: boolean;
+    weight?: number | null;
+    length?: number | null;
+    width?: number | null;
+    height?: number | null;
+    parcel_type?: string | null;
+    is_liquid?: boolean;
+    is_flammable?: boolean;
   };
-  variant?: { name: string; price?: number; display_price?: number; image_url?: string };
+  variant?: {
+    id: string;
+    name: string;
+    price?: number;
+    display_price?: number;
+    image_url?: string;
+    weight?: number | null;
+    length?: number | null;
+    width?: number | null;
+    height?: number | null;
+  };
   quantity: number;
 }
 
@@ -174,6 +211,27 @@ export const useCart = () => {
           quantity: item.quantity,
           variant_name: item.variant?.name,
           slug: item.product?.slug || '',
+          shipping_product: {
+            id: item.product_id,
+            name: item.product?.name,
+            is_physical: item.product?.is_physical,
+            weight: item.product?.weight ?? null,
+            length: item.product?.length ?? null,
+            width: item.product?.width ?? null,
+            height: item.product?.height ?? null,
+            parcel_type: item.product?.parcel_type ?? null,
+            is_liquid: item.product?.is_liquid,
+            is_flammable: item.product?.is_flammable,
+          },
+          shipping_variant: item.variant_id
+            ? {
+                id: item.variant_id,
+                weight: item.variant?.weight ?? null,
+                length: item.variant?.length ?? null,
+                width: item.variant?.width ?? null,
+                height: item.variant?.height ?? null,
+              }
+            : null,
         }))
         .sort((a: CartItem, b: CartItem) => a.id.localeCompare(b.id)),
     [cart?.items],
@@ -205,6 +263,17 @@ export const useCart = () => {
     return items.filter((item) => selection.includes(item.id)).length;
   };
 
+  const getSelectedShippingQuoteItems = () => {
+    const selection = selectedItemIds || [];
+    return items
+      .filter((item) => selection.includes(item.id))
+      .map((item) => ({
+        quantity: item.quantity,
+        product: item.shipping_product,
+        variant: item.shipping_variant,
+      }));
+  };
+
   return {
     items,
     selectedItemIds,
@@ -216,6 +285,7 @@ export const useCart = () => {
     getSelectedTotalPrice,
     getItemCount,
     getSelectedItemCount,
+    getSelectedShippingQuoteItems,
     toggleSelectItem,
     setSelectedItems,
     clearSelection,

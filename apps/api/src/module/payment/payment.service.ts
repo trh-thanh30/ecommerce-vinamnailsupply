@@ -16,7 +16,7 @@ import { AddressService } from 'app/module/address/address.service';
 import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { InventoryService } from 'app/module/inventory/inventory.service';
-import { ShippingFeeService } from 'app/module/shipping-fee/shipping-fee.service';
+import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
 import Stripe from 'stripe';
 import { OrderNotificationService } from './../order/order-notification.service';
 import { OrderService } from './../order/order.service';
@@ -28,7 +28,7 @@ export class PaymentService {
     private readonly prisma: PrismaService,
     private readonly cartService: CartService,
     private readonly couponService: CouponService,
-    private readonly shippingFeeService: ShippingFeeService,
+    private readonly shippingService: ShippingService,
     private readonly addressService: AddressService,
     private readonly orderService: OrderService,
     private readonly orderNotificationService: OrderNotificationService,
@@ -376,11 +376,34 @@ export class PaymentService {
       }
     }
 
-    const shippingFee = await this.shippingFeeService.calculateFee({
-      country: address.country,
-      area: address.city,
-      orderValue: subtotal,
-    });
+    const shippingQuote = await this.shippingService.getShippingQuote(
+      address.postal_code,
+      selectedItems.map((item) => ({
+        quantity: item.quantity,
+        product: {
+          id: item.product.id,
+          name: item.product.name,
+          is_physical: item.product.is_physical,
+          weight: item.product.weight ? Number(item.product.weight) : null,
+          length: item.product.length ? Number(item.product.length) : null,
+          width: item.product.width ? Number(item.product.width) : null,
+          height: item.product.height ? Number(item.product.height) : null,
+          parcel_type: item.product.parcel_type,
+          is_liquid: item.product.is_liquid,
+          is_flammable: item.product.is_flammable,
+        },
+        variant: item.variant
+          ? {
+              id: item.variant.id,
+              weight: item.variant.weight ? Number(item.variant.weight) : null,
+              length: item.variant.length ? Number(item.variant.length) : null,
+              width: item.variant.width ? Number(item.variant.width) : null,
+              height: item.variant.height ? Number(item.variant.height) : null,
+            }
+          : null,
+      })),
+    );
+    const shippingFee = shippingQuote.options[0]?.total_price ?? 0;
 
     let discountAmount = 0;
     let finalShippingFee = shippingFee;

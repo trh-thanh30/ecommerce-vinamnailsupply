@@ -4,6 +4,9 @@ import { persist } from 'zustand/middleware';
 export interface ShippingAddress {
   country: string;
   area?: string;
+  postcode?: string;
+  serviceName?: string;
+  carrierName?: string;
   distance?: number;
 }
 

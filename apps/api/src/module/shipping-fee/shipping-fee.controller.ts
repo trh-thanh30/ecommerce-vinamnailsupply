@@ -1,74 +1,122 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Put,
-  Param,
+  Controller,
   Delete,
-  Query,
+  Get,
+  Param,
+  Post,
+  Put,
 } from '@nestjs/common';
-import { ShippingFeeService } from './shipping-fee.service';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  CreateShippingFeeDto,
-  UpdateShippingFeeDto,
-} from './dto/shipping-fee.dto';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+  CreateShippingCarrierDto,
+  CreateShippingRateDto,
+  CreateShippingServiceDto,
+  CreateShippingZoneDto,
+  UpdateShippingCarrierDto,
+  UpdateShippingRateDto,
+  UpdateShippingServiceDto,
+  UpdateShippingZoneDto,
+} from './dto/shipping-config.dto';
+import { GetShippingQuoteDto } from './dto/shipping-quote.dto';
+import { ShippingService } from './shipping-fee.service';
 
-@ApiTags('Shipping Fee')
-@Controller('shipping-fees')
-export class ShippingFeeController {
-  constructor(private readonly shippingFeeService: ShippingFeeService) {}
+@ApiTags('Shipping')
+@Controller('shipping')
+export class ShippingController {
+  constructor(private readonly shippingService: ShippingService) {}
 
-  @Post()
-  @ApiOperation({ summary: 'Create a new shipping fee configuration' })
-  create(@Body() createShippingFeeDto: CreateShippingFeeDto) {
-    return this.shippingFeeService.create(createShippingFeeDto);
-  }
-
-  @Get()
-  @ApiOperation({ summary: 'List all shipping fee configurations' })
-  findAll() {
-    return this.shippingFeeService.findAll();
-  }
-
-  @Get('calc')
+  @Post('quote')
   @ApiOperation({
-    summary:
-      'Calculate shipping fee based on address, distance, and order total',
+    summary: 'Get UK shipping quote by postcode, parcel type, and cart items',
   })
-  calculate(
-    @Query('country') country?: string,
-    @Query('area') area?: string,
-    @Query('distance') distance?: string,
-    @Query('orderValue') orderValue?: string,
-  ) {
-    return this.shippingFeeService.calculateFee({
-      country,
-      area,
-      distance: distance ? parseFloat(distance) : undefined,
-      orderValue: orderValue ? parseFloat(orderValue) : undefined,
-    });
+  getQuote(@Body() dto: GetShippingQuoteDto): Promise<any> {
+    return this.shippingService.getShippingQuote(dto.postcode, dto.cartItems);
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Get a single shipping fee configuration' })
-  findOne(@Param('id') id: string) {
-    return this.shippingFeeService.findOne(id);
+  @Get('zones')
+  findZones() {
+    return this.shippingService.findZones();
   }
 
-  @Put(':id')
-  @ApiOperation({ summary: 'Update a shipping fee configuration' })
-  update(
+  @Post('zones')
+  createZone(@Body() dto: CreateShippingZoneDto) {
+    return this.shippingService.createZone(dto);
+  }
+
+  @Put('zones/:id')
+  updateZone(@Param('id') id: string, @Body() dto: UpdateShippingZoneDto) {
+    return this.shippingService.updateZone(id, dto);
+  }
+
+  @Delete('zones/:id')
+  removeZone(@Param('id') id: string) {
+    return this.shippingService.removeZone(id);
+  }
+
+  @Get('carriers')
+  findCarriers() {
+    return this.shippingService.findCarriers();
+  }
+
+  @Post('carriers')
+  createCarrier(@Body() dto: CreateShippingCarrierDto) {
+    return this.shippingService.createCarrier(dto);
+  }
+
+  @Put('carriers/:id')
+  updateCarrier(
     @Param('id') id: string,
-    @Body() updateShippingFeeDto: UpdateShippingFeeDto,
+    @Body() dto: UpdateShippingCarrierDto,
   ) {
-    return this.shippingFeeService.update(id, updateShippingFeeDto);
+    return this.shippingService.updateCarrier(id, dto);
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete a shipping fee configuration' })
-  remove(@Param('id') id: string) {
-    return this.shippingFeeService.remove(id);
+  @Delete('carriers/:id')
+  removeCarrier(@Param('id') id: string) {
+    return this.shippingService.removeCarrier(id);
+  }
+
+  @Get('services')
+  findServices() {
+    return this.shippingService.findServices();
+  }
+
+  @Post('services')
+  createService(@Body() dto: CreateShippingServiceDto) {
+    return this.shippingService.createService(dto);
+  }
+
+  @Put('services/:id')
+  updateService(
+    @Param('id') id: string,
+    @Body() dto: UpdateShippingServiceDto,
+  ) {
+    return this.shippingService.updateService(id, dto);
+  }
+
+  @Delete('services/:id')
+  removeService(@Param('id') id: string) {
+    return this.shippingService.removeService(id);
+  }
+
+  @Get('rates')
+  findRates() {
+    return this.shippingService.findRates();
+  }
+
+  @Post('rates')
+  createRate(@Body() dto: CreateShippingRateDto) {
+    return this.shippingService.createRate(dto);
+  }
+
+  @Put('rates/:id')
+  updateRate(@Param('id') id: string, @Body() dto: UpdateShippingRateDto) {
+    return this.shippingService.updateRate(id, dto);
+  }
+
+  @Delete('rates/:id')
+  removeRate(@Param('id') id: string) {
+    return this.shippingService.removeRate(id);
   }
 }

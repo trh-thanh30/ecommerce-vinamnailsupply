@@ -45,6 +45,13 @@ export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
     );
   }
 
+  const parcelType =
+    product.parcel_type === 'LETTER' ||
+    product.parcel_type === 'LARGE_LETTER' ||
+    product.parcel_type === 'SMALL_PARCEL'
+      ? product.parcel_type
+      : undefined;
+
   // Map backend product data to form values
   const initialData: Partial<ProductFormValues> = {
     name: product.name,
@@ -60,6 +67,13 @@ export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
     wholesale_price: product.wholesale_price ? Number(product.wholesale_price) : undefined,
     cost_price: product.cost_price ? Number(product.cost_price) : undefined,
     weight: product.weight ? Number(product.weight) : undefined,
+    is_physical: product.is_physical,
+    length: product.length ? Number(product.length) : undefined,
+    width: product.width ? Number(product.width) : undefined,
+    height: product.height ? Number(product.height) : undefined,
+    parcel_type: parcelType,
+    is_liquid: product.is_liquid,
+    is_flammable: product.is_flammable,
     status: product.status,
     is_featured: product.is_featured,
     tags: product.tags?.map((t) => t.name) || [],
@@ -72,6 +86,10 @@ export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
       price: Number(v.price),
       wholesale_price: v.wholesale_price ? Number(v.wholesale_price) : undefined,
       cost_price: Number(v.cost_price || 0),
+      weight: v.weight ? Number(v.weight) : undefined,
+      length: v.length ? Number(v.length) : undefined,
+      width: v.width ? Number(v.width) : undefined,
+      height: v.height ? Number(v.height) : undefined,
       options: v.attributes
         ? Object.entries(v.attributes).map(([name, value]) => ({ name, value }))
         : [],

@@ -8,7 +8,13 @@ import ProcessToCheckoutButton from './ProcessToCheckoutButton';
 import ShippingPromoSlider from './ShippingPromoSlider';
 
 export default function BasketTotals() {
-  const { getSelectedItemCount, getSelectedTotalPrice, shippingFee, shippingAddress } = useCart();
+  const {
+    getSelectedItemCount,
+    getSelectedTotalPrice,
+    getSelectedShippingQuoteItems,
+    shippingFee,
+    shippingAddress,
+  } = useCart();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const subtotal = getSelectedTotalPrice();
@@ -45,7 +51,7 @@ export default function BasketTotals() {
               )}
               <p className="text-xs text-zinc-400 font-medium mt-1">
                 {shippingAddress
-                  ? `Shipping to ${shippingAddress.area ? `${shippingAddress.area}, ` : ''}${shippingAddress.country}`
+                  ? `${shippingAddress.serviceName ? `${shippingAddress.serviceName} • ` : ''}${shippingAddress.postcode || shippingAddress.area || shippingAddress.country}`
                   : 'Shipping to United Kingdom'}
               </p>
             </div>
@@ -90,7 +96,7 @@ export default function BasketTotals() {
       <CalculateShippingDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
-        orderValue={subtotal}
+        cartItems={getSelectedShippingQuoteItems()}
       />
     </div>
   );

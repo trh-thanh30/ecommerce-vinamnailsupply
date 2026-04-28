@@ -1,0 +1,70 @@
+export interface ShippingZone {
+  id: string;
+  name: string;
+  code: string;
+  country: string;
+  postcode_pattern: string;
+  is_active: boolean;
+  created_at: string | Date;
+  updated_at: string | Date;
+}
+
+export interface ShippingCarrier {
+  id: string;
+  name: string;
+  code: string;
+  is_active: boolean;
+  created_at: string | Date;
+  updated_at: string | Date;
+  services?: ShippingService[];
+}
+
+export interface ShippingService {
+  id: string;
+  carrier_id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  supports_liquid: boolean;
+  supports_flammable: boolean;
+  is_active: boolean;
+  created_at: string | Date;
+  updated_at: string | Date;
+  carrier?: ShippingCarrier;
+}
+
+export interface ShippingRate {
+  id: string;
+  zone_id: string;
+  service_id: string;
+  parcel_type: string;
+  weight_from: number | string;
+  weight_to: number | string;
+  price: number | string;
+  is_active: boolean;
+  created_at: string | Date;
+  updated_at: string | Date;
+  zone?: ShippingZone;
+  service?: ShippingService;
+}
+
+export type CreateShippingZonePayload = Omit<ShippingZone, 'id' | 'created_at' | 'updated_at'>;
+export type UpdateShippingZonePayload = Partial<CreateShippingZonePayload>;
+
+export type CreateShippingCarrierPayload = Omit<
+  ShippingCarrier,
+  'id' | 'created_at' | 'updated_at' | 'services'
+>;
+export type UpdateShippingCarrierPayload = Partial<CreateShippingCarrierPayload>;
+
+export type CreateShippingServicePayload = Omit<
+  ShippingService,
+  'id' | 'created_at' | 'updated_at' | 'carrier'
+>;
+export type UpdateShippingServicePayload = Partial<CreateShippingServicePayload>;
+
+export type CreateShippingRatePayload = Omit<
+  ShippingRate,
+  'id' | 'created_at' | 'updated_at' | 'zone' | 'service'
+>;
+export type UpdateShippingRatePayload = Partial<CreateShippingRatePayload>;
