@@ -96,9 +96,8 @@ const sidebarGroups: SidebarGroup[] = [
       },
       {
         label: 'Shipping',
-        href: '/shipping-fees',
+        href: '/shipping',
         icon: Truck,
-        children: [{ label: 'Create Shipping Fee', href: '/shipping-fees/new' }],
       },
     ],
   },

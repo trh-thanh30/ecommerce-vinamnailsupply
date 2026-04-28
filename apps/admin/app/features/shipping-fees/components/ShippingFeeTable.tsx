@@ -2,210 +2,243 @@
 
 import { type Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
-import { useShippingFees, useDeleteShippingFee } from '../hooks/use-shipping-fees';
-import { useTableControls } from '@/app/hooks/use-table-controls';
-import { useToast, type ShippingFee } from '@repo/shared';
+import { useToast, type ShippingRate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { MapPin, Trash2, Edit, Globe } from 'lucide-react';
-import Link from 'next/link';
-import { useMemo } from 'react';
+import { Edit, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useDeleteShippingRate,
+  useShippingCarriers,
+  useShippingRates,
+  useShippingServices,
+  useShippingZones,
+} from '../hooks/use-shipping-fees';
+import { CreateShippingDialog, RateEditDialog } from './ShippingConfigDialogs';
 
-export function ShippingFeeTable() {
-  const { currentPage, pageSize, searchQuery, setSearchQuery, setCurrentPage, setPageSize } =
-    useTableControls();
+type ShippingFeeTableProps = {
+  createOpen: boolean;
+  onCreateOpenChange: (open: boolean) => void;
+};
 
+function money(value: number | string) {
+  return `£${Number(value).toFixed(2)}`;
+}
+
+function weight(value: number | string) {
+  return Number(value).toFixed(2);
+}
+
+export function ShippingFeeTable({ createOpen, onCreateOpenChange }: ShippingFeeTableProps) {
+  const { data: zones = [], isLoading: isLoadingZones } = useShippingZones();
+  const { data: carriers = [], isLoading: isLoadingCarriers } = useShippingCarriers();
+  const { data: services = [], isLoading: isLoadingServices } = useShippingServices();
   const {
-    data: fees,
-    isLoading,
-    isFetching,
-  } = useShippingFees({
-    country: searchQuery || undefined,
-  });
+    data: rates = [],
+    isLoading: isLoadingRates,
+    isFetching: isFetchingRates,
+  } = useShippingRates();
 
-  const deleteFee = useDeleteShippingFee();
-  const { success: toastSuccess } = useToast();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [editingRate, setEditingRate] = useState<ShippingRate | null>(null);
+  const deleteRate = useDeleteShippingRate();
+  const toast = useToast();
 
-  const columns = useMemo<Column<ShippingFee>[]>(
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, pageSize]);
+
+  const filteredRates = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return rates;
+
+    return rates.filter((rate) =>
+      [
+        rate.zone?.name,
+        rate.zone?.code,
+        rate.service?.carrier?.name,
+        rate.service?.name,
+        rate.service?.code,
+        rate.parcel_type,
+        money(rate.price),
+      ]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(query)),
+    );
+  }, [rates, searchQuery]);
+
+  const pagedRates = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredRates.slice(start, start + pageSize);
+  }, [currentPage, filteredRates, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRates.length / pageSize));
+
+  const deleteShippingRate = useCallback(
+    (rate: ShippingRate) => {
+      deleteRate.mutate(rate.id, {
+        onSuccess: () => toast.success('Rate deleted'),
+        onError: (error) => toast.error(error instanceof Error ? error.message : 'Delete failed'),
+      });
+    },
+    [deleteRate, toast],
+  );
+
+  const columns = useMemo<Column<ShippingRate>[]>(
     () => [
       {
-        header: 'Region',
-        accessorKey: 'country',
-        cell: (fee) => (
-          <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
-              {fee.area ? (
-                <MapPin className="h-4 w-4 text-primary" />
-              ) : (
-                <Globe className="h-4 w-4 text-primary" />
-              )}
-            </div>
-            <div className="flex flex-col">
-              <span className="font-semibold">{fee.country}</span>
-              <span className="text-xs text-muted-foreground">{fee.area || 'All Areas'}</span>
-            </div>
-          </div>
-        ),
+        header: 'Zone',
+        cell: (rate) => <span className="font-medium">{rate.zone?.name}</span>,
       },
       {
-        header: 'Distance (km)',
-        cell: (fee) => (
-          <span className="text-sm">
-            {fee.min_distance !== null && fee.max_distance !== null
-              ? `${fee.min_distance} - ${fee.max_distance}`
-              : 'N/A'}
+        header: 'Carrier',
+        cell: (rate) => <span>{rate.service?.carrier?.name}</span>,
+      },
+      {
+        header: 'Service',
+        cell: (rate) => <span>{rate.service?.name}</span>,
+      },
+      {
+        header: 'Parcel Type',
+        cell: (rate) => <span>{rate.parcel_type}</span>,
+      },
+      {
+        header: 'Weight',
+        cell: (rate) => (
+          <span>
+            {weight(rate.weight_from)}-{weight(rate.weight_to)} kg
           </span>
         ),
       },
       {
-        header: 'Base Fee',
-        accessorKey: 'base_fee',
-        cell: (fee) => <span className="font-semibold">${fee.base_fee}</span>,
+        header: 'Price',
+        cell: (rate) => <span className="font-semibold">{money(rate.price)}</span>,
       },
       {
-        header: 'Per Km Fee',
-        accessorKey: 'per_km_fee',
-        cell: (fee) => <span>${fee.per_km_fee || 0}</span>,
-      },
-      {
-        header: 'Free Above',
-        accessorKey: 'free_above',
-        cell: (fee) => (
-          <span className="text-gray-900-600 font-medium">
-            {fee.free_above ? `$${fee.free_above}` : 'None'}
+        header: 'Status',
+        cell: (rate) => (
+          <span
+            className={
+              rate.is_active ? 'text-xs text-emerald-600' : 'text-xs text-muted-foreground'
+            }
+          >
+            {rate.is_active ? 'Active' : 'Inactive'}
           </span>
         ),
       },
       {
         header: 'Actions',
         className: 'text-right',
-        cell: (fee) => (
+        cell: (rate) => (
           <div className="flex items-center justify-end gap-2">
-            <Link href={`/shipping-fees/${fee.id}`}>
-              <Button variant="ghost" size="icon">
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button type="button" variant="ghost" size="icon" onClick={() => setEditingRate(rate)}>
+              <Edit className="h-4 w-4" />
+            </Button>
             <ConfirmDialog
-              title="Delete Configuration"
-              description={`Are you sure you want to delete this shipping fee configuration?`}
+              title="Delete shipping rate"
+              description={`Delete ${rate.zone?.name ?? 'this zone'} / ${rate.service?.name ?? 'this service'} rate?`}
               trigger={
-                <Button variant="ghost" size="icon" className="text-destructive">
+                <Button type="button" variant="ghost" size="icon" className="text-destructive">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               }
-              onConfirm={() => {
-                deleteFee.mutate(fee.id, {
-                  onSuccess: () => toastSuccess('Configuration deleted successfully'),
-                });
-              }}
+              onConfirm={() => deleteShippingRate(rate)}
               confirmText="Delete"
             />
           </div>
         ),
       },
     ],
-    [deleteFee, toastSuccess],
+    [deleteShippingRate],
+  );
+
+  const renderMobileCard = (rate: ShippingRate) => (
+    <div className="rounded-lg border bg-background p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{rate.zone?.name}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {rate.service?.carrier?.name} / {rate.service?.name}
+          </p>
+        </div>
+        <span
+          className={rate.is_active ? 'text-xs text-emerald-600' : 'text-xs text-muted-foreground'}
+        >
+          {rate.is_active ? 'Active' : 'Inactive'}
+        </span>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
+        <InfoBox label="Parcel" value={rate.parcel_type} />
+        <InfoBox
+          label="Weight"
+          value={`${weight(rate.weight_from)}-${weight(rate.weight_to)} kg`}
+        />
+        <InfoBox label="Price" value={money(rate.price)} />
+      </div>
+      <div className="mt-3 flex justify-end gap-2 border-t pt-3">
+        <Button type="button" variant="outline" size="sm" onClick={() => setEditingRate(rate)}>
+          Edit
+        </Button>
+        <ConfirmDialog
+          title="Delete shipping rate"
+          description={`Delete ${rate.zone?.name ?? 'this zone'} / ${rate.service?.name ?? 'this service'} rate?`}
+          trigger={
+            <Button type="button" variant="ghost" size="icon" className="text-destructive">
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          }
+          onConfirm={() => deleteShippingRate(rate)}
+          confirmText="Delete"
+        />
+      </div>
+    </div>
   );
 
   return (
-    <DataTableCard
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      searchPlaceholder="Search by country..."
-      data={fees ?? []}
-      columns={columns}
-      getRowId={(f) => f.id}
-      isLoading={isLoading}
-      isFetching={isFetching}
-      emptyMessage="No shipping fees found."
-      currentPage={currentPage}
-      pageSize={pageSize}
-      onPageChange={setCurrentPage}
-      onPageSizeChange={setPageSize}
-      renderMobileCard={(fee) => (
-        <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
-          <div className="p-4 space-y-4">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded bg-primary/10 flex items-center justify-center shrink-0">
-                  {fee.area ? (
-                    <MapPin className="h-5 w-5 text-primary" />
-                  ) : (
-                    <Globe className="h-5 w-5 text-primary" />
-                  )}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="font-bold text-lg leading-none">{fee.country}</span>
-                  <span className="text-sm text-muted-foreground mt-1 truncate">
-                    {fee.area || 'All Areas'}
-                  </span>
-                </div>
-              </div>
-            </div>
+    <>
+      <CreateShippingDialog
+        open={createOpen}
+        onOpenChange={onCreateOpenChange}
+        zones={zones}
+        carriers={carriers}
+        services={services}
+      />
+      <RateEditDialog
+        open={Boolean(editingRate)}
+        onOpenChange={(open) => !open && setEditingRate(null)}
+        rate={editingRate}
+        zones={zones}
+        services={services}
+      />
+      <DataTableCard
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search shipping rates..."
+        data={pagedRates}
+        columns={columns}
+        renderMobileCard={renderMobileCard}
+        getRowId={(rate) => rate.id}
+        isLoading={isLoadingRates || isLoadingZones || isLoadingCarriers || isLoadingServices}
+        isFetching={isFetchingRates}
+        emptyMessage="No shipping rates found."
+        currentPage={currentPage}
+        pageSize={pageSize}
+        totalItems={filteredRates.length}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={setPageSize}
+      />
+    </>
+  );
+}
 
-            <div className="grid grid-cols-2 gap-4 bg-muted/30 p-3 rounded-lg border border-border/50">
-              <div className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                  Distance (km)
-                </span>
-                <span className="text-sm font-medium mt-0.5">
-                  {fee.min_distance !== null && fee.max_distance !== null
-                    ? `${fee.min_distance} - ${fee.max_distance}`
-                    : 'N/A'}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                  Base Fee
-                </span>
-                <span className="text-sm font-bold text-primary mt-0.5">${fee.base_fee}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                  Per Km Fee
-                </span>
-                <span className="text-sm font-medium mt-0.5">${fee.per_km_fee || 0}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                  Free Above
-                </span>
-                <span className="text-sm font-semibold text-emerald-600 mt-0.5">
-                  {fee.free_above ? `$${fee.free_above}` : 'None'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 border-t bg-muted/5 px-4 py-2.5">
-            <Link href={`/shipping-fees/${fee.id}`}>
-              <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
-                Edit
-              </Button>
-            </Link>
-            <ConfirmDialog
-              title="Delete Configuration"
-              description={`Are you sure you want to delete the configuration for ${fee.country}?`}
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              }
-              onConfirm={() => {
-                deleteFee.mutate(fee.id, {
-                  onSuccess: () => toastSuccess('Configuration deleted successfully'),
-                });
-              }}
-              confirmText="Delete"
-            />
-          </div>
-        </div>
-      )}
-    />
+function InfoBox({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="rounded-md bg-muted/40 px-3 py-2">
+      <p className="text-[10px] font-semibold uppercase text-muted-foreground">{label}</p>
+      <p className="mt-1 truncate text-xs font-medium">{value}</p>
+    </div>
   );
 }

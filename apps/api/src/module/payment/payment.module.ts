@@ -4,7 +4,7 @@ import { PaymentController } from './payment.controller';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { CartModule } from 'app/module/cart/cart.module';
 import { CouponModule } from 'app/module/coupon/coupon.module';
-import { ShippingFeeModule } from 'app/module/shipping-fee/shipping-fee.module';
+import { ShippingModule } from 'app/module/shipping-fee/shipping-fee.module';
 import { AddressModule } from 'app/module/address/address.module';
 import { stripeConfig } from 'app/config';
 import { ConfigType } from '@nestjs/config';
@@ -16,7 +16,7 @@ import { InventoryModule } from 'app/module/inventory/inventory.module';
   imports: [
     CartModule,
     CouponModule,
-    ShippingFeeModule,
+    ShippingModule,
     AddressModule,
     OrderModule,
     InventoryModule,

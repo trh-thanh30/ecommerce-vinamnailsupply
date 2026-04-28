@@ -20,6 +20,13 @@ export const productSchema = z
     wholesale_price: z.number().min(0).optional(),
     cost_price: z.number().min(0).optional(),
     weight: z.number().min(0).optional(),
+    is_physical: z.boolean().optional(),
+    length: z.number().min(0).optional(),
+    width: z.number().min(0).optional(),
+    height: z.number().min(0).optional(),
+    parcel_type: z.enum(['LETTER', 'LARGE_LETTER', 'SMALL_PARCEL']).optional(),
+    is_liquid: z.boolean().optional(),
+    is_flammable: z.boolean().optional(),
     status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
     is_featured: z.boolean(),
     is_tracking: z.boolean().optional(),
@@ -60,6 +67,23 @@ export const productSchema = z
           path: ['min_quantity'],
         });
       }
+    }
+
+    if (data.is_physical !== false) {
+      const requiredShippingFields = [
+        ['weight', data.weight],
+        ['parcel_type', data.parcel_type],
+      ] as const;
+
+      requiredShippingFields.forEach(([field, value]) => {
+        if (value === undefined || value === null) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Required for physical products',
+            path: [field],
+          });
+        }
+      });
     }
   });
 

@@ -28,6 +28,13 @@ export interface Product {
   price_tier?: 'PUBLIC' | 'WHOLESALE';
   images: string[];
   weight: number | null;
+  is_physical: boolean;
+  length: number | null;
+  width: number | null;
+  height: number | null;
+  parcel_type: string | null;
+  is_liquid: boolean;
+  is_flammable: boolean;
   quantity: number;
   tags: { name: string }[];
   status: ProductStatus;
@@ -86,6 +93,13 @@ export type CreateProductPayload = {
   cost_price?: number;
   images?: string[];
   weight?: number;
+  is_physical?: boolean;
+  length?: number;
+  width?: number;
+  height?: number;
+  parcel_type?: string;
+  is_liquid?: boolean;
+  is_flammable?: boolean;
   tags?: string[];
   slug?: string;
   is_tracking?: boolean;

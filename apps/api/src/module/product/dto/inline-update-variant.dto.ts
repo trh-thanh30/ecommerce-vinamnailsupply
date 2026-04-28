@@ -76,6 +76,34 @@ export class InlineUpdateVariantDto {
   @Type(() => Number)
   cost_price?: number;
 
+  @ApiPropertyOptional({ description: 'Variant weight override in kg' })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  weight?: number;
+
+  @ApiPropertyOptional({ description: 'Variant package length override in cm' })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  length?: number;
+
+  @ApiPropertyOptional({ description: 'Variant package width override in cm' })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  width?: number;
+
+  @ApiPropertyOptional({ description: 'Variant package height override in cm' })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  height?: number;
+
   @ApiPropertyOptional({
     description: 'Variant options e.g. [{name: "Color", value: "Red"}]',
     type: [VariantOptionDto],

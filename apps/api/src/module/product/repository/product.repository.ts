@@ -1,0 +1,233 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from 'app/database/prisma/prisma.service';
+
+type DbClient = Prisma.TransactionClient | PrismaService;
+
+@Injectable()
+export class ProductRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.prisma.$transaction(fn);
+  }
+
+  findCategoryById(id: string, client: DbClient = this.prisma) {
+    return client.category.findUnique({ where: { id } });
+  }
+
+  findBrandById(id: string, client: DbClient = this.prisma) {
+    return client.brand.findUnique({ where: { id } });
+  }
+
+  findExistingByName(name: string, excludeId?: string) {
+    return this.prisma.product.findFirst({
+      where: {
+        name,
+        is_deleted: false,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+  }
+
+  findConflictByField(
+    field: 'name' | 'slug' | 'sku' | 'barcode',
+    value: string,
+    excludeId?: string,
+  ) {
+    return this.prisma.product.findFirst({
+      where: {
+        [field]: value,
+        is_deleted: false,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+  }
+
+  create(data: Prisma.ProductCreateInput, client: DbClient = this.prisma) {
+    return client.product.create({ data });
+  }
+
+  update(
+    id: string,
+    data: Prisma.ProductUpdateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.product.update({ where: { id }, data });
+  }
+
+  findFullById(id: string, client: DbClient = this.prisma) {
+    return client.product.findUnique({
+      where: { id },
+      include: {
+        category: true,
+        brand: true,
+        variants: {
+          where: { is_deleted: false },
+          include: { inventory: true },
+        },
+        inventory: true,
+        tags: true,
+      },
+    });
+  }
+
+  findOneForAccess(
+    id: string,
+    canAccessInactive: boolean,
+    client: DbClient = this.prisma,
+  ) {
+    return client.product.findFirst({
+      where: {
+        id,
+        is_deleted: false,
+        ...(canAccessInactive ? {} : { status: 'ACTIVE' }),
+      },
+      include: {
+        category: true,
+        brand: true,
+        variants: {
+          where: { is_deleted: false },
+          include: { inventory: true },
+        },
+        inventory: true,
+        tags: true,
+        reviews: true,
+      },
+    });
+  }
+
+  findBySlugForAccess(
+    slug: string,
+    canAccessInactive: boolean,
+    client: DbClient = this.prisma,
+  ) {
+    return client.product.findFirst({
+      where: {
+        slug,
+        is_deleted: false,
+        ...(canAccessInactive ? {} : { status: 'ACTIVE' }),
+      },
+      include: {
+        category: true,
+        brand: true,
+        variants: {
+          where: { is_deleted: false },
+          include: { inventory: true },
+        },
+        inventory: true,
+        tags: true,
+        reviews: {
+          where: { is_approved: true },
+          include: {
+            customer: { select: { username: true } },
+            review_images: {
+              include: { asset: { select: { path: true } } },
+            },
+          },
+          orderBy: { created_at: 'desc' },
+        },
+      },
+    });
+  }
+
+  list(params: {
+    where: Prisma.ProductWhereInput;
+    skip: number;
+    take: number;
+    orderBy: Prisma.ProductOrderByWithRelationInput;
+  }) {
+    const { where, skip, take, orderBy } = params;
+    return Promise.all([
+      this.prisma.product.findMany({
+        where,
+        take,
+        skip,
+        orderBy,
+        include: {
+          category: { select: { name: true, slug: true } },
+          brand: { select: { name: true, slug: true, logo_url: true } },
+          tags: { select: { name: true } },
+          variants: { where: { is_deleted: false } },
+        },
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+  }
+
+  findActiveVariantsForProduct(
+    productId: string,
+    client: DbClient = this.prisma,
+  ) {
+    return client.productVariant.findMany({
+      where: { product_id: productId, is_deleted: false },
+      select: { id: true, sku: true, name: true },
+    });
+  }
+
+  findPopularSuggestions() {
+    return this.prisma.product.findMany({
+      where: {
+        is_deleted: false,
+        view_count: { gt: 5 },
+      },
+      select: {
+        name: true,
+        category_name: true,
+      },
+      orderBy: { view_count: 'desc' },
+      take: 20,
+    });
+  }
+
+  incrementViewCount(id: string) {
+    return this.prisma.product.update({
+      where: { id },
+      data: { view_count: { increment: 1 } },
+    });
+  }
+
+  findStatsProduct(id: string) {
+    return this.prisma.product.findUnique({
+      where: { id },
+      include: {
+        inventory: true,
+        variants: {
+          include: { inventory: true },
+        },
+      },
+    });
+  }
+
+  aggregateOrderItems(productId: string) {
+    return this.prisma.orderItem.aggregate({
+      where: {
+        product_id: productId,
+        order: {
+          status: {
+            in: ['DELIVERED', 'SHIPPING', 'PROCESSING', 'CONFIRMED'],
+          },
+        },
+      },
+      _sum: {
+        quantity: true,
+        total_price: true,
+      },
+    });
+  }
+
+  aggregateApprovedReviews(productId: string) {
+    return this.prisma.review.aggregate({
+      where: {
+        product_id: productId,
+        is_approved: true,
+      },
+      _avg: { rating: true },
+      _count: { id: true },
+    });
+  }
+
+  countProducts(where: Prisma.ProductWhereInput) {
+    return this.prisma.product.count({ where });
+  }
+}

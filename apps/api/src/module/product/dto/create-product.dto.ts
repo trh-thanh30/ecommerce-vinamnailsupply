@@ -92,9 +92,55 @@ export class CreateProductDto {
 
   @ApiPropertyOptional({ description: 'Weight in kg' })
   @IsNumber()
-  @IsOptional()
+  @ValidateIf((o: CreateProductDto) => o.is_physical !== false)
+  @IsNotEmpty({ message: 'Weight is required for physical products' })
   @Type(() => Number)
   weight?: number;
+
+  @ApiPropertyOptional({ description: 'Is physical product', default: true })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  is_physical?: boolean;
+
+  @ApiPropertyOptional({ description: 'Package length in cm' })
+  @IsNumber()
+  @IsOptional()
+  @Type(() => Number)
+  length?: number;
+
+  @ApiPropertyOptional({ description: 'Package width in cm' })
+  @IsNumber()
+  @IsOptional()
+  @Type(() => Number)
+  width?: number;
+
+  @ApiPropertyOptional({ description: 'Package height in cm' })
+  @IsNumber()
+  @IsOptional()
+  @Type(() => Number)
+  height?: number;
+
+  @ApiPropertyOptional({
+    description: 'Parcel type: LETTER | LARGE_LETTER | SMALL_PARCEL',
+    example: 'SMALL_PARCEL',
+  })
+  @IsString()
+  @ValidateIf((o: CreateProductDto) => o.is_physical !== false)
+  @IsNotEmpty({ message: 'Parcel type is required for physical products' })
+  parcel_type?: string;
+
+  @ApiPropertyOptional({ description: 'Is liquid product', default: false })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  is_liquid?: boolean;
+
+  @ApiPropertyOptional({ description: 'Is flammable product', default: false })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  is_flammable?: boolean;
 
   @ApiPropertyOptional({
     description: 'Tags (array of strings or comma-separated)',

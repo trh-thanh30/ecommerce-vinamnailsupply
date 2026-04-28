@@ -155,6 +155,13 @@ export function CommonAddressForm<T extends FieldValues>({
       },
     );
     setValue(
+      fieldNames.address_line2,
+      suggestion.address_line2 as PathValue<T, FieldPathByValue<T, string | undefined>>,
+      {
+        shouldValidate: true,
+      },
+    );
+    setValue(
       fieldNames.city,
       suggestion.city as PathValue<T, FieldPathByValue<T, string | undefined>>,
       { shouldValidate: true },

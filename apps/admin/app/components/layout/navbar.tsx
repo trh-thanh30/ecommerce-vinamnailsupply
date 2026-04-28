@@ -22,6 +22,7 @@ const routeTitleMap: Record<string, string> = {
   '/orders': 'Orders',
   '/notifications': 'Notifications',
   '/coupons': 'Coupons',
+  '/shipping': 'Shipping',
   '/shipping-fees': 'Shipping',
   '/customers': 'Customers',
   '/settings': 'Settings',

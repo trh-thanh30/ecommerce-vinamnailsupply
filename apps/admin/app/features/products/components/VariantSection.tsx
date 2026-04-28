@@ -74,6 +74,10 @@ export function VariantSection({
           ? Number(variant.wholesale_price)
           : undefined,
       cost_price: variant.cost_price !== null ? Number(variant.cost_price) : undefined,
+      weight: variant.weight !== null ? Number(variant.weight) : fallback?.weight,
+      length: variant.length !== null ? Number(variant.length) : fallback?.length,
+      width: variant.width !== null ? Number(variant.width) : fallback?.width,
+      height: variant.height !== null ? Number(variant.height) : fallback?.height,
       options: variant.attributes
         ? Object.entries(variant.attributes).map(([name, value]) => ({ name, value }))
         : [],
@@ -272,6 +276,14 @@ export function VariantSection({
                           {v.quantity}
                         </p>
                       </div>
+                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                          Ship
+                        </p>
+                        <p className="mt-1 text-xs font-medium text-foreground">
+                          {v.weight ? `${v.weight}kg` : 'Product default'}
+                        </p>
+                      </div>
                     </div>
 
                     <div className="mt-3 rounded-lg border border-dashed border-border/70 px-3 py-2">
@@ -304,6 +316,7 @@ export function VariantSection({
                       <th className="px-4 py-2 text-left font-medium">SKU</th>
                       <th className="px-4 py-2 text-left font-medium">Price</th>
                       <th className="px-4 py-2 text-left font-medium">Wholesale</th>
+                      <th className="px-4 py-2 text-left font-medium">Shipping</th>
                       <th className="px-4 py-2 text-left font-medium">Stock</th>
                       {showActions && <th className="px-4 py-2 text-right font-medium">Actions</th>}
                     </tr>
@@ -331,6 +344,9 @@ export function VariantSection({
                           {v.wholesale_price !== undefined && v.wholesale_price !== null
                             ? `$${v.wholesale_price.toFixed(2)}`
                             : '—'}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground text-xs">
+                          {v.weight ? `${v.weight}kg` : 'Default'}
                         </td>
                         <td className="px-4 py-3">
                           <span

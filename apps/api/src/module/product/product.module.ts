@@ -6,7 +6,16 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { ProductVariantModule } from '../product-variant/product-variant.module';
 import { ProductController } from './product.controller';
 import { ProductService } from './product.service';
+import { ProductRepository } from './repository/product.repository';
+import { CreateProductUseCase } from './use-cases/create-product.use-case';
 import { GenerateProductSkuUseCase } from './use-cases/generate-sku.use-case';
+import { GetGlobalProductStatsUseCase } from './use-cases/get-global-product-stats.use-case';
+import { GetPopularProductsUseCase } from './use-cases/get-popular-products.use-case';
+import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
+import { GetProductUseCase } from './use-cases/get-product.use-case';
+import { ListProductsUseCase } from './use-cases/list-products.use-case';
+import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
+import { UpdateProductUseCase } from './use-cases/update-product.use-case';
 
 @Module({
   imports: [
@@ -16,7 +25,20 @@ import { GenerateProductSkuUseCase } from './use-cases/generate-sku.use-case';
     forwardRef(() => ProductVariantModule),
   ],
   controllers: [ProductController],
-  providers: [ProductService, PrismaService, GenerateProductSkuUseCase],
+  providers: [
+    ProductService,
+    ProductRepository,
+    PrismaService,
+    GenerateProductSkuUseCase,
+    CreateProductUseCase,
+    ListProductsUseCase,
+    GetProductUseCase,
+    UpdateProductUseCase,
+    RemoveProductUseCase,
+    GetProductStatsUseCase,
+    GetPopularProductsUseCase,
+    GetGlobalProductStatsUseCase,
+  ],
   exports: [ProductService, GenerateProductSkuUseCase],
 })
 export class ProductModule {}

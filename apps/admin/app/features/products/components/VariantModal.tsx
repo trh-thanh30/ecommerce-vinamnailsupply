@@ -44,6 +44,10 @@ export function VariantModal({
       price: 0,
       wholesale_price: undefined,
       cost_price: undefined,
+      weight: undefined,
+      length: undefined,
+      width: undefined,
+      height: undefined,
       options: [{ name: '', value: '' }],
       is_active: true,
       quantity: 0,
@@ -65,6 +69,10 @@ export function VariantModal({
         price: initialData.price || 0,
         wholesale_price: initialData.wholesale_price,
         cost_price: initialData.cost_price,
+        weight: initialData.weight,
+        length: initialData.length,
+        width: initialData.width,
+        height: initialData.height,
         options: initialData.options?.length ? initialData.options : [{ name: '', value: '' }],
         is_active: initialData.is_active ?? true,
         is_tracking: initialData.is_tracking ?? false,
@@ -78,6 +86,10 @@ export function VariantModal({
         price: 0,
         wholesale_price: undefined,
         cost_price: undefined,
+        weight: undefined,
+        length: undefined,
+        width: undefined,
+        height: undefined,
         options: [{ name: '', value: '' }],
         is_active: true,
         is_tracking: false,
@@ -102,7 +114,7 @@ export function VariantModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:max-w-150 sm:rounded-lg sm:px-6">
+      <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-y-auto rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-lg sm:px-6">
         <form
           onSubmit={(e) => {
             e.stopPropagation();
@@ -207,6 +219,82 @@ export function VariantModal({
             </div>
 
             {/* Row 3: Active status */}
+            <div className="space-y-3 rounded-md border p-3">
+              <div>
+                <Label>Shipping Overrides</Label>
+                <p className="text-[10px] text-muted-foreground">
+                  Optional. Leave empty to use the parent product parcel data.
+                </p>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4 grid-cols-1">
+                <div className="space-y-2">
+                  <Label htmlFor="v_weight">Weight</Label>
+                  <Controller
+                    name="weight"
+                    control={form.control}
+                    render={({ field }) => (
+                      <NumericInput
+                        id="v_weight"
+                        suffix="kg"
+                        allowDecimals
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      />
+                    )}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="v_length">Length</Label>
+                  <Controller
+                    name="length"
+                    control={form.control}
+                    render={({ field }) => (
+                      <NumericInput
+                        id="v_length"
+                        suffix="cm"
+                        allowDecimals
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      />
+                    )}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="v_width">Width</Label>
+                  <Controller
+                    name="width"
+                    control={form.control}
+                    render={({ field }) => (
+                      <NumericInput
+                        id="v_width"
+                        suffix="cm"
+                        allowDecimals
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      />
+                    )}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="v_height">Height</Label>
+                  <Controller
+                    name="height"
+                    control={form.control}
+                    render={({ field }) => (
+                      <NumericInput
+                        id="v_height"
+                        suffix="cm"
+                        allowDecimals
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      />
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Row 4: Active status */}
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"

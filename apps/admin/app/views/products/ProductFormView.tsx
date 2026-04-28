@@ -80,6 +80,14 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       brand_id: initialData?.brand_id || '',
       base_price: initialData?.base_price || 0,
       wholesale_price: initialData?.wholesale_price,
+      weight: initialData?.weight,
+      is_physical: initialData?.is_physical ?? true,
+      length: initialData?.length,
+      width: initialData?.width,
+      height: initialData?.height,
+      parcel_type: initialData?.parcel_type,
+      is_liquid: initialData?.is_liquid ?? false,
+      is_flammable: initialData?.is_flammable ?? false,
       status: initialData?.status || 'ACTIVE',
       is_featured: initialData?.is_featured || false,
       is_tracking: initialData?.is_tracking ?? false,
@@ -191,6 +199,13 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       wholesale_price: data.wholesale_price,
       cost_price: data.cost_price,
       weight: data.weight,
+      is_physical: data.is_physical ?? true,
+      length: data.length,
+      width: data.width,
+      height: data.height,
+      parcel_type: data.parcel_type,
+      is_liquid: data.is_liquid ?? false,
+      is_flammable: data.is_flammable ?? false,
       status: data.status,
       is_featured: data.is_featured,
       is_tracking: data.is_tracking,
@@ -206,6 +221,10 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         price: v.price,
         wholesale_price: v.wholesale_price,
         cost_price: v.cost_price,
+        weight: v.weight,
+        length: v.length,
+        width: v.width,
+        height: v.height,
         options: (v.options || [])
           .filter((opt) => opt.name && opt.value)
           .map((opt) => ({ name: opt.name, value: opt.value })),
@@ -263,6 +282,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
   };
 
   const isTracking = form.watch('is_tracking');
+  const isPhysical = form.watch('is_physical') !== false;
   const isReadOnly = false; // Form is always editable in this view
 
   return (
@@ -805,25 +825,192 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
             <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Shipping</CardTitle>
+                <CardDescription>
+                  Parcel metadata used for UK carrier rate matching.
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <Label htmlFor="weight">Weight (kg)</Label>
-                  <Controller
-                    name="weight"
-                    control={form.control}
-                    render={({ field }) => (
-                      <NumericInput
-                        id="weight"
-                        suffix="kg"
-                        allowDecimals
-                        placeholder="0,00"
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        disabled={isReadOnly}
-                      />
-                    )}
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between space-x-2">
+                  <div>
+                    <Label htmlFor="is_physical" className="cursor-pointer">
+                      Physical Product
+                    </Label>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                      Requires parcel dimensions and type.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    id="is_physical"
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                    {...form.register('is_physical')}
+                    disabled={isReadOnly}
                   />
+                </div>
+
+                {isPhysical && (
+                  <div className="space-y-4 border-t pt-4">
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="parcel_type"
+                        data-invalid={!!form.formState.errors.parcel_type || undefined}
+                      >
+                        Parcel Type *
+                      </Label>
+                      <Controller
+                        name="parcel_type"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                            disabled={isReadOnly}
+                          >
+                            <SelectTrigger id="parcel_type">
+                              <SelectValue placeholder="Select parcel type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="LETTER">Letter</SelectItem>
+                              <SelectItem value="LARGE_LETTER">Large Letter</SelectItem>
+                              <SelectItem value="SMALL_PARCEL">Small Parcel</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                      {form.formState.errors.parcel_type && (
+                        <p className="text-xs text-red-500">
+                          {form.formState.errors.parcel_type.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="weight"
+                          data-invalid={!!form.formState.errors.weight || undefined}
+                        >
+                          Weight (kg) *
+                        </Label>
+                        <Controller
+                          name="weight"
+                          control={form.control}
+                          render={({ field }) => (
+                            <NumericInput
+                              id="weight"
+                              suffix="kg"
+                              allowDecimals
+                              placeholder="0.00"
+                              value={field.value}
+                              onValueChange={field.onChange}
+                              disabled={isReadOnly}
+                            />
+                          )}
+                        />
+                        {form.formState.errors.weight && (
+                          <p className="text-xs text-red-500">
+                            {form.formState.errors.weight.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="length"
+                          data-invalid={!!form.formState.errors.length || undefined}
+                        >
+                          Length (cm)
+                        </Label>
+                        <Controller
+                          name="length"
+                          control={form.control}
+                          render={({ field }) => (
+                            <NumericInput
+                              id="length"
+                              suffix="cm"
+                              allowDecimals
+                              value={field.value}
+                              onValueChange={field.onChange}
+                              disabled={isReadOnly}
+                            />
+                          )}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="width"
+                          data-invalid={!!form.formState.errors.width || undefined}
+                        >
+                          Width (cm)
+                        </Label>
+                        <Controller
+                          name="width"
+                          control={form.control}
+                          render={({ field }) => (
+                            <NumericInput
+                              id="width"
+                              suffix="cm"
+                              allowDecimals
+                              value={field.value}
+                              onValueChange={field.onChange}
+                              disabled={isReadOnly}
+                            />
+                          )}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="height"
+                          data-invalid={!!form.formState.errors.height || undefined}
+                        >
+                          Height (cm)
+                        </Label>
+                        <Controller
+                          name="height"
+                          control={form.control}
+                          render={({ field }) => (
+                            <NumericInput
+                              id="height"
+                              suffix="cm"
+                              allowDecimals
+                              value={field.value}
+                              onValueChange={field.onChange}
+                              disabled={isReadOnly}
+                            />
+                          )}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3 border-t pt-4">
+                  <div className="flex items-center justify-between space-x-2">
+                    <Label htmlFor="is_liquid" className="cursor-pointer">
+                      Liquid
+                    </Label>
+                    <input
+                      type="checkbox"
+                      id="is_liquid"
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                      {...form.register('is_liquid')}
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between space-x-2">
+                    <Label htmlFor="is_flammable" className="cursor-pointer">
+                      Flammable / Restricted
+                    </Label>
+                    <input
+                      type="checkbox"
+                      id="is_flammable"
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                      {...form.register('is_flammable')}
+                      disabled={isReadOnly}
+                    />
+                  </div>
                 </div>
               </CardContent>
             </Card>

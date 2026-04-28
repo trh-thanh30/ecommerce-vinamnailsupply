@@ -9,6 +9,10 @@ export interface ProductVariant {
   price: number;
   wholesale_price?: number | null;
   cost_price: number | null;
+  weight: number | null;
+  length: number | null;
+  width: number | null;
+  height: number | null;
   display_price?: number;
   display_compare_price?: number | null;
   price_tier?: 'PUBLIC' | 'WHOLESALE';
@@ -30,6 +34,10 @@ export interface CreateProductVariantPayload {
   price: number;
   wholesale_price?: number;
   cost_price?: number;
+  weight?: number;
+  length?: number;
+  width?: number;
+  height?: number;
   /** Options e.g. [{name: "Color", value: "Red"}] — backend converts to attributes JSON */
   options?: { name: string; value: string }[];
   image_url?: string;

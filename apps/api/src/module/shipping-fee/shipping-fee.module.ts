@@ -1,11 +1,14 @@
 import { Module } from '@nestjs/common';
-import { ShippingFeeService } from './shipping-fee.service';
-import { ShippingFeeController } from './shipping-fee.controller';
-import { PrismaService } from 'app/database/prisma/prisma.service';
+import { PrismaModule } from 'app/database/prisma/prisma.module';
+import { ShippingRepository } from './repository/shipping-fee.repository';
+import { ShippingService } from './service/shipping-fee.service';
+import { ShippingController } from './shipping-fee.controller';
+import { GetShippingQuoteUseCase } from './use-cases/get-shipping-quote.use-case';
 
 @Module({
-  controllers: [ShippingFeeController],
-  providers: [ShippingFeeService, PrismaService],
-  exports: [ShippingFeeService],
+  imports: [PrismaModule],
+  controllers: [ShippingController],
+  providers: [ShippingService, ShippingRepository, GetShippingQuoteUseCase],
+  exports: [ShippingService],
 })
-export class ShippingFeeModule {}
+export class ShippingModule {}
