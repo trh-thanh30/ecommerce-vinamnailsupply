@@ -25,6 +25,7 @@ import {
   type ShippingZone,
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import {
   Dialog,
   DialogContent,
@@ -37,7 +38,7 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Edit, Loader2, Power, PowerOff, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -45,7 +46,13 @@ import {
   useCreateShippingRate,
   useCreateShippingService,
   useCreateShippingZone,
+  useDeleteShippingCarrier,
+  useDeleteShippingService,
+  useDeleteShippingZone,
+  useUpdateShippingCarrier,
   useUpdateShippingRate,
+  useUpdateShippingService,
+  useUpdateShippingZone,
 } from '../hooks/use-shipping-fees';
 
 const checkboxClass =
@@ -91,9 +98,21 @@ export function CreateShippingDialog({
   carriers,
   services,
 }: CreateShippingDialogProps) {
+  const [editingZone, setEditingZone] = useState<ShippingZone | null>(null);
+  const [editingCarrier, setEditingCarrier] = useState<ShippingCarrier | null>(null);
+  const [editingService, setEditingService] = useState<ShippingService | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setEditingZone(null);
+      setEditingCarrier(null);
+      setEditingService(null);
+    }
+  }, [open]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-6xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-7xl">
         <DialogHeader>
           <DialogTitle>Create shipping configuration</DialogTitle>
           <DialogDescription>
@@ -116,19 +135,41 @@ export function CreateShippingDialog({
             />
           </TabsContent>
           <TabsContent value="zone" className="mt-5">
-            <ZoneForm onCancel={() => onOpenChange(false)} />
+            <ZoneForm
+              zone={editingZone}
+              onSaved={() => setEditingZone(null)}
+              onCancel={() => {
+                setEditingZone(null);
+                onOpenChange(false);
+              }}
+            />
             <SectionListDivider />
-            <ZoneList zones={zones} />
+            <ZoneList zones={zones} onEdit={setEditingZone} />
           </TabsContent>
           <TabsContent value="carrier" className="mt-5">
-            <CarrierForm onCancel={() => onOpenChange(false)} />
+            <CarrierForm
+              carrier={editingCarrier}
+              onSaved={() => setEditingCarrier(null)}
+              onCancel={() => {
+                setEditingCarrier(null);
+                onOpenChange(false);
+              }}
+            />
             <SectionListDivider />
-            <CarrierList carriers={carriers} />
+            <CarrierList carriers={carriers} onEdit={setEditingCarrier} />
           </TabsContent>
           <TabsContent value="service" className="mt-5">
-            <ServiceForm carriers={carriers} onCancel={() => onOpenChange(false)} />
+            <ServiceForm
+              service={editingService}
+              carriers={carriers}
+              onSaved={() => setEditingService(null)}
+              onCancel={() => {
+                setEditingService(null);
+                onOpenChange(false);
+              }}
+            />
             <SectionListDivider />
-            <ServiceList services={services} />
+            <ServiceList services={services} onEdit={setEditingService} />
           </TabsContent>
         </Tabs>
       </DialogContent>
@@ -160,21 +201,46 @@ export function RateEditDialog({ open, onOpenChange, rate, zones, services }: Ra
   );
 }
 
-function ZoneForm({ onCancel }: { onCancel: () => void }) {
+function ZoneForm({
+  zone,
+  onSaved,
+  onCancel,
+}: {
+  zone?: ShippingZone | null;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
   const toast = useToast();
   const createZone = useCreateShippingZone();
+  const updateZone = useUpdateShippingZone();
   const [postcodeQuery, setPostcodeQuery] = useState('');
   const [showPostcodeSuggestions, setShowPostcodeSuggestions] = useState(false);
   const { data: postcodeSuggestions = [], isLoading: isLoadingPostcodes } =
     useUkAreas(postcodeQuery);
+  const defaultValues: ShippingZoneFormInput = zone
+    ? {
+        name: zone.name,
+        code: zone.code,
+        country: zone.country,
+        postcode_pattern: zone.postcode_pattern,
+        is_active: zone.is_active,
+      }
+    : { name: '', code: '', country: 'UK', postcode_pattern: '', is_active: true };
   const form = useForm<ShippingZoneFormInput, unknown, ShippingZoneFormValues>({
     resolver: zodResolver(shippingZoneSchema),
-    defaultValues: { name: '', code: '', country: 'UK', postcode_pattern: '', is_active: true },
+    defaultValues,
   });
 
+  useEffect(() => {
+    form.reset(defaultValues);
+    setPostcodeQuery(zone?.postcode_pattern ?? '');
+    setShowPostcodeSuggestions(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, zone]);
+
   const resetZoneForm = () => {
-    form.reset({ name: '', code: '', country: 'UK', postcode_pattern: '', is_active: true });
-    setPostcodeQuery('');
+    form.reset(defaultValues);
+    setPostcodeQuery(zone?.postcode_pattern ?? '');
     setShowPostcodeSuggestions(false);
   };
 
@@ -223,14 +289,20 @@ function ZoneForm({ onCancel }: { onCancel: () => void }) {
     setShowPostcodeSuggestions(false);
   };
   const onSubmit = (values: ShippingZoneFormValues) => {
-    createZone.mutate(values, {
+    const mutation = zone ? updateZone : createZone;
+    const payload = zone ? { id: zone.id, payload: values } : values;
+
+    mutation.mutate(payload as never, {
       onSuccess: () => {
-        toast.success('Zone created');
+        toast.success(zone ? 'Zone updated' : 'Zone created');
         resetZoneForm();
+        onSaved();
       },
       onError: (error) => toast.error(error instanceof Error ? error.message : 'Save failed'),
     });
   };
+
+  const isPending = createZone.isPending || updateZone.isPending;
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -307,31 +379,53 @@ function ZoneForm({ onCancel }: { onCancel: () => void }) {
       <FormFooter
         onCancel={onCancel}
         onRefresh={resetZoneForm}
-        isPending={createZone.isPending}
-        submitLabel="Create zone"
+        isPending={isPending}
+        submitLabel={zone ? 'Update zone' : 'Create zone'}
       />
     </form>
   );
 }
 
-function CarrierForm({ onCancel }: { onCancel: () => void }) {
+function CarrierForm({
+  carrier,
+  onSaved,
+  onCancel,
+}: {
+  carrier?: ShippingCarrier | null;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
   const toast = useToast();
   const createCarrier = useCreateShippingCarrier();
-  const defaultValues = { name: '', code: '', is_active: true };
+  const updateCarrier = useUpdateShippingCarrier();
+  const defaultValues: ShippingCarrierFormInput = carrier
+    ? { name: carrier.name, code: carrier.code, is_active: carrier.is_active }
+    : { name: '', code: '', is_active: true };
   const form = useForm<ShippingCarrierFormInput, unknown, ShippingCarrierFormValues>({
     resolver: zodResolver(shippingCarrierSchema),
     defaultValues,
   });
 
+  useEffect(() => {
+    form.reset(defaultValues);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carrier, form]);
+
   const onSubmit = (values: ShippingCarrierFormValues) => {
-    createCarrier.mutate(values, {
+    const mutation = carrier ? updateCarrier : createCarrier;
+    const payload = carrier ? { id: carrier.id, payload: values } : values;
+
+    mutation.mutate(payload as never, {
       onSuccess: () => {
-        toast.success('Carrier created');
+        toast.success(carrier ? 'Carrier updated' : 'Carrier created');
         form.reset(defaultValues);
+        onSaved();
       },
       onError: (error) => toast.error(error instanceof Error ? error.message : 'Save failed'),
     });
   };
+
+  const isPending = createCarrier.isPending || updateCarrier.isPending;
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -362,35 +456,55 @@ function CarrierForm({ onCancel }: { onCancel: () => void }) {
       <FormFooter
         onCancel={onCancel}
         onRefresh={() => form.reset(defaultValues)}
-        isPending={createCarrier.isPending}
-        submitLabel="Create carrier"
+        isPending={isPending}
+        submitLabel={carrier ? 'Update carrier' : 'Create carrier'}
       />
     </form>
   );
 }
 
 function ServiceForm({
+  service,
   carriers,
+  onSaved,
   onCancel,
 }: {
+  service?: ShippingService | null;
   carriers: ShippingCarrier[];
+  onSaved: () => void;
   onCancel: () => void;
 }) {
   const toast = useToast();
   const createService = useCreateShippingService();
-  const defaultValues = {
-    carrier_id: '',
-    name: '',
-    code: '',
-    description: '',
-    supports_liquid: true,
-    supports_flammable: false,
-    is_active: true,
-  };
+  const updateService = useUpdateShippingService();
+  const defaultValues: ShippingServiceFormInput = service
+    ? {
+        carrier_id: service.carrier_id,
+        name: service.name,
+        code: service.code,
+        description: service.description ?? '',
+        supports_liquid: service.supports_liquid,
+        supports_flammable: service.supports_flammable,
+        is_active: service.is_active,
+      }
+    : {
+        carrier_id: '',
+        name: '',
+        code: '',
+        description: '',
+        supports_liquid: true,
+        supports_flammable: false,
+        is_active: true,
+      };
   const form = useForm<ShippingServiceFormInput, unknown, ShippingServiceFormValues>({
     resolver: zodResolver(shippingServiceSchema),
     defaultValues,
   });
+
+  useEffect(() => {
+    form.reset(defaultValues);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, service]);
 
   const buildServiceCode = (serviceName: string, carrierId = form.getValues('carrier_id')) => {
     const carrier = carriers.find((item) => item.id === carrierId);
@@ -399,17 +513,23 @@ function ServiceForm({
   };
 
   const onSubmit = (values: ShippingServiceFormValues) => {
-    createService.mutate(
-      { ...values, description: values.description?.trim() || null },
-      {
-        onSuccess: () => {
-          toast.success('Service created');
-          form.reset(defaultValues);
-        },
-        onError: (error) => toast.error(error instanceof Error ? error.message : 'Save failed'),
+    const mutation = service ? updateService : createService;
+    const valuesWithDescription = { ...values, description: values.description?.trim() || null };
+    const payload = service
+      ? { id: service.id, payload: valuesWithDescription }
+      : valuesWithDescription;
+
+    mutation.mutate(payload as never, {
+      onSuccess: () => {
+        toast.success(service ? 'Service updated' : 'Service created');
+        form.reset(defaultValues);
+        onSaved();
       },
-    );
+      onError: (error) => toast.error(error instanceof Error ? error.message : 'Save failed'),
+    });
   };
+
+  const isPending = createService.isPending || updateService.isPending;
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -488,8 +608,8 @@ function ServiceForm({
       <FormFooter
         onCancel={onCancel}
         onRefresh={() => form.reset(defaultValues)}
-        isPending={createService.isPending}
-        submitLabel="Create service"
+        isPending={isPending}
+        submitLabel={service ? 'Update service' : 'Create service'}
       />
     </form>
   );
@@ -669,11 +789,21 @@ function SectionListDivider() {
   return <hr className="my-5 border-border" />;
 }
 
-function ZoneList({ zones }: { zones: ShippingZone[] }) {
+function ZoneList({
+  zones,
+  onEdit,
+}: {
+  zones: ShippingZone[];
+  onEdit: (zone: ShippingZone) => void;
+}) {
+  const toast = useToast();
+  const updateZone = useUpdateShippingZone();
+  const deleteZone = useDeleteShippingZone();
+
   return (
     <ConfigList
       emptyText="No zones created"
-      headers={['Zone name', 'Code / Country', 'Postcode', 'Status']}
+      headers={['Zone name', 'Code / Country', 'Postcode', 'Status', 'Actions']}
     >
       {zones.map((zone) => (
         <ConfigRow
@@ -682,17 +812,46 @@ function ZoneList({ zones }: { zones: ShippingZone[] }) {
           description={`${zone.code} / ${zone.country}`}
           meta={zone.postcode_pattern}
           isActive={zone.is_active}
+          onEdit={() => onEdit(zone)}
+          onToggleActive={() =>
+            updateZone.mutate(
+              { id: zone.id, payload: { is_active: !zone.is_active } },
+              {
+                onSuccess: () => toast.success(zone.is_active ? 'Zone inactive' : 'Zone active'),
+                onError: (error) =>
+                  toast.error(error instanceof Error ? error.message : 'Update failed'),
+              },
+            )
+          }
+          onDelete={() =>
+            deleteZone.mutate(zone.id, {
+              onSuccess: () => toast.success('Zone deleted'),
+              onError: (error) =>
+                toast.error(error instanceof Error ? error.message : 'Delete failed'),
+            })
+          }
+          isMutating={updateZone.isPending || deleteZone.isPending}
         />
       ))}
     </ConfigList>
   );
 }
 
-function CarrierList({ carriers }: { carriers: ShippingCarrier[] }) {
+function CarrierList({
+  carriers,
+  onEdit,
+}: {
+  carriers: ShippingCarrier[];
+  onEdit: (carrier: ShippingCarrier) => void;
+}) {
+  const toast = useToast();
+  const updateCarrier = useUpdateShippingCarrier();
+  const deleteCarrier = useDeleteShippingCarrier();
+
   return (
     <ConfigList
       emptyText="No carriers created"
-      headers={['Carrier name', 'Code', 'Services', 'Status']}
+      headers={['Carrier name', 'Code', 'Services', 'Status', 'Actions']}
     >
       {carriers.map((carrier) => (
         <ConfigRow
@@ -701,17 +860,47 @@ function CarrierList({ carriers }: { carriers: ShippingCarrier[] }) {
           description={carrier.code}
           meta={`${carrier.services?.length ?? 0} service(s)`}
           isActive={carrier.is_active}
+          onEdit={() => onEdit(carrier)}
+          onToggleActive={() =>
+            updateCarrier.mutate(
+              { id: carrier.id, payload: { is_active: !carrier.is_active } },
+              {
+                onSuccess: () =>
+                  toast.success(carrier.is_active ? 'Carrier inactive' : 'Carrier active'),
+                onError: (error) =>
+                  toast.error(error instanceof Error ? error.message : 'Update failed'),
+              },
+            )
+          }
+          onDelete={() =>
+            deleteCarrier.mutate(carrier.id, {
+              onSuccess: () => toast.success('Carrier deleted'),
+              onError: (error) =>
+                toast.error(error instanceof Error ? error.message : 'Delete failed'),
+            })
+          }
+          isMutating={updateCarrier.isPending || deleteCarrier.isPending}
         />
       ))}
     </ConfigList>
   );
 }
 
-function ServiceList({ services }: { services: ShippingService[] }) {
+function ServiceList({
+  services,
+  onEdit,
+}: {
+  services: ShippingService[];
+  onEdit: (service: ShippingService) => void;
+}) {
+  const toast = useToast();
+  const updateService = useUpdateShippingService();
+  const deleteService = useDeleteShippingService();
+
   return (
     <ConfigList
       emptyText="No services created"
-      headers={['Service name', 'Carrier / Code', 'Support', 'Status']}
+      headers={['Service name', 'Carrier / Code', 'Support', 'Status', 'Actions']}
     >
       {services.map((service) => (
         <ConfigRow
@@ -723,6 +912,26 @@ function ServiceList({ services }: { services: ShippingService[] }) {
             service.supports_flammable ? 'Flammable' : 'No flammable',
           ].join(' / ')}
           isActive={service.is_active}
+          onEdit={() => onEdit(service)}
+          onToggleActive={() =>
+            updateService.mutate(
+              { id: service.id, payload: { is_active: !service.is_active } },
+              {
+                onSuccess: () =>
+                  toast.success(service.is_active ? 'Service inactive' : 'Service active'),
+                onError: (error) =>
+                  toast.error(error instanceof Error ? error.message : 'Update failed'),
+              },
+            )
+          }
+          onDelete={() =>
+            deleteService.mutate(service.id, {
+              onSuccess: () => toast.success('Service deleted'),
+              onError: (error) =>
+                toast.error(error instanceof Error ? error.message : 'Delete failed'),
+            })
+          }
+          isMutating={updateService.isPending || deleteService.isPending}
         />
       ))}
     </ConfigList>
@@ -736,7 +945,7 @@ function ConfigList({
 }: {
   children: ReactNode;
   emptyText: string;
-  headers: [string, string, string, string];
+  headers: [string, string, string, string, string];
 }) {
   if (!children || (Array.isArray(children) && children.length === 0)) {
     return <p className="text-sm text-muted-foreground">{emptyText}</p>;
@@ -744,7 +953,7 @@ function ConfigList({
 
   return (
     <div className="max-h-64 overflow-y-auto rounded-md border">
-      <div className="sticky top-0 z-10 grid gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center">
+      <div className="sticky top-0 z-10 grid gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
         {headers.map((header) => (
           <div key={header}>{header}</div>
         ))}
@@ -759,19 +968,53 @@ function ConfigRow({
   description,
   meta,
   isActive,
+  onEdit,
+  onToggleActive,
+  onDelete,
+  isMutating,
 }: {
   title: string;
   description: string;
   meta: string;
   isActive: boolean;
+  onEdit: () => void;
+  onToggleActive: () => void;
+  onDelete: () => void;
+  isMutating: boolean;
 }) {
   return (
-    <div className="grid gap-2 border-b px-3 py-3 last:border-b-0 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center">
+    <div className="grid gap-2 border-b px-3 py-3 last:border-b-0 sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
       <div className="font-medium">{title}</div>
       <div className="text-sm text-muted-foreground">{description}</div>
       <div className="text-sm">{meta}</div>
       <div className={isActive ? 'text-xs text-emerald-600' : 'text-xs text-muted-foreground'}>
         {isActive ? 'Active' : 'Inactive'}
+      </div>
+      <div className="flex items-center justify-end gap-1">
+        <Button type="button" variant="ghost" size="icon" onClick={onEdit} disabled={isMutating}>
+          <Edit className="h-4 w-4" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onToggleActive}
+          disabled={isMutating}
+          title={isActive ? 'Set inactive' : 'Set active'}
+        >
+          {isActive ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+        </Button>
+        <ConfirmDialog
+          title={`Delete ${title}`}
+          description={`Are you sure you want to delete "${title}"?`}
+          confirmText="Delete"
+          trigger={
+            <Button type="button" variant="ghost" size="icon" disabled={isMutating}>
+              <Trash2 className="h-4 w-4 text-red-500" />
+            </Button>
+          }
+          onConfirm={onDelete}
+        />
       </div>
     </div>
   );

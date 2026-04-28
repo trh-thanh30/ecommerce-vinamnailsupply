@@ -1,0 +1,215 @@
+import { Injectable } from '@nestjs/common';
+import {
+  Prisma,
+  order_status,
+  payment_method,
+  payment_status,
+} from '@prisma/client';
+import { BadRequestError, NotFoundError } from 'app/common/response';
+import { AddressService } from 'app/module/address/address.service';
+import { CouponService } from 'app/module/coupon/coupon.service';
+import { OrderNotificationService } from 'app/module/order/order-notification.service';
+import { OrderService } from 'app/module/order/order.service';
+import Stripe from 'stripe';
+import { CreatePaymentDto } from '../dto/create-payment.dto';
+import { PaymentRepository } from '../repository/payment.repository';
+import { CheckoutStateUseCase } from './checkout-state.use-case';
+import { FulfillPaidOrderUseCase } from './fulfill-paid-order.use-case';
+
+@Injectable()
+export class CreatePaymentIntentUseCase {
+  constructor(
+    private readonly paymentRepository: PaymentRepository,
+    private readonly checkoutStateUseCase: CheckoutStateUseCase,
+    private readonly addressService: AddressService,
+    private readonly couponService: CouponService,
+    private readonly orderService: OrderService,
+    private readonly orderNotificationService: OrderNotificationService,
+    private readonly fulfillPaidOrderUseCase: FulfillPaidOrderUseCase,
+    private readonly stripe: Stripe,
+  ) {}
+
+  async execute(dto: CreatePaymentDto, customerId: string) {
+    let orderId = dto.order_id;
+    let orderCode = '';
+    let totalAmount = 0;
+
+    await this.checkoutStateUseCase.syncGuestCustomerProfile(customerId, dto);
+
+    if (orderId) {
+      const order = await this.paymentRepository.findOrderForRetry(
+        orderId,
+        customerId,
+      );
+      if (!order) {
+        throw new NotFoundError('Order not found');
+      }
+      if (order.status !== order_status.PENDING) {
+        throw new BadRequestError(
+          'Only PENDING orders can be retried for payment',
+        );
+      }
+      totalAmount = Number(order.total_amount);
+      orderCode = order.order_code;
+    } else {
+      const {
+        subtotal,
+        discountAmount,
+        finalShippingFee,
+        totalAmount: checkoutTotalAmount,
+        selectedItems,
+        address,
+        coupon,
+      } = await this.checkoutStateUseCase.execute(dto, customerId);
+
+      const order = await this.paymentRepository.transaction(async (tx) => {
+        let orderAddress = address;
+
+        if (!address.id) {
+          orderAddress = await this.addressService.create(
+            customerId,
+            {
+              first_name: address.first_name,
+              last_name: address.last_name,
+              email: address.email || '',
+              company: address.company ?? undefined,
+              receiver_name: address.receiver_name || '',
+              phone: address.phone,
+              address_line1: address.address_line1,
+              address_line2: address.address_line2 ?? undefined,
+              city: address.city,
+              state: address.state ?? undefined,
+              country: address.country,
+              postal_code: address.postal_code,
+              note: address.note ?? undefined,
+              is_default: false,
+            },
+            tx,
+          );
+        }
+
+        const newOrder = await this.orderService.createOrder(
+          customerId,
+          orderAddress,
+          selectedItems,
+          coupon,
+          subtotal,
+          discountAmount,
+          finalShippingFee,
+          checkoutTotalAmount,
+          dto.note,
+          tx,
+        );
+
+        if (coupon) {
+          await this.couponService.applyCoupon(
+            coupon.id,
+            customerId,
+            newOrder.id,
+            tx,
+          );
+        }
+
+        return newOrder;
+      });
+
+      orderId = order.id;
+      orderCode = order.order_code;
+      totalAmount = checkoutTotalAmount;
+    }
+
+    if (dto.payment_method === payment_method.CASH_ON_DELIVERY) {
+      const payment = await this.paymentRepository.createPayment({
+        order_id: orderId,
+        status: payment_status.PENDING,
+        payment_method: payment_method.CASH_ON_DELIVERY,
+        amount: new Prisma.Decimal(totalAmount),
+        transaction_id: `cod_${orderId}`,
+        client_secret: null,
+        gateway_ref: `cod_${orderId}`,
+      });
+
+      await this.paymentRepository.deleteCartItemsByIds(
+        dto.selected_item_ids ?? [],
+      );
+
+      await this.orderNotificationService.sendOrderConfirmation(orderId);
+
+      return { order: { id: orderId, order_code: orderCode }, payment };
+    }
+
+    if (totalAmount === 0) {
+      const payment = await this.paymentRepository.transaction(async (tx) => {
+        const freePayment = await this.paymentRepository.createPayment(
+          {
+            order_id: orderId,
+            status: payment_status.PAID,
+            payment_method: payment_method.STRIPE,
+            amount: new Prisma.Decimal(0),
+            transaction_id: `free_${orderId}`,
+            client_secret: null,
+            gateway_ref: `free_${orderId}`,
+            paid_at: new Date(),
+            gateway_data: {
+              provider: 'stripe',
+              skipped_payment_intent: true,
+              reason:
+                'Stripe PaymentIntent does not support a zero amount charge.',
+              total_amount: '0.00',
+              currency: 'gbp',
+            } as Prisma.InputJsonValue,
+          },
+          tx,
+        );
+
+        await this.fulfillPaidOrderUseCase.execute(orderId, customerId, tx);
+        await this.paymentRepository.maybeIncrementSoldCountForCompletedOrder(
+          orderId,
+          tx,
+        );
+
+        return freePayment;
+      });
+
+      await this.orderNotificationService.sendOrderConfirmation(orderId);
+
+      return {
+        order: { id: orderId, order_code: orderCode },
+        payment,
+      };
+    }
+
+    if (totalAmount < 0.3) {
+      throw new BadRequestError(
+        'The minimum order amount for card payments is £0.30. Please add more items to your cart or use a different payment method.',
+      );
+    }
+
+    const intent = await this.stripe.paymentIntents.create({
+      amount: Math.round(totalAmount * 100),
+      currency: 'gbp',
+      automatic_payment_methods: { enabled: true },
+      metadata: {
+        customer_id: customerId,
+        order_id: orderId,
+        total_amount: totalAmount.toFixed(2),
+      },
+    });
+
+    const payment = await this.paymentRepository.createPayment({
+      order_id: orderId,
+      status: payment_status.PENDING,
+      payment_method: payment_method.STRIPE,
+      amount: new Prisma.Decimal(totalAmount),
+      transaction_id: intent.id,
+      payment_intent_id: intent.id,
+      client_secret: intent.client_secret,
+      gateway_ref: intent.id,
+    });
+
+    return {
+      order: { id: orderId, order_code: orderCode },
+      payment,
+    };
+  }
+}
