@@ -114,7 +114,7 @@ export function VariantModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:max-w-150 sm:rounded-lg sm:px-6">
+      <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-y-auto rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-lg sm:px-6">
         <form
           onSubmit={(e) => {
             e.stopPropagation();

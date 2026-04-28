@@ -1,6 +1,8 @@
 import { registerAs } from '@nestjs/config';
 
+// client.config.ts
 export default registerAs('client', () => ({
-  postcodesApi: process.env.GET_API_AREA || 'https://api.postcodes.io',
-  photonApi: process.env.PHOTON_API_URL || 'https://photon.komoot.io/api/',
+  nominatimBaseUrl:
+    process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org',
+  nominatimUserAgent: process.env.NOMINATIM_USER_AGENT || 'ecommerce-base/1.0',
 }));

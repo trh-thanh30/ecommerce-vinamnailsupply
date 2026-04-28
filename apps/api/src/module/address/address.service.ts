@@ -185,7 +185,7 @@ export class AddressService {
    * Search for addresses using common geocoding service.
    */
   async searchAddress(query: string) {
-    return this.commonService.searchAddress(query);
+    return await this.commonService.search(query);
   }
 
   /**

@@ -29,6 +29,9 @@ interface ParcelGroup {
   chargeableWeight: number;
 }
 
+const DEFAULT_PARCEL_TYPE = 'SMALL_PARCEL';
+const DEFAULT_SHIPPING_WEIGHT_KG = 0.1;
+
 @Injectable()
 export class GetShippingQuoteUseCase {
   constructor(private readonly shippingRepository: ShippingRepository) {}
@@ -154,13 +157,7 @@ export class GetShippingQuoteUseCase {
     const groups = new Map<string, number>();
 
     for (const item of items) {
-      const parcelType = item.product.parcel_type;
-      if (!parcelType) {
-        throw new BadRequestException(
-          `Missing parcel type for product ${item.product.id}`,
-        );
-      }
-
+      const parcelType = this.resolveParcelType(item.product.parcel_type);
       const chargeableWeight = this.calculateChargeableWeight(item);
       const quantity = item.quantity || 1;
       groups.set(
@@ -175,6 +172,10 @@ export class GetShippingQuoteUseCase {
         chargeableWeight: Number(chargeableWeight.toFixed(2)),
       }),
     );
+  }
+
+  private resolveParcelType(parcelType?: string | null) {
+    return parcelType?.trim() || DEFAULT_PARCEL_TYPE;
   }
 
   private calculateChargeableWeight(item: ShippingQuoteCartItem) {
@@ -192,18 +193,14 @@ export class GetShippingQuoteUseCase {
       item.product.height,
     );
 
-    if (!weight) {
-      throw new BadRequestException(
-        `Missing shipping weight for product ${item.product.id}`,
-      );
-    }
+    const resolvedWeight = weight || DEFAULT_SHIPPING_WEIGHT_KG;
 
     if (!length || !width || !height) {
-      return weight;
+      return resolvedWeight;
     }
 
     const volumetricWeight = (length * width * height) / 5000;
-    return Math.max(weight, volumetricWeight);
+    return Math.max(resolvedWeight, volumetricWeight);
   }
 
   private resolveNumber(
