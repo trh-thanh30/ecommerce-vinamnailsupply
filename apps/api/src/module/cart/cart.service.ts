@@ -75,7 +75,7 @@ export class CartService {
     selectedItemIds: string[],
     tx?: Prisma.TransactionClient,
   ) {
-    // ✅ check cart trước khi dùng
+    // Check cart before reading selected items.
     const cart = await this.getCart(customerId, tx);
     const customerTier = await this.getCustomerTier(
       customerId,
@@ -132,7 +132,7 @@ export class CartService {
     });
   }
 
-  // ✅ xoá items thay vì xoá cart record
+  // Clear cart items without deleting the cart record.
   async clearCart(customerId: string, tx?: Prisma.TransactionClient) {
     const client = tx || this.prisma;
     const cart = await this.getCart(customerId, tx);
@@ -145,20 +145,27 @@ export class CartService {
   async addItem(dto: AddCartItemDto, customerId: string) {
     const cart = await this.getCart(customerId);
 
-    // ✅ thêm guard sau getCart
+    // Guard against a missing cart after lookup.
     if (!cart?.id) {
       throw new NotFoundError('Cart is not found');
     }
 
     const product = await this.prisma.product.findUnique({
       where: { id: dto.product_id },
-      include: { variants: true },
+      include: {
+        inventory: true,
+        variants: {
+          where: { is_deleted: false },
+          include: { inventory: true },
+        },
+      },
     });
 
     if (!product) throw new NotFoundError('Product not found');
 
     const hasVariants = product.variants?.length > 0;
     let variantId: string | null = null;
+    let selectedVariant: (typeof product.variants)[number] | null = null;
 
     if (hasVariants) {
       if (!dto.variant_id) {
@@ -169,12 +176,13 @@ export class CartService {
       const variant = product.variants.find((v) => v.id === dto.variant_id);
       if (!variant) throw new NotFoundError('Variant not found');
 
-      // ✅ check variant có active không
+      // Reject inactive variants.
       if (!variant.is_active) {
         throw new BadRequestError('Variant is not active ');
       }
 
       variantId = variant.id;
+      selectedVariant = variant;
     }
 
     const existingItem = await this.prisma.cartItem.findFirst({
@@ -184,11 +192,13 @@ export class CartService {
         variant_id: variantId,
       },
     });
+    const requestedQuantity = (existingItem?.quantity ?? 0) + dto.quantity;
+    this.assertAvailableQuantity(selectedVariant ?? product, requestedQuantity);
 
     if (existingItem) {
       return this.prisma.cartItem.update({
         where: { id: existingItem.id },
-        data: { quantity: existingItem.quantity + dto.quantity },
+        data: { quantity: requestedQuantity },
         include: { product: true, variant: true },
       });
     }
@@ -209,8 +219,14 @@ export class CartService {
 
     const item = await this.prisma.cartItem.findFirst({
       where: { id: itemId, cart_id: cart.id },
+      include: {
+        product: { include: { inventory: true } },
+        variant: { include: { inventory: true } },
+      },
     });
     if (!item) throw new NotFoundError('Cart item not found');
+
+    this.assertAvailableQuantity(item.variant ?? item.product, dto.quantity);
 
     return this.prisma.cartItem.update({
       where: { id: itemId },
@@ -337,5 +353,23 @@ export class CartService {
         };
       }),
     };
+  }
+
+  private assertAvailableQuantity(
+    item: {
+      quantity: number;
+      inventory?: { quantity: number; reserved: number } | null;
+    },
+    requestedQuantity: number,
+  ) {
+    const availableQuantity = item.inventory
+      ? item.inventory.quantity - item.inventory.reserved
+      : item.quantity;
+
+    if (requestedQuantity > availableQuantity) {
+      throw new BadRequestError(
+        `Only ${Math.max(0, availableQuantity)} item(s) available in stock`,
+      );
+    }
   }
 }
