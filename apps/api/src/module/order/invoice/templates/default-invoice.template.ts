@@ -108,6 +108,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
           <style>
             * { box-sizing: border-box; }
             body { margin: 0; color: ${escapeCss(setting.primary_color)}; font-family: ${escapeCssFont(setting.font_family)}, Arial, sans-serif; font-size: 13px; }
+            .invoice-page { padding: 24px 28px; }
             .header { display: flex; justify-content: space-between; gap: 32px; border-bottom: 2px solid ${escapeCss(setting.primary_color)}; padding-bottom: 22px; }
             .brand { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
             .muted { color: ${escapeCss(setting.secondary_color)}; font-size: 12px; line-height: 1.5; }
@@ -130,59 +131,61 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
           </style>
         </head>
         <body>
-          <div class="header">
-            <div>
-              <div class="brand">${escapeHtml(setting.brand_name)}</div>
-              <div class="muted">${escapeHtml(setting.business_address)}</div>
-              <div class="muted">Email: ${escapeHtml(setting.contact_email)}</div>
+          <div class="invoice-page">
+            <div class="header">
+              <div>
+                <div class="brand">${escapeHtml(setting.brand_name)}</div>
+                <div class="muted">${escapeHtml(setting.business_address)}</div>
+                <div class="muted">Email: ${escapeHtml(setting.contact_email)}</div>
+              </div>
+              <div class="title">
+                <h1>${escapeHtml(setting.invoice_title)}</h1>
+                <div class="muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(order.order_code)}</div>
+                <div class="muted">${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
+              </div>
             </div>
-            <div class="title">
-              <h1>${escapeHtml(setting.invoice_title)}</h1>
-              <div class="muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(order.order_code)}</div>
-              <div class="muted">${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
+
+            <div class="section grid">
+              <div>
+                <div class="label">${escapeHtml(setting.customer_label)}</div>
+                <div class="value">${escapeHtml(customerName)}</div>
+                <div class="muted">${escapeHtml(phone)}</div>
+                <div class="muted">${escapeHtml(address)}</div>
+              </div>
+              <div>
+                <div class="label">${escapeHtml(setting.payment_label)}</div>
+                ${
+                  setting.show_payment_status
+                    ? `<div class="value">${escapeHtml(latestPayment?.status ?? 'PENDING')}</div>`
+                    : ''
+                }
+                ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
+              </div>
             </div>
-          </div>
 
-          <div class="section grid">
-            <div>
-              <div class="label">${escapeHtml(setting.customer_label)}</div>
-              <div class="value">${escapeHtml(customerName)}</div>
-              <div class="muted">${escapeHtml(phone)}</div>
-              <div class="muted">${escapeHtml(address)}</div>
+            <table>
+              <thead>
+                <tr>
+                  <th align="left">${escapeHtml(setting.products_label)}</th>
+                  <th class="right">${escapeHtml(setting.price_label)}</th>
+                  <th class="center">${escapeHtml(setting.quantity_label)}</th>
+                  <th class="right">${escapeHtml(setting.amount_label)}</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+
+            <div class="totals">
+              <div class="total-row"><span>${escapeHtml(setting.subtotal_label)}</span><span>${formatMoney(order.subtotal)}</span></div>
+              <div class="total-row"><span>${escapeHtml(setting.discount_label)}</span><span>${formatMoney(order.discount_amount)}</span></div>
+              <div class="total-row"><span>${escapeHtml(setting.shipping_label)}</span><span>${formatMoney(order.shipping_fee)}</span></div>
+              <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}</span><span>${formatMoney(order.total_amount)}</span></div>
             </div>
-            <div>
-              <div class="label">${escapeHtml(setting.payment_label)}</div>
-              ${
-                setting.show_payment_status
-                  ? `<div class="value">${escapeHtml(latestPayment?.status ?? 'PENDING')}</div>`
-                  : ''
-              }
-              ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
+
+            <div class="footer">
+              <div>${escapeHtml(setting.sold_by_label)}: ${escapeHtml(setting.seller_name)}</div>
+              <div>${escapeHtml(setting.footer_note)}</div>
             </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th align="left">${escapeHtml(setting.products_label)}</th>
-                <th class="right">${escapeHtml(setting.price_label)}</th>
-                <th class="center">${escapeHtml(setting.quantity_label)}</th>
-                <th class="right">${escapeHtml(setting.amount_label)}</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-
-          <div class="totals">
-            <div class="total-row"><span>${escapeHtml(setting.subtotal_label)}</span><span>${formatMoney(order.subtotal)}</span></div>
-            <div class="total-row"><span>${escapeHtml(setting.discount_label)}</span><span>${formatMoney(order.discount_amount)}</span></div>
-            <div class="total-row"><span>${escapeHtml(setting.shipping_label)}</span><span>${formatMoney(order.shipping_fee)}</span></div>
-            <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}</span><span>${formatMoney(order.total_amount)}</span></div>
-          </div>
-
-          <div class="footer">
-            <div>${escapeHtml(setting.sold_by_label)}: ${escapeHtml(setting.seller_name)}</div>
-            <div>${escapeHtml(setting.footer_note)}</div>
           </div>
         </body>
       </html>

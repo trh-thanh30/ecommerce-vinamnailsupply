@@ -14,7 +14,6 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { cn } from '@repo/ui/lib/utils';
 import { Eye, FileText, Loader2, Palette, Save, Type } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo } from 'react';
@@ -152,11 +151,6 @@ export function InvoiceSettingForm({
             </Section>
 
             <Section title="Style & Options" icon={<Palette className="h-4 w-4" />}>
-              <TemplatePicker
-                disabled={isLoading || isPending}
-                form={form}
-                value={values.template_key}
-              />
               <div className="grid gap-4 md:grid-cols-2">
                 <Field name="font_family" form={form} label="Font">
                   <select
@@ -223,14 +217,17 @@ export function InvoiceSettingForm({
       </Card>
 
       <Card className="overflow-hidden">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
-            Live Preview
-          </CardTitle>
-          <CardDescription>
-            Preview uses sample order data and follows the generated PDF layout.
-          </CardDescription>
+        <CardHeader className="gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Live Preview
+            </CardTitle>
+            <CardDescription>
+              Preview uses sample order data and follows the generated PDF layout.
+            </CardDescription>
+          </div>
+          <TemplateSelect disabled={isLoading || isPending} form={form} />
         </CardHeader>
         <CardContent className="overflow-auto bg-muted/30 p-4 h-full">
           <InvoicePreview values={previewValues} />
@@ -240,48 +237,26 @@ export function InvoiceSettingForm({
   );
 }
 
-function TemplatePicker({
+function TemplateSelect({
   disabled,
   form,
-  value,
 }: {
   disabled: boolean;
   form: ReturnType<typeof useForm<InvoiceSettingFormValues>>;
-  value: InvoiceSettingFormValues['template_key'];
 }) {
   return (
     <Field name="template_key" form={form} label="Template">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {INVOICE_TEMPLATE_OPTIONS.map((template) => {
-          const isActive = value === template.value;
-
-          return (
-            <button
-              key={template.value}
-              type="button"
-              disabled={disabled}
-              onClick={() =>
-                form.setValue('template_key', template.value, {
-                  shouldDirty: true,
-                  shouldTouch: true,
-                  shouldValidate: true,
-                })
-              }
-              className={cn(
-                'min-h-24 rounded-md border bg-background p-3 text-left text-sm transition-colors',
-                'hover:border-primary/60 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50',
-                isActive && 'border-primary bg-primary/5 ring-1 ring-primary',
-              )}
-              aria-pressed={isActive}
-            >
-              <span className="block font-medium">{template.label}</span>
-              <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                {template.description}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <select
+        disabled={disabled}
+        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-56"
+        {...form.register('template_key')}
+      >
+        {INVOICE_TEMPLATE_OPTIONS.map((template) => (
+          <option key={template.value} value={template.value}>
+            {template.label}
+          </option>
+        ))}
+      </select>
     </Field>
   );
 }
