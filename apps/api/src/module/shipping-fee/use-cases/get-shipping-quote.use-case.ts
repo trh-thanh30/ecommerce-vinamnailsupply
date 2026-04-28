@@ -1,36 +1,33 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  DEFAULT_PARCEL_TYPE,
+  DEFAULT_SHIPPING_WEIGHT_KG,
+} from 'app/module/shipping-fee/constant';
+import {
+  ParcelGroup,
+  ShippingQuoteCartItem,
+} from 'app/module/shipping-fee/types';
 import { ShippingRepository } from '../repository/shipping-fee.repository';
 
-export interface ShippingQuoteCartItem {
-  quantity: number;
-  product: {
-    id: string;
-    name?: string | null;
-    is_physical?: boolean;
-    weight?: number | string | null;
-    length?: number | string | null;
-    width?: number | string | null;
-    height?: number | string | null;
-    parcel_type?: string | null;
-    is_liquid?: boolean;
-    is_flammable?: boolean;
-  };
-  variant?: {
-    id: string;
-    weight?: number | string | null;
-    length?: number | string | null;
-    width?: number | string | null;
-    height?: number | string | null;
-  } | null;
-}
+type ActiveShippingZone = Awaited<
+  ReturnType<ShippingRepository['findActiveZones']>
+>[number];
 
-interface ParcelGroup {
-  parcelType: string;
-  chargeableWeight: number;
-}
+type ShippingRateMatch = Awaited<
+  ReturnType<ShippingRepository['findRatesForParcelGroup']>
+>[number];
 
-const DEFAULT_PARCEL_TYPE = 'SMALL_PARCEL';
-const DEFAULT_SHIPPING_WEIGHT_KG = 0.1;
+type ParcelRateQuote = {
+  parcel_type: string;
+  chargeable_weight: number;
+  price: number;
+};
+
+type ShippingServiceRateGroup = {
+  service: ShippingRateMatch['service'];
+  totalPrice: number;
+  parcelRates: ParcelRateQuote[];
+};
 
 @Injectable()
 export class GetShippingQuoteUseCase {
@@ -53,14 +50,7 @@ export class GetShippingQuoteUseCase {
       (item) => item.product.is_flammable,
     );
     const parcelGroups = this.groupByParcelType(physicalItems);
-    const ratesByService = new Map<
-      string,
-      {
-        service: any;
-        totalPrice: number;
-        parcelRates: any[];
-      }
-    >();
+    const ratesByService = new Map<string, ShippingServiceRateGroup>();
 
     for (const group of parcelGroups) {
       const rates = await this.shippingRepository.findRatesForParcelGroup({
@@ -69,7 +59,7 @@ export class GetShippingQuoteUseCase {
         chargeableWeight: group.chargeableWeight,
       });
 
-      const supportedRates = rates.filter((rate: any) => {
+      const supportedRates = rates.filter((rate) => {
         if (containsLiquid && !rate.service.supports_liquid) return false;
         if (containsFlammable && !rate.service.supports_flammable) return false;
         return true;
@@ -130,15 +120,12 @@ export class GetShippingQuoteUseCase {
     };
   }
 
-  private async detectZone(postcode: string) {
+  private async detectZone(postcode: string): Promise<ActiveShippingZone> {
     const normalizedPostcode = this.normalizePostcode(postcode);
     const zones = await this.shippingRepository.findActiveZones('UK');
-    const zone = zones
-      .sort(
-        (a: any, b: any) =>
-          b.postcode_pattern.length - a.postcode_pattern.length,
-      )
-      .find((candidate: any) =>
+    const zone = [...zones]
+      .sort((a, b) => b.postcode_pattern.length - a.postcode_pattern.length)
+      .find((candidate) =>
         String(candidate.postcode_pattern).toUpperCase() === '*'
           ? true
           : normalizedPostcode.startsWith(

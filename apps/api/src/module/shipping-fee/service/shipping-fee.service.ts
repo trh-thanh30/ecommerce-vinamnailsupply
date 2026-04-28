@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ShippingQuoteCartItem } from 'app/module/shipping-fee/types';
 import {
   CreateShippingCarrierDto,
   CreateShippingRateDto,
@@ -10,10 +11,7 @@ import {
   UpdateShippingZoneDto,
 } from '../dto/shipping-config.dto';
 import { ShippingRepository } from '../repository/shipping-fee.repository';
-import {
-  GetShippingQuoteUseCase,
-  ShippingQuoteCartItem,
-} from '../use-cases/get-shipping-quote.use-case';
+import { GetShippingQuoteUseCase } from '../use-cases/get-shipping-quote.use-case';
 
 @Injectable()
 export class ShippingService {
