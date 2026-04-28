@@ -39,7 +39,7 @@ import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import { Edit, Loader2, Power, PowerOff, Trash2 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Children, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   useCreateShippingCarrier,
@@ -998,18 +998,70 @@ function ConfigList({
   emptyText: string;
   headers: [string, string, string, string, string];
 }) {
-  if (!children || (Array.isArray(children) && children.length === 0)) {
+  const items = useMemo(() => Children.toArray(children), [children]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const pagedItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const scrollToListTop = useCallback(() => {
+    rootRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, []);
+
+  const goToPage = useCallback(
+    (page: number) => {
+      setCurrentPage(page);
+      window.requestAnimationFrame(scrollToListTop);
+    },
+    [scrollToListTop],
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [items.length]);
+
+  if (items.length === 0) {
     return <p className="text-sm text-muted-foreground">{emptyText}</p>;
   }
 
   return (
-    <div className="max-h-80 space-y-3 overflow-y-auto sm:space-y-0 sm:rounded-md sm:border">
-      <div className="sticky top-0 z-10 hidden gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
-        {headers.map((header) => (
-          <div key={header}>{header}</div>
-        ))}
+    <div ref={rootRef} className="space-y-3">
+      <div className="space-y-3 sm:space-y-0 sm:rounded-md sm:border">
+        <div className="hidden gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
+          {headers.map((header) => (
+            <div key={header}>{header}</div>
+          ))}
+        </div>
+        {pagedItems}
       </div>
-      {children}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+          <span>
+            Page {currentPage} / {totalPages}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= totalPages}
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function ShippingFeeTable() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(10);
   const deleteRate = useDeleteShippingRate();
   const toast = useToast();
 

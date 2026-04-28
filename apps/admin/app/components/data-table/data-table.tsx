@@ -69,6 +69,32 @@ export function DataTable<T>({
   getRowId,
 }: DataTableProps<T>) {
   const [expandedRows, setExpandedRows] = React.useState<Set<string>>(new Set());
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+
+  const scrollToTableTop = React.useCallback(() => {
+    const tableRoot = rootRef.current;
+    tableRoot?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const scrollParent = tableRoot?.closest('main');
+    if (scrollParent instanceof HTMLElement) {
+      scrollParent.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handlePageChange = React.useCallback(
+    (page: number) => {
+      onPageChange?.(page);
+      window.requestAnimationFrame(scrollToTableTop);
+    },
+    [onPageChange, scrollToTableTop],
+  );
+
+  const handlePageSizeChange = React.useCallback(
+    (size: number) => {
+      onPageSizeChange?.(size);
+      window.requestAnimationFrame(scrollToTableTop);
+    },
+    [onPageSizeChange, scrollToTableTop],
+  );
 
   const toggleRow = (id: string) => {
     setExpandedRows((prev) => {
@@ -100,7 +126,7 @@ export function DataTable<T>({
   const showSkeletons = isLoading && data.length === 0;
 
   return (
-    <div className="relative flex min-w-0 flex-col gap-4 md:h-full">
+    <div ref={rootRef} className="relative flex min-w-0 flex-col gap-4 md:h-full">
       {renderMobileCard && (
         <div className="space-y-3 md:hidden">
           {showSkeletons ? (
@@ -253,7 +279,7 @@ export function DataTable<T>({
               <span>Rows per page:</span>
               <Select
                 value={pageSize.toString()}
-                onValueChange={(value) => onPageSizeChange?.(Number(value))}
+                onValueChange={(value) => handlePageSizeChange(Number(value))}
               >
                 <SelectTrigger className="h-8 w-[70px]">
                   <SelectValue placeholder={pageSize} />
@@ -281,7 +307,7 @@ export function DataTable<T>({
                   size={'sm'}
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage > 1) onPageChange?.(currentPage - 1);
+                    if (currentPage > 1) handlePageChange(currentPage - 1);
                   }}
                   className={currentPage <= 1 ? 'pointer-events-none opacity-50' : ''}
                 />
@@ -298,7 +324,7 @@ export function DataTable<T>({
                       isActive={page === currentPage}
                       onClick={(e) => {
                         e.preventDefault();
-                        onPageChange?.(page as number);
+                        handlePageChange(page as number);
                       }}
                     >
                       {page}
@@ -318,7 +344,7 @@ export function DataTable<T>({
                   size={'sm'}
                   onClick={(e) => {
                     e.preventDefault();
-                    if (currentPage < totalPages) onPageChange?.(currentPage + 1);
+                    if (currentPage < totalPages) handlePageChange(currentPage + 1);
                   }}
                   className={currentPage >= totalPages ? 'pointer-events-none opacity-50' : ''}
                 />
