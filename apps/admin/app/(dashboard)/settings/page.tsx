@@ -1,5 +1,5 @@
-import { SettingsView } from '@/app/views/settings/SettingsView';
+import { redirect } from 'next/navigation';
 
 export default function SettingsPage() {
-  return <SettingsView />;
+  redirect('/settings/profile');
 }

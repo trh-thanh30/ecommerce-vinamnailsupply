@@ -1,0 +1,413 @@
+'use client';
+
+import { useInvoicePreview } from '@/app/features/settings/hooks/use-settings';
+import { invoiceSettingSchema, type InvoiceSettingFormValues } from '@/app/schema/settings.schema';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  DEFAULT_INVOICE_SETTING_VALUES,
+  INVOICE_FONT_OPTIONS,
+  INVOICE_TEMPLATE_OPTIONS,
+  useDebounce,
+  type InvoiceSetting,
+} from '@repo/shared';
+import { Button } from '@repo/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
+import { Eye, FileText, Loader2, Palette, Save, Type } from 'lucide-react';
+import type React from 'react';
+import { useEffect, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+
+interface InvoiceSettingFormProps {
+  setting?: InvoiceSetting;
+  isLoading: boolean;
+  isPending: boolean;
+  onSubmit: (data: InvoiceSettingFormValues) => void;
+}
+
+export function InvoiceSettingForm({
+  setting,
+  isLoading,
+  isPending,
+  onSubmit,
+}: InvoiceSettingFormProps) {
+  const form = useForm<InvoiceSettingFormValues>({
+    resolver: zodResolver(invoiceSettingSchema),
+    defaultValues: getDefaultValues(setting),
+  });
+  const values = form.watch();
+  const serializedValues = JSON.stringify(values);
+  const debouncedSerializedValues = useDebounce(serializedValues, 350);
+  const previewValues = useMemo(
+    () => JSON.parse(debouncedSerializedValues) as InvoiceSettingFormValues,
+    [debouncedSerializedValues],
+  );
+
+  useEffect(() => {
+    form.reset(getDefaultValues(setting));
+  }, [form, setting]);
+
+  return (
+    <div className="grid gap-6 2xl:grid-cols-[minmax(0,0.95fr)_minmax(640px,1.05fr)]">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Invoice Builder
+          </CardTitle>
+          <CardDescription>
+            Customize invoice content, labels, colors, and display options.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Section title="Business Content" icon={<FileText className="h-4 w-4" />}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field name="brand_name" form={form} label="Brand Name">
+                  <Input disabled={isLoading || isPending} {...form.register('brand_name')} />
+                </Field>
+                <Field name="contact_email" form={form} label="Contact Email">
+                  <Input disabled={isLoading || isPending} {...form.register('contact_email')} />
+                </Field>
+              </div>
+              <Field name="business_address" form={form} label="Business Address">
+                <Textarea
+                  disabled={isLoading || isPending}
+                  {...form.register('business_address')}
+                />
+              </Field>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field name="seller_name" form={form} label="Seller Name">
+                  <Input disabled={isLoading || isPending} {...form.register('seller_name')} />
+                </Field>
+                <Field name="payment_note" form={form} label="Payment Note">
+                  <Input
+                    disabled={isLoading || isPending}
+                    placeholder="Optional"
+                    {...form.register('payment_note')}
+                  />
+                </Field>
+              </div>
+              <Field name="footer_note" form={form} label="Footer Note">
+                <Textarea disabled={isLoading || isPending} {...form.register('footer_note')} />
+              </Field>
+            </Section>
+
+            <Section title="Labels" icon={<Type className="h-4 w-4" />}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field name="invoice_title" form={form} label="Invoice Title">
+                  <Input disabled={isLoading || isPending} {...form.register('invoice_title')} />
+                </Field>
+                <Field name="customer_label" form={form} label="Customer Label">
+                  <Input disabled={isLoading || isPending} {...form.register('customer_label')} />
+                </Field>
+                <Field name="invoice_number_label" form={form} label="Number Label">
+                  <Input
+                    disabled={isLoading || isPending}
+                    {...form.register('invoice_number_label')}
+                  />
+                </Field>
+                <Field name="invoice_date_label" form={form} label="Date Label">
+                  <Input
+                    disabled={isLoading || isPending}
+                    {...form.register('invoice_date_label')}
+                  />
+                </Field>
+                <Field name="payment_label" form={form} label="Payment Label">
+                  <Input disabled={isLoading || isPending} {...form.register('payment_label')} />
+                </Field>
+                <Field name="products_label" form={form} label="Products Label">
+                  <Input disabled={isLoading || isPending} {...form.register('products_label')} />
+                </Field>
+                <Field name="price_label" form={form} label="Price Label">
+                  <Input disabled={isLoading || isPending} {...form.register('price_label')} />
+                </Field>
+                <Field name="quantity_label" form={form} label="Quantity Label">
+                  <Input disabled={isLoading || isPending} {...form.register('quantity_label')} />
+                </Field>
+                <Field name="amount_label" form={form} label="Amount Label">
+                  <Input disabled={isLoading || isPending} {...form.register('amount_label')} />
+                </Field>
+                <Field name="sold_by_label" form={form} label="Sold By Label">
+                  <Input disabled={isLoading || isPending} {...form.register('sold_by_label')} />
+                </Field>
+                <Field name="subtotal_label" form={form} label="Subtotal Label">
+                  <Input disabled={isLoading || isPending} {...form.register('subtotal_label')} />
+                </Field>
+                <Field name="discount_label" form={form} label="Discount Label">
+                  <Input disabled={isLoading || isPending} {...form.register('discount_label')} />
+                </Field>
+                <Field name="shipping_label" form={form} label="Shipping Label">
+                  <Input disabled={isLoading || isPending} {...form.register('shipping_label')} />
+                </Field>
+                <Field name="grand_total_label" form={form} label="Grand Total Label">
+                  <Input
+                    disabled={isLoading || isPending}
+                    {...form.register('grand_total_label')}
+                  />
+                </Field>
+              </div>
+            </Section>
+
+            <Section title="Style & Options" icon={<Palette className="h-4 w-4" />}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field name="template_key" form={form} label="Template">
+                  <select
+                    disabled={isLoading || isPending}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    {...form.register('template_key')}
+                  >
+                    {INVOICE_TEMPLATE_OPTIONS.map((template) => (
+                      <option key={template.value} value={template.value}>
+                        {template.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field name="font_family" form={form} label="Font">
+                  <select
+                    disabled={isLoading || isPending}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    {...form.register('font_family')}
+                  >
+                    {INVOICE_FONT_OPTIONS.map((font) => (
+                      <option key={font} value={font}>
+                        {font}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <ColorField
+                  name="primary_color"
+                  form={form}
+                  label="Primary Color"
+                  disabled={isLoading || isPending}
+                />
+                <ColorField
+                  name="secondary_color"
+                  form={form}
+                  label="Secondary Color"
+                  disabled={isLoading || isPending}
+                />
+                <ColorField
+                  name="accent_color"
+                  form={form}
+                  label="Table Header Color"
+                  disabled={isLoading || isPending}
+                />
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <ToggleField
+                  checked={values.show_sku}
+                  disabled={isLoading || isPending}
+                  label="Show item SKU"
+                  onChange={(checked) => form.setValue('show_sku', checked, { shouldDirty: true })}
+                />
+                <ToggleField
+                  checked={values.show_payment_status}
+                  disabled={isLoading || isPending}
+                  label="Show payment status"
+                  onChange={(checked) =>
+                    form.setValue('show_payment_status', checked, { shouldDirty: true })
+                  }
+                />
+              </div>
+            </Section>
+
+            <div className="flex justify-stretch pt-2 sm:justify-end">
+              <Button type="submit" disabled={isLoading || isPending} className="w-full sm:w-auto">
+                {isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="mr-2 h-4 w-4" />
+                )}
+                Save Invoice Template
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Eye className="h-5 w-5" />
+            Live Preview
+          </CardTitle>
+          <CardDescription>
+            Preview uses sample order data and follows the generated PDF layout.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-auto bg-muted/30 p-4 h-full">
+          <InvoicePreview values={previewValues} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function InvoicePreview({ values }: { values: InvoiceSettingFormValues }) {
+  const { data: html, isError, isLoading } = useInvoicePreview(values);
+
+  if (isLoading && !html) {
+    return (
+      <div className="flex min-h-120 items-center justify-center rounded-md border bg-background text-sm text-muted-foreground">
+        Rendering preview...
+      </div>
+    );
+  }
+  console.log(html);
+
+  if (isError) {
+    return (
+      <div className="flex min-h-120 items-center justify-center rounded-md border bg-background text-sm text-red-500">
+        Unable to render invoice preview.
+      </div>
+    );
+  }
+
+  return (
+    <iframe
+      title="Invoice preview"
+      sandbox=""
+      srcDoc={html}
+      className="mx-auto h-[760px] w-full min-w-[640px] max-w-[900px] rounded-md border bg-white shadow-sm"
+    />
+  );
+}
+
+function Section({
+  children,
+  icon,
+  title,
+}: {
+  children: React.ReactNode;
+  icon: React.ReactNode;
+  title: string;
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        {icon}
+        {title}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      {...props}
+      className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+    />
+  );
+}
+
+function Field({
+  children,
+  form,
+  label,
+  name,
+}: {
+  children: React.ReactNode;
+  form: ReturnType<typeof useForm<InvoiceSettingFormValues>>;
+  label: string;
+  name: keyof InvoiceSettingFormValues;
+}) {
+  const error = form.formState.errors[name];
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}</Label>
+      {children}
+      {error && <p className="text-xs text-red-500">{String(error.message)}</p>}
+    </div>
+  );
+}
+
+function ColorField({
+  disabled,
+  form,
+  label,
+  name,
+}: {
+  disabled: boolean;
+  form: ReturnType<typeof useForm<InvoiceSettingFormValues>>;
+  label: string;
+  name: 'primary_color' | 'secondary_color' | 'accent_color';
+}) {
+  return (
+    <Field name={name} form={form} label={label}>
+      <div className="flex gap-2">
+        <Input
+          type="color"
+          disabled={disabled}
+          className="h-10 w-12 shrink-0 p-1"
+          {...form.register(name)}
+        />
+        <Input disabled={disabled} {...form.register(name)} />
+      </div>
+    </Field>
+  );
+}
+
+function ToggleField({
+  checked,
+  disabled,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  label: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-11 items-center gap-3 rounded-md border px-3 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      {label}
+    </label>
+  );
+}
+
+function getDefaultValues(setting?: InvoiceSetting): InvoiceSettingFormValues {
+  const defaults = DEFAULT_INVOICE_SETTING_VALUES;
+
+  return {
+    template_key: setting?.template_key ?? defaults.template_key,
+    brand_name: setting?.brand_name ?? defaults.brand_name,
+    business_address: setting?.business_address ?? defaults.business_address,
+    contact_email: setting?.contact_email ?? defaults.contact_email,
+    seller_name: setting?.seller_name ?? defaults.seller_name,
+    footer_note: setting?.footer_note ?? defaults.footer_note,
+    payment_note: setting?.payment_note ?? '',
+    invoice_title: setting?.invoice_title ?? defaults.invoice_title,
+    invoice_number_label: setting?.invoice_number_label ?? defaults.invoice_number_label,
+    invoice_date_label: setting?.invoice_date_label ?? defaults.invoice_date_label,
+    customer_label: setting?.customer_label ?? defaults.customer_label,
+    payment_label: setting?.payment_label ?? defaults.payment_label,
+    products_label: setting?.products_label ?? defaults.products_label,
+    price_label: setting?.price_label ?? defaults.price_label,
+    quantity_label: setting?.quantity_label ?? defaults.quantity_label,
+    amount_label: setting?.amount_label ?? defaults.amount_label,
+    subtotal_label: setting?.subtotal_label ?? defaults.subtotal_label,
+    discount_label: setting?.discount_label ?? defaults.discount_label,
+    shipping_label: setting?.shipping_label ?? defaults.shipping_label,
+    grand_total_label: setting?.grand_total_label ?? defaults.grand_total_label,
+    sold_by_label: setting?.sold_by_label ?? defaults.sold_by_label,
+    primary_color: setting?.primary_color ?? defaults.primary_color,
+    secondary_color: setting?.secondary_color ?? defaults.secondary_color,
+    accent_color: setting?.accent_color ?? defaults.accent_color,
+    font_family: setting?.font_family ?? defaults.font_family,
+    show_sku: setting?.show_sku ?? defaults.show_sku,
+    show_payment_status: setting?.show_payment_status ?? defaults.show_payment_status,
+  };
+}

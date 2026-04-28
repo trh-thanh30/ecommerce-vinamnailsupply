@@ -6,6 +6,7 @@ export {
 export { default as databaseConfig } from './database.config';
 export { default as emailConfig } from './email.config';
 export * from './env.validation';
+export { default as invoiceConfig } from './invoice.config';
 export { default as jobsConfig } from './jobs.config';
 export { default as jwtConfig } from './jwt.config';
 export { default as rateLimitConfig } from './rate-limit.config';

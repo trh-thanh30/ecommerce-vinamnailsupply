@@ -45,6 +45,18 @@ WORKDIR /app
 COPY --from=ffmpeg-source /ffmpeg /usr/local/bin/
 COPY --from=ffmpeg-source /ffprobe /usr/local/bin/
 
+# Chromium is required by puppeteer-core for HTML invoice PDF rendering.
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
+
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+
 # Security: Don't run as root
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 

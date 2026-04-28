@@ -441,7 +441,7 @@ export default function NavHeader() {
                   </p>
                 </div>
 
-                <Link href="/settings" onClick={() => setIsOpen(false)}>
+                <Link href="/settings/profile" onClick={() => setIsOpen(false)}>
                   <Button
                     variant="ghost"
                     className="w-full justify-start gap-2 text-sm font-medium h-9 cursor-pointer hover:bg-accent"

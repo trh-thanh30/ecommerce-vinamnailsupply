@@ -1,0 +1,188 @@
+import { Injectable } from '@nestjs/common';
+import {
+  escapeCss,
+  escapeCssFont,
+  escapeHtml,
+  formatMoney,
+  getInvoiceCustomerInfo,
+  truncate,
+} from '../invoice-template.utils';
+import {
+  InvoiceRenderContext,
+  InvoiceTemplate,
+  InvoiceTemplateKey,
+} from '../invoice.types';
+
+@Injectable()
+export class ReceiptInvoiceTemplate implements InvoiceTemplate {
+  readonly key: InvoiceTemplateKey = 'receipt';
+
+  renderTextLines({ order, setting }: InvoiceRenderContext) {
+    const createdAt = order.created_at.toLocaleDateString('en-GB');
+    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const lines: string[] = [
+      setting.brand_name,
+      `Address: ${setting.business_address}`,
+      setting.contact_email ? `Email: ${setting.contact_email}` : '',
+      setting.invoice_title,
+      `${setting.invoice_number_label}: ${order.order_code}`,
+      `${setting.invoice_date_label}: ${createdAt}`,
+      '',
+      `${setting.customer_label}: ${customerName}`,
+      `Phone: ${phone}`,
+      `Address: ${address}`,
+      '--------------------------------------------------------',
+      `${setting.products_label}/${setting.price_label}           ${setting.quantity_label}       ${setting.amount_label}`,
+    ].filter(Boolean);
+
+    order.items.forEach((item) => {
+      lines.push(truncate(item.name, 54));
+      if (setting.show_sku && item.sku) {
+        lines.push(`SKU: ${item.sku}`);
+      }
+      lines.push(
+        `${formatMoney(item.unit_price).padEnd(24)}${String(item.quantity).padStart(8)}${formatMoney(item.total_price).padStart(15)}`,
+      );
+      lines.push('--------------------------------------------------------');
+    });
+
+    lines.push('');
+    lines.push(
+      `${`${setting.grand_total_label}:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
+    );
+    lines.push(
+      `${`${setting.discount_label}:`.padStart(36)} ${formatMoney(order.discount_amount).padStart(12)}`,
+    );
+    lines.push(
+      `${`${setting.shipping_label}:`.padStart(36)} ${formatMoney(order.shipping_fee).padStart(12)}`,
+    );
+    lines.push(
+      `${`Total payment:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
+    );
+    lines.push('');
+    lines.push(`${setting.sold_by_label}: ${setting.seller_name}`);
+    if (setting.footer_note) {
+      lines.push(setting.footer_note);
+    }
+
+    return lines;
+  }
+
+  renderHtml({ order, setting }: InvoiceRenderContext) {
+    const createdAt = order.created_at.toLocaleDateString('en-GB');
+    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const rows = order.items
+      .map(
+        (item) => `
+          <tr>
+            <td colspan="3" class="item-name">
+              ${escapeHtml(item.name)}
+              ${setting.show_sku && item.sku ? `<div class="muted">SKU: ${escapeHtml(item.sku)}</div>` : ''}
+            </td>
+          </tr>
+          <tr class="item-values">
+            <td>${formatMoney(item.unit_price)}</td>
+            <td class="center">${item.quantity}</td>
+            <td class="right">${formatMoney(item.total_price)}</td>
+          </tr>
+        `,
+      )
+      .join('');
+
+    return `
+      <!doctype html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <style>
+            * { box-sizing: border-box; }
+            @page { size: A4; margin: 18mm 16mm; }
+            body {
+              margin: 0;
+              color: ${escapeCss(setting.primary_color)};
+              font-family: ${escapeCssFont(setting.font_family)}, Georgia, serif;
+              font-size: 14px;
+              line-height: 1.2;
+            }
+            .receipt {
+              width: 420px;
+              max-width: 100%;
+              margin: 0 auto;
+              padding: 18px 0 28px;
+            }
+            .header { text-align: center; }
+            .brand { font-size: 18px; font-weight: 700; margin-bottom: 3px; }
+            .muted { color: ${escapeCss(setting.secondary_color)}; }
+            .title { font-size: 22px; font-weight: 800; letter-spacing: .02em; margin-top: 12px; }
+            .customer { margin-top: 18px; }
+            .customer div { margin-bottom: 2px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+            thead th {
+              border-top: 1px dashed ${escapeCss(setting.primary_color)};
+              border-bottom: 1px dashed ${escapeCss(setting.primary_color)};
+              padding: 5px 0;
+              font-size: 14px;
+              text-align: left;
+            }
+            td { padding: 2px 0; vertical-align: top; }
+            .item-name { padding-top: 6px; }
+            .item-values td { border-bottom: 1px dashed ${escapeCss(setting.primary_color)}; padding-bottom: 5px; }
+            .center { text-align: center; }
+            .right { text-align: right; }
+            .totals { width: 245px; margin: 34px 0 0 auto; font-weight: 700; }
+            .total-row { display: grid; grid-template-columns: 1fr 90px; gap: 16px; margin-bottom: 7px; }
+            .total-row span:first-child { text-align: right; }
+            .total-row span:last-child { text-align: right; }
+            .footer {
+              margin-top: 50px;
+              text-align: center;
+              font-style: italic;
+              color: ${escapeCss(setting.primary_color)};
+            }
+          </style>
+        </head>
+        <body>
+          <main class="receipt">
+            <section class="header">
+              <div class="brand">${escapeHtml(setting.brand_name)}</div>
+              <div>Address: ${escapeHtml(setting.business_address)}</div>
+              <div>Email: ${escapeHtml(setting.contact_email)}</div>
+              <div class="title">${escapeHtml(setting.invoice_title)}</div>
+              <div>${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(order.order_code)}</div>
+              <div>${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
+            </section>
+
+            <section class="customer">
+              <div>${escapeHtml(setting.customer_label)}: ${escapeHtml(customerName)}</div>
+              <div>Phone: ${escapeHtml(phone)}</div>
+              <div>Address: ${escapeHtml(address)}</div>
+            </section>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>${escapeHtml(setting.products_label)}/${escapeHtml(setting.price_label)}</th>
+                  <th class="center">${escapeHtml(setting.quantity_label)}</th>
+                  <th class="right">${escapeHtml(setting.amount_label)}</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+
+            <section class="totals">
+              <div class="total-row"><span>${escapeHtml(setting.grand_total_label)}:</span><span>${formatMoney(order.total_amount)}</span></div>
+              <div class="total-row"><span>${escapeHtml(setting.discount_label)}:</span><span>${formatMoney(order.discount_amount)}</span></div>
+              <div class="total-row"><span>${escapeHtml(setting.shipping_label)}:</span><span>${formatMoney(order.shipping_fee)}</span></div>
+              <div class="total-row"><span>Total payment:</span><span>${formatMoney(order.total_amount)}</span></div>
+            </section>
+
+            <section class="footer">
+              <span>${escapeHtml(setting.sold_by_label)}: ${escapeHtml(setting.seller_name)}</span>
+              ${setting.footer_note ? `<span> | ${escapeHtml(setting.footer_note)}</span>` : ''}
+            </section>
+          </main>
+        </body>
+      </html>
+    `;
+  }
+}

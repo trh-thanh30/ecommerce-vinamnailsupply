@@ -1,3 +1,4 @@
+import { INVOICE_TEMPLATE_KEYS } from '@repo/shared';
 import { z } from 'zod';
 
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
@@ -6,6 +7,8 @@ const optionalText = z
   .trim()
   .transform((value) => (value.length > 0 ? value : undefined))
   .optional();
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex color like #111827');
+const shortLabel = z.string().trim().min(1, 'Required').max(60, 'Too long');
 
 export const adminProfileSchema = z.object({
   full_name: optionalText,
@@ -31,3 +34,55 @@ export const adminChangePasswordSchema = z
 
 export type AdminChangePasswordFormValues = z.infer<typeof adminChangePasswordSchema>;
 export type AdminProfileFormValues = z.infer<typeof adminProfileSchema>;
+
+export const invoiceSettingSchema = z.object({
+  template_key: z.enum(INVOICE_TEMPLATE_KEYS),
+  brand_name: z.string().trim().min(1, 'Brand name is required').max(120, 'Brand name is too long'),
+  business_address: z
+    .string()
+    .trim()
+    .min(1, 'Business address is required')
+    .max(500, 'Business address is too long'),
+  contact_email: z
+    .string()
+    .trim()
+    .min(1, 'Contact email is required')
+    .max(160, 'Contact email is too long'),
+  seller_name: z
+    .string()
+    .trim()
+    .min(1, 'Seller name is required')
+    .max(120, 'Seller name is too long'),
+  footer_note: z
+    .string()
+    .trim()
+    .min(1, 'Footer note is required')
+    .max(500, 'Footer note is too long'),
+  payment_note: z.string().trim().max(500, 'Payment note is too long'),
+  invoice_title: z
+    .string()
+    .trim()
+    .min(1, 'Invoice title is required')
+    .max(80, 'Invoice title is too long'),
+  invoice_number_label: shortLabel,
+  invoice_date_label: shortLabel,
+  customer_label: shortLabel,
+  payment_label: shortLabel,
+  products_label: shortLabel,
+  price_label: shortLabel,
+  quantity_label: shortLabel,
+  amount_label: shortLabel,
+  subtotal_label: shortLabel,
+  discount_label: shortLabel,
+  shipping_label: shortLabel,
+  grand_total_label: shortLabel,
+  sold_by_label: shortLabel,
+  primary_color: hexColor,
+  secondary_color: hexColor,
+  accent_color: hexColor,
+  font_family: z.string().trim().min(1, 'Font is required').max(80, 'Font is too long'),
+  show_sku: z.boolean(),
+  show_payment_status: z.boolean(),
+});
+
+export type InvoiceSettingFormValues = z.infer<typeof invoiceSettingSchema>;

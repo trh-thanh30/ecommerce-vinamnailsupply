@@ -1,3 +1,4 @@
+import { INVOICE_TEMPLATE_KEYS } from '@repo/shared';
 import { z } from 'zod';
 
 // define the environment variables schema
@@ -10,6 +11,10 @@ export const envSchema = z.object({
   // Application
   APP_NAME: z.string().default('nest-basic-prisma'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  PUBLIC_API_URL: z.string().url().optional(),
+  INVOICE_TOKEN_SECRET: z.string().optional(),
+  INVOICE_TEMPLATE: z.enum(INVOICE_TEMPLATE_KEYS).default('default'),
+  PUPPETEER_EXECUTABLE_PATH: z.string().optional(),
 
   // Database
   DB_HOST: z.string().default('localhost'),

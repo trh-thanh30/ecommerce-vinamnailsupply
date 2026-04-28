@@ -613,6 +613,41 @@ model Payment {
   @@map("payment")
 }
 
+model InvoiceSetting {
+  id                    String   @id @default("default")
+  template_key          String   @default("default")
+  brand_name            String   @default("Moonshie Gel & Polish")
+  business_address      String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
+  contact_email         String   @default("vinamsupply@gmail.com")
+  seller_name           String   @default("Moonshie Gel & Polish")
+  footer_note           String   @default("This invoice was generated electronically.")
+  payment_note          String?
+  invoice_title         String   @default("INVOICE")
+  invoice_number_label  String   @default("No")
+  invoice_date_label    String   @default("Date")
+  customer_label        String   @default("Customer")
+  payment_label         String   @default("Payment")
+  products_label        String   @default("Products")
+  price_label           String   @default("Price")
+  quantity_label        String   @default("Qty")
+  amount_label          String   @default("Amount")
+  subtotal_label        String   @default("Subtotal")
+  discount_label        String   @default("Discount")
+  shipping_label        String   @default("Shipping")
+  grand_total_label     String   @default("Grand")
+  sold_by_label         String   @default("Sold by")
+  primary_color         String   @default("#111827")
+  secondary_color       String   @default("#6b7280")
+  accent_color          String   @default("#f3f4f6")
+  font_family           String   @default("Arial")
+  show_sku              Boolean  @default(true)
+  show_payment_status   Boolean  @default(true)
+  created_at            DateTime @default(now())
+  updated_at            DateTime @updatedAt
+
+  @@map("invoice_setting")
+}
+
 /// Đánh giá sản phẩm của khách hàng sau khi mua
 model Review {
   id            String        @id @default(uuid()) @db.Uuid
