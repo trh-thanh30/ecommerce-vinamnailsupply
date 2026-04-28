@@ -38,7 +38,7 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
-import { Edit, Loader2, Power, PowerOff, RefreshCw, Trash2 } from 'lucide-react';
+import { Edit, Loader2, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -74,6 +74,13 @@ type RateEditDialogProps = {
   services: ShippingService[];
 };
 
+export type ShippingConfigTab = 'rate' | 'zone' | 'carrier' | 'service';
+
+export type ShippingConfigActionContext = {
+  tab: ShippingConfigTab;
+  mode: 'create' | 'edit';
+};
+
 function toCode(value: string) {
   return value
     .trim()
@@ -98,18 +105,6 @@ export function CreateShippingDialog({
   carriers,
   services,
 }: CreateShippingDialogProps) {
-  const [editingZone, setEditingZone] = useState<ShippingZone | null>(null);
-  const [editingCarrier, setEditingCarrier] = useState<ShippingCarrier | null>(null);
-  const [editingService, setEditingService] = useState<ShippingService | null>(null);
-
-  useEffect(() => {
-    if (!open) {
-      setEditingZone(null);
-      setEditingCarrier(null);
-      setEditingService(null);
-    }
-  }, [open]);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-7xl">
@@ -119,61 +114,113 @@ export function CreateShippingDialog({
             Create zones, carriers, services, or weight-band rates.
           </DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="rate" className="mt-2">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="rate">Rate</TabsTrigger>
-            <TabsTrigger value="zone">Zone</TabsTrigger>
-            <TabsTrigger value="carrier">Carrier</TabsTrigger>
-            <TabsTrigger value="service">Service</TabsTrigger>
-          </TabsList>
-          <TabsContent value="rate" className="mt-5">
-            <RateForm
-              zones={zones}
-              services={services}
-              onSaved={() => onOpenChange(false)}
-              onCancel={() => onOpenChange(false)}
-            />
-          </TabsContent>
-          <TabsContent value="zone" className="mt-5">
-            <ZoneForm
-              zone={editingZone}
-              onSaved={() => setEditingZone(null)}
-              onCancel={() => {
-                setEditingZone(null);
-                onOpenChange(false);
-              }}
-            />
-            <SectionListDivider />
-            <ZoneList zones={zones} onEdit={setEditingZone} />
-          </TabsContent>
-          <TabsContent value="carrier" className="mt-5">
-            <CarrierForm
-              carrier={editingCarrier}
-              onSaved={() => setEditingCarrier(null)}
-              onCancel={() => {
-                setEditingCarrier(null);
-                onOpenChange(false);
-              }}
-            />
-            <SectionListDivider />
-            <CarrierList carriers={carriers} onEdit={setEditingCarrier} />
-          </TabsContent>
-          <TabsContent value="service" className="mt-5">
-            <ServiceForm
-              service={editingService}
-              carriers={carriers}
-              onSaved={() => setEditingService(null)}
-              onCancel={() => {
-                setEditingService(null);
-                onOpenChange(false);
-              }}
-            />
-            <SectionListDivider />
-            <ServiceList services={services} onEdit={setEditingService} />
-          </TabsContent>
-        </Tabs>
+        <ShippingConfigTabs
+          zones={zones}
+          carriers={carriers}
+          services={services}
+          onRateSaved={() => onOpenChange(false)}
+          onCancel={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function ShippingConfigTabs({
+  zones,
+  carriers,
+  services,
+  onRateSaved,
+  onCancel,
+  formIdPrefix = 'shipping-config',
+  onActionContextChange,
+}: {
+  zones: ShippingZone[];
+  carriers: ShippingCarrier[];
+  services: ShippingService[];
+  onRateSaved: () => void;
+  onCancel: () => void;
+  formIdPrefix?: string;
+  onActionContextChange?: (context: ShippingConfigActionContext) => void;
+}) {
+  const [activeTab, setActiveTab] = useState<ShippingConfigTab>('rate');
+  const [editingZone, setEditingZone] = useState<ShippingZone | null>(null);
+  const [editingCarrier, setEditingCarrier] = useState<ShippingCarrier | null>(null);
+  const [editingService, setEditingService] = useState<ShippingService | null>(null);
+
+  useEffect(() => {
+    const mode =
+      (activeTab === 'zone' && editingZone) ||
+      (activeTab === 'carrier' && editingCarrier) ||
+      (activeTab === 'service' && editingService)
+        ? 'edit'
+        : 'create';
+
+    onActionContextChange?.({ tab: activeTab, mode });
+  }, [activeTab, editingCarrier, editingService, editingZone, onActionContextChange]);
+
+  return (
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => setActiveTab(value as ShippingConfigTab)}
+      className="mt-2 min-w-0"
+    >
+      <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+        <TabsTrigger value="rate">Rate</TabsTrigger>
+        <TabsTrigger value="zone">Zone</TabsTrigger>
+        <TabsTrigger value="carrier">Carrier</TabsTrigger>
+        <TabsTrigger value="service">Service</TabsTrigger>
+      </TabsList>
+      <TabsContent value="rate" className="mt-5">
+        <RateForm
+          formId={`${formIdPrefix}-rate-form`}
+          zones={zones}
+          services={services}
+          onSaved={onRateSaved}
+          onCancel={onCancel}
+        />
+      </TabsContent>
+      <TabsContent value="zone" className="mt-5">
+        <ZoneForm
+          formId={`${formIdPrefix}-zone-form`}
+          zone={editingZone}
+          onSaved={() => setEditingZone(null)}
+          onCancel={() => {
+            setEditingZone(null);
+            onCancel();
+          }}
+        />
+        <SectionListDivider />
+        <ZoneList zones={zones} onEdit={setEditingZone} />
+      </TabsContent>
+      <TabsContent value="carrier" className="mt-5">
+        <CarrierForm
+          formId={`${formIdPrefix}-carrier-form`}
+          carrier={editingCarrier}
+          onSaved={() => setEditingCarrier(null)}
+          onCancel={() => {
+            setEditingCarrier(null);
+            onCancel();
+          }}
+        />
+        <SectionListDivider />
+        <CarrierList carriers={carriers} onEdit={setEditingCarrier} />
+      </TabsContent>
+      <TabsContent value="service" className="mt-5">
+        <ServiceForm
+          formId={`${formIdPrefix}-service-form`}
+          service={editingService}
+          carriers={carriers}
+          onSaved={() => setEditingService(null)}
+          onCancel={() => {
+            setEditingService(null);
+            onCancel();
+          }}
+        />
+        <SectionListDivider />
+        <ServiceList services={services} onEdit={setEditingService} />
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -202,10 +249,12 @@ export function RateEditDialog({ open, onOpenChange, rate, zones, services }: Ra
 }
 
 function ZoneForm({
+  formId,
   zone,
   onSaved,
   onCancel,
 }: {
+  formId?: string;
   zone?: ShippingZone | null;
   onSaved: () => void;
   onCancel: () => void;
@@ -305,7 +354,7 @@ function ZoneForm({
   const isPending = createZone.isPending || updateZone.isPending;
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Postcode prefix">
           <div className="relative">
@@ -378,7 +427,6 @@ function ZoneForm({
       </label>
       <FormFooter
         onCancel={onCancel}
-        onRefresh={resetZoneForm}
         isPending={isPending}
         submitLabel={zone ? 'Update zone' : 'Create zone'}
       />
@@ -387,10 +435,12 @@ function ZoneForm({
 }
 
 function CarrierForm({
+  formId,
   carrier,
   onSaved,
   onCancel,
 }: {
+  formId?: string;
   carrier?: ShippingCarrier | null;
   onSaved: () => void;
   onCancel: () => void;
@@ -428,7 +478,7 @@ function CarrierForm({
   const isPending = createCarrier.isPending || updateCarrier.isPending;
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Carrier name">
           <Input
@@ -455,7 +505,6 @@ function CarrierForm({
       </label>
       <FormFooter
         onCancel={onCancel}
-        onRefresh={() => form.reset(defaultValues)}
         isPending={isPending}
         submitLabel={carrier ? 'Update carrier' : 'Create carrier'}
       />
@@ -464,11 +513,13 @@ function CarrierForm({
 }
 
 function ServiceForm({
+  formId,
   service,
   carriers,
   onSaved,
   onCancel,
 }: {
+  formId?: string;
   service?: ShippingService | null;
   carriers: ShippingCarrier[];
   onSaved: () => void;
@@ -532,7 +583,7 @@ function ServiceForm({
   const isPending = createService.isPending || updateService.isPending;
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Carrier">
           <Controller
@@ -607,7 +658,6 @@ function ServiceForm({
       </div>
       <FormFooter
         onCancel={onCancel}
-        onRefresh={() => form.reset(defaultValues)}
         isPending={isPending}
         submitLabel={service ? 'Update service' : 'Create service'}
       />
@@ -615,13 +665,15 @@ function ServiceForm({
   );
 }
 
-function RateForm({
+export function RateForm({
+  formId,
   rate,
   zones,
   services,
   onSaved,
   onCancel,
 }: {
+  formId?: string;
   rate?: ShippingRate;
   zones: ShippingZone[];
   services: ShippingService[];
@@ -687,7 +739,7 @@ function RateForm({
   const isPending = createRate.isPending || updateRate.isPending;
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Zone">
           <Controller
@@ -777,7 +829,6 @@ function RateForm({
       </label>
       <FormFooter
         onCancel={onCancel}
-        onRefresh={() => form.reset(getDefaultValues())}
         isPending={isPending}
         submitLabel={rate ? 'Update rate' : 'Create rate'}
       />
@@ -952,8 +1003,8 @@ function ConfigList({
   }
 
   return (
-    <div className="max-h-64 overflow-y-auto rounded-md border">
-      <div className="sticky top-0 z-10 grid gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
+    <div className="max-h-80 space-y-3 overflow-y-auto sm:space-y-0 sm:rounded-md sm:border">
+      <div className="sticky top-0 z-10 hidden gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
         {headers.map((header) => (
           <div key={header}>{header}</div>
         ))}
@@ -983,14 +1034,14 @@ function ConfigRow({
   isMutating: boolean;
 }) {
   return (
-    <div className="grid gap-2 border-b px-3 py-3 last:border-b-0 sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
-      <div className="font-medium">{title}</div>
-      <div className="text-sm text-muted-foreground">{description}</div>
-      <div className="text-sm">{meta}</div>
+    <div className="grid gap-3 rounded-md border px-3 py-3 sm:rounded-none sm:border-0 sm:border-b sm:last:border-b-0 sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
+      <div className="min-w-0 break-words font-medium">{title}</div>
+      <div className="min-w-0 break-words text-sm text-muted-foreground">{description}</div>
+      <div className="min-w-0 break-words text-sm">{meta}</div>
       <div className={isActive ? 'text-xs text-emerald-600' : 'text-xs text-muted-foreground'}>
         {isActive ? 'Active' : 'Inactive'}
       </div>
-      <div className="flex items-center justify-end gap-1">
+      <div className="flex items-center justify-start gap-1 border-t pt-2 sm:justify-end sm:border-t-0 sm:pt-0">
         <Button type="button" variant="ghost" size="icon" onClick={onEdit} disabled={isMutating}>
           <Edit className="h-4 w-4" />
         </Button>
@@ -1033,25 +1084,19 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function FormFooter({
   onCancel,
-  onRefresh,
   isPending,
   submitLabel,
 }: {
   onCancel: () => void;
-  onRefresh: () => void;
   isPending: boolean;
   submitLabel: string;
 }) {
   return (
-    <DialogFooter className="gap-2 pt-2">
-      <Button type="button" variant="outline" onClick={onRefresh} disabled={isPending}>
-        <RefreshCw className="h-4 w-4" />
-        Refresh
-      </Button>
-      <Button type="button" variant="outline" onClick={onCancel}>
+    <DialogFooter className="gap-2 pt-2 sm:space-x-0">
+      <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onCancel}>
         Cancel
       </Button>
-      <Button type="submit" disabled={isPending}>
+      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {submitLabel}
       </Button>

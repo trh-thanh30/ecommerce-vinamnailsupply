@@ -71,7 +71,7 @@ export function ShippingGuideButton({ onClick }: { onClick: () => void }) {
     <Button
       type="button"
       variant="outline"
-      className="flex-1 items-center gap-2 sm:flex-none"
+      className="w-full items-center gap-2 sm:w-auto"
       onClick={onClick}
     >
       <Info className="h-4 w-4" />
