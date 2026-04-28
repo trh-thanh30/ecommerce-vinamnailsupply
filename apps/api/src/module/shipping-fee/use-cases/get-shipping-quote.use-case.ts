@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ShippingRepository } from '../repository/shipping-fee.repository';
 
 export interface ShippingQuoteCartItem {
@@ -34,6 +34,8 @@ const DEFAULT_SHIPPING_WEIGHT_KG = 0.1;
 
 @Injectable()
 export class GetShippingQuoteUseCase {
+  private readonly logger = new Logger(GetShippingQuoteUseCase.name);
+
   constructor(private readonly shippingRepository: ShippingRepository) {}
 
   async execute(postcode: string, cartItems: ShippingQuoteCartItem[]) {
@@ -157,7 +159,7 @@ export class GetShippingQuoteUseCase {
     const groups = new Map<string, number>();
 
     for (const item of items) {
-      const parcelType = this.resolveParcelType(item.product.parcel_type);
+      const parcelType = this.resolveParcelType(item);
       const chargeableWeight = this.calculateChargeableWeight(item);
       const quantity = item.quantity || 1;
       groups.set(
@@ -174,8 +176,14 @@ export class GetShippingQuoteUseCase {
     );
   }
 
-  private resolveParcelType(parcelType?: string | null) {
-    return parcelType?.trim() || DEFAULT_PARCEL_TYPE;
+  private resolveParcelType(item: ShippingQuoteCartItem) {
+    const parcelType = item.product.parcel_type?.trim();
+    if (parcelType) return parcelType;
+
+    this.logger.warn(
+      `Using default parcel type ${DEFAULT_PARCEL_TYPE} for product ${item.product.id}`,
+    );
+    return DEFAULT_PARCEL_TYPE;
   }
 
   private calculateChargeableWeight(item: ShippingQuoteCartItem) {
@@ -193,7 +201,7 @@ export class GetShippingQuoteUseCase {
       item.product.height,
     );
 
-    const resolvedWeight = weight || DEFAULT_SHIPPING_WEIGHT_KG;
+    const resolvedWeight = this.resolveShippingWeight(item, weight);
 
     if (!length || !width || !height) {
       return resolvedWeight;
@@ -201,6 +209,18 @@ export class GetShippingQuoteUseCase {
 
     const volumetricWeight = (length * width * height) / 5000;
     return Math.max(resolvedWeight, volumetricWeight);
+  }
+
+  private resolveShippingWeight(
+    item: ShippingQuoteCartItem,
+    weight: number | null,
+  ) {
+    if (weight) return weight;
+
+    this.logger.warn(
+      `Using default shipping weight ${DEFAULT_SHIPPING_WEIGHT_KG}kg for product ${item.product.id}`,
+    );
+    return DEFAULT_SHIPPING_WEIGHT_KG;
   }
 
   private resolveNumber(
