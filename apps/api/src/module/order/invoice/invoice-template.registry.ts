@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { InvoiceTemplate, InvoiceTemplateKey } from './invoice.types';
+import type { InvoiceTemplate, InvoiceTemplateKey } from './invoice.types';
 import { DefaultInvoiceTemplate } from './templates/default-invoice.template';
 import { ModernInvoiceTemplate } from './templates/modern-invoice.template';
 import { ReceiptInvoiceTemplate } from './templates/receipt-invoice.template';
@@ -20,7 +20,7 @@ export class InvoiceTemplateRegistry {
     };
   }
 
-  get(templateKey?: string) {
+  get(templateKey?: string): InvoiceTemplate {
     if (this.isTemplateKey(templateKey)) {
       return this.templates[templateKey];
     }
@@ -29,6 +29,6 @@ export class InvoiceTemplateRegistry {
   }
 
   private isTemplateKey(value?: string): value is InvoiceTemplateKey {
-    return Boolean(value && value in this.templates);
+    return value !== undefined && value in this.templates;
   }
 }
