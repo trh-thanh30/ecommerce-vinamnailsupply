@@ -11,6 +11,7 @@ export interface CartItem {
   price: number;
   image: string;
   quantity: number;
+  available_quantity?: number;
   variant_name?: string;
   product_id: string;
   variant_id?: string;
@@ -68,6 +69,7 @@ interface RawCartItem {
     height?: number | null;
   };
   quantity: number;
+  available_quantity?: number;
 }
 
 export const useCart = () => {
@@ -125,8 +127,30 @@ export const useCart = () => {
   });
 
   const updateItemMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateCartItemDto }) =>
-      cartApi.updateItem(id, data),
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: UpdateCartItemDto;
+      previousCart?: { items: RawCartItem[] };
+    }) => cartApi.updateItem(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    },
+    onError: (error: unknown, variables) => {
+      if (variables.previousCart) {
+        queryClient.setQueryData(['cart'], variables.previousCart);
+      }
+
+      if (isSilentAuthError(error)) {
+        return;
+      }
+
+      const message = error instanceof Error ? error.message : 'Failed to update cart item';
+      toast.error(message);
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    },
   });
 
   const removeItemMutation = useMutation({
@@ -158,15 +182,33 @@ export const useCart = () => {
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const updateQuantity = (id: string, quantity: number) => {
+    const currentItem = items.find((item) => item.id === id);
+    const maxQuantity = currentItem?.available_quantity;
+
+    if (
+      currentItem &&
+      maxQuantity !== undefined &&
+      quantity > currentItem.quantity &&
+      currentItem.quantity >= maxQuantity
+    ) {
+      toast.error(`Only ${maxQuantity} item(s) available in stock`);
+      return;
+    }
+
+    const nextQuantity =
+      maxQuantity !== undefined && quantity > 0 ? Math.min(quantity, maxQuantity) : quantity;
+
     const previousCart = queryClient.getQueryData<{ items: RawCartItem[] }>(['cart']);
     if (previousCart) {
       queryClient.setQueryData(['cart'], {
         ...previousCart,
-        items: previousCart.items.map((item) => (item.id === id ? { ...item, quantity } : item)),
+        items: previousCart.items.map((item) =>
+          item.id === id ? { ...item, quantity: nextQuantity } : item,
+        ),
       });
     }
 
-    if (quantity <= 0) {
+    if (nextQuantity <= 0) {
       removeItemMutation.mutate(id);
       return;
     }
@@ -175,7 +217,11 @@ export const useCart = () => {
       clearTimeout(updateTimeoutRef.current);
     }
     updateTimeoutRef.current = setTimeout(() => {
-      updateItemMutation.mutate({ id, data: { quantity } });
+      updateItemMutation.mutate({
+        id,
+        data: { quantity: nextQuantity },
+        previousCart,
+      });
     }, 400);
   };
 
@@ -209,6 +255,7 @@ export const useCart = () => {
           ),
           image: item.variant?.image_url || item.product?.images?.[0] || '',
           quantity: item.quantity,
+          available_quantity: item.available_quantity,
           variant_name: item.variant?.name,
           slug: item.product?.slug || '',
           shipping_product: {

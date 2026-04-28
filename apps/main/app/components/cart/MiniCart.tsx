@@ -61,6 +61,11 @@ export default function MiniCart() {
                   <X size={14} />
                 </button>
               </div>
+              {item.variant_name && (
+                <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-gray-400 truncate">
+                  Variant: <span className="text-gray-500">{item.variant_name}</span>
+                </p>
+              )}
               <div className="flex justify-between items-center mt-1">
                 <span className="text-[11px] text-gray-400">Qty: {item.quantity}</span>
                 <span className="text-xs font-semibold text-zinc-900">

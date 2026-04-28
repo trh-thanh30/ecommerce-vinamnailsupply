@@ -19,6 +19,16 @@ export default function ProductDetailView() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariant, setSelectedVariant] = useState<
+    | {
+        id: string;
+        quantity: number;
+        display_price?: number;
+        display_compare_price?: number | null;
+        price?: number;
+      }
+    | undefined
+  >();
 
   const { data: product, isLoading, error } = useProductBySlug(slug);
 
@@ -77,7 +87,12 @@ export default function ProductDetailView() {
           </div>
 
           <div className="lg:pl-4 xl:pl-8 flex flex-col">
-            <ProductInfo product={product} quantity={quantity} setQuantity={setQuantity} />
+            <ProductInfo
+              product={product}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              onSelectedVariantChange={setSelectedVariant}
+            />
             <div className="border-t border-zinc-100 pt-4 lg:pt-8">
               <AdditionalInfo product={product} />
             </div>
@@ -92,7 +107,12 @@ export default function ProductDetailView() {
       <RelatedProducts />
 
       {/* Sticky Add to Cart Bar */}
-      <StickyAddToBasket product={product} quantity={quantity} setQuantity={setQuantity} />
+      <StickyAddToBasket
+        product={product}
+        quantity={quantity}
+        setQuantity={setQuantity}
+        selectedVariant={selectedVariant}
+      />
     </div>
   );
 }

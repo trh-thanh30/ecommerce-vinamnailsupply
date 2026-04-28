@@ -12,11 +12,13 @@ interface AddToBasketButtonProps {
     name: string;
     price: number;
     image: string;
+    variant_id?: string;
   };
   quantity?: number;
   className?: string;
   showIcon?: boolean;
   variant?: 'solid' | 'outline' | 'minimal' | 'default';
+  disabled?: boolean;
 }
 
 const AddToBasketButton = ({
@@ -25,6 +27,7 @@ const AddToBasketButton = ({
   className,
   showIcon = false,
   variant = 'outline',
+  disabled = false,
 }: AddToBasketButtonProps) => {
   const { addItem, isAdding } = useCart();
   const router = useRouter();
@@ -46,6 +49,10 @@ const AddToBasketButton = ({
     e.preventDefault();
     e.stopPropagation();
 
+    if (disabled) {
+      return;
+    }
+
     if (isAddedLocally) {
       router.push('/cart');
     } else {
@@ -63,7 +70,7 @@ const AddToBasketButton = ({
   return (
     <button
       onClick={handleClick}
-      disabled={isAdding}
+      disabled={isAdding || disabled}
       className={cn(
         'relative overflow-hidden transition-all duration-500 ease-in-out',
         !isAddedLocally && [
