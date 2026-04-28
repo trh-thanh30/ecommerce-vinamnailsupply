@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   DEFAULT_PARCEL_TYPE,
   DEFAULT_SHIPPING_WEIGHT_KG,
@@ -36,13 +36,32 @@ export class GetShippingQuoteUseCase {
   constructor(private readonly shippingRepository: ShippingRepository) {}
 
   async execute(postcode: string, cartItems: ShippingQuoteCartItem[]) {
-    const zone = await this.detectZone(postcode);
     const physicalItems = cartItems.filter(
       (item) => item.product.is_physical !== false,
     );
 
     if (physicalItems.length === 0) {
-      return { postcode, zone, options: [] };
+      return { postcode, zone: null, options: [] };
+    }
+
+    const zone = await this.detectZone(postcode);
+    if (!zone) {
+      this.logger.warn(
+        `No active shipping zone found for postcode ${postcode}. Returning empty shipping options.`,
+      );
+
+      return {
+        postcode,
+        zone: null,
+        restricted_goods: {
+          contains_liquid: physicalItems.some((item) => item.product.is_liquid),
+          contains_flammable: physicalItems.some(
+            (item) => item.product.is_flammable,
+          ),
+        },
+        parcel_groups: this.groupByParcelType(physicalItems),
+        options: [],
+      };
     }
 
     const containsLiquid = physicalItems.some((item) => item.product.is_liquid);
@@ -120,26 +139,22 @@ export class GetShippingQuoteUseCase {
     };
   }
 
-  private async detectZone(postcode: string): Promise<ActiveShippingZone> {
+  private async detectZone(
+    postcode: string,
+  ): Promise<ActiveShippingZone | null> {
     const normalizedPostcode = this.normalizePostcode(postcode);
     const zones = await this.shippingRepository.findActiveZones('UK');
-    const zone = [...zones]
-      .sort((a, b) => b.postcode_pattern.length - a.postcode_pattern.length)
-      .find((candidate) =>
-        String(candidate.postcode_pattern).toUpperCase() === '*'
-          ? true
-          : normalizedPostcode.startsWith(
-              String(candidate.postcode_pattern).toUpperCase(),
-            ),
-      );
-
-    if (!zone) {
-      throw new BadRequestException(
-        `No active shipping zone found for postcode ${postcode}`,
-      );
-    }
-
-    return zone;
+    return (
+      [...zones]
+        .sort((a, b) => b.postcode_pattern.length - a.postcode_pattern.length)
+        .find((candidate) =>
+          String(candidate.postcode_pattern).toUpperCase() === '*'
+            ? true
+            : normalizedPostcode.startsWith(
+                String(candidate.postcode_pattern).toUpperCase(),
+              ),
+        ) ?? null
+    );
   }
 
   private groupByParcelType(items: ShippingQuoteCartItem[]): ParcelGroup[] {

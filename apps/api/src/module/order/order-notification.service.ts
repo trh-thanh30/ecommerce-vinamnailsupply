@@ -4,11 +4,10 @@ import {
   payment_method,
   Prisma,
   user_role,
-  user_status,
 } from '@prisma/client';
-import { PrismaService } from 'app/database/prisma/prisma.service';
 import { EmailService } from 'app/module/email/email.service';
 import { NotificationService } from 'app/module/notification/service/notification.service';
+import { OrderRepository } from './repository/order.repository';
 
 type OrderForNotification = Prisma.OrderGetPayload<{
   include: {
@@ -27,7 +26,7 @@ export class OrderNotificationService {
   private readonly logger = new Logger(OrderNotificationService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly orderRepository: OrderRepository,
     private readonly emailService: EmailService,
     private readonly notificationService: NotificationService,
   ) {}
@@ -152,15 +151,7 @@ export class OrderNotificationService {
     order: OrderForNotification,
     emailContext: Record<string, any>,
   ) {
-    const admins = await this.prisma.user.findMany({
-      where: {
-        role: user_role.ADMIN,
-        status: user_status.ACTIVE,
-      },
-      select: {
-        email: true,
-      },
-    });
+    const admins = await this.orderRepository.findActiveAdminEmails();
 
     if (admins.length === 0) {
       this.logger.warn(
@@ -219,18 +210,7 @@ export class OrderNotificationService {
   }
 
   private findOrderForNotification(orderId: string) {
-    return this.prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        address: true,
-        customer: true,
-        items: true,
-        payments: {
-          orderBy: { created_at: 'desc' },
-          take: 1,
-        },
-      },
-    });
+    return this.orderRepository.findForNotification(orderId);
   }
 
   private formatPaymentMethod(method?: payment_method | null) {

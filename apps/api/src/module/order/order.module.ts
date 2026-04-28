@@ -1,23 +1,46 @@
 import { Module } from '@nestjs/common';
+import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { EmailModule } from 'app/module/email/email.module';
 import { NotificationModule } from 'app/module/notification/notification.module';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
-import { PrismaService } from 'app/database/prisma/prisma.service';
 import { GenerateOrderCodeUseCase } from './use-case/gen-code.usercase';
 import { OrderAdminService } from './order-admin.service';
 import { OrderNotificationService } from './order-notification.service';
+import { OrderRepository } from './repository/order.repository';
+import { CreateOrderUseCase } from './use-cases/create-order.use-case';
+import { GetAdminOrderUseCase } from './use-cases/get-admin-order.use-case';
+import { GetCustomerOrderUseCase } from './use-cases/get-customer-order.use-case';
+import { GetOrderStatsUseCase } from './use-cases/get-order-stats.use-case';
+import { IncrementSoldCountForCompletedOrderUseCase } from './use-cases/increment-sold-count-for-completed-order.use-case';
+import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
+import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-case';
+import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
 
 @Module({
-  imports: [EmailModule, NotificationModule],
+  imports: [PrismaModule, EmailModule, NotificationModule],
   controllers: [OrderController],
   providers: [
     OrderService,
     OrderAdminService,
     OrderNotificationService,
-    PrismaService,
+    OrderRepository,
     GenerateOrderCodeUseCase,
+    CreateOrderUseCase,
+    ListCustomerOrdersUseCase,
+    GetCustomerOrderUseCase,
+    ListAdminOrdersUseCase,
+    GetAdminOrderUseCase,
+    UpdateOrderStatusUseCase,
+    GetOrderStatsUseCase,
+    IncrementSoldCountForCompletedOrderUseCase,
   ],
-  exports: [OrderService, OrderAdminService, OrderNotificationService],
+  exports: [
+    OrderService,
+    OrderAdminService,
+    OrderNotificationService,
+    OrderRepository,
+    IncrementSoldCountForCompletedOrderUseCase,
+  ],
 })
 export class OrderModule {}

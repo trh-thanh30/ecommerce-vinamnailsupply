@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'app/database/prisma/prisma.service';
+import { OrderRepository } from '../repository/order.repository';
 
 export interface IGenerateCodeUseCase {
   generateOrderCodeBatch(count: number): Promise<string[]>;
@@ -9,7 +9,7 @@ export interface IGenerateCodeUseCase {
 export class GenerateOrderCodeUseCase implements IGenerateCodeUseCase {
   private prefix = 'ORD';
   private padLength = 6;
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly orderRepository: OrderRepository) {}
 
   /**
    * Generate multiple unique order codes for a batch of orders
@@ -20,16 +20,9 @@ export class GenerateOrderCodeUseCase implements IGenerateCodeUseCase {
    */
 
   async generateOrderCodeBatch(count: number): Promise<string[]> {
-    const lastOrderCode = await this.prisma.order.findFirst({
-      where: {
-        order_code: {
-          startsWith: this.prefix,
-        },
-      },
-      orderBy: {
-        order_code: 'desc',
-      },
-    });
+    const lastOrderCode = await this.orderRepository.findLastOrderCode(
+      this.prefix,
+    );
     const startNum =
       lastOrderCode && lastOrderCode.order_code
         ? parseInt(lastOrderCode.order_code.slice(this.prefix.length)) + 1

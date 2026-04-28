@@ -1,0 +1,103 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, order_status } from '@prisma/client';
+import { PrismaService } from 'app/database/prisma/prisma.service';
+
+type DbClient = Prisma.TransactionClient | PrismaService;
+
+@Injectable()
+export class WebhookRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.prisma.$transaction(fn);
+  }
+
+  findPaymentByTransaction(
+    transactionId: string,
+    client: DbClient = this.prisma,
+  ) {
+    return client.payment.findUnique({
+      where: { transaction_id: transactionId },
+    });
+  }
+
+  upsertPaymentByTransaction(
+    transactionId: string,
+    create: Prisma.PaymentUncheckedCreateInput,
+    update: Prisma.PaymentUncheckedUpdateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.payment.upsert({
+      where: { transaction_id: transactionId },
+      create,
+      update,
+    });
+  }
+
+  updatePayment(
+    id: string,
+    data: Prisma.PaymentUpdateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.payment.update({ where: { id }, data });
+  }
+
+  updateOrderStatus(
+    orderId: string,
+    status: order_status,
+    client: DbClient = this.prisma,
+  ) {
+    return client.order.update({
+      where: { id: orderId },
+      data: { status },
+    });
+  }
+
+  findOrderStatus(orderId: string, client: DbClient = this.prisma) {
+    return client.order.findUnique({
+      where: { id: orderId },
+      select: { status: true },
+    });
+  }
+
+  findOrderItems(orderId: string, client: DbClient = this.prisma) {
+    return client.orderItem.findMany({
+      where: { order_id: orderId },
+    });
+  }
+
+  findInventoryForOrderItem(
+    item: { product_id: string | null; variant_id: string | null },
+    client: DbClient = this.prisma,
+  ) {
+    return client.inventory.findFirst({
+      where: item.variant_id
+        ? { variant_id: item.variant_id }
+        : { product_id: item.product_id },
+    });
+  }
+
+  findCartByCustomer(customerId: string, client: DbClient = this.prisma) {
+    return client.cart.findUnique({
+      where: { customer_id: customerId },
+    });
+  }
+
+  deleteCartItemByProduct(
+    cartId: string,
+    item: { product_id: string | null; variant_id: string | null },
+    client: DbClient = this.prisma,
+  ) {
+    if (!item.product_id) {
+      return Promise.resolve({ count: 0 });
+    }
+
+    return client.cartItem.deleteMany({
+      where: {
+        cart_id: cartId,
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+      },
+    });
+  }
+}

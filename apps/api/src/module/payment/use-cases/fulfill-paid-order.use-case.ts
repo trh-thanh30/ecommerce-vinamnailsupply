@@ -1,0 +1,71 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, inventory_action, order_status } from '@prisma/client';
+import { InventoryService } from 'app/module/inventory/inventory.service';
+import { PaymentRepository } from '../repository/payment.repository';
+
+@Injectable()
+export class FulfillPaidOrderUseCase {
+  constructor(
+    private readonly paymentRepository: PaymentRepository,
+    private readonly inventoryService: InventoryService,
+  ) {}
+
+  async execute(
+    orderId: string,
+    customerId: string | undefined,
+    tx: Prisma.TransactionClient,
+  ) {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      select: { status: true },
+    });
+
+    if (order?.status !== order_status.DELIVERED) {
+      await this.paymentRepository.updateOrder(
+        orderId,
+        { status: order_status.PROCESSING },
+        tx,
+      );
+    }
+
+    const orderItems = await this.paymentRepository.findOrderItems(orderId, tx);
+
+    for (const item of orderItems) {
+      const inventory = await this.paymentRepository.findInventoryForOrderItem(
+        item,
+        tx,
+      );
+
+      if (inventory && inventory.is_tracking) {
+        await this.inventoryService.updateStock(
+          inventory.id,
+          {
+            action: inventory_action.EXPORT,
+            quantity: item.quantity,
+            note: `Automatically deducted after successful payment for order #${orderId}`,
+            ref_id: orderId,
+          },
+          undefined,
+          tx,
+        );
+      }
+    }
+
+    if (!customerId) {
+      return;
+    }
+
+    const cart = await this.paymentRepository.findCartByCustomer(
+      customerId,
+      tx,
+    );
+
+    if (!cart) {
+      return;
+    }
+
+    for (const item of orderItems) {
+      await this.paymentRepository.deleteCartItemByProduct(cart.id, item, tx);
+    }
+  }
+}

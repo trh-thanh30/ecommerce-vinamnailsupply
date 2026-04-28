@@ -1,7 +1,6 @@
 import { Logger, Module } from '@nestjs/common';
 import { PaymentService } from './payment.service';
 import { PaymentController } from './payment.controller';
-import { PrismaService } from 'app/database/prisma/prisma.service';
 import { CartModule } from 'app/module/cart/cart.module';
 import { CouponModule } from 'app/module/coupon/coupon.module';
 import { ShippingModule } from 'app/module/shipping-fee/shipping-fee.module';
@@ -11,6 +10,13 @@ import { ConfigType } from '@nestjs/config';
 import Stripe from 'stripe';
 import { OrderModule } from 'app/module/order/order.module';
 import { InventoryModule } from 'app/module/inventory/inventory.module';
+import { PrismaModule } from 'app/database/prisma/prisma.module';
+import { PaymentRepository } from './repository/payment.repository';
+import { CheckoutStateUseCase } from './use-cases/checkout-state.use-case';
+import { CreatePaymentIntentUseCase } from './use-cases/create-payment-intent.use-case';
+import { FulfillPaidOrderUseCase } from './use-cases/fulfill-paid-order.use-case';
+import { PreviewCheckoutUseCase } from './use-cases/preview-checkout.use-case';
+import { RefundPaymentUseCase } from './use-cases/refund-payment.use-case';
 
 @Module({
   imports: [
@@ -20,11 +26,17 @@ import { InventoryModule } from 'app/module/inventory/inventory.module';
     AddressModule,
     OrderModule,
     InventoryModule,
+    PrismaModule,
   ],
   controllers: [PaymentController],
   providers: [
     PaymentService,
-    PrismaService,
+    PaymentRepository,
+    CheckoutStateUseCase,
+    CreatePaymentIntentUseCase,
+    FulfillPaidOrderUseCase,
+    PreviewCheckoutUseCase,
+    RefundPaymentUseCase,
     Logger,
     {
       provide: Stripe,
