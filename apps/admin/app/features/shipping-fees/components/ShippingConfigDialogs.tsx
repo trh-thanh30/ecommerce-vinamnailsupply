@@ -943,10 +943,12 @@ function EditModeNotice({
   return (
     <div
       id={id}
-      className="mb-4 flex flex-col gap-3 rounded-md border border-primary/20 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-4 flex flex-col gap-3 rounded-md border border-border bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0">
-        <div className="text-xs font-semibold uppercase tracking-wide text-primary">{label}</div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {label}
+        </div>
         <div className="mt-1 truncate text-sm font-medium">{value}</div>
       </div>
       <Button type="button" variant="outline" size="sm" onClick={onCreateNew}>
