@@ -14,9 +14,9 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Eye, FileText, Loader2, Palette, Save, Type } from 'lucide-react';
+import { Eye, FileText, Loader2, Palette, RotateCcw, Save, Type } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 interface InvoiceSettingFormProps {
@@ -52,10 +52,22 @@ export function InvoiceSettingForm({
     <div className="grid gap-6 2xl:grid-cols-[minmax(0,0.95fr)_minmax(640px,1.05fr)]">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Invoice Builder
-          </CardTitle>
+          <div className="flex items-center justify-between gap-3">
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Invoice Builder
+            </CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isLoading || isPending}
+              onClick={() => form.reset(getDefaultValues(setting))}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Refresh
+            </Button>
+          </div>
           <CardDescription>
             Customize invoice content, labels, colors, and display options.
           </CardDescription>
@@ -271,8 +283,6 @@ function InvoicePreview({ values }: { values: InvoiceSettingFormValues }) {
       </div>
     );
   }
-  console.log(html);
-
   if (isError) {
     return (
       <div className="flex min-h-120 items-center justify-center rounded-md border bg-background text-sm text-red-500">
@@ -353,19 +363,111 @@ function ColorField({
   label: string;
   name: 'primary_color' | 'secondary_color' | 'accent_color';
 }) {
+  const fieldValue = form.watch(name);
+  const [textValue, setTextValue] = useState(fieldValue);
+
+  useEffect(() => {
+    setTextValue(fieldValue);
+  }, [fieldValue]);
+
+  const setColorValue = (value: string, shouldValidate = true) => {
+    form.setValue(name, value, {
+      shouldDirty: true,
+      shouldTouch: true,
+      shouldValidate,
+    });
+  };
+
+  const handleTextChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value.trim();
+    setTextValue(value);
+
+    const normalizedValue = normalizeHexColor(value);
+    if (normalizedValue) {
+      setColorValue(normalizedValue);
+    }
+  };
+
+  const handleTextBlur = () => {
+    const normalizedValue = normalizeHexColor(textValue);
+
+    if (normalizedValue) {
+      setTextValue(normalizedValue);
+      setColorValue(normalizedValue);
+      return;
+    }
+
+    form.trigger(name);
+  };
+
+  const pickerValue = normalizeHexColor(fieldValue) ?? '#000000';
+
   return (
     <Field name={name} form={form} label={label}>
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
         <Input
           type="color"
           disabled={disabled}
-          className="h-10 w-12 shrink-0 p-1"
-          {...form.register(name)}
+          value={pickerValue}
+          onChange={(event) => {
+            setTextValue(event.target.value);
+            setColorValue(event.target.value);
+          }}
+          className="h-10 w-12 shrink-0 cursor-pointer p-1 disabled:cursor-not-allowed"
+          aria-label={`Select ${label.toLowerCase()}`}
         />
-        <Input disabled={disabled} {...form.register(name)} />
+        <Input
+          disabled={disabled}
+          value={textValue}
+          onChange={handleTextChange}
+          onBlur={handleTextBlur}
+          placeholder="#111827"
+          spellCheck={false}
+          className="font-mono uppercase"
+          aria-label={`${label} hex code`}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {INVOICE_COLOR_PRESETS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setTextValue(color);
+              setColorValue(color);
+            }}
+            className="h-6 w-6 rounded-full border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ backgroundColor: color }}
+            aria-label={`Use color ${color}`}
+          />
+        ))}
       </div>
     </Field>
   );
+}
+
+const INVOICE_COLOR_PRESETS = [
+  '#111827',
+  '#374151',
+  '#0F766E',
+  '#2563EB',
+  '#7C3AED',
+  '#DB2777',
+  '#DC2626',
+  '#D97706',
+  '#16A34A',
+] as const;
+
+function normalizeHexColor(value: string) {
+  const trimmedValue = value.trim();
+  const valueWithPrefix = trimmedValue.startsWith('#') ? trimmedValue : `#${trimmedValue}`;
+
+  if (!/^#[0-9a-fA-F]{6}$/.test(valueWithPrefix)) {
+    return null;
+  }
+
+  return valueWithPrefix.toUpperCase();
 }
 
 function ToggleField({
