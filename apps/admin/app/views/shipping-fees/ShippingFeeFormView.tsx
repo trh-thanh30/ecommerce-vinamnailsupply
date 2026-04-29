@@ -38,9 +38,10 @@ export function ShippingFeeFormView({
   const { data: services = [], isLoading: isLoadingServices } = useShippingServices();
   const { data: rates = [], isLoading: isLoadingRates } = useShippingRates();
 
-  const isLoading = isLoadingZones || isLoadingCarriers || isLoadingServices || isLoadingRates;
-  const rate = mode === 'edit' ? rates.find((item) => item.id === feeId) : undefined;
   const isEditMode = mode === 'edit';
+  const isLoading =
+    isLoadingZones || isLoadingServices || (isEditMode ? isLoadingRates : isLoadingCarriers);
+  const rate = isEditMode && feeId ? rates.find((item) => item.id === feeId) : undefined;
 
   const goBack = () => {
     setIsQuickActionOpen(false);
@@ -57,7 +58,11 @@ export function ShippingFeeFormView({
 
   const submitCurrentForm = () => {
     setIsQuickActionOpen(false);
-    document.getElementById(currentFormId)?.requestSubmit();
+    const form = document.getElementById(currentFormId);
+
+    if (form instanceof HTMLFormElement) {
+      form.requestSubmit();
+    }
   };
 
   return (
