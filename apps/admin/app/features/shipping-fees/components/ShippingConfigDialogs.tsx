@@ -148,6 +148,57 @@ export function ShippingConfigTabs({
   const [editingCarrier, setEditingCarrier] = useState<ShippingCarrier | null>(null);
   const [editingService, setEditingService] = useState<ShippingService | null>(null);
 
+  const scrollEditTargetIntoView = useCallback((targetId: string, fallbackFormId: string) => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const target = document.getElementById(targetId) ?? document.getElementById(fallbackFormId);
+        if (!target) return;
+
+        target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+
+        const scrollParent = target.closest(
+          '[data-radix-scroll-area-viewport], main, [role="dialog"]',
+        );
+        if (scrollParent instanceof HTMLElement) {
+          const parentRect = scrollParent.getBoundingClientRect();
+          const targetRect = target.getBoundingClientRect();
+          scrollParent.scrollTo({
+            top: scrollParent.scrollTop + targetRect.top - parentRect.top - 16,
+            left: 0,
+            behavior: 'smooth',
+          });
+        }
+      });
+    });
+  }, []);
+
+  const editZone = useCallback(
+    (zone: ShippingZone) => {
+      const formId = `${formIdPrefix}-zone-form`;
+      setEditingZone(zone);
+      scrollEditTargetIntoView(`${formIdPrefix}-zone-edit-notice`, formId);
+    },
+    [formIdPrefix, scrollEditTargetIntoView],
+  );
+
+  const editCarrier = useCallback(
+    (carrier: ShippingCarrier) => {
+      const formId = `${formIdPrefix}-carrier-form`;
+      setEditingCarrier(carrier);
+      scrollEditTargetIntoView(`${formIdPrefix}-carrier-edit-notice`, formId);
+    },
+    [formIdPrefix, scrollEditTargetIntoView],
+  );
+
+  const editService = useCallback(
+    (service: ShippingService) => {
+      const formId = `${formIdPrefix}-service-form`;
+      setEditingService(service);
+      scrollEditTargetIntoView(`${formIdPrefix}-service-edit-notice`, formId);
+    },
+    [formIdPrefix, scrollEditTargetIntoView],
+  );
+
   useEffect(() => {
     const mode =
       (activeTab === 'zone' && editingZone) ||
@@ -181,44 +232,80 @@ export function ShippingConfigTabs({
         />
       </TabsContent>
       <TabsContent value="zone" className="mt-5">
+        {editingZone && (
+          <EditModeNotice
+            id={`${formIdPrefix}-zone-edit-notice`}
+            label="Editing zone"
+            value={editingZone.name}
+            onCreateNew={() => setEditingZone(null)}
+            createLabel="New zone"
+          />
+        )}
         <ZoneForm
           formId={`${formIdPrefix}-zone-form`}
           zone={editingZone}
           onSaved={() => setEditingZone(null)}
           onCancel={() => {
-            setEditingZone(null);
+            if (editingZone) {
+              setEditingZone(null);
+              return;
+            }
             onCancel();
           }}
         />
         <SectionListDivider />
-        <ZoneList zones={zones} onEdit={setEditingZone} />
+        <ZoneList zones={zones} onEdit={editZone} />
       </TabsContent>
       <TabsContent value="carrier" className="mt-5">
+        {editingCarrier && (
+          <EditModeNotice
+            id={`${formIdPrefix}-carrier-edit-notice`}
+            label="Editing carrier"
+            value={editingCarrier.name}
+            onCreateNew={() => setEditingCarrier(null)}
+            createLabel="New carrier"
+          />
+        )}
         <CarrierForm
           formId={`${formIdPrefix}-carrier-form`}
           carrier={editingCarrier}
           onSaved={() => setEditingCarrier(null)}
           onCancel={() => {
-            setEditingCarrier(null);
+            if (editingCarrier) {
+              setEditingCarrier(null);
+              return;
+            }
             onCancel();
           }}
         />
         <SectionListDivider />
-        <CarrierList carriers={carriers} onEdit={setEditingCarrier} />
+        <CarrierList carriers={carriers} onEdit={editCarrier} />
       </TabsContent>
       <TabsContent value="service" className="mt-5">
+        {editingService && (
+          <EditModeNotice
+            id={`${formIdPrefix}-service-edit-notice`}
+            label="Editing service"
+            value={editingService.name}
+            onCreateNew={() => setEditingService(null)}
+            createLabel="New service"
+          />
+        )}
         <ServiceForm
           formId={`${formIdPrefix}-service-form`}
           service={editingService}
           carriers={carriers}
           onSaved={() => setEditingService(null)}
           onCancel={() => {
-            setEditingService(null);
+            if (editingService) {
+              setEditingService(null);
+              return;
+            }
             onCancel();
           }}
         />
         <SectionListDivider />
-        <ServiceList services={services} onEdit={setEditingService} />
+        <ServiceList services={services} onEdit={editService} />
       </TabsContent>
     </Tabs>
   );
@@ -838,6 +925,35 @@ export function RateForm({
 
 function SectionListDivider() {
   return <hr className="my-5 border-border" />;
+}
+
+function EditModeNotice({
+  id,
+  label,
+  value,
+  onCreateNew,
+  createLabel,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onCreateNew: () => void;
+  createLabel: string;
+}) {
+  return (
+    <div
+      id={id}
+      className="mb-4 flex flex-col gap-3 rounded-md border border-primary/20 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="min-w-0">
+        <div className="text-xs font-semibold uppercase tracking-wide text-primary">{label}</div>
+        <div className="mt-1 truncate text-sm font-medium">{value}</div>
+      </div>
+      <Button type="button" variant="outline" size="sm" onClick={onCreateNew}>
+        {createLabel}
+      </Button>
+    </div>
+  );
 }
 
 function ZoneList({
