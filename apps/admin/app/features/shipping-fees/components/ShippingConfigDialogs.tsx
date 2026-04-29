@@ -861,7 +861,9 @@ function ZoneList({
           key={zone.id}
           title={zone.name}
           description={`${zone.code} / ${zone.country}`}
+          descriptionLabel="Code / Country"
           meta={zone.postcode_pattern}
+          metaLabel="Postcode"
           isActive={zone.is_active}
           onEdit={() => onEdit(zone)}
           onToggleActive={() =>
@@ -909,7 +911,9 @@ function CarrierList({
           key={carrier.id}
           title={carrier.name}
           description={carrier.code}
+          descriptionLabel="Code"
           meta={`${carrier.services?.length ?? 0} service(s)`}
+          metaLabel="Services"
           isActive={carrier.is_active}
           onEdit={() => onEdit(carrier)}
           onToggleActive={() =>
@@ -958,10 +962,12 @@ function ServiceList({
           key={service.id}
           title={service.name}
           description={`${service.carrier?.name ?? 'No carrier'} / ${service.code}`}
+          descriptionLabel="Carrier / Code"
           meta={[
             service.supports_liquid ? 'Liquid' : 'No liquid',
             service.supports_flammable ? 'Flammable' : 'No flammable',
           ].join(' / ')}
+          metaLabel="Support"
           isActive={service.is_active}
           onEdit={() => onEdit(service)}
           onToggleActive={() =>
@@ -1006,7 +1012,16 @@ function ConfigList({
   const pagedItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const scrollToListTop = useCallback(() => {
-    rootRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const listRoot = rootRef.current;
+    if (!listRoot) return;
+
+    listRoot.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const scrollParent = listRoot.closest(
+      '[data-radix-scroll-area-viewport], main, [role="dialog"]',
+    );
+    if (scrollParent instanceof HTMLElement) {
+      scrollParent.scrollTo({ top: listRoot.offsetTop, left: 0, behavior: 'smooth' });
+    }
   }, []);
 
   const goToPage = useCallback(
@@ -1027,8 +1042,8 @@ function ConfigList({
 
   return (
     <div ref={rootRef} className="space-y-3">
-      <div className="space-y-3 sm:space-y-0 sm:rounded-md sm:border">
-        <div className="hidden gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
+      <div className="space-y-3 lg:space-y-0 lg:rounded-md lg:border">
+        <div className="hidden gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid lg:grid-cols-[1fr_1fr_1fr_auto_auto] lg:items-center">
           {headers.map((header) => (
             <div key={header}>{header}</div>
           ))}
@@ -1069,7 +1084,9 @@ function ConfigList({
 function ConfigRow({
   title,
   description,
+  descriptionLabel,
   meta,
+  metaLabel,
   isActive,
   onEdit,
   onToggleActive,
@@ -1078,7 +1095,9 @@ function ConfigRow({
 }: {
   title: string;
   description: string;
+  descriptionLabel: string;
   meta: string;
+  metaLabel: string;
   isActive: boolean;
   onEdit: () => void;
   onToggleActive: () => void;
@@ -1086,14 +1105,41 @@ function ConfigRow({
   isMutating: boolean;
 }) {
   return (
-    <div className="grid gap-3 rounded-md border px-3 py-3 sm:rounded-none sm:border-0 sm:border-b sm:last:border-b-0 sm:grid-cols-[1fr_1fr_1fr_auto_auto] sm:items-center">
-      <div className="min-w-0 break-words font-medium">{title}</div>
-      <div className="min-w-0 break-words text-sm text-muted-foreground">{description}</div>
-      <div className="min-w-0 break-words text-sm">{meta}</div>
-      <div className={isActive ? 'text-xs text-emerald-600' : 'text-xs text-muted-foreground'}>
+    <div className="grid gap-3 rounded-lg border bg-background p-4 shadow-sm lg:rounded-none lg:border-0 lg:border-b lg:px-3 lg:py-3 lg:shadow-none lg:last:border-b-0 lg:grid-cols-[1fr_1fr_1fr_auto_auto] lg:items-center">
+      <div className="flex min-w-0 items-start justify-between gap-3 lg:block">
+        <div className="min-w-0 break-words font-medium">{title}</div>
+        <div
+          className={
+            isActive
+              ? 'shrink-0 text-xs text-emerald-600 lg:hidden'
+              : 'shrink-0 text-xs text-muted-foreground lg:hidden'
+          }
+        >
+          {isActive ? 'Active' : 'Inactive'}
+        </div>
+      </div>
+      <div className="min-w-0 space-y-1">
+        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:hidden">
+          {descriptionLabel}
+        </div>
+        <div className="break-words text-sm text-muted-foreground">{description}</div>
+      </div>
+      <div className="min-w-0 space-y-1">
+        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:hidden">
+          {metaLabel}
+        </div>
+        <div className="break-words text-sm">{meta}</div>
+      </div>
+      <div
+        className={
+          isActive
+            ? 'hidden text-xs text-emerald-600 lg:block'
+            : 'hidden text-xs text-muted-foreground lg:block'
+        }
+      >
         {isActive ? 'Active' : 'Inactive'}
       </div>
-      <div className="flex items-center justify-start gap-1 border-t pt-2 sm:justify-end sm:border-t-0 sm:pt-0">
+      <div className="flex items-center justify-end gap-1 border-t pt-2 lg:border-t-0 lg:pt-0">
         <Button type="button" variant="ghost" size="icon" onClick={onEdit} disabled={isMutating}>
           <Edit className="h-4 w-4" />
         </Button>

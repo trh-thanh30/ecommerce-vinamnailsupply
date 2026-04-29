@@ -67,7 +67,13 @@ export function ShippingFeeFormView({
 
   return (
     <>
-      <div className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6">
+      <div
+        className={
+          isEditMode
+            ? 'w-full space-y-4 pb-10 sm:space-y-6'
+            : 'mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6'
+        }
+      >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <Link href="/shipping-fees">
