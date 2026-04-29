@@ -18,14 +18,14 @@ type ShippingGuideDialogProps = {
 export function ShippingGuideDialog({ open, onOpenChange }: ShippingGuideDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-y-auto rounded-none border-0 px-5 pb-5 pt-8 sm:h-auto sm:max-h-[85vh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-lg sm:border sm:p-6">
         <DialogHeader>
           <DialogTitle>UK shipping setup guide</DialogTitle>
           <DialogDescription>
             Configure shipping in this order: zones, carriers, services, then rates.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-5 text-sm">
+        <div className="space-y-5 pb-6 text-sm">
           <GuideBlock
             title="1. Postcode Zones"
             items={[
@@ -71,7 +71,7 @@ export function ShippingGuideButton({ onClick }: { onClick: () => void }) {
     <Button
       type="button"
       variant="outline"
-      className="flex-1 items-center gap-2 sm:flex-none"
+      className="w-full items-center gap-2 sm:w-auto"
       onClick={onClick}
     >
       <Info className="h-4 w-4" />

@@ -7,12 +7,19 @@ import { Navbar } from '../components/layout/navbar';
 import { Sidebar } from '../components/layout/sidebar';
 import { isSidebarCollapsedAtom, isSidebarMobileOpenAtom } from '../store/sidebar';
 import { AuthGuard } from '../components/auth/AuthGuard';
+import { useEffect, useRef } from 'react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const mainRef = useRef<HTMLElement | null>(null);
   const isCollapsed = useAtomValue(isSidebarCollapsedAtom);
   const isSidebarMobileOpen = useAtomValue(isSidebarMobileOpenAtom);
   const setIsSidebarMobileOpen = useSetAtom(isSidebarMobileOpenAtom);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
 
   return (
     <AuthGuard>
@@ -34,7 +41,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           )}
         >
           <Navbar key={pathname} />
-          <main className="flex-1 overflow-x-hidden p-3 animate-in fade-in duration-500 sm:p-4 lg:overflow-y-auto lg:overscroll-contain lg:p-6">
+          <main
+            ref={mainRef}
+            className="flex-1 overflow-x-hidden p-3 animate-in fade-in duration-500 sm:p-4 lg:overflow-y-auto lg:overscroll-contain lg:p-6"
+          >
             <div className="mx-auto min-w-0">{children}</div>
           </main>
         </div>
