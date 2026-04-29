@@ -1124,8 +1124,8 @@ function ConfigList({
 }) {
   const items = useMemo(() => Children.toArray(children), [children]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const pageSize = 10;
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const pagedItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
@@ -1150,9 +1150,22 @@ function ConfigList({
     [scrollToListTop],
   );
 
+  const changePageSize = useCallback(
+    (size: number) => {
+      setPageSize(size);
+      setCurrentPage(1);
+      window.requestAnimationFrame(scrollToListTop);
+    },
+    [scrollToListTop],
+  );
+
   useEffect(() => {
     setCurrentPage(1);
   }, [items.length]);
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, totalPages));
+  }, [totalPages]);
 
   if (items.length === 0) {
     return <p className="text-sm text-muted-foreground">{emptyText}</p>;
@@ -1161,38 +1174,62 @@ function ConfigList({
   return (
     <div ref={rootRef} className="space-y-3">
       <div className="space-y-3 lg:space-y-0 lg:rounded-md lg:border">
-        <div className="hidden gap-2 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid lg:grid-cols-[1fr_1fr_1fr_auto_auto] lg:items-center">
-          {headers.map((header) => (
-            <div key={header}>{header}</div>
+        <div className="hidden gap-3 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_72px_96px] lg:items-center">
+          {headers.map((header, index) => (
+            <div key={header} className={index === 4 ? 'text-right' : undefined}>
+              {header}
+            </div>
           ))}
         </div>
         {pagedItems}
       </div>
+      <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          <span>Rows per page:</span>
+          <Select
+            value={pageSize.toString()}
+            onValueChange={(value) => changePageSize(Number(value))}
+          >
+            <SelectTrigger className="h-8 w-[70px]">
+              <SelectValue placeholder={pageSize} />
+            </SelectTrigger>
+            <SelectContent side="top">
+              {[10, 20, 30, 40, 50].map((size) => (
+                <SelectItem key={size} value={size.toString()}>
+                  {size}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <p className="text-xs sm:text-sm">
+          Showing {(currentPage - 1) * pageSize + 1} to{' '}
+          {Math.min(currentPage * pageSize, items.length)} of {items.length}
+        </p>
+      </div>
       {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-          <span>
+        <div className="flex items-center justify-end gap-3 text-sm text-muted-foreground">
+          <span className="mr-auto">
             Page {currentPage} / {totalPages}
           </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(Math.max(1, currentPage - 1))}
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage >= totalPages}
-              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-            >
-              Next
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={currentPage <= 1}
+            onClick={() => goToPage(Math.max(1, currentPage - 1))}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={currentPage >= totalPages}
+            onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+          >
+            Next
+          </Button>
         </div>
       )}
     </div>
@@ -1223,7 +1260,7 @@ function ConfigRow({
   isMutating: boolean;
 }) {
   return (
-    <div className="grid gap-3 rounded-lg border bg-background p-4 shadow-sm lg:rounded-none lg:border-0 lg:border-b lg:px-3 lg:py-3 lg:shadow-none lg:last:border-b-0 lg:grid-cols-[1fr_1fr_1fr_auto_auto] lg:items-center">
+    <div className="grid gap-3 rounded-lg border bg-background p-4 shadow-sm lg:rounded-none lg:border-0 lg:border-b lg:px-3 lg:py-3 lg:shadow-none lg:last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_72px_96px] lg:items-center">
       <div className="flex min-w-0 items-start justify-between gap-3 lg:block">
         <div className="min-w-0 break-words font-medium">{title}</div>
         <div
@@ -1258,9 +1295,6 @@ function ConfigRow({
         {isActive ? 'Active' : 'Inactive'}
       </div>
       <div className="flex items-center justify-end gap-1 border-t pt-2 lg:border-t-0 lg:pt-0">
-        <Button type="button" variant="ghost" size="icon" onClick={onEdit} disabled={isMutating}>
-          <Edit className="h-4 w-4" />
-        </Button>
         <Button
           type="button"
           variant="ghost"
@@ -1270,6 +1304,9 @@ function ConfigRow({
           title={isActive ? 'Set inactive' : 'Set active'}
         >
           {isActive ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+        </Button>
+        <Button type="button" variant="ghost" size="icon" onClick={onEdit} disabled={isMutating}>
+          <Edit className="h-4 w-4" />
         </Button>
         <ConfirmDialog
           title={`Delete ${title}`}

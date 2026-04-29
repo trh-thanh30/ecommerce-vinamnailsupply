@@ -5,7 +5,7 @@ import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import { useToast, type ShippingRate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { Edit, Trash2 } from 'lucide-react';
+import { Edit, Power, PowerOff, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -14,6 +14,7 @@ import {
   useShippingRates,
   useShippingServices,
   useShippingZones,
+  useUpdateShippingRate,
 } from '../hooks/use-shipping-fees';
 
 function money(value: number | string) {
@@ -38,6 +39,7 @@ export function ShippingFeeTable() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const deleteRate = useDeleteShippingRate();
+  const updateRate = useUpdateShippingRate();
   const toast = useToast();
 
   useEffect(() => {
@@ -78,6 +80,19 @@ export function ShippingFeeTable() {
       });
     },
     [deleteRate, toast],
+  );
+
+  const toggleShippingRateActive = useCallback(
+    (rate: ShippingRate) => {
+      updateRate.mutate(
+        { id: rate.id, payload: { is_active: !rate.is_active } },
+        {
+          onSuccess: () => toast.success(rate.is_active ? 'Rate inactive' : 'Rate active'),
+          onError: (error) => toast.error(error instanceof Error ? error.message : 'Update failed'),
+        },
+      );
+    },
+    [toast, updateRate],
   );
 
   const columns = useMemo<Column<ShippingRate>[]>(
@@ -127,8 +142,24 @@ export function ShippingFeeTable() {
         className: 'text-right',
         cell: (rate) => (
           <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title={rate.is_active ? 'Set inactive' : 'Set active'}
+              disabled={updateRate.isPending}
+              onClick={() => toggleShippingRateActive(rate)}
+            >
+              {rate.is_active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+            </Button>
             <Link href={`/shipping-fees/${rate.id}`}>
-              <Button type="button" variant="ghost" size="icon" title="Edit shipping rate">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                title="Edit shipping rate"
+                disabled={updateRate.isPending}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Link>
@@ -136,7 +167,13 @@ export function ShippingFeeTable() {
               title="Delete shipping rate"
               description={`Delete ${rate.zone?.name ?? 'this zone'} / ${rate.service?.name ?? 'this service'} rate?`}
               trigger={
-                <Button type="button" variant="ghost" size="icon" className="text-destructive">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-destructive"
+                  disabled={deleteRate.isPending || updateRate.isPending}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               }
@@ -147,7 +184,7 @@ export function ShippingFeeTable() {
         ),
       },
     ],
-    [deleteShippingRate],
+    [deleteRate.isPending, deleteShippingRate, toggleShippingRateActive, updateRate.isPending],
   );
 
   const renderMobileCard = (rate: ShippingRate) => (
@@ -174,8 +211,29 @@ export function ShippingFeeTable() {
         <InfoBox label="Price" value={money(rate.price)} />
       </div>
       <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 px-3 text-xs"
+          disabled={updateRate.isPending}
+          onClick={() => toggleShippingRateActive(rate)}
+        >
+          {rate.is_active ? (
+            <PowerOff className="mr-1 h-3.5 w-3.5" />
+          ) : (
+            <Power className="mr-1 h-3.5 w-3.5" />
+          )}
+          {rate.is_active ? 'Inactive' : 'Active'}
+        </Button>
         <Link href={`/shipping-fees/${rate.id}`}>
-          <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 px-3 text-xs"
+            disabled={updateRate.isPending}
+          >
             <Edit className="mr-1 h-3.5 w-3.5" />
             Edit
           </Button>
@@ -184,7 +242,13 @@ export function ShippingFeeTable() {
           title="Delete shipping rate"
           description={`Delete ${rate.zone?.name ?? 'this zone'} / ${rate.service?.name ?? 'this service'} rate?`}
           trigger={
-            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-destructive"
+              disabled={deleteRate.isPending || updateRate.isPending}
+            >
               <Trash2 className="h-4 w-4" />
             </Button>
           }
