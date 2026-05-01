@@ -6,6 +6,8 @@ import { invoiceSettingSchema, type InvoiceSettingFormValues } from '@/app/schem
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   DEFAULT_INVOICE_SETTING_VALUES,
+  DEFAULT_TEMPLATE_COLORS,
+  INVOICE_COLOR_PRESETS,
   INVOICE_FONT_OPTIONS,
   INVOICE_TEMPLATE_OPTIONS,
   useDebounce,
@@ -15,6 +17,7 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import {
   Eye,
   FileText,
@@ -213,24 +216,7 @@ export function InvoiceSettingForm({
                     ))}
                   </select>
                 </Field>
-                <ColorField
-                  name="primary_color"
-                  form={form}
-                  label="Primary Color"
-                  disabled={isLoading || isPending}
-                />
-                <ColorField
-                  name="secondary_color"
-                  form={form}
-                  label="Secondary Color"
-                  disabled={isLoading || isPending}
-                />
-                <ColorField
-                  name="accent_color"
-                  form={form}
-                  label="Table Header Color"
-                  disabled={isLoading || isPending}
-                />
+                <TemplateColorSection form={form} disabled={isLoading || isPending} />
               </div>
               <div className="grid gap-3 md:grid-cols-2">
                 <ToggleField
@@ -388,18 +374,157 @@ function Field({
   );
 }
 
-function ColorField({
-  disabled,
+// ── Per-template color section ──────────────────────────────────────────────
+
+type ColorDimension = 'primary' | 'secondary' | 'accent';
+
+const COLOR_DIMENSION_LABELS: Record<ColorDimension, { label: string; hint: string }> = {
+  primary: { label: 'Primary Color', hint: 'Main text, borders, and accents' },
+  secondary: { label: 'Secondary Color', hint: 'Muted text and sub-labels' },
+  accent: { label: 'Accent / Background', hint: 'Table header bg, totals block' },
+};
+
+function TemplateColorSection({
   form,
-  label,
-  name,
+  disabled,
 }: {
-  disabled: boolean;
   form: ReturnType<typeof useForm<InvoiceSettingFormValues>>;
-  label: string;
-  name: 'primary_color' | 'secondary_color' | 'accent_color';
+  disabled: boolean;
 }) {
-  const fieldValue = form.watch(name);
+  const selectedTemplate = form.watch('template_key');
+
+  return (
+    <>
+      <div className="col-span-2 hidden md:flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Palette className="h-3.5 w-3.5 shrink-0" />
+          <span>
+            Colors below apply only to the{' '}
+            <span className="font-semibold capitalize text-foreground">{selectedTemplate}</span>{' '}
+            template.
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 gap-1.5 px-2 text-[11px] hover:bg-muted"
+          onClick={() => {
+            const defaults = DEFAULT_TEMPLATE_COLORS[selectedTemplate];
+            form.setValue(`template_colors.${selectedTemplate}`, defaults, {
+              shouldDirty: true,
+              shouldTouch: true,
+              shouldValidate: true,
+            });
+          }}
+        >
+          <RotateCcw className="h-3 w-3" />
+          Reset Template Colors
+        </Button>
+      </div>
+
+      {/* Mobile Notice */}
+      <div className="col-span-2 md:hidden flex items-start gap-3 rounded-lg border border-amber-100 bg-amber-50/50 p-4 text-amber-800">
+        <Palette className="h-5 w-5 shrink-0 text-amber-600" />
+        <div className="space-y-1">
+          <p className="text-sm font-semibold">Color configuration</p>
+          <p className="text-xs leading-relaxed opacity-90">
+            Per-template color settings are disabled on mobile to ensure a stable experience. Please
+            use a tablet or desktop to customize these colors.
+          </p>
+        </div>
+      </div>
+
+      <div className="col-span-2 hidden md:block space-y-2.5">
+        <div className="flex items-center justify-between">
+          <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
+            Quick Presets
+          </Label>
+        </div>
+        <Select
+          disabled={disabled}
+          onValueChange={(id) => {
+            const preset = INVOICE_COLOR_PRESETS.find((p) => p.id === id);
+            if (preset) {
+              form.setValue(`template_colors.${selectedTemplate}.primary`, preset.colors.primary, {
+                shouldDirty: true,
+              });
+              form.setValue(
+                `template_colors.${selectedTemplate}.secondary`,
+                preset.colors.secondary,
+                { shouldDirty: true },
+              );
+              form.setValue(`template_colors.${selectedTemplate}.accent`, preset.colors.accent, {
+                shouldDirty: true,
+              });
+            }
+          }}
+        >
+          <SelectTrigger className="h-9 w-full bg-background">
+            <SelectValue placeholder="Choose a color theme..." />
+          </SelectTrigger>
+          <SelectContent>
+            {INVOICE_COLOR_PRESETS.map((preset) => (
+              <SelectItem key={preset.id} value={preset.id}>
+                <div className="flex items-center gap-3">
+                  <div className="flex -space-x-1.5">
+                    <div
+                      className="h-3.5 w-3.5 rounded-full border border-background"
+                      style={{ backgroundColor: preset.colors.primary }}
+                    />
+                    <div
+                      className="h-3.5 w-3.5 rounded-full border border-background"
+                      style={{ backgroundColor: preset.colors.secondary }}
+                    />
+                    <div
+                      className="h-3.5 w-3.5 rounded-full border border-background"
+                      style={{ backgroundColor: preset.colors.accent }}
+                    />
+                  </div>
+                  <span className="text-xs font-medium">{preset.label}</span>
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="col-span-2 hidden md:grid grid-cols-2 gap-4">
+        {(['primary', 'secondary', 'accent'] as ColorDimension[]).map((dim) => (
+          <TemplateColorField
+            key={`${selectedTemplate}-${dim}`}
+            form={form}
+            disabled={disabled}
+            templateKey={selectedTemplate}
+            dimension={dim}
+            label={COLOR_DIMENSION_LABELS[dim].label}
+            hint={COLOR_DIMENSION_LABELS[dim].hint}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function TemplateColorField({
+  form,
+  disabled,
+  templateKey,
+  dimension,
+  label,
+  hint,
+}: {
+  form: ReturnType<typeof useForm<InvoiceSettingFormValues>>;
+  disabled: boolean;
+  templateKey: 'default' | 'modern' | 'receipt';
+  dimension: ColorDimension;
+  label: string;
+  hint?: string;
+}) {
+  const path = `template_colors.${templateKey}.${dimension}` as const;
+  const fieldValue =
+    (form.watch(`template_colors.${templateKey}`) as Record<string, string>)?.[dimension] ??
+    '#111827';
   const [textValue, setTextValue] = useState(fieldValue);
 
   useEffect(() => {
@@ -407,50 +532,67 @@ function ColorField({
   }, [fieldValue]);
 
   const setColorValue = (value: string, shouldValidate = true) => {
-    form.setValue(name, value, {
-      shouldDirty: true,
-      shouldTouch: true,
-      shouldValidate,
-    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (form.setValue as any)(path, value, { shouldDirty: true, shouldTouch: true, shouldValidate });
   };
 
   const handleTextChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value.trim();
     setTextValue(value);
-
-    const normalizedValue = normalizeHexColor(value);
-    if (normalizedValue) {
-      setColorValue(normalizedValue);
-    }
+    const normalized = normalizeHexColor(value);
+    if (normalized) setColorValue(normalized);
   };
 
   const handleTextBlur = () => {
-    const normalizedValue = normalizeHexColor(textValue);
-
-    if (normalizedValue) {
-      setTextValue(normalizedValue);
-      setColorValue(normalizedValue);
+    const normalized = normalizeHexColor(textValue);
+    if (normalized) {
+      setTextValue(normalized);
+      setColorValue(normalized);
       return;
     }
-
-    form.trigger(name);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (form.trigger as any)(path);
   };
 
+  const defaultValue = DEFAULT_TEMPLATE_COLORS[templateKey][dimension];
+  const isDirty = fieldValue.toUpperCase() !== defaultValue.toUpperCase();
   const pickerValue = normalizeHexColor(fieldValue) ?? '#000000';
 
   return (
-    <Field name={name} form={form} label={label}>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <div>
+          <Label className="text-sm">{label}</Label>
+          {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
+        </div>
+        {isDirty && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            className="h-6 gap-1 px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              setTextValue(defaultValue);
+              setColorValue(defaultValue);
+            }}
+          >
+            <RotateCcw className="h-2.5 w-2.5" />
+            Reset
+          </Button>
+        )}
+      </div>
       <div className="flex items-center gap-2">
         <Input
           type="color"
           disabled={disabled}
           value={pickerValue}
-          onChange={(event) => {
-            setTextValue(event.target.value);
-            setColorValue(event.target.value);
+          onChange={(e) => {
+            setTextValue(e.target.value);
+            setColorValue(e.target.value);
           }}
           className="h-10 w-12 shrink-0 cursor-pointer p-1 disabled:cursor-not-allowed"
-          aria-label={`Select ${label.toLowerCase()}`}
+          aria-label={`Select ${label}`}
         />
         <Input
           disabled={disabled}
@@ -464,7 +606,7 @@ function ColorField({
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        {INVOICE_COLOR_PRESETS.map((color) => (
+        {INVOICE_COLOR_SWATCHES.map((color) => (
           <button
             key={color}
             type="button"
@@ -479,7 +621,7 @@ function ColorField({
           />
         ))}
       </div>
-    </Field>
+    </div>
   );
 }
 
@@ -566,7 +708,7 @@ function LogoUploadField({
   );
 }
 
-const INVOICE_COLOR_PRESETS = [
+const INVOICE_COLOR_SWATCHES = [
   '#111827',
   '#374151',
   '#0F766E',
@@ -578,7 +720,8 @@ const INVOICE_COLOR_PRESETS = [
   '#16A34A',
 ] as const;
 
-function normalizeHexColor(value: string) {
+function normalizeHexColor(value: string | undefined | null): string | null {
+  if (!value) return null;
   const trimmedValue = value.trim();
   const valueWithPrefix = trimmedValue.startsWith('#') ? trimmedValue : `#${trimmedValue}`;
 
@@ -615,6 +758,7 @@ function ToggleField({
 
 function getDefaultValues(setting?: InvoiceSetting): InvoiceSettingFormValues {
   const defaults = DEFAULT_INVOICE_SETTING_VALUES;
+  const savedColors = setting?.template_colors as typeof defaults.template_colors | undefined;
 
   return {
     template_key: setting?.template_key ?? defaults.template_key,
@@ -639,9 +783,11 @@ function getDefaultValues(setting?: InvoiceSetting): InvoiceSettingFormValues {
     shipping_label: setting?.shipping_label ?? defaults.shipping_label,
     grand_total_label: setting?.grand_total_label ?? defaults.grand_total_label,
     sold_by_label: setting?.sold_by_label ?? defaults.sold_by_label,
-    primary_color: setting?.primary_color ?? defaults.primary_color,
-    secondary_color: setting?.secondary_color ?? defaults.secondary_color,
-    accent_color: setting?.accent_color ?? defaults.accent_color,
+    template_colors: {
+      default: { ...defaults.template_colors.default, ...(savedColors?.default ?? {}) },
+      modern: { ...defaults.template_colors.modern, ...(savedColors?.modern ?? {}) },
+      receipt: { ...defaults.template_colors.receipt, ...(savedColors?.receipt ?? {}) },
+    },
     font_family: setting?.font_family ?? defaults.font_family,
     show_sku: setting?.show_sku ?? defaults.show_sku,
     show_payment_status: setting?.show_payment_status ?? defaults.show_payment_status,

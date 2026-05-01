@@ -35,6 +35,12 @@ export const adminChangePasswordSchema = z
 export type AdminChangePasswordFormValues = z.infer<typeof adminChangePasswordSchema>;
 export type AdminProfileFormValues = z.infer<typeof adminProfileSchema>;
 
+const templateColorsEntry = z.object({
+  primary: hexColor,
+  secondary: hexColor,
+  accent: hexColor,
+});
+
 export const invoiceSettingSchema = z.object({
   template_key: z.enum(INVOICE_TEMPLATE_KEYS),
   brand_name: z.string().trim().min(1, 'Brand name is required').max(120, 'Brand name is too long'),
@@ -83,9 +89,12 @@ export const invoiceSettingSchema = z.object({
   shipping_label: shortLabel,
   grand_total_label: shortLabel,
   sold_by_label: shortLabel,
-  primary_color: hexColor,
-  secondary_color: hexColor,
-  accent_color: hexColor,
+  /** Per-template color palettes */
+  template_colors: z.object({
+    default: templateColorsEntry,
+    modern: templateColorsEntry,
+    receipt: templateColorsEntry,
+  }),
   font_family: z.string().trim().min(1, 'Font is required').max(80, 'Font is too long'),
   show_sku: z.boolean(),
   show_payment_status: z.boolean(),
