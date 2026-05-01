@@ -41,33 +41,47 @@ export class UpdateProductUseCase {
       throw new NotFoundException('Product not found');
     }
 
+    const hasVariants = product.variants.length > 0;
+    const effectiveDto: UpdateProductDto = { ...dto };
+    if (hasVariants) {
+      delete effectiveDto.base_price;
+      delete effectiveDto.sale_price;
+      delete effectiveDto.wholesale_price;
+      delete effectiveDto.cost_price;
+    }
+
     validateProductPrices(
-      dto.base_price ?? Number(product.base_price),
-      dto.sale_price ??
+      effectiveDto.base_price ?? Number(product.base_price),
+      effectiveDto.sale_price ??
         (product.sale_price ? Number(product.sale_price) : undefined),
-      dto.wholesale_price ??
+      effectiveDto.wholesale_price ??
         (product.wholesale_price ? Number(product.wholesale_price) : undefined),
-      dto.cost_price ??
+      effectiveDto.cost_price ??
         (product.cost_price ? Number(product.cost_price) : undefined),
     );
     validatePhysicalShippingFields({
-      is_physical: dto.is_physical ?? product.is_physical,
+      is_physical: effectiveDto.is_physical ?? product.is_physical,
       weight:
-        dto.weight ?? (product.weight ? Number(product.weight) : undefined),
+        effectiveDto.weight ??
+        (product.weight ? Number(product.weight) : undefined),
       length:
-        dto.length ?? (product.length ? Number(product.length) : undefined),
-      width: dto.width ?? (product.width ? Number(product.width) : undefined),
+        effectiveDto.length ??
+        (product.length ? Number(product.length) : undefined),
+      width:
+        effectiveDto.width ??
+        (product.width ? Number(product.width) : undefined),
       height:
-        dto.height ?? (product.height ? Number(product.height) : undefined),
-      parcel_type: dto.parcel_type ?? product.parcel_type ?? undefined,
+        effectiveDto.height ??
+        (product.height ? Number(product.height) : undefined),
+      parcel_type: effectiveDto.parcel_type ?? product.parcel_type ?? undefined,
     });
 
-    const name = dto.name?.trim() || undefined;
-    const sku = dto.sku?.trim() || null;
-    const barcode = dto.barcode?.trim() || null;
-    let slug = dto.slug?.trim() || undefined;
+    const name = effectiveDto.name?.trim() || undefined;
+    const sku = effectiveDto.sku?.trim() || null;
+    const barcode = effectiveDto.barcode?.trim() || null;
+    let slug = effectiveDto.slug?.trim() || undefined;
 
-    if (name && name !== product.name && !dto.slug) {
+    if (name && name !== product.name && !effectiveDto.slug) {
       slug = toSlug(name);
     }
 
@@ -77,9 +91,12 @@ export class UpdateProductUseCase {
     await this.assertNoProductConflict('barcode', barcode, product.barcode, id);
 
     let category_name = product.category_name;
-    if (dto.category_id && dto.category_id !== product.category_id) {
+    if (
+      effectiveDto.category_id &&
+      effectiveDto.category_id !== product.category_id
+    ) {
       const category = await this.productRepository.findCategoryById(
-        dto.category_id,
+        effectiveDto.category_id,
       );
       if (!category || category.is_deleted) {
         throw new NotFoundException('Category not found');
@@ -88,14 +105,16 @@ export class UpdateProductUseCase {
     }
 
     let brand_name = product.brand_name;
-    if (dto.brand_id && dto.brand_id !== product.brand_id) {
-      const brand = await this.productRepository.findBrandById(dto.brand_id);
+    if (effectiveDto.brand_id && effectiveDto.brand_id !== product.brand_id) {
+      const brand = await this.productRepository.findBrandById(
+        effectiveDto.brand_id,
+      );
       if (!brand) throw new NotFoundException('Brand not found');
       brand_name = brand.name;
     }
 
-    const finalImagesKeys = Array.isArray(dto.images)
-      ? [...dto.images].filter((i) => typeof i === 'string')
+    const finalImagesKeys = Array.isArray(effectiveDto.images)
+      ? [...effectiveDto.images].filter((i) => typeof i === 'string')
       : [];
 
     if (files?.images?.length) {
@@ -107,10 +126,12 @@ export class UpdateProductUseCase {
       }
     }
 
-    const resolvedTags = dto.tags
-      ? (await this.tagService.findOrCreateTags(dto.tags)).map((t) => ({
-          id: t.id,
-        }))
+    const resolvedTags = effectiveDto.tags
+      ? (await this.tagService.findOrCreateTags(effectiveDto.tags)).map(
+          (t) => ({
+            id: t.id,
+          }),
+        )
       : undefined;
 
     return this.productRepository.transaction(async (tx) => {
@@ -118,55 +139,57 @@ export class UpdateProductUseCase {
         id,
         {
           name,
-          base_price: dto.base_price,
-          sale_price: dto.sale_price,
-          wholesale_price: dto.wholesale_price,
-          cost_price: dto.cost_price,
-          description: dto.description,
-          short_desc: dto.short_desc,
-          weight: dto.weight,
-          is_physical: dto.is_physical,
-          length: dto.length,
-          width: dto.width,
-          height: dto.height,
-          parcel_type: dto.parcel_type,
-          is_liquid: dto.is_liquid,
-          is_flammable: dto.is_flammable,
-          status: dto.status,
-          is_featured: dto.is_featured,
-          ...((dto.images || files?.images?.length) && {
+          base_price: effectiveDto.base_price,
+          sale_price: effectiveDto.sale_price,
+          wholesale_price: effectiveDto.wholesale_price,
+          cost_price: effectiveDto.cost_price,
+          description: effectiveDto.description,
+          short_desc: effectiveDto.short_desc,
+          weight: effectiveDto.weight,
+          is_physical: effectiveDto.is_physical,
+          length: effectiveDto.length,
+          width: effectiveDto.width,
+          height: effectiveDto.height,
+          parcel_type: effectiveDto.parcel_type,
+          is_liquid: effectiveDto.is_liquid,
+          is_flammable: effectiveDto.is_flammable,
+          status: effectiveDto.status,
+          is_featured: effectiveDto.is_featured,
+          ...((effectiveDto.images || files?.images?.length) && {
             images: finalImagesKeys,
           }),
           slug,
           sku,
           barcode,
-          ...(dto.category_id && {
-            category: { connect: { id: dto.category_id } },
+          ...(effectiveDto.category_id && {
+            category: { connect: { id: effectiveDto.category_id } },
             category_name,
           }),
-          ...(dto.brand_id && {
-            brand: { connect: { id: dto.brand_id } },
+          ...(effectiveDto.brand_id && {
+            brand: { connect: { id: effectiveDto.brand_id } },
             brand_name,
           }),
           ...(resolvedTags && {
             tags: { set: [], connect: resolvedTags },
           }),
-          ...(dto.quantity !== undefined && { quantity: dto.quantity }),
+          ...(effectiveDto.quantity !== undefined && {
+            quantity: effectiveDto.quantity,
+          }),
         },
         tx,
       );
 
       if (
-        dto.is_tracking !== undefined ||
-        dto.quantity !== undefined ||
-        dto.min_quantity !== undefined
+        effectiveDto.is_tracking !== undefined ||
+        effectiveDto.quantity !== undefined ||
+        effectiveDto.min_quantity !== undefined
       ) {
         await this.inventoryService.updateSettingsByProductId(
           id,
           {
-            is_tracking: dto.is_tracking,
-            quantity: dto.quantity,
-            min_quantity: dto.min_quantity,
+            is_tracking: effectiveDto.is_tracking,
+            quantity: effectiveDto.quantity,
+            min_quantity: effectiveDto.min_quantity,
           },
           tx,
         );

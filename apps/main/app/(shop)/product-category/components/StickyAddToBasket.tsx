@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import Image from 'next/image';
-import { type Product } from '@repo/shared';
-import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
-import { formatPrice } from '@/lib/utils';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
+import { getLowestPricedVariant, getVariantPrice } from '@/app/utils/product-pricing';
+import { formatPrice } from '@/lib/utils';
+import { type Product } from '@repo/shared';
+import Image from 'next/image';
+import React, { useEffect } from 'react';
+import QuantitySelector from './QuantitySelector';
 
 interface StickyAddToBasketProps {
   product: Product;
@@ -28,14 +29,14 @@ export default function StickyAddToBasket({
   selectedVariant,
 }: StickyAddToBasketProps) {
   const [isVisible, setIsVisible] = React.useState(false);
-  const priceNow =
-    selectedVariant?.display_price ??
-    selectedVariant?.price ??
-    product.display_price ??
-    product.sale_price ??
-    product.base_price;
+  const fallbackVariant = getLowestPricedVariant(product);
+  const priceVariant = selectedVariant ?? fallbackVariant;
+  const priceNow = priceVariant
+    ? getVariantPrice(priceVariant)
+    : Number(product.display_price ?? product.sale_price ?? product.base_price);
+  const isVariantPrice = !!priceVariant;
   const currency = CURRENCY_SYMBOL;
-  const availableQuantity = Math.max(0, selectedVariant?.quantity ?? product.quantity ?? 0);
+  const availableQuantity = Math.max(0, priceVariant?.quantity ?? product.quantity ?? 0);
   const isOutOfStock = availableQuantity <= 0;
 
   useEffect(() => {
@@ -99,6 +100,11 @@ export default function StickyAddToBasket({
             </h4>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span className="text-[14px] md:text-[18px] font-semibold text-zinc-900 leading-none">
+                {isVariantPrice && !selectedVariant && (
+                  <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                    From
+                  </span>
+                )}
                 {currency}
                 {formatPrice(priceNow)}
               </span>
@@ -127,7 +133,7 @@ export default function StickyAddToBasket({
           <AddToBasketButton
             product={{
               id: product.id,
-              variant_id: selectedVariant?.id,
+              variant_id: priceVariant?.id,
               name: product.name,
               price: priceNow,
               image: product.images[0] || '',

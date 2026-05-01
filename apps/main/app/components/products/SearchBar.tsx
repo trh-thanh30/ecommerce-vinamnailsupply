@@ -10,6 +10,7 @@ import { RemoveScroll } from 'react-remove-scroll';
 import { useRouter } from 'next/navigation';
 
 import { productApi } from '@/app/api/product.api';
+import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
 
@@ -317,40 +318,46 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       Products ({results.length})
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      {results.map((product) => (
-                        <Link
-                          key={product.id}
-                          href={`/product/${product.slug}`}
-                          onClick={() => {
-                            closeMobileSearch();
-                            if (onClose) onClose();
-                          }}
-                          className="flex flex-col group bg-white p-3 rounded-2xl border border-gray-100 shadow-sm hover:border-primary-200 hover:shadow-md transition-all"
-                        >
-                          <div className="w-full aspect-square rounded-xl overflow-hidden bg-gray-50 shrink-0 relative mb-3">
-                            <Image
-                              src={product.images?.[0] ?? '/placeholder.png'}
-                              alt={product.name}
-                              fill
-                              className="object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                          </div>
-                          <div className="flex-1 flex flex-col">
-                            <span className="text-[10px] font-semibold text-primary-500 bg-primary-50 px-2 py-0.5 rounded-md w-fit mb-1.5">
-                              {product.category_name}
-                            </span>
-                            <h4 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 group-hover:text-primary-500 transition-colors">
-                              {product.name}
-                            </h4>
-                            <div className="mt-auto font-bold text-gray-900 text-base">
-                              £
-                              {formatPrice(
-                                product.display_price ?? product.sale_price ?? product.base_price,
-                              )}
+                      {results.map((product) => {
+                        const pricing = getProductCardPricing(product);
+
+                        return (
+                          <Link
+                            key={product.id}
+                            href={`/product/${product.slug}`}
+                            onClick={() => {
+                              closeMobileSearch();
+                              if (onClose) onClose();
+                            }}
+                            className="flex flex-col group bg-white p-3 rounded-2xl border border-gray-100 shadow-sm hover:border-primary-200 hover:shadow-md transition-all"
+                          >
+                            <div className="w-full aspect-square rounded-xl overflow-hidden bg-gray-50 shrink-0 relative mb-3">
+                              <Image
+                                src={product.images?.[0] ?? '/placeholder.png'}
+                                alt={product.name}
+                                fill
+                                className="object-cover group-hover:scale-105 transition-transform duration-500"
+                              />
                             </div>
-                          </div>
-                        </Link>
-                      ))}
+                            <div className="flex-1 flex flex-col">
+                              <span className="text-[10px] font-semibold text-primary-500 bg-primary-50 px-2 py-0.5 rounded-md w-fit mb-1.5">
+                                {product.category_name}
+                              </span>
+                              <h4 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 group-hover:text-primary-500 transition-colors">
+                                {product.name}
+                              </h4>
+                              <div className="mt-auto font-bold text-gray-900 text-base">
+                                {pricing.isVariantPrice && (
+                                  <span className="mr-1 text-[10px] uppercase tracking-widest text-gray-400">
+                                    From
+                                  </span>
+                                )}
+                                £{formatPrice(pricing.price)}
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
                     </div>
                   </>
                 ) : (
@@ -566,37 +573,46 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                         Products ({results.length})
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {results.map((p) => (
-                          <Link
-                            key={p.id}
-                            href={`/product/${p.slug}`}
-                            onClick={() => {
-                              setIsOpen(false);
-                              if (onClose) onClose();
-                            }}
-                            className="flex items-start gap-3 p-3 bg-white border border-gray-100 hover:border-primary-200 hover:shadow-md rounded-2xl transition-all group"
-                          >
-                            <div className="w-20 h-20 relative bg-gray-50 rounded-xl overflow-hidden shrink-0 border border-gray-100/50">
-                              <Image
-                                src={p.images?.[0] ?? '/placeholder.png'}
-                                alt={p.name}
-                                fill
-                                className="object-cover group-hover:scale-110 transition-transform duration-500"
-                              />
-                            </div>
-                            <div className="flex-1 min-w-0 flex flex-col h-full">
-                              <div className="text-xs font-medium text-primary-500 bg-primary-50 w-fit px-2 py-0.5 rounded-md mb-1.5">
-                                {p.category_name}
+                        {results.map((p) => {
+                          const pricing = getProductCardPricing(p);
+
+                          return (
+                            <Link
+                              key={p.id}
+                              href={`/product/${p.slug}`}
+                              onClick={() => {
+                                setIsOpen(false);
+                                if (onClose) onClose();
+                              }}
+                              className="flex items-start gap-3 p-3 bg-white border border-gray-100 hover:border-primary-200 hover:shadow-md rounded-2xl transition-all group"
+                            >
+                              <div className="w-20 h-20 relative bg-gray-50 rounded-xl overflow-hidden shrink-0 border border-gray-100/50">
+                                <Image
+                                  src={p.images?.[0] ?? '/placeholder.png'}
+                                  alt={p.name}
+                                  fill
+                                  className="object-cover group-hover:scale-110 transition-transform duration-500"
+                                />
                               </div>
-                              <div className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-primary-500 transition-colors leading-snug mb-2">
-                                {p.name}
+                              <div className="flex-1 min-w-0 flex flex-col h-full">
+                                <div className="text-xs font-medium text-primary-500 bg-primary-50 w-fit px-2 py-0.5 rounded-md mb-1.5">
+                                  {p.category_name}
+                                </div>
+                                <div className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-primary-500 transition-colors leading-snug mb-2">
+                                  {p.name}
+                                </div>
+                                <div className="mt-auto font-bold text-gray-900 text-base">
+                                  {pricing.isVariantPrice && (
+                                    <span className="mr-1 text-[10px] uppercase tracking-widest text-gray-400">
+                                      From
+                                    </span>
+                                  )}
+                                  £{formatPrice(pricing.price)}
+                                </div>
                               </div>
-                              <div className="mt-auto font-bold text-gray-900 text-base">
-                                £{formatPrice(p.display_price ?? p.sale_price ?? p.base_price)}
-                              </div>
-                            </div>
-                          </Link>
-                        ))}
+                            </Link>
+                          );
+                        })}
                       </div>
                     </>
                   ) : (

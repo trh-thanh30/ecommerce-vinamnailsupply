@@ -8,6 +8,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from 'app/common/decorators/public.decorator';
 import {
   CreateShippingCarrierDto,
   CreateShippingRateDto,
@@ -26,6 +27,7 @@ import { ShippingService } from './shipping-fee.service';
 export class ShippingController {
   constructor(private readonly shippingService: ShippingService) {}
 
+  @Public()
   @Post('quote')
   @ApiOperation({
     summary: 'Get UK shipping quote by postcode, parcel type, and cart items',

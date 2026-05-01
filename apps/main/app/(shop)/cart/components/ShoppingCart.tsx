@@ -1,12 +1,12 @@
 'use client';
 
+import { useCart } from '@/app/hooks/useCart';
+import { cn, formatPrice } from '@/lib/utils';
+import { Checkbox } from '@repo/ui/checkbox';
+import { Minus, Plus, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { X, Minus, Plus } from 'lucide-react';
-import { useCart } from '@/app/hooks/useCart';
 import { useEffect, useState } from 'react';
-import { formatPrice, cn } from '@/lib/utils';
-import { Checkbox } from '@repo/ui/checkbox';
 
 export default function ShoppingCart() {
   const { items, removeItem, updateQuantity, selectedItemIds, toggleSelectItem, setSelectedItems } =
@@ -115,7 +115,7 @@ export default function ShoppingCart() {
                     <Link
                       href={`/product/${item.slug}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="text-sm font-semibold text-gray-900 hover:text-primary-400 transition-colors leading-tight block line-clamp-2 uppercase"
+                      className="text-sm font-semibold  text-gray-900 hover:text-primary-400 transition-colors leading-tight block text-nowrap truncate min-w-68 uppercase"
                     >
                       {item.name}
                     </Link>

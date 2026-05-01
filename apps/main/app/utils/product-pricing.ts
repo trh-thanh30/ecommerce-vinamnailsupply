@@ -1,0 +1,41 @@
+import { type Product, type ProductVariant } from '@repo/shared';
+
+type PriceVariant = {
+  price?: number;
+  display_price?: number;
+  display_compare_price?: number | null;
+};
+
+export function getVariantPrice(variant: PriceVariant): number {
+  return Number(variant.display_price ?? variant.price ?? 0);
+}
+
+export function getLowestPricedVariant(product: Product): ProductVariant | undefined {
+  const variants = product.variants ?? [];
+  const activeVariants = variants.filter((variant) => variant.is_active);
+  const priceableVariants = activeVariants.length > 0 ? activeVariants : variants;
+
+  return priceableVariants.reduce<ProductVariant | undefined>((lowest, variant) => {
+    if (!lowest) return variant;
+    return getVariantPrice(variant) < getVariantPrice(lowest) ? variant : lowest;
+  }, undefined);
+}
+
+export function getProductCardPricing(product: Product) {
+  const lowestVariant = getLowestPricedVariant(product);
+  if (lowestVariant) {
+    return {
+      price: getVariantPrice(lowestVariant),
+      comparePrice: lowestVariant.display_compare_price ?? null,
+      variantId: lowestVariant.id,
+      isVariantPrice: true,
+    };
+  }
+
+  return {
+    price: Number(product.display_price ?? product.sale_price ?? product.base_price),
+    comparePrice: product.display_compare_price ?? null,
+    variantId: undefined,
+    isVariantPrice: false,
+  };
+}

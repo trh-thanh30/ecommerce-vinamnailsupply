@@ -36,7 +36,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type FieldErrors, useForm, useWatch } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
   ssr: false,
@@ -47,6 +47,49 @@ interface ProductFormViewProps {
   productId?: string;
   initialData?: Partial<ProductFormValues>;
   mode?: 'create' | 'edit' | 'details';
+}
+
+type ProductFormVariant = NonNullable<ProductFormValues['variants']>[number];
+
+function getRepresentativeVariantPricing(variants: ProductFormVariant[]) {
+  if (variants.length === 0) return null;
+
+  return variants.reduce((lowest, variant) => (variant.price < lowest.price ? variant : lowest));
+}
+
+function hasMessage(value: unknown): value is { message?: unknown } {
+  return typeof value === 'object' && value !== null && 'message' in value;
+}
+
+function getFirstErrorPath(errors: Record<string, unknown>, prefix = ''): string | undefined {
+  for (const [key, value] of Object.entries(errors)) {
+    if (!value) continue;
+
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (hasMessage(value) && value.message) {
+      return path;
+    }
+
+    if (typeof value === 'object') {
+      const nestedPath = getFirstErrorPath(value as Record<string, unknown>, path);
+      if (nestedPath) return nestedPath;
+    }
+  }
+
+  return undefined;
+}
+
+function findFieldElement(fieldPath: string): HTMLElement | null {
+  const fieldName = fieldPath;
+  const fieldId = fieldPath.split('.').at(-1) ?? fieldPath;
+
+  return (
+    document.querySelector<HTMLElement>(`[name="${fieldName}"]`) ||
+    document.getElementById(fieldName) ||
+    document.getElementById(fieldId) ||
+    document.querySelector<HTMLElement>(`label[for="${fieldId}"]`) ||
+    document.querySelector<HTMLElement>('[aria-invalid="true"]')
+  );
 }
 
 export function ProductFormView({ productId, initialData, mode = 'create' }: ProductFormViewProps) {
@@ -78,7 +121,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       images: initialData?.images || [],
       category_id: initialData?.category_id || '',
       brand_id: initialData?.brand_id || '',
-      base_price: initialData?.base_price || 0,
+      base_price: initialData?.base_price ?? (undefined as unknown as number),
       wholesale_price: initialData?.wholesale_price,
       weight: initialData?.weight,
       is_physical: initialData?.is_physical ?? true,
@@ -104,12 +147,31 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     defaultValues: defaultFormValues,
   });
 
+  const watchedVariantsValue = useWatch({ control: form.control, name: 'variants' });
+  const watchedVariants = useMemo(() => watchedVariantsValue || [], [watchedVariantsValue]);
+  const hasVariants = watchedVariants.length > 0;
+  const representativeVariantPricing = useMemo(
+    () => getRepresentativeVariantPricing(watchedVariants),
+    [watchedVariants],
+  );
+
   // Keep form in sync with initialData, especially for 'details' mode where data might load async
   useEffect(() => {
     if (initialData && Object.keys(initialData).length > 0) {
       form.reset(defaultFormValues);
     }
   }, [defaultFormValues, initialData, form]);
+
+  useEffect(() => {
+    if (!representativeVariantPricing) return;
+
+    form.setValue('base_price', representativeVariantPricing.price, { shouldValidate: true });
+    form.setValue('sale_price', undefined, { shouldValidate: true });
+    form.setValue('wholesale_price', representativeVariantPricing.wholesale_price, {
+      shouldValidate: true,
+    });
+    form.setValue('cost_price', representativeVariantPricing.cost_price, { shouldValidate: true });
+  }, [form, representativeVariantPricing]);
 
   const initImages = useMemo(() => {
     const urls: string[] = [];
@@ -185,19 +247,23 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       (img): img is string => typeof img === 'string',
     );
     const allFiles = data.image_files || [];
+    const submittedVariants = data.variants || [];
+    const submittedVariantPricing = getRepresentativeVariantPricing(submittedVariants);
 
     const productPayload: CreateProductFormPayload = {
       name: data.name,
       category_id: data.category_id,
       brand_id: data.brand_id,
-      base_price: data.base_price,
+      base_price: submittedVariantPricing?.price ?? data.base_price,
       sku: data.sku,
       barcode: data.barcode,
       description: data.description,
       short_desc: data.short_desc,
-      sale_price: data.sale_price,
-      wholesale_price: data.wholesale_price,
-      cost_price: data.cost_price,
+      sale_price: submittedVariantPricing ? undefined : data.sale_price,
+      wholesale_price: submittedVariantPricing
+        ? submittedVariantPricing.wholesale_price
+        : data.wholesale_price,
+      cost_price: submittedVariantPricing ? submittedVariantPricing.cost_price : data.cost_price,
       weight: data.weight,
       is_physical: data.is_physical ?? true,
       length: data.length,
@@ -214,7 +280,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       tags: formattedTags,
       images: allStringUrls,
       image_files: allFiles,
-      variants: (data.variants || []).map((v) => ({
+      variants: submittedVariants.map((v) => ({
         name: v.name,
         sku: v.sku,
         barcode: v.barcode,
@@ -239,7 +305,14 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     if ((mode === 'edit' || mode === 'details') && productId) {
       // Omit variants from update payload as they are handled separately in edit mode
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { variants: _, ...updatePayload } = productPayload;
+      const { variants: _, ...rawUpdatePayload } = productPayload;
+      const updatePayload: UpdateProductFormPayload = { ...rawUpdatePayload };
+      if (submittedVariantPricing) {
+        delete updatePayload.base_price;
+        delete updatePayload.sale_price;
+        delete updatePayload.wholesale_price;
+        delete updatePayload.cost_price;
+      }
       updateProduct.mutate(updatePayload as UpdateProductFormPayload, {
         onSuccess: () => {
           toast.success('Product updated successfully');
@@ -278,17 +351,35 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
   const handleQuickSubmit = () => {
     setIsQuickActionOpen(false);
-    void form.handleSubmit(onSubmit)();
+    void form.handleSubmit(onSubmit, handleInvalidSubmit)();
+  };
+
+  const handleInvalidSubmit = (errors: FieldErrors<ProductFormValues>) => {
+    const firstErrorPath = getFirstErrorPath(errors as Record<string, unknown>);
+    if (!firstErrorPath) return;
+
+    const element = findFieldElement(firstErrorPath);
+    element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => {
+      if (element && 'focus' in element) {
+        element.focus({ preventScroll: true });
+      }
+    }, 250);
   };
 
   const isTracking = form.watch('is_tracking');
   const isPhysical = form.watch('is_physical') !== false;
   const isReadOnly = false; // Form is always editable in this view
+  const hasEnteredProductPricing =
+    Number(form.watch('base_price') || 0) > 0 ||
+    form.watch('sale_price') !== undefined ||
+    form.watch('wholesale_price') !== undefined ||
+    form.watch('cost_price') !== undefined;
 
   return (
     <>
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={form.handleSubmit(onSubmit, handleInvalidSubmit)}
         className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -410,29 +501,53 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
               </CardContent>
             </Card>
 
-            <Card className="min-w-0">
-              <CardHeader>
-                <CardTitle>Pricing</CardTitle>
-                <CardDescription>Manage your product&apos;s pricing and costs.</CardDescription>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="base_price"
-                    data-invalid={!!form.formState.errors.base_price || undefined}
-                  >
-                    Base Price *
-                  </Label>
-                  <div className="relative">
+            {!hasVariants && (
+              <Card className="min-w-0">
+                <CardHeader>
+                  <CardTitle>Pricing</CardTitle>
+                  <CardDescription>Manage your product&apos;s pricing and costs.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="base_price"
+                      data-invalid={!!form.formState.errors.base_price || undefined}
+                    >
+                      Base Price *
+                    </Label>
+                    <div className="relative">
+                      <Controller
+                        name="base_price"
+                        control={form.control}
+                        render={({ field }) => (
+                          <NumericInput
+                            id="base_price"
+                            prefix="$"
+                            allowDecimals
+                            aria-invalid={!!form.formState.errors.base_price}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            disabled={isReadOnly}
+                          />
+                        )}
+                      />
+                    </div>
+                    {form.formState.errors.base_price && (
+                      <p className="text-xs text-red-500">
+                        {form.formState.errors.base_price.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="sale_price">Sale Price</Label>
                     <Controller
-                      name="base_price"
+                      name="sale_price"
                       control={form.control}
                       render={({ field }) => (
                         <NumericInput
-                          id="base_price"
+                          id="sale_price"
                           prefix="$"
                           allowDecimals
-                          aria-invalid={!!form.formState.errors.base_price}
                           value={field.value}
                           onValueChange={field.onChange}
                           disabled={isReadOnly}
@@ -440,70 +555,48 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       )}
                     />
                   </div>
-                  {form.formState.errors.base_price && (
-                    <p className="text-xs text-red-500">
-                      {form.formState.errors.base_price.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="sale_price">Sale Price</Label>
-                  <Controller
-                    name="sale_price"
-                    control={form.control}
-                    render={({ field }) => (
-                      <NumericInput
-                        id="sale_price"
-                        prefix="$"
-                        allowDecimals
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        disabled={isReadOnly}
-                      />
+                  <div className="space-y-2">
+                    <Label htmlFor="wholesale_price">Wholesale Price</Label>
+                    <Controller
+                      name="wholesale_price"
+                      control={form.control}
+                      render={({ field }) => (
+                        <NumericInput
+                          id="wholesale_price"
+                          prefix="$"
+                          allowDecimals
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isReadOnly}
+                        />
+                      )}
+                    />
+                    {form.formState.errors.wholesale_price && (
+                      <p className="text-xs text-red-500">
+                        {form.formState.errors.wholesale_price.message}
+                      </p>
                     )}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="wholesale_price">Wholesale Price</Label>
-                  <Controller
-                    name="wholesale_price"
-                    control={form.control}
-                    render={({ field }) => (
-                      <NumericInput
-                        id="wholesale_price"
-                        prefix="$"
-                        allowDecimals
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        disabled={isReadOnly}
-                      />
-                    )}
-                  />
-                  {form.formState.errors.wholesale_price && (
-                    <p className="text-xs text-red-500">
-                      {form.formState.errors.wholesale_price.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cost_price">Cost Price</Label>
-                  <Controller
-                    name="cost_price"
-                    control={form.control}
-                    render={({ field }) => (
-                      <NumericInput
-                        id="cost_price"
-                        prefix="$"
-                        allowDecimals
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        disabled={isReadOnly}
-                      />
-                    )}
-                  />
-                </div>
-              </CardContent>
-            </Card>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="cost_price">Cost Price</Label>
+                    <Controller
+                      name="cost_price"
+                      control={form.control}
+                      render={({ field }) => (
+                        <NumericInput
+                          id="cost_price"
+                          prefix="$"
+                          allowDecimals
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isReadOnly}
+                        />
+                      )}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             <Card className="min-w-0">
               <CardHeader>
@@ -573,6 +666,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                   onChange={field.onChange}
                   readOnly={isReadOnly}
                   productId={productId}
+                  warnBeforeFirstVariant={!hasVariants && hasEnteredProductPricing}
                 />
               )}
             />

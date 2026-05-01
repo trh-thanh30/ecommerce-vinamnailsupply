@@ -6,6 +6,7 @@ import { type Product } from '@repo/shared';
 import { Facebook, Twitter, Mail, Instagram, Truck, ShieldCheck, RefreshCw } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
+import { getVariantPrice } from '@/app/utils/product-pricing';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
 type SelectedVariantSummary = {
@@ -92,18 +93,20 @@ export default function ProductInfo({
       );
     });
   }, [activeVariants, dynamicAttributes.length, selectedAttributes]);
-  const priceNow =
-    selectedVariant?.display_price ??
-    selectedVariant?.price ??
-    product.display_price ??
-    product.sale_price ??
-    product.base_price;
-  const originPrice = selectedVariant?.display_compare_price ?? product.display_compare_price;
+  const fallbackVariant = activeVariants[0];
+  const priceVariant = selectedVariant ?? fallbackVariant;
+  const priceNow = priceVariant
+    ? getVariantPrice(priceVariant)
+    : Number(product.display_price ?? product.sale_price ?? product.base_price);
+  const originPrice = priceVariant
+    ? (priceVariant.display_compare_price ?? null)
+    : product.display_compare_price;
+  const isVariantPrice = !!priceVariant;
   const hasDiscount = originPrice !== null && originPrice !== undefined && originPrice > priceNow;
   const currency = CURRENCY_SYMBOL;
   const availableQuantity = Math.max(
     0,
-    activeVariants.length ? (selectedVariant?.quantity ?? 0) : (product.quantity ?? 0),
+    activeVariants.length ? (priceVariant?.quantity ?? 0) : (product.quantity ?? 0),
   );
   const isOutOfStock = availableQuantity <= 0;
 
@@ -119,17 +122,17 @@ export default function ProductInfo({
 
   useEffect(() => {
     onSelectedVariantChange?.(
-      selectedVariant
+      priceVariant
         ? {
-            id: selectedVariant.id,
-            quantity: selectedVariant.quantity,
-            display_price: selectedVariant.display_price,
-            display_compare_price: selectedVariant.display_compare_price,
-            price: selectedVariant.price,
+            id: priceVariant.id,
+            quantity: priceVariant.quantity,
+            display_price: priceVariant.display_price,
+            display_compare_price: priceVariant.display_compare_price,
+            price: priceVariant.price,
           }
         : undefined,
     );
-  }, [onSelectedVariantChange, selectedVariant]);
+  }, [onSelectedVariantChange, priceVariant]);
 
   const handleAttributeSelect = (name: string, term: string) => {
     setSelectedAttributes((prev) => ({
@@ -182,6 +185,11 @@ export default function ProductInfo({
                       : 'text-[28px] md:text-[32px] font-semibold tracking-tighter text-zinc-900'
                 }
               >
+                {isVariantPrice && !selectedVariant && (
+                  <span className="mr-1 text-xs font-bold uppercase tracking-widest text-zinc-400">
+                    From
+                  </span>
+                )}
                 {currency}
                 {formatPrice(priceNow)}
               </span>
@@ -386,7 +394,7 @@ export default function ProductInfo({
           <AddToBasketButton
             product={{
               id: product.id,
-              variant_id: selectedVariant?.id,
+              variant_id: priceVariant?.id,
               name: product.name,
               price: priceNow,
               image: product.images[0] || '',

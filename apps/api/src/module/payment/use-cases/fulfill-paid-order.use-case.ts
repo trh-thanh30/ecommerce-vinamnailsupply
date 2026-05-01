@@ -17,7 +17,7 @@ export class FulfillPaidOrderUseCase {
   ) {
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: { status: true },
+      select: { status: true, order_code: true },
     });
 
     if (order?.status !== order_status.DELIVERED) {
@@ -42,7 +42,7 @@ export class FulfillPaidOrderUseCase {
           {
             action: inventory_action.EXPORT,
             quantity: item.quantity,
-            note: `Automatically deducted after successful payment for order #${orderId}`,
+            note: `Automatically deducted after successful payment for order #${order?.order_code}`,
             ref_id: orderId,
           },
           undefined,

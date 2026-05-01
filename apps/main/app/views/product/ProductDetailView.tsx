@@ -12,6 +12,7 @@ import StickyAddToBasket from '@/app/(shop)/product-category/components/StickyAd
 import ReviewList from '@/app/components/reviews/ReviewList';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
+import { getProductCardPricing } from '@/app/utils/product-pricing';
 
 import ProductDetailSkeleton from './components/ProductDetailSkeleton';
 
@@ -46,13 +47,9 @@ export default function ProductDetailView() {
     );
   }
 
-  const discount = product.display_compare_price
-    ? Math.round(
-        (1 -
-          Number(product.display_price ?? product.sale_price ?? product.base_price) /
-            Number(product.display_compare_price)) *
-          100,
-      )
+  const galleryPricing = getProductCardPricing(product);
+  const discount = galleryPricing.comparePrice
+    ? Math.round((1 - galleryPricing.price / Number(galleryPricing.comparePrice)) * 100)
     : undefined;
 
   return (

@@ -20,12 +20,15 @@ import SaleBtn from './SaleBtn';
 import { formatPrice, cn } from '@/lib/utils';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getVariantPrice } from '@/app/utils/product-pricing';
 
 interface PreviewProductProps {
   isOpen: boolean;
   onClose: () => void;
   slug: string;
 }
+
+const VARIANT_NAME_ATTRIBUTE = 'Variant';
 
 export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProductProps) {
   const [quantity, setQuantity] = useState(1);
@@ -36,24 +39,37 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
   const [activeImage, setActiveImage] = useState(PLACEHOLDER_IMAGE);
 
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+  const activeVariants = useMemo(
+    () => product?.variants?.filter((variant) => variant.is_active) ?? [],
+    [product?.variants],
+  );
 
   // Extract unique attributes and their unique values from variants
   const dynamicAttributes = useMemo(() => {
-    if (!product?.variants) return [];
+    if (!activeVariants.length) return [];
 
     const attrMap: Record<string, Set<string>> = {};
-    product.variants.forEach((v) => {
+    activeVariants.forEach((v) => {
       Object.entries(v.attributes).forEach(([name, value]) => {
         if (!attrMap[name]) attrMap[name] = new Set();
         attrMap[name].add(value);
       });
     });
 
+    if (Object.keys(attrMap).length === 0) {
+      return [
+        {
+          name: VARIANT_NAME_ATTRIBUTE,
+          terms: activeVariants.map((variant) => ({ name: variant.name })),
+        },
+      ];
+    }
+
     return Object.entries(attrMap).map(([name, values]) => ({
       name,
       terms: Array.from(values).map((v) => ({ name: v })),
     }));
-  }, [product]);
+  }, [activeVariants]);
 
   useEffect(() => {
     if (product) {
@@ -70,6 +86,20 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     }
   }, [product, dynamicAttributes]);
 
+  const selectedVariant = useMemo(() => {
+    if (!activeVariants.length || dynamicAttributes.length === 0) return undefined;
+
+    return activeVariants.find((variant) => {
+      if (VARIANT_NAME_ATTRIBUTE in selectedAttributes) {
+        return variant.name === selectedAttributes[VARIANT_NAME_ATTRIBUTE];
+      }
+
+      return Object.entries(selectedAttributes).every(
+        ([name, value]) => variant.attributes?.[name] === value,
+      );
+    });
+  }, [activeVariants, dynamicAttributes.length, selectedAttributes]);
+
   // Reset state when modal is closed
   useEffect(() => {
     if (!isOpen) {
@@ -81,8 +111,17 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
 
   if (!product && !isLoading) return null;
 
-  const priceNow = product?.display_price ?? product?.sale_price ?? product?.base_price ?? 0;
-  const comparePrice = product?.display_compare_price ?? null;
+  const fallbackVariant = activeVariants[0];
+  const priceVariant = selectedVariant ?? fallbackVariant;
+  const priceNow = product
+    ? priceVariant
+      ? getVariantPrice(priceVariant)
+      : Number(product.display_price ?? product.sale_price ?? product.base_price)
+    : 0;
+  const comparePrice = priceVariant
+    ? (priceVariant.display_compare_price ?? null)
+    : (product?.display_compare_price ?? null);
+  const isVariantPrice = !!priceVariant;
   const hasDiscount = comparePrice !== null && comparePrice > priceNow;
 
   const handleAttributeSelect = (name: string, term: string) => {
@@ -343,6 +382,11 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 className="mb-4  flex items-baseline gap-4"
               >
                 <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] font-primary leading-none">
+                  {isVariantPrice && !selectedVariant && (
+                    <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                      From
+                    </span>
+                  )}
                   £{formatPrice(priceNow)}
                 </span>
                 {hasDiscount && (
@@ -447,6 +491,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     <AddToBasketButton
                       product={{
                         id: product.id || '',
+                        variant_id: priceVariant?.id,
                         name: product.name || '',
                         price: priceNow,
                         image: product.images?.[0] || PLACEHOLDER_IMAGE,
