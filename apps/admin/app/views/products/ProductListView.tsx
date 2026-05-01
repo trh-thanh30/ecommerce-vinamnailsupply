@@ -62,6 +62,28 @@ function getStatusLabel(status: ProductStatus | string) {
   return map[status] ?? status;
 }
 
+function getAdminProductPrice(product: Product) {
+  const variants = product.variants ?? [];
+  const activeVariants = variants.filter((variant) => variant.is_active);
+  const priceableVariants = activeVariants.length > 0 ? activeVariants : variants;
+
+  if (priceableVariants.length > 0) {
+    const lowestVariant = priceableVariants.reduce((lowest, variant) =>
+      Number(variant.price) < Number(lowest.price) ? variant : lowest,
+    );
+
+    return {
+      label: `From $${Number(lowestVariant.price).toFixed(2)}`,
+      caption: 'Variant price',
+    };
+  }
+
+  return {
+    label: `$${Number(product.base_price).toFixed(2)}`,
+    caption: 'Product price',
+  };
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function ProductListView() {
@@ -249,6 +271,7 @@ export function ProductListView() {
         product.images && product.images.length > 0
           ? product.images[0]
           : 'https://placehold.co/400x400?text=No+Image';
+      const productPrice = getAdminProductPrice(product);
 
       return (
         <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
@@ -304,7 +327,10 @@ export function ProductListView() {
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 Price
               </p>
-              <p className="mt-1 text-sm font-bold">${Number(product.base_price).toFixed(2)}</p>
+              <p className="mt-1 text-sm font-bold">{productPrice.label}</p>
+              <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
+                {productPrice.caption}
+              </p>
             </div>
             <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -470,9 +496,18 @@ export function ProductListView() {
       header: 'Price',
       accessorKey: 'base_price',
       sortable: true,
-      cell: (product) => (
-        <span className="font-semibold">${Number(product.base_price).toFixed(2)}</span>
-      ),
+      cell: (product) => {
+        const productPrice = getAdminProductPrice(product);
+
+        return (
+          <div className="flex flex-col">
+            <span className="font-semibold">{productPrice.label}</span>
+            <span className="text-[10px] font-medium text-muted-foreground">
+              {productPrice.caption}
+            </span>
+          </div>
+        );
+      },
     },
     {
       header: 'Status',

@@ -23,6 +23,7 @@ interface VariantSectionProps {
   onChange: (variants: VariantFormValues[]) => void;
   readOnly?: boolean;
   productId?: string;
+  warnBeforeFirstVariant?: boolean;
 }
 
 type VariantMutationResult = ProductVariant | { data?: ProductVariant };
@@ -32,9 +33,11 @@ export function VariantSection({
   onChange,
   readOnly = false,
   productId,
+  warnBeforeFirstVariant = false,
 }: VariantSectionProps) {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
+  const [isPricingWarningOpen, setIsPricingWarningOpen] = useState<boolean>(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
   const toast = useToast();
@@ -144,6 +147,20 @@ export function VariantSection({
     setIsModalOpen(true);
   };
 
+  const openAddVariantModal = () => {
+    setEditingIndex(null);
+    setIsModalOpen(true);
+  };
+
+  const handleAddVariantClick = () => {
+    if (variants.length === 0 && warnBeforeFirstVariant) {
+      setIsPricingWarningOpen(true);
+      return;
+    }
+
+    openAddVariantModal();
+  };
+
   const handleDeleteVariant = async (index: number) => {
     if (isLive && productId) {
       const variant = variants[index];
@@ -187,10 +204,7 @@ export function VariantSection({
               variant="outline"
               size="sm"
               className="w-full sm:w-auto"
-              onClick={() => {
-                setEditingIndex(null);
-                setIsModalOpen(true);
-              }}
+              onClick={handleAddVariantClick}
               disabled={isPending}
             >
               <Plus className="h-4 w-4 mr-2" /> Add Variant
@@ -429,6 +443,16 @@ export function VariantSection({
           }
         }}
         confirmText="Delete"
+      />
+      <ConfirmDialog
+        open={isPricingWarningOpen}
+        onOpenChange={setIsPricingWarningOpen}
+        title="Variant pricing will take over"
+        description="You have already entered product-level pricing. After adding variants, those product prices will not be active for customers; each variant price will be used instead."
+        confirmText="Add Variant"
+        cancelText="Keep Product Pricing"
+        variant="default"
+        onConfirm={openAddVariantModal}
       />
     </>
   );

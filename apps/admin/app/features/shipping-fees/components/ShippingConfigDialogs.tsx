@@ -89,6 +89,30 @@ function toCode(value: string) {
     .replace(/^_+|_+$/g, '');
 }
 
+function getRateDefaultValues(rate?: ShippingRate | null): ShippingRateFormInput {
+  if (!rate) {
+    return {
+      zone_id: '',
+      service_id: '',
+      parcel_type: 'SMALL_PARCEL',
+      weight_from: 0,
+      weight_to: 0,
+      price: 0,
+      is_active: true,
+    };
+  }
+
+  return {
+    zone_id: rate.zone_id || rate.zone?.id || '',
+    service_id: rate.service_id || rate.service?.id || '',
+    parcel_type: rate.parcel_type || 'SMALL_PARCEL',
+    weight_from: Number(rate.weight_from),
+    weight_to: Number(rate.weight_to),
+    price: Number(rate.price),
+    is_active: rate.is_active,
+  };
+}
+
 function getPostcodeArea(postcode: string) {
   return (
     postcode
@@ -772,43 +796,25 @@ export function RateForm({
   const updateRate = useUpdateShippingRate();
   const form = useForm<ShippingRateFormInput, unknown, ShippingRateFormValues>({
     resolver: zodResolver(shippingRateSchema),
-    defaultValues: {
-      zone_id: '',
-      service_id: '',
-      parcel_type: 'SMALL_PARCEL',
-      weight_from: 0,
-      weight_to: 0,
-      price: 0,
-      is_active: true,
-    },
+    defaultValues: getRateDefaultValues(rate),
   });
 
-  const getDefaultValues = (): ShippingRateFormInput => {
-    return rate
-      ? {
-          zone_id: rate.zone_id,
-          service_id: rate.service_id,
-          parcel_type: rate.parcel_type,
-          weight_from: Number(rate.weight_from),
-          weight_to: Number(rate.weight_to),
-          price: Number(rate.price),
-          is_active: rate.is_active,
-        }
-      : {
-          zone_id: '',
-          service_id: '',
-          parcel_type: 'SMALL_PARCEL',
-          weight_from: 0,
-          weight_to: 0,
-          price: 0,
-          is_active: true,
-        };
-  };
-
   useEffect(() => {
-    form.reset(getDefaultValues());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, rate]);
+    form.reset(getRateDefaultValues(rate));
+  }, [
+    form,
+    rate,
+    rate?.id,
+    rate?.zone_id,
+    rate?.zone?.id,
+    rate?.service_id,
+    rate?.service?.id,
+    rate?.parcel_type,
+    rate?.weight_from,
+    rate?.weight_to,
+    rate?.price,
+    rate?.is_active,
+  ]);
 
   const onSubmit = (values: ShippingRateFormValues) => {
     const mutation = rate ? updateRate : createRate;

@@ -124,6 +124,7 @@ export function ShippingFeeFormView({
                 </div>
               ) : isEditMode && rate ? (
                 <RateForm
+                  key={rate.id}
                   formId={currentFormId}
                   rate={rate}
                   zones={zones}

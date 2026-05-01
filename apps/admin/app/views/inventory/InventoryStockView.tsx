@@ -239,7 +239,7 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
           Logs
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-1.5rem)] sm:max-w-3xl sm:rounded-lg sm:px-6">
+      <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-1.5rem)] sm:max-w-6xl sm:rounded-lg sm:px-6">
         <DialogHeader>
           <DialogTitle className="pr-8 text-left leading-tight">
             Inventory History — {item.variant_name || item.product_name}
@@ -351,10 +351,7 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
                           {log.before_qty}
                         </td>
                         <td className="px-3 py-2 text-right font-medium">{log.after_qty}</td>
-                        <td
-                          className="px-3 py-2 text-xs max-w-[200px] truncate"
-                          title={log.note || ''}
-                        >
+                        <td className="px-3 py-2 text-xs max-w-50 truncate" title={log.note || ''}>
                           {log.note || '—'}
                         </td>
                       </tr>

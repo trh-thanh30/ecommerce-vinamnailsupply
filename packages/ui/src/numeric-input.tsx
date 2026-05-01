@@ -9,7 +9,7 @@ export interface NumericInputProps extends Omit<
   'onChange' | 'value'
 > {
   value?: number;
-  onValueChange?: (value: number) => void;
+  onValueChange?: (value: number | undefined) => void;
   prefix?: string;
   suffix?: string;
   /**
@@ -70,6 +70,13 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const rawValue = e.target.value;
+
+      if (rawValue.trim() === '') {
+        decimalIntentRef.current = false;
+        setDisplayValue('');
+        onValueChange?.(undefined);
+        return;
+      }
 
       if (!allowDecimals) {
         // Integer-only mode (original behaviour)

@@ -12,6 +12,7 @@ import AddToWishlistButton from './AddToWishlistButton';
 
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
+import { getProductCardPricing } from '@/app/utils/product-pricing';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -28,18 +29,7 @@ export function ProductCardItem({
   variant = 'default',
   className = '',
 }: ProductCardItemProps) {
-  const {
-    id,
-    images,
-    slug,
-    name,
-    category_name,
-    base_price,
-    sale_price,
-    display_price,
-    display_compare_price,
-    is_featured,
-  } = product;
+  const { id, images, slug, name, category_name, is_featured } = product;
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
@@ -64,9 +54,14 @@ export function ProductCardItem({
 
   const img = imgSrc; // Keep naming consistent with existing code
   const link = `/product/${slug}`;
-  const priceNow = Number(display_price ?? sale_price ?? base_price);
-  const originPrice = Number(display_compare_price ?? 0);
-  const hasDiscount = !!display_compare_price && originPrice > priceNow;
+  const {
+    price: priceNow,
+    comparePrice,
+    variantId,
+    isVariantPrice,
+  } = getProductCardPricing(product);
+  const originPrice = Number(comparePrice ?? 0);
+  const hasDiscount = !!comparePrice && originPrice > priceNow;
   const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
   const badgeText = hasDiscount ? 'SALE' : isNew ? 'NEW' : null;
 
@@ -151,18 +146,23 @@ export function ProductCardItem({
           </Link>
           <div className="mt-auto">
             <div className="flex items-baseline justify-center gap-x-2 mb-2">
+              {isVariantPrice && (
+                <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-400">
+                  From
+                </span>
+              )}
               <span className="text-xl font-black text-zinc-900">£{formatPrice(priceNow)}</span>
               <span className="text-[9px] font-bold text-zinc-400 uppercase">inc. VAT</span>
             </div>
             {/* Desktop Button */}
             <AddToBasketButton
-              product={{ id, name: name, price: priceNow, image: img }}
+              product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="outline"
               className="hidden md:flex w-full py-2 text-[11px]"
             />
             {/* Mobile Button */}
             <AddToBasketButton
-              product={{ id, name: name, price: priceNow, image: img }}
+              product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="solid"
               className="md:hidden w-full h-11 text-[11px] font-bold"
             />
@@ -250,6 +250,11 @@ export function ProductCardItem({
                     </span>
                   )}
                   <span className="text-xl font-semibold text-gray-900 whitespace-nowrap tracking-tighter leading-none">
+                    {isVariantPrice && (
+                      <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-gray-900/30">
+                        From
+                      </span>
+                    )}
                     £{formatPrice(priceNow)}
                   </span>
                   <span className="text-[10px] font-semibold text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
@@ -262,6 +267,7 @@ export function ProductCardItem({
                 <AddToBasketButton
                   product={{
                     id,
+                    variant_id: variantId,
                     name: name,
                     price: priceNow,
                     image: img,
@@ -283,6 +289,11 @@ export function ProductCardItem({
                   </span>
                 )}
                 <span className="text-lg font-semibold text-gray-900 leading-none">
+                  {isVariantPrice && (
+                    <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-gray-900/40">
+                      From
+                    </span>
+                  )}
                   £{formatPrice(priceNow)}
                 </span>
                 <span className="text-xs font-semibold text-gray-900/30 uppercase tracking-tighter">
@@ -292,6 +303,7 @@ export function ProductCardItem({
               <AddToBasketButton
                 product={{
                   id,
+                  variant_id: variantId,
                   name: name,
                   price: priceNow,
                   image: img,
