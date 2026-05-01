@@ -1,13 +1,48 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { INVOICE_TEMPLATE_KEYS } from '@repo/shared';
+import {
+  INVOICE_TEMPLATE_KEYS,
+  type InvoiceTemplateColorMap,
+} from '@repo/shared';
 import {
   IsBoolean,
   IsIn,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+
+class TemplateColorsEntryDto {
+  @IsString()
+  @IsOptional()
+  primary?: string;
+
+  @IsString()
+  @IsOptional()
+  secondary?: string;
+
+  @IsString()
+  @IsOptional()
+  accent?: string;
+}
+
+class TemplateColorsDto {
+  @ValidateNested()
+  @Type(() => TemplateColorsEntryDto)
+  @IsOptional()
+  default?: TemplateColorsEntryDto;
+
+  @ValidateNested()
+  @Type(() => TemplateColorsEntryDto)
+  @IsOptional()
+  modern?: TemplateColorsEntryDto;
+
+  @ValidateNested()
+  @Type(() => TemplateColorsEntryDto)
+  @IsOptional()
+  receipt?: TemplateColorsEntryDto;
+}
 
 export class UpdateInvoiceSettingDto {
   @ApiPropertyOptional({ enum: INVOICE_TEMPLATE_KEYS })
@@ -141,23 +176,18 @@ export class UpdateInvoiceSettingDto {
   @IsOptional()
   sold_by_label?: string;
 
-  @ApiPropertyOptional({ example: '#111827' })
-  @IsString()
-  @Matches(/^#[0-9a-fA-F]{6}$/)
+  @ApiPropertyOptional({
+    description: 'Per-template color palettes',
+    example: {
+      default: { primary: '#111827', secondary: '#6b7280', accent: '#f3f4f6' },
+      modern: { primary: '#111827', secondary: '#6b7280', accent: '#f3f4f6' },
+      receipt: { primary: '#111827', secondary: '#6b7280', accent: '#f3f4f6' },
+    },
+  })
+  @ValidateNested()
+  @Type(() => TemplateColorsDto)
   @IsOptional()
-  primary_color?: string;
-
-  @ApiPropertyOptional({ example: '#6b7280' })
-  @IsString()
-  @Matches(/^#[0-9a-fA-F]{6}$/)
-  @IsOptional()
-  secondary_color?: string;
-
-  @ApiPropertyOptional({ example: '#f3f4f6' })
-  @IsString()
-  @Matches(/^#[0-9a-fA-F]{6}$/)
-  @IsOptional()
-  accent_color?: string;
+  template_colors?: Partial<InvoiceTemplateColorMap>;
 
   @ApiPropertyOptional()
   @IsString()

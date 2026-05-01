@@ -5,13 +5,17 @@ import {
   payment_status,
   Prisma,
 } from '@prisma/client';
-import { DEFAULT_INVOICE_SETTING_VALUES } from '@repo/shared';
+import {
+  DEFAULT_INVOICE_SETTING_VALUES,
+  DEFAULT_TEMPLATE_COLORS,
+  type InvoiceTemplateColorMap,
+  type InvoiceTemplateKey,
+  type InvoiceSetting as SharedInvoiceSetting,
+} from '@repo/shared';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { InvoiceTemplateRegistry } from 'app/module/order/invoice/invoice-template.registry';
-import type {
-  InvoiceOrder,
-  InvoiceSetting,
-} from 'app/module/order/invoice/invoice.types';
+import type { InvoiceOrder } from 'app/module/order/invoice/invoice.types';
+
 import { UpdateInvoiceSettingDto } from './dto/invoice-setting.dto';
 
 export const DEFAULT_INVOICE_SETTING_ID = 'default';
@@ -19,6 +23,7 @@ export const DEFAULT_INVOICE_SETTING_ID = 'default';
 export const DEFAULT_INVOICE_SETTING = {
   id: DEFAULT_INVOICE_SETTING_ID,
   ...DEFAULT_INVOICE_SETTING_VALUES,
+  template_colors: DEFAULT_TEMPLATE_COLORS as unknown as Prisma.InputJsonValue,
 } satisfies Prisma.InvoiceSettingUncheckedCreateInput;
 
 @Injectable()
@@ -60,8 +65,10 @@ export class InvoiceSettingService {
   }
 
   private normalizePayload(dto: UpdateInvoiceSettingDto) {
-    return Object.fromEntries(
-      Object.entries(dto).map(([key, value]) => [
+    const { template_colors, ...rest } = dto;
+
+    const normalized = Object.fromEntries(
+      Object.entries(rest).map(([key, value]) => [
         key,
         (key === 'payment_note' || key === 'logo_url') &&
         typeof value === 'string' &&
@@ -71,10 +78,32 @@ export class InvoiceSettingService {
             ? value.trim()
             : value,
       ]),
-    ) as UpdateInvoiceSettingDto;
+    ) as Omit<UpdateInvoiceSettingDto, 'template_colors'>;
+
+    // Deep-merge incoming template_colors with defaults so a partial update
+    // (e.g. only changing 'default') does not wipe out the other templates.
+    if (template_colors) {
+      const merged: InvoiceTemplateColorMap = { ...DEFAULT_TEMPLATE_COLORS };
+      for (const key of Object.keys(template_colors) as InvoiceTemplateKey[]) {
+        if (template_colors[key]) {
+          merged[key] = {
+            ...DEFAULT_TEMPLATE_COLORS[key],
+            ...template_colors[key],
+          };
+        }
+      }
+      return {
+        ...normalized,
+        template_colors: merged as unknown as Prisma.InputJsonValue,
+      };
+    }
+
+    return normalized;
   }
 
-  private buildPreviewSetting(dto: UpdateInvoiceSettingDto): InvoiceSetting {
+  private buildPreviewSetting(
+    dto: UpdateInvoiceSettingDto,
+  ): SharedInvoiceSetting {
     const now = new Date();
     const payload = this.normalizePayload(dto);
 
@@ -84,7 +113,7 @@ export class InvoiceSettingService {
       updated_at: now,
       ...DEFAULT_INVOICE_SETTING_VALUES,
       ...payload,
-    };
+    } as unknown as SharedInvoiceSetting;
   }
 }
 
@@ -166,7 +195,7 @@ const PREVIEW_INVOICE_ORDER = {
       product_id: 'preview-product-1',
       variant_id: 'preview-variant-1',
       combo_id: null,
-      name: 'Holo, Hi? DIVA #004',
+      name: 'Holo, Hie DIVA #004',
       sku: 'DIVA004-ALL',
       attributes: null,
       image_url: null,

@@ -1,15 +1,10 @@
-import type { InvoiceTemplateKey } from '@repo/shared';
-import type { InvoiceSettingService } from 'app/module/settings/invoice-setting.service';
+import type { InvoiceTemplateKey, InvoiceSetting } from '@repo/shared';
 import type { OrderRepository } from '../repository/order.repository';
 
-export type { InvoiceTemplateKey };
+export type { InvoiceTemplateKey, InvoiceSetting };
 
 export type InvoiceOrder = Awaited<
   ReturnType<OrderRepository['findInvoiceByCode']>
->;
-
-export type InvoiceSetting = Awaited<
-  ReturnType<InvoiceSettingService['getSetting']>
 >;
 
 export interface InvoiceRenderContext {
