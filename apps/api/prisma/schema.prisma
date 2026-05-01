@@ -617,6 +617,7 @@ model InvoiceSetting {
   id                    String   @id @default("default")
   template_key          String   @default("default")
   brand_name            String   @default("Moonshie Gel & Polish")
+  logo_url              String?
   business_address      String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
   contact_email         String   @default("vinamsupply@gmail.com")
   seller_name           String   @default("Moonshie Gel & Polish")

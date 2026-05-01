@@ -35,6 +35,7 @@ export const INVOICE_FONT_OPTIONS = [
 export const DEFAULT_INVOICE_SETTING_VALUES = {
   template_key: 'default',
   brand_name: 'Moonshie Gel & Polish',
+  logo_url: null,
   business_address: 'Regent Street, Liverpool, United Kingdom, L3 7BN',
   contact_email: 'vinamsupply@gmail.com',
   seller_name: 'Moonshie Gel & Polish',
@@ -66,6 +67,7 @@ export interface InvoiceSetting {
   id: string;
   template_key: InvoiceTemplateKey;
   brand_name: string;
+  logo_url?: string | null;
   business_address: string;
   contact_email: string;
   seller_name: string;

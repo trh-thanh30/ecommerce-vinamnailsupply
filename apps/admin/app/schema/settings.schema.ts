@@ -38,6 +38,12 @@ export type AdminProfileFormValues = z.infer<typeof adminProfileSchema>;
 export const invoiceSettingSchema = z.object({
   template_key: z.enum(INVOICE_TEMPLATE_KEYS),
   brand_name: z.string().trim().min(1, 'Brand name is required').max(120, 'Brand name is too long'),
+  logo_url: z
+    .string()
+    .trim()
+    .max(1000, 'Logo URL is too long')
+    .nullable()
+    .transform((value) => (value && value.length > 0 ? value : null)),
   business_address: z
     .string()
     .trim()

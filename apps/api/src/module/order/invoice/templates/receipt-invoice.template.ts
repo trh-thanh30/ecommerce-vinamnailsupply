@@ -71,6 +71,9 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
   renderHtml({ order, setting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const logoHtml = setting.logo_url
+      ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
+      : '';
     const rows = order.items
       .map(
         (item) => `
@@ -111,6 +114,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
               padding: 18px 0 28px;
             }
             .header { text-align: center; }
+            .logo { display: block; width: 72px; height: 72px; object-fit: contain; margin: 0 auto 8px; }
             .brand { font-size: 18px; font-weight: 700; margin-bottom: 3px; }
             .muted { color: ${escapeCss(setting.secondary_color)}; }
             .title { font-size: 22px; font-weight: 800; letter-spacing: .02em; margin-top: 12px; }
@@ -144,6 +148,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
         <body>
           <main class="receipt">
             <section class="header">
+              ${logoHtml}
               <div class="brand">${escapeHtml(setting.brand_name)}</div>
               <div>Address: ${escapeHtml(setting.business_address)}</div>
               <div>Email: ${escapeHtml(setting.contact_email)}</div>

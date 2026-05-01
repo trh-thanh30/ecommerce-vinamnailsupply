@@ -82,6 +82,9 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const logoHtml = setting.logo_url
+      ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
+      : '';
     const rows = order.items
       .map(
         (item) => `
@@ -123,7 +126,10 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
               gap: 36px;
               align-items: start;
             }
+            .brand-line { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+            .logo { width: 68px; height: 68px; object-fit: contain; background: #ffffff; border-radius: 6px; padding: 6px; }
             .brand { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+            .brand-line .brand { margin-bottom: 0; }
             .hero-muted { color: rgba(255, 255, 255, .78); line-height: 1.55; }
             .title { text-align: right; }
             .title h1 { margin: 0 0 10px; font-size: 34px; letter-spacing: .02em; }
@@ -201,7 +207,10 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
           <section class="hero">
             <div class="hero-grid">
               <div>
-                <div class="brand">${escapeHtml(setting.brand_name)}</div>
+                <div class="brand-line">
+                  ${logoHtml}
+                  <div class="brand">${escapeHtml(setting.brand_name)}</div>
+                </div>
                 <div class="hero-muted">${escapeHtml(setting.business_address)}</div>
                 <div class="hero-muted">Email: ${escapeHtml(setting.contact_email)}</div>
               </div>

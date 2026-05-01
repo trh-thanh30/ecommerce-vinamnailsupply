@@ -63,7 +63,9 @@ export class InvoiceSettingService {
     return Object.fromEntries(
       Object.entries(dto).map(([key, value]) => [
         key,
-        key === 'payment_note' && typeof value === 'string' && !value.trim()
+        (key === 'payment_note' || key === 'logo_url') &&
+        typeof value === 'string' &&
+        !value.trim()
           ? null
           : typeof value === 'string'
             ? value.trim()

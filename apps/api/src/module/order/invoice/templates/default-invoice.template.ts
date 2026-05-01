@@ -84,6 +84,9 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const logoHtml = setting.logo_url
+      ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
+      : '';
     const rows = order.items
       .map(
         (item) => `
@@ -110,7 +113,10 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
             body { margin: 0; color: ${escapeCss(setting.primary_color)}; font-family: ${escapeCssFont(setting.font_family)}, Arial, sans-serif; font-size: 13px; }
             .invoice-page { padding: 24px 28px; }
             .header { display: flex; justify-content: space-between; gap: 32px; border-bottom: 2px solid ${escapeCss(setting.primary_color)}; padding-bottom: 22px; }
+            .brand-line { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+            .logo { width: 64px; height: 64px; object-fit: contain; }
             .brand { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+            .brand-line .brand { margin-bottom: 0; }
             .muted { color: ${escapeCss(setting.secondary_color)}; font-size: 12px; line-height: 1.5; }
             .title { text-align: right; }
             .title h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 1px; }
@@ -134,7 +140,10 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
           <div class="invoice-page">
             <div class="header">
               <div>
-                <div class="brand">${escapeHtml(setting.brand_name)}</div>
+                <div class="brand-line">
+                  ${logoHtml}
+                  <div class="brand">${escapeHtml(setting.brand_name)}</div>
+                </div>
                 <div class="muted">${escapeHtml(setting.business_address)}</div>
                 <div class="muted">Email: ${escapeHtml(setting.contact_email)}</div>
               </div>

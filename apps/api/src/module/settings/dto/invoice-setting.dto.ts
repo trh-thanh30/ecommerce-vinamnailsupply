@@ -23,6 +23,12 @@ export class UpdateInvoiceSettingDto {
 
   @ApiPropertyOptional()
   @IsString()
+  @MaxLength(1000)
+  @IsOptional()
+  logo_url?: string | null;
+
+  @ApiPropertyOptional()
+  @IsString()
   @MaxLength(500)
   @IsOptional()
   business_address?: string;

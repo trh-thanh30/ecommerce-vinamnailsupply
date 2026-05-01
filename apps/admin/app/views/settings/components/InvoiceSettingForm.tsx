@@ -1,5 +1,6 @@
 'use client';
 
+import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import { useInvoicePreview } from '@/app/features/settings/hooks/use-settings';
 import { invoiceSettingSchema, type InvoiceSettingFormValues } from '@/app/schema/settings.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,9 +15,21 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Eye, FileText, Loader2, Palette, RotateCcw, Save, Type } from 'lucide-react';
+import {
+  Eye,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  Palette,
+  RotateCcw,
+  Save,
+  Type,
+  Upload,
+  X,
+} from 'lucide-react';
+import Image from 'next/image';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 interface InvoiceSettingFormProps {
@@ -32,6 +45,7 @@ export function InvoiceSettingForm({
   isPending,
   onSubmit,
 }: InvoiceSettingFormProps) {
+  const uploadLogo = useUploadAsset({ showSuccessToast: false });
   const form = useForm<InvoiceSettingFormValues>({
     resolver: zodResolver(invoiceSettingSchema),
     defaultValues: getDefaultValues(setting),
@@ -75,6 +89,28 @@ export function InvoiceSettingForm({
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <Section title="Business Content" icon={<FileText className="h-4 w-4" />}>
+              <LogoUploadField
+                disabled={isLoading || isPending || uploadLogo.isPending}
+                isUploading={uploadLogo.isPending}
+                value={values.logo_url ?? ''}
+                onChange={(value) =>
+                  form.setValue('logo_url', value || null, {
+                    shouldDirty: true,
+                    shouldTouch: true,
+                    shouldValidate: true,
+                  })
+                }
+                onUpload={(file) =>
+                  uploadLogo.mutateAsync({
+                    file,
+                    params: {
+                      type: 'IMAGE',
+                      folder: 'invoice',
+                      entityType: 'invoice-setting',
+                    },
+                  })
+                }
+              />
               <div className="grid gap-4 md:grid-cols-2">
                 <Field name="brand_name" form={form} label="Brand Name">
                   <Input disabled={isLoading || isPending} {...form.register('brand_name')} />
@@ -447,6 +483,89 @@ function ColorField({
   );
 }
 
+function LogoUploadField({
+  disabled,
+  isUploading,
+  onChange,
+  onUpload,
+  value,
+}: {
+  disabled: boolean;
+  isUploading: boolean;
+  onChange: (value: string) => void;
+  onUpload: (file: File) => Promise<{ data?: { url?: string } }>;
+  value: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = async (file: File | null) => {
+    if (!file) return;
+
+    try {
+      const uploaded = await onUpload(file);
+      const uploadedUrl = uploaded.data?.url;
+      if (uploadedUrl) {
+        onChange(uploadedUrl);
+      }
+    } catch {
+      // Upload hook owns the error toast.
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4 rounded-md border bg-muted/20 p-4 sm:flex-row sm:items-center">
+      <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
+        {value ? (
+          <Image
+            src={value}
+            alt="Invoice logo preview"
+            width={112}
+            height={80}
+            unoptimized
+            className="h-full w-full object-contain p-2"
+          />
+        ) : (
+          <ImageIcon className="h-8 w-8 text-muted-foreground" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => inputRef.current?.click()}
+          >
+            {isUploading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="mr-2 h-4 w-4" />
+            )}
+            Upload Logo
+          </Button>
+          {value ? (
+            <Button type="button" variant="ghost" disabled={disabled} onClick={() => onChange('')}>
+              <X className="mr-2 h-4 w-4" />
+              Remove
+            </Button>
+          ) : null}
+        </div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => {
+            void handleFileChange(event.currentTarget.files?.[0] ?? null);
+            event.currentTarget.value = '';
+          }}
+        />
+        {value ? <p className="truncate text-xs text-muted-foreground">{value}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 const INVOICE_COLOR_PRESETS = [
   '#111827',
   '#374151',
@@ -500,6 +619,7 @@ function getDefaultValues(setting?: InvoiceSetting): InvoiceSettingFormValues {
   return {
     template_key: setting?.template_key ?? defaults.template_key,
     brand_name: setting?.brand_name ?? defaults.brand_name,
+    logo_url: setting?.logo_url ?? defaults.logo_url,
     business_address: setting?.business_address ?? defaults.business_address,
     contact_email: setting?.contact_email ?? defaults.contact_email,
     seller_name: setting?.seller_name ?? defaults.seller_name,
