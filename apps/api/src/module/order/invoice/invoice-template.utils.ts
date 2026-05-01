@@ -1,3 +1,9 @@
+import {
+  DEFAULT_TEMPLATE_COLORS,
+  type InvoiceTemplateColorMap,
+  type InvoiceTemplateKey,
+  type InvoiceSetting,
+} from '@repo/shared';
 import { InvoiceRenderContext } from './invoice.types';
 
 export function getInvoiceCustomerInfo({
@@ -45,4 +51,13 @@ export function truncate(value: string, maxLength: number) {
   return value.length > maxLength
     ? `${value.slice(0, maxLength - 3)}...`
     : value;
+}
+
+/** Resolve the correct color palette for the given template from a setting object. */
+export function resolveTemplateColors(
+  setting: InvoiceSetting,
+  templateKey: InvoiceTemplateKey,
+): { primary: string; secondary: string; accent: string } {
+  const colors = setting.template_colors as InvoiceTemplateColorMap | undefined;
+  return colors?.[templateKey] ?? DEFAULT_TEMPLATE_COLORS[templateKey];
 }

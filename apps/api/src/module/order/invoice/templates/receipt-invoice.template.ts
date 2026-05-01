@@ -12,6 +12,7 @@ import {
   InvoiceTemplate,
   InvoiceTemplateKey,
 } from '../invoice.types';
+import { resolveTemplateColors } from '../invoice-template.utils';
 
 @Injectable()
 export class ReceiptInvoiceTemplate implements InvoiceTemplate {
@@ -71,14 +72,16 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
   renderHtml({ order, setting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { primary, secondary } = resolveTemplateColors(setting, this.key);
     const logoHtml = setting.logo_url
       ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
       : '';
     const rows = order.items
       .map(
-        (item) => `
+        (item, i) => `
           <tr>
             <td colspan="3" class="item-name">
+              <span class="stt">${i + 1}.</span>
               ${escapeHtml(item.name)}
               ${setting.show_sku && item.sku ? `<div class="muted">SKU: ${escapeHtml(item.sku)}</div>` : ''}
             </td>
@@ -102,7 +105,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
             @page { size: A4; margin: 18mm 16mm; }
             body {
               margin: 0;
-              color: ${escapeCss(setting.primary_color)};
+              color: ${escapeCss(primary)};
               font-family: ${escapeCssFont(setting.font_family)}, Georgia, serif;
               font-size: 14px;
               line-height: 1.2;
@@ -116,21 +119,22 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
             .header { text-align: center; }
             .logo { display: block; width: 72px; height: 72px; object-fit: contain; margin: 0 auto 8px; }
             .brand { font-size: 18px; font-weight: 700; margin-bottom: 3px; }
-            .muted { color: ${escapeCss(setting.secondary_color)}; }
+            .muted { color: ${escapeCss(secondary)}; }
             .title { font-size: 22px; font-weight: 800; letter-spacing: .02em; margin-top: 12px; }
             .customer { margin-top: 18px; }
             .customer div { margin-bottom: 2px; }
             table { width: 100%; border-collapse: collapse; margin-top: 12px; }
             thead th {
-              border-top: 1px dashed ${escapeCss(setting.primary_color)};
-              border-bottom: 1px dashed ${escapeCss(setting.primary_color)};
+              border-top: 1px dashed ${escapeCss(primary)};
+              border-bottom: 1px dashed ${escapeCss(primary)};
               padding: 5px 0;
               font-size: 14px;
               text-align: left;
             }
             td { padding: 2px 0; vertical-align: top; }
+            .stt { font-weight: 700; margin-right: 4px; }
             .item-name { padding-top: 6px; }
-            .item-values td { border-bottom: 1px dashed ${escapeCss(setting.primary_color)}; padding-bottom: 5px; }
+            .item-values td { border-bottom: 1px dashed ${escapeCss(primary)}; padding-bottom: 5px; }
             .center { text-align: center; }
             .right { text-align: right; }
             .totals { width: 245px; margin: 34px 0 0 auto; font-weight: 700; }
@@ -141,7 +145,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
               margin-top: 50px;
               text-align: center;
               font-style: italic;
-              color: ${escapeCss(setting.primary_color)};
+              color: ${escapeCss(primary)};
             }
           </style>
         </head>

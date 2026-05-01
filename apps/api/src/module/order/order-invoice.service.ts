@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 import {
   BadRequestError,
@@ -29,6 +29,8 @@ export class OrderInvoiceService {
     private readonly invoiceCfg: ConfigType<typeof invoiceConfig>,
   ) {}
 
+  private readonly logger = new Logger(OrderInvoiceService.name);
+
   buildDownloadUrl(orderId: string, orderCode: string) {
     const token = this.signToken({ orderId, orderCode });
 
@@ -52,7 +54,7 @@ export class OrderInvoiceService {
 
     return {
       filename: `invoice-${order.order_code}.pdf`,
-      buffer: await this.renderPdf(order, setting),
+      buffer: await this.renderPdf(order, setting as unknown as InvoiceSetting),
     };
   }
 
@@ -121,7 +123,11 @@ export class OrderInvoiceService {
       return await this.invoicePdfRenderer.createHtmlPdf(
         template.renderHtml(context),
       );
-    } catch {
+    } catch (error) {
+      this.logger.error(
+        'Failed to render HTML PDF, falling back to simple PDF',
+        error,
+      );
       return this.invoicePdfRenderer.createSimplePdf(
         template.renderTextLines(context),
       );

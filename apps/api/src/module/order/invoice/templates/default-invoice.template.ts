@@ -12,6 +12,7 @@ import {
   InvoiceTemplate,
   InvoiceTemplateKey,
 } from '../invoice.types';
+import { resolveTemplateColors } from '../invoice-template.utils';
 
 @Injectable()
 export class DefaultInvoiceTemplate implements InvoiceTemplate {
@@ -84,13 +85,18 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { primary, secondary, accent } = resolveTemplateColors(
+      setting,
+      this.key,
+    );
     const logoHtml = setting.logo_url
       ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
       : '';
     const rows = order.items
       .map(
-        (item) => `
+        (item, i) => `
           <tr>
+            <td class="center">${i + 1}</td>
             <td>
               <div class="item-name">${escapeHtml(item.name)}</div>
               ${setting.show_sku && item.sku ? `<div class="muted">SKU: ${escapeHtml(item.sku)}</div>` : ''}
@@ -110,30 +116,30 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
           <meta charset="utf-8" />
           <style>
             * { box-sizing: border-box; }
-            body { margin: 0; color: ${escapeCss(setting.primary_color)}; font-family: ${escapeCssFont(setting.font_family)}, Arial, sans-serif; font-size: 13px; }
+            body { margin: 0; color: ${escapeCss(primary)}; font-family: ${escapeCssFont(setting.font_family)}, Arial, sans-serif; font-size: 13px; }
             .invoice-page { padding: 24px 28px; }
-            .header { display: flex; justify-content: space-between; gap: 32px; border-bottom: 2px solid ${escapeCss(setting.primary_color)}; padding-bottom: 22px; }
+            .header { display: flex; justify-content: space-between; gap: 32px; border-bottom: 2px solid ${escapeCss(primary)}; padding-bottom: 22px; }
             .brand-line { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
             .logo { width: 64px; height: 64px; object-fit: contain; }
             .brand { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
             .brand-line .brand { margin-bottom: 0; }
-            .muted { color: ${escapeCss(setting.secondary_color)}; font-size: 12px; line-height: 1.5; }
+            .muted { color: ${escapeCss(secondary)}; font-size: 12px; line-height: 1.5; }
             .title { text-align: right; }
             .title h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 1px; }
             .section { margin-top: 24px; }
             .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-            .label { color: ${escapeCss(setting.secondary_color)}; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+            .label { color: ${escapeCss(secondary)}; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
             .value { line-height: 1.5; }
             table { width: 100%; border-collapse: collapse; margin-top: 24px; }
-            th { background: ${escapeCss(setting.accent_color)}; color: ${escapeCss(setting.primary_color)}; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+            th { background: ${escapeCss(accent)}; color: ${escapeCss(primary)}; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
             th, td { border-bottom: 1px solid #e5e7eb; padding: 10px 8px; vertical-align: top; }
             .item-name { font-weight: 600; }
             .right { text-align: right; }
             .center { text-align: center; }
             .totals { width: 280px; margin-left: auto; margin-top: 18px; }
             .total-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #e5e7eb; }
-            .grand { font-size: 16px; font-weight: 700; border-bottom: 2px solid ${escapeCss(setting.primary_color)}; }
-            .footer { margin-top: 32px; border-top: 1px solid #e5e7eb; padding-top: 16px; color: ${escapeCss(setting.secondary_color)}; line-height: 1.6; }
+            .grand { font-size: 16px; font-weight: 700; border-bottom: 2px solid ${escapeCss(primary)}; }
+            .footer { margin-top: 32px; border-top: 1px solid #e5e7eb; padding-top: 16px; color: ${escapeCss(secondary)}; line-height: 1.6; }
           </style>
         </head>
         <body>
@@ -175,6 +181,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
             <table>
               <thead>
                 <tr>
+                  <th class="center" width="40">No.</th>
                   <th align="left">${escapeHtml(setting.products_label)}</th>
                   <th class="right">${escapeHtml(setting.price_label)}</th>
                   <th class="center">${escapeHtml(setting.quantity_label)}</th>

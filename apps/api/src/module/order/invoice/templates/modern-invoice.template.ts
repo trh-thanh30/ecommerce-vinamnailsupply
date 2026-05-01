@@ -12,6 +12,7 @@ import {
   InvoiceTemplate,
   InvoiceTemplateKey,
 } from '../invoice.types';
+import { resolveTemplateColors } from '../invoice-template.utils';
 
 @Injectable()
 export class ModernInvoiceTemplate implements InvoiceTemplate {
@@ -82,13 +83,18 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { primary, secondary, accent } = resolveTemplateColors(
+      setting,
+      this.key,
+    );
     const logoHtml = setting.logo_url
       ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
       : '';
     const rows = order.items
       .map(
-        (item) => `
+        (item, i) => `
           <tr>
+            <td class="center font-mono">${i + 1}</td>
             <td>
               <div class="item-name">${escapeHtml(item.name)}</div>
               ${setting.show_sku && item.sku ? `<div class="muted">SKU: ${escapeHtml(item.sku)}</div>` : ''}
@@ -111,12 +117,12 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
             @page { size: A4; margin: 0; }
             body {
               margin: 0;
-              color: ${escapeCss(setting.primary_color)};
+              color: ${escapeCss(primary)};
               font-family: ${escapeCssFont(setting.font_family)}, Arial, sans-serif;
               font-size: 13px;
             }
             .hero {
-              background: ${escapeCss(setting.primary_color)};
+              background: ${escapeCss(primary)};
               color: #ffffff;
               padding: 42px 48px 38px;
             }
@@ -141,12 +147,12 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
               margin-bottom: 30px;
             }
             .info-card {
-              border-left: 5px solid ${escapeCss(setting.accent_color)};
+              border-left: 5px solid ${escapeCss(accent)};
               padding-left: 16px;
               min-height: 86px;
             }
             .label {
-              color: ${escapeCss(setting.secondary_color)};
+              color: ${escapeCss(secondary)};
               font-size: 11px;
               text-transform: uppercase;
               letter-spacing: .04em;
@@ -154,10 +160,10 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
             }
             .value { line-height: 1.55; }
             .value strong { font-size: 15px; }
-            .muted { color: ${escapeCss(setting.secondary_color)}; font-size: 12px; line-height: 1.5; }
+            .muted { color: ${escapeCss(secondary)}; font-size: 12px; line-height: 1.5; }
             table { width: 100%; border-collapse: collapse; }
             th {
-              border-bottom: 2px solid ${escapeCss(setting.primary_color)};
+              border-bottom: 2px solid ${escapeCss(primary)};
               font-size: 11px;
               text-transform: uppercase;
               letter-spacing: .04em;
@@ -179,7 +185,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
               align-items: end;
             }
             .totals {
-              background: ${escapeCss(setting.accent_color)};
+              background: ${escapeCss(accent)};
               padding: 18px;
             }
             .total-row {
@@ -191,14 +197,14 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
             .grand {
               margin-top: 8px;
               padding-top: 13px;
-              border-top: 2px solid ${escapeCss(setting.primary_color)};
+              border-top: 2px solid ${escapeCss(primary)};
               font-size: 18px;
               font-weight: 800;
             }
             .footer {
               border-top: 1px solid #e5e7eb;
               padding-top: 16px;
-              color: ${escapeCss(setting.secondary_color)};
+              color: ${escapeCss(secondary)};
               line-height: 1.65;
             }
           </style>
@@ -246,6 +252,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
             <table>
               <thead>
                 <tr>
+                  <th class="center" width="40">No.</th>
                   <th align="left">${escapeHtml(setting.products_label)}</th>
                   <th class="right">${escapeHtml(setting.price_label)}</th>
                   <th class="center">${escapeHtml(setting.quantity_label)}</th>
