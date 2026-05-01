@@ -637,9 +637,8 @@ model InvoiceSetting {
   shipping_label        String   @default("Shipping")
   grand_total_label     String   @default("Grand")
   sold_by_label         String   @default("Sold by")
-  primary_color         String   @default("#111827")
-  secondary_color       String   @default("#6b7280")
-  accent_color          String   @default("#f3f4f6")
+  /// Per-template color palettes: { default: {primary,secondary,accent}, modern: {...}, receipt: {...} }
+  template_colors       Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
   font_family           String   @default("Arial")
   show_sku              Boolean  @default(true)
   show_payment_status   Boolean  @default(true)
