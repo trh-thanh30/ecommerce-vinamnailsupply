@@ -1,7 +1,7 @@
-import React from 'react';
-import ToggleCard from './ToggleCard';
 import { PaymentElement, useStripe } from '@stripe/react-stripe-js';
+import React from 'react';
 import toast from 'react-hot-toast';
+import ToggleCard from './ToggleCard';
 
 interface PaymentOption {
   id: string;
@@ -13,8 +13,8 @@ interface PaymentOption {
 const paymentOptions: PaymentOption[] = [
   {
     id: 'STRIPE',
-    title: 'Credit Card or Debit Card',
-    description: 'Pay securely using your credit card or Debit Card via Stripe.',
+    title: 'Card, Apple Pay or Google Pay',
+    description: 'Pay securely with a card or supported wallet via Stripe.',
     icons: [
       'https://www.hollywoodnailssupply.co.uk/wp-content/plugins/woocommerce-square/build/images/card-visa.svg',
       'https://www.hollywoodnailssupply.co.uk/wp-content/plugins/woocommerce-square/build/images/card-mastercard.svg',
@@ -58,6 +58,10 @@ function StripePaymentField() {
         options={{
           layout: 'accordion',
           business: { name: 'Ecommerce Store' },
+          wallets: {
+            applePay: 'auto',
+            googlePay: 'auto',
+          },
         }}
         onLoadError={(event) => {
           console.error('Stripe Payment Element failed to load:', event.error);

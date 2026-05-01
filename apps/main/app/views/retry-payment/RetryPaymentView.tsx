@@ -188,9 +188,9 @@ function RetryPaymentForm({
                 paymentMethod === 'STRIPE' ? 'text-primary-400' : 'text-zinc-400',
               )}
             />
-            <div className="text-sm font-semibold text-zinc-900">Card Payment</div>
+            <div className="text-sm font-semibold text-zinc-900">Card or Wallet Payment</div>
             <div className="text-[10px] text-zinc-400 font-medium mt-0.5">
-              Pay with credit or debit card
+              Pay with card, Apple Pay or Google Pay
             </div>
           </button>
           <button
@@ -219,6 +219,10 @@ function RetryPaymentForm({
           <PaymentElement
             options={{
               layout: 'tabs',
+              wallets: {
+                applePay: 'auto',
+                googlePay: 'auto',
+              },
             }}
           />
         </div>
