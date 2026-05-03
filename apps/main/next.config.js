@@ -1,6 +1,22 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const sharedSource = path.resolve(__dirname, '../../packages/shared/src/index.ts');
+const sharedSourceRelative = '../../packages/shared/src/index.ts';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  turbopack: {
+    resolveAlias: {
+      '@repo/shared': sharedSourceRelative,
+    },
+  },
+  webpack: (config) => {
+    config.resolve.alias['@repo/shared'] = sharedSource;
+    return config;
+  },
   images: {
     unoptimized: true,
     dangerouslyAllowSVG: true,

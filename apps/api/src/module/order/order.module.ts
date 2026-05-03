@@ -2,10 +2,13 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { EmailModule } from 'app/module/email/email.module';
 import { NotificationModule } from 'app/module/notification/notification.module';
+import { SettingsModule } from 'app/module/settings/settings.module';
+import { InvoiceModule } from './invoice/invoice.module';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
 import { GenerateOrderCodeUseCase } from './use-case/gen-code.usercase';
 import { OrderAdminService } from './order-admin.service';
+import { OrderInvoiceService } from './order-invoice.service';
 import { OrderNotificationService } from './order-notification.service';
 import { OrderRepository } from './repository/order.repository';
 import { CreateOrderUseCase } from './use-cases/create-order.use-case';
@@ -18,11 +21,18 @@ import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
 
 @Module({
-  imports: [PrismaModule, EmailModule, NotificationModule],
+  imports: [
+    PrismaModule,
+    EmailModule,
+    NotificationModule,
+    SettingsModule,
+    InvoiceModule,
+  ],
   controllers: [OrderController],
   providers: [
     OrderService,
     OrderAdminService,
+    OrderInvoiceService,
     OrderNotificationService,
     OrderRepository,
     GenerateOrderCodeUseCase,
@@ -38,6 +48,7 @@ import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-ca
   exports: [
     OrderService,
     OrderAdminService,
+    OrderInvoiceService,
     OrderNotificationService,
     OrderRepository,
     IncrementSoldCountForCompletedOrderUseCase,

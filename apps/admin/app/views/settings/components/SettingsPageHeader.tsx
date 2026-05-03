@@ -1,0 +1,82 @@
+'use client';
+
+import { Button } from '@repo/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
+import { FileText, Menu, UserCircle } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+
+const settingsItems = [
+  {
+    href: '/settings/profile',
+    label: 'Profile Setting',
+    description: 'Account info and password',
+    icon: UserCircle,
+  },
+  {
+    href: '/settings/invoice',
+    label: 'Invoice Setting',
+    description: 'Invoice template and PDF content',
+    icon: FileText,
+  },
+];
+
+interface SettingsPageHeaderProps {
+  title: string;
+  description: string;
+}
+
+export function SettingsPageHeader({ description, title }: SettingsPageHeaderProps) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="outline" className="w-full justify-start gap-2 sm:w-auto">
+            <Menu className="h-4 w-4" />
+            Settings Menu
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-72 p-2">
+          <div className="px-2 py-1.5">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Settings
+            </p>
+          </div>
+          <div className="space-y-1">
+            {settingsItems.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={[
+                    'flex items-start gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+                    active ? 'bg-accent text-accent-foreground' : 'hover:bg-accent',
+                  ].join(' ')}
+                >
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{item.label}</span>
+                    <span className="block text-xs text-muted-foreground">{item.description}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}

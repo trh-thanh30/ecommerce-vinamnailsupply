@@ -114,7 +114,17 @@ const sidebarGroups: SidebarGroup[] = [
   },
   {
     label: 'System',
-    items: [{ label: 'Settings', href: '/settings', icon: Settings }],
+    items: [
+      {
+        label: 'Settings',
+        href: '/settings/profile',
+        icon: Settings,
+        children: [
+          { label: 'Profile Setting', href: '/settings/profile' },
+          { label: 'Invoice Setting', href: '/settings/invoice' },
+        ],
+      },
+    ],
   },
 ];
 

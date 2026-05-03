@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  Res,
+} from '@nestjs/common';
 
 import { order_status, user_role } from '@prisma/client';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
@@ -6,10 +14,13 @@ import {
   FilterParse,
   type FilterParseResult,
 } from 'app/common/decorators/filter-parse.decorator';
+import { Public } from 'app/common/decorators/public.decorator';
 import { Roles } from 'app/common/decorators/roles.decorator';
 import { PaginatedResponse } from 'app/common/response';
+import type { Response } from 'express';
 import z from 'zod';
 import { OrderAdminService } from './order-admin.service';
+import { OrderInvoiceService } from './order-invoice.service';
 import { OrderService } from './order.service';
 
 @Controller('order')
@@ -17,6 +28,7 @@ export class OrderController {
   constructor(
     private readonly orderService: OrderService,
     private readonly orderAdminService: OrderAdminService,
+    private readonly orderInvoiceService: OrderInvoiceService,
   ) {}
 
   @Get('admin/stats')
@@ -76,6 +88,27 @@ export class OrderController {
     @Body('status') status: order_status,
   ) {
     return this.orderAdminService.updateStatusByCode(order_code, status);
+  }
+
+  @Public()
+  @Get(':order_code/invoice.pdf')
+  async downloadInvoice(
+    @Param('order_code') orderCode: string,
+    @Query('token') token: string,
+    @Res() res: Response,
+  ) {
+    const invoice = await this.orderInvoiceService.generateInvoicePdf(
+      orderCode,
+      token,
+    );
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${invoice.filename}"`,
+    );
+    res.setHeader('Content-Length', invoice.buffer.length);
+    res.send(invoice.buffer);
   }
 
   @Get()

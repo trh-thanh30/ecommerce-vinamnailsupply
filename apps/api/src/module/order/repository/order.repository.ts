@@ -250,6 +250,29 @@ export class OrderRepository {
     });
   }
 
+  findInvoiceByCode(orderCode: string) {
+    return this.prisma.order.findUnique({
+      where: { order_code: orderCode },
+      include: {
+        address: true,
+        items: true,
+        payments: {
+          orderBy: { created_at: 'desc' },
+          take: 1,
+        },
+        customer: {
+          include: {
+            user: {
+              select: {
+                full_name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
   findActiveAdminEmails() {
     return this.prisma.user.findMany({
       where: {
