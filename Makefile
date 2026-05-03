@@ -276,9 +276,9 @@ script-health-prod:
 	./scripts/health-check-prod.sh
 
 # Docker Hub deployment commands
-.PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
-.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health
-.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-migrate vps-migrate-reset vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
+.PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-generate deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-generate prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health
+.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-generate vps-migrate vps-migrate-reset vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
 .PHONY: down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
@@ -308,6 +308,9 @@ deploy-logs:
 
 deploy-ps:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
+
+deploy-generate:
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts generate --schema=apps/api/prisma/schema.prisma'
 
 deploy-migrate:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
@@ -339,6 +342,8 @@ prod-logs:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) logs -f $(SERVICE)
 
 prod-ps: deploy-ps
+
+prod-generate: deploy-generate
 
 prod-migrate: deploy-migrate
 
@@ -392,6 +397,9 @@ vps-prepare-storage:
 	mkdir -p storage/public storage/private storage/temp prisma-data
 	chown -R 1001:1001 storage prisma-data
 	chmod -R 775 storage prisma-data
+
+vps-generate:
+	$(MAKE) prod-generate DEPLOY_ENV_FILE=.env
 
 vps-migrate:
 	$(MAKE) prod-migrate DEPLOY_ENV_FILE=.env
