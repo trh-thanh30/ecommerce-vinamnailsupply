@@ -114,7 +114,7 @@ export function TopSellingProducts() {
                   className="block min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background p-3 transition-colors hover:bg-muted/20"
                 >
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-foreground">
                       #{index + 1}
                     </div>
                     <ProductThumb image={product.image} name={product.name} />
@@ -173,7 +173,7 @@ export function TopSellingProducts() {
                     >
                       <TableCell className="pl-6 py-4">
                         <Link href="/products" className="flex items-center gap-3">
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">
                             #{index + 1}
                           </div>
                           <ProductThumb image={product.image} name={product.name} />

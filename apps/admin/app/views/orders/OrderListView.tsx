@@ -166,7 +166,7 @@ export function OrderListView() {
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary rounded-full transition-all hover:scale-110 active:scale-95"
+            className="h-8 w-8 p-0 hover:bg-muted hover:text-foreground rounded-full transition-all hover:scale-110 active:scale-95"
           >
             <Eye className="h-4 w-4" />
             <span className="sr-only">Details</span>

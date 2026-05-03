@@ -307,7 +307,7 @@ export default function NavHeader() {
             emptyIcon={BellRing}
             emptyMessage="No order updates yet."
             icon={ShoppingBag}
-            iconClassName="bg-primary/10 text-primary"
+            iconClassName="bg-muted text-foreground"
             unreadDotClassName="bg-primary"
             unreadItemClassName="bg-gray-50"
             withOrderBorders
@@ -424,8 +424,8 @@ export default function NavHeader() {
                       {user?.role || 'Administrator'}
                     </span>
                   </div>
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                    <UserCircle className="h-6 w-6 text-primary" />
+                  <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center border border-border">
+                    <UserCircle className="h-6 w-6 text-foreground" />
                   </div>
                 </Button>
               </PopoverTrigger>
@@ -475,8 +475,8 @@ export default function NavHeader() {
                 <span className="text-sm font-semibold leading-none">Loading...</span>
                 <span className="text-xs text-muted-foreground uppercase tracking-tight">---</span>
               </div>
-              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                <UserCircle2 className="h-6 w-6 text-primary" />
+              <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center border border-border">
+                <UserCircle2 className="h-6 w-6 text-foreground" />
               </div>
             </Button>
           )}

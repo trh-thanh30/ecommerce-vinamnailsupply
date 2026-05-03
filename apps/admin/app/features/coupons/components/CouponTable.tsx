@@ -48,8 +48,8 @@ export function CouponTable() {
         sortable: true,
         cell: (coupon) => (
           <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
-              <Tag className="h-4 w-4 text-primary" />
+            <div className="h-8 w-8 rounded bg-muted flex items-center justify-center shrink-0">
+              <Tag className="h-4 w-4 text-foreground" />
             </div>
             <div className="flex flex-col">
               <span className="font-semibold text-primary font-mono">{coupon.code}</span>
