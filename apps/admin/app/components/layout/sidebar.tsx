@@ -333,7 +333,7 @@ export function Sidebar() {
                                 className={cn(
                                   'flex items-center rounded-lg px-3 py-2 text-sm transition-colors text-nowrap',
                                   isChildActive
-                                    ? 'bg-primary/10 font-medium text-primary'
+                                    ? 'bg-muted font-medium text-foreground'
                                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                                 )}
                               >

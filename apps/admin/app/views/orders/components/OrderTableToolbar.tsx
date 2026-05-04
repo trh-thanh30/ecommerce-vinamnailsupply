@@ -302,7 +302,7 @@ export function OrderTableToolbar({
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-primary/10 hover:text-primary"
+              className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
               onClick={() => onDateRangeChange(initialDateRange)}
               title="Reset to default range"
             >

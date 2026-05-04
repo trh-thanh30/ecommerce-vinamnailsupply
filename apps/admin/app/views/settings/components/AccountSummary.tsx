@@ -19,12 +19,12 @@ export function AccountSummary({ user }: AccountSummaryProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center gap-3 rounded-xl border bg-muted/30 p-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-primary/10">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
             {user?.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={user.avatar_url} alt={displayName} className="h-full w-full object-cover" />
             ) : (
-              <UserCircle className="h-7 w-7 text-primary" />
+              <UserCircle className="h-7 w-7 text-foreground" />
             )}
           </div>
           <div className="min-w-0">

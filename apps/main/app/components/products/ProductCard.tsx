@@ -136,23 +136,41 @@ export function ProductCardItem({
           </Link>
         </div>
         <div className="p-3 flex flex-col grow text-center">
-          <span className="text-[10px] font-bold text-primary-400 mb-1 uppercase tracking-widest transition-colors duration-300">
+          <span className="mb-1 block h-4 truncate text-[10px] font-bold uppercase tracking-widest text-primary-400 transition-colors duration-300">
             {category_name}
           </span>
-          <Link href={link} className="block mb-2">
-            <h3 className="text-xs font-bold text-zinc-800 group-hover:text-primary-500 line-clamp-2 min-h-8 uppercase tracking-tight leading-tight transition-colors duration-300">
+          <Link href={link} className="block mb-1">
+            <h3 className="line-clamp-2 h-8 overflow-hidden text-xs font-bold uppercase leading-4 tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-500">
               {name}
             </h3>
           </Link>
+          {(product.sold_count > 0 || product.view_count > 0) && (
+            <div className="flex items-center justify-center gap-2 mb-2 text-[10px] text-zinc-500 font-medium h-4">
+              {product.sold_count > 0 && <span>{product.sold_count} Sold</span>}
+              {product.sold_count > 0 && product.view_count > 0 && (
+                <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
+              )}
+              {product.view_count > 0 && (
+                <span className="flex items-center gap-1">
+                  <Eye size={10} />
+                  {product.view_count}
+                </span>
+              )}
+            </div>
+          )}
           <div className="mt-auto">
-            <div className="flex items-baseline justify-center gap-x-2 mb-2">
+            <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
               {isVariantPrice && (
-                <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-400">
+                <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
                   From
                 </span>
               )}
-              <span className="text-xl font-black text-zinc-900">£{formatPrice(priceNow)}</span>
-              <span className="text-[9px] font-bold text-zinc-400 uppercase">inc. VAT</span>
+              <span className="min-w-0 truncate text-xl font-black leading-none text-zinc-900">
+                £{formatPrice(priceNow)}
+              </span>
+              <span className="shrink-0 text-[9px] font-bold uppercase text-zinc-400">
+                inc. VAT
+              </span>
             </div>
             {/* Desktop Button */}
             <AddToBasketButton
@@ -228,14 +246,28 @@ export function ProductCardItem({
         </div>
 
         <div className="p-2 md:p-3 flex flex-col grow relative">
-          <span className="text-[10px] md:text-[11px] font-bold text-primary-400 mb-1.5 uppercase tracking-wider transition-colors duration-300 block min-h-4">
+          <span className="block h-4 truncate text-[10px] font-bold uppercase tracking-wider text-primary-400 transition-colors duration-300 md:text-[11px]">
             {category_name}
           </span>
-          <Link href={link} className="block mb-3">
-            <h3 className="text-sm md:text-base font-semibold text-gray-800 group-hover:text-primary-400 line-clamp-2 min-h-10 md:min-h-12 uppercase tracking-wide leading-tight transition-colors duration-300">
+          <Link href={link} className="mb-2 block">
+            <h3 className="line-clamp-2 h-10 overflow-hidden text-sm font-semibold uppercase leading-5 tracking-wide text-gray-800 transition-colors duration-300 group-hover:text-primary-400 md:h-12 md:text-base md:leading-6">
               {name}
             </h3>
           </Link>
+          {(product.sold_count > 0 || product.view_count > 0) && (
+            <div className="flex items-center justify-center gap-2 mb-2 text-[11px] text-zinc-500 font-medium h-4">
+              {product.sold_count > 0 && <span>{product.sold_count} Sold</span>}
+              {product.sold_count > 0 && product.view_count > 0 && (
+                <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
+              )}
+              {product.view_count > 0 && (
+                <span className="flex items-center gap-1">
+                  <Eye size={12} />
+                  {product.view_count}
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="mt-auto pt-2">
             {/* ------------------------------------- */}
@@ -282,21 +314,21 @@ export function ProductCardItem({
             {/* MOBILE VARIANT (Always visible)       */}
             {/* ------------------------------------- */}
             <div className="md:hidden flex flex-col gap-2">
-              <div className="flex items-center justify-center gap-x-2">
+              <div className="flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
                 {originPrice > priceNow && (
                   <span className="text-[10px] text-gray-900/40 line-through font-bold">
                     £{formatPrice(originPrice)}
                   </span>
                 )}
-                <span className="text-lg font-semibold text-gray-900 leading-none">
+                <span className="inline-flex min-w-0 items-baseline text-lg font-semibold leading-none text-gray-900">
                   {isVariantPrice && (
-                    <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-gray-900/40">
+                    <span className="mr-1 shrink-0 text-[9px] font-bold uppercase tracking-wider text-gray-900/40">
                       From
                     </span>
                   )}
-                  £{formatPrice(priceNow)}
+                  <span className="truncate">£{formatPrice(priceNow)}</span>
                 </span>
-                <span className="text-xs font-semibold text-gray-900/30 uppercase tracking-tighter">
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-tighter text-gray-900/30">
                   inc. VAT
                 </span>
               </div>

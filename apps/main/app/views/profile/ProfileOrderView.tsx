@@ -1,17 +1,19 @@
 'use client';
 
+import { reviewApi } from '@/app/api/review.api';
 import {
   getLatestPayment,
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
 import ReviewForm from '@/app/components/reviews/ReviewForm';
-import { useOrders } from '@/app/hooks/useOrders';
+import { useInfiniteOrders } from '@/app/hooks/useOrders';
 import { cn, formatPrice } from '@/lib/utils';
 import { OrderItem, OrderStatus } from '@repo/shared';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
   AlertCircle,
@@ -26,7 +28,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
 import { OrderDetailDialog } from './components/OrderDetailDialog';
@@ -74,12 +76,43 @@ export default function ProfileOrderView() {
   const [reviewingItem, setReviewingItem] = useState<ReviewingItem | null>(null);
   const router = useRouter();
 
-  const { data: ordersResponse, isLoading } = useOrders({
+  const {
+    data: ordersResponse,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteOrders({
     status: activeFilter || undefined,
     q: search || undefined,
   });
 
-  const orders = ordersResponse?.data || [];
+  const orders = useMemo(
+    () => ordersResponse?.pages.flatMap((page) => page.data) || [],
+    [ordersResponse?.pages],
+  );
+  const reviewCheckItems = useMemo(
+    () =>
+      orders.flatMap((order) =>
+        order.status === 'DELIVERED' ? (order.items || []).filter((item) => !!item.product_id) : [],
+      ),
+    [orders],
+  );
+  const reviewCheckQueries = useQueries({
+    queries: reviewCheckItems.map((item) => ({
+      queryKey: ['can-review', item.id],
+      queryFn: () => reviewApi.checkCanReview(item.id),
+      staleTime: 60_000,
+    })),
+  });
+  const reviewEligibility = useMemo(() => {
+    return new Map(
+      reviewCheckItems.map((item, index) => [
+        item.id,
+        reviewCheckQueries[index]?.data?.canReview === true,
+      ]),
+    );
+  }, [reviewCheckItems, reviewCheckQueries]);
 
   const handleOrderClick = (id: string) => {
     setSelectedOrderId(id);
@@ -149,7 +182,7 @@ export default function ProfileOrderView() {
                   'whitespace-nowrap px-6 py-2 rounded-full text-xs font-semibold transition-all border cursor-pointer',
                   activeFilter === filter.value
                     ? 'bg-primary-400 border-primary-400 text-white shadow-md shadow-zinc-200'
-                    : 'bg-white border-zinc-100 text-primary-400 hover:border-primary-400 hover:text-primary-400',
+                    : 'bg-white border-zinc-100 text-primary-400 hover:border-primary-500 hover:text-primary-500',
                 )}
               >
                 {filter.label}
@@ -226,7 +259,7 @@ export default function ProfileOrderView() {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-6">
+                      <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100/60 bg-primary-50/45 p-3 sm:w-auto sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 md:gap-6">
                         <div className="hidden md:flex flex-col items-start">
                           <div className="text-[10px] text-zinc-400 uppercase font-semibold tracking-widest mb-1">
                             Payment
@@ -238,17 +271,17 @@ export default function ProfileOrderView() {
                             </span>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-xs text-zinc-400 uppercase font-semibold tracking-widest mb-1">
+                        <div className="min-w-0 text-left sm:text-right">
+                          <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-400 transition-colors group-hover:text-primary-500 sm:text-xs sm:tracking-widest">
                             Total Amount
                           </div>
-                          <div className="text-base sm:text-lg font-semibold text-zinc-900">
+                          <div className="truncate text-lg font-semibold leading-none text-primary-400 transition-colors group-hover:text-primary-500">
                             £{formatPrice(Number(order.total_amount))}
                           </div>
                         </div>
                         <button
                           onClick={() => handleOrderClick(order.id)}
-                          className="w-10 h-10 rounded-full border hover:cursor-pointer border-zinc-50 flex items-center justify-center text-primary-400 hover:bg-primary-50 hover:text-primary-400 hover:border-primary-100 transition-all group-hover:translate-x-1 shrink-0"
+                          className="w-10 h-10 rounded-full border hover:cursor-pointer border-primary-100 bg-white flex items-center justify-center text-primary-400 hover:bg-primary-50 hover:text-primary-500 hover:border-primary-200 transition-all group-hover:translate-x-1 group-hover:text-primary-500 shrink-0 sm:border-zinc-50 sm:bg-transparent sm:group-hover:border-primary-100"
                         >
                           <ChevronRight size={20} />
                         </button>
@@ -267,9 +300,9 @@ export default function ProfileOrderView() {
                         {order.items?.map((item, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center gap-4 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50"
+                            className="flex items-center gap-3 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50 w-full md:w-auto md:min-w-[300px]"
                           >
-                            <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white border border-zinc-100">
+                            <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white border border-zinc-100 shrink-0">
                               {item.image_url ? (
                                 <Image
                                   src={item.image_url}
@@ -279,23 +312,28 @@ export default function ProfileOrderView() {
                                 />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-zinc-50">
-                                  <Package size={16} className="text-zinc-300" />
+                                  <Package size={16} className="text-primary-400" />
                                 </div>
                               )}
                             </div>
-                            <div className="flex-1">
+                            <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-2">
-                                <div className="text-xs font-semibold text-zinc-900 max-w-[150px] truncate">
+                                <div className="text-xs font-semibold text-zinc-900 truncate">
                                   {item.name}
                                 </div>
-                                {order.status === 'DELIVERED' && (
-                                  <button
-                                    onClick={(e) => handleReviewClick(e, item)}
-                                    className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer"
-                                  >
-                                    Review
-                                  </button>
-                                )}
+                                {order.status === 'DELIVERED' &&
+                                  (reviewEligibility.get(item.id) ? (
+                                    <button
+                                      onClick={(e) => handleReviewClick(e, item)}
+                                      className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
+                                    >
+                                      Review
+                                    </button>
+                                  ) : (
+                                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
+                                      Reviewed
+                                    </span>
+                                  ))}
                               </div>
                               <div className="text-[10px] text-zinc-400 font-medium">
                                 Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
@@ -314,10 +352,19 @@ export default function ProfileOrderView() {
                             e.stopPropagation();
                             router.push(`/retry-payment/${order.id}`);
                           }}
-                          className="w-full sm:w-auto bg-amber-500 text-white px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-[0.12em] hover:bg-amber-600 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                          className="group relative flex w-full cursor-pointer items-center justify-between overflow-hidden rounded-xl bg-primary-400 px-6 py-2.5 text-center text-[10px] font-semibold uppercase tracking-widest text-white shadow-md shadow-primary-400/20 transition-all duration-500 ease-out hover:bg-primary-500 hover:shadow-primary-500/30 active:scale-[0.98] sm:w-auto sm:gap-4 sm:px-6 sm:text-xs"
                         >
-                          <RefreshCw size={14} />
-                          Complete Payment
+                          <span className="relative z-10 flex items-center gap-2 transition-transform duration-500 group-hover:translate-x-1">
+                            <RefreshCw
+                              size={14}
+                              className="shrink-0 transition-transform duration-700 group-hover:rotate-180"
+                            />
+                            Complete Payment
+                          </span>
+                          <div className="hidden h-px w-8 bg-white/20 transition-all duration-500 group-hover:w-12 sm:block" />
+                          <span className="relative z-10 font-bold transition-transform duration-500 group-hover:scale-110 sm:text-sm">
+                            £{formatPrice(Number(order.total_amount))}
+                          </span>
                         </button>
                       </div>
                     )}
@@ -425,6 +472,26 @@ export default function ProfileOrderView() {
         </div>
       )}
 
+      {hasNextPage && orders.length > 0 && (
+        <div className="flex justify-center pt-8 pb-4">
+          <button
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="group px-8 py-3 rounded-full border border-primary-200 bg-primary-50/50 text-primary-500 text-xs font-bold tracking-widest uppercase hover:bg-primary-50 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+          >
+            {isFetchingNextPage ? (
+              <Loader2 className="animate-spin" size={16} />
+            ) : (
+              <ChevronRight
+                size={16}
+                className="rotate-90 transition-transform group-hover:translate-y-0.5"
+              />
+            )}
+            {isFetchingNextPage ? 'Loading...' : 'Load More Orders'}
+          </button>
+        </div>
+      )}
+
       <OrderDetailDialog
         orderId={selectedOrderId}
         open={isDialogOpen}
@@ -441,7 +508,7 @@ export default function ProfileOrderView() {
       />
 
       <Dialog open={!!reviewingItem} onOpenChange={(open) => !open && setReviewingItem(null)}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden rounded-3xl border-none">
+        <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-x-hidden overflow-y-auto rounded-none border-none p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-3xl">
           <DialogHeader className="hidden">
             <DialogTitle>Review {reviewingItem?.productName}</DialogTitle>
           </DialogHeader>

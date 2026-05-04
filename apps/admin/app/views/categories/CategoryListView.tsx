@@ -129,8 +129,8 @@ export function CategoryListView() {
         sortable: true,
         cell: (category) => (
           <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
-              <Folder className="h-4 w-4 text-primary" />
+            <div className="h-8 w-8 rounded bg-muted flex items-center justify-center shrink-0">
+              <Folder className="h-4 w-4 text-foreground" />
             </div>
             <Link
               href={`/categories/${category.id}`}
@@ -290,8 +290,8 @@ export function CategoryListView() {
     (category: Category) => (
       <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
         <div className="flex items-start gap-3 p-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-            <Folder className="h-5 w-5 text-primary" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted">
+            <Folder className="h-5 w-5 text-foreground" />
           </div>
 
           <div className="min-w-0 flex-1">

@@ -71,8 +71,8 @@ export function ThumbnailUploadDialog({ open, onOpenChange }: ThumbnailUploadDia
           {!preview ? (
             <label className="flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed rounded-xl cursor-pointer bg-muted/5 hover:bg-muted/10 border-muted-foreground/20 hover:border-primary/50 transition-all duration-300">
               <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                <div className="p-4 bg-primary/10 rounded-full mb-4">
-                  <Upload className="size-8 text-primary" />
+                <div className="p-4 bg-muted rounded-full mb-4">
+                  <Upload className="size-8 text-foreground" />
                 </div>
                 <p className="mb-2 text-sm text-foreground font-semibold">
                   Click to upload or drag and drop
