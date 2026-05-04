@@ -24,15 +24,8 @@ import { type FilterConfig } from '@/app/hooks/use-table-controls';
 
 // --- Order List View ---
 export function OrderListView() {
-  // Default date range: 1st of current month to today
-  const initialDateRange = useMemo(() => {
-    const now = new Date();
-    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    return {
-      from: firstDayOfMonth.toISOString(),
-      to: now.toISOString(),
-    };
-  }, []);
+  // Default date range: show all orders by default
+  const initialDateRange = undefined;
 
   const {
     currentPage,
@@ -72,8 +65,8 @@ export function OrderListView() {
   });
 
   const orders = useMemo(() => data?.data ?? [], [data?.data]);
-  const totalItems = data?.meta?.pagination?.total ?? 0;
-  const totalPages = data?.meta?.pagination?.totalPages ?? 1;
+  const totalItems = data?.pagination?.total ?? 0;
+  const totalPages = data?.pagination?.totalPages ?? 1;
 
   const columns: Column<Order>[] = [
     {

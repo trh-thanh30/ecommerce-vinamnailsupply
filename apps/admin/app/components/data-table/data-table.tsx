@@ -309,7 +309,10 @@ export function DataTable<T>({
                     e.preventDefault();
                     if (currentPage > 1) handlePageChange(currentPage - 1);
                   }}
-                  className={currentPage <= 1 ? 'pointer-events-none opacity-50' : ''}
+                  className={cn(
+                    'cursor-pointer',
+                    currentPage <= 1 && 'pointer-events-none opacity-50',
+                  )}
                 />
               </PaginationItem>
 
@@ -346,7 +349,10 @@ export function DataTable<T>({
                     e.preventDefault();
                     if (currentPage < totalPages) handlePageChange(currentPage + 1);
                   }}
-                  className={currentPage >= totalPages ? 'pointer-events-none opacity-50' : ''}
+                  className={cn(
+                    'cursor-pointer',
+                    currentPage >= totalPages && 'pointer-events-none opacity-50',
+                  )}
                 />
               </PaginationItem>
             </PaginationContent>

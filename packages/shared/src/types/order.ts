@@ -117,13 +117,13 @@ export interface GlobalOrderStats {
 export interface PaginatedOrdersResponse {
   success: boolean;
   data: Order[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
   meta: {
-    pagination: {
-      total: number;
-      page: number;
-      limit: number;
-      totalPages: number;
-    };
     timestamp: string;
     version: string;
   };
