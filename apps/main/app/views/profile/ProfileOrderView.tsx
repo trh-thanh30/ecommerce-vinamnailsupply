@@ -1,5 +1,6 @@
 'use client';
 
+import { reviewApi } from '@/app/api/review.api';
 import {
   getLatestPayment,
   getPaymentMethodLabel,
@@ -12,6 +13,7 @@ import { OrderItem, OrderStatus } from '@repo/shared';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
   AlertCircle,
@@ -26,7 +28,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
 import { OrderDetailDialog } from './components/OrderDetailDialog';
@@ -85,7 +87,32 @@ export default function ProfileOrderView() {
     q: search || undefined,
   });
 
-  const orders = ordersResponse?.pages.flatMap((page) => page.data) || [];
+  const orders = useMemo(
+    () => ordersResponse?.pages.flatMap((page) => page.data) || [],
+    [ordersResponse?.pages],
+  );
+  const reviewCheckItems = useMemo(
+    () =>
+      orders.flatMap((order) =>
+        order.status === 'DELIVERED' ? (order.items || []).filter((item) => !!item.product_id) : [],
+      ),
+    [orders],
+  );
+  const reviewCheckQueries = useQueries({
+    queries: reviewCheckItems.map((item) => ({
+      queryKey: ['can-review', item.id],
+      queryFn: () => reviewApi.checkCanReview(item.id),
+      staleTime: 60_000,
+    })),
+  });
+  const reviewEligibility = useMemo(() => {
+    return new Map(
+      reviewCheckItems.map((item, index) => [
+        item.id,
+        reviewCheckQueries[index]?.data?.canReview === true,
+      ]),
+    );
+  }, [reviewCheckItems, reviewCheckQueries]);
 
   const handleOrderClick = (id: string) => {
     setSelectedOrderId(id);
@@ -294,14 +321,19 @@ export default function ProfileOrderView() {
                                 <div className="text-xs font-semibold text-zinc-900 truncate">
                                   {item.name}
                                 </div>
-                                {order.status === 'DELIVERED' && (
-                                  <button
-                                    onClick={(e) => handleReviewClick(e, item)}
-                                    className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
-                                  >
-                                    Review
-                                  </button>
-                                )}
+                                {order.status === 'DELIVERED' &&
+                                  (reviewEligibility.get(item.id) ? (
+                                    <button
+                                      onClick={(e) => handleReviewClick(e, item)}
+                                      className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
+                                    >
+                                      Review
+                                    </button>
+                                  ) : (
+                                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
+                                      Reviewed
+                                    </span>
+                                  ))}
                               </div>
                               <div className="text-[10px] text-zinc-400 font-medium">
                                 Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}

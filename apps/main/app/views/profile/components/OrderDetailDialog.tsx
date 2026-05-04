@@ -137,6 +137,9 @@ export function OrderDetailDialog({
 
     return 'reviewed' as const;
   };
+  const pendingReviewProducts = reviewableProducts.filter(
+    (item) => getReviewState(item.id) !== 'reviewed',
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -269,14 +272,19 @@ export function OrderDetailDialog({
                             {item.name}
                           </div>
                         )}
-                        {order.status === 'DELIVERED' && getReviewState(item.id) === 'eligible' && (
-                          <button
-                            onClick={() => onReview?.(item)}
-                            className="px-3 py-1 bg-primary-50 text-primary-400 text-[10px] font-bold uppercase tracking-wider rounded-lg hover:bg-primary-400 hover:text-white transition-all cursor-pointer"
-                          >
-                            Write Review
-                          </button>
-                        )}
+                        {order.status === 'DELIVERED' &&
+                          (getReviewState(item.id) === 'eligible' ? (
+                            <button
+                              onClick={() => onReview?.(item)}
+                              className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-400 transition-colors hover:bg-primary-400 hover:text-white cursor-pointer"
+                            >
+                              Review
+                            </button>
+                          ) : (
+                            <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
+                              Reviewed
+                            </span>
+                          ))}
                       </div>
                       <div className="text-[11px] text-zinc-400 font-medium">
                         SKU: {item.sku || 'N/A'} • Qty: {item.quantity}
@@ -401,24 +409,24 @@ export function OrderDetailDialog({
               </div>
             </div>
 
-            {order.status === 'DELIVERED' && reviewableProducts.length > 0 && (
-              <div className="bg-white rounded-2xl border border-zinc-100 overflow-hidden">
-                <div className="px-5 py-4 border-b border-zinc-50 bg-primary-50/20">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-primary-400 flex items-center gap-2">
+            {order.status === 'DELIVERED' && pendingReviewProducts.length > 0 && (
+              <div className="overflow-hidden rounded-2xl border border-primary-100/60 bg-white">
+                <div className="border-b border-primary-50 bg-primary-50/30 px-4 py-3 sm:px-5 sm:py-4">
+                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary-400 sm:text-xs sm:tracking-widest">
                     <MessageSquarePlus size={14} /> Review Your Purchase
                   </h3>
                 </div>
-                <div className="divide-y divide-zinc-50">
-                  {reviewableProducts.map((item) => {
+                <div className="space-y-3 p-3 sm:p-4">
+                  {pendingReviewProducts.map((item) => {
                     const reviewState = getReviewState(item.id);
 
                     return (
                       <div
                         key={item.id}
-                        className="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+                        className="flex min-w-0 items-center gap-3 rounded-xl border border-zinc-100 bg-white p-3 transition-colors hover:border-primary-100"
                       >
-                        <div className="flex items-center gap-4 min-w-0">
-                          <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-zinc-50 border border-zinc-100 shrink-0">
+                        <div className="contents">
+                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50">
                             {item.image_url ? (
                               <Image
                                 src={item.image_url}
@@ -427,35 +435,32 @@ export function OrderDetailDialog({
                                 className="object-cover p-1"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <Package size={18} className="text-zinc-200" />
+                              <div className="flex h-full w-full items-center justify-center">
+                                <Package size={18} className="text-primary-300" />
                               </div>
                             )}
                           </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-zinc-900 truncate">{item.name}</p>
-                            <p className="text-[11px] text-zinc-400 font-medium">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-zinc-900">
+                              {item.name}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-400">
                               Qty: {item.quantity} • SKU: {item.sku || 'N/A'}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex shrink-0 items-center gap-3">
                           {reviewState === 'checking' && (
                             <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                               <Loader2 size={14} className="animate-spin" />
                               Checking
                             </span>
                           )}
-                          {reviewState === 'reviewed' && (
-                            <span className="inline-flex items-center rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500">
-                              Reviewed
-                            </span>
-                          )}
                           {reviewState === 'eligible' && (
                             <button
                               onClick={() => onReview?.(item)}
-                              className="px-4 h-9 bg-primary-400 text-white text-[10px] font-bold uppercase tracking-wider rounded-lg hover:bg-primary-500 transition-all cursor-pointer"
+                              className="inline-flex h-8 items-center justify-center rounded-full bg-primary-400 px-4 text-[10px] font-semibold uppercase tracking-wider text-white transition-colors hover:bg-primary-500 cursor-pointer"
                             >
                               Write Review
                             </button>
