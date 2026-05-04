@@ -40,6 +40,7 @@ export interface Product {
   status: ProductStatus;
   is_featured: boolean;
   view_count: number;
+  sold_count: number;
   category_id: string;
   category?: ProductCategory;
   brand_id: string | null;

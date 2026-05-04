@@ -139,11 +139,25 @@ export function ProductCardItem({
           <span className="mb-1 block h-4 truncate text-[10px] font-bold uppercase tracking-widest text-primary-400 transition-colors duration-300">
             {category_name}
           </span>
-          <Link href={link} className="block mb-2">
+          <Link href={link} className="block mb-1">
             <h3 className="line-clamp-2 h-8 overflow-hidden text-xs font-bold uppercase leading-4 tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-500">
               {name}
             </h3>
           </Link>
+          {(product.sold_count > 0 || product.view_count > 0) && (
+            <div className="flex items-center justify-center gap-2 mb-2 text-[10px] text-zinc-500 font-medium h-4">
+              {product.sold_count > 0 && <span>{product.sold_count} Sold</span>}
+              {product.sold_count > 0 && product.view_count > 0 && (
+                <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
+              )}
+              {product.view_count > 0 && (
+                <span className="flex items-center gap-1">
+                  <Eye size={10} />
+                  {product.view_count}
+                </span>
+              )}
+            </div>
+          )}
           <div className="mt-auto">
             <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
               {isVariantPrice && (
@@ -235,11 +249,25 @@ export function ProductCardItem({
           <span className="block h-4 truncate text-[10px] font-bold uppercase tracking-wider text-primary-400 transition-colors duration-300 md:text-[11px]">
             {category_name}
           </span>
-          <Link href={link} className="mb-3 block">
+          <Link href={link} className="mb-2 block">
             <h3 className="line-clamp-2 h-10 overflow-hidden text-sm font-semibold uppercase leading-5 tracking-wide text-gray-800 transition-colors duration-300 group-hover:text-primary-400 md:h-12 md:text-base md:leading-6">
               {name}
             </h3>
           </Link>
+          {(product.sold_count > 0 || product.view_count > 0) && (
+            <div className="flex items-center justify-center gap-2 mb-2 text-[11px] text-zinc-500 font-medium h-4">
+              {product.sold_count > 0 && <span>{product.sold_count} Sold</span>}
+              {product.sold_count > 0 && product.view_count > 0 && (
+                <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
+              )}
+              {product.view_count > 0 && (
+                <span className="flex items-center gap-1">
+                  <Eye size={12} />
+                  {product.view_count}
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="mt-auto pt-2">
             {/* ------------------------------------- */}
