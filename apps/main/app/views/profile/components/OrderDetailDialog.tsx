@@ -42,19 +42,61 @@ interface OrderDetailDialogProps {
 const getStatusConfig = (status: OrderStatus) => {
   switch (status) {
     case 'DELIVERED':
-      return { color: 'text-green-500 ', icon: CheckCircle2, label: 'Delivered' };
+      return {
+        color: 'text-green-500',
+        bgColor: 'bg-green-50',
+        borderColor: 'border-green-500',
+        icon: CheckCircle2,
+        label: 'Delivered',
+      };
     case 'CONFIRMED':
-      return { color: 'text-sky-500', icon: CheckCircle2, label: 'Confirmed' };
+      return {
+        color: 'text-sky-500',
+        bgColor: 'bg-sky-50',
+        borderColor: 'border-sky-500',
+        icon: CheckCircle2,
+        label: 'Confirmed',
+      };
     case 'SHIPPING':
-      return { color: 'text-blue-500', icon: Truck, label: 'In Transit' };
+      return {
+        color: 'text-blue-500',
+        bgColor: 'bg-blue-50',
+        borderColor: 'border-blue-500',
+        icon: Truck,
+        label: 'In Transit',
+      };
     case 'PROCESSING':
-      return { color: 'text-orange-500', icon: Clock, label: 'Processing' };
+      return {
+        color: 'text-orange-500',
+        bgColor: 'bg-orange-50',
+        borderColor: 'border-orange-500',
+        icon: Clock,
+        label: 'Processing',
+      };
     case 'PENDING':
-      return { color: 'text-zinc-500', icon: Clock, label: 'Pending' };
+      return {
+        color: 'text-primary-400',
+        bgColor: 'bg-primary-50',
+        borderColor: 'border-primary-400',
+        icon: Clock,
+        label: 'Pending',
+      };
     case 'CANCELLED':
-      return { color: 'text-red-500', icon: XCircle, label: 'Cancelled' };
+      return {
+        color: 'text-red-500',
+        bgColor: 'bg-red-50',
+        borderColor: 'border-red-500',
+        icon: XCircle,
+        label: 'Cancelled',
+      };
     default:
-      return { color: 'text-zinc-500', icon: AlertCircle, label: status };
+      return {
+        color: 'text-zinc-500',
+        bgColor: 'bg-zinc-50',
+        borderColor: 'border-zinc-500',
+        icon: AlertCircle,
+        label: status,
+      };
   }
 };
 
@@ -98,7 +140,7 @@ export function OrderDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[100vw] sm:max-w-4xl w-full sm:w-[95vw] h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-x-hidden overflow-y-auto p-0 gap-0 border-none rounded-none sm:rounded-2xl flex flex-col">
+      <DialogContent className="max-w-[100vw] sm:max-w-4xl w-full sm:w-[95vw] h-dvh sm:h-auto sm:max-h-[90vh] overflow-x-hidden overflow-y-auto p-0 gap-0 border-none rounded-none sm:rounded-2xl flex flex-col">
         <DialogHeader className="p-4 sm:p-6 bg-white border-b border-zinc-100 sticky top-0 z-10 flex flex-row items-start sm:items-center justify-between space-y-0 min-w-0 shrink-0">
           <div className="flex items-center gap-3 min-w-0 overflow-hidden pr-8">
             <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400 shrink-0">
@@ -137,38 +179,39 @@ export function OrderDetailDialog({
               <div
                 className={cn(
                   'p-4 rounded-2xl border border-zinc-100 bg-white  flex items-center gap-4 transition-all duration-500',
-                  getStatusConfig(order.status).color.replace('text-', 'border-'),
+                  getStatusConfig(order.status).borderColor,
                 )}
               >
                 <div
                   className={cn(
                     'w-10 h-10 rounded-xl flex items-center justify-center',
                     getStatusConfig(order.status).color,
+                    getStatusConfig(order.status).bgColor,
                   )}
                 >
                   {React.createElement(getStatusConfig(order.status).icon, { size: 20 })}
                 </div>
                 <div>
-                  <div className="text-xs uppercase font-semibold tracking-widest text-zinc-400 mb-0.5">
+                  <div className="text-xs uppercase font-semibold tracking-widest text-primary-400 mb-0.5">
                     Order Status
                   </div>
-                  <div className="text-sm font-semibold text-zinc-900">
+                  <div className="text-sm font-medium text-zinc-900">
                     {getStatusConfig(order.status).label}
                   </div>
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl border border-zinc-100 bg-white flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-zinc-50 flex items-center justify-center text-zinc-400">
+                <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400">
                   <CreditCard size={20} />
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase font-bold tracking-widest text-zinc-400 mb-1">
+                  <div className="text-xs uppercase font-semibold tracking-widest text-primary-400 mb-1">
                     Payment
                   </div>
                   <div className="flex items-center gap-2">
                     <PaymentStatusBadge status={latestPayment?.status} />
-                    <span className="text-xs font-semibold text-zinc-600">
+                    <span className="text-xs font-medium text-zinc-900">
                       {getPaymentMethodLabel(latestPayment?.payment_method)}
                     </span>
                   </div>
@@ -180,10 +223,10 @@ export function OrderDetailDialog({
                   <Calendar size={20} />
                 </div>
                 <div>
-                  <div className="text-xs uppercase font-semibold tracking-widest text-zinc-400 mb-0.5">
+                  <div className="text-xs uppercase font-semibold tracking-widest text-primary-400 mb-0.5">
                     Delivery Estimate
                   </div>
-                  <div className="text-sm font-semibold text-zinc-900">3-5 Business Days</div>
+                  <div className="text-sm font-medium text-zinc-900">3-5 Business Days</div>
                 </div>
               </div>
             </div>
@@ -217,7 +260,7 @@ export function OrderDetailDialog({
                         {item.product?.slug ? (
                           <Link
                             href={`/product/${item.product.slug}`}
-                            className="text-sm font-bold text-zinc-900 truncate hover:text-primary-400 transition-colors"
+                            className="text-sm font-semibold text-zinc-900 truncate hover:text-primary-400 transition-colors"
                           >
                             {item.name}
                           </Link>
@@ -269,10 +312,19 @@ export function OrderDetailDialog({
                     onOpenChange(false);
                     router.push(`/retry-payment/${order.id}`);
                   }}
-                  className="w-full bg-primary-400 text-white py-3 rounded-xl text-xs font-bold uppercase tracking-[0.15em] hover:bg-primary-500 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md shadow-primary-400/10"
+                  className="group relative flex w-full cursor-pointer items-center justify-between overflow-hidden rounded-xl bg-primary-400 px-5 py-3.5 text-center text-[10px] font-semibold uppercase tracking-widest text-white shadow-md shadow-primary-400/20 transition-all duration-500 ease-out hover:bg-primary-500 hover:shadow-primary-500/30 active:scale-[0.98] sm:px-6 sm:py-4 sm:text-xs"
                 >
-                  <RefreshCw size={14} />
-                  Complete Payment — £{formatPrice(Number(order.total_amount))}
+                  <span className="relative z-10 flex items-center gap-2 transition-transform duration-500 group-hover:translate-x-1">
+                    <RefreshCw
+                      size={14}
+                      className="shrink-0 transition-transform duration-700 group-hover:rotate-180"
+                    />
+                    Complete Payment
+                  </span>
+                  <div className="hidden h-px w-8 bg-white/20 transition-all duration-500 group-hover:w-12 sm:block sm:w-12 sm:group-hover:w-16" />
+                  <span className="relative z-10 text-sm font-bold transition-transform duration-500 group-hover:scale-110 sm:text-base">
+                    £{formatPrice(Number(order.total_amount))}
+                  </span>
                 </button>
               </div>
             )}
@@ -338,7 +390,9 @@ export function OrderDetailDialog({
                     </div>
                   )}
                   <div className="pt-3 border-t border-zinc-50 flex justify-between items-center">
-                    <span className="text-sm font-semibold text-zinc-900">Total Amount</span>
+                    <span className="text-sm font-semibold text-primary-400 uppercase">
+                      Total Amount
+                    </span>
                     <span className="text-lg font-semibold text-primary-400">
                       £{formatPrice(Number(order.total_amount))}
                     </span>
