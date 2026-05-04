@@ -92,8 +92,8 @@ export default function ShoppingCart() {
                 onClick={() => toggleSelectItem(item.id)}
               >
                 {/* Product Info (Desktop & Mobile) */}
-                <div className="flex items-center gap-4 lg:flex-1 min-w-0 w-full relative">
-                  <div className="flex items-center gap-3">
+                <div className="flex w-full min-w-0 flex-col items-center gap-3 lg:flex-1 lg:flex-row lg:items-center lg:gap-4 relative">
+                  <div className="absolute left-0 top-0 z-10 flex shrink-0 items-center lg:static">
                     <Checkbox
                       checked={selectedItemIds === null || validSelectedItemIds.includes(item.id)}
                       onCheckedChange={() => toggleSelectItem(item.id)}
@@ -102,7 +102,7 @@ export default function ShoppingCart() {
                       aria-label={`Select ${item.name}`}
                     />
                   </div>
-                  <div className="relative h-20 w-20 md:h-28 md:w-28 shrink-0 bg-white border border-gray-50 p-1">
+                  <div className="relative h-20 w-20 shrink-0 bg-white border border-gray-50 p-1 md:h-28 md:w-28">
                     <Image
                       src={item.image || 'https://placehold.co/400x400?text=No+Image'}
                       alt={item.name}
@@ -111,19 +111,19 @@ export default function ShoppingCart() {
                     />
                   </div>
 
-                  <div className="flex-1 min-w-0 pr-6 lg:pr-4">
+                  <div className="w-full min-w-0 px-6 text-left lg:flex-1 lg:px-0 lg:pr-4">
                     <Link
                       href={`/product/${item.slug}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="text-sm font-semibold  text-gray-900 hover:text-primary-400 transition-colors leading-tight block text-nowrap truncate min-w-68 uppercase"
+                      className="block truncate text-sm font-semibold uppercase leading-tight text-gray-900 transition-colors hover:text-primary-400"
                     >
                       {item.name}
                     </Link>
-                    <p className="text-xs font-medium text-gray-400 mt-1.5 uppercase tracking-wider">
+                    <p className="mt-1.5 truncate text-xs font-medium uppercase tracking-wider text-gray-400">
                       Category: <span className="text-gray-500">Beauty & Care</span>
                     </p>
                     {item.variant_name && (
-                      <p className="text-xs font-medium text-gray-400 mt-1 uppercase tracking-wider">
+                      <p className="mt-1 truncate text-xs font-medium uppercase tracking-wider text-gray-400">
                         Variant: <span className="text-gray-500">{item.variant_name}</span>
                       </p>
                     )}
