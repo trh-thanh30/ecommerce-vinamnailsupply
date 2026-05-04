@@ -441,7 +441,7 @@ export default function ProfileOrderView() {
       />
 
       <Dialog open={!!reviewingItem} onOpenChange={(open) => !open && setReviewingItem(null)}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden rounded-3xl border-none">
+        <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-x-hidden overflow-y-auto rounded-none border-none p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-3xl">
           <DialogHeader className="hidden">
             <DialogTitle>Review {reviewingItem?.productName}</DialogTitle>
           </DialogHeader>

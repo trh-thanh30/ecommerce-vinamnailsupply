@@ -89,7 +89,7 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white py-6 md:py-10 flex flex-col gap-8 transition-all"
+      className="flex min-h-full flex-col gap-6 bg-white px-4 py-6 transition-all sm:px-6 md:gap-8 md:px-10 md:py-10"
     >
       <div className="flex flex-col gap-2 border-b border-zinc-100 pb-6">
         <h3 className="text-xl md:text-2xl font-bold uppercase tracking-tight text-primary-400 text-center">
@@ -100,7 +100,7 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
         </p>
       </div>
 
-      <div className="space-y-8 max-w-2xl mx-auto w-full">
+      <div className="mx-auto w-full max-w-2xl space-y-8">
         {/* Rating Section */}
         <div className="flex flex-col items-center gap-3">
           <label className="text-xs font-semibold text-primary-400 uppercase tracking-widest">
@@ -187,13 +187,13 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row items-center justify-center gap-8 pt-8 border-t border-zinc-100">
+      <div className="mx-auto flex w-full max-w-2xl flex-col items-stretch justify-center gap-4 border-t border-zinc-100 pt-6 sm:items-center md:flex-row md:gap-8 md:pt-8">
         {onCancel && (
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onCancel}
-            className="text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-primary-500 transition-colors cursor-pointer disabled:opacity-50"
+            className="h-10 text-xs font-semibold uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
@@ -201,7 +201,7 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
         <button
           type="submit"
           disabled={isSubmitting}
-          className="bg-primary-400 text-white px-12 h-12 text-xs font-semibold uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] flex items-center justify-center gap-3 rounded-none shadow-lg shadow-primary-400/20 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-none bg-primary-400 px-6 text-xs font-semibold uppercase tracking-widest text-white shadow-lg shadow-primary-400/20 transition-all hover:bg-primary-500 active:scale-[0.95] cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed sm:w-auto sm:px-12"
         >
           {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
           {isSubmitting ? 'Submitting...' : 'Submit Review'}
