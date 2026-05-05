@@ -75,7 +75,7 @@ export function PaymentMethodBadge({
     return (
       <span
         className={cn(
-          'inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
           className,
         )}
       >
@@ -89,7 +89,7 @@ export function PaymentMethodBadge({
     return (
       <span
         className={cn(
-          'inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
           className,
         )}
       >
@@ -102,7 +102,7 @@ export function PaymentMethodBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border bg-muted/50 px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground',
         className,
       )}
     >
