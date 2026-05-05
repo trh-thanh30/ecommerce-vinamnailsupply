@@ -1,5 +1,6 @@
 import { type Order, type PaymentMethod, type PaymentStatus } from '@repo/shared';
 import { cn } from '@repo/ui/lib/utils';
+import { Banknote, CreditCard, HelpCircle } from 'lucide-react';
 
 export const getLatestPayment = (order: Order) => order.payments?.[0];
 
@@ -60,5 +61,53 @@ export function PaymentStatusBadge({
     >
       {getPaymentStatusLabel(status)}
     </Badge>
+  );
+}
+
+export function PaymentMethodBadge({
+  method,
+  className,
+}: {
+  method?: PaymentMethod | null;
+  className?: string;
+}) {
+  if (method === 'STRIPE') {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+          className,
+        )}
+      >
+        <CreditCard className="h-3 w-3 shrink-0" />
+        Card
+      </span>
+    );
+  }
+
+  if (method === 'CASH_ON_DELIVERY') {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+          className,
+        )}
+      >
+        <Banknote className="h-3 w-3 shrink-0" />
+        Cash on Delivery
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground',
+        className,
+      )}
+    >
+      <HelpCircle className="h-3 w-3 shrink-0" />
+      Not set
+    </span>
   );
 }
