@@ -4,12 +4,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const sharedSource = path.resolve(__dirname, '../../packages/shared/src/index.ts');
 const sharedSourceRelative = '../../packages/shared/src/index.ts';
-const adminBasePath = globalThis.process?.env?.NEXT_PUBLIC_BASE_PATH || '';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  basePath: adminBasePath,
   turbopack: {
     resolveAlias: {
       '@repo/shared': sharedSourceRelative,

@@ -57,10 +57,9 @@ services:
       - '3000:3000'
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-api.rule=Host(`vinamnailsupply.co.uk`) && (PathPrefix(`/api`) || PathPrefix(`/cdn`) || PathPrefix(`/health`))
+      - traefik.http.routers.ecommerce-api.rule=Host(`api.vinamnailsupply.co.uk`)
       - traefik.http.routers.ecommerce-api.entrypoints=websecure
       - traefik.http.routers.ecommerce-api.tls.certresolver=letsencrypt
-      - traefik.http.routers.ecommerce-api.priority=100
       - traefik.http.services.ecommerce-api.loadbalancer.server.port=3000
     depends_on:
       db:
@@ -107,10 +106,9 @@ services:
       - '3001:3000'
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-main.rule=Host(`vinamnailsupply.co.uk`)
+      - traefik.http.routers.ecommerce-main.rule=Host(`vinamnailsupply.co.uk`) || Host(`www.vinamnailsupply.co.uk`)
       - traefik.http.routers.ecommerce-main.entrypoints=websecure
       - traefik.http.routers.ecommerce-main.tls.certresolver=letsencrypt
-      - traefik.http.routers.ecommerce-main.priority=1
       - traefik.http.services.ecommerce-main.loadbalancer.server.port=3000
     depends_on:
       backend:
@@ -130,10 +128,9 @@ services:
       - '3002:3000'
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-admin.rule=Host(`vinamnailsupply.co.uk`) && PathPrefix(`/admin`)
+      - traefik.http.routers.ecommerce-admin.rule=Host(`admin.vinamnailsupply.co.uk`)
       - traefik.http.routers.ecommerce-admin.entrypoints=websecure
       - traefik.http.routers.ecommerce-admin.tls.certresolver=letsencrypt
-      - traefik.http.routers.ecommerce-admin.priority=100
       - traefik.http.services.ecommerce-admin.loadbalancer.server.port=3000
     depends_on:
       backend:

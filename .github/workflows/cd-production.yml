@@ -125,7 +125,6 @@ jobs:
       target: runner
       build_args: |
         NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
-        NEXT_PUBLIC_BASE_PATH=/admin
       push: true
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
