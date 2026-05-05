@@ -49,6 +49,18 @@ export class CreatePaymentIntentUseCase {
           'Only PENDING orders can be retried for payment',
         );
       }
+      if (dto.payment_method === payment_method.CASH_ON_DELIVERY) {
+        throw new BadRequestError(
+          'Cash on Delivery orders cannot be retried for payment',
+        );
+      }
+      if (
+        order.payments[0]?.payment_method === payment_method.CASH_ON_DELIVERY
+      ) {
+        throw new BadRequestError(
+          'Cash on Delivery orders do not require retry payment',
+        );
+      }
       totalAmount = Number(order.total_amount);
       orderCode = order.order_code;
     } else {
