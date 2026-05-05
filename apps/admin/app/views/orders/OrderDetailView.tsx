@@ -1,9 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
-import { useReactToPrint } from 'react-to-print';
+import { useState } from 'react';
 import { useOrderDetail, useUpdateOrderStatus } from '@/app/features/orders/hooks/useOrders';
-import { formatDate, useToast } from '@repo/shared';
+import { formatDate, http, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
@@ -12,6 +11,7 @@ import {
   ArrowLeft,
   Calendar,
   CreditCard,
+  Loader2,
   MapPin,
   Phone,
   Printer,
@@ -25,7 +25,6 @@ import { OrderStatusBadge, statusConfig } from '../../features/orders/components
 import { type OrderStatus, type OrderItem } from '@repo/shared';
 import { cn } from '@repo/ui/lib/utils';
 import Image from 'next/image';
-import { OrderInvoice } from '../../features/orders/components/OrderInvoice';
 import { badgeVariants } from '@repo/ui/badge';
 import {
   getLatestPayment,
@@ -49,14 +48,51 @@ const STATUS_OPTIONS: OrderStatus[] = [
 
 export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const { data: order, isLoading } = useOrderDetail(order_code);
+  const [isPrintingInvoice, setIsPrintingInvoice] = useState(false);
   const updateStatus = useUpdateOrderStatus();
   const { success: toastSuccess, error: toastError } = useToast();
   const latestPayment = order ? getLatestPayment(order) : undefined;
 
-  const contentRef = useRef<HTMLDivElement>(null);
-  const handlePrint = useReactToPrint({
-    contentRef,
-  });
+  const handlePrintInvoice = async () => {
+    if (!order) return;
+
+    setIsPrintingInvoice(true);
+
+    try {
+      const { data } = await http.get<Blob>(
+        `/order/admin/${encodeURIComponent(order.order_code)}/invoice.pdf`,
+        {
+          responseType: 'blob',
+        },
+      );
+      const pdfBlob = data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' });
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      const frame = document.createElement('iframe');
+
+      frame.style.position = 'fixed';
+      frame.style.right = '0';
+      frame.style.bottom = '0';
+      frame.style.width = '0';
+      frame.style.height = '0';
+      frame.style.border = '0';
+      frame.src = pdfUrl;
+      frame.onload = () => {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+
+        window.setTimeout(() => {
+          URL.revokeObjectURL(pdfUrl);
+          frame.remove();
+        }, 60_000);
+      };
+
+      document.body.appendChild(frame);
+    } catch {
+      toastError('Failed to print invoice');
+    } finally {
+      setIsPrintingInvoice(false);
+    }
+  };
 
   const handleStatusChange = async (newStatus: string) => {
     try {
@@ -129,11 +165,17 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button
             variant="outline"
-            size="sm"
-            className="w-full gap-2 font-semibold sm:w-auto"
-            onClick={() => handlePrint()}
+            size="lg"
+            className="w-full rounded-full gap-2 font-semibold sm:w-auto"
+            disabled={isPrintingInvoice}
+            onClick={handlePrintInvoice}
           >
-            <Printer className="h-4 w-4" /> Print Invoice
+            {isPrintingInvoice ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Printer className="h-4 w-4" />
+            )}
+            Print Invoice
           </Button>
           <div className="w-full sm:w-48">
             <Select
@@ -450,11 +492,6 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             </CardContent>
           </Card>
         </div>
-      </div>
-
-      {/* Hidden Invoice for Printing */}
-      <div className="hidden">
-        <OrderInvoice ref={contentRef} order={order} variant="print" />
       </div>
     </div>
   );
