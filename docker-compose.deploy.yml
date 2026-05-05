@@ -57,7 +57,7 @@ services:
       - '3000:3000'
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-api.rule=Host(`vinamnailsupply.co.uk`) && PathPrefix(`/api`)
+      - traefik.http.routers.ecommerce-api.rule=Host(`vinamnailsupply.co.uk`) && (PathPrefix(`/api`) || PathPrefix(`/health`))
       - traefik.http.routers.ecommerce-api.entrypoints=websecure
       - traefik.http.routers.ecommerce-api.tls.certresolver=letsencrypt
       - traefik.http.routers.ecommerce-api.priority=100
