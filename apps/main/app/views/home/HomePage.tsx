@@ -1,12 +1,12 @@
 'use client';
 
+import TrustBar from '@/app/components/layout/TrustBar';
 import ProductCard from '@/app/components/products/ProductCard';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useProducts } from '@/app/hooks/useProduct';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
 import MiniHero from '@/app/views/home/components/MiniHero';
-import TrustBar from '@/app/components/layout/TrustBar';
 import { ShoppingBag, Sparkles } from 'lucide-react';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
