@@ -153,3 +153,80 @@ export interface InvoiceSetting {
 }
 
 export type UpdateInvoiceSettingPayload = Omit<InvoiceSetting, 'id' | 'created_at' | 'updated_at'>;
+
+export interface StorefrontFooterLink {
+  label: string;
+  href: string;
+}
+
+export interface StorefrontSocialLink {
+  platform: 'instagram' | 'facebook' | 'twitter' | 'youtube';
+  href: string;
+}
+
+export interface StorefrontFooterConfig {
+  brand_description: string;
+  explore_title: string;
+  explore_links: StorefrontFooterLink[];
+  information_title: string;
+  address: string;
+  phone: string;
+  email: string;
+  business_hours: string[];
+  newsletter_title: string;
+  newsletter_description: string;
+  copyright_name: string;
+  copyright_note: string;
+  social_links: StorefrontSocialLink[];
+}
+
+export interface StorefrontSetting {
+  id: string;
+  home_best_sellers_limit: number;
+  home_latest_products_limit: number;
+  header_category_ids: string[];
+  footer_config: StorefrontFooterConfig;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+export const DEFAULT_STOREFRONT_FOOTER_CONFIG: StorefrontFooterConfig = {
+  brand_description:
+    'Elevating the nail industry with premium supplies and artistic innovation. Discover the standard of professional beauty.',
+  explore_title: 'Explore',
+  explore_links: [
+    { label: 'Contact Us', href: '/contact' },
+    { label: 'Shipping & Returns', href: '/shipping' },
+    { label: 'Terms & Conditions', href: '/terms' },
+    { label: 'Privacy Policy', href: '/privacy' },
+    { label: 'Cookie Policy', href: '/cookies' },
+    { label: 'FAQs', href: '/faqs' },
+  ],
+  information_title: 'Information',
+  address: 'Regent Street, Liverpool, United Kingdom, L3 7BN',
+  phone: '+44 7727 630150',
+  email: 'vinamsupply@gmail.com',
+  business_hours: ['Mon - Fri: 9am - 6pm', 'Sat: 10am - 4pm'],
+  newsletter_title: 'Newsletter',
+  newsletter_description: 'Join our exclusive list for the latest trends and professional offers.',
+  copyright_name: 'Nail Supplies',
+  copyright_note: 'Made for the nail industry.',
+  social_links: [
+    { platform: 'instagram', href: '#' },
+    { platform: 'facebook', href: '#' },
+    { platform: 'twitter', href: '#' },
+    { platform: 'youtube', href: '#' },
+  ],
+};
+
+export const DEFAULT_STOREFRONT_SETTING_VALUES = {
+  home_best_sellers_limit: 20,
+  home_latest_products_limit: 20,
+  header_category_ids: [],
+  footer_config: DEFAULT_STOREFRONT_FOOTER_CONFIG,
+} satisfies Omit<StorefrontSetting, 'id' | 'created_at' | 'updated_at'>;
+
+export type UpdateStorefrontSettingPayload = Omit<
+  StorefrontSetting,
+  'id' | 'created_at' | 'updated_at'
+>;

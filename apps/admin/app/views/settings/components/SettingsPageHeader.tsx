@@ -2,7 +2,7 @@
 
 import { Button } from '@repo/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { FileText, Menu, UserCircle } from 'lucide-react';
+import { FileText, Menu, Store, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -13,6 +13,12 @@ const settingsItems = [
     label: 'Profile Setting',
     description: 'Account info and password',
     icon: UserCircle,
+  },
+  {
+    href: '/settings/storefront',
+    label: 'Storefront Setting',
+    description: 'Storefront appearance and behavior',
+    icon: Store,
   },
   {
     href: '/settings/invoice',

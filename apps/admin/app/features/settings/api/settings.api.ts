@@ -1,13 +1,32 @@
-import { http, type InvoiceSetting, type UpdateInvoiceSettingPayload } from '@repo/shared';
+import {
+  http,
+  type InvoiceSetting,
+  type StorefrontSetting,
+  type UpdateInvoiceSettingPayload,
+  type UpdateStorefrontSettingPayload,
+} from '@repo/shared';
 
 export const settingsKeys = {
   all: ['settings'] as const,
   invoice: () => [...settingsKeys.all, 'invoice'] as const,
+  storefront: () => [...settingsKeys.all, 'storefront'] as const,
   invoicePreview: (payload: UpdateInvoiceSettingPayload) =>
     [...settingsKeys.invoice(), 'preview', payload] as const,
 };
 
 export const settingsApi = {
+  getStorefrontSetting: async (): Promise<StorefrontSetting> => {
+    const { data } = await http.get<{ data: StorefrontSetting }>('/settings/storefront');
+    return data.data;
+  },
+
+  updateStorefrontSetting: async (
+    payload: UpdateStorefrontSettingPayload,
+  ): Promise<StorefrontSetting> => {
+    const { data } = await http.put<{ data: StorefrontSetting }>('/settings/storefront', payload);
+    return data.data;
+  },
+
   getInvoiceSetting: async (): Promise<InvoiceSetting> => {
     const { data } = await http.get<{ data: InvoiceSetting }>('/settings/invoice');
     return data.data;

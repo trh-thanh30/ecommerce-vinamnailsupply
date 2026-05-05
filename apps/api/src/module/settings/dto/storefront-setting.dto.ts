@@ -1,0 +1,117 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+class StorefrontFooterLinkDto {
+  @IsString()
+  @MaxLength(80)
+  label: string;
+
+  @IsString()
+  @MaxLength(500)
+  href: string;
+}
+
+class StorefrontSocialLinkDto {
+  @IsIn(['instagram', 'facebook', 'twitter', 'youtube'])
+  platform: string;
+
+  @IsString()
+  @MaxLength(500)
+  href: string;
+}
+
+class StorefrontFooterConfigDto {
+  @IsString()
+  @MaxLength(500)
+  brand_description: string;
+
+  @IsString()
+  @MaxLength(80)
+  explore_title: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => StorefrontFooterLinkDto)
+  explore_links: StorefrontFooterLinkDto[];
+
+  @IsString()
+  @MaxLength(80)
+  information_title: string;
+
+  @IsString()
+  @MaxLength(500)
+  address: string;
+
+  @IsString()
+  @MaxLength(80)
+  phone: string;
+
+  @IsString()
+  @MaxLength(160)
+  email: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  business_hours: string[];
+
+  @IsString()
+  @MaxLength(80)
+  newsletter_title: string;
+
+  @IsString()
+  @MaxLength(300)
+  newsletter_description: string;
+
+  @IsString()
+  @MaxLength(80)
+  copyright_name: string;
+
+  @IsString()
+  @MaxLength(160)
+  copyright_note: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => StorefrontSocialLinkDto)
+  social_links: StorefrontSocialLinkDto[];
+}
+
+export class UpdateStorefrontSettingDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 60 })
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  @IsOptional()
+  home_best_sellers_limit?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 60 })
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  @IsOptional()
+  home_latest_products_limit?: number;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  header_category_ids?: string[];
+
+  @ApiPropertyOptional()
+  @ValidateNested()
+  @Type(() => StorefrontFooterConfigDto)
+  @IsOptional()
+  footer_config?: StorefrontFooterConfigDto;
+}

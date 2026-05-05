@@ -1,3 +1,7 @@
+'use client';
+
+import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
+import { DEFAULT_STOREFRONT_FOOTER_CONFIG } from '@repo/shared';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -15,6 +19,14 @@ import { CookieSettingsButton } from '../ui/CookieSettingsButton';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const { data: storefrontSetting } = useStorefrontSetting();
+  const footerConfig = storefrontSetting?.footer_config ?? DEFAULT_STOREFRONT_FOOTER_CONFIG;
+  const socialIcons = {
+    instagram: Instagram,
+    facebook: Facebook,
+    twitter: Twitter,
+    youtube: Youtube,
+  };
 
   return (
     <footer className="bg-white pt-16 pb-8 border-t border-gray-100">
@@ -32,138 +44,84 @@ export default function Footer() {
               />
             </Link>
             <p className="text-gray-900/80 text-sm leading-relaxed font-medium pr-4">
-              Elevating the nail industry with premium supplies and artistic innovation. Discover
-              the standard of professional beauty.
+              {footerConfig.brand_description}
             </p>
             <div className="flex space-x-3 pt-2">
-              <a
-                href="#"
-                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
-              >
-                <Instagram size={18} />
-              </a>
-              <a
-                href="#"
-                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
-              >
-                <Facebook size={18} />
-              </a>
-              <a
-                href="#"
-                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
-              >
-                <Twitter size={18} />
-              </a>
-              <a
-                href="#"
-                className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
-              >
-                <Youtube size={18} />
-              </a>
+              {footerConfig.social_links.map((socialLink) => {
+                const Icon = socialIcons[socialLink.platform];
+                return (
+                  <a
+                    key={socialLink.platform}
+                    href={socialLink.href}
+                    className="p-2.5 bg-primary-400 text-[#fff9f3] rounded-full shadow-md hover:bg-primary-400 hover:text-white transition-all duration-300"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={socialLink.platform}
+                  >
+                    <Icon size={18} />
+                  </a>
+                );
+              })}
             </div>
           </div>
 
           {/* Column 2: Quick Links */}
           <div className="pt-2">
             <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
-              Explore
+              {footerConfig.explore_title}
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
             <ul className="space-y-4">
-              <li>
-                <Link
-                  href="/contact"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
-                >
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/shipping"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
-                >
-                  Shipping & Returns
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/terms"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
-                >
-                  Terms & Conditions
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/privacy"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
-                >
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/cookies"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
-                >
-                  Cookie Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/faqs"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
-                >
-                  FAQs
-                </Link>
-              </li>
+              {footerConfig.explore_links.map((footerLink) => (
+                <li key={`${footerLink.label}-${footerLink.href}`}>
+                  <Link
+                    href={footerLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
+                  >
+                    {footerLink.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Column 3: Contact Info */}
           <div className="pt-2">
             <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
-              Information
+              {footerConfig.information_title}
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
             <ul className="space-y-4 text-sm text-gray-900/70 font-medium">
               <li className="flex items-start space-x-3">
                 <MapPin size={18} className="text-primary-400 shrink-0 mt-0.5" />
-                <span>Regent Street, Liverpool, United Kingdom, L3 7BN</span>
+                <span>{footerConfig.address}</span>
               </li>
               <li className="flex items-center space-x-3">
                 <Phone size={18} className="text-primary-400 shrink-0" />
-                <a href="tel:+447727630150" className="transition-colors hover:text-primary-400">
-                  +44 7727 630150
+                <a
+                  href={`tel:${footerConfig.phone}`}
+                  className="transition-colors hover:text-primary-400"
+                >
+                  {footerConfig.phone}
                 </a>
               </li>
               <li className="flex items-center space-x-3">
                 <Mail size={18} className="text-primary-400 shrink-0" />
                 <a
-                  href="mailto:vinamsupply@gmail.com"
+                  href={`mailto:${footerConfig.email}`}
                   className="transition-colors hover:text-primary-400"
                 >
-                  vinamsupply@gmail.com
+                  {footerConfig.email}
                 </a>
               </li>
               <li className="flex items-start space-x-3 pt-2">
                 <Clock size={18} className="text-primary-400 shrink-0 mt-0.5" />
                 <div>
-                  <p>Mon - Fri: 9am - 6pm</p>
-                  <p>Sat: 10am - 4pm</p>
+                  {footerConfig.business_hours.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
                 </div>
               </li>
             </ul>
@@ -172,11 +130,11 @@ export default function Footer() {
           {/* Column 4: Newsletter */}
           <div className="pt-2 flex flex-col">
             <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
-              Newsletter
+              {footerConfig.newsletter_title}
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
             <p className="text-sm text-gray-900/70 mb-6 leading-relaxed font-medium">
-              Join our exclusive list for the latest trends and professional offers.
+              {footerConfig.newsletter_description}
             </p>
             <form className="flex flex-col space-y-3">
               <input
@@ -198,11 +156,13 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-primary-500/5 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
           <p className="text-gray-900/40 text-[10px] sm:text-xs flex flex-col sm:flex-row items-center font-medium text-center sm:text-left gap-1 sm:gap-0">
-            <span>&copy; {currentYear} Nail Supplies.</span>
+            <span>
+              &copy; {currentYear} {footerConfig.copyright_name}.
+            </span>
             <span className="hidden sm:inline mx-2 text-gold">|</span>
             <span className="flex items-center">
-              Made with <Heart size={10} className="mx-1 text-primary-400 fill-primary-400" /> for
-              the nail industry.
+              <Heart size={10} className="mx-1 text-primary-400 fill-primary-400" />
+              {footerConfig.copyright_note}
             </span>
             <span className="hidden sm:inline mx-2 text-gold">|</span>
             <CookieSettingsButton />

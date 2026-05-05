@@ -614,38 +614,50 @@ model Payment {
 }
 
 model InvoiceSetting {
-  id                    String   @id @default("default")
-  template_key          String   @default("default")
-  brand_name            String   @default("Moonshie Gel & Polish")
-  logo_url              String?
-  business_address      String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
-  contact_email         String   @default("vinamsupply@gmail.com")
-  seller_name           String   @default("Moonshie Gel & Polish")
-  footer_note           String   @default("This invoice was generated electronically.")
-  payment_note          String?
-  invoice_title         String   @default("INVOICE")
-  invoice_number_label  String   @default("No")
-  invoice_date_label    String   @default("Date")
-  customer_label        String   @default("Customer")
-  payment_label         String   @default("Payment")
-  products_label        String   @default("Products")
-  price_label           String   @default("Price")
-  quantity_label        String   @default("Qty")
-  amount_label          String   @default("Amount")
-  subtotal_label        String   @default("Subtotal")
-  discount_label        String   @default("Discount")
-  shipping_label        String   @default("Shipping")
-  grand_total_label     String   @default("Grand")
-  sold_by_label         String   @default("Sold by")
+  id                   String   @id @default("default")
+  template_key         String   @default("default")
+  brand_name           String   @default("Moonshie Gel & Polish")
+  logo_url             String?
+  business_address     String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
+  contact_email        String   @default("vinamsupply@gmail.com")
+  seller_name          String   @default("Moonshie Gel & Polish")
+  footer_note          String   @default("This invoice was generated electronically.")
+  payment_note         String?
+  invoice_title        String   @default("INVOICE")
+  invoice_number_label String   @default("No")
+  invoice_date_label   String   @default("Date")
+  customer_label       String   @default("Customer")
+  payment_label        String   @default("Payment")
+  products_label       String   @default("Products")
+  price_label          String   @default("Price")
+  quantity_label       String   @default("Qty")
+  amount_label         String   @default("Amount")
+  subtotal_label       String   @default("Subtotal")
+  discount_label       String   @default("Discount")
+  shipping_label       String   @default("Shipping")
+  grand_total_label    String   @default("Grand")
+  sold_by_label        String   @default("Sold by")
   /// Per-template color palettes: { default: {primary,secondary,accent}, modern: {...}, receipt: {...} }
-  template_colors       Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
-  font_family           String   @default("Arial")
-  show_sku              Boolean  @default(true)
-  show_payment_status   Boolean  @default(true)
-  created_at            DateTime @default(now())
-  updated_at            DateTime @updatedAt
+  template_colors      Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
+  font_family          String   @default("Arial")
+  show_sku             Boolean  @default(true)
+  show_payment_status  Boolean  @default(true)
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
 
   @@map("invoice_setting")
+}
+
+model StorefrontSetting {
+  id                         String   @id @default("default")
+  home_best_sellers_limit    Int      @default(20)
+  home_latest_products_limit Int      @default(20)
+  header_category_ids        String[] @default([])
+  footer_config              Json     @default("{\"brand_description\":\"Elevating the nail industry with premium supplies and artistic innovation. Discover the standard of professional beauty.\",\"explore_title\":\"Explore\",\"explore_links\":[{\"label\":\"Contact Us\",\"href\":\"/contact\"},{\"label\":\"Shipping & Returns\",\"href\":\"/shipping\"},{\"label\":\"Terms & Conditions\",\"href\":\"/terms\"},{\"label\":\"Privacy Policy\",\"href\":\"/privacy\"},{\"label\":\"Cookie Policy\",\"href\":\"/cookies\"},{\"label\":\"FAQs\",\"href\":\"/faqs\"}],\"information_title\":\"Information\",\"address\":\"Regent Street, Liverpool, United Kingdom, L3 7BN\",\"phone\":\"+44 7727 630150\",\"email\":\"vinamsupply@gmail.com\",\"business_hours\":[\"Mon - Fri: 9am - 6pm\",\"Sat: 10am - 4pm\"],\"newsletter_title\":\"Newsletter\",\"newsletter_description\":\"Join our exclusive list for the latest trends and professional offers.\",\"copyright_name\":\"Nail Supplies\",\"copyright_note\":\"Made for the nail industry.\",\"social_links\":[{\"platform\":\"instagram\",\"href\":\"#\"},{\"platform\":\"facebook\",\"href\":\"#\"},{\"platform\":\"twitter\",\"href\":\"#\"},{\"platform\":\"youtube\",\"href\":\"#\"}]}")
+  created_at                 DateTime @default(now())
+  updated_at                 DateTime @updatedAt
+
+  @@map("storefront_setting")
 }
 
 /// Đánh giá sản phẩm của khách hàng sau khi mua
@@ -805,18 +817,18 @@ model ShippingCarrier {
 }
 
 model ShippingService {
-  id                  String          @id @default(uuid()) @db.Uuid
-  carrier_id          String          @db.Uuid
-  name                String
-  code                String          @unique
-  description         String?
-  supports_liquid     Boolean         @default(true)
-  supports_flammable  Boolean         @default(false)
-  is_active           Boolean         @default(true)
-  created_at          DateTime        @default(now())
-  updated_at          DateTime        @updatedAt
-  carrier             ShippingCarrier @relation(fields: [carrier_id], references: [id], onDelete: Cascade)
-  rates               ShippingRate[]
+  id                 String          @id @default(uuid()) @db.Uuid
+  carrier_id         String          @db.Uuid
+  name               String
+  code               String          @unique
+  description        String?
+  supports_liquid    Boolean         @default(true)
+  supports_flammable Boolean         @default(false)
+  is_active          Boolean         @default(true)
+  created_at         DateTime        @default(now())
+  updated_at         DateTime        @updatedAt
+  carrier            ShippingCarrier @relation(fields: [carrier_id], references: [id], onDelete: Cascade)
+  rates              ShippingRate[]
 
   @@index([carrier_id])
   @@map("shipping_service")

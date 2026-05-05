@@ -2,6 +2,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateInvoiceSettingPayload } from '@repo/shared';
 import { settingsApi, settingsKeys } from '../api/settings.api';
 
+export function useStorefrontSetting() {
+  return useQuery({
+    queryKey: settingsKeys.storefront(),
+    queryFn: settingsApi.getStorefrontSetting,
+  });
+}
+
+export function useUpdateStorefrontSetting() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: settingsApi.updateStorefrontSetting,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
 export function useInvoiceSetting() {
   return useQuery({
     queryKey: settingsKeys.invoice(),
