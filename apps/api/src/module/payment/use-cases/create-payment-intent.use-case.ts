@@ -8,6 +8,7 @@ import {
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddressService } from 'app/module/address/address.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
+import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
 import { OrderService } from 'app/module/order/order.service';
 import Stripe from 'stripe';
@@ -23,6 +24,7 @@ export class CreatePaymentIntentUseCase {
     private readonly checkoutStateUseCase: CheckoutStateUseCase,
     private readonly addressService: AddressService,
     private readonly couponService: CouponService,
+    private readonly loyaltyService: LoyaltyService,
     private readonly orderService: OrderService,
     private readonly orderNotificationService: OrderNotificationService,
     private readonly fulfillPaidOrderUseCase: FulfillPaidOrderUseCase,
@@ -134,6 +136,7 @@ export class CreatePaymentIntentUseCase {
       );
 
       await this.orderNotificationService.sendOrderConfirmation(orderId);
+      await this.loyaltyService.awardOrderPoints(orderId);
 
       return { order: { id: orderId, order_code: orderCode }, payment };
     }
@@ -172,6 +175,7 @@ export class CreatePaymentIntentUseCase {
       });
 
       await this.orderNotificationService.sendOrderConfirmation(orderId);
+      await this.loyaltyService.awardOrderPoints(orderId);
 
       return {
         order: { id: orderId, order_code: orderCode },

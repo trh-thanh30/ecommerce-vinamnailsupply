@@ -10,6 +10,7 @@ import { ConfigType } from '@nestjs/config';
 import Stripe from 'stripe';
 import { OrderModule } from 'app/module/order/order.module';
 import { InventoryModule } from 'app/module/inventory/inventory.module';
+import { LoyaltyModule } from 'app/module/loyalty/loyalty.module';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { PaymentRepository } from './repository/payment.repository';
 import { CheckoutStateUseCase } from './use-cases/checkout-state.use-case';
@@ -26,6 +27,7 @@ import { RefundPaymentUseCase } from './use-cases/refund-payment.use-case';
     AddressModule,
     OrderModule,
     InventoryModule,
+    LoyaltyModule,
     PrismaModule,
   ],
   controllers: [PaymentController],

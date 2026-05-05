@@ -2,7 +2,7 @@
 
 import { Button } from '@repo/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { FileText, Menu, Store, UserCircle } from 'lucide-react';
+import { FileText, HandCoins, Menu, Store, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -25,6 +25,12 @@ const settingsItems = [
     label: 'Invoice Setting',
     description: 'Invoice template and PDF content',
     icon: FileText,
+  },
+  {
+    href: '/settings/loyalty-points',
+    label: 'Loyalty Points Setting',
+    description: 'Manage loyalty point policies and rules',
+    icon: HandCoins,
   },
 ];
 
@@ -60,7 +66,7 @@ export function SettingsPageHeader({ description, title }: SettingsPageHeaderPro
           <div className="space-y-1">
             {settingsItems.map((item) => {
               const Icon = item.icon;
-              const active = pathname === item.href;
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
               return (
                 <Link

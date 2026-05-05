@@ -45,3 +45,21 @@ export function useInvoicePreview(payload: UpdateInvoiceSettingPayload) {
     staleTime: 30_000,
   });
 }
+
+export function useLoyaltySetting() {
+  return useQuery({
+    queryKey: settingsKeys.loyalty(),
+    queryFn: settingsApi.getLoyaltySetting,
+  });
+}
+
+export function useUpdateLoyaltySetting() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: settingsApi.updateLoyaltySetting,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.loyalty() });
+    },
+  });
+}

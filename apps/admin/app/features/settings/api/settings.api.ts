@@ -10,9 +10,33 @@ export const settingsKeys = {
   all: ['settings'] as const,
   invoice: () => [...settingsKeys.all, 'invoice'] as const,
   storefront: () => [...settingsKeys.all, 'storefront'] as const,
+  loyalty: () => [...settingsKeys.all, 'loyalty'] as const,
   invoicePreview: (payload: UpdateInvoiceSettingPayload) =>
     [...settingsKeys.invoice(), 'preview', payload] as const,
 };
+
+export type LoyaltyExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
+export type LoyaltyRedemptionMode = 'ORDER_DISCOUNT' | 'PRODUCT_SUBTOTAL';
+
+export interface LoyaltySetting {
+  id: string;
+  is_enabled: boolean;
+  money_per_point: number | string;
+  point_value: number | string;
+  award_after_payment: boolean;
+  expiration_mode: LoyaltyExpirationMode;
+  expiration_days: number;
+  redemption_mode: LoyaltyRedemptionMode;
+  min_points_to_redeem: number;
+  max_redeem_percent: number;
+  allow_coupon_stacking: boolean;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+export type UpdateLoyaltySettingPayload = Partial<
+  Omit<LoyaltySetting, 'id' | 'created_at' | 'updated_at'>
+>;
 
 export const settingsApi = {
   getStorefrontSetting: async (): Promise<StorefrontSetting> => {
@@ -43,5 +67,15 @@ export const settingsApi = {
       payload,
     );
     return data.data.html;
+  },
+
+  getLoyaltySetting: async (): Promise<LoyaltySetting> => {
+    const { data } = await http.get<{ data: LoyaltySetting }>('/loyalty/settings');
+    return data.data;
+  },
+
+  updateLoyaltySetting: async (payload: UpdateLoyaltySettingPayload): Promise<LoyaltySetting> => {
+    const { data } = await http.put<{ data: LoyaltySetting }>('/loyalty/settings', payload);
+    return data.data;
   },
 };

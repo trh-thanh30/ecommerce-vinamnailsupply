@@ -11,7 +11,6 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   Package,
-  Coins,
   Settings,
   ShoppingCart,
   Tags,
@@ -96,11 +95,6 @@ const sidebarGroups: SidebarGroup[] = [
         children: [{ label: 'Create Coupon', href: '/coupons/new' }],
       },
       {
-        label: 'Loyalty Points',
-        href: '/loyalty-points',
-        icon: Coins,
-      },
-      {
         label: 'Shipping',
         href: '/shipping',
         icon: Truck,
@@ -129,6 +123,7 @@ const sidebarGroups: SidebarGroup[] = [
           { label: 'Profile Setting', href: '/settings/profile' },
           { label: 'Storefront Setting', href: '/settings/storefront' },
           { label: 'Invoice Setting', href: '/settings/invoice' },
+          { label: 'Loyalty Points', href: '/settings/loyalty-points' },
         ],
       },
     ],

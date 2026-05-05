@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  useLoyaltySetting,
+  useUpdateLoyaltySetting,
+} from '@/app/features/settings/hooks/use-settings';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
@@ -8,7 +12,7 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type ExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
 type RedemptionMode = 'ORDER_DISCOUNT' | 'PRODUCT_SUBTOTAL';
@@ -52,7 +56,10 @@ const expirationLabels: Record<ExpirationMode, string> = {
 
 export function LoyaltyPointsSettingsView() {
   const toast = useToast();
+  const { data: loyaltySetting, isLoading } = useLoyaltySetting();
+  const updateLoyaltySetting = useUpdateLoyaltySetting();
   const [settings, setSettings] = useState<LoyaltySettings>(defaultSettings);
+  const disabled = isLoading || updateLoyaltySetting.isPending;
 
   const preview = useMemo(() => {
     const sampleOrderValue = 50;
@@ -70,8 +77,41 @@ export function LoyaltyPointsSettingsView() {
     setSettings((current) => ({ ...current, [key]: value }));
   };
 
-  const handleSave = () => {
-    toast.success('Loyalty settings saved locally. Connect API to persist these values.');
+  useEffect(() => {
+    if (!loyaltySetting) return;
+    setSettings({
+      isEnabled: loyaltySetting.is_enabled,
+      moneyPerPoint: Number(loyaltySetting.money_per_point),
+      pointValue: Number(loyaltySetting.point_value),
+      awardAfterPayment: loyaltySetting.award_after_payment,
+      expirationMode: loyaltySetting.expiration_mode,
+      expirationDays: loyaltySetting.expiration_days,
+      redemptionMode: loyaltySetting.redemption_mode,
+      minPointsToRedeem: loyaltySetting.min_points_to_redeem,
+      maxRedeemPercent: loyaltySetting.max_redeem_percent,
+      allowCouponStacking: loyaltySetting.allow_coupon_stacking,
+    });
+  }, [loyaltySetting]);
+
+  const handleSave = async () => {
+    try {
+      await updateLoyaltySetting.mutateAsync({
+        is_enabled: settings.isEnabled,
+        money_per_point: settings.moneyPerPoint,
+        point_value: settings.pointValue,
+        award_after_payment: settings.awardAfterPayment,
+        expiration_mode: settings.expirationMode,
+        expiration_days: settings.expirationDays,
+        redemption_mode: settings.redemptionMode,
+        min_points_to_redeem: settings.minPointsToRedeem,
+        max_redeem_percent: settings.maxRedeemPercent,
+        allow_coupon_stacking: settings.allowCouponStacking,
+      });
+      toast.success('Loyalty settings saved successfully');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to save loyalty settings';
+      toast.error(message);
+    }
   };
 
   const handleReset = () => {
@@ -89,13 +129,13 @@ export function LoyaltyPointsSettingsView() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="button" variant="outline" onClick={handleReset}>
+          <Button type="button" variant="outline" onClick={handleReset} disabled={disabled}>
             <RotateCcw className="mr-2 h-4 w-4" />
             Reset
           </Button>
-          <Button type="button" onClick={handleSave}>
+          <Button type="button" onClick={handleSave} disabled={disabled}>
             <Save className="mr-2 h-4 w-4" />
-            Save Settings
+            {updateLoyaltySetting.isPending ? 'Saving...' : 'Save Settings'}
           </Button>
         </div>
       </div>
@@ -116,6 +156,7 @@ export function LoyaltyPointsSettingsView() {
                 <Select
                   value={settings.isEnabled ? 'enabled' : 'disabled'}
                   onValueChange={(value) => updateSetting('isEnabled', value === 'enabled')}
+                  disabled={disabled}
                 >
                   <SelectTrigger id="loyaltyStatus">
                     <SelectValue placeholder="Select loyalty status" />
@@ -125,7 +166,7 @@ export function LoyaltyPointsSettingsView() {
                     <SelectItem value="disabled">Disabled</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground ">
                   Customers can earn and redeem points only when loyalty points are enabled.
                 </p>
               </div>
@@ -138,6 +179,7 @@ export function LoyaltyPointsSettingsView() {
                     type="number"
                     min={0.01}
                     step={0.01}
+                    disabled={disabled}
                     value={settings.moneyPerPoint}
                     onChange={(event) =>
                       updateSetting('moneyPerPoint', Number(event.target.value) || 0)
@@ -151,6 +193,7 @@ export function LoyaltyPointsSettingsView() {
                     type="number"
                     min={0}
                     step={0.01}
+                    disabled={disabled}
                     value={settings.pointValue}
                     onChange={(event) =>
                       updateSetting('pointValue', Number(event.target.value) || 0)
@@ -180,6 +223,7 @@ export function LoyaltyPointsSettingsView() {
               <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
                 <Checkbox
                   checked={settings.awardAfterPayment}
+                  disabled={disabled}
                   onCheckedChange={(checked) =>
                     updateSetting('awardAfterPayment', checked === true)
                   }
@@ -210,6 +254,7 @@ export function LoyaltyPointsSettingsView() {
                   onValueChange={(value) =>
                     updateSetting('expirationMode', value as ExpirationMode)
                   }
+                  disabled={disabled}
                 >
                   <SelectTrigger id="expirationMode">
                     <SelectValue placeholder="Select expiration policy" />
@@ -230,7 +275,7 @@ export function LoyaltyPointsSettingsView() {
                   type="number"
                   min={1}
                   step={1}
-                  disabled={settings.expirationMode !== 'AFTER_DAYS'}
+                  disabled={disabled || settings.expirationMode !== 'AFTER_DAYS'}
                   value={settings.expirationDays}
                   onChange={(event) =>
                     updateSetting('expirationDays', Number(event.target.value) || 0)
@@ -257,6 +302,7 @@ export function LoyaltyPointsSettingsView() {
                     onValueChange={(value) =>
                       updateSetting('redemptionMode', value as RedemptionMode)
                     }
+                    disabled={disabled}
                   >
                     <SelectTrigger id="redemptionMode">
                       <SelectValue placeholder="Select rule" />
@@ -274,6 +320,7 @@ export function LoyaltyPointsSettingsView() {
                     type="number"
                     min={0}
                     step={1}
+                    disabled={disabled}
                     value={settings.minPointsToRedeem}
                     onChange={(event) =>
                       updateSetting('minPointsToRedeem', Number(event.target.value) || 0)
@@ -288,6 +335,7 @@ export function LoyaltyPointsSettingsView() {
                     min={0}
                     max={100}
                     step={1}
+                    disabled={disabled}
                     value={settings.maxRedeemPercent}
                     onChange={(event) =>
                       updateSetting('maxRedeemPercent', Number(event.target.value) || 0)
@@ -299,6 +347,7 @@ export function LoyaltyPointsSettingsView() {
               <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
                 <Checkbox
                   checked={settings.allowCouponStacking}
+                  disabled={disabled}
                   onCheckedChange={(checked) =>
                     updateSetting('allowCouponStacking', checked === true)
                   }

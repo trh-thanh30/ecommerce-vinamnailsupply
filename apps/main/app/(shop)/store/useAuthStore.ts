@@ -16,6 +16,7 @@ export interface User {
   is_verified?: boolean;
   created_at?: string;
   updated_at?: string;
+  loyalty_points_balance?: number;
 }
 
 interface AuthState {
