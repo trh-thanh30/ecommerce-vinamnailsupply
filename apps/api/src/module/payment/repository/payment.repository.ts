@@ -37,6 +37,12 @@ export class PaymentRepository {
   findOrderForRetry(orderId: string, customerId: string) {
     return this.prisma.order.findUnique({
       where: { id: orderId, customer_id: customerId },
+      include: {
+        payments: {
+          orderBy: { created_at: 'desc' },
+          take: 1,
+        },
+      },
     });
   }
 

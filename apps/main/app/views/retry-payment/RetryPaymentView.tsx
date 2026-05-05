@@ -2,6 +2,7 @@
 
 import { paymentApi } from '@/app/api/payment.api';
 import {
+  canRetryPayment,
   getLatestPayment,
   getPaymentMethodLabel,
   PaymentStatusBadge,
@@ -140,152 +141,36 @@ function RetryPaymentForm({
     }
   };
 
-  const handleRetryCOD = async () => {
-    setIsSubmitting(true);
-    try {
-      await paymentApi.createPaymentIntent({
-        order_id: orderId,
-        selected_item_ids: [],
-        payment_method: 'CASH_ON_DELIVERY',
-      });
-
-      toast.success('Order confirmed for Cash on Delivery!');
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['order', orderId] });
-      router.push(`/checkout/order-success?order_code=${orderCode}`);
-    } catch (error: unknown) {
-      console.error('[RetryPayment COD] Error:', error);
-      const axiosError = error as {
-        response?: { data?: { error?: { message?: string }; message?: string } };
-        message?: string;
-      };
-      const message =
-        axiosError.response?.data?.error?.message ||
-        axiosError.response?.data?.message ||
-        axiosError.message ||
-        'Something went wrong. Please try again.';
-      toast.error(message);
-      setIsSubmitting(false);
-    }
-  };
-
-  const [paymentMethod, setPaymentMethod] = useState<'STRIPE' | 'COD'>('STRIPE');
-
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Payment Method Selection */}
+      {/* Payment Method */}
       <div className="space-y-3">
         <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary-400 sm:text-xs sm:tracking-[0.14em]">
-          <CreditCard size={14} /> Select Payment Method
+          <CreditCard size={14} /> Payment Method
         </h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setPaymentMethod('STRIPE')}
-            className={cn(
-              'group min-w-0 rounded-2xl border p-3 text-left transition-all duration-500 cursor-pointer sm:p-4',
-              paymentMethod === 'STRIPE'
-                ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
-                : 'border-zinc-100 bg-white text-zinc-600 hover:border-primary-500',
-            )}
-          >
-            <CreditCard
-              size={20}
-              className={cn(
-                'mb-2 transition-all duration-500',
-                paymentMethod === 'STRIPE'
-                  ? 'scale-110 text-primary-500'
-                  : 'text-zinc-400 group-hover:text-gray-900',
-              )}
-            />
-            <div
-              className={cn(
-                'text-sm font-semibold leading-snug transition-colors duration-300',
-                paymentMethod === 'STRIPE'
-                  ? 'text-primary-500'
-                  : 'text-zinc-500 group-hover:text-gray-900',
-              )}
-            >
-              Card or Wallet Payment
-            </div>
-            <div
-              className={cn(
-                'mt-0.5 text-[10px] font-medium leading-4 transition-colors duration-500',
-                paymentMethod === 'STRIPE'
-                  ? 'text-zinc-500'
-                  : 'text-zinc-400 group-hover:text-zinc-500',
-              )}
-            >
-              Pay with card, Apple Pay or Google Pay
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPaymentMethod('COD')}
-            className={cn(
-              'group min-w-0 rounded-2xl border p-3 text-left transition-all duration-500 cursor-pointer sm:p-4',
-              paymentMethod === 'COD'
-                ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
-                : 'border-zinc-100 bg-white text-zinc-600 hover:border-primary-500',
-            )}
-          >
-            <Package
-              size={20}
-              className={cn(
-                'mb-2 transition-all duration-500',
-                paymentMethod === 'COD'
-                  ? 'scale-110 text-primary-500'
-                  : 'text-zinc-400 group-hover:text-gray-900',
-              )}
-            />
-            <div
-              className={cn(
-                'text-sm font-semibold leading-snug transition-colors duration-300',
-                paymentMethod === 'COD'
-                  ? 'text-primary-500'
-                  : 'text-zinc-500 group-hover:text-gray-900',
-              )}
-            >
-              Cash on Delivery
-            </div>
-            <div
-              className={cn(
-                'mt-0.5 text-[10px] font-medium leading-4 transition-colors duration-500',
-                paymentMethod === 'COD'
-                  ? 'text-zinc-500'
-                  : 'text-zinc-400 group-hover:text-zinc-500',
-              )}
-            >
-              Pay when you receive
-            </div>
-          </button>
+        <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-3 sm:p-4">
+          <CreditCard size={20} className="mb-2 text-primary-500" />
+          <div className="text-sm font-semibold leading-snug text-primary-500">
+            Card or Wallet Payment
+          </div>
+          <div className="mt-0.5 text-[10px] font-medium leading-4 text-zinc-500">
+            Retry payment is available only for non-COD payment methods.
+          </div>
         </div>
       </div>
 
       {/* Stripe Payment Form */}
-      {paymentMethod === 'STRIPE' && (
-        <div className="rounded-2xl border border-zinc-100 bg-zinc-50/50 p-3 animate-in fade-in slide-in-from-top-2 duration-300 sm:p-5">
-          <PaymentElement
-            options={{
-              layout: 'tabs',
-              wallets: {
-                applePay: 'auto',
-                googlePay: 'auto',
-              },
-            }}
-          />
-        </div>
-      )}
-
-      {/* COD Info */}
-      {paymentMethod === 'COD' && (
-        <div className="rounded-2xl border border-amber-100 bg-amber-50/50 p-4 animate-in fade-in slide-in-from-top-2 duration-300 sm:p-5">
-          <p className="text-sm text-amber-800 font-medium">
-            You will pay <strong>£{formatPrice(totalAmount)}</strong> in cash when the order is
-            delivered to your address.
-          </p>
-        </div>
-      )}
+      <div className="rounded-2xl border border-zinc-100 bg-zinc-50/50 p-3 animate-in fade-in slide-in-from-top-2 duration-300 sm:p-5">
+        <PaymentElement
+          options={{
+            layout: 'tabs',
+            wallets: {
+              applePay: 'auto',
+              googlePay: 'auto',
+            },
+          }}
+        />
+      </div>
 
       {/* Security Notice */}
       <div className="flex items-start gap-2 text-[10px] font-medium leading-4 text-zinc-400">
@@ -296,8 +181,8 @@ function RetryPaymentForm({
       {/* Submit Button */}
       <button
         type="button"
-        onClick={paymentMethod === 'STRIPE' ? handleRetryPayment : handleRetryCOD}
-        disabled={isSubmitting || (paymentMethod === 'STRIPE' && !stripe)}
+        onClick={handleRetryPayment}
+        disabled={isSubmitting || !stripe}
         className={cn(
           'group relative flex w-full cursor-pointer items-center justify-between overflow-hidden bg-primary-400 text-white shadow-xl transition-all duration-500 ease-out hover:bg-primary-500 active:scale-[0.98] active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 z-50',
           'px-6 py-4 text-[11px] font-semibold uppercase tracking-[0.12em] sm:px-10 sm:py-5 sm:text-sm sm:tracking-[0.15em]',
@@ -392,6 +277,25 @@ export default function RetryPaymentView() {
         <h2 className="text-lg font-semibold text-zinc-900">Payment Already Processed</h2>
         <p className="text-sm text-zinc-500">
           This order is <strong>{order.status.toLowerCase()}</strong> and does not require payment.
+        </p>
+        <button
+          onClick={() => router.push('/profile/orders')}
+          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-semibold cursor-pointer hover:bg-primary-500 transition-all"
+        >
+          Back to Orders
+        </button>
+      </div>
+    );
+  }
+
+  if (!canRetryPayment(order)) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center py-20 space-y-4 px-4 text-center">
+        <CheckCircle2 className="w-12 h-12 text-green-400" />
+        <h2 className="text-lg font-semibold text-zinc-900">Retry Payment Not Required</h2>
+        <p className="max-w-md text-sm text-zinc-500">
+          This order uses <strong>{getPaymentMethodLabel(latestPayment?.payment_method)}</strong>,
+          so it does not need a retry payment flow.
         </p>
         <button
           onClick={() => router.push('/profile/orders')}

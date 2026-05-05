@@ -2,6 +2,7 @@
 
 import { reviewApi } from '@/app/api/review.api';
 import {
+  canRetryPayment,
   getLatestPayment,
   getPaymentMethodLabel,
   PaymentStatusBadge,
@@ -345,7 +346,7 @@ export default function ProfileOrderView() {
                     </div>
 
                     {/* Retry Payment for PENDING orders */}
-                    {order.status === 'PENDING' && (
+                    {canRetryPayment(order) && (
                       <div className="mt-4 pt-4 border-t border-zinc-50">
                         <button
                           onClick={(e) => {
