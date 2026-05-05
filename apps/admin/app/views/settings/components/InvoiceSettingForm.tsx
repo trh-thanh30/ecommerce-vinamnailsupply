@@ -733,7 +733,7 @@ function LogoUploadField({
           <ImageIcon className="h-8 w-8 text-muted-foreground" />
         )}
       </div>
-      <div className="min-w-0 flex-1 space-y-2">
+      <div className="min-w-0 flex-1 overflow-hidden space-y-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Button
             type="button"
@@ -765,7 +765,11 @@ function LogoUploadField({
             event.currentTarget.value = '';
           }}
         />
-        {value ? <p className="truncate text-xs text-muted-foreground">{value}</p> : null}
+        {value ? (
+          <p className="break-all text-xs text-muted-foreground" title={value}>
+            {value.split('/').pop() ?? value}
+          </p>
+        ) : null}
       </div>
     </div>
   );
