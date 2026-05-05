@@ -206,10 +206,10 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           </div>
         </div>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
+      {/* */}
+      <div className="grid xl:grid-cols-[1fr_0.6fr] grid-cols-1 gap-8">
         {/* Main Content (Order Items & Summary) */}
-        <div className="space-y-6 lg:col-span-2 lg:space-y-8">
+        <div className="space-y-6 lg:space-y-8">
           {/* Order Items */}
           <Card className="border-none shadow-xl shadow-gray-200/50 overflow-hidden rounded-2xl">
             <CardHeader className="bg-muted/30 border-b py-4">
@@ -338,7 +338,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                           <span className="mr-1 text-xs opacity-70 font-medium font-mono">$</span>
                           {Number(item.unit_price).toLocaleString()}
                         </td>
-                        <td className="px-6 py-4 text-center">
+                        <td className="px-6 py-4 text-center text-nowrap">
                           <span className=" px-2 py-0.5 rounded-lg font-bold text-gray-700 text-xs">
                             × {item.quantity}
                           </span>
