@@ -17,7 +17,6 @@ for (const envPath of possiblePaths) {
     break;
   }
 }
-
 console.log(`📋 [ENV] Loaded environment from: ${loadedEnvPath}`);
 
 // core
