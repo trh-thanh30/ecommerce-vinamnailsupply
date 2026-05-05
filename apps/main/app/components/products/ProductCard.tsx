@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import AddToBasketButton from './AddToBasketButton';
 import AddToWishlistButton from './AddToWishlistButton';
+import ProductCardMeta from './ProductCardMeta';
 
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
@@ -144,20 +145,7 @@ export function ProductCardItem({
               {name}
             </h3>
           </Link>
-          {(product.sold_count > 0 || product.view_count > 0) && (
-            <div className="flex items-center justify-center gap-2 mb-2 text-[10px] text-zinc-500 font-medium h-4">
-              {product.sold_count > 0 && <span>{product.sold_count} Sold</span>}
-              {product.sold_count > 0 && product.view_count > 0 && (
-                <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
-              )}
-              {product.view_count > 0 && (
-                <span className="flex items-center gap-1">
-                  <Eye size={10} />
-                  {product.view_count}
-                </span>
-              )}
-            </div>
-          )}
+          <ProductCardMeta viewCount={product.view_count} soldCount={product.sold_count} compact />
           <div className="mt-auto">
             <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
               {isVariantPrice && (
@@ -254,20 +242,7 @@ export function ProductCardItem({
               {name}
             </h3>
           </Link>
-          {(product.sold_count > 0 || product.view_count > 0) && (
-            <div className="flex items-center justify-center gap-2 mb-2 text-[11px] text-zinc-500 font-medium h-4">
-              {product.sold_count > 0 && <span>{product.sold_count} Sold</span>}
-              {product.sold_count > 0 && product.view_count > 0 && (
-                <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
-              )}
-              {product.view_count > 0 && (
-                <span className="flex items-center gap-1">
-                  <Eye size={12} />
-                  {product.view_count}
-                </span>
-              )}
-            </div>
-          )}
+          <ProductCardMeta viewCount={product.view_count} soldCount={product.sold_count} />
 
           <div className="mt-auto pt-2">
             {/* ------------------------------------- */}
