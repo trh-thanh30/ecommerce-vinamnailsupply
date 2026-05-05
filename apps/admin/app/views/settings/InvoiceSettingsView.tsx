@@ -46,17 +46,17 @@ export function InvoiceSettingsView() {
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-12 text-center md:hidden">
         <div className="relative mb-6">
           <Monitor className="h-16 w-16 text-muted-foreground" />
-          <Smartphone className="absolute -bottom-2 -right-2 h-8 w-8 rounded-md border bg-background p-1 text-primary shadow-sm" />
+          <Smartphone className="absolute -bottom-2 -right-2 h-8 w-8 rounded-md border bg-background p-1 text-slate-900 shadow-sm" />
         </div>
         <h3 className="mb-2 text-lg font-semibold text-foreground">Desktop optimized</h3>
         <p className="mx-auto max-w-xs text-sm text-muted-foreground">
           Invoice settings involve complex layouts and live PDF previews that are best managed on a
           larger screen.
         </p>
-        <div className="mt-8 flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-xs font-medium text-primary">
+        <div className="mt-8 flex items-center gap-2 rounded-full bg-slate-100 px-4 py-1.5 text-xs font-medium text-slate-900">
           <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-primary"></span>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-slate-900 opacity-30"></span>
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-slate-900"></span>
           </span>
           Please switch to a desktop or tablet
         </div>
