@@ -68,23 +68,6 @@ export const productSchema = z
         });
       }
     }
-
-    if (data.is_physical !== false) {
-      const requiredShippingFields = [
-        ['weight', data.weight],
-        ['parcel_type', data.parcel_type],
-      ] as const;
-
-      requiredShippingFields.forEach(([field, value]) => {
-        if (value === undefined || value === null) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: 'Required for physical products',
-            path: [field],
-          });
-        }
-      });
-    }
   });
 
 export type ProductFormValues = z.infer<typeof productSchema>;

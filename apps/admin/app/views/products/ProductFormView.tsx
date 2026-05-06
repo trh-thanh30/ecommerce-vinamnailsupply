@@ -934,7 +934,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                       Physical Product
                     </Label>
                     <p className="text-[10px] text-muted-foreground mt-0.5">
-                      Requires parcel dimensions and type.
+                      Parcel dimensions and type.
                     </p>
                   </div>
                   <input
@@ -953,7 +953,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                         htmlFor="parcel_type"
                         data-invalid={!!form.formState.errors.parcel_type || undefined}
                       >
-                        Parcel Type *
+                        Parcel Type
                       </Label>
                       <Controller
                         name="parcel_type"
@@ -988,7 +988,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                           htmlFor="weight"
                           data-invalid={!!form.formState.errors.weight || undefined}
                         >
-                          Weight (kg) *
+                          Weight (kg)
                         </Label>
                         <Controller
                           name="weight"
