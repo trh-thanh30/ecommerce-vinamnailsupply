@@ -12,6 +12,7 @@ export interface NumericInputProps extends Omit<
   onValueChange?: (value: number | undefined) => void;
   prefix?: string;
   suffix?: string;
+  useGrouping?: boolean;
   /**
    * When true, allows decimal values like 14.49 or 1.23.
    * Uses `.` as decimal separator. Thousand separators (also `.`) are auto-added to the integer part.
@@ -30,7 +31,19 @@ function formatDecimalDisplay(intRaw: string, decRaw: string | null): string {
 }
 
 const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
-  ({ className, value, onValueChange, prefix, suffix, allowDecimals = false, ...props }, ref) => {
+  (
+    {
+      className,
+      value,
+      onValueChange,
+      prefix,
+      suffix,
+      useGrouping = true,
+      allowDecimals = false,
+      ...props
+    },
+    ref,
+  ) => {
     /** Whether the user has intentionally entered a decimal point. */
     const decimalIntentRef = React.useRef(false);
 
@@ -39,12 +52,13 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       if (value === undefined || value === null || isNaN(value)) return '';
       if (allowDecimals && !Number.isInteger(value)) {
         const str = value.toString();
+        if (!useGrouping) return str;
         const dotIdx = str.indexOf('.');
         const intRaw = str.slice(0, dotIdx);
         const decRaw = str.slice(dotIdx + 1);
         return formatDecimalDisplay(intRaw, decRaw);
       }
-      return formatNumeric(Math.round(value), false);
+      return useGrouping ? formatNumeric(Math.round(value), false) : value.toString();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     const [displayValue, setDisplayValue] = React.useState<string>(initialDisplay);
@@ -57,6 +71,11 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       }
       if (allowDecimals && !Number.isInteger(value)) {
         const str = value.toString();
+        if (!useGrouping) {
+          decimalIntentRef.current = str.includes('.');
+          setDisplayValue(str);
+          return;
+        }
         const dotIdx = str.indexOf('.');
         const intRaw = str.slice(0, dotIdx);
         const decRaw = str.slice(dotIdx + 1);
@@ -64,9 +83,9 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
         setDisplayValue(formatDecimalDisplay(intRaw, decRaw));
       } else {
         decimalIntentRef.current = false;
-        setDisplayValue(formatNumeric(Math.round(value), false));
+        setDisplayValue(useGrouping ? formatNumeric(Math.round(value), false) : value.toString());
       }
-    }, [value, allowDecimals]);
+    }, [value, allowDecimals, useGrouping]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const rawValue = e.target.value;
@@ -81,9 +100,23 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       if (!allowDecimals) {
         // Integer-only mode (original behaviour)
         const cleanValue = rawValue.replace(/[^\d]/g, '');
-        const formatted = formatNumeric(cleanValue, false);
+        const formatted = useGrouping ? formatNumeric(cleanValue, false) : cleanValue;
         setDisplayValue(formatted);
         onValueChange?.(parseNumeric(formatted, false));
+        return;
+      }
+
+      if (!useGrouping) {
+        const cleaned = rawValue.replace(/[^\d.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        const normalized =
+          firstDot === -1
+            ? cleaned
+            : `${cleaned.slice(0, firstDot + 1)}${cleaned.slice(firstDot + 1).replace(/\./g, '')}`;
+
+        decimalIntentRef.current = normalized.includes('.');
+        setDisplayValue(normalized);
+        onValueChange?.(normalized === '.' ? 0 : parseFloat(normalized) || 0);
         return;
       }
 

@@ -524,6 +524,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                             id="base_price"
                             prefix="$"
                             allowDecimals
+                            useGrouping={false}
                             aria-invalid={!!form.formState.errors.base_price}
                             value={field.value}
                             onValueChange={field.onChange}
@@ -548,6 +549,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                           id="sale_price"
                           prefix="$"
                           allowDecimals
+                          useGrouping={false}
                           value={field.value}
                           onValueChange={field.onChange}
                           disabled={isReadOnly}
@@ -565,6 +567,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                           id="wholesale_price"
                           prefix="$"
                           allowDecimals
+                          useGrouping={false}
                           value={field.value}
                           onValueChange={field.onChange}
                           disabled={isReadOnly}
@@ -587,6 +590,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                           id="cost_price"
                           prefix="$"
                           allowDecimals
+                          useGrouping={false}
                           value={field.value}
                           onValueChange={field.onChange}
                           disabled={isReadOnly}
@@ -994,6 +998,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                               id="weight"
                               suffix="kg"
                               allowDecimals
+                              useGrouping={false}
                               placeholder="0.00"
                               value={field.value}
                               onValueChange={field.onChange}
@@ -1023,6 +1028,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                               id="length"
                               suffix="cm"
                               allowDecimals
+                              useGrouping={false}
                               value={field.value}
                               onValueChange={field.onChange}
                               disabled={isReadOnly}
@@ -1046,6 +1052,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                               id="width"
                               suffix="cm"
                               allowDecimals
+                              useGrouping={false}
                               value={field.value}
                               onValueChange={field.onChange}
                               disabled={isReadOnly}
@@ -1069,6 +1076,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                               id="height"
                               suffix="cm"
                               allowDecimals
+                              useGrouping={false}
                               value={field.value}
                               onValueChange={field.onChange}
                               disabled={isReadOnly}
