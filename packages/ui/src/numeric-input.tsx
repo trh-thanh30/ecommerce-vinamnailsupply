@@ -30,6 +30,30 @@ function formatDecimalDisplay(intRaw: string, decRaw: string | null): string {
   return decRaw !== null ? `${formattedInt}.${decRaw}` : formattedInt;
 }
 
+/**
+ * Normalize a decimal input without thousand grouping.
+ * Preserves the user's separator for display, but converts `,` to `.` for JS number parsing.
+ */
+function normalizeUngroupedDecimalInput(rawValue: string): {
+  displayValue: string;
+  numericValue: number;
+} {
+  const cleaned = rawValue.replace(/[^\d.,]/g, '');
+  const firstSeparator = cleaned.search(/[.,]/);
+  const displayValue =
+    firstSeparator === -1
+      ? cleaned
+      : `${cleaned.slice(0, firstSeparator + 1)}${cleaned
+          .slice(firstSeparator + 1)
+          .replace(/[.,]/g, '')}`;
+  const parseableValue = displayValue.replace(',', '.');
+
+  return {
+    displayValue,
+    numericValue: /^[.,]$/.test(displayValue) ? 0 : parseFloat(parseableValue) || 0,
+  };
+}
+
 const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
   (
     {
@@ -107,19 +131,11 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       }
 
       if (!useGrouping) {
-        const cleaned = rawValue.replace(/[^\d.,]/g, '');
-        const firstDot = cleaned.search(/[.,]/);
-        const normalized =
-          firstDot === -1
-            ? cleaned
-            : `${cleaned.slice(0, firstDot + 1)}${cleaned
-                .slice(firstDot + 1)
-                .replace(/[.,]/g, '')}`;
-        const numericValue = normalized.replace(',', '.');
+        const normalized = normalizeUngroupedDecimalInput(rawValue);
 
-        decimalIntentRef.current = /[.,]/.test(normalized);
-        setDisplayValue(normalized);
-        onValueChange?.(/^[.,]$/.test(normalized) ? 0 : parseFloat(numericValue) || 0);
+        decimalIntentRef.current = /[.,]/.test(normalized.displayValue);
+        setDisplayValue(normalized.displayValue);
+        onValueChange?.(normalized.numericValue);
         return;
       }
 
