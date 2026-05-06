@@ -91,8 +91,10 @@ export function useUpdateProduct(id: string) {
     mutationFn: (payload) => productApi.update(id, payload),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: productKeys.details() });
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.setQueryData(productKeys.detail(updated.id), updated);
+      queryClient.setQueryData(productKeys.detail(updated.slug), updated);
     },
   });
 }
