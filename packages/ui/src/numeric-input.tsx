@@ -107,16 +107,19 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       }
 
       if (!useGrouping) {
-        const cleaned = rawValue.replace(/[^\d.]/g, '');
-        const firstDot = cleaned.indexOf('.');
+        const cleaned = rawValue.replace(/[^\d.,]/g, '');
+        const firstDot = cleaned.search(/[.,]/);
         const normalized =
           firstDot === -1
             ? cleaned
-            : `${cleaned.slice(0, firstDot + 1)}${cleaned.slice(firstDot + 1).replace(/\./g, '')}`;
+            : `${cleaned.slice(0, firstDot + 1)}${cleaned
+                .slice(firstDot + 1)
+                .replace(/[.,]/g, '')}`;
+        const numericValue = normalized.replace(',', '.');
 
-        decimalIntentRef.current = normalized.includes('.');
+        decimalIntentRef.current = /[.,]/.test(normalized);
         setDisplayValue(normalized);
-        onValueChange?.(normalized === '.' ? 0 : parseFloat(normalized) || 0);
+        onValueChange?.(/^[.,]$/.test(normalized) ? 0 : parseFloat(numericValue) || 0);
         return;
       }
 
