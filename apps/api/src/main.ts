@@ -9,7 +9,6 @@ const possiblePaths = [
   path.join(process.cwd(), '..', '..', envFile), // Local dev (apps/api)
   path.join(process.cwd(), envFile), // Monorepo root (Docker)
 ];
-
 let loadedEnvPath = '(none found)';
 for (const envPath of possiblePaths) {
   if (fs.existsSync(envPath)) {
