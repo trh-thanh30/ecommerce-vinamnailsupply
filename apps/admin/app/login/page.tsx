@@ -13,6 +13,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!mounted) return;
+
     if (isAuthenticated && !isLoading) {
       router.push('/');
     }
