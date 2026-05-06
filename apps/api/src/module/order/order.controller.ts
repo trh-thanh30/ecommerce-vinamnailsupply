@@ -81,6 +81,18 @@ export class OrderController {
     return this.orderAdminService.findOneByCode(order_code);
   }
 
+  @Get('admin/:order_code/invoice.pdf')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async downloadInvoiceAdmin(
+    @Param('order_code') orderCode: string,
+    @Res() res: Response,
+  ) {
+    const invoice =
+      await this.orderInvoiceService.generateAdminInvoicePdf(orderCode);
+
+    this.sendInvoicePdf(res, invoice);
+  }
+
   @Patch('admin/:order_code/status')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async updateStatus(
@@ -102,6 +114,13 @@ export class OrderController {
       token,
     );
 
+    this.sendInvoicePdf(res, invoice);
+  }
+
+  private sendInvoicePdf(
+    res: Response,
+    invoice: { filename: string; buffer: Buffer },
+  ) {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',

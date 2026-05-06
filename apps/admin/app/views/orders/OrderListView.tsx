@@ -16,7 +16,7 @@ import { OrderStats } from '../../features/orders/components/OrderStats';
 import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
 import {
   getLatestPayment,
-  getPaymentMethodLabel,
+  PaymentMethodBadge,
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
 import { OrderTableToolbar } from './components/OrderTableToolbar';
@@ -140,15 +140,15 @@ export function OrderListView() {
       accessorKey: 'payments',
       cell: (order) => {
         const latestPayment = getLatestPayment(order);
-
-        return (
-          <div className="flex flex-col gap-1 min-w-32">
-            <PaymentStatusBadge status={latestPayment?.status} />
-            <span className="text-[10px] text-muted-foreground font-bold py-0.5 opacity-70">
-              {getPaymentMethodLabel(latestPayment?.payment_method)}
-            </span>
-          </div>
-        );
+        return <PaymentStatusBadge status={latestPayment?.status} />;
+      },
+    },
+    {
+      header: 'Payment Method',
+      accessorKey: 'payments',
+      cell: (order) => {
+        const latestPayment = getLatestPayment(order);
+        return <PaymentMethodBadge method={latestPayment?.payment_method} />;
       },
     },
     {
@@ -213,9 +213,7 @@ export function OrderListView() {
             </p>
             <div className="mt-2 flex items-center justify-between gap-3">
               <PaymentStatusBadge status={latestPayment?.status} />
-              <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                {getPaymentMethodLabel(latestPayment?.payment_method)}
-              </span>
+              <PaymentMethodBadge method={latestPayment?.payment_method} />
             </div>
           </div>
         </div>
