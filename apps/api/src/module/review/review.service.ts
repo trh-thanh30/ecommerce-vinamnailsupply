@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { CreateReviewDto } from './dto/create-review.dto';
+import { ListAdminReviewsDto } from './dto/list-admin-reviews.dto';
+import { ReportReviewDto } from './dto/report-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { ApproveReviewUseCase } from './use-cases/approve-review.use-case';
 import { CanReviewUseCase } from './use-cases/can-review.use-case';
 import { CreateReviewUseCase } from './use-cases/create-review.use-case';
+import { GetAdminReviewUseCase } from './use-cases/get-admin-review.use-case';
 import { GetReviewStatsUseCase } from './use-cases/get-review-stats.use-case';
+import { ListAdminReviewsUseCase } from './use-cases/list-admin-reviews.use-case';
 import { ListProductReviewsUseCase } from './use-cases/list-product-reviews.use-case';
+import { ReportReviewUseCase } from './use-cases/report-review.use-case';
 import { RemoveReviewUseCase } from './use-cases/remove-review.use-case';
 import { UpdateReviewUseCase } from './use-cases/update-review.use-case';
 
@@ -20,6 +25,9 @@ export class ReviewService {
     private readonly listProductReviewsUseCase: ListProductReviewsUseCase,
     private readonly getReviewStatsUseCase: GetReviewStatsUseCase,
     private readonly removeReviewUseCase: RemoveReviewUseCase,
+    private readonly reportReviewUseCase: ReportReviewUseCase,
+    private readonly listAdminReviewsUseCase: ListAdminReviewsUseCase,
+    private readonly getAdminReviewUseCase: GetAdminReviewUseCase,
   ) {}
 
   canReview(customerId: string, orderItemId: string) {
@@ -83,5 +91,17 @@ export class ReviewService {
 
   remove(reviewId: string) {
     return this.removeReviewUseCase.execute(reviewId);
+  }
+
+  report(reviewId: string, reporter: User, dto: ReportReviewDto) {
+    return this.reportReviewUseCase.execute(reviewId, reporter, dto);
+  }
+
+  findAllAdmin(query: ListAdminReviewsDto) {
+    return this.listAdminReviewsUseCase.execute(query);
+  }
+
+  findOneAdmin(reviewId: string) {
+    return this.getAdminReviewUseCase.execute(reviewId);
   }
 }

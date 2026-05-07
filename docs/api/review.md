@@ -18,8 +18,12 @@ Lưu ý quan trọng:
 | `POST`   | `/review`                          | Customer login | Tạo review cho order item đã mua              |
 | `GET`    | `/review/can-review/:orderItemId`  | Customer login | Kiểm tra order item có còn quyền review không |
 | `PATCH`  | `/review/:id`                      | Customer login | Cập nhật review của chính customer            |
+| `POST`   | `/review/:id/report`               | User login     | Báo cáo review sai phạm cho admin             |
 | `GET`    | `/review/product/:productId`       | Public         | Lấy danh sách review của sản phẩm             |
 | `GET`    | `/review/product/:productId/stats` | Public         | Lấy stats rating của sản phẩm                 |
+| `GET`    | `/review/admin`                    | Admin/Staff    | Lấy toàn bộ review cho admin                  |
+| `GET`    | `/review/admin/:id`                | Admin/Staff    | Lấy chi tiết review cho admin                 |
+| `DELETE` | `/review/admin/:id`                | Admin          | Xóa review từ admin                           |
 | `PATCH`  | `/review/:id/approve`              | Admin          | Approve review                                |
 | `DELETE` | `/review/:id`                      | Admin          | Xóa review                                    |
 
@@ -334,7 +338,67 @@ Backend trả về review sau khi update.
 
 ---
 
-## 3.4 `GET /review/product/:productId`
+## 3.4 `POST /review/:id/report`
+
+### Mục đích
+
+Báo cáo review có dấu hiệu sai phạm. Backend sẽ tạo notification loại `REVIEW_REPORTED` gửi tới các admin active để xử lý moderation.
+
+### Auth
+
+- Bắt buộc user đã đăng nhập.
+
+### Path params
+
+| Param | Type     | Required | Mô tả     |
+| :---- | :------- | :------- | :-------- |
+| `id`  | `string` | Có       | Review id |
+
+### Request body
+
+```json
+{
+  "reason": "OFFENSIVE",
+  "description": "Review có nội dung không phù hợp"
+}
+```
+
+### Validate input
+
+| Field         | Type     | Required | Rule                                                    |
+| :------------ | :------- | :------- | :------------------------------------------------------ |
+| `reason`      | `string` | Có       | `SPAM`, `OFFENSIVE`, `FAKE`, `IRRELEVANT`, hoặc `OTHER` |
+| `description` | `string` | Không    | Tối đa 1000 ký tự                                       |
+
+### Success response
+
+```json
+{
+  "reported": true,
+  "notification_id": "notification-id"
+}
+```
+
+### Metadata notification gửi admin
+
+Notification sẽ có:
+
+- `type = REVIEW_REPORTED`
+- `source = SYSTEM`
+- `scope = ROLE`
+- `target_roles = [ADMIN]`
+- `metadata` gồm `review_id`, `product_id`, `product_name`, `product_slug`, `review_author_customer_id`, `review_author_username`, `reporter_user_id`, `reporter_email`, `reason`, `description`
+
+### Error cases
+
+| HTTP  | Message            | Ý nghĩa                           |
+| :---- | :----------------- | :-------------------------------- |
+| `401` | Unauthorized       | Chưa đăng nhập hoặc token lỗi     |
+| `404` | `Review not found` | Review được báo cáo không tồn tại |
+
+---
+
+## 3.5 `GET /review/product/:productId`
 
 ### Mục đích
 
@@ -414,7 +478,7 @@ Backend sẽ ép:
 
 ---
 
-## 3.5 `GET /review/product/:productId/stats`
+## 3.6 `GET /review/product/:productId/stats`
 
 ### Mục đích
 
@@ -453,7 +517,7 @@ Lấy thống kê rating đã được aggregate ở bảng product.
 
 ---
 
-## 3.6 `PATCH /review/:id/approve`
+## 3.7 `PATCH /review/:id/approve`
 
 ### Mục đích
 
@@ -489,7 +553,7 @@ Lưu ý:
 
 ---
 
-## 3.7 `DELETE /review/:id`
+## 3.8 `DELETE /review/:id`
 
 ### Mục đích
 
@@ -521,6 +585,51 @@ Backend trả về object review đã bị xóa.
 ---
 
 ## 4. Luồng frontend đề xuất
+
+## 4.0 Admin review APIs
+
+### `GET /review/admin`
+
+Lấy danh sách toàn bộ review cho admin/staff.
+
+Query hỗ trợ:
+
+| Param         | Type      | Default | Mô tả                                       |
+| :------------ | :-------- | :------ | :------------------------------------------ |
+| `page`        | `number`  | `1`     | Trang hiện tại                              |
+| `limit`       | `number`  | `10`    | Số item mỗi trang, tối đa `100`             |
+| `q`           | `string`  | -       | Search trong title/content/product/customer |
+| `rating`      | `number`  | -       | Filter rating từ `1` đến `5`                |
+| `is_approved` | `boolean` | -       | Filter trạng thái approve                   |
+| `is_verified` | `boolean` | -       | Filter verified purchase                    |
+| `product_id`  | `uuid`    | -       | Filter theo product                         |
+| `customer_id` | `uuid`    | -       | Filter theo customer                        |
+| `sort_by`     | `string`  | -       | `created_at`, `updated_at`, hoặc `rating`   |
+| `sort`        | `string`  | `desc`  | `asc` hoặc `desc`                           |
+
+Response:
+
+```json
+{
+  "items": [],
+  "meta": {
+    "total": 0,
+    "page": 1,
+    "limit": 10,
+    "last_page": 0
+  }
+}
+```
+
+Mỗi item include `customer`, `product`, `order_item`, và `review_images`.
+
+### `GET /review/admin/:id`
+
+Lấy chi tiết một review cho admin/staff. Response include đầy đủ context giống item trong list.
+
+### `DELETE /review/admin/:id`
+
+Xóa review từ admin. API dùng chung business logic với `DELETE /review/:id`: nếu review đã approved thì backend tính lại stats product.
 
 ## 4.1 Luồng hiển thị nút viết review trong trang đơn hàng
 

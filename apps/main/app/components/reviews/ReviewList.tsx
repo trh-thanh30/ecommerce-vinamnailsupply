@@ -11,7 +11,6 @@ import {
 import SortSelect from '@/app/components/ui/SortSelect';
 import { cn } from '@/lib/utils';
 import { OrderItem, ReviewImage, type Product, type Review } from '@repo/shared';
-import { useQueries } from '@tanstack/react-query';
 import { Plus, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import StarRating from '../ui/StarRating';
@@ -19,9 +18,8 @@ import ReviewForm from './ReviewForm';
 import ReviewItem from './ReviewItem';
 
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
-import { reviewApi } from '@/app/api/review.api';
 import { useOrders } from '@/app/hooks/useOrders';
-import { useReviews } from '@/app/hooks/useReview';
+import { useCanReview, useReviews } from '@/app/hooks/useReview';
 
 const REVIEW_SORT_OPTIONS = [
   { value: 'most-recent', label: 'Most Recent' },
@@ -80,31 +78,15 @@ export default function ReviewList({ product }: { product: Product }) {
 
     return deliveredProductItems[0]?.item ?? null;
   }, [user, ordersResponse, product.id]);
-  const canReviewQueries = useQueries({
-    queries: latestProductOrderItem
-      ? [
-          {
-            queryKey: ['can-review', latestProductOrderItem.id],
-            queryFn: () => reviewApi.checkCanReview(latestProductOrderItem.id),
-            enabled: isAuthenticated,
-            staleTime: 60_000,
-          },
-        ]
-      : [],
-  });
+  const canReviewQuery = useCanReview(latestProductOrderItem?.id ?? null);
   const reviewableItem = useMemo(() => {
-    const eligibleIndex = canReviewQueries.findIndex((query) => query.data?.canReview);
-    return eligibleIndex >= 0 ? latestProductOrderItem : null;
-  }, [canReviewQueries, latestProductOrderItem]);
-  const reviewEligibility = useMemo(() => {
-    const eligibleIndex = canReviewQueries.findIndex((query) => query.data?.canReview);
-    return eligibleIndex >= 0 ? canReviewQueries[eligibleIndex]?.data : undefined;
-  }, [canReviewQueries]);
+    return canReviewQuery.data?.canReview ? latestProductOrderItem : null;
+  }, [canReviewQuery.data?.canReview, latestProductOrderItem]);
+  const reviewEligibility = canReviewQuery.data?.canReview ? canReviewQuery.data : undefined;
   const isCheckingReviewEligibility =
     isAuthenticated &&
     (isOrdersLoading ||
-      (latestProductOrderItem &&
-        canReviewQueries.some((query) => query.isLoading || query.isPending)));
+      (latestProductOrderItem && (canReviewQuery.isLoading || canReviewQuery.isPending)));
 
   const filteredReviews = useMemo(() => {
     const baseReviews = [...(reviewsResponse?.items || product.reviews || [])];

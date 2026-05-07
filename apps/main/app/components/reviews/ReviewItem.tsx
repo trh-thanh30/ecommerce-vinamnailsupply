@@ -84,7 +84,7 @@ export default function ReviewItem({
             {formatReviewCreatedAt(date)}
           </span>
         </div>
-        {wasUpdated && (
+        {wasUpdated && updatedAt && (
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-500">
             <Clock3 size={12} className="text-primary-400" />
             <span className="uppercase tracking-wider text-zinc-400">Updated</span>

@@ -4,6 +4,7 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 
 export type ReviewDbClient = Prisma.TransactionClient | PrismaService;
 export type ReviewSortField = 'created_at' | 'rating';
+export type AdminReviewSortField = 'created_at' | 'updated_at' | 'rating';
 
 @Injectable()
 export class ReviewRepository {
@@ -15,6 +16,101 @@ export class ReviewRepository {
 
   findById(id: string, client: ReviewDbClient = this.prisma) {
     return client.review.findUnique({ where: { id } });
+  }
+
+  findForReport(id: string) {
+    return this.prisma.review.findUnique({
+      where: { id },
+      include: {
+        product: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+        customer: {
+          select: {
+            id: true,
+            username: true,
+            email: true,
+          },
+        },
+      },
+    });
+  }
+
+  findAdminById(id: string) {
+    return this.prisma.review.findUnique({
+      where: { id },
+      include: this.adminReviewInclude(),
+    });
+  }
+
+  listAdmin(params: {
+    skip: number;
+    take: number;
+    filters?: {
+      q?: string;
+      rating?: number;
+      is_approved?: boolean;
+      is_verified?: boolean;
+      product_id?: string;
+      customer_id?: string;
+      sort_by?: AdminReviewSortField;
+      sort?: 'asc' | 'desc';
+    };
+  }) {
+    const { skip, take, filters } = params;
+    const q = filters?.q?.trim();
+    const where: Prisma.ReviewWhereInput = {
+      ...(filters?.rating ? { rating: filters.rating } : {}),
+      ...(filters?.is_approved !== undefined
+        ? { is_approved: filters.is_approved }
+        : {}),
+      ...(filters?.is_verified !== undefined
+        ? { is_verified: filters.is_verified }
+        : {}),
+      ...(filters?.product_id ? { product_id: filters.product_id } : {}),
+      ...(filters?.customer_id ? { customer_id: filters.customer_id } : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' } },
+              { content: { contains: q, mode: 'insensitive' } },
+              {
+                product: {
+                  name: { contains: q, mode: 'insensitive' },
+                },
+              },
+              {
+                customer: {
+                  username: { contains: q, mode: 'insensitive' },
+                },
+              },
+              {
+                customer: {
+                  email: { contains: q, mode: 'insensitive' },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const orderBy: Prisma.ReviewOrderByWithRelationInput = {
+      [filters?.sort_by ?? 'created_at']: filters?.sort ?? 'desc',
+    };
+
+    return Promise.all([
+      this.prisma.review.findMany({
+        where,
+        include: this.adminReviewInclude(),
+        orderBy,
+        skip,
+        take,
+      }),
+      this.prisma.review.count({ where }),
+    ]);
   }
 
   create(data: Prisma.ReviewCreateInput, client: ReviewDbClient = this.prisma) {
@@ -192,5 +288,48 @@ export class ReviewRepository {
       where: { id: productId },
       data,
     });
+  }
+
+  private adminReviewInclude() {
+    return {
+      customer: {
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          phone: true,
+        },
+      },
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          sku: true,
+        },
+      },
+      order_item: {
+        select: {
+          id: true,
+          order_id: true,
+          product_id: true,
+          name: true,
+          quantity: true,
+          order: {
+            select: {
+              id: true,
+              order_code: true,
+              status: true,
+              created_at: true,
+            },
+          },
+        },
+      },
+      review_images: {
+        include: {
+          asset: true,
+        },
+      },
+    } satisfies Prisma.ReviewInclude;
   }
 }

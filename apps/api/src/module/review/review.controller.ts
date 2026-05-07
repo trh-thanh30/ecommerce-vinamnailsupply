@@ -28,6 +28,8 @@ import { User as CurrentUser } from 'app/common/decorators/user.decorator';
 import { JwtAuthGuard } from 'app/common/guards/jwt-auth.guard';
 import { RolesGuard } from 'app/common/guards/roles.guard';
 import { CreateReviewDto } from './dto/create-review.dto';
+import { ListAdminReviewsDto } from './dto/list-admin-reviews.dto';
+import { ReportReviewDto } from './dto/report-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { ReviewService } from './review.service';
 
@@ -90,6 +92,62 @@ export class ReviewController {
       updateReviewDto,
       files,
     );
+  }
+
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Report a review for admin moderation' })
+  @ApiParam({ name: 'id', description: 'Review id' })
+  @Post(':id/report')
+  @UseGuards(JwtAuthGuard)
+  report(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Body() dto: ReportReviewDto,
+  ) {
+    return this.reviewService.report(id, user, dto);
+  }
+
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: list all reviews' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({ name: 'rating', required: false, type: Number })
+  @ApiQuery({ name: 'is_approved', required: false, type: Boolean })
+  @ApiQuery({ name: 'is_verified', required: false, type: Boolean })
+  @ApiQuery({ name: 'product_id', required: false, type: String })
+  @ApiQuery({ name: 'customer_id', required: false, type: String })
+  @ApiQuery({
+    name: 'sort_by',
+    required: false,
+    enum: ['created_at', 'updated_at', 'rating'],
+  })
+  @ApiQuery({ name: 'sort', required: false, enum: ['asc', 'desc'] })
+  @Get('admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  findAllAdmin(@Query() query: ListAdminReviewsDto) {
+    return this.reviewService.findAllAdmin(query);
+  }
+
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: get review detail' })
+  @ApiParam({ name: 'id', description: 'Review id' })
+  @Get('admin/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  findOneAdmin(@Param('id') id: string) {
+    return this.reviewService.findOneAdmin(id);
+  }
+
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: delete a review' })
+  @ApiParam({ name: 'id', description: 'Review id' })
+  @Delete('admin/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles([user_role.ADMIN])
+  removeAdmin(@Param('id') id: string) {
+    return this.reviewService.remove(id);
   }
 
   @ApiOperation({ summary: 'Get reviews for a product' })
