@@ -676,6 +676,7 @@ model Review {
   customer      Customer      @relation(fields: [customer_id], references: [id])
   review_images ReviewImage[]
 
+  @@unique([customer_id, product_id])
   @@unique([customer_id, order_item_id])
   @@index([product_id])
   @@index([rating])

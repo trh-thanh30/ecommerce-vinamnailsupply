@@ -46,6 +46,7 @@ export interface CreateReviewDto {
 }
 
 export interface UpdateReviewDto {
+  order_item_id?: string;
   rating?: number;
   title?: string;
   content?: string;
@@ -62,5 +63,7 @@ export interface ReviewQueryParams {
 
 export interface CanReviewResponse {
   canReview: boolean;
-  reason?: 'ALREADY_REVIEWED' | 'ORDER_NOT_DELIVERED';
+  mode?: 'create' | 'edit';
+  reason?: 'ALREADY_REVIEWED' | 'ORDER_NOT_DELIVERED' | 'NOT_PRODUCT_ITEM';
+  review?: Review;
 }

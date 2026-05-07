@@ -31,6 +31,32 @@ export class ReviewService {
       return { canReview: false, reason: 'ORDER_NOT_DELIVERED' } as const;
     }
 
+    if (!orderItem.product_id) {
+      return { canReview: false, reason: 'NOT_PRODUCT_ITEM' } as const;
+    }
+
+    const existingReview = await this.findCustomerProductReview(
+      customerId,
+      orderItem.product_id,
+    );
+
+    if (existingReview) {
+      if (
+        existingReview.order_item_id === orderItem.id ||
+        (existingReview.order_item?.order.created_at &&
+          orderItem.order.created_at <=
+            existingReview.order_item.order.created_at)
+      ) {
+        return { canReview: false, reason: 'ALREADY_REVIEWED' } as const;
+      }
+
+      return {
+        canReview: true,
+        mode: 'edit',
+        review: existingReview,
+      } as const;
+    }
+
     return this.getEligibilityResult(orderItem);
   }
 
@@ -65,6 +91,15 @@ export class ReviewService {
       throw new BadRequestError('Review product does not match the order item');
     }
 
+    const existingReview = await this.findCustomerProductReview(
+      customerId,
+      dto.product_id,
+    );
+
+    if (existingReview) {
+      throw new BadRequestError('Cannot review: ALREADY_REVIEWED');
+    }
+
     const assets = await this.resolveReviewAssets(
       user,
       dto.product_id,
@@ -74,33 +109,52 @@ export class ReviewService {
     const imageIds = assets.map((asset) => asset.id);
     const imageUrls = assets.map((asset) => asset.url);
 
-    return await this.prisma.$transaction(async (tx) => {
-      const review = await tx.review.create({
-        data: {
-          customer_id: customerId,
-          product_id: dto.product_id,
-          order_item_id: dto.order_item_id,
-          rating: dto.rating,
-          title: dto.title,
-          content: dto.content,
-          images: imageUrls,
-          is_verified: true,
-          is_approved: true,
-          review_images: {
-            create: imageIds.map((assetId) => ({
-              asset_id: assetId,
-            })),
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const review = await tx.review.create({
+          data: {
+            customer_id: customerId,
+            product_id: dto.product_id,
+            order_item_id: dto.order_item_id,
+            rating: dto.rating,
+            title: dto.title,
+            content: dto.content,
+            images: imageUrls,
+            is_verified: true,
+            is_approved: true,
+            review_images: {
+              create: imageIds.map((assetId) => ({
+                asset_id: assetId,
+              })),
+            },
           },
-        },
+        });
+
+        await this.syncProductReviewStats(tx, dto.product_id);
+
+        return review;
       });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new BadRequestError('Cannot review: ALREADY_REVIEWED');
+      }
 
-      await this.syncProductReviewStats(tx, dto.product_id);
-
-      return review;
-    });
+      throw error;
+    }
   }
 
-  async update(customerId: string, reviewId: string, dto: UpdateReviewDto) {
+  async update(
+    customerId: string,
+    user: User,
+    reviewId: string,
+    dto: UpdateReviewDto,
+    files?: {
+      images?: Express.Multer.File[];
+    },
+  ) {
     const review = await this.prisma.review.findUnique({
       where: { id: reviewId },
     });
@@ -113,14 +167,63 @@ export class ReviewService {
       throw new ForbiddenError('Not your review');
     }
 
-    const imageAssetIds =
-      dto.images !== undefined
-        ? await this.normalizeExistingAssetIds(dto.images)
-        : undefined;
-    const imageUrls =
-      imageAssetIds !== undefined
-        ? await this.getAssetUrlsByIds(imageAssetIds)
-        : undefined;
+    const updateOrderItem = dto.order_item_id
+      ? await this.getReviewableOrderItem(customerId, dto.order_item_id)
+      : undefined;
+
+    if (updateOrderItem) {
+      if (updateOrderItem.order.status !== order_status.DELIVERED) {
+        throw new BadRequestError('Cannot review: ORDER_NOT_DELIVERED');
+      }
+
+      if (!updateOrderItem.product_id) {
+        throw new BadRequestError('Only product order items can be reviewed');
+      }
+
+      if (updateOrderItem.product_id !== review.product_id) {
+        throw new BadRequestError(
+          'Review product does not match the order item',
+        );
+      }
+
+      if (review.order_item_id === updateOrderItem.id) {
+        throw new BadRequestError('Cannot review: ALREADY_REVIEWED');
+      }
+
+      const currentReviewOrderItem = review.order_item_id
+        ? await this.prisma.orderItem.findUnique({
+            where: { id: review.order_item_id },
+            include: {
+              order: {
+                select: {
+                  created_at: true,
+                },
+              },
+            },
+          })
+        : null;
+
+      if (
+        currentReviewOrderItem?.order.created_at &&
+        updateOrderItem.order.created_at <=
+          currentReviewOrderItem.order.created_at
+      ) {
+        throw new BadRequestError('Cannot review: ALREADY_REVIEWED');
+      }
+    }
+
+    const shouldUpdateImages =
+      dto.images !== undefined || Boolean(files?.images?.length);
+    const assets = shouldUpdateImages
+      ? await this.resolveReviewAssets(
+          user,
+          review.product_id,
+          dto.images,
+          files?.images,
+        )
+      : undefined;
+    const imageAssetIds = assets?.map((asset) => asset.id);
+    const imageUrls = assets?.map((asset) => asset.url);
 
     return await this.prisma.$transaction(async (tx) => {
       const updatedReview = await tx.review.update({
@@ -129,11 +232,14 @@ export class ReviewService {
           rating: dto.rating,
           title: dto.title,
           content: dto.content,
-          ...(imageAssetIds !== undefined && {
-            images: imageUrls,
+          order_item_id: updateOrderItem?.id,
+          ...(shouldUpdateImages && {
+            images: imageUrls || [],
             review_images: {
               deleteMany: {},
-              create: imageAssetIds.map((assetId) => ({ asset_id: assetId })),
+              create: (imageAssetIds || []).map((assetId) => ({
+                asset_id: assetId,
+              })),
             },
           }),
         },
@@ -209,7 +315,7 @@ export class ReviewService {
             select: { username: true },
           },
           review_images: {
-            include: { asset: { select: { path: true } } },
+            include: { asset: true },
           },
         },
         orderBy,
@@ -219,7 +325,13 @@ export class ReviewService {
     ]);
 
     return {
-      items,
+      items: items.map((review) => ({
+        ...review,
+        review_images: review.review_images.map((reviewImage) => ({
+          ...reviewImage,
+          asset: this.assetsService.enrichAssetUrl(reviewImage.asset),
+        })),
+      })),
       meta: {
         total,
         page: safePage,
@@ -282,6 +394,7 @@ export class ReviewService {
           select: {
             customer_id: true,
             status: true,
+            created_at: true,
           },
         },
         review: {
@@ -315,7 +428,50 @@ export class ReviewService {
       return { canReview: false, reason: 'ALREADY_REVIEWED' } as const;
     }
 
-    return { canReview: true } as const;
+    return { canReview: true, mode: 'create' } as const;
+  }
+
+  private async findCustomerProductReview(
+    customerId: string,
+    productId: string,
+  ) {
+    const review = await this.prisma.review.findFirst({
+      where: {
+        customer_id: customerId,
+        product_id: productId,
+      },
+      include: {
+        order_item: {
+          include: {
+            order: {
+              select: {
+                created_at: true,
+              },
+            },
+          },
+        },
+        review_images: {
+          include: {
+            asset: true,
+          },
+        },
+      },
+      orderBy: {
+        updated_at: 'desc',
+      },
+    });
+
+    if (!review) {
+      return null;
+    }
+
+    return {
+      ...review,
+      review_images: review.review_images.map((reviewImage) => ({
+        ...reviewImage,
+        asset: this.assetsService.enrichAssetUrl(reviewImage.asset),
+      })),
+    };
   }
 
   private async resolveReviewAssets(

@@ -1,6 +1,6 @@
 'use client';
 
-import { User } from 'lucide-react';
+import { Clock3, User } from 'lucide-react';
 import Image from 'next/image';
 import StarRating from '../ui/StarRating';
 
@@ -9,21 +9,54 @@ export interface ReviewItemProps {
   author: string;
   rating: number;
   date: string;
+  updatedAt?: string;
   comment: string;
   title?: string;
   images?: string[];
   isVerified?: boolean;
 }
 
+const isUpdatedReview = (createdAt: string, updatedAt?: string) => {
+  if (!updatedAt) return false;
+
+  const createdTime = new Date(createdAt).getTime();
+  const updatedTime = new Date(updatedAt).getTime();
+
+  if (Number.isNaN(createdTime) || Number.isNaN(updatedTime)) {
+    return false;
+  }
+
+  return updatedTime - createdTime > 1000;
+};
+
+const formatReviewUpdatedAt = (updatedAt: string) =>
+  new Date(updatedAt).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+const formatReviewCreatedAt = (createdAt: string) =>
+  new Date(createdAt).toLocaleDateString('en-US', {
+    month: '2-digit',
+    day: '2-digit',
+    year: 'numeric',
+  });
+
 export default function ReviewItem({
   author,
   rating,
   date,
+  updatedAt,
   comment,
   title,
   images = [],
   isVerified = false,
 }: ReviewItemProps) {
+  const wasUpdated = isUpdatedReview(date, updatedAt);
+
   return (
     <div className="py-8 border-b border-zinc-100 last:border-0 flex flex-col gap-4">
       {/* 1. User Profile & Verified Badge (MOVED TO TOP) */}
@@ -44,17 +77,20 @@ export default function ReviewItem({
       </div>
 
       {/* 2. Stars and Date */}
-      <div className="flex justify-between items-center pl-11">
-        <div className="flex items-center gap-4">
+      <div className="pl-11 flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <StarRating rating={rating} size={16} className="text-primary-500" />
           <span className="text-xs font-semibold text-zinc-400 tracking-widest">
-            {new Date(date).toLocaleDateString('en-US', {
-              month: '2-digit',
-              day: '2-digit',
-              year: 'numeric',
-            })}
+            {formatReviewCreatedAt(date)}
           </span>
         </div>
+        {wasUpdated && (
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-500">
+            <Clock3 size={12} className="text-primary-400" />
+            <span className="uppercase tracking-wider text-zinc-400">Updated</span>
+            <span className="text-zinc-600">{formatReviewUpdatedAt(updatedAt)}</span>
+          </span>
+        )}
       </div>
 
       {/* 3. Comment Content */}

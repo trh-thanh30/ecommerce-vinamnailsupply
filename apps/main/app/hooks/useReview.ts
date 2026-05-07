@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { reviewApi, type CreateReviewPayload } from '../api/review.api';
-import { ReviewQueryParams, CreateReviewDto } from '@repo/shared';
+import { reviewApi, type CreateReviewPayload, type UpdateReviewPayload } from '../api/review.api';
+import { ReviewQueryParams } from '@repo/shared';
 
 /**
  * Hook to fetch reviews for a specific product
@@ -48,6 +48,7 @@ export const useCreateReview = () => {
       queryClient.invalidateQueries({ queryKey: ['reviews', variables.product_id] });
       queryClient.invalidateQueries({ queryKey: ['review-stats', variables.product_id] });
       queryClient.invalidateQueries({ queryKey: ['can-review', variables.order_item_id] });
+      queryClient.invalidateQueries({ queryKey: ['can-review'] });
       queryClient.invalidateQueries({ queryKey: ['product'] });
     },
   });
@@ -60,11 +61,13 @@ export const useUpdateReview = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<CreateReviewDto>; productId: string }) =>
+    mutationFn: ({ id, data }: { id: string; data: UpdateReviewPayload; productId: string }) =>
       reviewApi.updateReview(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', variables.productId] });
       queryClient.invalidateQueries({ queryKey: ['review-stats', variables.productId] });
+      queryClient.invalidateQueries({ queryKey: ['can-review'] });
+      queryClient.invalidateQueries({ queryKey: ['product'] });
     },
   });
 };

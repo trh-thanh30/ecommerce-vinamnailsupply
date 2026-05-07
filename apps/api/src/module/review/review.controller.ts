@@ -71,12 +71,25 @@ export class ReviewController {
   @ApiParam({ name: 'id', description: 'Review id' })
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 5 }]))
   update(
     @CurrentCustomerId() customerId: string,
+    @CurrentUser() user: User,
     @Param('id') id: string,
     @Body() updateReviewDto: UpdateReviewDto,
+    @UploadedFiles()
+    files: {
+      images?: Express.Multer.File[];
+    },
   ) {
-    return this.reviewService.update(customerId, id, updateReviewDto);
+    return this.reviewService.update(
+      customerId,
+      user,
+      id,
+      updateReviewDto,
+      files,
+    );
   }
 
   @ApiOperation({ summary: 'Get reviews for a product' })

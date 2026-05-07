@@ -1,6 +1,7 @@
 'use client';
 
-import { useCreateReview } from '@/app/hooks/useReview';
+import { useCreateReview, useUpdateReview } from '@/app/hooks/useReview';
+import type { Review } from '@repo/shared';
 import { Camera, Loader2, Send, X } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -10,18 +11,27 @@ import StarRating from '../ui/StarRating';
 interface ReviewFormProps {
   productId: string;
   orderItemId: string;
+  existingReview?: Review;
   onCancel?: () => void;
 }
 
-export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewFormProps) {
+export default function ReviewForm({
+  productId,
+  orderItemId,
+  existingReview,
+  onCancel,
+}: ReviewFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
+  const [existingImages, setExistingImages] = useState<{ id: string; url: string }[]>([]);
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
 
   const createReviewMutation = useCreateReview();
+  const updateReviewMutation = useUpdateReview();
+  const isEditing = Boolean(existingReview);
 
   useEffect(() => {
     return () => {
@@ -29,10 +39,26 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
     };
   }, [previews]);
 
+  useEffect(() => {
+    setRating(existingReview?.rating ?? 0);
+    setTitle(existingReview?.title ?? '');
+    setComment(existingReview?.content ?? '');
+    setExistingImages(
+      existingReview?.review_images?.map((image) => ({
+        id: image.asset_id,
+        url: image.asset.url || image.asset.path,
+      })) ?? [],
+    );
+    previews.forEach((preview) => URL.revokeObjectURL(preview));
+    setImages([]);
+    setPreviews([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingReview?.id]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
-      if (images.length + files.length > 5) {
+      if (existingImages.length + images.length + files.length > 5) {
         toast.error('You can only upload up to 5 images');
         return;
       }
@@ -49,6 +75,10 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
     setPreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const removeExistingImage = (id: string) => {
+    setExistingImages((prev) => prev.filter((image) => image.id !== id));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (rating === 0) {
@@ -57,23 +87,43 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
     }
 
     setIsSubmitting(true);
-    const toastId = toast.loading('Submitting your review...');
+    const toastId = toast.loading(
+      isEditing ? 'Updating your review...' : 'Submitting your review...',
+    );
 
     try {
-      await createReviewMutation.mutateAsync({
-        product_id: productId,
-        order_item_id: orderItemId,
-        rating,
-        title,
-        content: comment,
-        imageFiles: images,
-      });
+      if (existingReview) {
+        await updateReviewMutation.mutateAsync({
+          id: existingReview.id,
+          productId,
+          data: {
+            order_item_id: orderItemId,
+            rating,
+            title,
+            content: comment,
+            images: existingImages.map((image) => image.id),
+            imageFiles: images,
+          },
+        });
+      } else {
+        await createReviewMutation.mutateAsync({
+          product_id: productId,
+          order_item_id: orderItemId,
+          rating,
+          title,
+          content: comment,
+          imageFiles: images,
+        });
+      }
 
-      toast.success('Review submitted successfully!', { id: toastId });
+      toast.success(isEditing ? 'Review updated successfully!' : 'Review submitted successfully!', {
+        id: toastId,
+      });
       setRating(0);
       setTitle('');
       setComment('');
       previews.forEach((preview) => URL.revokeObjectURL(preview));
+      setExistingImages([]);
       setImages([]);
       setPreviews([]);
       onCancel?.();
@@ -93,10 +143,12 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
     >
       <div className="flex flex-col gap-2 border-b border-zinc-100 pb-6">
         <h3 className="text-xl md:text-2xl font-bold uppercase tracking-tight text-primary-400 text-center">
-          Write a Review
+          {isEditing ? 'Edit Your Review' : 'Write a Review'}
         </h3>
         <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest text-center">
-          Share your experience with our community
+          {isEditing
+            ? 'Update your experience for this product'
+            : 'Share your experience with our community'}
         </p>
       </div>
 
@@ -144,6 +196,23 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
               Upload Photos
             </label>
             <div className="flex flex-wrap gap-4">
+              {existingImages.map((image) => (
+                <div
+                  key={image.id}
+                  className="relative w-20 h-20 md:w-24 md:h-24 bg-zinc-50 border border-zinc-100 group"
+                >
+                  <Image src={image.url} alt="Review image" fill className="object-cover" />
+                  {!isSubmitting && (
+                    <button
+                      type="button"
+                      onClick={() => removeExistingImage(image.id)}
+                      className="absolute -top-2 -right-2 bg-white text-zinc-400 hover:text-red-500 rounded-full p-1 shadow-md border border-zinc-100 transition-colors cursor-pointer"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              ))}
               {previews.map((preview, index) => (
                 <div
                   key={index}
@@ -161,7 +230,7 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
                   )}
                 </div>
               ))}
-              {!isSubmitting && previews.length < 5 && (
+              {!isSubmitting && existingImages.length + previews.length < 5 && (
                 <label className="w-20 h-20 md:w-24 md:h-24 border-2 border-dashed border-zinc-200 hover:border-primary-400 hover:bg-primary-50/10 cursor-pointer flex flex-col items-center justify-center gap-1 transition-all rounded-none group">
                   <Camera
                     size={20}
@@ -204,7 +273,13 @@ export default function ReviewForm({ productId, orderItemId, onCancel }: ReviewF
           className="flex h-12 w-full items-center justify-center gap-3 rounded-none bg-primary-400 px-6 text-xs font-semibold uppercase tracking-widest text-white shadow-lg shadow-primary-400/20 transition-all hover:bg-primary-500 active:scale-[0.95] cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed sm:w-auto sm:px-12"
         >
           {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-          {isSubmitting ? 'Submitting...' : 'Submit Review'}
+          {isSubmitting
+            ? isEditing
+              ? 'Updating...'
+              : 'Submitting...'
+            : isEditing
+              ? 'Update Review'
+              : 'Submit Review'}
         </button>
       </div>
     </form>

@@ -10,6 +10,48 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
+function parseReviewImageValues(value: unknown): string[] | undefined {
+  const parseStringValue = (input: string) => {
+    const trimmed = input.trim();
+
+    if (!trimmed) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item).trim()).filter(Boolean);
+      }
+    } catch {
+      return trimmed
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    return [trimmed];
+  };
+
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+
+  if (Array.isArray(value)) {
+    const normalized = value.flatMap((item) =>
+      typeof item === 'string' ? parseStringValue(item) : [],
+    );
+    return normalized.length ? [...new Set(normalized)] : undefined;
+  }
+
+  if (typeof value === 'string') {
+    const normalized = parseStringValue(value);
+    return normalized.length ? [...new Set(normalized)] : undefined;
+  }
+
+  return undefined;
+}
+
 export class CreateReviewDto {
   @IsUUID()
   @IsNotEmpty()
@@ -34,36 +76,7 @@ export class CreateReviewDto {
   @IsOptional()
   content?: string;
 
-  @Transform(({ value }: { value: unknown }): string[] | undefined => {
-    if (value === undefined || value === null || value === '') {
-      return undefined;
-    }
-
-    if (Array.isArray(value)) {
-      return value.map((item) => String(item).trim()).filter(Boolean);
-    }
-
-    if (typeof value === 'string') {
-      const trimmed = value.trim();
-      if (!trimmed) {
-        return undefined;
-      }
-
-      try {
-        const parsed = JSON.parse(trimmed);
-        if (Array.isArray(parsed)) {
-          return parsed.map((item) => String(item).trim()).filter(Boolean);
-        }
-      } catch {
-        return trimmed
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean);
-      }
-    }
-
-    return undefined;
-  })
+  @Transform(({ value }: { value: unknown }) => parseReviewImageValues(value))
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
