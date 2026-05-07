@@ -164,6 +164,7 @@ export function VariantModal({
                       id="v_price"
                       prefix="$"
                       allowDecimals
+                      useGrouping={false}
                       value={field.value}
                       onValueChange={field.onChange}
                     />
@@ -186,6 +187,7 @@ export function VariantModal({
                       id="v_wholesale_price"
                       prefix="$"
                       allowDecimals
+                      useGrouping={false}
                       value={field.value}
                       onValueChange={field.onChange}
                     />
@@ -210,6 +212,7 @@ export function VariantModal({
                       id="v_cost_price"
                       prefix="$"
                       allowDecimals
+                      useGrouping={false}
                       value={field.value}
                       onValueChange={field.onChange}
                     />
@@ -237,6 +240,7 @@ export function VariantModal({
                         id="v_weight"
                         suffix="kg"
                         allowDecimals
+                        useGrouping={false}
                         value={field.value}
                         onValueChange={field.onChange}
                       />
@@ -253,6 +257,7 @@ export function VariantModal({
                         id="v_length"
                         suffix="cm"
                         allowDecimals
+                        useGrouping={false}
                         value={field.value}
                         onValueChange={field.onChange}
                       />
@@ -269,6 +274,7 @@ export function VariantModal({
                         id="v_width"
                         suffix="cm"
                         allowDecimals
+                        useGrouping={false}
                         value={field.value}
                         onValueChange={field.onChange}
                       />
@@ -285,6 +291,7 @@ export function VariantModal({
                         id="v_height"
                         suffix="cm"
                         allowDecimals
+                        useGrouping={false}
                         value={field.value}
                         onValueChange={field.onChange}
                       />

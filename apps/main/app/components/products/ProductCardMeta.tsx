@@ -1,6 +1,6 @@
 import { formatCompactCount } from '@/app/utils/format-count';
 import { cn } from '@/lib/utils';
-import { Eye } from 'lucide-react';
+import { Eye, ShoppingBag } from 'lucide-react';
 
 export default function ProductCardMeta({
   viewCount,
@@ -37,7 +37,10 @@ export default function ProductCardMeta({
             <span className="h-1 w-1 rounded-full bg-zinc-200 transition-colors duration-300 group-hover:bg-primary-400" />
           )}
           <span className="inline-flex items-center gap-1.5 font-medium tabular-nums transition-colors duration-300 group-hover:text-primary-400">
-            <span className="h-1 w-1 rounded-full bg-primary-300 transition-colors duration-300 group-hover:bg-primary-400" />
+            <ShoppingBag
+              size={compact ? 10 : 11}
+              className="text-zinc-300 transition-colors duration-300 group-hover:text-primary-400"
+            />
             {formatCompactCount(soldCount)} sold
           </span>
         </>
