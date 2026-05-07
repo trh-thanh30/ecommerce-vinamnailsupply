@@ -18,28 +18,6 @@ export class ReviewRepository {
     return client.review.findUnique({ where: { id } });
   }
 
-  findForReport(id: string) {
-    return this.prisma.review.findUnique({
-      where: { id },
-      include: {
-        product: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-          },
-        },
-        customer: {
-          select: {
-            id: true,
-            username: true,
-            email: true,
-          },
-        },
-      },
-    });
-  }
-
   findAdminById(id: string) {
     return this.prisma.review.findUnique({
       where: { id },

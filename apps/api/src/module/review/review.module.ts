@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
-import { NotificationModule } from 'app/module/notification/notification.module';
 import { AssetsModule } from '../assets/assets.module';
 import { ReviewRepository } from './repository/review.repository';
 import { ReviewController } from './review.controller';
@@ -13,14 +12,13 @@ import { GetAdminReviewUseCase } from './use-cases/get-admin-review.use-case';
 import { GetReviewStatsUseCase } from './use-cases/get-review-stats.use-case';
 import { ListAdminReviewsUseCase } from './use-cases/list-admin-reviews.use-case';
 import { ListProductReviewsUseCase } from './use-cases/list-product-reviews.use-case';
-import { ReportReviewUseCase } from './use-cases/report-review.use-case';
 import { RemoveReviewUseCase } from './use-cases/remove-review.use-case';
 import { ReviewAssetService } from './use-cases/review-asset.service';
 import { SyncProductReviewStatsUseCase } from './use-cases/sync-product-review-stats.use-case';
 import { UpdateReviewUseCase } from './use-cases/update-review.use-case';
 
 @Module({
-  imports: [AssetsModule, NotificationModule],
+  imports: [AssetsModule],
   controllers: [ReviewController],
   providers: [
     ReviewService,
@@ -35,7 +33,6 @@ import { UpdateReviewUseCase } from './use-cases/update-review.use-case';
     ListProductReviewsUseCase,
     GetReviewStatsUseCase,
     RemoveReviewUseCase,
-    ReportReviewUseCase,
     SyncProductReviewStatsUseCase,
     PrismaService,
     AuthTokenService,

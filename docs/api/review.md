@@ -342,7 +342,9 @@ Backend trả về review sau khi update.
 
 ### Mục đích
 
-Báo cáo review có dấu hiệu sai phạm. Backend sẽ tạo notification loại `REVIEW_REPORTED` gửi tới các admin active để xử lý moderation.
+Báo cáo review có dấu hiệu sai phạm. Backend tạo bản ghi `ReviewReport` làm source of truth, đồng thời tạo notification loại `REVIEW_REPORTED` gửi tới admin.
+
+Chi tiết lifecycle report xem thêm: `docs/api/review-report.md`.
 
 ### Auth
 
@@ -375,6 +377,10 @@ Báo cáo review có dấu hiệu sai phạm. Backend sẽ tạo notification lo
 ```json
 {
   "reported": true,
+  "report": {
+    "id": "review-report-id",
+    "status": "PENDING"
+  },
   "notification_id": "notification-id"
 }
 ```
@@ -387,14 +393,15 @@ Notification sẽ có:
 - `source = SYSTEM`
 - `scope = ROLE`
 - `target_roles = [ADMIN]`
-- `metadata` gồm `review_id`, `product_id`, `product_name`, `product_slug`, `review_author_customer_id`, `review_author_username`, `reporter_user_id`, `reporter_email`, `reason`, `description`
+- `metadata` gồm `review_report_id`, `review_id`, `product_id`, `product_name`, `product_slug`, `review_author_customer_id`, `review_author_username`, `reporter_user_id`, `reporter_email`, `reason`
 
 ### Error cases
 
-| HTTP  | Message            | Ý nghĩa                           |
-| :---- | :----------------- | :-------------------------------- |
-| `401` | Unauthorized       | Chưa đăng nhập hoặc token lỗi     |
-| `404` | `Review not found` | Review được báo cáo không tồn tại |
+| HTTP  | Message                   | Ý nghĩa                            |
+| :---- | :------------------------ | :--------------------------------- |
+| `401` | Unauthorized              | Chưa đăng nhập hoặc token lỗi      |
+| `404` | `Review not found`        | Review được báo cáo không tồn tại  |
+| `409` | `Review already reported` | User đã report review này trước đó |
 
 ---
 

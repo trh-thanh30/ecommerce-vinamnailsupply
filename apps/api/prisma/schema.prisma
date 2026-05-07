@@ -42,6 +42,8 @@ model User {
   assets                  Asset[]
   created_notifications   Notification[]          @relation("NotificationCreatedBy")
   notification_recipients NotificationRecipient[]
+  reported_review_reports ReviewReport[]          @relation("ReviewReportReporter")
+  resolved_review_reports ReviewReport[]          @relation("ReviewReportResolver")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -614,49 +616,49 @@ model Payment {
 }
 
 model InvoiceSetting {
-  id                    String   @id @default("default")
-  template_key          String   @default("default")
-  brand_name            String   @default("Moonshie Gel & Polish")
-  logo_url              String?
-  business_address      String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
-  contact_email         String   @default("vinamsupply@gmail.com")
-  seller_name           String   @default("Moonshie Gel & Polish")
-  footer_note           String   @default("This invoice was generated electronically.")
-  payment_note          String?
-  invoice_title         String   @default("INVOICE")
-  invoice_number_label  String   @default("No")
-  invoice_date_label    String   @default("Date")
-  customer_label        String   @default("Customer")
-  payment_label         String   @default("Payment")
-  products_label        String   @default("Products")
-  price_label           String   @default("Price")
-  quantity_label        String   @default("Qty")
-  amount_label          String   @default("Amount")
-  subtotal_label        String   @default("Subtotal")
-  discount_label        String   @default("Discount")
-  shipping_label        String   @default("Shipping")
-  grand_total_label     String   @default("Grand")
-  sold_by_label         String   @default("Sold by")
+  id                   String   @id @default("default")
+  template_key         String   @default("default")
+  brand_name           String   @default("Moonshie Gel & Polish")
+  logo_url             String?
+  business_address     String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
+  contact_email        String   @default("vinamsupply@gmail.com")
+  seller_name          String   @default("Moonshie Gel & Polish")
+  footer_note          String   @default("This invoice was generated electronically.")
+  payment_note         String?
+  invoice_title        String   @default("INVOICE")
+  invoice_number_label String   @default("No")
+  invoice_date_label   String   @default("Date")
+  customer_label       String   @default("Customer")
+  payment_label        String   @default("Payment")
+  products_label       String   @default("Products")
+  price_label          String   @default("Price")
+  quantity_label       String   @default("Qty")
+  amount_label         String   @default("Amount")
+  subtotal_label       String   @default("Subtotal")
+  discount_label       String   @default("Discount")
+  shipping_label       String   @default("Shipping")
+  grand_total_label    String   @default("Grand")
+  sold_by_label        String   @default("Sold by")
   /// Per-template color palettes: { default: {primary,secondary,accent}, modern: {...}, receipt: {...} }
-  template_colors       Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
-  font_family           String   @default("Arial")
-  show_sku              Boolean  @default(true)
-  show_payment_status   Boolean  @default(true)
-  created_at            DateTime @default(now())
-  updated_at            DateTime @updatedAt
+  template_colors      Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
+  font_family          String   @default("Arial")
+  show_sku             Boolean  @default(true)
+  show_payment_status  Boolean  @default(true)
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
 
   @@map("invoice_setting")
 }
 
 /// Đánh giá sản phẩm của khách hàng sau khi mua
 model Review {
-  id            String        @id @default(uuid()) @db.Uuid
+  id            String         @id @default(uuid()) @db.Uuid
   /// ID khách hàng viết đánh giá
-  customer_id   String        @db.Uuid
+  customer_id   String         @db.Uuid
   /// ID sản phẩm được đánh giá
-  product_id    String        @db.Uuid
+  product_id    String         @db.Uuid
   /// ID order item (đảm bảo đã mua mới được review)
-  order_item_id String?       @unique @db.Uuid
+  order_item_id String?        @unique @db.Uuid
   /// Điểm đánh giá (1–5 sao)
   rating        Int
   /// Tiêu đề đánh giá (tùy chọn)
@@ -666,15 +668,16 @@ model Review {
   /// Danh sách ảnh đính kèm review
   images        String[]
   /// Review đã được xác minh (từ đơn mua thật)
-  is_verified   Boolean       @default(false)
+  is_verified   Boolean        @default(false)
   /// Review được duyệt (false nếu vi phạm) - Default is false for moderation
-  is_approved   Boolean       @default(false)
-  created_at    DateTime      @default(now())
-  updated_at    DateTime      @updatedAt
-  order_item    OrderItem?    @relation(fields: [order_item_id], references: [id])
-  product       Product       @relation(fields: [product_id], references: [id])
-  customer      Customer      @relation(fields: [customer_id], references: [id])
+  is_approved   Boolean        @default(false)
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  order_item    OrderItem?     @relation(fields: [order_item_id], references: [id])
+  product       Product        @relation(fields: [product_id], references: [id])
+  customer      Customer       @relation(fields: [customer_id], references: [id])
   review_images ReviewImage[]
+  reports       ReviewReport[]
 
   @@unique([customer_id, product_id])
   @@unique([customer_id, order_item_id])
@@ -692,6 +695,32 @@ model ReviewImage {
   asset     Asset  @relation(fields: [asset_id], references: [id], onDelete: Cascade)
 
   @@map("review_image")
+}
+
+/// Báo cáo review sai phạm từ người dùng.
+model ReviewReport {
+  id               String               @id @default(uuid()) @db.Uuid
+  review_id        String               @db.Uuid
+  reporter_user_id String               @db.Uuid
+  reason           review_report_reason
+  description      String?
+  status           review_report_status @default(PENDING)
+  resolved_by_id   String?              @db.Uuid
+  resolved_at      DateTime?
+  resolution_note  String?
+  created_at       DateTime             @default(now())
+  updated_at       DateTime             @updatedAt
+  review           Review               @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  reporter         User                 @relation("ReviewReportReporter", fields: [reporter_user_id], references: [id], onDelete: Cascade)
+  resolved_by      User?                @relation("ReviewReportResolver", fields: [resolved_by_id], references: [id], onDelete: SetNull)
+
+  @@unique([review_id, reporter_user_id])
+  @@index([review_id])
+  @@index([reporter_user_id])
+  @@index([status])
+  @@index([reason])
+  @@index([created_at])
+  @@map("review_report")
 }
 
 /// File / Tài nguyên được upload vào hệ thống
@@ -806,18 +835,18 @@ model ShippingCarrier {
 }
 
 model ShippingService {
-  id                  String          @id @default(uuid()) @db.Uuid
-  carrier_id          String          @db.Uuid
-  name                String
-  code                String          @unique
-  description         String?
-  supports_liquid     Boolean         @default(true)
-  supports_flammable  Boolean         @default(false)
-  is_active           Boolean         @default(true)
-  created_at          DateTime        @default(now())
-  updated_at          DateTime        @updatedAt
-  carrier             ShippingCarrier @relation(fields: [carrier_id], references: [id], onDelete: Cascade)
-  rates               ShippingRate[]
+  id                 String          @id @default(uuid()) @db.Uuid
+  carrier_id         String          @db.Uuid
+  name               String
+  code               String          @unique
+  description        String?
+  supports_liquid    Boolean         @default(true)
+  supports_flammable Boolean         @default(false)
+  is_active          Boolean         @default(true)
+  created_at         DateTime        @default(now())
+  updated_at         DateTime        @updatedAt
+  carrier            ShippingCarrier @relation(fields: [carrier_id], references: [id], onDelete: Cascade)
+  rates              ShippingRate[]
 
   @@index([carrier_id])
   @@map("shipping_service")
@@ -945,6 +974,20 @@ enum notification_delivery_status {
 enum notification_read_status {
   UNREAD
   READ
+}
+
+enum review_report_reason {
+  SPAM
+  OFFENSIVE
+  FAKE
+  IRRELEVANT
+  OTHER
+}
+
+enum review_report_status {
+  PENDING
+  RESOLVED
+  REJECTED
 }
 
 enum customer_tier {

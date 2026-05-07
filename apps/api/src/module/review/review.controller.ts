@@ -29,7 +29,6 @@ import { JwtAuthGuard } from 'app/common/guards/jwt-auth.guard';
 import { RolesGuard } from 'app/common/guards/roles.guard';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { ListAdminReviewsDto } from './dto/list-admin-reviews.dto';
-import { ReportReviewDto } from './dto/report-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { ReviewService } from './review.service';
 
@@ -92,19 +91,6 @@ export class ReviewController {
       updateReviewDto,
       files,
     );
-  }
-
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Report a review for admin moderation' })
-  @ApiParam({ name: 'id', description: 'Review id' })
-  @Post(':id/report')
-  @UseGuards(JwtAuthGuard)
-  report(
-    @CurrentUser() user: User,
-    @Param('id') id: string,
-    @Body() dto: ReportReviewDto,
-  ) {
-    return this.reviewService.report(id, user, dto);
   }
 
   @ApiBearerAuth()
