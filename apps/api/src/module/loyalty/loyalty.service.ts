@@ -5,6 +5,7 @@ import {
   PreviewLoyaltyRedemptionDto,
   RedeemLoyaltyPointsDto,
 } from './dto/loyalty.dto';
+import { Prisma } from '@prisma/client';
 import { UpdateLoyaltySettingDto } from './dto/loyalty-setting.dto';
 import { AdjustCustomerLoyaltyPointsUseCase } from './use-cases/adjust-customer-loyalty-points.use-case';
 import { AwardOrderLoyaltyPointsUseCase } from './use-cases/award-order-loyalty-points.use-case';
@@ -58,5 +59,22 @@ export class LoyaltyService {
 
   redeemPoints(customerId: string, dto: RedeemLoyaltyPointsDto) {
     return this.redeemLoyaltyPointsUseCase.execute(customerId, dto);
+  }
+
+  redeemPointsForCheckout(
+    customerId: string,
+    input: {
+      orderId: string;
+      points: number;
+      subtotal: number;
+      shippingFee: number;
+    },
+    tx: Prisma.TransactionClient,
+  ) {
+    return this.redeemLoyaltyPointsUseCase.redeemForCheckout(
+      customerId,
+      input,
+      tx,
+    );
   }
 }

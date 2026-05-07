@@ -67,6 +67,7 @@ model Customer {
   addresses              Address[]
   cart                   Cart?
   wishlist               Wishlist?
+  loyalty_enabled        Boolean         @default(false)
   loyalty_points_balance Int             @default(0)
   loyalty_ledgers        LoyaltyLedger[]
 

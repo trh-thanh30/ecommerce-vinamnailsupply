@@ -76,6 +76,28 @@ export class HandlePaymentSucceededUseCase {
         );
 
         await this.fulfillPaidOrderUseCase.execute(orderId, customerId, tx);
+        const loyaltyPoints = Number(intent.metadata.loyalty_points);
+        const loyaltySubtotal = Number(intent.metadata.loyalty_subtotal);
+        const loyaltyShippingFee = Number(intent.metadata.loyalty_shipping_fee);
+
+        if (
+          customerId &&
+          Number.isFinite(loyaltyPoints) &&
+          loyaltyPoints > 0 &&
+          Number.isFinite(loyaltySubtotal) &&
+          Number.isFinite(loyaltyShippingFee)
+        ) {
+          await this.loyaltyService.redeemPointsForCheckout(
+            customerId,
+            {
+              orderId,
+              points: loyaltyPoints,
+              subtotal: loyaltySubtotal,
+              shippingFee: loyaltyShippingFee,
+            },
+            tx,
+          );
+        }
         await this.incrementSoldCountUseCase.execute(
           orderId,
           order_status.DELIVERED,

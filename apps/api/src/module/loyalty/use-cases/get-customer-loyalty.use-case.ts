@@ -19,6 +19,9 @@ export class GetCustomerLoyaltyUseCase {
     return {
       setting,
       balance: customer.loyalty_points_balance,
+      is_enabled_for_customer: Boolean(
+        customer.user_id && customer.loyalty_enabled,
+      ),
     };
   }
 }

@@ -34,7 +34,15 @@ export default function EditCustomerPage() {
     phone: customer.phone,
     avatar_url: customer.user?.avatar_url || '',
     customer_tier: customer.user?.customer_tier || 'MEMBER',
+    loyalty_enabled: customer.loyalty_enabled,
   };
 
-  return <CustomerFormView mode="edit" customerId={id} initialData={initialData} />;
+  return (
+    <CustomerFormView
+      mode="edit"
+      customerId={id}
+      initialData={initialData}
+      isGuestCustomer={!customer.user_id}
+    />
+  );
 }

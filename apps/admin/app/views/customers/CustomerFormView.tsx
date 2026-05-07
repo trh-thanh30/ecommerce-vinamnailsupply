@@ -36,12 +36,14 @@ interface CustomerFormViewProps {
   customerId?: string;
   initialData?: Partial<CustomerUpdateFormValues>;
   mode?: 'create' | 'edit';
+  isGuestCustomer?: boolean;
 }
 
 export function CustomerFormView({
   customerId,
   initialData,
   mode = 'create',
+  isGuestCustomer = false,
 }: CustomerFormViewProps) {
   const router = useRouter();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -63,6 +65,7 @@ export function CustomerFormView({
       confirmPassword: '',
       avatar_url: '',
       customer_tier: 'MEMBER',
+      loyalty_enabled: false,
     },
   });
 
@@ -75,6 +78,7 @@ export function CustomerFormView({
       phone: initialData?.phone || '',
       avatar_url: initialData?.avatar_url || '',
       customer_tier: initialData?.customer_tier || 'MEMBER',
+      loyalty_enabled: initialData?.loyalty_enabled || false,
     },
   });
 
@@ -95,6 +99,7 @@ export function CustomerFormView({
         phone: initialData.phone || '',
         avatar_url: initialData.avatar_url || '',
         customer_tier: initialData.customer_tier || 'MEMBER',
+        loyalty_enabled: initialData.loyalty_enabled || false,
       });
       setEditAvatarFile(null);
     }
@@ -157,6 +162,7 @@ export function CustomerFormView({
       phone: initialData?.phone || '',
       avatar_url: initialData?.avatar_url || '',
       customer_tier: initialData?.customer_tier || 'MEMBER',
+      loyalty_enabled: initialData?.loyalty_enabled || false,
     };
     const payload = Object.fromEntries(
       Object.entries(nextData).filter(([key, value]) => {
@@ -176,6 +182,7 @@ export function CustomerFormView({
           phone: updatedCustomer.phone,
           avatar_url: updatedCustomer.user?.avatar_url || '',
           customer_tier: updatedCustomer.user?.customer_tier || 'MEMBER',
+          loyalty_enabled: updatedCustomer.loyalty_enabled,
         });
         toastSuccess('Customer information updated successfully');
       },
@@ -272,6 +279,7 @@ export function CustomerFormView({
               avatarFile={editAvatarFile}
               onAvatarFileChange={setEditAvatarFile}
               isPending={isInfoSubmitting}
+              showLoyaltyToggle={!isGuestCustomer}
               footer={
                 <Button type="submit" disabled={isInfoSubmitting}>
                   {isInfoSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

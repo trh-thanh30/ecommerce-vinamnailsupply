@@ -1,5 +1,11 @@
 'use client';
 
+import { DataTable, type Column } from '@/app/components/data-table/data-table';
+import type { Customer } from '@/app/features/customers/api/customer.api';
+import {
+  useLoyaltyEligibleCustomers,
+  useUpdateCustomerLoyaltyEnabled,
+} from '@/app/features/customers/hooks/use-customers';
 import {
   useLoyaltySetting,
   useUpdateLoyaltySetting,
@@ -11,8 +17,8 @@ import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type ExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
 type RedemptionMode = 'ORDER_DISCOUNT' | 'PRODUCT_SUBTOTAL';
@@ -57,9 +63,27 @@ const expirationLabels: Record<ExpirationMode, string> = {
 export function LoyaltyPointsSettingsView() {
   const toast = useToast();
   const { data: loyaltySetting, isLoading } = useLoyaltySetting();
+  const { data: loyaltyCustomers = [], isLoading: isCustomersLoading } =
+    useLoyaltyEligibleCustomers();
   const updateLoyaltySetting = useUpdateLoyaltySetting();
+  const updateCustomerLoyalty = useUpdateCustomerLoyaltyEnabled();
   const [settings, setSettings] = useState<LoyaltySettings>(defaultSettings);
+  const [customerPage, setCustomerPage] = useState(1);
+  const [customerPageSize, setCustomerPageSize] = useState(10);
   const disabled = isLoading || updateLoyaltySetting.isPending;
+  const customerToggleDisabled = isCustomersLoading || updateCustomerLoyalty.isPending;
+  const enabledCustomerCount = loyaltyCustomers.filter(
+    (customer) => customer.loyalty_enabled,
+  ).length;
+  const allCustomersEnabled =
+    loyaltyCustomers.length > 0 && enabledCustomerCount === loyaltyCustomers.length;
+  const allCustomerChecked =
+    allCustomersEnabled || (enabledCustomerCount > 0 ? 'indeterminate' : false);
+  const customerTotalPages = Math.max(1, Math.ceil(loyaltyCustomers.length / customerPageSize));
+  const paginatedCustomers = useMemo(() => {
+    const start = (customerPage - 1) * customerPageSize;
+    return loyaltyCustomers.slice(start, start + customerPageSize);
+  }, [customerPage, customerPageSize, loyaltyCustomers]);
 
   const preview = useMemo(() => {
     const sampleOrderValue = 50;
@@ -93,6 +117,12 @@ export function LoyaltyPointsSettingsView() {
     });
   }, [loyaltySetting]);
 
+  useEffect(() => {
+    if (customerPage > customerTotalPages) {
+      setCustomerPage(customerTotalPages);
+    }
+  }, [customerPage, customerTotalPages]);
+
   const handleSave = async () => {
     try {
       await updateLoyaltySetting.mutateAsync({
@@ -119,8 +149,84 @@ export function LoyaltyPointsSettingsView() {
     toast.success('Loyalty settings reset to defaults');
   };
 
+  const handleCustomerToggle = useCallback(
+    async (customerId: string, loyaltyEnabled: boolean) => {
+      try {
+        await updateCustomerLoyalty.mutateAsync({
+          customer_ids: [customerId],
+          loyalty_enabled: loyaltyEnabled,
+        });
+        toast.success('Customer loyalty setting updated');
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Failed to update customer loyalty setting';
+        toast.error(message);
+      }
+    },
+    [toast, updateCustomerLoyalty],
+  );
+
+  const handleAllCustomerToggle = useCallback(
+    async (loyaltyEnabled: boolean) => {
+      try {
+        await updateCustomerLoyalty.mutateAsync({
+          all: true,
+          loyalty_enabled: loyaltyEnabled,
+        });
+        toast.success(
+          loyaltyEnabled
+            ? 'Loyalty enabled for all registered customers'
+            : 'Loyalty disabled for all registered customers',
+        );
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Failed to update customer loyalty settings';
+        toast.error(message);
+      }
+    },
+    [toast, updateCustomerLoyalty],
+  );
+
+  const customerColumns = useMemo<Column<Customer>[]>(
+    () => [
+      {
+        header: 'Customer',
+        cell: (customer) => (
+          <div className="min-w-0">
+            <p className="truncate font-medium">
+              {customer.user?.full_name || customer.username || customer.email}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
+          </div>
+        ),
+      },
+      {
+        header: 'Phone',
+        className: 'text-muted-foreground',
+        cell: (customer) => customer.phone || '-',
+      },
+      {
+        header: 'Points',
+        className: 'text-right',
+        cell: (customer) => customer.loyalty_points_balance.toLocaleString(),
+      },
+      {
+        header: 'Enabled',
+        className: 'text-center',
+        cell: (customer) => (
+          <Checkbox
+            checked={customer.loyalty_enabled}
+            disabled={customerToggleDisabled}
+            onCheckedChange={(checked) => handleCustomerToggle(customer.id, checked === true)}
+          />
+        ),
+      },
+    ],
+    [customerToggleDisabled, handleCustomerToggle],
+  );
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-10">
+    <div className="mx-auto max-w-7xl space-y-6 pb-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">Loyalty Points</h1>
@@ -140,7 +246,7 @@ export function LoyaltyPointsSettingsView() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -361,9 +467,54 @@ export function LoyaltyPointsSettingsView() {
               </label>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" />
+                Customer Access
+              </CardTitle>
+              <CardDescription>
+                Choose which registered customers can earn and redeem loyalty points.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <label className="flex items-center justify-between rounded-lg border bg-muted/20 p-4">
+                <span className="space-y-1">
+                  <span className="block text-sm font-medium">Enable all registered customers</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {enabledCustomerCount.toLocaleString()} of{' '}
+                    {loyaltyCustomers.length.toLocaleString()} registered customers enabled.
+                  </span>
+                </span>
+                <Checkbox
+                  checked={allCustomerChecked}
+                  disabled={customerToggleDisabled || loyaltyCustomers.length === 0}
+                  onCheckedChange={(checked) => handleAllCustomerToggle(checked === true)}
+                />
+              </label>
+
+              <DataTable
+                data={paginatedCustomers}
+                columns={customerColumns}
+                isLoading={isCustomersLoading}
+                emptyMessage="No registered customers found."
+                currentPage={customerPage}
+                pageSize={customerPageSize}
+                totalItems={loyaltyCustomers.length}
+                totalPages={customerTotalPages}
+                onPageChange={setCustomerPage}
+                onPageSizeChange={(size) => {
+                  setCustomerPageSize(size);
+                  setCustomerPage(1);
+                }}
+                getRowId={(customer) => customer.id}
+              />
+            </CardContent>
+          </Card>
         </div>
 
-        <Card className="h-fit">
+        <Card className="h-fit xl:sticky xl:top-6">
           <CardHeader>
             <CardTitle>Rule Preview</CardTitle>
             <CardDescription>Example based on a sample order.</CardDescription>
@@ -376,23 +527,27 @@ export function LoyaltyPointsSettingsView() {
               </p>
             </div>
             <div className="grid gap-3">
-              <div className="flex items-center justify-between border-b pb-3 text-sm">
-                <span className="text-muted-foreground">Earned points</span>
-                <span className="font-semibold">{preview.earnedPoints.toLocaleString()}</span>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 border-b pb-3 text-sm">
+                <span className="min-w-0 text-muted-foreground">Earned points</span>
+                <span className="whitespace-nowrap font-semibold">
+                  {preview.earnedPoints.toLocaleString()}
+                </span>
               </div>
-              <div className="flex items-center justify-between border-b pb-3 text-sm">
-                <span className="text-muted-foreground">Redeem value</span>
-                <span className="font-semibold">
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 border-b pb-3 text-sm">
+                <span className="min-w-0 text-muted-foreground">Redeem value</span>
+                <span className="whitespace-nowrap font-semibold">
                   {currencyFormatter.format(preview.redeemValue)}
                 </span>
               </div>
-              <div className="flex items-center justify-between border-b pb-3 text-sm">
-                <span className="text-muted-foreground">Award state</span>
-                <span className="font-semibold">Delivered orders only</span>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 border-b pb-3 text-sm">
+                <span className="min-w-0 text-muted-foreground">Award state</span>
+                <span className="max-w-40 text-right font-semibold">Delivered orders only</span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Expiration</span>
-                <span className="font-semibold">{expirationLabels[settings.expirationMode]}</span>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 text-sm">
+                <span className="min-w-0 text-muted-foreground">Expiration</span>
+                <span className="max-w-40 text-right font-semibold">
+                  {expirationLabels[settings.expirationMode]}
+                </span>
               </div>
             </div>
           </CardContent>

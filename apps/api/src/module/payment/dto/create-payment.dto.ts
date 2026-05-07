@@ -1,6 +1,14 @@
 // payment/dto/create-payment.dto.ts
 import { payment_method } from '@prisma/client';
-import { IsArray, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsArray,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+} from 'class-validator';
 
 export class CreatePaymentDto {
   @IsOptional()
@@ -19,6 +27,11 @@ export class CreatePaymentDto {
   @IsOptional()
   @IsString()
   coupon_code?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  loyalty_points?: number;
 
   @IsOptional()
   @IsEnum(payment_method)

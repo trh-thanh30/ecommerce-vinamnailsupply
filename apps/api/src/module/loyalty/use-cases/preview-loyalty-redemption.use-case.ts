@@ -20,6 +20,11 @@ export class PreviewLoyaltyRedemptionUseCase {
     if (!setting.is_enabled) {
       throw new BadRequestError('Loyalty points are disabled');
     }
+    if (!customer.user_id || !customer.loyalty_enabled) {
+      throw new BadRequestError(
+        'Loyalty points are not enabled for this customer',
+      );
+    }
     if (dto.points < setting.min_points_to_redeem) {
       throw new BadRequestError(
         `Minimum ${setting.min_points_to_redeem} points required to redeem`,
@@ -27,6 +32,11 @@ export class PreviewLoyaltyRedemptionUseCase {
     }
     if (customer.loyalty_points_balance <= 0) {
       throw new BadRequestError('No loyalty points available to redeem');
+    }
+    if (customer.loyalty_points_balance < setting.min_points_to_redeem) {
+      throw new BadRequestError(
+        `Minimum ${setting.min_points_to_redeem} points required to redeem`,
+      );
     }
 
     return calculateRedemptionPreview({

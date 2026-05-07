@@ -34,6 +34,17 @@ export class AwardOrderLoyaltyPointsUseCase {
       if (!setting.is_enabled) {
         return null;
       }
+      if (!order.customer_id) {
+        return null;
+      }
+
+      const customer = await this.loyaltyRepository.findCustomerById(
+        order.customer_id,
+        tx,
+      );
+      if (!customer?.user_id || !customer.loyalty_enabled) {
+        return null;
+      }
 
       const latestPayment = order.payments[0];
       const isCodOrder =

@@ -107,4 +107,10 @@ export class LoyaltyRepository {
       where: { order_id: orderId, type: loyalty_transaction_type.EARN },
     });
   }
+
+  findRedeemLedgerForOrder(orderId: string, client: DbClient = this.prisma) {
+    return client.loyaltyLedger.findFirst({
+      where: { order_id: orderId, type: loyalty_transaction_type.REDEEM },
+    });
+  }
 }
