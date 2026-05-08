@@ -1,13 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { reviewApi, type CreateReviewPayload, type UpdateReviewPayload } from '../api/review.api';
+import {
+  reviewApi,
+  type CreateReviewPayload,
+  type CreateReviewReportPayload,
+  type UpdateReviewPayload,
+} from '../api/review.api';
 import { ReviewQueryParams } from '@repo/shared';
+import { useAuthStore } from '../(shop)/store/useAuthStore';
 
 /**
  * Hook to fetch reviews for a specific product
  */
 export const useReviews = (productId: string, params?: ReviewQueryParams) => {
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+
   return useQuery({
-    queryKey: ['reviews', productId, params],
+    queryKey: ['reviews', productId, params, userId],
     queryFn: () => reviewApi.getProductReviews(productId, params),
     enabled: !!productId,
   });
@@ -69,5 +77,15 @@ export const useUpdateReview = () => {
       queryClient.invalidateQueries({ queryKey: ['can-review'] });
       queryClient.invalidateQueries({ queryKey: ['product'] });
     },
+  });
+};
+
+/**
+ * Hook to report a review for moderation
+ */
+export const useReportReview = () => {
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: CreateReviewReportPayload }) =>
+      reviewApi.reportReview(id, data),
   });
 };

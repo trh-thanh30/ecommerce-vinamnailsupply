@@ -16,6 +16,24 @@ export interface UpdateReviewPayload extends Partial<CreateReviewDto> {
   imageFiles?: File[];
 }
 
+export type ReviewReportReason = 'SPAM' | 'OFFENSIVE' | 'FAKE' | 'IRRELEVANT' | 'OTHER';
+
+export interface CreateReviewReportPayload {
+  reason: ReviewReportReason;
+  description?: string;
+}
+
+export interface ReviewReportResponse {
+  reported: boolean;
+  report: {
+    id: string;
+    review_id: string;
+    reason: ReviewReportReason;
+    status: 'PENDING' | 'RESOLVED' | 'REJECTED';
+  };
+  notification_id: string;
+}
+
 export interface ReviewListResponse {
   items: Review[];
   meta: {
@@ -136,6 +154,17 @@ export const reviewApi = {
     const response = await http.patch<ApiResponse<Review>>(`/review/${id}`, formData, {
       headers: { 'Content-Type': undefined },
     });
+    return response.data.data;
+  },
+
+  /**
+   * Report a review for admin moderation
+   */
+  reportReview: async (id: string, data: CreateReviewReportPayload) => {
+    const response = await http.post<ApiResponse<ReviewReportResponse>>(
+      `/review/${id}/report`,
+      data,
+    );
     return response.data.data;
   },
 };

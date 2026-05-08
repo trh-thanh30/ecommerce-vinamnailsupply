@@ -301,11 +301,13 @@ export default function ReviewList({ product }: { product: Product }) {
                 author={review.customer?.username || 'Customer'}
                 rating={review.rating}
                 date={review.created_at}
-                updatedAt={review.updated_at}
+                editedAt={review.edited_at}
                 comment={review.content}
                 title={review.title}
                 images={getReviewImageUrls(review)}
                 isVerified={review.is_verified}
+                hasPendingReportByMe={review.has_pending_report_by_me}
+                isOwnReview={review.is_mine}
               />
             ))
           ) : (

@@ -1,7 +1,19 @@
 'use client';
 
-import { Clock3, User } from 'lucide-react';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { useReportReview } from '@/app/hooks/useReview';
+import type { ReviewReportReason } from '@/app/api/review.api';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/dialog';
+import { CheckCircle2, Clock3, Flag, Loader2, Send, User } from 'lucide-react';
 import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import { toast } from 'react-hot-toast';
 import StarRating from '../ui/StarRating';
 
 export interface ReviewItemProps {
@@ -9,28 +21,38 @@ export interface ReviewItemProps {
   author: string;
   rating: number;
   date: string;
-  updatedAt?: string;
+  editedAt?: string | null;
   comment: string;
   title?: string;
   images?: string[];
   isVerified?: boolean;
+  hasPendingReportByMe?: boolean;
+  isOwnReview?: boolean;
 }
 
-const isUpdatedReview = (createdAt: string, updatedAt?: string) => {
-  if (!updatedAt) return false;
+const REPORT_REASONS: { value: ReviewReportReason; label: string }[] = [
+  { value: 'SPAM', label: 'Spam' },
+  { value: 'OFFENSIVE', label: 'Offensive' },
+  { value: 'FAKE', label: 'Fake review' },
+  { value: 'IRRELEVANT', label: 'Irrelevant' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+const isEditedReview = (createdAt: string, editedAt?: string | null) => {
+  if (!editedAt) return false;
 
   const createdTime = new Date(createdAt).getTime();
-  const updatedTime = new Date(updatedAt).getTime();
+  const editedTime = new Date(editedAt).getTime();
 
-  if (Number.isNaN(createdTime) || Number.isNaN(updatedTime)) {
+  if (Number.isNaN(createdTime) || Number.isNaN(editedTime)) {
     return false;
   }
 
-  return updatedTime - createdTime > 1000;
+  return editedTime - createdTime > 1000;
 };
 
-const formatReviewUpdatedAt = (updatedAt: string) =>
-  new Date(updatedAt).toLocaleString('en-US', {
+const formatReviewEditedAt = (editedAt: string) =>
+  new Date(editedAt).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -46,34 +68,108 @@ const formatReviewCreatedAt = (createdAt: string) =>
   });
 
 export default function ReviewItem({
+  id,
   author,
   rating,
   date,
-  updatedAt,
+  editedAt,
   comment,
   title,
   images = [],
   isVerified = false,
+  hasPendingReportByMe = false,
+  isOwnReview = false,
 }: ReviewItemProps) {
-  const wasUpdated = isUpdatedReview(date, updatedAt);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const setShowAuthModal = useAuthStore((state) => state.setShowAuthModal);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const [hasReported, setHasReported] = useState(hasPendingReportByMe);
+  const [reason, setReason] = useState<ReviewReportReason>('SPAM');
+  const [description, setDescription] = useState('');
+  const reportReviewMutation = useReportReview();
+  const wasEdited = isEditedReview(date, editedAt);
+
+  useEffect(() => {
+    setHasReported(hasPendingReportByMe);
+  }, [hasPendingReportByMe]);
+
+  const handleOpenReport = () => {
+    if (isOwnReview) {
+      return;
+    }
+
+    if (hasReported) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    setIsReportOpen(true);
+  };
+
+  const handleSubmitReport = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    const toastId = toast.loading('Submitting report...');
+
+    try {
+      await reportReviewMutation.mutateAsync({
+        id,
+        data: {
+          reason,
+          description: description.trim() || undefined,
+        },
+      });
+
+      toast.success('Review report submitted', { id: toastId });
+      setHasReported(true);
+      setDescription('');
+      setReason('SPAM');
+      setIsReportOpen(false);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to submit report';
+      if (errorMessage.toLowerCase().includes('pending report')) {
+        setHasReported(true);
+        setIsReportOpen(false);
+      }
+      toast.error(errorMessage, { id: toastId });
+    }
+  };
 
   return (
     <div className="py-8 border-b border-zinc-100 last:border-0 flex flex-col gap-4">
       {/* 1. User Profile & Verified Badge (MOVED TO TOP) */}
-      <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-zinc-50 border border-zinc-100 flex items-center justify-center text-primary-400">
-          <User size={16} />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-widest text-zinc-900">
-            {author}
-          </span>
-          {isVerified && (
-            <span className="px-2 py-0.5 bg-primary-400 text-xs font-semibold text-white uppercase tracking-widest rounded-sm">
-              Verified
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-zinc-50 border border-zinc-100 flex items-center justify-center text-primary-400">
+            <User size={16} />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-widest text-zinc-900">
+              {author}
             </span>
-          )}
+            {isVerified && (
+              <span className="px-2 py-0.5 bg-primary-400 text-xs font-semibold text-white uppercase tracking-widest rounded-sm">
+                Verified
+              </span>
+            )}
+          </div>
         </div>
+
+        {!isOwnReview && (
+          <button
+            type="button"
+            disabled={hasReported}
+            onClick={handleOpenReport}
+            className="inline-flex h-8 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 cursor-pointer disabled:cursor-default disabled:text-zinc-300 disabled:hover:text-zinc-300"
+          >
+            {hasReported ? <CheckCircle2 size={13} /> : <Flag size={13} />}
+            {hasReported ? 'Reported' : 'Report'}
+          </button>
+        )}
       </div>
 
       {/* 2. Stars and Date */}
@@ -84,11 +180,11 @@ export default function ReviewItem({
             {formatReviewCreatedAt(date)}
           </span>
         </div>
-        {wasUpdated && updatedAt && (
+        {wasEdited && editedAt && (
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-500">
             <Clock3 size={12} className="text-primary-400" />
             <span className="uppercase tracking-wider text-zinc-400">Updated</span>
-            <span className="text-zinc-600">{formatReviewUpdatedAt(updatedAt)}</span>
+            <span className="text-zinc-600">{formatReviewEditedAt(editedAt)}</span>
           </span>
         )}
       </div>
@@ -118,6 +214,77 @@ export default function ReviewItem({
           </div>
         )}
       </div>
+
+      <Dialog open={isReportOpen} onOpenChange={setIsReportOpen}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-none border-zinc-100 p-0">
+          <DialogHeader className="border-b border-zinc-100 px-5 py-5 text-left">
+            <DialogTitle className="text-base font-semibold uppercase tracking-tight text-primary-400">
+              Report Review
+            </DialogTitle>
+            <DialogDescription className="text-sm text-zinc-500">
+              This report will be sent to our moderation team.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmitReport} className="space-y-5 px-5 py-5">
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-widest text-primary-400">
+                Reason
+              </label>
+              <select
+                value={reason}
+                disabled={reportReviewMutation.isPending}
+                onChange={(event) => setReason(event.target.value as ReviewReportReason)}
+                className="h-11 w-full border-b-2 border-zinc-100 bg-transparent text-sm font-semibold text-zinc-900 outline-none transition-colors focus:border-primary-400 disabled:opacity-60"
+              >
+                {REPORT_REASONS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-widest text-primary-400">
+                Details
+              </label>
+              <textarea
+                rows={4}
+                maxLength={1000}
+                value={description}
+                disabled={reportReviewMutation.isPending}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Add context for the moderation team"
+                className="w-full resize-none border-b-2 border-zinc-100 bg-transparent px-0 py-3 text-sm font-medium text-zinc-700 outline-none transition-colors focus:border-primary-400 disabled:opacity-60"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-4 border-t border-zinc-100 pt-5">
+              <button
+                type="button"
+                disabled={reportReviewMutation.isPending}
+                onClick={() => setIsReportOpen(false)}
+                className="h-10 text-xs font-semibold uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 disabled:opacity-60 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={reportReviewMutation.isPending}
+                className="inline-flex h-10 items-center justify-center gap-2 bg-primary-400 px-5 text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:bg-primary-500 disabled:opacity-70 cursor-pointer"
+              >
+                {reportReviewMutation.isPending ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Send size={14} />
+                )}
+                Submit
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

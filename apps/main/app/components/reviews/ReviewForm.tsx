@@ -8,6 +8,11 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import StarRating from '../ui/StarRating';
 
+const REVIEW_TITLE_MIN_LENGTH = 3;
+const REVIEW_TITLE_MAX_LENGTH = 120;
+const REVIEW_CONTENT_MIN_LENGTH = 10;
+const REVIEW_CONTENT_MAX_LENGTH = 1000;
+
 interface ReviewFormProps {
   productId: string;
   orderItemId: string;
@@ -81,8 +86,19 @@ export default function ReviewForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedTitle = title.trim();
+    const trimmedComment = comment.trim();
+
     if (rating === 0) {
       toast.error('Please select a rating');
+      return;
+    }
+    if (trimmedTitle.length < REVIEW_TITLE_MIN_LENGTH) {
+      toast.error(`Review title must be at least ${REVIEW_TITLE_MIN_LENGTH} characters`);
+      return;
+    }
+    if (trimmedComment.length < REVIEW_CONTENT_MIN_LENGTH) {
+      toast.error(`Review message must be at least ${REVIEW_CONTENT_MIN_LENGTH} characters`);
       return;
     }
 
@@ -99,8 +115,8 @@ export default function ReviewForm({
           data: {
             order_item_id: orderItemId,
             rating,
-            title,
-            content: comment,
+            title: trimmedTitle,
+            content: trimmedComment,
             images: existingImages.map((image) => image.id),
             imageFiles: images,
           },
@@ -110,8 +126,8 @@ export default function ReviewForm({
           product_id: productId,
           order_item_id: orderItemId,
           rating,
-          title,
-          content: comment,
+          title: trimmedTitle,
+          content: trimmedComment,
           imageFiles: images,
         });
       }
@@ -169,12 +185,17 @@ export default function ReviewForm({
             <input
               type="text"
               required
+              minLength={REVIEW_TITLE_MIN_LENGTH}
+              maxLength={REVIEW_TITLE_MAX_LENGTH}
               value={title}
               disabled={isSubmitting}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Give your review a title"
               className="w-full px-4 py-4 border-b-2 border-zinc-100 focus:border-primary-400 outline-none transition-all text-sm font-semibold text-zinc-900 bg-transparent"
             />
+            <p className="text-right text-[10px] font-medium text-zinc-400">
+              {title.length}/{REVIEW_TITLE_MAX_LENGTH}
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -184,12 +205,17 @@ export default function ReviewForm({
             <textarea
               rows={5}
               required
+              minLength={REVIEW_CONTENT_MIN_LENGTH}
+              maxLength={REVIEW_CONTENT_MAX_LENGTH}
               value={comment}
               disabled={isSubmitting}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Start writing here..."
               className="w-full px-4 py-4 border-b-2 border-zinc-100 focus:border-primary-400 outline-none transition-all text-sm font-medium text-zinc-700 bg-transparent resize-none"
             />
+            <p className="text-right text-[10px] font-medium text-zinc-400">
+              {comment.length}/{REVIEW_CONTENT_MAX_LENGTH}
+            </p>
           </div>
           <div className="space-y-4">
             <label className="text-xs font-semibold text-primary-400 uppercase tracking-widest block">
