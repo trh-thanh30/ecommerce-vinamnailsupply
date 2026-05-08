@@ -49,3 +49,9 @@ export const useUpdateOrderStatus = () => {
     },
   });
 };
+
+export const useSendOrderConfirmationEmail = () => {
+  return useMutation({
+    mutationFn: (order_code: string) => orderApi.sendConfirmationEmail(order_code),
+  });
+};

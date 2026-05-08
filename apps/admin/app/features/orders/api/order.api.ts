@@ -48,6 +48,13 @@ export const orderApi = {
   },
 
   /**
+   * Queue order confirmation email for customer/admin recipients
+   */
+  sendConfirmationEmail: async (order_code: string): Promise<void> => {
+    await http.post(`/order/admin/${order_code}/send-confirmation-email`);
+  },
+
+  /**
    * Get global order statistics
    */
   getStats: async (): Promise<GlobalOrderStats> => {
