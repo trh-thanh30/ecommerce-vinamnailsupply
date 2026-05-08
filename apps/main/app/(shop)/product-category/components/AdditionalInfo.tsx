@@ -5,11 +5,16 @@ export default function AdditionalInfo({ product }: { product: Product }) {
     ?.map((tag) => tag.name)
     .filter(Boolean)
     .join(', ');
+
+  const formatCount = (value?: number) => (value ?? 0).toLocaleString();
+
   const infoData = [
     { label: 'SKU', value: product.sku || product.id.slice(-8) },
     { label: 'CATEGORY', value: product.category_name, hiddenOnMobile: true },
     { label: 'BRAND', value: product.brand_name || 'Professional' },
     { label: 'TAGS', value: tags || 'N/A' },
+    { label: 'VIEWS', value: formatCount(product.view_count) },
+    ...(product.sold_count > 0 ? [{ label: 'SOLD', value: formatCount(product.sold_count) }] : []),
   ];
 
   return (

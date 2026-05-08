@@ -408,7 +408,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
         });
 
         const { order_code } = response.data.data.order;
-        handleSuccessRedirect('🎉 Order placed! You can pay on delivery.', order_code);
+        handleSuccessRedirect('🎉 Order placed successfully!', order_code);
       }
     } catch (error: unknown) {
       console.error('[Checkout] onSubmit error:', error);

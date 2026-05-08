@@ -40,19 +40,24 @@ export function validatePhysicalShippingFields(input: {
   height?: number;
   parcel_type?: string;
 }) {
-  if (input.is_physical === false) {
-    return;
+  const numericFields: Array<
+    keyof Pick<typeof input, 'weight' | 'length' | 'width' | 'height'>
+  > = ['weight', 'length', 'width', 'height'];
+
+  for (const field of numericFields) {
+    const value = input[field];
+    if (value === undefined || value === null) continue;
+    if (!Number.isFinite(value) || value < 0) {
+      throw new BadRequestException(`${field} must be at least 0`);
+    }
   }
 
-  const requiredFields: Array<keyof typeof input> = ['weight', 'parcel_type'];
-  const missingFields = requiredFields.filter((field) => {
-    const value = input[field];
-    return value === undefined || value === null || value === '';
-  });
-
-  if (missingFields.length > 0) {
+  if (
+    input.parcel_type !== undefined &&
+    !['LETTER', 'LARGE_LETTER', 'SMALL_PARCEL'].includes(input.parcel_type)
+  ) {
     throw new BadRequestException(
-      `Physical products require: ${missingFields.join(', ')}`,
+      'Parcel type must be LETTER, LARGE_LETTER, or SMALL_PARCEL',
     );
   }
 }

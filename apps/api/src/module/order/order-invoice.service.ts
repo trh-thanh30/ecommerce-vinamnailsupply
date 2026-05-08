@@ -50,6 +50,20 @@ export class OrderInvoiceService {
       throw new NotFoundError('Invoice');
     }
 
+    return this.createInvoicePdf(order);
+  }
+
+  async generateAdminInvoicePdf(orderCode: string) {
+    const order = await this.orderRepository.findInvoiceByCode(orderCode);
+
+    if (!order) {
+      throw new NotFoundError('Invoice');
+    }
+
+    return this.createInvoicePdf(order);
+  }
+
+  private async createInvoicePdf(order: NonNullable<InvoiceOrder>) {
     const setting = await this.invoiceSettingService.getSetting();
 
     return {

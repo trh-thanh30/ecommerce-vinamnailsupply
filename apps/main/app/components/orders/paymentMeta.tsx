@@ -5,6 +5,14 @@ import { cn } from '@/lib/utils';
 
 export const getLatestPayment = (order: Order) => order.payments?.[0];
 
+export const canRetryPayment = (order: Order) => {
+  const latestPayment = getLatestPayment(order);
+  return (
+    order.status === 'PENDING' &&
+    Boolean(latestPayment && latestPayment.payment_method !== 'CASH_ON_DELIVERY')
+  );
+};
+
 export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
   switch (method) {
     case 'STRIPE':

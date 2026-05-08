@@ -49,7 +49,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <AuthGuard>
-      <div className="flex min-h-dvh bg-muted/30 lg:h-screen lg:overflow-hidden">
+      <div className="fixed inset-0 flex overflow-hidden bg-muted/30">
         <Sidebar />
         {isSidebarMobileOpen && (
           <button
@@ -61,7 +61,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         )}
         <div
           className={cn(
-            'flex min-w-0 flex-1 flex-col transition-all duration-300 ease-in-out min-h-dvh overflow-x-hidden lg:h-screen lg:overflow-hidden',
+            'flex h-dvh min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-in-out',
             'pl-0 lg:pl-72',
             isCollapsed && 'lg:pl-20',
           )}
@@ -69,7 +69,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Navbar key={pathname} />
           <main
             ref={mainRef}
-            className="flex-1 overflow-x-hidden p-3 animate-in fade-in duration-500 sm:p-4 lg:overflow-y-auto lg:overscroll-contain lg:p-6"
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3 animate-in fade-in duration-500 sm:p-4 lg:p-6"
           >
             <div className="mx-auto min-w-0">{children}</div>
           </main>

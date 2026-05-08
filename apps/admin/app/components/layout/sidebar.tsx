@@ -205,13 +205,13 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'custom-scrollbar fixed left-0 top-0 z-40 h-screen overflow-y-auto overscroll-contain border-r bg-background transition-all duration-300 ease-in-out',
+        'fixed left-0 top-0 z-40 h-dvh max-h-dvh overflow-hidden overscroll-contain border-r bg-background transition-all duration-300 ease-in-out',
         'w-72 -translate-x-full shadow-xl lg:translate-x-0 lg:shadow-none',
         isSidebarMobileOpen && 'translate-x-0',
         isCollapsed ? 'lg:w-20' : 'lg:w-72',
       )}
     >
-      <div className="flex h-full flex-col px-3 py-4">
+      <div className="flex h-full min-h-0 flex-col px-3 py-4">
         <div className="relative mb-4 flex items-center justify-between px-2">
           {!isCompact ? (
             <Link href="/" className="mx-auto flex items-center justify-center">
@@ -242,7 +242,7 @@ export function Sidebar() {
           )}
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto pr-1">
+        <nav className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))] pr-1">
           {sidebarGroups.map((group) => (
             <div key={group.label} className="space-y-2">
               {!isCompact && (

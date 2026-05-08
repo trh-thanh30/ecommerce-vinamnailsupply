@@ -2,6 +2,7 @@
 
 import { reviewApi } from '@/app/api/review.api';
 import {
+  canRetryPayment,
   getLatestPayment,
   getPaymentMethodLabel,
   PaymentStatusBadge,
@@ -304,7 +305,7 @@ export function OrderDetailDialog({
             </div>
 
             {/* Retry Payment CTA for PENDING orders */}
-            {order.status === 'PENDING' && (
+            {canRetryPayment(order) && (
               <div className="bg-amber-50/70 rounded-2xl border border-amber-200 p-5 space-y-3">
                 <div className="flex items-center gap-2">
                   <RefreshCw size={16} className="text-amber-600" />

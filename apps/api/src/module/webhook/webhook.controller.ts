@@ -1,8 +1,3 @@
-import { Request } from 'express';
-import { WebhookService } from './webhook.service';
-import { stripeConfig } from 'app/config';
-import type { ConfigType } from '@nestjs/config';
-import Stripe from 'stripe';
 import {
   Controller,
   Inject,
@@ -11,8 +6,13 @@ import {
   type RawBodyRequest,
   Req,
 } from '@nestjs/common';
-import { BadRequestError } from 'app/common/response';
+import type { ConfigType } from '@nestjs/config';
 import { Public } from 'app/common/decorators/public.decorator';
+import { BadRequestError } from 'app/common/response';
+import { stripeConfig } from 'app/config';
+import { Request } from 'express';
+import Stripe from 'stripe';
+import { WebhookService } from './webhook.service';
 
 @Controller(['webhook', 'webhooks'])
 export class WebhookController {
@@ -30,7 +30,6 @@ export class WebhookController {
   async handleWebhook(@Req() req: RawBodyRequest<Request>) {
     const sigHeader = req.headers['stripe-signature'];
     const signature = Array.isArray(sigHeader) ? sigHeader[0] : sigHeader;
-
     if (!signature) {
       throw new BadRequestError('Missing stripe-signature header');
     }

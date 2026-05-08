@@ -24,10 +24,11 @@ export default function LoginPage() {
         <div className="relative flex items-center justify-center">
           <Loader2 className="h-15 w-15 text-primary animate-spin" />
         </div>
+
         <div className="flex flex-col items-center gap-1">
           <h2 className="text-xl font-semibold tracking-tight">Securing your session</h2>
           <p className="text-sm text-muted-foreground animate-pulse">
-            Verifying credentials and preparing dashboard...
+            Verifying credentials and preparing dashboard....
           </p>
         </div>
       </div>

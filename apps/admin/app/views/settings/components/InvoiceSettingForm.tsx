@@ -30,6 +30,8 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@repo/ui/dialog';
+import { cn } from '@repo/ui/lib/utils';
 import Image from 'next/image';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -66,7 +68,7 @@ export function InvoiceSettingForm({
   }, [form, setting]);
 
   return (
-    <div className="grid gap-6 2xl:grid-cols-[minmax(0,0.95fr)_minmax(640px,1.05fr)]">
+    <div className="grid gap-6 pb-24 2xl:pb-0 2xl:grid-cols-[minmax(0,0.95fr)_minmax(640px,1.05fr)]">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-3">
@@ -203,6 +205,7 @@ export function InvoiceSettingForm({
 
             <Section title="Style & Options" icon={<Palette className="h-4 w-4" />}>
               <div className="grid gap-4 md:grid-cols-2">
+                <TemplateSelect disabled={isLoading || isPending} form={form} />
                 <Field name="font_family" form={form} label="Font">
                   <select
                     disabled={isLoading || isPending}
@@ -250,7 +253,33 @@ export function InvoiceSettingForm({
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden">
+      {/* Floating Preview Button for Mobile/Tablet */}
+      <div className="fixed bottom-6 right-6 z-40 2xl:hidden">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button
+              type="button"
+              size="lg"
+              className="h-14 w-14 rounded-full shadow-2xl transition-transform hover:scale-110 active:scale-95"
+            >
+              <Eye className="h-6 w-6" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="w-screen h-[100dvh] max-w-none m-0 border-none rounded-none flex flex-col p-0 overflow-hidden z-[100]">
+            <div className="flex items-center p-4 border-b bg-background">
+              <div className="flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                <DialogTitle className="font-semibold text-lg m-0">Live Preview</DialogTitle>
+              </div>
+            </div>
+            <div className="flex-1 bg-muted/30 p-2 overflow-auto">
+              <InvoicePreview values={previewValues} isMobileModal />
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card className="hidden 2xl:block overflow-hidden h-fit sticky top-6">
         <CardHeader className="gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1.5">
             <CardTitle className="flex items-center gap-2">
@@ -261,9 +290,8 @@ export function InvoiceSettingForm({
               Preview uses sample order data and follows the generated PDF layout.
             </CardDescription>
           </div>
-          <TemplateSelect disabled={isLoading || isPending} form={form} />
         </CardHeader>
-        <CardContent className="overflow-auto bg-muted/30 p-4 h-full">
+        <CardContent className="overflow-auto bg-muted/30 p-4 h-full min-h-[760px]">
           <InvoicePreview values={previewValues} />
         </CardContent>
       </Card>
@@ -282,7 +310,7 @@ function TemplateSelect({
     <Field name="template_key" form={form} label="Template">
       <select
         disabled={disabled}
-        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-56"
+        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
         {...form.register('template_key')}
       >
         {INVOICE_TEMPLATE_OPTIONS.map((template) => (
@@ -295,8 +323,37 @@ function TemplateSelect({
   );
 }
 
-function InvoicePreview({ values }: { values: InvoiceSettingFormValues }) {
+function InvoicePreview({
+  values,
+  isMobileModal,
+}: {
+  values: InvoiceSettingFormValues;
+  isMobileModal?: boolean;
+}) {
   const { data: html, isError, isLoading } = useInvoicePreview(values);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const updateScale = () => {
+      const containerWidth = containerRef.current?.offsetWidth ?? 0;
+      const targetWidth = 800; // Standard A4-ish width for scaling logic
+
+      if (containerWidth < targetWidth && containerWidth > 0) {
+        setScale(containerWidth / targetWidth);
+      } else {
+        setScale(1);
+      }
+    };
+
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(containerRef.current);
+    updateScale();
+
+    return () => observer.disconnect();
+  }, [html]);
 
   if (isLoading && !html) {
     return (
@@ -314,12 +371,30 @@ function InvoicePreview({ values }: { values: InvoiceSettingFormValues }) {
   }
 
   return (
-    <iframe
-      title="Invoice preview"
-      sandbox=""
-      srcDoc={html}
-      className="mx-auto h-[760px] w-full min-w-[640px] max-w-[900px] rounded-md border bg-white shadow-sm"
-    />
+    <div
+      ref={containerRef}
+      className={cn(
+        'relative flex items-start justify-center overflow-hidden',
+        isMobileModal ? 'h-full w-full py-4' : 'h-[760px] w-full',
+      )}
+    >
+      <div
+        style={{
+          width: '800px',
+          transform: `scale(${scale})`,
+          transformOrigin: 'top center',
+          transition: 'transform 0.2s ease-out',
+        }}
+        className="shrink-0"
+      >
+        <iframe
+          title="Invoice preview"
+          sandbox=""
+          srcDoc={html}
+          className="h-[1050px] w-full rounded-md border bg-white shadow-xl"
+        />
+      </div>
+    </div>
   );
 }
 
@@ -423,19 +498,7 @@ function TemplateColorSection({
         </Button>
       </div>
 
-      {/* Mobile Notice */}
-      <div className="col-span-2 md:hidden flex items-start gap-3 rounded-lg border border-amber-100 bg-amber-50/50 p-4 text-amber-800">
-        <Palette className="h-5 w-5 shrink-0 text-amber-600" />
-        <div className="space-y-1">
-          <p className="text-sm font-semibold">Color configuration</p>
-          <p className="text-xs leading-relaxed opacity-90">
-            Per-template color settings are disabled on mobile to ensure a stable experience. Please
-            use a tablet or desktop to customize these colors.
-          </p>
-        </div>
-      </div>
-
-      <div className="col-span-2 hidden md:block space-y-2.5">
+      <div className="col-span-2 space-y-2.5">
         <div className="flex items-center justify-between">
           <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
             Quick Presets
@@ -489,7 +552,7 @@ function TemplateColorSection({
         </Select>
       </div>
 
-      <div className="col-span-2 hidden md:grid grid-cols-2 gap-4">
+      <div className="col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {(['primary', 'secondary', 'accent'] as ColorDimension[]).map((dim) => (
           <TemplateColorField
             key={`${selectedTemplate}-${dim}`}
@@ -670,7 +733,7 @@ function LogoUploadField({
           <ImageIcon className="h-8 w-8 text-muted-foreground" />
         )}
       </div>
-      <div className="min-w-0 flex-1 space-y-2">
+      <div className="min-w-0 flex-1 overflow-hidden space-y-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Button
             type="button"
@@ -702,7 +765,11 @@ function LogoUploadField({
             event.currentTarget.value = '';
           }}
         />
-        {value ? <p className="truncate text-xs text-muted-foreground">{value}</p> : null}
+        {value ? (
+          <p className="break-all text-xs text-muted-foreground" title={value}>
+            {value.split('/').pop() ?? value}
+          </p>
+        ) : null}
       </div>
     </div>
   );
