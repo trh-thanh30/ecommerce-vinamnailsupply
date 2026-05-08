@@ -30,6 +30,8 @@ export default function HomePage() {
 
   return (
     <main>
+      <h1 className="sr-only">Vietnam Nail Supply UK – Professional Nail Products</h1>
+
       {/* 1 ─ Hero banner */}
       <HeroBanner />
 

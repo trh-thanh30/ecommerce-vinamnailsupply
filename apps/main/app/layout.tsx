@@ -19,16 +19,14 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://hn-supply.com'),
-  title: {
-    template: '%s | Moonshie Gel & Polish',
-    default: 'Moonshie Gel & Polish | Premium Professional Nail Products',
-  },
+  metadataBase: new URL('https://vinamnailsupply.co.uk'),
+  title: 'Vietnam Nail Supply UK | Professional Nail Products & Tools',
   description:
-    "The UK's leading supplier for professional nail products. Shop OPI, CND, Gelish, and more. Premium quality tools, polish, and equipment for nail technicians.",
+    'Buy professional nail products in the UK: gels, acrylics, tools, and accessories for nail technicians with fast UK delivery.',
   keywords: [
-    'Moonshie Gel & Polish',
-    'moonshie gel polish',
+    'Vietnam Nail Supply UK',
+    'Vinam Nail Supply',
+    'vinam nail supply',
     'gel polish',
     'nail polish',
     'professional nail products',
@@ -48,38 +46,26 @@ export const metadata: Metadata = {
     'nail care',
     'UK nail supply',
   ],
-  authors: [{ name: 'Moonshie Gel & Polish' }],
-  creator: 'Moonshie Gel & Polish',
-  publisher: 'Moonshie Gel & Polish',
+  authors: [{ name: 'Vietnam Nail Supply UK' }],
+  creator: 'Vietnam Nail Supply UK',
+  publisher: 'Vietnam Nail Supply UK',
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
   },
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
+    title: 'Vietnam Nail Supply UK',
+    description: 'Professional nail supplies in the UK',
+    url: 'https://vinamnailsupply.co.uk',
+    siteName: 'Vietnam Nail Supply UK',
     type: 'website',
-    locale: 'en_GB',
-    url: 'https://hn-supply.com',
-    siteName: 'Moonshie Gel & Polish',
-    title: 'Moonshie Gel & Polish | Premium Professional Nail Products',
-    description:
-      "The UK's leading supplier for professional nail products. Shop OPI, CND, Gelish, and more.",
-    images: [
-      {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Moonshie Gel & Polish',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Moonshie Gel & Polish | Premium Professional Nail Products',
-    description:
-      "The UK's leading supplier for professional nail products. Shop OPI, CND, Gelish, and more.",
-    images: ['/og-image.jpg'],
-    creator: '@hnsupply',
   },
   robots: {
     index: true,
