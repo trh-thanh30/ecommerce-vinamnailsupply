@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Image as ImageIcon,
   LayoutDashboard,
+  MessageSquareText,
   Package,
   Settings,
   ShoppingCart,
@@ -87,6 +88,12 @@ const sidebarGroups: SidebarGroup[] = [
         label: 'Orders',
         href: '/orders',
         icon: ShoppingCart,
+      },
+      {
+        label: 'Reviews',
+        href: '/reviews',
+        icon: MessageSquareText,
+        children: [{ label: 'Reports', href: '/reviews/reports' }],
       },
       {
         label: 'Coupons',
