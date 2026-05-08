@@ -30,6 +30,7 @@ export function StorefrontSettingsView() {
       <SettingsPageHeader
         title="Storefront Setting"
         description="Configure homepage product counts, header categories, and footer content."
+        guide="storefront"
       />
 
       <StorefrontSettingForm

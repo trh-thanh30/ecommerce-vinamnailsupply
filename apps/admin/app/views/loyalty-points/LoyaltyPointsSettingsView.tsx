@@ -10,6 +10,7 @@ import {
   useLoyaltySetting,
   useUpdateLoyaltySetting,
 } from '@/app/features/settings/hooks/use-settings';
+import { SettingsGuideDialog } from '@/app/views/settings/components/SettingsGuideDialog';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
@@ -235,6 +236,7 @@ export function LoyaltyPointsSettingsView() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
+          <SettingsGuideDialog guide="loyalty" />
           <Button type="button" variant="outline" onClick={handleReset} disabled={disabled}>
             <RotateCcw className="mr-2 h-4 w-4" />
             Reset

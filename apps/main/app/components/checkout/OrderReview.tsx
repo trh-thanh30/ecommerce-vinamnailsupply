@@ -31,6 +31,9 @@ export default function OrderReview({
   const couponDiscount = previewData
     ? Math.max(0, previewData.discountAmount - loyaltyDiscount)
     : 0;
+  const totalDiscount = couponDiscount + loyaltyDiscount;
+  const originalTotal = previewData ? total + totalDiscount : total;
+  const hasDiscountedTotal = previewData && totalDiscount > 0 && originalTotal > total;
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -139,6 +142,11 @@ export default function OrderReview({
               Total
             </span>
             <div className="text-right">
+              {hasDiscountedTotal && (
+                <p className="text-lg sm:text-xl font-semibold tracking-wider text-zinc-400 line-through decoration-2 decoration-zinc-400">
+                  £{originalTotal.toFixed(2)}
+                </p>
+              )}
               <p className="text-3xl sm:text-4xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
               </p>

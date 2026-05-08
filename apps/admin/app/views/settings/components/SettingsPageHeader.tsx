@@ -6,6 +6,7 @@ import { FileText, HandCoins, Menu, Store, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import { SettingsGuideDialog } from './SettingsGuideDialog';
 
 const settingsItems = [
   {
@@ -37,9 +38,10 @@ const settingsItems = [
 interface SettingsPageHeaderProps {
   title: string;
   description: string;
+  guide?: 'storefront' | 'invoice';
 }
 
-export function SettingsPageHeader({ description, title }: SettingsPageHeaderProps) {
+export function SettingsPageHeader({ description, guide, title }: SettingsPageHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -50,45 +52,54 @@ export function SettingsPageHeader({ description, title }: SettingsPageHeaderPro
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
 
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button type="button" variant="outline" className="w-full justify-start gap-2 sm:w-auto">
-            <Menu className="h-4 w-4" />
-            Settings Menu
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 p-2">
-          <div className="px-2 py-1.5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Settings
-            </p>
-          </div>
-          <div className="space-y-1">
-            {settingsItems.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {guide && <SettingsGuideDialog guide={guide} />}
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full justify-start gap-2 sm:w-auto"
+            >
+              <Menu className="h-4 w-4" />
+              Settings Menu
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-72 p-2">
+            <div className="px-2 py-1.5">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Settings
+              </p>
+            </div>
+            <div className="space-y-1">
+              {settingsItems.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={[
-                    'flex items-start gap-3 rounded-md px-3 py-2 text-sm transition-colors',
-                    active ? 'bg-accent text-accent-foreground' : 'hover:bg-accent',
-                  ].join(' ')}
-                >
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">{item.label}</span>
-                    <span className="block text-xs text-muted-foreground">{item.description}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </PopoverContent>
-      </Popover>
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={[
+                      'flex items-start gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+                      active ? 'bg-accent text-accent-foreground' : 'hover:bg-accent',
+                    ].join(' ')}
+                  >
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0">
+                      <span className="block font-medium">{item.label}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {item.description}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
     </div>
   );
 }
