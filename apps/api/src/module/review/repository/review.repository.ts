@@ -18,6 +18,28 @@ export class ReviewRepository {
     return client.review.findUnique({ where: { id } });
   }
 
+  findModerationContextById(id: string, client: ReviewDbClient = this.prisma) {
+    return client.review.findUnique({
+      where: { id },
+      include: {
+        customer: {
+          select: {
+            id: true,
+            user_id: true,
+            username: true,
+          },
+        },
+        product: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+      },
+    });
+  }
+
   findAdminById(id: string) {
     return this.prisma.review.findUnique({
       where: { id },
@@ -177,8 +199,9 @@ export class ReviewRepository {
       sort_by?: ReviewSortField;
       sort?: 'asc' | 'desc';
     };
+    currentUserId?: string;
   }) {
-    const { productId, skip, take, filters } = params;
+    const { productId, skip, take, filters, currentUserId } = params;
     const where: Prisma.ReviewWhereInput = {
       product_id: productId,
       is_approved: true,
@@ -194,11 +217,21 @@ export class ReviewRepository {
         where,
         include: {
           customer: {
-            select: { username: true },
+            select: { username: true, user_id: true },
           },
           review_images: {
             include: { asset: true },
           },
+          reports: currentUserId
+            ? {
+                where: {
+                  reporter_user_id: currentUserId,
+                  status: 'PENDING',
+                },
+                select: { id: true },
+                take: 1,
+              }
+            : false,
         },
         orderBy,
         skip,

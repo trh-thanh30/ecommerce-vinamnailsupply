@@ -97,6 +97,7 @@ export class UpdateReviewUseCase {
           rating: dto.rating,
           title: dto.title,
           content: dto.content,
+          edited_at: new Date(),
           order_item: updateOrderItem
             ? { connect: { id: updateOrderItem.id } }
             : undefined,

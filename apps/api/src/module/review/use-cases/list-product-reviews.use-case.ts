@@ -21,6 +21,7 @@ export class ListProductReviewsUseCase {
       sort_by?: ReviewSortField;
       sort?: 'asc' | 'desc';
     },
+    currentUserId?: string,
   ) {
     const safePage = Math.max(1, page);
     const safeLimit = Math.max(1, limit);
@@ -30,12 +31,30 @@ export class ListProductReviewsUseCase {
       skip,
       take: safeLimit,
       filters,
+      currentUserId,
     });
 
     return {
-      items: items.map((review) =>
-        this.reviewAssetService.enrichReviewImages(review),
-      ),
+      items: items.map((review) => {
+        const enrichedReview =
+          this.reviewAssetService.enrichReviewImages(review);
+        const { reports, ...reviewPayload } =
+          enrichedReview as typeof enrichedReview & {
+            reports?: { id: string }[];
+          };
+        const isMine = currentUserId
+          ? reviewPayload.customer?.user_id === currentUserId
+          : false;
+
+        return {
+          ...reviewPayload,
+          customer: reviewPayload.customer
+            ? { username: reviewPayload.customer.username }
+            : reviewPayload.customer,
+          has_pending_report_by_me: Boolean(reports?.length),
+          is_mine: isMine,
+        };
+      }),
       meta: {
         total,
         page: safePage,

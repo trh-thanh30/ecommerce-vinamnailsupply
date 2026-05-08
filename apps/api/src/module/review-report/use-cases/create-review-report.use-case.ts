@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, User, notification_scope, user_role } from '@prisma/client';
-import { ConflictError, NotFoundError } from 'app/common/response';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from 'app/common/response';
 import { CreateSystemNotificationUseCase } from 'app/module/notification/use-cases/create-system-notification.use-case';
 import { CreateReviewReportDto } from '../dto/create-review-report.dto';
 import { ReviewReportRepository } from '../repository/review-report.repository';
@@ -18,6 +22,10 @@ export class CreateReviewReportUseCase {
 
     if (!review) {
       throw new NotFoundError('Review not found');
+    }
+
+    if (review.customer.user_id === reporter.id) {
+      throw new ForbiddenError('Cannot report your own review');
     }
 
     try {
@@ -58,7 +66,7 @@ export class CreateReviewReportUseCase {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictError('Review already reported');
+        throw new ConflictError('Review already has a pending report');
       }
 
       throw error;

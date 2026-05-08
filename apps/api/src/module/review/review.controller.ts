@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { type User, user_role } from '@prisma/client';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
+import { OptionalAuth } from 'app/common/decorators/option-auth.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 import { Roles } from 'app/common/decorators/roles.decorator';
 import { User as CurrentUser } from 'app/common/decorators/user.decorator';
@@ -127,6 +128,16 @@ export class ReviewController {
   }
 
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: remove a review from storefront' })
+  @ApiParam({ name: 'id', description: 'Review id' })
+  @Patch('admin/:id/remove')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles([user_role.ADMIN])
+  removeFromStorefront(@Param('id') id: string) {
+    return this.reviewService.removeFromStorefront(id);
+  }
+
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Admin: delete a review' })
   @ApiParam({ name: 'id', description: 'Review id' })
   @Delete('admin/:id')
@@ -151,10 +162,11 @@ export class ReviewController {
     required: false,
     enum: ['asc', 'desc'],
   })
-  @Public()
+  @OptionalAuth()
   @Get('product/:productId')
   findAllByProduct(
     @Param('productId') productId: string,
+    @CurrentUser() user?: User,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('rating') rating?: string,
@@ -170,6 +182,7 @@ export class ReviewController {
         sort_by: sortBy,
         sort,
       },
+      user?.id,
     );
   }
 

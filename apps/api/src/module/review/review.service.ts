@@ -10,6 +10,7 @@ import { GetAdminReviewUseCase } from './use-cases/get-admin-review.use-case';
 import { GetReviewStatsUseCase } from './use-cases/get-review-stats.use-case';
 import { ListAdminReviewsUseCase } from './use-cases/list-admin-reviews.use-case';
 import { ListProductReviewsUseCase } from './use-cases/list-product-reviews.use-case';
+import { RemoveReviewFromStorefrontUseCase } from './use-cases/remove-review-from-storefront.use-case';
 import { RemoveReviewUseCase } from './use-cases/remove-review.use-case';
 import { UpdateReviewUseCase } from './use-cases/update-review.use-case';
 
@@ -23,6 +24,7 @@ export class ReviewService {
     private readonly listProductReviewsUseCase: ListProductReviewsUseCase,
     private readonly getReviewStatsUseCase: GetReviewStatsUseCase,
     private readonly removeReviewUseCase: RemoveReviewUseCase,
+    private readonly removeReviewFromStorefrontUseCase: RemoveReviewFromStorefrontUseCase,
     private readonly listAdminReviewsUseCase: ListAdminReviewsUseCase,
     private readonly getAdminReviewUseCase: GetAdminReviewUseCase,
   ) {}
@@ -73,12 +75,14 @@ export class ReviewService {
       sort_by?: 'created_at' | 'rating';
       sort?: 'asc' | 'desc';
     },
+    currentUserId?: string,
   ) {
     return this.listProductReviewsUseCase.execute(
       productId,
       page,
       limit,
       filters,
+      currentUserId,
     );
   }
 
@@ -88,6 +92,10 @@ export class ReviewService {
 
   remove(reviewId: string) {
     return this.removeReviewUseCase.execute(reviewId);
+  }
+
+  removeFromStorefront(reviewId: string) {
+    return this.removeReviewFromStorefrontUseCase.execute(reviewId);
   }
 
   findAllAdmin(query: ListAdminReviewsDto) {

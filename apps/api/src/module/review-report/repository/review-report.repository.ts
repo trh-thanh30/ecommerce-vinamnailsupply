@@ -27,6 +27,7 @@ export class ReviewReportRepository {
             id: true,
             username: true,
             email: true,
+            user_id: true,
           },
         },
       },

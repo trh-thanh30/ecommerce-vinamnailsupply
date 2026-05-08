@@ -671,6 +671,7 @@ model Review {
   is_verified   Boolean        @default(false)
   /// Review được duyệt (false nếu vi phạm) - Default is false for moderation
   is_approved   Boolean        @default(false)
+  edited_at     DateTime?
   created_at    DateTime       @default(now())
   updated_at    DateTime       @updatedAt
   order_item    OrderItem?     @relation(fields: [order_item_id], references: [id])
@@ -714,7 +715,6 @@ model ReviewReport {
   reporter         User                 @relation("ReviewReportReporter", fields: [reporter_user_id], references: [id], onDelete: Cascade)
   resolved_by      User?                @relation("ReviewReportResolver", fields: [resolved_by_id], references: [id], onDelete: SetNull)
 
-  @@unique([review_id, reporter_user_id])
   @@index([review_id])
   @@index([reporter_user_id])
   @@index([status])
