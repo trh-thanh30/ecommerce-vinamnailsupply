@@ -2,6 +2,7 @@
 
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
+import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import {
   useCreateCategory,
   useUpdateCategory,
@@ -14,11 +15,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { ChevronLeft, Loader2, MoreHorizontal, Plus, RotateCcw, Save } from 'lucide-react';
+import {
+  ChevronLeft,
+  Image as ImageIcon,
+  Loader2,
+  MoreHorizontal,
+  Plus,
+  RotateCcw,
+  Save,
+  Upload,
+  X,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -41,16 +53,21 @@ export function CategoryFormView({
   const toast = useToast();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory(categoryId ?? '');
+  const uploadCategoryImage = useUploadAsset({ showSuccessToast: false });
 
-  const isSubmitting = createCategory.isPending || updateCategory.isPending;
+  const isSubmitting =
+    createCategory.isPending || updateCategory.isPending || uploadCategoryImage.isPending;
 
   const [open, setOpen] = useState<boolean>(false);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(initialData?.image_url || null);
 
   const defaultFormValues = useMemo<CategoryFormValues>(
     () => ({
       name: initialData?.name || '',
       description: initialData?.description || '',
+      image_url: initialData?.image_url || '',
       parent_id: initialData?.parent_id || null,
       child_ids: (initialData as CategoryFormValues)?.child_ids || [],
       is_active: initialData?.is_active ?? true,
@@ -63,9 +80,61 @@ export function CategoryFormView({
     defaultValues: defaultFormValues,
   });
 
-  const onSubmit = (data: CategoryFormValues) => {
+  useEffect(() => {
+    setImageFile(null);
+    setImagePreview(initialData?.image_url || null);
+  }, [initialData?.image_url]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview?.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
+  const handleImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = event.target.files?.[0];
+    if (!selectedFile) return;
+
+    if (imagePreview?.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+
+    setImageFile(selectedFile);
+    setImagePreview(URL.createObjectURL(selectedFile));
+    form.setValue('image_url', '', { shouldDirty: true });
+  };
+
+  const clearImage = () => {
+    if (imagePreview?.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImageFile(null);
+    setImagePreview(null);
+    form.setValue('image_url', '', { shouldDirty: true });
+  };
+
+  const onSubmit = async (data: CategoryFormValues) => {
+    let imageUrl: string | null | undefined = imagePreview
+      ? data.image_url?.trim() || undefined
+      : null;
+
+    if (imageFile) {
+      try {
+        const uploaded = await uploadCategoryImage.mutateAsync({
+          file: imageFile,
+          params: { type: 'IMAGE', folder: 'categories' },
+        });
+        imageUrl = uploaded.data?.url || imageUrl;
+      } catch {
+        return;
+      }
+    }
+
     const payload = {
       ...data,
+      image_url: imageUrl,
       is_active: !!data.is_active,
     };
 
@@ -164,6 +233,56 @@ export function CategoryFormView({
                 />
                 {form.formState.errors.name && (
                   <p className="text-xs text-red-500">{form.formState.errors.name.message}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="category_image">Category Image</Label>
+                <label className="flex min-h-40 w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-6 transition-colors hover:bg-muted/20">
+                  {imagePreview ? (
+                    <div className="relative h-40 w-full overflow-hidden rounded-md border bg-background">
+                      <Image
+                        src={imagePreview}
+                        alt="Category preview"
+                        fill
+                        className="object-contain"
+                        unoptimized
+                      />
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="destructive"
+                        className="absolute right-2 top-2 h-8 w-8"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          clearImage();
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 text-center">
+                      <Upload className="h-6 w-6 text-muted-foreground" />
+                      <span className="text-sm font-medium">Choose image file</span>
+                      <span className="text-xs text-muted-foreground">PNG, JPG, WebP</span>
+                    </div>
+                  )}
+                  <input
+                    id="category_image"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleImageFileChange}
+                  />
+                </label>
+                {imageFile && (
+                  <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2 text-xs">
+                    <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate">{imageFile.name}</span>
+                    <span className="text-muted-foreground">
+                      {(imageFile.size / 1024).toFixed(1)} KB
+                    </span>
+                  </div>
                 )}
               </div>
               <div className="space-y-2">

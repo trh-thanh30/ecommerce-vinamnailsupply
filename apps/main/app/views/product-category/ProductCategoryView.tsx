@@ -122,7 +122,9 @@ function CategoryImage({
   priority?: boolean;
 }) {
   const image =
-    category.thumbnail_url || fallbackCategoryImages[fallbackIndex % fallbackCategoryImages.length];
+    category.image_url ||
+    category.thumbnail_url ||
+    fallbackCategoryImages[fallbackIndex % fallbackCategoryImages.length];
 
   return (
     <div className={`relative overflow-hidden bg-primary-50/40 ${className}`}>

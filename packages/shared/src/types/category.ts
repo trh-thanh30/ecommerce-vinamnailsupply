@@ -5,7 +5,8 @@ export interface Category {
   name: string;
   slug: string;
   description: string | null;
-  thumbnail_url: string | null;
+  image_url: string | null;
+  thumbnail_url?: string | null;
   parent_id: string | null;
   sort_order: number;
   is_active: boolean;
@@ -42,8 +43,9 @@ export interface CreateCategoryPayload {
   name: string;
   slug?: string;
   description?: string;
-  thumbnail_url?: string;
+  image_url?: string | null;
   parent_id?: string | null;
+  child_ids?: string[];
   sort_order?: number;
   is_active?: boolean;
 }

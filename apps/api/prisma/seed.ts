@@ -5,6 +5,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Pool } from 'pg';
 
+import { seedBrands } from './seed-brands';
+import { seedCategoriesJSON } from './seed-categories';
+import { seedTags } from './seed-tags';
 import { seedCoupons } from './seed-coupons';
 import { seedUkShipping } from './seed-uk-shipping';
 
@@ -114,9 +117,9 @@ async function main() {
     fs.mkdirSync(dataDir, { recursive: true });
   }
 
-  // await seedBrands(prisma, dataDir);
-  // await seedCategoriesJSON(prisma, dataDir);
-  // await seedTags(prisma, dataDir);
+  await seedBrands(prisma, dataDir);
+  await seedCategoriesJSON(prisma, dataDir);
+  await seedTags(prisma, dataDir);
 
   // 7. Seed products (Seed another 100 after first 150)
   // await seedProductsJSON(prisma, dataDir, 1800, 200); // Seed 600 products, starting from index 600

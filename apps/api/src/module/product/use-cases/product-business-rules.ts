@@ -1,6 +1,6 @@
-import { BadRequestException } from '@nestjs/common';
 import { Prisma, User, customer_tier, user_role } from '@prisma/client';
 import { resolvePrice } from 'app/common/helpers/price.util';
+import { BadRequestError } from 'app/common/response';
 
 export function canAccessInactiveProducts(
   user?: Pick<User, 'role'> | null,
@@ -15,20 +15,16 @@ export function validateProductPrices(
   cost?: number,
 ) {
   if (base < 0) {
-    throw new BadRequestException('Base price must be at least 0');
+    throw new BadRequestError('Base price must be at least 0');
   }
   if (sale !== undefined && sale !== null && sale >= base) {
-    throw new BadRequestException('Sale price must be lower than base price');
+    throw new BadRequestError('Sale price must be lower than base price');
   }
   if (wholesale !== undefined && wholesale !== null && wholesale >= base) {
-    throw new BadRequestException(
-      'Wholesale price must be lower than base price',
-    );
+    throw new BadRequestError('Wholesale price must be lower than base price');
   }
   if (cost !== undefined && cost !== null && cost > base) {
-    throw new BadRequestException(
-      'Cost price cannot be higher than base price',
-    );
+    throw new BadRequestError('Cost price cannot be higher than base price');
   }
 }
 
@@ -48,7 +44,7 @@ export function validatePhysicalShippingFields(input: {
     const value = input[field];
     if (value === undefined || value === null) continue;
     if (!Number.isFinite(value) || value < 0) {
-      throw new BadRequestException(`${field} must be at least 0`);
+      throw new BadRequestError(`${field} must be at least 0`);
     }
   }
 
@@ -56,7 +52,7 @@ export function validatePhysicalShippingFields(input: {
     input.parcel_type !== undefined &&
     !['LETTER', 'LARGE_LETTER', 'SMALL_PARCEL'].includes(input.parcel_type)
   ) {
-    throw new BadRequestException(
+    throw new BadRequestError(
       'Parcel type must be LETTER, LARGE_LETTER, or SMALL_PARCEL',
     );
   }

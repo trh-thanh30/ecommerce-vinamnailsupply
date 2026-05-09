@@ -1,19 +1,81 @@
-import { PrismaClient } from '@prisma/client';
+import { asset_access_type, asset_type, PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
-import { decodeHtmlEntities, replaceCdnUrl } from './seed-utils';
+import { decodeHtmlEntities, downloadFile, replaceCdnUrl } from './seed-utils';
+
+const storageRootDir = process.env.STORAGE_ROOT_DIR || '/app/storage';
+const publicDir = path.join(
+  storageRootDir,
+  process.env.STORAGE_PUBLIC_DIR_NAME || 'public',
+);
 
 export interface CategorySeed {
   id: number;
   name: string;
   slug: string;
   description?: string;
-  parent: number;
+  parent?: number;
   image?: {
     src?: string;
-  };
+    thumbnail?: string;
+  } | null;
   sort_order?: number;
   is_active?: boolean;
+}
+
+function getCategoryImageSource(category: CategorySeed): string | null {
+  return category.image?.src || category.image?.thumbnail || null;
+}
+
+async function syncCategoryImage(
+  prisma: PrismaClient,
+  imageSource: string | null,
+): Promise<string | null> {
+  if (!imageSource) return null;
+
+  const imageUrl = replaceCdnUrl(imageSource);
+
+  if (!imageSource.startsWith('http')) {
+    return imageUrl;
+  }
+
+  try {
+    const urlObj = new URL(imageSource);
+    const fileName = path.basename(urlObj.pathname);
+    const localPath = path.join(publicDir, urlObj.pathname);
+
+    await downloadFile(imageSource, localPath);
+
+    const stats = fs.statSync(localPath);
+    const ext = path.extname(fileName).slice(1).toLowerCase();
+    const mimeType = ext ? `image/${ext}` : 'image/jpeg';
+
+    const existingAsset = await prisma.asset.findFirst({
+      where: { filename: fileName, path: urlObj.pathname },
+    });
+
+    if (!existingAsset) {
+      await prisma.asset.create({
+        data: {
+          original_name: fileName,
+          filename: fileName,
+          mime_type: mimeType,
+          size: stats.size,
+          path: urlObj.pathname,
+          access_type: asset_access_type.PUBLIC,
+          type: asset_type.IMAGE,
+          folder: path.dirname(urlObj.pathname),
+        },
+      });
+    }
+  } catch (error) {
+    console.error(
+      `Failed to sync category image ${imageSource}:`,
+      error instanceof Error ? error.message : error,
+    );
+  }
+
+  return imageUrl;
 }
 
 export async function seedCategoriesJSON(
@@ -67,7 +129,7 @@ export async function seedCategoriesJSON(
     }
     localSet.add(finalName);
 
-    const imageUrl = c.image?.src ? replaceCdnUrl(c.image.src) : null;
+    const imageUrl = await syncCategoryImage(prisma, getCategoryImageSource(c));
 
     const upserted = await prisma.category.upsert({
       where: { slug: c.slug },
@@ -94,7 +156,7 @@ export async function seedCategoriesJSON(
   // Pass 2: Update parent_id relationships
   console.log('🔄 Pass 2: Updating parent-child relationships...');
   for (const c of categoriesData) {
-    if (c.parent > 0) {
+    if (c.parent && c.parent > 0) {
       const parentUuid = idMap.get(c.parent);
       if (parentUuid) {
         await prisma.category.update({

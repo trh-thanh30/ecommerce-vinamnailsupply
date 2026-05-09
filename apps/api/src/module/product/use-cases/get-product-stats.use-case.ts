@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { NotFoundError } from 'app/common/response';
 import { ProductRepository } from '../repository/product.repository';
 
 @Injectable()
@@ -9,7 +10,7 @@ export class GetProductStatsUseCase {
     const product = await this.productRepository.findStatsProduct(id);
 
     if (!product || product.is_deleted) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundError('Product not found');
     }
 
     let stock_level = product.quantity || 0;

@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { User } from '@prisma/client';
+import { NotFoundError } from 'app/common/response';
 import { ProductRepository } from '../repository/product.repository';
 import {
   canAccessInactiveProducts,
@@ -20,7 +21,7 @@ export class GetProductUseCase {
     );
 
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundError('Product not found');
     }
 
     return serializeProduct(product, currentUser?.customer_tier);
@@ -36,7 +37,7 @@ export class GetProductUseCase {
     );
 
     if (!product) {
-      throw new NotFoundException(`Product with slug "${slug}" not found`);
+      throw new NotFoundError(`Product with slug "${slug}" not found`);
     }
 
     return serializeProduct(product, currentUser?.customer_tier);
