@@ -60,7 +60,9 @@ export function ProductCardItem({
     comparePrice,
     variantId,
     isVariantPrice,
+    availableQuantity,
   } = getProductCardPricing(product);
+  const isOutOfStock = availableQuantity <= 0;
   const originPrice = Number(comparePrice ?? 0);
   const hasDiscount = !!comparePrice && originPrice > priceNow;
   const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
@@ -110,7 +112,7 @@ export function ProductCardItem({
         {/* Wishlist Button - Visible on mobile, hover on desktop */}
         <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:scale-90 md:group-hover:scale-100">
           <AddToWishlistButton
-            product={{ id, name: name, price: priceNow, image: img }}
+            product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
             variant="minimal"
             className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-500 hover:bg-primary-500 hover:text-white transition-all duration-300"
           />
@@ -164,12 +166,14 @@ export function ProductCardItem({
             <AddToBasketButton
               product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="outline"
+              disabled={isOutOfStock}
               className="hidden md:flex w-full py-2 text-[11px]"
             />
             {/* Mobile Button */}
             <AddToBasketButton
               product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="solid"
+              disabled={isOutOfStock}
               className="md:hidden w-full h-11 text-[11px] font-bold"
             />
           </div>
@@ -222,6 +226,7 @@ export function ProductCardItem({
               <AddToWishlistButton
                 product={{
                   id,
+                  variant_id: variantId,
                   name: name,
                   price: priceNow,
                   image: img,
@@ -280,6 +285,7 @@ export function ProductCardItem({
                     image: img,
                   }}
                   variant="outline"
+                  disabled={isOutOfStock}
                   className="w-full h-10 text-[11px] font-bold shadow-sm"
                 />
               </div>
@@ -316,6 +322,7 @@ export function ProductCardItem({
                   image: img,
                 }}
                 variant="solid"
+                disabled={isOutOfStock}
                 className="w-full h-11 text-[11px] font-bold"
               />
             </div>

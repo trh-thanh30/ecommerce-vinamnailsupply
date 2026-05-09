@@ -1,10 +1,24 @@
 import { Module } from '@nestjs/common';
-import { WishlistService } from './wishlist.service';
-import { WishlistController } from './wishlist.controller';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { WishlistRepository } from './repository/wishlist.repository';
+import { AddWishlistItemUseCase } from './use-cases/add-wishlist-item.use-case';
+import { ListWishlistUseCase } from './use-cases/list-wishlist.use-case';
+import { MergeWishlistUseCase } from './use-cases/merge-wishlist.use-case';
+import { RemoveAllWishlistUseCase } from './use-cases/remove-all-wishlist.use-case';
+import { WishlistController } from './wishlist.controller';
+import { WishlistService } from './wishlist.service';
 
 @Module({
   controllers: [WishlistController],
-  providers: [WishlistService, PrismaService],
+  providers: [
+    WishlistService,
+    WishlistRepository,
+    PrismaService,
+    AddWishlistItemUseCase,
+    ListWishlistUseCase,
+    RemoveAllWishlistUseCase,
+    MergeWishlistUseCase,
+  ],
+  exports: [WishlistService],
 })
 export class WishlistModule {}

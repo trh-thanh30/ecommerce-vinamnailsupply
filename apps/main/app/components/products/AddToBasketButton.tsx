@@ -19,6 +19,7 @@ interface AddToBasketButtonProps {
   showIcon?: boolean;
   variant?: 'solid' | 'outline' | 'minimal' | 'default';
   disabled?: boolean;
+  disabledLabel?: string;
 }
 
 const AddToBasketButton = ({
@@ -28,6 +29,7 @@ const AddToBasketButton = ({
   showIcon = false,
   variant = 'outline',
   disabled = false,
+  disabledLabel = 'OUT OF STOCK',
 }: AddToBasketButtonProps) => {
   const { addItem, isAdding } = useCart();
   const router = useRouter();
@@ -49,7 +51,7 @@ const AddToBasketButton = ({
     e.preventDefault();
     e.stopPropagation();
 
-    if (disabled) {
+    if (disabled && !isAddedLocally) {
       return;
     }
 
@@ -70,7 +72,7 @@ const AddToBasketButton = ({
   return (
     <button
       onClick={handleClick}
-      disabled={isAdding || disabled}
+      disabled={(isAdding || disabled) && !isAddedLocally}
       className={cn(
         'relative overflow-hidden transition-all duration-500 ease-in-out',
         !isAddedLocally && [
@@ -91,8 +93,8 @@ const AddToBasketButton = ({
             isAddedLocally ? 'opacity-0 -translate-y-full' : 'opacity-100 translate-y-0',
           )}
         >
-          {showIcon && <ShoppingBasket size={14} />}
-          ADD TO CART
+          {!disabled && showIcon && <ShoppingBasket size={14} />}
+          {disabled ? disabledLabel : 'ADD TO CART'}
         </div>
 
         {/* Trạng thái VIEW BASKET */}

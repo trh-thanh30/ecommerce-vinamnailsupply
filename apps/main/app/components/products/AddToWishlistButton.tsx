@@ -11,6 +11,7 @@ interface AddToWishlistButtonProps {
     name: string;
     price: number;
     image: string;
+    variant_id?: string;
   };
   className?: string;
   variant?: 'outline' | 'minimal';
@@ -28,16 +29,16 @@ const AddToWishlistButton = ({
     setMounted(true);
   }, []);
 
-  const isFavorite = mounted ? isInWishlist(product.id) : false;
+  const isFavorite = mounted ? isInWishlist(product.id, product.variant_id) : false;
 
   const toggleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (isFavorite) {
-      await removeItem(product.id);
+      await removeItem(product.id, product.variant_id);
     } else {
-      await addItem(product);
+      await addItem(product, product.variant_id);
     }
   };
 
