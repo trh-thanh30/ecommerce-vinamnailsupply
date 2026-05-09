@@ -5,13 +5,28 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Pool } from 'pg';
 
+import { seedProductsJSON } from './seed-products';
 import { seedBrands } from './seed-brands';
 import { seedCategoriesJSON } from './seed-categories';
-import { seedTags } from './seed-tags';
 import { seedCoupons } from './seed-coupons';
+import { seedTags } from './seed-tags';
 import { seedUkShipping } from './seed-uk-shipping';
 
 let prisma: PrismaClient;
+
+function readSeedNumber(name: string, fallback: number) {
+  const rawValue = process.env[name];
+  if (rawValue === undefined || rawValue === '') {
+    return fallback;
+  }
+
+  const parsedValue = Number(rawValue);
+  if (!Number.isInteger(parsedValue) || parsedValue < 0) {
+    throw new Error(`${name} must be a non-negative integer.`);
+  }
+
+  return parsedValue;
+}
 
 type SeedUserInput = {
   email: string;
@@ -121,8 +136,11 @@ async function main() {
   await seedCategoriesJSON(prisma, dataDir);
   await seedTags(prisma, dataDir);
 
-  // 7. Seed products (Seed another 100 after first 150)
-  // await seedProductsJSON(prisma, dataDir, 1800, 200); // Seed 600 products, starting from index 600
+  const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 1800);
+  const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 200);
+
+  // 7. Seed products from products.json
+  await seedProductsJSON(prisma, dataDir, productSeedLimit, productSeedOffset);
 
   // 8. Seed UK shipping configuration
   await seedUkShipping(prisma);
