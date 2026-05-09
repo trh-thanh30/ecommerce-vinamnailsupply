@@ -79,12 +79,12 @@ export class CategoryRepository {
     });
   }
 
-  list(query: Prisma.CategoryFindManyArgs) {
+  async list(query: Prisma.CategoryFindManyArgs) {
     const where: Prisma.CategoryWhereInput = {
       AND: [query.where ?? {}, { is_deleted: false }],
     };
 
-    return Promise.all([
+    const [data, total] = await Promise.all([
       this.prisma.category.findMany({
         where,
         include: {
@@ -97,6 +97,43 @@ export class CategoryRepository {
       }),
       this.prisma.category.count({ where }),
     ]);
+
+    // Enrich each category with recursive product count (includes subcategories)
+    const enrichedData = await Promise.all(
+      data.map(async (category) => {
+        const descendantIds = await this.collectDescendantIds(category.id);
+        const products = await this.prisma.product.count({
+          where: { category_id: { in: descendantIds }, is_deleted: false },
+        });
+        return { ...category, _count: { products } };
+      }),
+    );
+
+    return [enrichedData, total] as const;
+  }
+
+  /**
+   * BFS: collect this category's ID + all descendant category IDs.
+   * Used for recursive product count queries.
+   */
+  private async collectDescendantIds(categoryId: string): Promise<string[]> {
+    const collected: string[] = [categoryId];
+    const queue: string[] = [categoryId];
+
+    while (queue.length > 0) {
+      const currentIds = queue.splice(0, queue.length);
+      const children = await this.prisma.category.findMany({
+        where: { parent_id: { in: currentIds }, is_deleted: false },
+        select: { id: true },
+      });
+      const childIds = children.map((c) => c.id);
+      if (childIds.length > 0) {
+        collected.push(...childIds);
+        queue.push(...childIds);
+      }
+    }
+
+    return collected;
   }
 
   groupByActiveStatus() {
