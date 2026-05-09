@@ -518,6 +518,8 @@ model Order {
   status           order_status    @default(PENDING)
   /// Tên người nhận
   receiver_name    String
+  /// Email dùng tại thời điểm checkout
+  email            String?
   /// Số điện thoại người nhận
   receiver_phone   String
   /// Địa chỉ giao hàng đầy đủ (text)

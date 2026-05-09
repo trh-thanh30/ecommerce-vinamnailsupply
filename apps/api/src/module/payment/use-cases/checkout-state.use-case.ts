@@ -186,7 +186,27 @@ export class CheckoutStateUseCase {
     customerId: string,
   ) {
     if (dto.address_id) {
-      return this.resolveAddress(customerId, dto.address_id);
+      const savedAddress = await this.resolveAddress(
+        customerId,
+        dto.address_id,
+      );
+
+      return {
+        ...savedAddress,
+        email: dto.email?.trim() || savedAddress.email,
+        company: dto.company?.trim() || savedAddress.company,
+        receiver_name: dto.receiver_name?.trim() || savedAddress.receiver_name,
+        first_name: dto.first_name?.trim() || savedAddress.first_name,
+        last_name: dto.last_name?.trim() || savedAddress.last_name,
+        phone: dto.phone?.trim() || savedAddress.phone,
+        address_line1: dto.address_line1?.trim() || savedAddress.address_line1,
+        address_line2: dto.address_line2?.trim() || savedAddress.address_line2,
+        city: dto.city?.trim() || savedAddress.city,
+        state: dto.state?.trim() || savedAddress.state,
+        postal_code: dto.postal_code?.trim() || savedAddress.postal_code,
+        country: dto.country?.trim() || savedAddress.country,
+        note: dto.note?.trim() || savedAddress.note,
+      };
     }
 
     if (this.hasDirectAddressInput(dto)) {

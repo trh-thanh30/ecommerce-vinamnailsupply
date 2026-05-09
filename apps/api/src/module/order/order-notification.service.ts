@@ -46,7 +46,8 @@ export class OrderNotificationService {
     await this.createOrderNotifications(order);
 
     const emailContext = this.buildOrderEmailContext(order);
-    const recipientEmail = order.address?.email || order.customer.email;
+    const recipientEmail =
+      order.email || order.customer.email || order.address?.email;
     const emailJobs: Promise<void>[] = [
       this.sendAdminNewOrderEmails(order, emailContext),
     ];
@@ -170,7 +171,7 @@ export class OrderNotificationService {
           context: {
             ...emailContext,
             subject: `New order ${order.order_code}`,
-            customerEmail: order.customer.email,
+            customerEmail: order.email || order.customer.email,
             customerUsername: order.customer.username,
             orderNote: order.note,
           },

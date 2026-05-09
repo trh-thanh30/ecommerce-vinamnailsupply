@@ -54,6 +54,7 @@ export interface Order {
   coupon_id?: string | null;
   status: OrderStatus;
   receiver_name: string;
+  email?: string | null;
   receiver_phone: string;
   shipping_address: string;
   zip_code: string;

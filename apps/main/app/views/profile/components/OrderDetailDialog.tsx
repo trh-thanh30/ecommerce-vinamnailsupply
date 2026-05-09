@@ -20,6 +20,7 @@ import {
   Clock,
   CreditCard,
   Loader2,
+  Mail,
   MapPin,
   MessageSquarePlus,
   Package,
@@ -110,6 +111,7 @@ export function OrderDetailDialog({
   const router = useRouter();
   const { data: order, isLoading } = useOrder(orderId || '');
   const latestPayment = order ? getLatestPayment(order) : undefined;
+  const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
   const reviewableProducts = useMemo(
     () =>
       order?.status === 'DELIVERED' ? (order.items || []).filter((item) => !!item.product_id) : [],
@@ -359,6 +361,12 @@ export function OrderDetailDialog({
                 </h3>
                 <div className="space-y-1.5">
                   <div className="text-sm font-semibold text-zinc-900">{order.receiver_name}</div>
+                  {shippingEmail && (
+                    <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-zinc-500">
+                      <Mail size={12} className="shrink-0 text-primary-300" />
+                      <span className="truncate">{shippingEmail}</span>
+                    </div>
+                  )}
                   <div className="text-xs text-zinc-500 leading-relaxed font-medium">
                     {order.shipping_address}
                     <br />
