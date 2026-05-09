@@ -7,14 +7,7 @@ import { type Category } from '@repo/shared';
 
 import { useCategoryTree } from '@/app/hooks/useCategory';
 
-const fallbackCategoryImages = [
-  'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/shellac-combo-400x400.jpg',
-  'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2016/10/51SDs7g613L._SX425_-247x296.jpg',
-  'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2017/05/81AijtuhAL._SY355_-300x355.jpg',
-  'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/09/DC-900-500ml-300x360.png',
-  'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2019/11/dnd-glovebox-1-300x360.jpg',
-  'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2021/11/ARK-AB1.jpg',
-];
+const CATEGORY_PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
 
 export default function ProductCategoryView() {
   const { data: categories, isLoading } = useCategoryTree();
@@ -56,8 +49,8 @@ export default function ProductCategoryView() {
 
         {activeCategories.length > 0 ? (
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {activeCategories.map((category, index) => (
-              <CategoryCard key={category.id} category={category} fallbackIndex={index} />
+            {activeCategories.map((category) => (
+              <CategoryCard key={category.id} category={category} />
             ))}
           </section>
         ) : (
@@ -78,7 +71,7 @@ export default function ProductCategoryView() {
   );
 }
 
-function CategoryCard({ category, fallbackIndex }: { category: Category; fallbackIndex: number }) {
+function CategoryCard({ category }: { category: Category }) {
   const childCount = category.children?.filter((child) => child.is_active).length ?? 0;
   const productCount = category._count?.products ?? 0;
 
@@ -87,7 +80,7 @@ function CategoryCard({ category, fallbackIndex }: { category: Category; fallbac
       href={`/product-category/${category.slug}`}
       className="group overflow-hidden rounded-sm border border-primary-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:shadow-md hover:shadow-primary-400/10"
     >
-      <CategoryImage category={category} fallbackIndex={fallbackIndex} className="aspect-square" />
+      <CategoryImage category={category} className="aspect-square" />
       <div className="space-y-4 p-5">
         <div>
           <h2 className="line-clamp-2 min-h-11 text-base font-semibold uppercase leading-snug tracking-wide text-zinc-900 transition-colors group-hover:text-primary-500">
@@ -112,19 +105,14 @@ function CategoryCard({ category, fallbackIndex }: { category: Category; fallbac
 
 function CategoryImage({
   category,
-  fallbackIndex,
   className,
   priority = false,
 }: {
   category: Category;
-  fallbackIndex: number;
   className: string;
   priority?: boolean;
 }) {
-  const image =
-    category.image_url ||
-    category.thumbnail_url ||
-    fallbackCategoryImages[fallbackIndex % fallbackCategoryImages.length];
+  const image = category.image_url || category.thumbnail_url || CATEGORY_PLACEHOLDER_IMAGE;
 
   return (
     <div className={`relative overflow-hidden bg-primary-50/40 ${className}`}>
