@@ -110,6 +110,11 @@ export class CategoryRepository {
   findAllForTree() {
     return this.prisma.category.findMany({
       where: { is_deleted: false },
+      include: {
+        _count: {
+          select: { products: true },
+        },
+      },
       orderBy: { sort_order: 'asc' },
     });
   }
