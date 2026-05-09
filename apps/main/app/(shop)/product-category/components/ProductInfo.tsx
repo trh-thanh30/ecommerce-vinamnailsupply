@@ -6,7 +6,7 @@ import { type Product } from '@repo/shared';
 import { Facebook, Twitter, Mail, Instagram, Truck, ShieldCheck, RefreshCw } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
-import { getVariantPrice } from '@/app/utils/product-pricing';
+import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
 type SelectedVariantSummary = {
@@ -72,13 +72,23 @@ export default function ProductInfo({
   // Initial selection
   useEffect(() => {
     if (product && dynamicAttributes.length > 0) {
+      const initialVariant =
+        activeVariants.find((variant) => getAvailableQuantity(variant) > 0) ?? activeVariants[0];
       const initial: Record<string, string> = {};
       dynamicAttributes.forEach((attr) => {
-        if (attr.terms[0]) initial[attr.name] = attr.terms[0].name;
+        const initialValue =
+          attr.name === VARIANT_NAME_ATTRIBUTE
+            ? initialVariant?.name
+            : initialVariant?.attributes?.[attr.name];
+        if (initialValue) {
+          initial[attr.name] = initialValue;
+        } else if (attr.terms[0]) {
+          initial[attr.name] = attr.terms[0].name;
+        }
       });
       setSelectedAttributes(initial);
     }
-  }, [product, dynamicAttributes]);
+  }, [product, dynamicAttributes, activeVariants]);
 
   const selectedVariant = useMemo(() => {
     if (!activeVariants.length || dynamicAttributes.length === 0) return undefined;
@@ -215,8 +225,14 @@ export default function ProductInfo({
                   className={`text-xs font-black uppercase tracking-wide flex items-center gap-2 ${availabilityClassName}`}
                 >
                   <span className="flex h-2 w-2 relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                    {!isOutOfStock && (
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    )}
+                    <span
+                      className={`relative inline-flex rounded-full h-2 w-2 ${
+                        isOutOfStock ? 'bg-red-500' : 'bg-green-500'
+                      }`}
+                    ></span>
                   </span>
                   {availableQuantity > 0 ? `In Stock (${availableQuantity})` : 'Out of Stock'}
                 </p>
@@ -258,8 +274,14 @@ export default function ProductInfo({
             className={`text-xs font-semibold uppercase tracking-wide flex items-center gap-2 pt-1 ${availabilityClassName}`}
           >
             <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+              {!isOutOfStock && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              )}
+              <span
+                className={`relative inline-flex rounded-full h-2 w-2 ${
+                  isOutOfStock ? 'bg-red-500' : 'bg-green-500'
+                }`}
+              ></span>
             </span>
             {availableQuantity > 0
               ? `In Stock (${availableQuantity}) – Usually dispatched within 24 hours`
@@ -411,6 +433,11 @@ export default function ProductInfo({
             }
           />
         </div>
+        {isOutOfStock && (
+          <p className="text-xs font-semibold uppercase tracking-wide text-red-600">
+            This item is currently unavailable. Please check back later.
+          </p>
+        )}
 
         <div className="flex flex-col gap-4 pt-1">
           {isHorizontal && !isList && (

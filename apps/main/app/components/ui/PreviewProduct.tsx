@@ -20,7 +20,7 @@ import SaleBtn from './SaleBtn';
 import { formatPrice, cn } from '@/lib/utils';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getVariantPrice } from '@/app/utils/product-pricing';
+import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
 
 interface PreviewProductProps {
   isOpen: boolean;
@@ -77,14 +77,24 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
         setActiveImage(product.images[0]);
       }
 
-      // Initialize attributes with first available value from variants
+      // Initialize attributes with the first in-stock variant where possible.
+      const initialVariant =
+        activeVariants.find((variant) => getAvailableQuantity(variant) > 0) ?? activeVariants[0];
       const initial: Record<string, string> = {};
       dynamicAttributes.forEach((attr) => {
-        if (attr.terms[0]) initial[attr.name] = attr.terms[0].name;
+        const initialValue =
+          attr.name === VARIANT_NAME_ATTRIBUTE
+            ? initialVariant?.name
+            : initialVariant?.attributes?.[attr.name];
+        if (initialValue) {
+          initial[attr.name] = initialValue;
+        } else if (attr.terms[0]) {
+          initial[attr.name] = attr.terms[0].name;
+        }
       });
       setSelectedAttributes(initial);
     }
-  }, [product, dynamicAttributes]);
+  }, [product, dynamicAttributes, activeVariants]);
 
   const selectedVariant = useMemo(() => {
     if (!activeVariants.length || dynamicAttributes.length === 0) return undefined;
@@ -109,8 +119,6 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     }
   }, [isOpen]);
 
-  if (!product && !isLoading) return null;
-
   const fallbackVariant = activeVariants[0];
   const priceVariant = selectedVariant ?? fallbackVariant;
   const priceNow = product
@@ -123,6 +131,22 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     : (product?.display_compare_price ?? null);
   const isVariantPrice = !!priceVariant;
   const hasDiscount = comparePrice !== null && comparePrice > priceNow;
+  const availableQuantity = product
+    ? activeVariants.length
+      ? getAvailableQuantity(priceVariant)
+      : getAvailableQuantity(product)
+    : 0;
+  const isOutOfStock = availableQuantity <= 0;
+
+  useEffect(() => {
+    if (isOutOfStock) return;
+    const nextQuantity = Math.min(Math.max(1, quantity), availableQuantity);
+    if (nextQuantity !== quantity) {
+      setQuantity(nextQuantity);
+    }
+  }, [availableQuantity, isOutOfStock, quantity]);
+
+  if (!product && !isLoading) return null;
 
   const handleAttributeSelect = (name: string, term: string) => {
     setSelectedAttributes((prev) => ({
@@ -498,11 +522,13 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       }}
                       quantity={quantity}
                       variant="default"
+                      disabled={isOutOfStock}
                       className="w-full h-12 font-semibold text-base uppercase tracking-[0.25em] bg-linear-to-r from-primary-400 to-primary-600 border-none shadow-xl shadow-primary-400/20 hover:shadow-2xl hover:scale-[1.02] transition-all rounded-full"
                     />
                     <AddToWishlistButton
                       product={{
                         id: product.id || '',
+                        variant_id: priceVariant?.id,
                         name: product.name || '',
                         price: priceNow,
                         image: product.images?.[0] || PLACEHOLDER_IMAGE,
@@ -528,7 +554,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       Stock Status
                     </span>
                     <div className="text-gray-900 font-semibold text-sm">
-                      {product.quantity > 0 ? `${product.quantity} units` : 'Instock'}
+                      {isOutOfStock ? 'Out of stock' : `${availableQuantity} units`}
                     </div>
                   </div>
                   {product.weight && (

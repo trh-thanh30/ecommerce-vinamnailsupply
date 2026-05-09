@@ -93,7 +93,7 @@ export class CreateProductDto {
   @ApiPropertyOptional({ description: 'Weight in kg' })
   @IsNumber()
   @ValidateIf((o: CreateProductDto) => o.is_physical !== false)
-  @IsNotEmpty({ message: 'Weight is required for physical products' })
+  @IsOptional()
   @Type(() => Number)
   weight?: number;
 
@@ -127,7 +127,7 @@ export class CreateProductDto {
   })
   @IsString()
   @ValidateIf((o: CreateProductDto) => o.is_physical !== false)
-  @IsNotEmpty({ message: 'Parcel type is required for physical products' })
+  @IsOptional()
   parcel_type?: string;
 
   @ApiPropertyOptional({ description: 'Is liquid product', default: false })

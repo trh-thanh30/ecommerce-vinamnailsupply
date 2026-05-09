@@ -21,14 +21,46 @@ export function getLowestPricedVariant(product: Product): ProductVariant | undef
   }, undefined);
 }
 
+export function getAvailableQuantity(item?: { quantity?: number | null } | null): number {
+  return Math.max(0, item?.quantity ?? 0);
+}
+
+export function getInStockVariants(product: Product): ProductVariant[] {
+  return (product.variants ?? []).filter(
+    (variant) => variant.is_active && getAvailableQuantity(variant) > 0,
+  );
+}
+
+export function getLowestPricedInStockVariant(product: Product): ProductVariant | undefined {
+  return getInStockVariants(product).reduce<ProductVariant | undefined>((lowest, variant) => {
+    if (!lowest) return variant;
+    return getVariantPrice(variant) < getVariantPrice(lowest) ? variant : lowest;
+  }, undefined);
+}
+
+export function getProductAvailableQuantity(product: Product): number {
+  const activeVariants = (product.variants ?? []).filter((variant) => variant.is_active);
+
+  if (activeVariants.length) {
+    return activeVariants.reduce((total, variant) => total + getAvailableQuantity(variant), 0);
+  }
+
+  return getAvailableQuantity(product);
+}
+
+export function isProductOutOfStock(product: Product): boolean {
+  return getProductAvailableQuantity(product) <= 0;
+}
+
 export function getProductCardPricing(product: Product) {
-  const lowestVariant = getLowestPricedVariant(product);
+  const lowestVariant = getLowestPricedInStockVariant(product) ?? getLowestPricedVariant(product);
   if (lowestVariant) {
     return {
       price: getVariantPrice(lowestVariant),
       comparePrice: lowestVariant.display_compare_price ?? null,
       variantId: lowestVariant.id,
       isVariantPrice: true,
+      availableQuantity: getAvailableQuantity(lowestVariant),
     };
   }
 
@@ -37,5 +69,6 @@ export function getProductCardPricing(product: Product) {
     comparePrice: product.display_compare_price ?? null,
     variantId: undefined,
     isVariantPrice: false,
+    availableQuantity: getAvailableQuantity(product),
   };
 }
