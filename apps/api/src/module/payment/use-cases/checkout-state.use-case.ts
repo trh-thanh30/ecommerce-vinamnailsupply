@@ -5,6 +5,7 @@ import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddressService } from 'app/module/address/address.service';
 import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
+import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentRepository } from '../repository/payment.repository';
@@ -17,6 +18,7 @@ export class CheckoutStateUseCase {
     private readonly couponService: CouponService,
     private readonly shippingService: ShippingService,
     private readonly addressService: AddressService,
+    private readonly loyaltyService: LoyaltyService,
   ) {}
 
   async execute(
@@ -78,6 +80,14 @@ export class CheckoutStateUseCase {
     let discountAmount = 0;
     let finalShippingFee = shippingFee;
     let coupon: Coupon | null = null;
+    let loyaltyRedemption: {
+      requested_points: number;
+      usable_points: number;
+      effective_points: number;
+      discount_amount: number;
+      max_discount_amount: number;
+      redemption_mode: string;
+    } | null = null;
 
     if (dto.coupon_code) {
       const result = await this.couponService.validateAndCalc(
@@ -105,14 +115,36 @@ export class CheckoutStateUseCase {
       finalShippingFee = result.finalShippingFee;
     }
 
+    if (dto.loyalty_points) {
+      const { setting } =
+        await this.loyaltyService.getCustomerLoyalty(customerId);
+
+      if (coupon && !setting.allow_coupon_stacking) {
+        throw new BadRequestError(
+          'Loyalty points cannot be used together with a coupon for this order',
+        );
+      }
+
+      loyaltyRedemption = await this.loyaltyService.previewRedemption(
+        customerId,
+        {
+          points: dto.loyalty_points,
+          subtotal: subtotal - discountAmount,
+          shipping_fee: finalShippingFee,
+        },
+      );
+      discountAmount += loyaltyRedemption.discount_amount;
+    }
+
     return {
       subtotal,
       discountAmount,
       finalShippingFee,
-      totalAmount: subtotal - discountAmount + finalShippingFee,
+      totalAmount: Math.max(0, subtotal - discountAmount + finalShippingFee),
       selectedItems,
       address,
       coupon,
+      loyaltyRedemption,
     };
   }
 

@@ -10,6 +10,7 @@ import {
   type PaginatedCustomerOrdersResponse,
   type PaginatedCustomersResponse,
   type UpdateCustomerInfoPayload,
+  type UpdateCustomerLoyaltyPayload,
 } from '../api/customer.api';
 
 export function useCustomers(params?: CustomerQueryParams) {
@@ -35,6 +36,13 @@ export function useCustomerOrders(id: string, params?: OrderQueryParams, enabled
   });
 }
 
+export function useLoyaltyEligibleCustomers() {
+  return useQuery<Customer[], ApiError>({
+    queryKey: customerKeys.loyaltyEligible(),
+    queryFn: customerApi.getLoyaltyEligible,
+  });
+}
+
 export function useCreateCustomer() {
   const queryClient = useQueryClient();
 
@@ -54,6 +62,21 @@ export function useUpdateCustomerInfo(id: string) {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: customerKeys.lists() });
       queryClient.setQueryData(customerKeys.detail(id), updated);
+    },
+  });
+}
+
+export function useUpdateCustomerLoyaltyEnabled() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Customer[], ApiError, UpdateCustomerLoyaltyPayload>({
+    mutationFn: customerApi.updateLoyaltyEnabled,
+    onSuccess: (customers) => {
+      queryClient.setQueryData(customerKeys.loyaltyEligible(), customers);
+      queryClient.invalidateQueries({ queryKey: customerKeys.lists() });
+      customers.forEach((customer) => {
+        queryClient.setQueryData(customerKeys.detail(customer.id), customer);
+      });
     },
   });
 }

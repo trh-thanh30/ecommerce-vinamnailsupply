@@ -1,0 +1,560 @@
+'use client';
+
+import { DataTable, type Column } from '@/app/components/data-table/data-table';
+import type { Customer } from '@/app/features/customers/api/customer.api';
+import {
+  useLoyaltyEligibleCustomers,
+  useUpdateCustomerLoyaltyEnabled,
+} from '@/app/features/customers/hooks/use-customers';
+import {
+  useLoyaltySetting,
+  useUpdateLoyaltySetting,
+} from '@/app/features/settings/hooks/use-settings';
+import { SettingsGuideDialog } from '@/app/views/settings/components/SettingsGuideDialog';
+import { useToast } from '@repo/shared';
+import { Button } from '@repo/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
+import { Checkbox } from '@repo/ui/checkbox';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+type ExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
+type RedemptionMode = 'ORDER_DISCOUNT' | 'PRODUCT_SUBTOTAL';
+
+type LoyaltySettings = {
+  isEnabled: boolean;
+  moneyPerPoint: number;
+  pointValue: number;
+  awardAfterPayment: boolean;
+  expirationMode: ExpirationMode;
+  expirationDays: number;
+  redemptionMode: RedemptionMode;
+  minPointsToRedeem: number;
+  maxRedeemPercent: number;
+  allowCouponStacking: boolean;
+};
+
+const defaultSettings: LoyaltySettings = {
+  isEnabled: true,
+  moneyPerPoint: 1,
+  pointValue: 0.01,
+  awardAfterPayment: false,
+  expirationMode: 'AFTER_DAYS',
+  expirationDays: 365,
+  redemptionMode: 'ORDER_DISCOUNT',
+  minPointsToRedeem: 10,
+  maxRedeemPercent: 30,
+  allowCouponStacking: false,
+};
+
+const currencyFormatter = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'GBP',
+});
+
+const expirationLabels: Record<ExpirationMode, string> = {
+  NEVER: 'Never expire',
+  AFTER_DAYS: 'Expire after fixed days',
+  END_OF_YEAR: 'Expire at year end',
+};
+
+export function LoyaltyPointsSettingsView() {
+  const toast = useToast();
+  const { data: loyaltySetting, isLoading } = useLoyaltySetting();
+  const { data: loyaltyCustomers = [], isLoading: isCustomersLoading } =
+    useLoyaltyEligibleCustomers();
+  const updateLoyaltySetting = useUpdateLoyaltySetting();
+  const updateCustomerLoyalty = useUpdateCustomerLoyaltyEnabled();
+  const [settings, setSettings] = useState<LoyaltySettings>(defaultSettings);
+  const [customerPage, setCustomerPage] = useState(1);
+  const [customerPageSize, setCustomerPageSize] = useState(10);
+  const disabled = isLoading || updateLoyaltySetting.isPending;
+  const customerToggleDisabled = isCustomersLoading || updateCustomerLoyalty.isPending;
+  const enabledCustomerCount = loyaltyCustomers.filter(
+    (customer) => customer.loyalty_enabled,
+  ).length;
+  const allCustomersEnabled =
+    loyaltyCustomers.length > 0 && enabledCustomerCount === loyaltyCustomers.length;
+  const allCustomerChecked =
+    allCustomersEnabled || (enabledCustomerCount > 0 ? 'indeterminate' : false);
+  const customerTotalPages = Math.max(1, Math.ceil(loyaltyCustomers.length / customerPageSize));
+  const paginatedCustomers = useMemo(() => {
+    const start = (customerPage - 1) * customerPageSize;
+    return loyaltyCustomers.slice(start, start + customerPageSize);
+  }, [customerPage, customerPageSize, loyaltyCustomers]);
+
+  const preview = useMemo(() => {
+    const sampleOrderValue = 50;
+    const earnedPoints = Math.floor(sampleOrderValue / Math.max(settings.moneyPerPoint, 0.01));
+    const redeemValue = earnedPoints * settings.pointValue;
+
+    return {
+      sampleOrderValue,
+      earnedPoints,
+      redeemValue,
+    };
+  }, [settings.moneyPerPoint, settings.pointValue]);
+
+  const updateSetting = <K extends keyof LoyaltySettings>(key: K, value: LoyaltySettings[K]) => {
+    setSettings((current) => ({ ...current, [key]: value }));
+  };
+
+  useEffect(() => {
+    if (!loyaltySetting) return;
+    setSettings({
+      isEnabled: loyaltySetting.is_enabled,
+      moneyPerPoint: Number(loyaltySetting.money_per_point),
+      pointValue: Number(loyaltySetting.point_value),
+      awardAfterPayment: loyaltySetting.award_after_payment,
+      expirationMode: loyaltySetting.expiration_mode,
+      expirationDays: loyaltySetting.expiration_days,
+      redemptionMode: loyaltySetting.redemption_mode,
+      minPointsToRedeem: loyaltySetting.min_points_to_redeem,
+      maxRedeemPercent: loyaltySetting.max_redeem_percent,
+      allowCouponStacking: loyaltySetting.allow_coupon_stacking,
+    });
+  }, [loyaltySetting]);
+
+  useEffect(() => {
+    if (customerPage > customerTotalPages) {
+      setCustomerPage(customerTotalPages);
+    }
+  }, [customerPage, customerTotalPages]);
+
+  const handleSave = async () => {
+    try {
+      await updateLoyaltySetting.mutateAsync({
+        is_enabled: settings.isEnabled,
+        money_per_point: settings.moneyPerPoint,
+        point_value: settings.pointValue,
+        award_after_payment: settings.awardAfterPayment,
+        expiration_mode: settings.expirationMode,
+        expiration_days: settings.expirationDays,
+        redemption_mode: settings.redemptionMode,
+        min_points_to_redeem: settings.minPointsToRedeem,
+        max_redeem_percent: settings.maxRedeemPercent,
+        allow_coupon_stacking: settings.allowCouponStacking,
+      });
+      toast.success('Loyalty settings saved successfully');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to save loyalty settings';
+      toast.error(message);
+    }
+  };
+
+  const handleReset = () => {
+    setSettings(defaultSettings);
+    toast.success('Loyalty settings reset to defaults');
+  };
+
+  const handleCustomerToggle = useCallback(
+    async (customerId: string, loyaltyEnabled: boolean) => {
+      try {
+        await updateCustomerLoyalty.mutateAsync({
+          customer_ids: [customerId],
+          loyalty_enabled: loyaltyEnabled,
+        });
+        toast.success('Customer loyalty setting updated');
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Failed to update customer loyalty setting';
+        toast.error(message);
+      }
+    },
+    [toast, updateCustomerLoyalty],
+  );
+
+  const handleAllCustomerToggle = useCallback(
+    async (loyaltyEnabled: boolean) => {
+      try {
+        await updateCustomerLoyalty.mutateAsync({
+          all: true,
+          loyalty_enabled: loyaltyEnabled,
+        });
+        toast.success(
+          loyaltyEnabled
+            ? 'Loyalty enabled for all registered customers'
+            : 'Loyalty disabled for all registered customers',
+        );
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Failed to update customer loyalty settings';
+        toast.error(message);
+      }
+    },
+    [toast, updateCustomerLoyalty],
+  );
+
+  const customerColumns = useMemo<Column<Customer>[]>(
+    () => [
+      {
+        header: 'Customer',
+        cell: (customer) => (
+          <div className="min-w-0">
+            <p className="truncate font-medium">
+              {customer.user?.full_name || customer.username || customer.email}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
+          </div>
+        ),
+      },
+      {
+        header: 'Phone',
+        className: 'text-muted-foreground',
+        cell: (customer) => customer.phone || '-',
+      },
+      {
+        header: 'Points',
+        className: 'text-right',
+        cell: (customer) => customer.loyalty_points_balance.toLocaleString(),
+      },
+      {
+        header: 'Enabled',
+        className: 'text-center',
+        cell: (customer) => (
+          <Checkbox
+            checked={customer.loyalty_enabled}
+            disabled={customerToggleDisabled}
+            onCheckedChange={(checked) => handleCustomerToggle(customer.id, checked === true)}
+          />
+        ),
+      },
+    ],
+    [customerToggleDisabled, handleCustomerToggle],
+  );
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 pb-10">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight">Loyalty Points</h1>
+          <p className="text-sm text-muted-foreground">
+            Configure how customers earn, expire, and redeem reward points.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <SettingsGuideDialog guide="loyalty" />
+          <Button type="button" variant="outline" onClick={handleReset} disabled={disabled}>
+            <RotateCcw className="mr-2 h-4 w-4" />
+            Reset
+          </Button>
+          <Button type="button" onClick={handleSave} disabled={disabled}>
+            <Save className="mr-2 h-4 w-4" />
+            {updateLoyaltySetting.isPending ? 'Saving...' : 'Save Settings'}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Coins className="h-5 w-5 text-primary" />
+                Earning Rate
+              </CardTitle>
+              <CardDescription>Set the conversion rate from order value to points.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="loyaltyStatus">Loyalty status</Label>
+                <Select
+                  value={settings.isEnabled ? 'enabled' : 'disabled'}
+                  onValueChange={(value) => updateSetting('isEnabled', value === 'enabled')}
+                  disabled={disabled}
+                >
+                  <SelectTrigger id="loyaltyStatus">
+                    <SelectValue placeholder="Select loyalty status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="enabled">Enabled</SelectItem>
+                    <SelectItem value="disabled">Disabled</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground ">
+                  Customers can earn and redeem points only when loyalty points are enabled.
+                </p>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="moneyPerPoint">Spend amount to earn 1 point (GBP)</Label>
+                  <Input
+                    id="moneyPerPoint"
+                    type="number"
+                    min={0.01}
+                    step={0.01}
+                    disabled={disabled}
+                    value={settings.moneyPerPoint}
+                    onChange={(event) =>
+                      updateSetting('moneyPerPoint', Number(event.target.value) || 0)
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pointValue">Redemption value of 1 point (GBP)</Label>
+                  <Input
+                    id="pointValue"
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    disabled={disabled}
+                    value={settings.pointValue}
+                    onChange={(event) =>
+                      updateSetting('pointValue', Number(event.target.value) || 0)
+                    }
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-primary" />
+                Award Conditions
+              </CardTitle>
+              <CardDescription>Choose when an order is eligible to add points.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="rounded-lg border bg-muted/20 p-4">
+                <p className="text-sm font-medium">Award points after order is delivered</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Customers earn points only after the order reaches the delivered status.
+                </p>
+              </div>
+
+              <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+                <Checkbox
+                  checked={settings.awardAfterPayment}
+                  disabled={disabled}
+                  onCheckedChange={(checked) =>
+                    updateSetting('awardAfterPayment', checked === true)
+                  }
+                />
+                <span className="space-y-1">
+                  <span className="block text-sm font-medium">Require paid payment status</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Points are awarded only when the order also has a successful payment.
+                  </span>
+                </span>
+              </label>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-primary" />
+                Point Expiration
+              </CardTitle>
+              <CardDescription>Control when earned points expire.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="expirationMode">Expiration policy</Label>
+                <Select
+                  value={settings.expirationMode}
+                  onValueChange={(value) =>
+                    updateSetting('expirationMode', value as ExpirationMode)
+                  }
+                  disabled={disabled}
+                >
+                  <SelectTrigger id="expirationMode">
+                    <SelectValue placeholder="Select expiration policy" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(expirationLabels).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="expirationDays">Expiration days</Label>
+                <Input
+                  id="expirationDays"
+                  type="number"
+                  min={1}
+                  step={1}
+                  disabled={disabled || settings.expirationMode !== 'AFTER_DAYS'}
+                  value={settings.expirationDays}
+                  onChange={(event) =>
+                    updateSetting('expirationDays', Number(event.target.value) || 0)
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ReceiptText className="h-5 w-5 text-primary" />
+                Redemption Rules
+              </CardTitle>
+              <CardDescription>Define how customers can use points at checkout.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="redemptionMode">Apply points to</Label>
+                  <Select
+                    value={settings.redemptionMode}
+                    onValueChange={(value) =>
+                      updateSetting('redemptionMode', value as RedemptionMode)
+                    }
+                    disabled={disabled}
+                  >
+                    <SelectTrigger id="redemptionMode">
+                      <SelectValue placeholder="Select rule" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ORDER_DISCOUNT">Order total</SelectItem>
+                      <SelectItem value="PRODUCT_SUBTOTAL">Product subtotal</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="minPointsToRedeem">Minimum points</Label>
+                  <Input
+                    id="minPointsToRedeem"
+                    type="number"
+                    min={0}
+                    step={1}
+                    disabled={disabled}
+                    value={settings.minPointsToRedeem}
+                    onChange={(event) =>
+                      updateSetting('minPointsToRedeem', Number(event.target.value) || 0)
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="maxRedeemPercent">Max order discount (%)</Label>
+                  <Input
+                    id="maxRedeemPercent"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={1}
+                    disabled={disabled}
+                    value={settings.maxRedeemPercent}
+                    onChange={(event) =>
+                      updateSetting('maxRedeemPercent', Number(event.target.value) || 0)
+                    }
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+                <Checkbox
+                  checked={settings.allowCouponStacking}
+                  disabled={disabled}
+                  onCheckedChange={(checked) =>
+                    updateSetting('allowCouponStacking', checked === true)
+                  }
+                />
+                <span className="space-y-1">
+                  <span className="block text-sm font-medium">Allow using points with coupons</span>
+                  <span className="block text-xs text-muted-foreground">
+                    When disabled, customers must choose either points or a coupon.
+                  </span>
+                </span>
+              </label>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" />
+                Customer Access
+              </CardTitle>
+              <CardDescription>
+                Choose which registered customers can earn and redeem loyalty points.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <label className="flex items-center justify-between rounded-lg border bg-muted/20 p-4">
+                <span className="space-y-1">
+                  <span className="block text-sm font-medium">Enable all registered customers</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {enabledCustomerCount.toLocaleString()} of{' '}
+                    {loyaltyCustomers.length.toLocaleString()} registered customers enabled.
+                  </span>
+                </span>
+                <Checkbox
+                  checked={allCustomerChecked}
+                  disabled={customerToggleDisabled || loyaltyCustomers.length === 0}
+                  onCheckedChange={(checked) => handleAllCustomerToggle(checked === true)}
+                />
+              </label>
+
+              <DataTable
+                data={paginatedCustomers}
+                columns={customerColumns}
+                isLoading={isCustomersLoading}
+                emptyMessage="No registered customers found."
+                currentPage={customerPage}
+                pageSize={customerPageSize}
+                totalItems={loyaltyCustomers.length}
+                totalPages={customerTotalPages}
+                onPageChange={setCustomerPage}
+                onPageSizeChange={(size) => {
+                  setCustomerPageSize(size);
+                  setCustomerPage(1);
+                }}
+                getRowId={(customer) => customer.id}
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="h-fit xl:sticky xl:top-6">
+          <CardHeader>
+            <CardTitle>Rule Preview</CardTitle>
+            <CardDescription>Example based on a sample order.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-lg border bg-muted/20 p-4">
+              <p className="text-xs font-semibold uppercase text-muted-foreground">Sample order</p>
+              <p className="mt-1 text-2xl font-bold">
+                {currencyFormatter.format(preview.sampleOrderValue)}
+              </p>
+            </div>
+            <div className="grid gap-3">
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 border-b pb-3 text-sm">
+                <span className="min-w-0 text-muted-foreground">Earned points</span>
+                <span className="whitespace-nowrap font-semibold">
+                  {preview.earnedPoints.toLocaleString()}
+                </span>
+              </div>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 border-b pb-3 text-sm">
+                <span className="min-w-0 text-muted-foreground">Redeem value</span>
+                <span className="whitespace-nowrap font-semibold">
+                  {currencyFormatter.format(preview.redeemValue)}
+                </span>
+              </div>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 border-b pb-3 text-sm">
+                <span className="min-w-0 text-muted-foreground">Award state</span>
+                <span className="max-w-40 text-right font-semibold">Delivered orders only</span>
+              </div>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4 text-sm">
+                <span className="min-w-0 text-muted-foreground">Expiration</span>
+                <span className="max-w-40 text-right font-semibold">
+                  {expirationLabels[settings.expirationMode]}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

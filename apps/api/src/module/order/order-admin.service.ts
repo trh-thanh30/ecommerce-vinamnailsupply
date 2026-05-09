@@ -4,6 +4,8 @@ import { GetAdminOrderUseCase } from './use-cases/get-admin-order.use-case';
 import { GetOrderStatsUseCase } from './use-cases/get-order-stats.use-case';
 import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
+import { OrderNotificationService } from './order-notification.service';
+import { NotFoundError } from 'app/common/response';
 
 @Injectable()
 export class OrderAdminService {
@@ -12,6 +14,7 @@ export class OrderAdminService {
     private readonly getAdminOrderUseCase: GetAdminOrderUseCase,
     private readonly updateOrderStatusUseCase: UpdateOrderStatusUseCase,
     private readonly getOrderStatsUseCase: GetOrderStatsUseCase,
+    private readonly orderNotificationService: OrderNotificationService,
   ) {}
 
   findAll(query: {
@@ -41,5 +44,19 @@ export class OrderAdminService {
 
   getStats() {
     return this.getOrderStatsUseCase.execute();
+  }
+
+  async sendConfirmationEmailByCode(orderCode: string) {
+    const order = await this.getAdminOrderUseCase.byCode(orderCode);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+
+    await this.orderNotificationService.sendOrderConfirmation(order.id);
+
+    return {
+      order_code: order.order_code,
+      sent: true,
+    };
   }
 }

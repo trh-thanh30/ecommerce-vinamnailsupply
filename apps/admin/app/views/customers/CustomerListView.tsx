@@ -393,7 +393,9 @@ function CustomerOrdersDialog({ customer }: { customer: Customer }) {
           <ShoppingBag className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="w-full h-full sm:max-w-5xl sm:h-[85vh] sm:max-h-[85vh] flex flex-col p-0 rounded-none sm:rounded-xl overflow-hidden">
+      <DialogContent
+        className={`w-full  sm:max-w-5xl ${orders.length === 0 ? 'h-fit' : 'h-full sm:h-[85vh] sm:max-h-[85vh]'} flex flex-col p-0 rounded-none sm:rounded-xl overflow-hidden`}
+      >
         <DialogHeader className="p-6 pb-0">
           <DialogTitle>Customer Orders</DialogTitle>
           <DialogDescription>

@@ -28,6 +28,7 @@ export function InvoiceSettingsView() {
       <SettingsPageHeader
         title="Invoice Setting"
         description="Customize invoice content, labels, style, and generated PDF behavior."
+        guide="invoice"
       />
 
       <InvoiceSettingForm

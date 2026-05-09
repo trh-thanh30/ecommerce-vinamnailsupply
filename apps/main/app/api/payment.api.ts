@@ -4,6 +4,7 @@ export interface CreatePaymentIntentDto {
   selected_item_ids: string[];
   address_id?: string;
   coupon_code?: string;
+  loyalty_points?: number;
   payment_method?: 'STRIPE' | 'CASH_ON_DELIVERY';
   note?: string;
   email?: string;
@@ -45,6 +46,14 @@ export interface CheckoutPreviewResponse {
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    loyaltyRedemption: {
+      requested_points: number;
+      usable_points: number;
+      effective_points: number;
+      discount_amount: number;
+      max_discount_amount: number;
+      redemption_mode: string;
+    } | null;
   };
 }
 

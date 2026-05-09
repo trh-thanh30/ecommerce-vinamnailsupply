@@ -121,7 +121,9 @@ const sidebarGroups: SidebarGroup[] = [
         icon: Settings,
         children: [
           { label: 'Profile Setting', href: '/settings/profile' },
+          { label: 'Storefront Setting', href: '/settings/storefront' },
           { label: 'Invoice Setting', href: '/settings/invoice' },
+          { label: 'Loyalty Points', href: '/settings/loyalty-points' },
         ],
       },
     ],

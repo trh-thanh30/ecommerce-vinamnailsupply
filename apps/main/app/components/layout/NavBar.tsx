@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { ChevronDown } from 'lucide-react';
-import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { type Category } from '@repo/shared';
+import { ChevronDown } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 interface NavBarProps {
   isScrolled?: boolean;
@@ -52,14 +52,16 @@ function NavLink({
 }
 
 import { useCategoryTree } from '@/app/hooks/useCategory';
+import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { Skeleton } from '@repo/ui/skeleton';
-import { useState, useRef } from 'react';
-import { CategoryMegaMenu } from './CategoryMegaMenu';
+import { useRef, useState } from 'react';
 import { BrandDropdown } from './BrandDropdown';
+import { CategoryMegaMenu } from './CategoryMegaMenu';
 
 export default function NavBar({ isScrolled = false }: NavBarProps) {
   const pathname = usePathname();
   const { data: categories, isLoading } = useCategoryTree();
+  const { data: storefrontSetting } = useStorefrontSetting();
   const [activeMegaCategory, setActiveMegaCategory] = useState<Category | null>(null);
   const [activeMenuLabel, setActiveMenuLabel] = useState<string | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -92,9 +94,17 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
   const leadingLinks: NavLinkItem[] = [{ label: 'NEW IN', href: '/new-product' }];
 
   // Dynamic category links (excluding specific ones if needed, e.g., 'Uncategorized')
-  const dynamicCategoryLinks: NavLinkItem[] = (categories || [])
+  const selectedCategoryIds = storefrontSetting?.header_category_ids ?? [];
+  const hasCustomHeaderCategories = selectedCategoryIds.length > 0;
+  const navigationCategories = hasCustomHeaderCategories
+    ? getSelectedNavigationCategories(categories || [], selectedCategoryIds)
+    : categories || [];
+
+  const dynamicCategoryLinks: NavLinkItem[] = navigationCategories
     .filter(
       (cat) =>
+        cat.is_active &&
+        !cat.is_deleted &&
         cat.name.toLowerCase() !== 'uncategorized' &&
         cat.name.toLowerCase() !== 'see all categories',
     )
@@ -106,16 +116,13 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
     }));
 
   // Static tail links
-  const trailingLinks: NavLinkItem[] = [
-    { label: 'BRANDS', href: '#', hasMega: true },
-    { label: 'SALE', href: '/sale' },
-  ];
+  const trailingLinks: NavLinkItem[] = [{ label: 'BRANDS', href: '#', hasMega: true }];
 
   // Combine all links, but limit dynamic ones to prevent overflow
   // High traffic/important ones usually come first
   const allLinks: NavLinkItem[] = [
     ...leadingLinks,
-    ...dynamicCategoryLinks.slice(0, 7),
+    ...(hasCustomHeaderCategories ? dynamicCategoryLinks : dynamicCategoryLinks.slice(0, 7)),
     ...trailingLinks,
   ];
 
@@ -153,15 +160,15 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
     >
       <div
         className={cn(
-          'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 transition-all duration-500',
+          'mx-auto w-full max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-8 transition-all duration-500',
           isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="flex items-center justify-center list-none p-0 m-0 space-x-6 lg:space-x-10 custom-scrollbar overflow-x-auto lg:overflow-x-visible">
+        <ul className="custom-scrollbar mx-auto flex w-full max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
           {allLinks.map((link) => (
             <li
               key={link.label}
-              className="flex items-center"
+              className="flex shrink-0 items-center"
               onMouseEnter={() => handleMouseEnter(link)}
               onMouseLeave={handleMouseLeave}
             >
@@ -200,4 +207,25 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
       />
     </nav>
   );
+}
+
+function getSelectedNavigationCategories(categories: Category[], selectedIds: string[]) {
+  const selectedIdSet = new Set(selectedIds);
+  const selectedCategories: Category[] = [];
+
+  const visit = (nodes: Category[], hasSelectedAncestor = false) => {
+    for (const node of nodes) {
+      const isSelected = selectedIdSet.has(node.id);
+      if (isSelected && !hasSelectedAncestor) {
+        selectedCategories.push(node);
+      }
+      visit(node.children || [], hasSelectedAncestor || isSelected);
+    }
+  };
+
+  visit(categories);
+
+  return selectedIds
+    .map((id) => selectedCategories.find((category) => category.id === id))
+    .filter((category): category is Category => Boolean(category));
 }

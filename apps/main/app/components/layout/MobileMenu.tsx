@@ -24,6 +24,7 @@ import { type Category } from '@repo/shared';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
 import { useBrands } from '@/app/hooks/useBrand';
+import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 
 export default function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,6 +34,7 @@ export default function MobileMenu() {
   const pathname = usePathname();
 
   const { data: categories } = useCategoryTree();
+  const { data: storefrontSetting } = useStorefrontSetting();
   const { data: brandsRes, isLoading: brandsLoading } = useBrands({
     limit: 10,
     sort_by: 'name',
@@ -48,6 +50,12 @@ export default function MobileMenu() {
     .map((n: string) => n[0])
     .join('')
     .toUpperCase();
+  const selectedCategoryIds = storefrontSetting?.header_category_ids ?? [];
+  const menuCategories = selectedCategoryIds.length
+    ? getSelectedNavigationCategories(categories || [], selectedCategoryIds).filter(
+        isVisibleCategory,
+      )
+    : (categories || []).filter(isVisibleCategory);
 
   useEffect(() => {
     setMounted(true);
@@ -408,7 +416,9 @@ export default function MobileMenu() {
                     </li>
 
                     {/* Dynamic categories tree */}
-                    {categories?.filter((c) => c.is_active).map((cat) => renderCategoryLink(cat))}
+                    {menuCategories
+                      .filter((c) => c.is_active)
+                      .map((cat) => renderCategoryLink(cat))}
 
                     {/* Fixed links at bottom */}
 
@@ -436,4 +446,35 @@ export default function MobileMenu() {
         )}
     </div>
   );
+}
+
+function isVisibleCategory(category: Category | null): category is Category {
+  return Boolean(
+    category &&
+    category.is_active &&
+    !category.is_deleted &&
+    category.name.toLowerCase() !== 'uncategorized' &&
+    category.name.toLowerCase() !== 'see all categories',
+  );
+}
+
+function getSelectedNavigationCategories(categories: Category[], selectedIds: string[]) {
+  const selectedIdSet = new Set(selectedIds);
+  const selectedCategories: Category[] = [];
+
+  const visit = (nodes: Category[], hasSelectedAncestor = false) => {
+    for (const node of nodes) {
+      const isSelected = selectedIdSet.has(node.id);
+      if (isSelected && !hasSelectedAncestor) {
+        selectedCategories.push(node);
+      }
+      visit(node.children || [], hasSelectedAncestor || isSelected);
+    }
+  };
+
+  visit(categories);
+
+  return selectedIds
+    .map((id) => selectedCategories.find((category) => category.id === id))
+    .filter((category): category is Category => Boolean(category));
 }

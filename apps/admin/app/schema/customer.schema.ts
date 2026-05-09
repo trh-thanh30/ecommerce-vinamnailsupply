@@ -28,6 +28,7 @@ export const customerInfoSchema = z.object({
   phone: z.string().min(10, 'Phone must be at least 10 characters'),
   avatar_url: z.string().optional(),
   customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
+  loyalty_enabled: z.boolean().optional(),
 });
 
 export const customerUpdateSchema = z.object({
@@ -37,6 +38,7 @@ export const customerUpdateSchema = z.object({
   phone: optionalMinLengthString(10, 'Phone must be at least 10 characters'),
   avatar_url: optionalTrimmedString,
   customer_tier: z.enum(['MEMBER', 'WHOLESALE']).optional(),
+  loyalty_enabled: z.boolean().optional(),
 });
 
 export const customerPasswordSchema = z

@@ -70,6 +70,19 @@ export class UsersService {
     });
   }
 
+  async findAuthProfileById(id: string) {
+    return this.prismaService.user.findUnique({
+      where: { id },
+      include: {
+        customer: {
+          select: {
+            loyalty_points_balance: true,
+          },
+        },
+      },
+    });
+  }
+
   /**
    * Create a new user
    * @param dto - User creation data

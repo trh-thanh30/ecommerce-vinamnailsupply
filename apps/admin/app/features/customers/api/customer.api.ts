@@ -7,6 +7,8 @@ export interface Customer {
   email: string;
   username: string;
   phone: string;
+  loyalty_enabled: boolean;
+  loyalty_points_balance: number;
   created_at: string;
   updated_at: string;
   user?: {
@@ -66,6 +68,7 @@ export interface CreateCustomerPayload {
   phone: string;
   avatar_url?: string;
   customer_tier?: CustomerTier;
+  loyalty_enabled?: boolean;
 }
 
 export interface UpdateCustomerInfoPayload {
@@ -75,6 +78,13 @@ export interface UpdateCustomerInfoPayload {
   phone?: string;
   avatar_url?: string;
   customer_tier?: CustomerTier;
+  loyalty_enabled?: boolean;
+}
+
+export interface UpdateCustomerLoyaltyPayload {
+  loyalty_enabled: boolean;
+  all?: boolean;
+  customer_ids?: string[];
 }
 
 export interface ChangeCustomerPasswordPayload {
@@ -91,6 +101,7 @@ export const customerKeys = {
   orders: () => [...customerKeys.all, 'orders'] as const,
   ordersByCustomer: (id: string, params?: OrderQueryParams) =>
     [...customerKeys.orders(), id, params] as const,
+  loyaltyEligible: () => [...customerKeys.all, 'loyalty-eligible'] as const,
 };
 
 export const customerApi = {
@@ -101,6 +112,11 @@ export const customerApi = {
 
   getById: async (id: string): Promise<Customer> => {
     const { data } = await http.get<{ data: Customer }>(`/customer/${id}`);
+    return data.data;
+  },
+
+  getLoyaltyEligible: async (): Promise<Customer[]> => {
+    const { data } = await http.get<{ data: Customer[] }>('/customer/loyalty/eligible');
     return data.data;
   },
 
@@ -116,6 +132,11 @@ export const customerApi = {
 
   changePassword: async (id: string, payload: ChangeCustomerPasswordPayload): Promise<Customer> => {
     const { data } = await http.patch<{ data: Customer }>(`/customer/${id}/password`, payload);
+    return data.data;
+  },
+
+  updateLoyaltyEnabled: async (payload: UpdateCustomerLoyaltyPayload): Promise<Customer[]> => {
+    const { data } = await http.patch<{ data: Customer[] }>('/customer/loyalty/enabled', payload);
     return data.data;
   },
 

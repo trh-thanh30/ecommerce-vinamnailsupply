@@ -1,10 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { useOrderDetail, useUpdateOrderStatus } from '@/app/features/orders/hooks/useOrders';
+import {
+  useOrderDetail,
+  useSendOrderConfirmationEmail,
+  useUpdateOrderStatus,
+} from '@/app/features/orders/hooks/useOrders';
 import { formatDate, http, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Skeleton } from '@repo/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import {
@@ -19,6 +24,8 @@ import {
   User,
   AlertCircle,
   CheckCircle2,
+  Mail,
+  Truck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { OrderStatusBadge, statusConfig } from '../../features/orders/components/OrderStatusBadge';
@@ -50,8 +57,10 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const { data: order, isLoading } = useOrderDetail(order_code);
   const [isPrintingInvoice, setIsPrintingInvoice] = useState(false);
   const updateStatus = useUpdateOrderStatus();
+  const sendConfirmationEmail = useSendOrderConfirmationEmail();
   const { success: toastSuccess, error: toastError } = useToast();
   const latestPayment = order ? getLatestPayment(order) : undefined;
+  const customerEmail = order?.customer?.user?.email || order?.user?.email;
 
   const handlePrintInvoice = async () => {
     if (!order) return;
@@ -103,6 +112,24 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
     }
   };
 
+  const handleMarkAsShipping = async () => {
+    try {
+      await updateStatus.mutateAsync({ order_code, status: 'SHIPPING' });
+      toastSuccess('Order moved to Shipping');
+    } catch {
+      toastError('Failed to move order to Shipping');
+    }
+  };
+
+  const handleSendConfirmationEmail = async () => {
+    try {
+      await sendConfirmationEmail.mutateAsync(order_code);
+      toastSuccess('Order confirmation email queued successfully');
+    } catch {
+      toastError('Failed to send order confirmation email');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6">
@@ -134,6 +161,26 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
       </div>
     );
   }
+
+  const hasOrderItems = Boolean(order.items?.length);
+  const hasCustomerInfo = Boolean(order.receiver_name && order.receiver_phone);
+  const hasShippingAddress = Boolean(order.shipping_address && order.zip_code);
+  const paymentReady =
+    latestPayment?.status === 'PAID' || latestPayment?.payment_method === 'CASH_ON_DELIVERY';
+  const canMoveToShipping =
+    ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
+    hasOrderItems &&
+    hasCustomerInfo &&
+    hasShippingAddress &&
+    paymentReady;
+  const readinessIssues = [
+    !['CONFIRMED', 'PROCESSING'].includes(order.status) &&
+      'Order must be Confirmed or Processing before Shipping.',
+    !hasOrderItems && 'Order has no items.',
+    !hasCustomerInfo && 'Customer name or phone is missing.',
+    !hasShippingAddress && 'Shipping address or ZIP code is missing.',
+    !paymentReady && 'Payment is not paid or COD.',
+  ].filter(Boolean) as string[];
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-3 pb-20 sm:px-4 sm:space-y-8">
@@ -449,6 +496,14 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                     {order.receiver_phone}
                   </span>
                 </div>
+                {customerEmail && (
+                  <div className="flex items-start gap-3">
+                    <Mail className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <span className="min-w-0 break-all text-xs font-semibold text-gray-700">
+                      {customerEmail}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-start gap-3">
                   <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                   <div className="flex flex-col gap-1">
@@ -480,15 +535,56 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                 <span className="font-semibold text-sm uppercase tracking-wider">
-                  Ready to process?
+                  Ready to ship?
                 </span>
               </div>
               <p className="text-xs text-gray-400 font-medium">
-                Verify all items and customer info before updating the status to Shipping.
+                Verify all items, customer details, and shipping address before moving this order to
+                Shipping.
               </p>
-              <Button className="w-full bg-white text-black hover:bg-gray-100 font-semibold text-xs uppercase h-10 mt-2">
-                Send Order Confirmation Email
-              </Button>
+              {readinessIssues.length > 0 && (
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-gray-300">
+                  <p className="mb-2 font-semibold uppercase tracking-wider text-gray-200">
+                    Checklist
+                  </p>
+                  <ul className="space-y-1">
+                    {readinessIssues.map((issue) => (
+                      <li key={issue} className="flex gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+                        <span>{issue}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="flex flex-col gap-2 pt-2">
+                <ConfirmDialog
+                  title="Move order to Shipping?"
+                  description="This will update the order status to Shipping. Confirm only after checking the items, customer information, and shipping address."
+                  confirmText="Confirm Shipping"
+                  cancelText="Cancel"
+                  variant="default"
+                  onConfirm={handleMarkAsShipping}
+                  trigger={
+                    <Button
+                      className="w-full bg-white text-black hover:bg-gray-100 font-semibold text-xs uppercase h-10"
+                      disabled={!canMoveToShipping || updateStatus.isPending}
+                    >
+                      <Truck className="mr-2 h-4 w-4" />
+                      {updateStatus.isPending ? 'Updating...' : 'Mark as Shipping'}
+                    </Button>
+                  }
+                />
+                <Button
+                  variant="outline"
+                  className="w-full border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white font-semibold text-xs uppercase h-10"
+                  onClick={handleSendConfirmationEmail}
+                  disabled={sendConfirmationEmail.isPending}
+                >
+                  <Mail className="mr-2 h-4 w-4" />
+                  {sendConfirmationEmail.isPending ? 'Sending...' : 'Send Confirmation Email'}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

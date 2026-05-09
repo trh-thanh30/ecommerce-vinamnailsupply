@@ -6,19 +6,21 @@ import type {
 } from '@/app/schema/customer.schema';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
+import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Upload, UserCircle, X } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Controller, type UseFormReturn } from 'react-hook-form';
+import { Controller, type Path, type UseFormReturn } from 'react-hook-form';
 
 interface BaseCustomerInfoFieldsProps {
   footer?: ReactNode;
   avatarFile?: File | null;
   onAvatarFileChange?: (file: File | null) => void;
   isPending?: boolean;
+  showLoyaltyToggle?: boolean;
 }
 
 export function CreateCustomerInfoFields({
@@ -27,6 +29,7 @@ export function CreateCustomerInfoFields({
   avatarFile,
   onAvatarFileChange,
   isPending,
+  showLoyaltyToggle = true,
 }: BaseCustomerInfoFieldsProps & {
   form: UseFormReturn<CustomerCreateFormValues>;
 }) {
@@ -117,6 +120,7 @@ export function CreateCustomerInfoFields({
             )}
           />
         </div>
+        {showLoyaltyToggle && <LoyaltyToggle form={form} />}
       </CardContent>
       {footer ? <CardContent className="pt-0 flex justify-end">{footer}</CardContent> : null}
     </Card>
@@ -129,6 +133,7 @@ export function EditCustomerInfoFields({
   avatarFile,
   onAvatarFileChange,
   isPending,
+  showLoyaltyToggle = true,
 }: BaseCustomerInfoFieldsProps & {
   form: UseFormReturn<CustomerUpdateFormValues>;
 }) {
@@ -219,9 +224,38 @@ export function EditCustomerInfoFields({
             )}
           />
         </div>
+        {showLoyaltyToggle && <LoyaltyToggle form={form} />}
       </CardContent>
       {footer ? <CardContent className="pt-0 flex justify-end">{footer}</CardContent> : null}
     </Card>
+  );
+}
+
+function LoyaltyToggle<T extends CustomerCreateFormValues | CustomerUpdateFormValues>({
+  form,
+}: {
+  form: UseFormReturn<T>;
+}) {
+  return (
+    <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+      <Controller
+        name={'loyalty_enabled' as Path<T>}
+        control={form.control}
+        render={({ field }) => (
+          <Checkbox
+            checked={field.value === true}
+            onCheckedChange={(checked) => field.onChange(checked === true)}
+            className="mt-1 h-4 w-4"
+          />
+        )}
+      />
+      <span className="space-y-1">
+        <span className="block text-sm font-medium">Enable loyalty points</span>
+        <span className="block text-xs text-muted-foreground">
+          This registered customer can earn and redeem points when global loyalty is enabled.
+        </span>
+      </span>
+    </label>
   );
 }
 
