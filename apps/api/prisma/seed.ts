@@ -5,10 +5,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Pool } from 'pg';
 
-import { seedProductsJSON } from './seed-products';
 import { seedBrands } from './seed-brands';
 import { seedCategoriesJSON } from './seed-categories';
 import { seedCoupons } from './seed-coupons';
+import { seedProductsJSON } from './seed-products';
 import { seedTags } from './seed-tags';
 import { seedUkShipping } from './seed-uk-shipping';
 
@@ -136,8 +136,8 @@ async function main() {
   await seedCategoriesJSON(prisma, dataDir);
   await seedTags(prisma, dataDir);
 
-  const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 1800);
-  const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 200);
+  const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 3125);
+  const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 0);
 
   // 7. Seed products from products.json
   await seedProductsJSON(prisma, dataDir, productSeedLimit, productSeedOffset);
