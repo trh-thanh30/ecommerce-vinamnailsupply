@@ -24,7 +24,7 @@ export class CreateCategoryDto {
   @ApiPropertyOptional({ description: 'Category image URL' })
   @IsString()
   @IsOptional()
-  image_url?: string;
+  image_url?: string | null;
 
   @ApiPropertyOptional({ description: 'Parent category ID', example: null })
   @IsUUID('4', { message: 'Invalid parent category ID' })

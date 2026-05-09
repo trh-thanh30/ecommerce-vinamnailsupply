@@ -2,7 +2,7 @@
 
 import React, { useState, Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Loader2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
@@ -10,6 +10,7 @@ import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import SearchBar from '@/app/components/products/SearchBar';
 import EmptyState from '@/app/components/ui/EmptyState';
+import LoadMoreSection from '@/app/components/ui/LoadMoreSection';
 
 import { useProducts } from '@/app/hooks/useProduct';
 import { useBrands } from '@/app/hooks/useBrand';
@@ -193,28 +194,13 @@ function SearchResultsContent() {
           ) : null}
 
           {filteredProducts.length > 0 && hasMore && (
-            <div className="flex justify-center flex-col items-center gap-4 mt-12 ">
-              <p className="text-sm font-medium text-primary-400  text-center">
-                Showing {currentProducts.length} of {totalItems} products
-              </p>
-              <button
-                onClick={handleLoadMore}
-                disabled={isLoading}
-                className="group relative flex items-center justify-center gap-3 bg-white border cursor-pointer border-primary-400 text-primary-400 px-12 py-4 rounded-full text-sm font-semibold uppercase tracking-[0.2em] transition-all hover:bg-primary-400 hover:text-white active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-xl shadow-primary-400/5 hover:shadow-primary-400/20 duration-200 "
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 size={18} className="animate-spin" />
-                    <span>Loading...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Load More</span>
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary-400 group-hover:bg-white transition-colors" />
-                  </>
-                )}
-              </button>
-            </div>
+            <LoadMoreSection
+              showing={currentProducts.length}
+              total={totalItems}
+              itemLabel="products"
+              isLoading={isLoading}
+              onClick={handleLoadMore}
+            />
           )}
         </div>
       </div>

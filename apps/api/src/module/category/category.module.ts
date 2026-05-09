@@ -2,10 +2,33 @@ import { Module } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { CategoryController } from './category.controller';
 import { CategoryService } from './category.service';
+import { CategoryRepository } from './repository/category.repository';
+import { CategoryBusinessRules } from './use-cases/category-business-rules';
+import { CreateCategoryUseCase } from './use-cases/create-category.use-case';
+import { GetCategoryStatsUseCase } from './use-cases/get-category-stats.use-case';
+import { GetCategoryTreeUseCase } from './use-cases/get-category-tree.use-case';
+import { GetCategoryUseCase } from './use-cases/get-category.use-case';
+import { ListCategoriesUseCase } from './use-cases/list-categories.use-case';
+import { RemoveCategoryUseCase } from './use-cases/remove-category.use-case';
+import { ReorderCategoriesUseCase } from './use-cases/reorder-categories.use-case';
+import { UpdateCategoryUseCase } from './use-cases/update-category.use-case';
 
 @Module({
   controllers: [CategoryController],
-  providers: [CategoryService, PrismaService],
+  providers: [
+    CategoryService,
+    CategoryRepository,
+    PrismaService,
+    CategoryBusinessRules,
+    CreateCategoryUseCase,
+    ListCategoriesUseCase,
+    GetCategoryUseCase,
+    GetCategoryTreeUseCase,
+    GetCategoryStatsUseCase,
+    UpdateCategoryUseCase,
+    RemoveCategoryUseCase,
+    ReorderCategoriesUseCase,
+  ],
   exports: [CategoryService],
 })
 export class CategoryModule {}

@@ -1,9 +1,6 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Product, ProductVariant, User } from '@prisma/client';
+import { ConflictError, NotFoundError } from 'app/common/response';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
@@ -40,9 +37,7 @@ export class CreateProductUseCase {
       dto.name,
     );
     if (nameExists) {
-      throw new ConflictException(
-        `Product with name "${dto.name}" already exists`,
-      );
+      throw new ConflictError(`Product with name "${dto.name}" already exists`);
     }
 
     validateProductPrices(
@@ -57,13 +52,13 @@ export class CreateProductUseCase {
       dto.category_id,
     );
     if (!category || category.is_deleted) {
-      throw new NotFoundException('Category not found');
+      throw new NotFoundError('Category not found');
     }
 
     let brand_name: string | null = null;
     if (dto.brand_id) {
       const brand = await this.productRepository.findBrandById(dto.brand_id);
-      if (!brand) throw new NotFoundException('Brand not found');
+      if (!brand) throw new NotFoundError('Brand not found');
       brand_name = brand.name;
     }
 

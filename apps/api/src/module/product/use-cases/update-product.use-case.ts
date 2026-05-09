@@ -1,9 +1,6 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Product, User } from '@prisma/client';
+import { ConflictError, NotFoundError } from 'app/common/response';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
@@ -38,7 +35,7 @@ export class UpdateProductUseCase {
     );
 
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundError('Product not found');
     }
 
     const hasVariants = product.variants.length > 0;
@@ -99,7 +96,7 @@ export class UpdateProductUseCase {
         effectiveDto.category_id,
       );
       if (!category || category.is_deleted) {
-        throw new NotFoundException('Category not found');
+        throw new NotFoundError('Category not found');
       }
       category_name = category.name;
     }
@@ -109,7 +106,7 @@ export class UpdateProductUseCase {
       const brand = await this.productRepository.findBrandById(
         effectiveDto.brand_id,
       );
-      if (!brand) throw new NotFoundException('Brand not found');
+      if (!brand) throw new NotFoundError('Brand not found');
       brand_name = brand.name;
     }
 
@@ -214,7 +211,7 @@ export class UpdateProductUseCase {
       productId,
     );
     if (existing) {
-      throw new ConflictException(
+      throw new ConflictError(
         `Product with ${field} "${value}" already exists`,
       );
     }

@@ -1,0 +1,128 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from 'app/database/prisma/prisma.service';
+
+type DbClient = Prisma.TransactionClient | PrismaService;
+
+@Injectable()
+export class CategoryRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(
+    data: Prisma.CategoryUncheckedCreateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.category.create({ data });
+  }
+
+  update(
+    id: string,
+    data: Prisma.CategoryUncheckedUpdateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.category.update({ where: { id }, data });
+  }
+
+  updateMany(
+    where: Prisma.CategoryWhereInput,
+    data: Prisma.CategoryUncheckedUpdateManyInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.category.updateMany({ where, data });
+  }
+
+  findById(id: string, client: DbClient = this.prisma) {
+    return client.category.findUnique({ where: { id } });
+  }
+
+  findOneWithChildren(id: string, client: DbClient = this.prisma) {
+    return client.category.findUnique({
+      where: { id },
+      include: {
+        children: {
+          where: { is_deleted: false },
+          select: { id: true },
+        },
+      },
+    });
+  }
+
+  findBySlug(slug: string) {
+    return this.prisma.category.findFirst({
+      where: { slug, is_deleted: false },
+    });
+  }
+
+  findBySlugValue(slug: string) {
+    return this.prisma.category.findFirst({
+      where: { slug, is_deleted: false },
+    });
+  }
+
+  findExistingByName(name: string, excludeId?: string) {
+    return this.prisma.category.findFirst({
+      where: {
+        name: {
+          equals: name,
+          mode: 'insensitive',
+        },
+        is_deleted: false,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+  }
+
+  findChildParentInfo(id: string, client: DbClient = this.prisma) {
+    return client.category.findUnique({
+      where: { id },
+      select: { parent_id: true, name: true },
+    });
+  }
+
+  list(query: Prisma.CategoryFindManyArgs) {
+    const where: Prisma.CategoryWhereInput = {
+      AND: [query.where ?? {}, { is_deleted: false }],
+    };
+
+    return Promise.all([
+      this.prisma.category.findMany({
+        where,
+        include: {
+          parent: true,
+          children: true,
+        },
+        skip: query.skip,
+        take: query.take,
+        orderBy: query.orderBy,
+      }),
+      this.prisma.category.count({ where }),
+    ]);
+  }
+
+  groupByActiveStatus() {
+    return this.prisma.category.groupBy({
+      by: ['is_active'],
+      where: { is_deleted: false },
+      _count: { _all: true },
+    });
+  }
+
+  findAllForTree() {
+    return this.prisma.category.findMany({
+      where: { is_deleted: false },
+      orderBy: { sort_order: 'asc' },
+    });
+  }
+
+  countProducts(categoryId: string) {
+    return this.prisma.product.count({
+      where: { category_id: categoryId, is_deleted: false },
+    });
+  }
+
+  countChildren(categoryId: string) {
+    return this.prisma.category.count({
+      where: { parent_id: categoryId, is_deleted: false },
+    });
+  }
+}

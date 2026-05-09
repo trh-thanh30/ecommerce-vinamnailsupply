@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { user_role } from '@prisma/client';
+import { NotFoundError } from 'app/common/response';
 import { ProductRepository } from '../repository/product.repository';
 import { canAccessInactiveProducts } from './product-business-rules';
 
@@ -9,10 +11,10 @@ export class RemoveProductUseCase {
   async execute(id: string): Promise<void> {
     const product = await this.productRepository.findOneForAccess(
       id,
-      canAccessInactiveProducts({ role: 'ADMIN' as any }),
+      canAccessInactiveProducts({ role: user_role.ADMIN }),
     );
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundError('Product not found');
     }
 
     const deletedAt = new Date();
