@@ -1,7 +1,7 @@
-import './instrument';
 import * as fs from 'fs';
 import * as path from 'path';
 import 'reflect-metadata';
+import './instrument';
 import { loadEnv } from './load-env';
 
 // Load environment variables and log which file was used
@@ -104,6 +104,7 @@ async function bootstrap() {
     console.log(
       `⚡ Redis         : ${e.REDIS_HOST || 'localhost'}:${e.REDIS_PORT || '6379'}`,
     );
+
     console.log(
       `🔐 JWT Access   : expires in ${e.JWT_ACCESS_EXPIRES_IN || '-'}`,
     );
