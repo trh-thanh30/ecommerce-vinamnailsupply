@@ -245,7 +245,7 @@ function BannerImageField({
           ) : (
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               <ImageIcon className="h-6 w-6" />
-              <span className="text-xs font-medium">{ratioLabel}</span>
+              <span className="text-xs font-medium text-center">{ratioLabel}</span>
             </div>
           )}
         </div>

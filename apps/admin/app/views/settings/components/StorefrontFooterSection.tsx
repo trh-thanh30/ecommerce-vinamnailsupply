@@ -77,18 +77,7 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <Label>Explore links</Label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addExploreLink}
-              disabled={disabled}
-            >
-              Add link
-            </Button>
-          </div>
+          <Label>Explore links</Label>
           <div className="space-y-3">
             {values.footer_config.explore_links.map((_, index) => (
               <div key={index} className="grid gap-2 md:grid-cols-[1fr_1.5fr_auto]">
@@ -97,23 +86,38 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
                   disabled={disabled}
                   {...form.register(`footer_config.explore_links.${index}.label`)}
                 />
-                <Input
-                  placeholder="URL"
-                  disabled={disabled}
-                  {...form.register(`footer_config.explore_links.${index}.href`)}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  disabled={disabled || values.footer_config.explore_links.length <= 1}
-                  onClick={() => removeExploreLink(index)}
-                  aria-label="Remove footer link"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center gap-2 md:contents">
+                  <Input
+                    placeholder="URL"
+                    disabled={disabled}
+                    className="flex-1"
+                    {...form.register(`footer_config.explore_links.${index}.href`)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0"
+                    disabled={disabled || values.footer_config.explore_links.length <= 1}
+                    onClick={() => removeExploreLink(index)}
+                    aria-label="Remove footer link"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             ))}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={addExploreLink}
+              disabled={disabled}
+            >
+              Add link
+            </Button>
           </div>
         </div>
 
@@ -132,36 +136,40 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <Label>Business hours</Label>
+          <Label>Business hours</Label>
+          <div className="space-y-3">
+            {values.footer_config.business_hours.map((_, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <Input
+                  className="flex-1"
+                  disabled={disabled}
+                  {...form.register(`footer_config.business_hours.${index}`)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0"
+                  disabled={disabled || values.footer_config.business_hours.length <= 1}
+                  onClick={() => removeBusinessHour(index)}
+                  aria-label="Remove business hour"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+
             <Button
               type="button"
               variant="outline"
               size="sm"
+              className="w-full sm:w-auto"
               onClick={addBusinessHour}
               disabled={disabled}
             >
               Add line
             </Button>
           </div>
-          {values.footer_config.business_hours.map((_, index) => (
-            <div key={index} className="grid gap-2 md:grid-cols-[1fr_auto]">
-              <Input
-                disabled={disabled}
-                {...form.register(`footer_config.business_hours.${index}`)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={disabled || values.footer_config.business_hours.length <= 1}
-                onClick={() => removeBusinessHour(index)}
-                aria-label="Remove business hour"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">

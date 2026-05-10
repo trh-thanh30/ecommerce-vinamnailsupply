@@ -6,6 +6,8 @@ import {
 } from '@/app/features/settings/hooks/use-settings';
 import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
 import { useToast } from '@repo/shared';
+import { Button } from '@repo/ui/button';
+import { Save } from 'lucide-react';
 import { SettingsPageHeader } from './components/SettingsPageHeader';
 import { StorefrontSettingForm } from './components/StorefrontSettingForm';
 
@@ -31,7 +33,17 @@ export function StorefrontSettingsView() {
         title="Storefront Setting"
         description="Configure homepage product counts, header categories, and footer content."
         guide="storefront"
-      />
+      >
+        <Button
+          type="submit"
+          form="storefront-form"
+          className="w-full justify-center gap-2 sm:w-auto"
+          disabled={updateStorefrontSetting.isPending || isLoading}
+        >
+          <Save className="h-4 w-4" />
+          {updateStorefrontSetting.isPending ? 'Saving...' : 'Save Storefront'}
+        </Button>
+      </SettingsPageHeader>
 
       <StorefrontSettingForm
         setting={storefrontSetting}

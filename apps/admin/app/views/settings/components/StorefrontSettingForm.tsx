@@ -38,16 +38,9 @@ export function StorefrontSettingForm({
   }, [form, setting]);
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form id="storefront-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       <StorefrontHeaderSection form={form} disabled={disabled} />
       <StorefrontFooterSection form={form} disabled={disabled} />
-
-      <div className="flex justify-end">
-        <Button type="submit" disabled={disabled}>
-          <Save className="mr-2 h-4 w-4" />
-          {isPending ? 'Saving...' : 'Save Storefront Settings'}
-        </Button>
-      </div>
     </form>
   );
 }

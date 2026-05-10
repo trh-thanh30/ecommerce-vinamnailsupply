@@ -44,10 +44,16 @@ const settingsItems = [
 interface SettingsPageHeaderProps {
   title: string;
   description: string;
-  guide?: 'storefront' | 'invoice';
+  guide?: 'storefront' | 'invoice' | 'loyalty';
+  children?: React.ReactNode;
 }
 
-export function SettingsPageHeader({ description, guide, title }: SettingsPageHeaderProps) {
+export function SettingsPageHeader({
+  description,
+  guide,
+  title,
+  children,
+}: SettingsPageHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -59,6 +65,7 @@ export function SettingsPageHeader({ description, guide, title }: SettingsPageHe
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
+        {children}
         {guide && <SettingsGuideDialog guide={guide} />}
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
