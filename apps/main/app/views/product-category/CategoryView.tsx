@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
@@ -15,11 +15,10 @@ import { useProducts } from '@/app/hooks/useProduct';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 
 import { useCategoryBySlug, useCategories } from '@/app/hooks/useCategory';
-import { useBrands } from '@/app/hooks/useBrand';
+import SubCategoryNavigator from './components/SubCategoryNavigator';
 
 export default function CategoryView({ slug }: { slug: string }) {
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
 
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
@@ -34,12 +33,6 @@ export default function CategoryView({ slug }: { slug: string }) {
   const [itemsPerPage, setItemsPerPage] = useState(15);
   const [gridCols, setGridCols] = useState(5);
   const [sortValue, setSortValue] = useState('menu_order');
-
-  const { data: brandsData } = useBrands({ limit: 100 });
-  const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
-
-  const { data: categoriesData } = useCategories({ limit: 100 });
-  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
 
   // Mapping sortValue to ProductQueryParams
   let sortBy: string | undefined;
@@ -58,9 +51,8 @@ export default function CategoryView({ slug }: { slug: string }) {
     sortBy = 'created_at';
     sortDir = 'desc';
   }
-
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (window.innerWidth < 768) {
       setGridCols(2);
       setItemsPerPage(10);
     }
@@ -73,12 +65,27 @@ export default function CategoryView({ slug }: { slug: string }) {
   } = useCategoryBySlug(slug);
   const categoryTitle = categoryData?.name;
 
+  const { data: subCategoriesData } = useCategories(
+    { parent_id: categoryData?.id, limit: 100 },
+    { enabled: !!categoryData?.id },
+  );
+
+  const subCategories = useMemo(
+    () => subCategoriesData?.data.filter((cat) => cat.is_active) || [],
+    [subCategoriesData],
+  );
+
+  const categoryOptions = useMemo(
+    () => subCategories.map((c) => ({ label: c.name, value: c.id })),
+    [subCategories],
+  );
+
   const { data: productsData, isLoading } = useProducts(
     {
       page: currentPage,
       limit: itemsPerPage,
       category_id: advancedFilters.categoryId || categoryData?.id,
-      brand_id: selectedBrand || advancedFilters.brandId || undefined,
+      brand_id: advancedFilters.brandId || undefined,
       is_featured: advancedFilters.isFeatured || undefined,
       sort_by: sortBy,
       sort: sortDir,
@@ -138,6 +145,10 @@ export default function CategoryView({ slug }: { slug: string }) {
         </div>
       </div>
 
+      {subCategories.length > 0 && (
+        <SubCategoryNavigator parentSlug={slug} subCategories={subCategories} />
+      )}
+
       <div className="relative z-10">
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
@@ -151,9 +162,6 @@ export default function CategoryView({ slug }: { slug: string }) {
             setGridCols={setGridCols}
             sortValue={sortValue}
             onSortSelect={setSortValue}
-            brandOptions={brandOptions}
-            selectedBrand={selectedBrand}
-            setSelectedBrand={setSelectedBrand}
             advancedFilters={advancedFilters}
             setAdvancedFilters={setAdvancedFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
@@ -164,7 +172,6 @@ export default function CategoryView({ slug }: { slug: string }) {
             onClose={() => setIsMoreFiltersOpen(false)}
             initialFilters={advancedFilters}
             onApply={(filters) => setAdvancedFilters(filters)}
-            brandOptions={brandOptions}
             categoryOptions={categoryOptions}
             isLoading={isPageLoading}
           />

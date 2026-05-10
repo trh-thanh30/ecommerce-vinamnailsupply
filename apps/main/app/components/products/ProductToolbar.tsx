@@ -31,9 +31,9 @@ interface ProductToolbarProps {
   showSortOnMobile?: boolean;
 
   // Quick Filters
-  brandOptions: FilterOption[];
-  selectedBrand: string | null;
-  setSelectedBrand: (value: string | null) => void;
+  brandOptions?: FilterOption[];
+  selectedBrand?: string | null;
+  setSelectedBrand?: (value: string | null) => void;
 
   // Advanced Filters
   advancedFilters: AdvancedFilters;
@@ -51,8 +51,8 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
   sortValue = 'menu_order',
   onSortSelect = (v) => console.log('Sort changed to:', v),
   showSortOnMobile = true,
-  selectedBrand,
-  setSelectedBrand,
+  selectedBrand = null,
+  setSelectedBrand = () => {},
   advancedFilters,
   setAdvancedFilters,
   onOpenAdvancedFilters,

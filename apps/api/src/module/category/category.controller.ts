@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { user_role } from '@prisma/client';
@@ -61,7 +62,16 @@ export class CategoryController {
       }),
     })
     query: FilterParseResult<any>,
+    @Query('parent_id') parentId?: string,
   ) {
+    // Merge parent_id into Prisma where clause when provided
+    if (parentId) {
+      query.prismaQuery.where = {
+        ...query.prismaQuery.where,
+        parent_id: parentId,
+      };
+    }
+
     const { data, pagination } = await this.categoryService.findAll(
       query.prismaQuery,
     );

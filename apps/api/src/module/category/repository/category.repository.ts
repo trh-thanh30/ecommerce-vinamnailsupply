@@ -89,7 +89,14 @@ export class CategoryRepository {
         where,
         include: {
           parent: true,
-          children: true,
+          children: {
+            where: { is_deleted: false },
+            include: {
+              _count: {
+                select: { products: true },
+              },
+            },
+          },
         },
         skip: query.skip,
         take: query.take,
@@ -105,7 +112,28 @@ export class CategoryRepository {
         const products = await this.prisma.product.count({
           where: { category_id: { in: descendantIds }, is_deleted: false },
         });
-        return { ...category, _count: { products } };
+
+        // Also enrich each child with its own recursive product count
+        const enrichedChildren = await Promise.all(
+          (category.children ?? []).map(async (child) => {
+            const childDescendantIds = await this.collectDescendantIds(
+              child.id,
+            );
+            const childProducts = await this.prisma.product.count({
+              where: {
+                category_id: { in: childDescendantIds },
+                is_deleted: false,
+              },
+            });
+            return { ...child, _count: { products: childProducts } };
+          }),
+        );
+
+        return {
+          ...category,
+          children: enrichedChildren,
+          _count: { products },
+        };
       }),
     );
 

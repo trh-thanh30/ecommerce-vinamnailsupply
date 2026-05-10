@@ -114,14 +114,29 @@ export async function seedProductsJSON(
     }
     localNameSet.add(finalName);
 
-    // Resolve Category
+    // Resolve Category — prefer deepest (child) category from JSON
     let categoryId: string = fallbackCategoryId;
     let categoryName: string | null = null;
     if (p.categories && p.categories.length > 0) {
-      const cat = categoryMap.get(p.categories[0].slug);
-      if (cat) {
-        categoryId = cat.id;
-        categoryName = cat.name;
+      // Priority 1: Find a child category (has parent_id) from any entry
+      for (const jc of p.categories) {
+        const cat = categoryMap.get(jc.slug);
+        if (cat && cat.parent_id !== null) {
+          categoryId = cat.id;
+          categoryName = cat.name;
+          break;
+        }
+      }
+      // Priority 2: Fallback to first category that exists in DB
+      if (categoryId === fallbackCategoryId) {
+        for (const jc of p.categories) {
+          const cat = categoryMap.get(jc.slug);
+          if (cat) {
+            categoryId = cat.id;
+            categoryName = cat.name;
+            break;
+          }
+        }
       }
     }
 
