@@ -36,27 +36,27 @@ type RedemptionMode = 'ORDER_DISCOUNT' | 'PRODUCT_SUBTOTAL';
 
 type LoyaltySettings = {
   isEnabled: boolean;
-  moneyPerPoint: number;
-  pointValue: number;
+  moneyPerPoint: number | string;
+  pointValue: number | string;
   awardAfterPayment: boolean;
   expirationMode: ExpirationMode;
-  expirationDays: number;
+  expirationDays: number | string;
   redemptionMode: RedemptionMode;
-  minPointsToRedeem: number;
-  maxRedeemPercent: number;
+  minPointsToRedeem: number | string;
+  maxRedeemPercent: number | string;
   allowCouponStacking: boolean;
 };
 
 const defaultSettings: LoyaltySettings = {
   isEnabled: true,
-  moneyPerPoint: 1,
-  pointValue: 0.01,
+  moneyPerPoint: '1',
+  pointValue: '0.01',
   awardAfterPayment: false,
   expirationMode: 'AFTER_DAYS',
-  expirationDays: 365,
+  expirationDays: '365',
   redemptionMode: 'ORDER_DISCOUNT',
-  minPointsToRedeem: 10,
-  maxRedeemPercent: 30,
+  minPointsToRedeem: '10',
+  maxRedeemPercent: '30',
   allowCouponStacking: false,
 };
 
@@ -122,8 +122,10 @@ export function LoyaltyPointsSettingsView() {
 
   const preview = useMemo(() => {
     const sampleOrderValue = 50;
-    const earnedPoints = Math.floor(sampleOrderValue / Math.max(settings.moneyPerPoint, 0.01));
-    const redeemValue = earnedPoints * settings.pointValue;
+    const moneyPerPoint = Number(settings.moneyPerPoint) || 0;
+    const pointValue = Number(settings.pointValue) || 0;
+    const earnedPoints = Math.floor(sampleOrderValue / Math.max(moneyPerPoint, 0.01));
+    const redeemValue = earnedPoints * pointValue;
 
     return {
       sampleOrderValue,
@@ -140,14 +142,14 @@ export function LoyaltyPointsSettingsView() {
     if (!loyaltySetting) return;
     setSettings({
       isEnabled: loyaltySetting.is_enabled,
-      moneyPerPoint: Number(loyaltySetting.money_per_point),
-      pointValue: Number(loyaltySetting.point_value),
+      moneyPerPoint: String(loyaltySetting.money_per_point),
+      pointValue: String(loyaltySetting.point_value),
       awardAfterPayment: loyaltySetting.award_after_payment,
       expirationMode: loyaltySetting.expiration_mode,
-      expirationDays: loyaltySetting.expiration_days,
+      expirationDays: String(loyaltySetting.expiration_days),
       redemptionMode: loyaltySetting.redemption_mode,
-      minPointsToRedeem: loyaltySetting.min_points_to_redeem,
-      maxRedeemPercent: loyaltySetting.max_redeem_percent,
+      minPointsToRedeem: String(loyaltySetting.min_points_to_redeem),
+      maxRedeemPercent: String(loyaltySetting.max_redeem_percent),
       allowCouponStacking: loyaltySetting.allow_coupon_stacking,
     });
   }, [loyaltySetting]);
@@ -162,14 +164,14 @@ export function LoyaltyPointsSettingsView() {
     try {
       await updateLoyaltySetting.mutateAsync({
         is_enabled: settings.isEnabled,
-        money_per_point: settings.moneyPerPoint,
-        point_value: settings.pointValue,
+        money_per_point: Number(settings.moneyPerPoint) || 0,
+        point_value: Number(settings.pointValue) || 0,
         award_after_payment: settings.awardAfterPayment,
         expiration_mode: settings.expirationMode,
-        expiration_days: settings.expirationDays,
+        expiration_days: Number(settings.expirationDays) || 0,
         redemption_mode: settings.redemptionMode,
-        min_points_to_redeem: settings.minPointsToRedeem,
-        max_redeem_percent: settings.maxRedeemPercent,
+        min_points_to_redeem: Number(settings.minPointsToRedeem) || 0,
+        max_redeem_percent: Number(settings.maxRedeemPercent) || 0,
         allow_coupon_stacking: settings.allowCouponStacking,
       });
       toast.success('Loyalty settings saved successfully');
@@ -325,9 +327,7 @@ export function LoyaltyPointsSettingsView() {
                     step={0.01}
                     disabled={disabled}
                     value={settings.moneyPerPoint}
-                    onChange={(event) =>
-                      updateSetting('moneyPerPoint', Number(event.target.value) || 0)
-                    }
+                    onChange={(event) => updateSetting('moneyPerPoint', event.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
@@ -339,9 +339,7 @@ export function LoyaltyPointsSettingsView() {
                     step={0.01}
                     disabled={disabled}
                     value={settings.pointValue}
-                    onChange={(event) =>
-                      updateSetting('pointValue', Number(event.target.value) || 0)
-                    }
+                    onChange={(event) => updateSetting('pointValue', event.target.value)}
                   />
                 </div>
               </div>
@@ -421,9 +419,7 @@ export function LoyaltyPointsSettingsView() {
                   step={1}
                   disabled={disabled || settings.expirationMode !== 'AFTER_DAYS'}
                   value={settings.expirationDays}
-                  onChange={(event) =>
-                    updateSetting('expirationDays', Number(event.target.value) || 0)
-                  }
+                  onChange={(event) => updateSetting('expirationDays', event.target.value)}
                 />
               </div>
             </CardContent>
@@ -466,9 +462,7 @@ export function LoyaltyPointsSettingsView() {
                     step={1}
                     disabled={disabled}
                     value={settings.minPointsToRedeem}
-                    onChange={(event) =>
-                      updateSetting('minPointsToRedeem', Number(event.target.value) || 0)
-                    }
+                    onChange={(event) => updateSetting('minPointsToRedeem', event.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
@@ -481,9 +475,7 @@ export function LoyaltyPointsSettingsView() {
                     step={1}
                     disabled={disabled}
                     value={settings.maxRedeemPercent}
-                    onChange={(event) =>
-                      updateSetting('maxRedeemPercent', Number(event.target.value) || 0)
-                    }
+                    onChange={(event) => updateSetting('maxRedeemPercent', event.target.value)}
                   />
                 </div>
               </div>

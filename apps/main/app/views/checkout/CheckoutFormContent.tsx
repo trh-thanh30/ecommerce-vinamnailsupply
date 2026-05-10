@@ -4,7 +4,8 @@ import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { loyaltyApi } from '@/app/api/loyalty.api';
 import { paymentApi } from '@/app/api/payment.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
-import CouponLoginToggles from '@/app/components/checkout/CouponLoginToggles';
+import CouponLoginToggles, { CustomToggleCard } from '@/app/components/checkout/CouponLoginToggles';
+import { Coins } from 'lucide-react';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
@@ -66,6 +67,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [loyaltyPointsInput, setLoyaltyPointsInput] = useState('');
+  const [isLoyaltyOpen, setIsLoyaltyOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -519,56 +521,61 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           <CouponLoginToggles onApplyCoupon={(code) => setAppliedCoupon(code)} />
 
           {user && loyaltyData?.setting.is_enabled && loyaltyData.is_enabled_for_customer && (
-            <div className="border border-zinc-100 bg-white px-6 py-5 shadow-sm">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary-400">
-                    Loyalty Points
-                  </p>
-                  <p className="mt-1 text-xs text-zinc-500">
-                    Available: {(loyaltyData.balance ?? 0).toLocaleString()} points
-                  </p>
-                  {!isAddressReadyForPreview && (
-                    <p className="mt-1 text-xs text-amber-700">
-                      Enter your delivery address first so we can calculate the points discount.
+            <div className="space-y-2 mb-2">
+              <CustomToggleCard
+                icon={Coins}
+                title="LOYALTY POINTS"
+                linkText={`Available: ${(loyaltyData.balance ?? 0).toLocaleString()} points`}
+                isOpen={isLoyaltyOpen}
+                onToggle={() => setIsLoyaltyOpen(!isLoyaltyOpen)}
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1 grow mr-4">
+                    <p className="text-xs text-zinc-500">
+                      Use your accrued loyalty points to redeem discount on this order.
                     </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={loyaltyData.setting.min_points_to_redeem}
-                    max={loyaltyData.balance}
-                    step={1}
-                    value={loyaltyPointsInput}
-                    onChange={(event) => handleLoyaltyPointsChange(event.target.value)}
-                    placeholder={
-                      isAddressReadyForPreview
-                        ? `Min ${loyaltyData.setting.min_points_to_redeem}`
-                        : 'Address first'
-                    }
-                    disabled={!isAddressReadyForPreview || !canUseLoyalty}
-                    className="h-10 w-36 border border-zinc-200 px-3 text-sm outline-none focus:border-primary-400 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400"
-                  />
-                  <button
-                    type="button"
-                    className="h-10 border border-primary-400 px-4 text-xs font-semibold uppercase tracking-widest text-primary-400 transition-colors hover:bg-primary-400 hover:text-white"
-                    onClick={() => setLoyaltyPointsInput(String(loyaltyData.balance))}
-                    disabled={!canUseLoyalty || !isAddressReadyForPreview}
-                  >
-                    Use all
-                  </button>
-                  {loyaltyPointsInput && (
+                    {!isAddressReadyForPreview && (
+                      <p className="text-xs text-amber-700">
+                        Enter your delivery address first so we can calculate the points discount.
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 sm:min-w-[320px] justify-end">
+                    <input
+                      type="number"
+                      min={loyaltyData.setting.min_points_to_redeem}
+                      max={loyaltyData.balance}
+                      step={1}
+                      value={loyaltyPointsInput}
+                      onChange={(event) => handleLoyaltyPointsChange(event.target.value)}
+                      placeholder={
+                        isAddressReadyForPreview
+                          ? `Min ${loyaltyData.setting.min_points_to_redeem}`
+                          : 'Address first'
+                      }
+                      disabled={!isAddressReadyForPreview || !canUseLoyalty}
+                      className="h-10 w-36 border border-zinc-200 px-3 text-sm outline-none focus:border-primary-400 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400"
+                    />
                     <button
                       type="button"
-                      className="h-10 px-3 text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-zinc-700"
-                      onClick={() => setLoyaltyPointsInput('')}
+                      className="h-10 border border-primary-400 px-4 text-xs font-semibold uppercase tracking-widest text-primary-400 transition-colors hover:bg-primary-400 hover:text-white shrink-0"
+                      onClick={() => setLoyaltyPointsInput(String(loyaltyData.balance))}
+                      disabled={!canUseLoyalty || !isAddressReadyForPreview}
                     >
-                      Clear
+                      Use all
                     </button>
-                  )}
+                    {loyaltyPointsInput && (
+                      <button
+                        type="button"
+                        className="h-10 px-3 text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-zinc-700 shrink-0"
+                        onClick={() => setLoyaltyPointsInput('')}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </CustomToggleCard>
             </div>
           )}
 
