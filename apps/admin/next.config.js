@@ -1,5 +1,8 @@
+/* eslint-env node */
+/* global process */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withSentryConfig } from '@sentry/nextjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const sharedSource = path.resolve(__dirname, '../../packages/shared/src/index.ts');
@@ -39,4 +42,17 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  widenClientFileUpload: true,
+
+  tunnelRoute: '/monitoring',
+
+  silent: !process.env.CI,
+
+  // NOTE: Do NOT add webpack.treeshake options — this app uses Turbopack
+});

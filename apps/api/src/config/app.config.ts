@@ -4,5 +4,6 @@ import { registerAs } from '@nestjs/config';
 export default registerAs('app', () => ({
   name: process.env.APP_NAME ?? 'nest-basic-prisma',
   env: process.env.NODE_ENV ?? 'development',
+  sentry_dsn: process.env.SENTRY_DSN ?? '',
   port: parseInt(process.env.PORT ?? '3000', 10),
 }));

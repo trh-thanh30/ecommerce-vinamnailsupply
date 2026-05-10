@@ -1,22 +1,11 @@
-import * as dotenv from 'dotenv';
+import './instrument';
 import * as fs from 'fs';
 import * as path from 'path';
 import 'reflect-metadata';
+import { loadEnv } from './load-env';
 
 // Load environment variables and log which file was used
-const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
-const possiblePaths = [
-  path.join(process.cwd(), '..', '..', envFile), // Local dev (apps/api)
-  path.join(process.cwd(), envFile), // Monorepo root (Docker)
-];
-let loadedEnvPath = '(none found)';
-for (const envPath of possiblePaths) {
-  if (fs.existsSync(envPath)) {
-    dotenv.config({ path: envPath });
-    loadedEnvPath = envPath;
-    break;
-  }
-}
+const loadedEnvPath = loadEnv() ?? '(none found)';
 console.log(`📋 [ENV] Loaded environment from: ${loadedEnvPath}`);
 
 // core

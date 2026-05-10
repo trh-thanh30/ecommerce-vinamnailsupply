@@ -107,6 +107,7 @@ jobs:
       build_args: |
         NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
         NEXT_PUBLIC_STRIPE_PUBLIC_KEY=${{ vars.PRODUCTION_STRIPE_PUBLIC_KEY }}
+        NEXT_PUBLIC_SENTRY_DSN_MAIN=${{ vars.PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_MAIN }}
       push: true
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
@@ -125,6 +126,7 @@ jobs:
       target: runner
       build_args: |
         NEXT_PUBLIC_API_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_API_URL }}
+        NEXT_PUBLIC_SENTRY_DSN_ADMIN=${{ vars.PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_ADMIN }}
       push: true
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}

@@ -15,6 +15,7 @@ export const envSchema = z.object({
   INVOICE_TOKEN_SECRET: z.string().optional(),
   INVOICE_TEMPLATE: z.enum(INVOICE_TEMPLATE_KEYS).default('default'),
   PUPPETEER_EXECUTABLE_PATH: z.string().optional(),
+  SENTRY_DSN: z.string().optional(),
 
   // Database
   DB_HOST: z.string().default('localhost'),
