@@ -20,6 +20,29 @@ export function useUpdateStorefrontSetting() {
   });
 }
 
+export function useUpdateStorefrontHeroBanners() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: settingsApi.updateStorefrontHeroBanners,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefrontBanners() });
+    },
+  });
+}
+
+export function useUploadStorefrontHeroBannerImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: settingsApi.uploadStorefrontHeroBannerImage,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
 export function useInvoiceSetting() {
   return useQuery({
     queryKey: settingsKeys.invoice(),

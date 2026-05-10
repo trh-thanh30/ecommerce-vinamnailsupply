@@ -20,6 +20,9 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
     home_best_sellers_limit: values.home_best_sellers_limit,
     home_latest_products_limit: values.home_latest_products_limit,
     header_category_ids: values.header_category_ids,
+    hero_banners: values.hero_banners?.length
+      ? values.hero_banners
+      : DEFAULT_STOREFRONT_SETTING_VALUES.hero_banners,
     footer_config: {
       ...DEFAULT_STOREFRONT_SETTING_VALUES.footer_config,
       ...values.footer_config,

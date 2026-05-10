@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -88,6 +89,28 @@ class StorefrontFooterConfigDto {
   social_links: StorefrontSocialLinkDto[];
 }
 
+class StorefrontHeroBannerDto {
+  @IsString()
+  @MaxLength(80)
+  id: string;
+
+  @IsString()
+  @MaxLength(1000)
+  desktop_image_url: string;
+
+  @IsString()
+  @MaxLength(1000)
+  mobile_image_url: string;
+
+  @IsString()
+  @MaxLength(160)
+  alt_text: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+}
+
 export class UpdateStorefrontSettingDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 60 })
   @IsInt()
@@ -109,9 +132,24 @@ export class UpdateStorefrontSettingDto {
   @IsOptional()
   header_category_ids?: string[];
 
+  @ApiPropertyOptional({ type: [StorefrontHeroBannerDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => StorefrontHeroBannerDto)
+  @IsOptional()
+  hero_banners?: StorefrontHeroBannerDto[];
+
   @ApiPropertyOptional()
   @ValidateNested()
   @Type(() => StorefrontFooterConfigDto)
   @IsOptional()
   footer_config?: StorefrontFooterConfigDto;
+}
+
+export class UpdateStorefrontHeroBannersDto {
+  @ApiPropertyOptional({ type: [StorefrontHeroBannerDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => StorefrontHeroBannerDto)
+  hero_banners: StorefrontHeroBannerDto[];
 }

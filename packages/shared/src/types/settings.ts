@@ -185,10 +185,43 @@ export interface StorefrontSetting {
   home_best_sellers_limit: number;
   home_latest_products_limit: number;
   header_category_ids: string[];
+  hero_banners: StorefrontHeroBanner[];
   footer_config: StorefrontFooterConfig;
   created_at: Date | string;
   updated_at: Date | string;
 }
+
+export interface StorefrontHeroBanner {
+  id: string;
+  desktop_image_url: string;
+  mobile_image_url: string;
+  alt_text: string;
+  is_active: boolean;
+}
+
+export const DEFAULT_STOREFRONT_HERO_BANNERS: StorefrontHeroBanner[] = [
+  {
+    id: 'default_banner_1',
+    desktop_image_url: '/banner_0.jpg',
+    mobile_image_url: '/mobile_banner_1.jpg',
+    alt_text: 'Storefront banner 1',
+    is_active: true,
+  },
+  {
+    id: 'default_banner_2',
+    desktop_image_url: '/banner_1.jpg',
+    mobile_image_url: '/mobile_banner_2.jpg',
+    alt_text: 'Storefront banner 2',
+    is_active: true,
+  },
+  {
+    id: 'default_banner_3',
+    desktop_image_url: '/banner_2.jpg',
+    mobile_image_url: '/mobile_banner_3.jpg',
+    alt_text: 'Storefront banner 3',
+    is_active: true,
+  },
+];
 
 export const DEFAULT_STOREFRONT_FOOTER_CONFIG: StorefrontFooterConfig = {
   brand_description:
@@ -223,6 +256,7 @@ export const DEFAULT_STOREFRONT_SETTING_VALUES = {
   home_best_sellers_limit: 20,
   home_latest_products_limit: 20,
   header_category_ids: [],
+  hero_banners: DEFAULT_STOREFRONT_HERO_BANNERS,
   footer_config: DEFAULT_STOREFRONT_FOOTER_CONFIG,
 } satisfies Omit<StorefrontSetting, 'id' | 'created_at' | 'updated_at'>;
 

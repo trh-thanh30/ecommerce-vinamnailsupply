@@ -4,16 +4,14 @@ import { useInfiniteAssetsQuery, useDeleteAsset } from '@/app/features/assets/ho
 import { type Asset } from '@repo/shared';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Button } from '@repo/ui/button';
-import { Trash2, FileIcon, ExternalLink, Loader2, Image as ImageIcon, Upload } from 'lucide-react';
+import { Trash2, FileIcon, ExternalLink, Loader2, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import { format } from 'date-fns';
 import { Skeleton } from '@repo/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
-import { ThumbnailUploadDialog } from '../../features/assets/components/ThumbnailUploadDialog';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 
 export default function MediaView() {
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [assetToDelete, setAssetToDelete] = useState<Asset | null>(null);
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteAssetsQuery({ limit: 10 });
@@ -50,16 +48,10 @@ export default function MediaView() {
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">System Assets</h1>
           <p className="text-muted-foreground">
-            Browse and manage all uploaded assets including products, thumbnails, and banners.
+            Browse and manage uploaded assets. Storefront banners are uploaded from Storefront
+            Setting.
           </p>
         </div>
-        <Button
-          onClick={() => setIsUploadOpen(true)}
-          className="w-full gap-2 rounded-full px-5 shadow-sm sm:w-auto"
-        >
-          <Upload className="size-4" />
-          Upload Thumbnail
-        </Button>
       </div>
 
       <Card className="border-none shadow-none bg-transparent">
@@ -113,8 +105,6 @@ export default function MediaView() {
           )}
         </CardContent>
       </Card>
-
-      <ThumbnailUploadDialog open={isUploadOpen} onOpenChange={setIsUploadOpen} />
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

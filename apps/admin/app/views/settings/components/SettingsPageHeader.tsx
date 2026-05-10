@@ -2,7 +2,7 @@
 
 import { Button } from '@repo/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { FileText, HandCoins, Menu, Store, UserCircle } from 'lucide-react';
+import { FileText, HandCoins, Images, Menu, Store, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -20,6 +20,12 @@ const settingsItems = [
     label: 'Storefront Setting',
     description: 'Storefront appearance and behavior',
     icon: Store,
+  },
+  {
+    href: '/settings/banner',
+    label: 'Banner Setting',
+    description: 'Homepage hero banners',
+    icon: Images,
   },
   {
     href: '/settings/invoice',
