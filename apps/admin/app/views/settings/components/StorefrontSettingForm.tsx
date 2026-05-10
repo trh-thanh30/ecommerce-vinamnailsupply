@@ -6,8 +6,6 @@ import {
 } from '@/app/schema/settings.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type StorefrontSetting } from '@repo/shared';
-import { Button } from '@repo/ui/button';
-import { Save } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { StorefrontFooterSection } from './StorefrontFooterSection';
