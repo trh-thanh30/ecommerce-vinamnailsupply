@@ -11,6 +11,7 @@ import {
   useUpdateLoyaltySetting,
 } from '@/app/features/settings/hooks/use-settings';
 import { SettingsGuideDialog } from '@/app/views/settings/components/SettingsGuideDialog';
+import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
@@ -18,7 +19,16 @@ import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck, Users } from 'lucide-react';
+import {
+  Clock,
+  Coins,
+  ReceiptText,
+  RotateCcw,
+  Save,
+  Search,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type ExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
@@ -71,6 +81,8 @@ export function LoyaltyPointsSettingsView() {
   const [settings, setSettings] = useState<LoyaltySettings>(defaultSettings);
   const [customerPage, setCustomerPage] = useState(1);
   const [customerPageSize, setCustomerPageSize] = useState(10);
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
   const disabled = isLoading || updateLoyaltySetting.isPending;
   const customerToggleDisabled = isCustomersLoading || updateCustomerLoyalty.isPending;
   const enabledCustomerCount = loyaltyCustomers.filter(
@@ -80,11 +92,33 @@ export function LoyaltyPointsSettingsView() {
     loyaltyCustomers.length > 0 && enabledCustomerCount === loyaltyCustomers.length;
   const allCustomerChecked =
     allCustomersEnabled || (enabledCustomerCount > 0 ? 'indeterminate' : false);
-  const customerTotalPages = Math.max(1, Math.ceil(loyaltyCustomers.length / customerPageSize));
+
+  const filteredCustomers = useMemo(() => {
+    if (!debouncedSearchQuery) return loyaltyCustomers;
+    const query = debouncedSearchQuery.toLowerCase().trim();
+    return loyaltyCustomers.filter((customer) => {
+      const fullName = (customer.user?.full_name || '').toLowerCase();
+      const username = (customer.username || '').toLowerCase();
+      const email = (customer.email || '').toLowerCase();
+      const phone = (customer.phone || '').toLowerCase();
+      return (
+        fullName.includes(query) ||
+        username.includes(query) ||
+        email.includes(query) ||
+        phone.includes(query)
+      );
+    });
+  }, [loyaltyCustomers, debouncedSearchQuery]);
+
+  const customerTotalPages = Math.max(1, Math.ceil(filteredCustomers.length / customerPageSize));
   const paginatedCustomers = useMemo(() => {
     const start = (customerPage - 1) * customerPageSize;
-    return loyaltyCustomers.slice(start, start + customerPageSize);
-  }, [customerPage, customerPageSize, loyaltyCustomers]);
+    return filteredCustomers.slice(start, start + customerPageSize);
+  }, [customerPage, customerPageSize, filteredCustomers]);
+
+  useEffect(() => {
+    setCustomerPage(1);
+  }, [debouncedSearchQuery]);
 
   const preview = useMemo(() => {
     const sampleOrderValue = 50;
@@ -215,11 +249,13 @@ export function LoyaltyPointsSettingsView() {
         header: 'Enabled',
         className: 'text-center',
         cell: (customer) => (
-          <Checkbox
-            checked={customer.loyalty_enabled}
-            disabled={customerToggleDisabled}
-            onCheckedChange={(checked) => handleCustomerToggle(customer.id, checked === true)}
-          />
+          <div className="flex justify-center">
+            <Checkbox
+              checked={customer.loyalty_enabled}
+              disabled={customerToggleDisabled}
+              onCheckedChange={(checked) => handleCustomerToggle(customer.id, checked === true)}
+            />
+          </div>
         ),
       },
     ],
@@ -235,7 +271,7 @@ export function LoyaltyPointsSettingsView() {
             Configure how customers earn, expire, and redeem reward points.
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <SettingsGuideDialog guide="loyalty" />
           <Button type="button" variant="outline" onClick={handleReset} disabled={disabled}>
             <RotateCcw className="mr-2 h-4 w-4" />
@@ -248,8 +284,8 @@ export function LoyaltyPointsSettingsView() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-6 min-w-0">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -496,27 +532,88 @@ export function LoyaltyPointsSettingsView() {
                 />
               </label>
 
-              <DataTable
-                data={paginatedCustomers}
-                columns={customerColumns}
-                isLoading={isCustomersLoading}
-                emptyMessage="No registered customers found."
-                currentPage={customerPage}
-                pageSize={customerPageSize}
-                totalItems={loyaltyCustomers.length}
-                totalPages={customerTotalPages}
-                onPageChange={setCustomerPage}
-                onPageSizeChange={(size) => {
-                  setCustomerPageSize(size);
-                  setCustomerPage(1);
-                }}
-                getRowId={(customer) => customer.id}
-              />
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search customers by name, email, or phone..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+
+              <div className="[&_table]:min-w-full">
+                <DataTable
+                  data={paginatedCustomers}
+                  columns={customerColumns}
+                  isLoading={isCustomersLoading}
+                  emptyMessage={
+                    searchQuery ? 'No matching customers found.' : 'No registered customers found.'
+                  }
+                  currentPage={customerPage}
+                  pageSize={customerPageSize}
+                  totalItems={filteredCustomers.length}
+                  totalPages={customerTotalPages}
+                  onPageChange={setCustomerPage}
+                  onPageSizeChange={(size) => {
+                    setCustomerPageSize(size);
+                    setCustomerPage(1);
+                  }}
+                  getRowId={(customer) => customer.id}
+                  renderMobileCard={(customer) => (
+                    <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
+                      <div className="p-4 space-y-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-bold text-base truncate">
+                              {customer.user?.full_name || customer.username || customer.email}
+                            </span>
+                            <span className="text-xs text-muted-foreground truncate">
+                              {customer.email}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs text-muted-foreground font-medium">
+                              Enabled:
+                            </span>
+                            <Checkbox
+                              checked={customer.loyalty_enabled}
+                              disabled={customerToggleDisabled}
+                              onCheckedChange={(checked) =>
+                                handleCustomerToggle(customer.id, checked === true)
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 bg-muted/30 p-3 rounded-lg border border-border/50">
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                              Phone
+                            </span>
+                            <span className="text-xs font-medium mt-0.5 truncate">
+                              {customer.phone || '—'}
+                            </span>
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                              Points Balance
+                            </span>
+                            <span className="text-sm font-bold text-primary mt-0.5">
+                              {customer.loyalty_points_balance.toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                />
+              </div>
             </CardContent>
           </Card>
         </div>
 
-        <Card className="h-fit xl:sticky xl:top-6">
+        <Card className="h-fit lg:sticky lg:top-6">
           <CardHeader>
             <CardTitle>Rule Preview</CardTitle>
             <CardDescription>Example based on a sample order.</CardDescription>
