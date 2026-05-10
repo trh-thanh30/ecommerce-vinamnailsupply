@@ -169,6 +169,49 @@ export class AssetsService {
     });
   }
 
+  async deleteAssetByUrl(
+    url: string,
+    options: { folder?: string; types?: asset_type[] } = {},
+  ): Promise<void> {
+    const asset = await this.findAssetByUrl(url, options);
+
+    if (!asset) {
+      return;
+    }
+
+    await this.uploadAssetService.delete(asset.path);
+
+    await this.prisma.asset.delete({
+      where: { id: asset.id },
+    });
+  }
+
+  private async findAssetByUrl(
+    url: string,
+    options: { folder?: string; types?: asset_type[] },
+  ): Promise<Asset | null> {
+    const normalizedUrl = url.trim();
+
+    if (!normalizedUrl) {
+      return null;
+    }
+
+    const assets = await this.prisma.asset.findMany({
+      where: {
+        is_deleted: false,
+        folder: options.folder,
+        type: options.types?.length ? { in: options.types } : undefined,
+      },
+    });
+
+    return (
+      assets.find((asset) => {
+        const assetUrl = this.enrichAssetUrl(asset).url;
+        return assetUrl === normalizedUrl || asset.path === normalizedUrl;
+      }) ?? null
+    );
+  }
+
   /**
    * Resolve full URL for an asset
    */

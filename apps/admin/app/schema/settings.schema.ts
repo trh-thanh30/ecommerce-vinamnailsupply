@@ -116,6 +116,15 @@ export const storefrontSettingSchema = z.object({
   home_best_sellers_limit: z.coerce.number().int().min(1).max(60),
   home_latest_products_limit: z.coerce.number().int().min(1).max(60),
   header_category_ids: z.array(z.string()),
+  hero_banners: z.array(
+    z.object({
+      id: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+      desktop_image_url: z.string().trim().max(1000),
+      mobile_image_url: z.string().trim().max(1000),
+      alt_text: z.string().trim().min(1, 'Alt text is required').max(160, 'Too long'),
+      is_active: z.boolean(),
+    }),
+  ),
   footer_config: z.object({
     brand_description: z.string().trim().min(1, 'Required').max(500, 'Too long'),
     explore_title: z.string().trim().min(1, 'Required').max(80, 'Too long'),
