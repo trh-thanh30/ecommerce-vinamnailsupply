@@ -1,10 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { HealthCheck } from '@nestjs/terminus';
 import * as Sentry from '@sentry/nestjs';
 import { ApiSuccess } from 'common/decorators';
-import { ConfigService } from '@nestjs/config';
-import { HealthService } from './health.service';
 import { Public } from '../../common/decorators/public.decorator';
+import { HealthService } from './health.service';
 
 @Public()
 @Controller('health')
@@ -27,6 +27,7 @@ export class HealthController {
   /**
    * Check if health endpoints are allowed to be accessed
    */
+
   private isHealthEndpointAllowed(): boolean {
     // Always allow in development
     if (!this.isProduction) return true;
