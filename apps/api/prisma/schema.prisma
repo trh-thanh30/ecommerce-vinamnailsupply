@@ -42,6 +42,8 @@ model User {
   assets                  Asset[]
   created_notifications   Notification[]          @relation("NotificationCreatedBy")
   notification_recipients NotificationRecipient[]
+  reported_review_reports ReviewReport[]          @relation("ReviewReportReporter")
+  resolved_review_reports ReviewReport[]          @relation("ReviewReportResolver")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -709,13 +711,13 @@ model StorefrontSetting {
 
 /// Đánh giá sản phẩm của khách hàng sau khi mua
 model Review {
-  id            String        @id @default(uuid()) @db.Uuid
+  id            String         @id @default(uuid()) @db.Uuid
   /// ID khách hàng viết đánh giá
-  customer_id   String        @db.Uuid
+  customer_id   String         @db.Uuid
   /// ID sản phẩm được đánh giá
-  product_id    String        @db.Uuid
+  product_id    String         @db.Uuid
   /// ID order item (đảm bảo đã mua mới được review)
-  order_item_id String?       @unique @db.Uuid
+  order_item_id String?        @unique @db.Uuid
   /// Điểm đánh giá (1–5 sao)
   rating        Int
   /// Tiêu đề đánh giá (tùy chọn)
@@ -725,16 +727,19 @@ model Review {
   /// Danh sách ảnh đính kèm review
   images        String[]
   /// Review đã được xác minh (từ đơn mua thật)
-  is_verified   Boolean       @default(false)
+  is_verified   Boolean        @default(false)
   /// Review được duyệt (false nếu vi phạm) - Default is false for moderation
-  is_approved   Boolean       @default(false)
-  created_at    DateTime      @default(now())
-  updated_at    DateTime      @updatedAt
-  order_item    OrderItem?    @relation(fields: [order_item_id], references: [id])
-  product       Product       @relation(fields: [product_id], references: [id])
-  customer      Customer      @relation(fields: [customer_id], references: [id])
+  is_approved   Boolean        @default(false)
+  edited_at     DateTime?
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  order_item    OrderItem?     @relation(fields: [order_item_id], references: [id])
+  product       Product        @relation(fields: [product_id], references: [id])
+  customer      Customer       @relation(fields: [customer_id], references: [id])
   review_images ReviewImage[]
+  reports       ReviewReport[]
 
+  @@unique([customer_id, product_id])
   @@unique([customer_id, order_item_id])
   @@index([product_id])
   @@index([rating])
@@ -750,6 +755,31 @@ model ReviewImage {
   asset     Asset  @relation(fields: [asset_id], references: [id], onDelete: Cascade)
 
   @@map("review_image")
+}
+
+/// Báo cáo review sai phạm từ người dùng.
+model ReviewReport {
+  id               String               @id @default(uuid()) @db.Uuid
+  review_id        String               @db.Uuid
+  reporter_user_id String               @db.Uuid
+  reason           review_report_reason
+  description      String?
+  status           review_report_status @default(PENDING)
+  resolved_by_id   String?              @db.Uuid
+  resolved_at      DateTime?
+  resolution_note  String?
+  created_at       DateTime             @default(now())
+  updated_at       DateTime             @updatedAt
+  review           Review               @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  reporter         User                 @relation("ReviewReportReporter", fields: [reporter_user_id], references: [id], onDelete: Cascade)
+  resolved_by      User?                @relation("ReviewReportResolver", fields: [resolved_by_id], references: [id], onDelete: SetNull)
+
+  @@index([review_id])
+  @@index([reporter_user_id])
+  @@index([status])
+  @@index([reason])
+  @@index([created_at])
+  @@map("review_report")
 }
 
 /// File / Tài nguyên được upload vào hệ thống
@@ -1003,6 +1033,20 @@ enum notification_delivery_status {
 enum notification_read_status {
   UNREAD
   READ
+}
+
+enum review_report_reason {
+  SPAM
+  OFFENSIVE
+  FAKE
+  IRRELEVANT
+  OTHER
+}
+
+enum review_report_status {
+  PENDING
+  RESOLVED
+  REJECTED
 }
 
 enum customer_tier {

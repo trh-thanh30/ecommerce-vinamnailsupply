@@ -9,7 +9,7 @@ import {
 } from '@/app/components/orders/paymentMeta';
 import { useOrder } from '@/app/hooks/useOrders';
 import { cn, formatPrice } from '@/lib/utils';
-import { OrderItem, OrderStatus } from '@repo/shared';
+import { OrderItem, OrderStatus, type CanReviewResponse } from '@repo/shared';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -38,7 +38,7 @@ interface OrderDetailDialogProps {
   orderId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onReview?: (item: OrderItem) => void;
+  onReview?: (item: OrderItem, eligibility?: CanReviewResponse) => void;
 }
 
 const getStatusConfig = (status: OrderStatus) => {
@@ -139,6 +139,10 @@ export function OrderDetailDialog({
     }
 
     return 'reviewed' as const;
+  };
+  const getReviewEligibility = (itemId: string) => {
+    const itemIndex = reviewableProducts.findIndex((item) => item.id === itemId);
+    return itemIndex >= 0 ? reviewQueries[itemIndex]?.data : undefined;
   };
   const pendingReviewProducts = reviewableProducts.filter(
     (item) => getReviewState(item.id) !== 'reviewed',
@@ -275,19 +279,16 @@ export function OrderDetailDialog({
                             {item.name}
                           </div>
                         )}
-                        {order.status === 'DELIVERED' &&
-                          (getReviewState(item.id) === 'eligible' ? (
-                            <button
-                              onClick={() => onReview?.(item)}
-                              className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-400 transition-colors hover:bg-primary-400 hover:text-white cursor-pointer"
-                            >
-                              Review
-                            </button>
-                          ) : (
-                            <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
-                              Reviewed
-                            </span>
-                          ))}
+                        {order.status === 'DELIVERED' && getReviewState(item.id) === 'eligible' && (
+                          <button
+                            onClick={() => onReview?.(item, getReviewEligibility(item.id))}
+                            className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-400 transition-colors hover:bg-primary-400 hover:text-white cursor-pointer"
+                          >
+                            {getReviewEligibility(item.id)?.mode === 'edit'
+                              ? 'Edit Review'
+                              : 'Review'}
+                          </button>
+                        )}
                       </div>
                       <div className="text-[11px] text-zinc-400 font-medium">
                         SKU: {item.sku || 'N/A'} • Qty: {item.quantity}
@@ -468,10 +469,12 @@ export function OrderDetailDialog({
                           )}
                           {reviewState === 'eligible' && (
                             <button
-                              onClick={() => onReview?.(item)}
+                              onClick={() => onReview?.(item, getReviewEligibility(item.id))}
                               className="inline-flex h-8 items-center justify-center rounded-full bg-primary-400 px-4 text-[10px] font-semibold uppercase tracking-wider text-white transition-colors hover:bg-primary-500 cursor-pointer"
                             >
-                              Write Review
+                              {getReviewEligibility(item.id)?.mode === 'edit'
+                                ? 'Edit Review'
+                                : 'Write Review'}
                             </button>
                           )}
                         </div>

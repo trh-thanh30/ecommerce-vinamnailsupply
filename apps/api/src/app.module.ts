@@ -59,6 +59,7 @@ import { CommonModule } from './module/common/common.module';
 import { WebhookModule } from './module/webhook/webhook.module';
 import { WishlistModule } from './module/wishlist/wishlist.module';
 import { ReviewModule } from './module/review/review.module';
+import { ReviewReportModule } from './module/review-report/review-report.module';
 import { DashboardModule } from './module/dashboard/dashboard.module';
 import { CatalogModule } from './module/catalog/catalog.module';
 import { NotificationModule } from './module/notification/notification.module';
@@ -165,6 +166,7 @@ const envPath = join(rootDir, envFile);
     WebhookModule,
     WishlistModule,
     ReviewModule,
+    ReviewReportModule,
     DashboardModule,
     CatalogModule,
     NotificationModule,

@@ -10,7 +10,7 @@ import {
 import ReviewForm from '@/app/components/reviews/ReviewForm';
 import { useInfiniteOrders } from '@/app/hooks/useOrders';
 import { cn, formatPrice } from '@/lib/utils';
-import { OrderItem, OrderStatus } from '@repo/shared';
+import { OrderItem, OrderStatus, type CanReviewResponse, type Review } from '@repo/shared';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
@@ -38,6 +38,7 @@ interface ReviewingItem {
   productId: string;
   orderItemId: string;
   productName: string;
+  existingReview?: Review;
 }
 
 const statusFilters = [
@@ -106,14 +107,13 @@ export default function ProfileOrderView() {
       staleTime: 60_000,
     })),
   });
-  const reviewEligibility = useMemo(() => {
+  const reviewEligibility = useMemo<Map<string, CanReviewResponse | undefined>>(() => {
     return new Map(
-      reviewCheckItems.map((item, index) => [
-        item.id,
-        reviewCheckQueries[index]?.data?.canReview === true,
-      ]),
+      reviewCheckItems.map((item, index) => [item.id, reviewCheckQueries[index]?.data]),
     );
   }, [reviewCheckItems, reviewCheckQueries]);
+
+  const getReviewEligibility = (itemId: string) => reviewEligibility.get(itemId);
 
   const handleOrderClick = (id: string) => {
     setSelectedOrderId(id);
@@ -128,6 +128,7 @@ export default function ProfileOrderView() {
       productId: item.product_id,
       orderItemId: item.id,
       productName: item.name,
+      existingReview: reviewEligibility.get(item.id)?.review,
     });
   };
 
@@ -323,18 +324,16 @@ export default function ProfileOrderView() {
                                   {item.name}
                                 </div>
                                 {order.status === 'DELIVERED' &&
-                                  (reviewEligibility.get(item.id) ? (
+                                  getReviewEligibility(item.id)?.canReview && (
                                     <button
                                       onClick={(e) => handleReviewClick(e, item)}
                                       className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
                                     >
-                                      Review
+                                      {getReviewEligibility(item.id)?.mode === 'edit'
+                                        ? 'Edit Review'
+                                        : 'Review'}
                                     </button>
-                                  ) : (
-                                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
-                                      Reviewed
-                                    </span>
-                                  ))}
+                                  )}
                               </div>
                               <div className="text-[10px] text-zinc-400 font-medium">
                                 Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
@@ -497,13 +496,14 @@ export default function ProfileOrderView() {
         orderId={selectedOrderId}
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
-        onReview={(item) => {
+        onReview={(item, eligibility) => {
           if (!item.product_id) return;
           setIsDialogOpen(false);
           setReviewingItem({
             productId: item.product_id,
             orderItemId: item.id,
             productName: item.name,
+            existingReview: eligibility?.review ?? reviewEligibility.get(item.id)?.review,
           });
         }}
       />
@@ -517,6 +517,7 @@ export default function ProfileOrderView() {
             <ReviewForm
               productId={reviewingItem.productId}
               orderItemId={reviewingItem.orderItemId}
+              existingReview={reviewingItem.existingReview}
               onCancel={() => setReviewingItem(null)}
             />
           )}
