@@ -1,26 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
-import { ChevronRight, SlidersHorizontal, ShoppingBag } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ShoppingBag } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
-import SortSelect from '@/app/components/ui/SortSelect';
-import QuickFilterDropdown from '@/app/components/ui/QuickFilterDropdown';
+import SectionDivider from '@/app/components/ui/SectionDivider';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import ListPagination from '@/app/components/ui/ListPagination';
-import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
-import ItemsPerPageSelector from '@/app/components/ui/ItemsPerPageSelector';
-import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
+import ProductToolbar from '@/app/components/products/ProductToolbar';
+import { ProductCardItem } from '@/app/components/products/ProductCard';
 import EmptyState from '@/app/components/ui/EmptyState';
-import ShowingResults from '@/app/components/ui/ShowingResults';
-
+import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import { type ProductQueryParams } from '@repo/shared';
 import { useProducts } from '@/app/hooks/useProduct';
-import { useBrands } from '@/app/hooks/useBrand';
-import { useCategories } from '@/app/hooks/useCategory';
+import { useCategoryBySlug } from '@/app/hooks/useCategory';
 
 export default function SubCategoryView() {
   const params = useParams();
@@ -29,7 +25,6 @@ export default function SubCategoryView() {
 
   const [sortBy, setSortBy] = useState('menu_order');
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
     minPrice: null,
@@ -43,14 +38,13 @@ export default function SubCategoryView() {
   const [itemsPerPage, setItemsPerPage] = useState(15);
   const [gridCols, setGridCols] = useState(5);
 
-  const { data: brandsData } = useBrands({ limit: 100 });
-  const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+  const {
+    data: currentCategory,
+    isLoading: isCategoryLoading,
+    isError: isCategoryError,
+  } = useCategoryBySlug(subslug || slug);
 
-  const { data: categoriesData } = useCategories({ limit: 100 });
-  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
-
-  // Map local sorting to API parameters
-  const getSortParams = (): Partial<ProductQueryParams> => {
+  const sortParams = useMemo((): Partial<ProductQueryParams> => {
     switch (sortBy) {
       case 'price':
         return { sort_by: 'sale_price', sort: 'asc' };
@@ -63,244 +57,167 @@ export default function SubCategoryView() {
       default:
         return { sort_by: 'created_at', sort: 'desc' };
     }
-  };
+  }, [sortBy]);
 
-  const { data: response, isLoading } = useProducts({
-    page: currentPage,
-    limit: itemsPerPage,
-    category_name: subslug || slug,
-    brand_id: selectedBrand || advancedFilters.brandId || undefined,
-    category_id: advancedFilters.categoryId || undefined,
-    is_featured: advancedFilters.isFeatured || undefined,
-    ...getSortParams(),
-    min_base_price: advancedFilters.minPrice ?? undefined,
-    max_base_price: advancedFilters.maxPrice ?? undefined,
-  });
+  const { data: response, isLoading } = useProducts(
+    {
+      page: currentPage,
+      limit: itemsPerPage,
+      category_id: advancedFilters.categoryId || currentCategory?.id || undefined,
+      brand_id: advancedFilters.brandId || undefined,
+      is_featured: advancedFilters.isFeatured || undefined,
+      ...sortParams,
+      min_base_price: advancedFilters.minPrice ?? undefined,
+      max_base_price: advancedFilters.maxPrice ?? undefined,
+    },
+    { enabled: !!currentCategory?.id },
+  );
 
   const productList = response?.data || [];
   const pagination = response?.pagination;
   const totalPages = pagination?.totalPages || 1;
   const totalItems = pagination?.total || 0;
+  const isPageLoading = isCategoryLoading || isLoading;
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (window.innerWidth < 768) {
       setGridCols(2);
       setItemsPerPage(10);
     }
   }, []);
 
-  const categoryTitle = slug.replace(/-/g, ' ').toUpperCase();
-  const subCategoryTitle = subslug.replace(/-/g, ' ').toUpperCase();
+  const categoryTitle = slug.replace(/-/g, ' ');
+  const subCategoryTitle = currentCategory?.name || subslug.replace(/-/g, ' ');
+
+  if (isCategoryLoading) {
+    return <div className="min-h-screen bg-white" />;
+  }
+
+  if (isCategoryError) {
+    return (
+      <ProductNotFoundState
+        title="Category Not Found"
+        message="The category you are looking for does not exist or has been removed."
+        actionHref={`/product-category/${slug}`}
+        actionLabel="Return to Parent Category"
+        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
-      {/* Hero Banner for Sub-Category */}
-      <div className="relative w-full h-50 md:h-70 flex items-center justify-center overflow-hidden mb-8 md:mb-12 rounded-b-4xl md:rounded-b-[3rem] shadow-sm z-10">
+      {/* Hero Banner — matches parent CategoryView style */}
+      <div className="relative w-full h-70 md:h-120 flex items-center justify-center overflow-hidden mb-12 shadow-sm z-10">
         <Image
-          src="https://images.unsplash.com/photo-1604902396830-aca29e19b067?q=80&w=2000&auto=format&fit=crop"
+          src={currentCategory?.image_url || '/image-category-view.jpg'}
           alt={`${subCategoryTitle} Background`}
           fill
           className="object-cover"
           priority
         />
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-primary-500/10 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
 
-        <div className="relative z-10 text-center px-4 mt-4">
-          <nav className="flex items-center justify-center gap-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-white/90 mb-4">
-            <Link href="/" className="hover:text-primary-400 transition-colors">
+        {/* Premium Floating Back Button on Mobile (<) */}
+        <Link
+          href={`/product-category/${slug}`}
+          className="absolute top-4 left-4 z-20 md:hidden flex items-center justify-center w-9 h-9 rounded-full bg-white/80 backdrop-blur-md border border-white/90 text-primary-500 hover:bg-white transition-all shadow-sm"
+          title={`Back to ${categoryTitle}`}
+        >
+          <ChevronLeft size={16} />
+        </Link>
+
+        <div className="relative z-10 text-center px-4 mt-8">
+          <nav className="hidden md:flex items-center justify-center gap-1.5 mb-4">
+            <Link
+              href="/"
+              className="py-1 px-3 bg-white/70 backdrop-blur-md border border-white/80 text-gray-500 font-semibold text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm hover:bg-white transition-colors"
+            >
               Home
             </Link>
-            <ChevronRight size={10} />
+            <ChevronRight size={10} className="text-gray-400" />
             <Link
               href={`/product-category/${slug}`}
-              className="hover:text-primary-400 transition-colors"
+              className="py-1 px-3 bg-white/70 backdrop-blur-md border border-white/80 text-gray-500 font-semibold text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm hover:bg-white transition-colors"
             >
               {categoryTitle}
             </Link>
-            <ChevronRight size={10} />
-            <span className="text-white">{subCategoryTitle}</span>
+            <ChevronRight size={10} className="text-gray-400" />
+            <span className="py-1 px-3 bg-white/90 backdrop-blur-md border border-white/80 text-primary-500 font-semibold text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm">
+              {subCategoryTitle}
+            </span>
           </nav>
-          <h1 className="text-3xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-tighter drop-shadow-md">
+          <h1 className="text-2xl md:text-3xl lg:text-5xl font-semibold text-primary-500/80 uppercase tracking-tighter drop-shadow-sm">
             {subCategoryTitle}
           </h1>
         </div>
       </div>
 
-      <div
-        id="subcategory-listing-top"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10"
-      >
-        {/* New Shopify-style Box Toolbar */}
-        <div className="bg-white border border-gray-400/60 rounded-2xl shadow-sm mb-8">
-          {/* Top Row: Showing & Display Controls */}
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 md:px-8 md:py-5">
-            <ShowingResults
-              currentPage={currentPage}
-              itemsPerPage={itemsPerPage}
-              totalItems={totalItems}
-              className="w-full md:w-auto justify-center md:justify-start"
-              textClassName="text-primary-400"
-            />
-            <div className="w-full md:w-auto overflow-visible">
-              {/* Desktop Controls */}
-              <div className="hidden md:flex items-center justify-end gap-4 min-w-max pb-2 md:pb-0">
-                <ViewAsSelector current={gridCols} onChange={setGridCols} />
-                <div className="h-6 w-px bg-zinc-200" />
-                <ItemsPerPageSelector value={itemsPerPage} onChange={setItemsPerPage} />
-                <div className="h-6 w-px bg-zinc-200" />
-                <SortSelect value={sortBy} onSelect={setSortBy} />
+      <div className="relative z-10">
+        <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
+
+        <div id="subcategory-listing-top" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ProductToolbar
+            currentPage={currentPage}
+            itemsPerPage={itemsPerPage}
+            totalItems={totalItems}
+            setItemsPerPage={setItemsPerPage}
+            gridCols={gridCols}
+            setGridCols={setGridCols}
+            sortValue={sortBy}
+            onSortSelect={setSortBy}
+            advancedFilters={advancedFilters}
+            setAdvancedFilters={setAdvancedFilters}
+            onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
+          />
+
+          <MoreFiltersSidebar
+            isOpen={isMoreFiltersOpen}
+            onClose={() => setIsMoreFiltersOpen(false)}
+            initialFilters={advancedFilters}
+            onApply={(filters) => setAdvancedFilters(filters)}
+            isLoading={isPageLoading}
+          />
+
+          {/* Product Grid */}
+          <div className={cn('w-full', getGridClasses(gridCols))}>
+            {isPageLoading ? (
+              <div className="col-span-full">
+                <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
               </div>
-
-              {/* Mobile Controls */}
-              <div className="flex md:hidden items-center justify-between w-full pb-2">
-                <button
-                  onClick={() => setIsMoreFiltersOpen(true)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-primary-400 px-3 py-1.5 hover:cursor-pointer transition-all shadow-sm text-sm font-semibold text-primary-400"
-                >
-                  <SlidersHorizontal size={14} />
-                </button>
-
-                <ViewAsSelector current={gridCols} onChange={setGridCols} />
-
-                <SortSelect value={sortBy} onSelect={setSortBy} />
-              </div>
-            </div>
-          </div>
-
-          {/* Separator Line */}
-          <div className="h-px bg-[#eaddcf]/40 mx-5 md:mx-8 hidden md:block" />
-
-          {/* Bottom Row: Quick Filters */}
-          <div className="hidden md:flex flex-wrap items-center gap-2 p-5 md:px-8 md:py-5">
-            <button
-              onClick={() => setIsMoreFiltersOpen(true)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all duration-300 shadow-sm mr-2
-                ${
-                  advancedFilters.minPrice !== null ||
-                  advancedFilters.maxPrice !== null ||
-                  advancedFilters.inStockOnly ||
-                  advancedFilters.isFeatured ||
-                  advancedFilters.brandId ||
-                  advancedFilters.categoryId
-                    ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800 shadow-md shadow-zinc-900/10'
-                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50'
-                }
-              `}
-            >
-              <SlidersHorizontal
-                size={14}
-                className={
-                  advancedFilters.minPrice !== null ||
-                  advancedFilters.maxPrice !== null ||
-                  advancedFilters.inStockOnly ||
-                  advancedFilters.isFeatured ||
-                  advancedFilters.brandId ||
-                  advancedFilters.categoryId
-                    ? 'text-zinc-300'
-                    : 'text-zinc-400'
-                }
+            ) : productList.length > 0 ? (
+              productList.map((product) => (
+                <ProductCardItem
+                  key={product.id}
+                  product={product}
+                  variant={gridCols === 1 ? 'list' : 'default'}
+                  className={gridCols === 1 ? 'max-w-full' : ''}
+                />
+              ))
+            ) : (
+              <EmptyState
+                title="No products found"
+                description="We couldn't find any products in this sub-category. Try adjusting your filters
+              or checking back later."
+                icon={ShoppingBag}
+                className="col-span-full"
               />
-              Filters
-              {(advancedFilters.minPrice !== null ? 1 : 0) +
-                (advancedFilters.maxPrice !== null ? 1 : 0) +
-                (advancedFilters.inStockOnly ? 1 : 0) +
-                (advancedFilters.isFeatured ? 1 : 0) +
-                (advancedFilters.brandId ? 1 : 0) +
-                (advancedFilters.categoryId ? 1 : 0) >
-                0 && (
-                <span className="ml-1 bg-white text-zinc-900 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold">
-                  {(advancedFilters.minPrice !== null ? 1 : 0) +
-                    (advancedFilters.maxPrice !== null ? 1 : 0) +
-                    (advancedFilters.inStockOnly ? 1 : 0) +
-                    (advancedFilters.isFeatured ? 1 : 0) +
-                    (advancedFilters.brandId ? 1 : 0) +
-                    (advancedFilters.categoryId ? 1 : 0)}
-                </span>
-              )}
-            </button>
-
-            <QuickFilterDropdown
-              label="Brand"
-              options={brandOptions}
-              selectedValue={selectedBrand}
-              onSelect={setSelectedBrand}
-            />
-
-            {(selectedBrand ||
-              advancedFilters.minPrice !== null ||
-              advancedFilters.maxPrice !== null ||
-              advancedFilters.isFeatured ||
-              advancedFilters.brandId ||
-              advancedFilters.categoryId ||
-              advancedFilters.inStockOnly) && (
-              <button
-                onClick={() => {
-                  setSelectedBrand(null);
-                  setAdvancedFilters({
-                    minPrice: null,
-                    maxPrice: null,
-                    inStockOnly: false,
-                    isFeatured: false,
-                    brandId: null,
-                    categoryId: null,
-                  });
-                }}
-                className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 ml-2 whitespace-nowrap transition-colors"
-              >
-                Clear all
-              </button>
             )}
           </div>
-        </div>
 
-        <MoreFiltersSidebar
-          isOpen={isMoreFiltersOpen}
-          onClose={() => setIsMoreFiltersOpen(false)}
-          initialFilters={advancedFilters}
-          onApply={(filters) => setAdvancedFilters(filters)}
-          brandOptions={brandOptions}
-          categoryOptions={categoryOptions}
-          isLoading={isLoading}
-        />
-
-        {/* Product Grid */}
-        <div className={cn('w-full', getGridClasses(gridCols))}>
-          {isLoading ? (
-            <div className="col-span-full">
-              <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
-            </div>
-          ) : productList.length > 0 ? (
-            productList.map((product) => (
-              <ProductCardItem
-                key={product.id}
-                product={product}
-                variant={gridCols === 1 ? 'list' : 'default'}
-                className={gridCols === 1 ? 'max-w-full' : ''}
+          {/* Pagination */}
+          {totalItems > 0 && (
+            <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/50">
+              <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                scrollTargetId="subcategory-listing-top"
               />
-            ))
-          ) : (
-            <EmptyState
-              title="No products found"
-              description="We couldn't find any products in this sub-category. Try adjusting your filters
-              or checking back later."
-              icon={ShoppingBag}
-              className="col-span-full"
-            />
+            </div>
           )}
         </div>
-
-        {/* Pagination */}
-        {totalItems > 0 && (
-          <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/50">
-            <ListPagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              scrollTargetId="subcategory-listing-top"
-            />
-          </div>
-        )}
       </div>
     </div>
   );

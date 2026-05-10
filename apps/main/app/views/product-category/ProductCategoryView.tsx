@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Layers3, ShoppingBag } from 'lucide-react';
@@ -11,7 +12,16 @@ const CATEGORY_PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?t
 
 export default function ProductCategoryView() {
   const { data: categories, isLoading } = useCategoryTree();
-  const activeCategories = (categories || []).filter((category) => category.is_active);
+
+  const activeCategories = useMemo(() => {
+    return (categories || [])
+      .filter((category) => category.is_active)
+      .sort((a, b) => {
+        const countA = a._count?.products ?? 0;
+        const countB = b._count?.products ?? 0;
+        return countB - countA;
+      });
+  }, [categories]);
 
   if (isLoading) {
     return (
@@ -82,16 +92,18 @@ function CategoryCard({ category }: { category: Category }) {
     >
       <CategoryImage category={category} className="aspect-square" />
       <div className="space-y-4 p-5">
-        <div>
+        <div className="flex items-start justify-between gap-4">
           <h2 className="line-clamp-2 min-h-11 text-base font-semibold uppercase leading-snug tracking-wide text-zinc-900 transition-colors group-hover:text-primary-500">
             {category.name}
           </h2>
+          <span className="text-[11px] font-semibold text-zinc-400 mt-1 shrink-0 uppercase tracking-widest bg-zinc-50 border border-zinc-100 px-2 py-0.5 rounded-xs whitespace-nowrap transition-all duration-300 group-hover:text-primary-500 group-hover:border-primary-200 group-hover:bg-primary-50/40">
+            {productCount.toLocaleString('vi-VN')} Products
+          </span>
         </div>
 
         <div className="flex items-center justify-between border-t border-primary-50 pt-4">
           <div className="flex flex-wrap gap-2">
             {childCount > 0 && <MetaPill label={`${childCount} ranges`} />}
-            {productCount > 0 && <MetaPill label={`${productCount} products`} />}
           </div>
           <ArrowRight
             size={16}

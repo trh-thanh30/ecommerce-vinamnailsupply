@@ -230,4 +230,28 @@ export class ProductRepository {
   countProducts(where: Prisma.ProductWhereInput) {
     return this.prisma.product.count({ where });
   }
+
+  /**
+   * Recursively collect all descendant category IDs (BFS).
+   * Given a categoryId, returns [categoryId, ...all child ids, ...grandchild ids, ...].
+   */
+  async findAllDescendantCategoryIds(categoryId: string): Promise<string[]> {
+    const collected: string[] = [categoryId];
+    const queue: string[] = [categoryId];
+
+    while (queue.length > 0) {
+      const currentIds = queue.splice(0, queue.length);
+      const children = await this.prisma.category.findMany({
+        where: { parent_id: { in: currentIds }, is_deleted: false },
+        select: { id: true },
+      });
+      const childIds = children.map((c) => c.id);
+      if (childIds.length > 0) {
+        collected.push(...childIds);
+        queue.push(...childIds);
+      }
+    }
+
+    return collected;
+  }
 }

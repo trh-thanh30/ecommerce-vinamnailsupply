@@ -22,8 +22,21 @@ export class ListProductsUseCase {
     const { where, skip, take, orderBy } = query;
     const canFilterStatus = canAccessInactiveProducts(currentUser);
 
+    // If filtering by category_id, expand to include all descendant categories
+    let expandedWhere = { ...where };
+    if (typeof where.category_id === 'string') {
+      const allCategoryIds =
+        await this.productRepository.findAllDescendantCategoryIds(
+          where.category_id,
+        );
+      expandedWhere = {
+        ...where,
+        category_id: { in: allCategoryIds },
+      };
+    }
+
     const finalWhere: Prisma.ProductWhereInput = {
-      ...where,
+      ...expandedWhere,
       is_deleted: false,
       status:
         canFilterStatus && where.status
