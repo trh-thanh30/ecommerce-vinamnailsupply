@@ -1,11 +1,11 @@
 import {
-  ArgumentsHost,
   Catch,
   ExceptionFilter,
   HttpException,
   HttpStatus,
   Inject,
 } from '@nestjs/common';
+import type { ArgumentsHost } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { LoggerService } from 'common/logger/logger.service';
 import { CONTEXT_LOGGER_TOKEN } from 'common/logger/logger.token';
@@ -23,6 +23,7 @@ import {
   BaseServerError,
   InternalServerError,
 } from 'common/response/server-errors';
+import { SentryExceptionCaptured } from '@sentry/nestjs';
 import { Request, Response } from 'express';
 import { HttpLogInterceptor } from '../interceptors/http-logger.interceptor';
 
@@ -40,6 +41,7 @@ export class AllExceptionsFilter
     super(httpLogger);
   }
 
+  @SentryExceptionCaptured()
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
