@@ -20,8 +20,12 @@ export class HealthController {
     this.isProduction = this.configService.get('NODE_ENV') === 'production';
 
     // Check if detailed health endpoints are enabled (default: false in production)
+    const healthEndpointsEnabled = this.configService.get<boolean | string>(
+      'HEALTH_ENDPOINTS_ENABLED',
+      false,
+    );
     this.healthEndpointsEnabled =
-      this.configService.get('HEALTH_ENDPOINTS_ENABLED', 'false') === 'true';
+      healthEndpointsEnabled === true || healthEndpointsEnabled === 'true';
   }
 
   /**
