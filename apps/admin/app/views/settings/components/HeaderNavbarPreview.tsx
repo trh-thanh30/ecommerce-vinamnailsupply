@@ -80,7 +80,7 @@ export function HeaderNavbarPreview({
       <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 h-[100dvh] w-screen max-w-none rounded-none border-0 sm:h-[92vh] sm:max-h-[92vh] sm:w-[calc(100vw-2rem)] sm:max-w-7xl sm:rounded-lg sm:border">
         <DialogHeader className="shrink-0 border-b py-4">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between w-full">
-            <div className="pl-6 pr-12 space-y-1 mb-4 sm:mb-0 text-left">
+            <div className="pl-6 pr-16 space-y-1 mb-4 sm:mb-0 text-left sm:pr-20">
               <DialogTitle>Client navbar preview</DialogTitle>
               <DialogDescription>
                 {hasCustomHeaderCategories
@@ -92,7 +92,7 @@ export function HeaderNavbarPreview({
             {/* Edge-to-edge divider on mobile without negative margin */}
             <div className="border-t w-full mb-4 sm:hidden" />
 
-            <div className="flex w-full sm:w-auto justify-end px-6 sm:pl-0 sm:pr-6">
+            <div className="flex w-full sm:w-auto justify-end px-6 sm:pl-0 sm:pr-12 lg:pr-16">
               <div className="flex w-fit rounded-md border bg-muted/30 p-1">
                 <Button
                   type="button"
