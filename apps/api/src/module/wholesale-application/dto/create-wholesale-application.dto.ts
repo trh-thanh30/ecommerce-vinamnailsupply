@@ -5,6 +5,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  Matches,
 } from 'class-validator';
 
 const trimText = ({ value }: { value: unknown }) =>
@@ -28,6 +29,9 @@ export class CreateWholesaleApplicationDto {
   @IsString()
   @MinLength(6)
   @MaxLength(32)
+  @Matches(/^[0-9+\s-]{10,15}$/, {
+    message: 'Invalid phone number',
+  })
   phone: string;
 
   @Transform(trimText)

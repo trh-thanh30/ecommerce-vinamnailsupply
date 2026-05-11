@@ -1,6 +1,10 @@
 import { User } from '@/app/(shop)/store/useAuthStore';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { useCreateWholesaleApplication } from '@/app/hooks/useWholesaleApplication';
+import {
+  wholesaleApplicationSchema,
+  type WholesaleApplicationFormData,
+} from '@/app/schema/wholesale.schema';
 import { DEFAULT_STOREFRONT_FOOTER_CONFIG } from '@repo/shared';
 import {
   Dialog,
@@ -22,7 +26,7 @@ export default function FormWholesale({
   setShowWholesaleModal: (show: boolean) => void;
 }) {
   const [formSubmitted, setFormSubmitted] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<WholesaleApplicationFormData>({
     name: '',
     email: '',
     phone: '',
@@ -58,15 +62,23 @@ export default function FormWholesale({
   }, [showWholesaleModal, user]);
 
   const validateForm = () => {
+    const result = wholesaleApplicationSchema.safeParse(formData);
+
+    if (result.success) {
+      setFormErrors({});
+      return true;
+    }
+
     const errors: Record<string, string> = {};
-    if (!formData.name.trim()) errors.name = 'Full name is required';
-    if (!formData.email.trim()) errors.email = 'Email is required';
-    if (!formData.phone.trim()) errors.phone = 'Phone number is required';
-    if (!formData.postcode.trim()) errors.postcode = 'Postcode is required';
-    if (!formData.address.trim()) errors.address = 'Address is required';
-    if (!formData.salonName.trim()) errors.salonName = 'Business name is required';
+    for (const issue of result.error.issues) {
+      const key = issue.path[0];
+      if (typeof key === 'string' && !errors[key]) {
+        errors[key] = issue.message;
+      }
+    }
+
     setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    return false;
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -110,7 +122,7 @@ export default function FormWholesale({
         </DialogHeader>
 
         {!formSubmitted ? (
-          <form onSubmit={handleFormSubmit} className="space-y-4 my-2">
+          <form noValidate onSubmit={handleFormSubmit} className="space-y-4 my-2">
             {formErrors.form && (
               <p className="border border-red-100 bg-red-50 px-3 py-2 text-[11px] font-medium text-red-600">
                 {formErrors.form}
@@ -143,6 +155,7 @@ export default function FormWholesale({
                 <input
                   type="email"
                   required
+                  maxLength={160}
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="name@example.com"
@@ -162,6 +175,8 @@ export default function FormWholesale({
                 <input
                   type="tel"
                   required
+                  pattern="[0-9+\s-]{10,15}"
+                  maxLength={15}
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="e.g. +44 7727 630150"
@@ -182,6 +197,7 @@ export default function FormWholesale({
               <input
                 type="text"
                 required
+                maxLength={12}
                 value={formData.postcode}
                 onChange={(e) => setFormData({ ...formData, postcode: e.target.value })}
                 placeholder="e.g. SW1A 1AA"
@@ -201,6 +217,7 @@ export default function FormWholesale({
               <input
                 type="text"
                 required
+                maxLength={255}
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                 placeholder="e.g. 12 King Street, London"
@@ -220,6 +237,7 @@ export default function FormWholesale({
               <input
                 type="text"
                 required
+                maxLength={160}
                 value={formData.salonName}
                 onChange={(e) => setFormData({ ...formData, salonName: e.target.value })}
                 placeholder="e.g. Glow Nails Salon"
@@ -238,6 +256,7 @@ export default function FormWholesale({
               </label>
               <textarea
                 rows={2}
+                maxLength={1000}
                 value={formData.message}
                 onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                 placeholder="e.g. I would like to request access to salon wholesale pricing."
