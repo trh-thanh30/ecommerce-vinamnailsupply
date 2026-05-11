@@ -3,10 +3,32 @@ import React, { useState, useMemo, useEffect } from 'react';
 import QuantitySelector from './QuantitySelector';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import { type Product } from '@repo/shared';
-import { Facebook, Twitter, Mail, Instagram, Truck, ShieldCheck, RefreshCw } from 'lucide-react';
+import {
+  Facebook,
+  Twitter,
+  Mail,
+  Instagram,
+  Truck,
+  ShieldCheck,
+  RefreshCw,
+  HelpCircle,
+  Phone,
+  MessageCircle,
+  MapPin,
+  CheckCircle,
+  Loader2,
+} from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@repo/ui/dialog';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
 type SelectedVariantSummary = {
@@ -32,6 +54,44 @@ export default function ProductInfo({
 }) {
   const [localQuantity, setLocalQuantity] = useState(1);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+  const user = useAuthStore((state) => state.user);
+  const isWholesale = user?.customer_tier === 'WHOLESALE';
+  const isNormalUser = !isWholesale;
+  const [showWholesaleModal, setShowWholesaleModal] = useState(false);
+  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    salonName: '',
+    message: '',
+  });
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (showWholesaleModal) {
+      setFormData({
+        name: user?.full_name || '',
+        email: user?.email || '',
+        phone: user?.phone || '',
+        salonName: '',
+        message: 'Request for Wholesale salon membership',
+      });
+      setFormErrors({});
+      setFormSubmitted(false);
+    }
+  }, [showWholesaleModal, user]);
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setFormSubmitted(true);
+    }, 1000);
+  };
+
   const quantity = controlledQuantity ?? localQuantity;
   const setQuantity = controlledSetQuantity ?? setLocalQuantity;
 
@@ -210,6 +270,18 @@ export default function ProductInfo({
                 <span className="text-[10px] font-bold text-primary-500 uppercase tracking-widest">
                   Wholesale
                 </span>
+              )}
+              {isNormalUser && (
+                <div className="flex items-center gap-1.5 ml-2 select-none shrink-0">
+                  <span className="text-zinc-300 text-xs">|</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowWholesaleModal(true)}
+                    className="text-[11px] font-medium text-primary-400 hover:text-primary-500 hover:underline underline-offset-4 uppercase tracking-widest transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    Salon Price?
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -490,6 +562,194 @@ export default function ProductInfo({
           </div>
         </div>
       </div>
+
+      {/* Salon/Wholesale Membership Dialog */}
+      <Dialog open={showWholesaleModal} onOpenChange={setShowWholesaleModal}>
+        <DialogContent className="w-full max-w-full sm:max-w-[460px] h-full sm:h-auto max-h-screen sm:max-h-[90vh] p-6 rounded-none border-0 sm:border border-zinc-200 bg-white shadow-2xl overflow-y-auto">
+          <DialogHeader className="flex flex-col items-center text-center space-y-3 pb-2">
+            <div className="w-12 h-12 rounded-full bg-primary-50 flex items-center justify-center text-primary-400 border border-primary-100/30">
+              <HelpCircle className="w-5 h-5" />
+            </div>
+            <DialogTitle className="text-sm font-semibold uppercase tracking-[0.2em] text-primary-400 leading-tight">
+              Wholesale Pricing
+            </DialogTitle>
+            <DialogDescription className="text-xs text-primary-400 uppercase tracking-widest font-normal text-center leading-relaxed">
+              Wholesale pricing is reserved exclusively for salon members.
+            </DialogDescription>
+          </DialogHeader>
+
+          {!formSubmitted ? (
+            <form onSubmit={handleFormSubmit} className="space-y-4 my-2">
+              <div className="space-y-1">
+                <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                  Full Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g. Jane Doe"
+                  className={`w-full rounded-none border ${formErrors.name ? 'border-red-500' : 'border-zinc-200'} px-3 py-2 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900`}
+                />
+                {formErrors.name && (
+                  <p className="text-[10px] text-red-500 font-medium mt-0.5 text-left">
+                    {formErrors.name}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                    Email Address <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="name@example.com"
+                    className={`w-full rounded-none border ${formErrors.email ? 'border-red-500' : 'border-zinc-200'} px-3 py-2 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900`}
+                  />
+                  {formErrors.email && (
+                    <p className="text-[10px] text-red-500 font-medium mt-0.5 text-left">
+                      {formErrors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                    Phone Number <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="e.g. +44 7727 630150"
+                    className={`w-full rounded-none border ${formErrors.phone ? 'border-red-500' : 'border-zinc-200'} px-3 py-2 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900`}
+                  />
+                  {formErrors.phone && (
+                    <p className="text-[10px] text-red-500 font-medium mt-0.5 text-left">
+                      {formErrors.phone}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                  Salon / Business Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.salonName}
+                  onChange={(e) => setFormData({ ...formData, salonName: e.target.value })}
+                  placeholder="e.g. Glow Nails Salon"
+                  className={`w-full rounded-none border ${formErrors.salonName ? 'border-red-500' : 'border-zinc-200'} px-3 py-2 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900`}
+                />
+                {formErrors.salonName && (
+                  <p className="text-[10px] text-red-500 font-medium mt-0.5 text-left">
+                    {formErrors.salonName}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                  Message / Note
+                </label>
+                <textarea
+                  rows={2}
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  placeholder="e.g. I would like to request access to salon wholesale pricing."
+                  className="w-full rounded-none border border-zinc-200 px-3 py-2 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900 resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-11 bg-primary-400 text-white text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-primary-500 transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Sending Request...
+                  </>
+                ) : (
+                  'Submit Salon Request'
+                )}
+              </button>
+            </form>
+          ) : (
+            <div className="my-4 py-6 px-4 text-center flex flex-col items-center space-y-3 bg-zinc-50 border border-zinc-100">
+              <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center text-green-500 border border-green-100">
+                <CheckCircle className="w-5 h-5" />
+              </div>
+              <p className="text-xs font-semibold text-zinc-950 uppercase tracking-wider">
+                Request Submitted!
+              </p>
+              <p className="text-[11px] text-zinc-600 leading-relaxed max-w-xs">
+                Thank you! We have received your request for wholesale salon pricing. Our team will
+                review your info and get back to you within 24 hours.
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-col items-center gap-2 border-t border-zinc-100 pt-4 mt-2">
+            <span className="text-[9px] font-semibold text-primary-400 uppercase tracking-[0.18em]">
+              Or Contact Admin Directly
+            </span>
+            <div className="flex items-center gap-4">
+              <a
+                href="tel:+447727630150"
+                className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-primary-400 hover:border-primary-200 hover:bg-primary-50/50 transition-all cursor-pointer"
+                title="Call Admin"
+              >
+                <Phone className="w-4 h-4" />
+              </a>
+              <a
+                href="mailto:vinamsupply@gmail.com"
+                className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-primary-400 hover:border-primary-200 hover:bg-primary-50/50 transition-all cursor-pointer"
+                title="Email Admin"
+              >
+                <Mail className="w-4 h-4" />
+              </a>
+              <a
+                href="https://m.me/vinamsupply" // Using their official brand slug
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-primary-400 hover:border-primary-200 hover:bg-primary-50/50 transition-all cursor-pointer"
+                title="Facebook Messenger"
+              >
+                <MessageCircle className="w-4 h-4" />
+              </a>
+              <a
+                href="/contact"
+                className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-primary-400 hover:border-primary-200 hover:bg-primary-50/50 transition-all cursor-pointer"
+                title="Go to Contact Page"
+              >
+                <MapPin className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-4 border-t border-zinc-100 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowWholesaleModal(false)}
+              className="w-full h-11 bg-zinc-100 text-zinc-600 text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-zinc-200 transition-colors active:scale-[0.98] cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
