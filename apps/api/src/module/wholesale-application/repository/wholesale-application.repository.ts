@@ -78,6 +78,8 @@ export class WholesaleApplicationRepository {
               { full_name: { contains: q, mode: 'insensitive' } },
               { email: { contains: q, mode: 'insensitive' } },
               { phone: { contains: q, mode: 'insensitive' } },
+              { postcode: { contains: q, mode: 'insensitive' } },
+              { address: { contains: q, mode: 'insensitive' } },
               { business_name: { contains: q, mode: 'insensitive' } },
               { message: { contains: q, mode: 'insensitive' } },
               { admin_note: { contains: q, mode: 'insensitive' } },

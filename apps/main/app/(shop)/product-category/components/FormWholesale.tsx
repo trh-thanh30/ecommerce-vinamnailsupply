@@ -26,6 +26,8 @@ export default function FormWholesale({
     name: '',
     email: '',
     phone: '',
+    postcode: '',
+    address: '',
     salonName: '',
     message: '',
   });
@@ -45,6 +47,8 @@ export default function FormWholesale({
         name: user?.full_name || '',
         email: user?.email || '',
         phone: user?.phone || '',
+        postcode: '',
+        address: '',
         salonName: '',
         message: 'Request for Wholesale salon membership',
       });
@@ -58,6 +62,8 @@ export default function FormWholesale({
     if (!formData.name.trim()) errors.name = 'Full name is required';
     if (!formData.email.trim()) errors.email = 'Email is required';
     if (!formData.phone.trim()) errors.phone = 'Phone number is required';
+    if (!formData.postcode.trim()) errors.postcode = 'Postcode is required';
+    if (!formData.address.trim()) errors.address = 'Address is required';
     if (!formData.salonName.trim()) errors.salonName = 'Business name is required';
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -72,6 +78,8 @@ export default function FormWholesale({
         full_name: formData.name,
         email: formData.email,
         phone: formData.phone,
+        postcode: formData.postcode,
+        address: formData.address,
         business_name: formData.salonName,
         message: formData.message,
       });
@@ -165,6 +173,44 @@ export default function FormWholesale({
                   </p>
                 )}
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                Postcode <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.postcode}
+                onChange={(e) => setFormData({ ...formData, postcode: e.target.value })}
+                placeholder="e.g. SW1A 1AA"
+                className={`w-full rounded-none border ${formErrors.postcode ? 'border-red-500' : 'border-zinc-200'} px-3 py-2 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900`}
+              />
+              {formErrors.postcode && (
+                <p className="text-[10px] text-red-500 font-medium mt-0.5 text-left">
+                  {formErrors.postcode}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                Address <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                placeholder="e.g. 12 King Street, London"
+                className={`w-full rounded-none border ${formErrors.address ? 'border-red-500' : 'border-zinc-200'} px-3 py-2 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900`}
+              />
+              {formErrors.address && (
+                <p className="text-[10px] text-red-500 font-medium mt-0.5 text-left">
+                  {formErrors.address}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1">

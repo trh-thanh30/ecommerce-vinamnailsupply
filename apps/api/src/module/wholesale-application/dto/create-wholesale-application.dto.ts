@@ -32,6 +32,18 @@ export class CreateWholesaleApplicationDto {
 
   @Transform(trimText)
   @IsString()
+  @MinLength(3)
+  @MaxLength(12)
+  postcode: string;
+
+  @Transform(trimText)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(255)
+  address: string;
+
+  @Transform(trimText)
+  @IsString()
   @MinLength(2)
   @MaxLength(160)
   business_name: string;

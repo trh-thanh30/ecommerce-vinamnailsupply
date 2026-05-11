@@ -182,6 +182,8 @@ export function WholesaleApplicationListView() {
         <div className="max-w-56 space-y-1">
           <p className="truncate text-sm font-semibold">{application.full_name}</p>
           <p className="truncate text-xs text-muted-foreground">{application.email}</p>
+          <p className="truncate text-xs text-muted-foreground">{application.postcode}</p>
+          <p className="truncate text-xs text-muted-foreground">{application.address}</p>
         </div>
       ),
     },
@@ -255,6 +257,14 @@ export function WholesaleApplicationListView() {
             <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Business</p>
             <p className="mt-1 font-medium">{application.business_name}</p>
           </div>
+          <div>
+            <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Postcode</p>
+            <p className="mt-1 font-medium">{application.postcode}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Address</p>
+            <p className="mt-1 font-medium">{application.address}</p>
+          </div>
         </div>
       </div>
       <div className="grid self-start gap-3">
@@ -276,21 +286,53 @@ export function WholesaleApplicationListView() {
   const renderMobileCard = (application: WholesaleApplication) => (
     <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
       <div className="flex items-start justify-between gap-3 border-b bg-muted/20 px-4 py-3">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-dashed border-primary-200 bg-primary-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-600">
+              Salon Request
+            </span>
+          </div>
           <p className="truncate text-sm font-semibold">{application.business_name}</p>
-          <p className="mt-1 truncate text-xs text-muted-foreground">{application.full_name}</p>
+          <p className="truncate text-xs text-muted-foreground">{application.full_name}</p>
         </div>
         <StatusBadge status={application.status} />
       </div>
-      <div className="space-y-3 p-4">
-        <p className="line-clamp-3 text-sm leading-6">{application.message || 'No message'}</p>
-        <div className="grid gap-2 text-xs">
-          <p className="truncate text-muted-foreground">{application.email}</p>
-          <p className="truncate text-muted-foreground">{application.phone}</p>
-          <p className="text-muted-foreground">
-            {formatDate(application.created_at, { showTime: true })}
+
+      <div className="space-y-4 p-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Contact
+            </p>
+            <div className="mt-2 space-y-1 text-xs">
+              <p className="truncate font-medium text-foreground">{application.email}</p>
+              <p className="truncate text-muted-foreground">{application.phone}</p>
+            </div>
+          </div>
+          <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Location
+            </p>
+            <div className="mt-2 space-y-1 text-xs">
+              <p className="truncate font-medium text-foreground">{application.postcode}</p>
+              <p className="line-clamp-2 text-muted-foreground">{application.address}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-border/70 bg-muted/10 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Message
+          </p>
+          <p className="mt-2 line-clamp-2 text-sm leading-6 text-foreground">
+            {application.message || 'No message'}
           </p>
         </div>
+
+        <p className="w-fit rounded-full border border-border/70 bg-muted/20 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+          {formatDate(application.created_at, { showTime: true })}
+        </p>
+
         <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2">
           <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Actions
@@ -372,7 +414,7 @@ export function WholesaleApplicationListView() {
           emptyMessage="No wholesale applications found."
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          searchPlaceholder="Search business, name, email, phone..."
+          searchPlaceholder="Search business, name, email, phone, postcode, address..."
           currentPage={currentPage}
           pageSize={pageSize}
           totalItems={totalItems}

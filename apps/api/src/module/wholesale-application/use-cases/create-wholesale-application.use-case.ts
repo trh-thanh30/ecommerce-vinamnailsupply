@@ -35,6 +35,8 @@ export class CreateWholesaleApplicationUseCase {
       full_name: dto.full_name,
       email: dto.email,
       phone: dto.phone,
+      postcode: dto.postcode,
+      address: dto.address,
       business_name: dto.business_name,
       message: dto.message,
     });
@@ -78,6 +80,8 @@ export class CreateWholesaleApplicationUseCase {
         full_name: dto.full_name,
         email: dto.email,
         phone: dto.phone,
+        postcode: dto.postcode,
+        address: dto.address,
         user_id: userId,
         customer_id: customerId,
       },
@@ -110,6 +114,8 @@ export class CreateWholesaleApplicationUseCase {
             fullName: dto.full_name,
             email: dto.email,
             phone: dto.phone,
+            postcode: dto.postcode,
+            address: dto.address,
             message: dto.message,
             adminName: admin.full_name || admin.username || 'Admin',
             submittedAt: new Date().toLocaleString('en-GB', {

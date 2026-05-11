@@ -4,6 +4,8 @@ export interface CreateWholesaleApplicationPayload {
   full_name: string;
   email: string;
   phone: string;
+  postcode: string;
+  address: string;
   business_name: string;
   message?: string;
 }
@@ -14,6 +16,8 @@ export interface WholesaleApplication {
   full_name: string;
   email: string;
   phone: string;
+  postcode: string;
+  address: string;
   business_name: string;
   message?: string | null;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';

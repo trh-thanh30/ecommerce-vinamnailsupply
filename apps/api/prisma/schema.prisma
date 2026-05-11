@@ -86,6 +86,8 @@ model WholesaleApplication {
   full_name      String
   email          String
   phone          String
+  postcode       String
+  address        String
   business_name  String
   message        String?
   status         wholesale_application_status @default(PENDING)
