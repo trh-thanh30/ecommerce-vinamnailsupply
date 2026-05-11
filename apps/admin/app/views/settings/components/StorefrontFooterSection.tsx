@@ -53,7 +53,8 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
       <CardHeader>
         <CardTitle className="text-2xl font-medium">Footer</CardTitle>
         <CardDescription>
-          Customize public footer content, links, contact, and social URLs.
+          Customize public footer content, links, contact, and social URLs used across footer,
+          product details, and wholesale contact actions.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -123,14 +124,26 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
 
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Address" error={fieldError(form, 'footer_config.address')}>
-            <Textarea disabled={disabled} {...form.register('footer_config.address')} />
+            <Textarea
+              placeholder="Regent Street, Liverpool, United Kingdom, L3 7BN"
+              disabled={disabled}
+              {...form.register('footer_config.address')}
+            />
           </Field>
           <div className="space-y-4">
             <Field label="Phone" error={fieldError(form, 'footer_config.phone')}>
-              <Input disabled={disabled} {...form.register('footer_config.phone')} />
+              <Input
+                placeholder="+44 7727 630150"
+                disabled={disabled}
+                {...form.register('footer_config.phone')}
+              />
             </Field>
             <Field label="Email" error={fieldError(form, 'footer_config.email')}>
-              <Input disabled={disabled} {...form.register('footer_config.email')} />
+              <Input
+                placeholder="vinamsupply@gmail.com"
+                disabled={disabled}
+                {...form.register('footer_config.email')}
+              />
             </Field>
           </div>
         </div>
@@ -205,6 +218,7 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
                 value={platform}
               />
               <Input
+                placeholder={`https://${platform}.com/your-store`}
                 disabled={disabled}
                 {...form.register(`footer_config.social_links.${index}.href`)}
               />

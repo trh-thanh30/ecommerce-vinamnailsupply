@@ -2,8 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addressApi, type AddressListParams } from '../api/address.api';
 import { AddressFormData } from '../schema/address.schema';
 
-export const useAddress = (params: AddressListParams = {}) => {
+interface UseAddressOptions {
+  enabled?: boolean;
+}
+
+export const useAddress = (params: AddressListParams = {}, options: UseAddressOptions = {}) => {
   const queryClient = useQueryClient();
+  const isQueryEnabled = options.enabled ?? true;
 
   // Fetch all addresses for the current user
   const {
@@ -13,6 +18,7 @@ export const useAddress = (params: AddressListParams = {}) => {
     error,
   } = useQuery({
     queryKey: ['addresses', params],
+    enabled: isQueryEnabled,
     placeholderData: (previousData) => previousData,
     queryFn: async () => {
       const response = await addressApi.getAddresses(params);

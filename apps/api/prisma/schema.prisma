@@ -36,12 +36,13 @@ model User {
   /// Thời gian cập nhật lần cuối
   updated_at    DateTime    @updatedAt
 
-  customer                Customer?
-  assets                  Asset[]
-  created_notifications   Notification[]          @relation("NotificationCreatedBy")
-  notification_recipients NotificationRecipient[]
-  reported_review_reports ReviewReport[]          @relation("ReviewReportReporter")
-  resolved_review_reports ReviewReport[]          @relation("ReviewReportResolver")
+  customer                        Customer?
+  assets                          Asset[]
+  created_notifications           Notification[]          @relation("NotificationCreatedBy")
+  notification_recipients         NotificationRecipient[]
+  reported_review_reports         ReviewReport[]          @relation("ReviewReportReporter")
+  resolved_review_reports         ReviewReport[]          @relation("ReviewReportResolver")
+  reviewed_wholesale_applications WholesaleApplication[]  @relation("WholesaleApplicationReviewer")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -69,13 +70,39 @@ model Customer {
   addresses              Address[]
   cart                   Cart?
   wishlist               Wishlist?
-  loyalty_enabled        Boolean         @default(false)
-  loyalty_points_balance Int             @default(0)
+  loyalty_enabled        Boolean                @default(false)
+  loyalty_points_balance Int                    @default(0)
   loyalty_ledgers        LoyaltyLedger[]
+  wholesale_applications WholesaleApplication[]
 
   @@index([email])
   @@index([phone])
   @@map("customer")
+}
+
+model WholesaleApplication {
+  id             String                       @id @default(uuid()) @db.Uuid
+  customer_id    String?                      @db.Uuid
+  full_name      String
+  email          String
+  phone          String
+  business_name  String
+  message        String?
+  status         wholesale_application_status @default(PENDING)
+  reviewed_by_id String?                      @db.Uuid
+  reviewed_at    DateTime?
+  admin_note     String?
+  created_at     DateTime                     @default(now())
+  updated_at     DateTime                     @updatedAt
+
+  customer    Customer? @relation(fields: [customer_id], references: [id], onDelete: SetNull)
+  reviewed_by User?     @relation("WholesaleApplicationReviewer", fields: [reviewed_by_id], references: [id], onDelete: SetNull)
+
+  @@index([status, created_at])
+  @@index([email])
+  @@index([business_name])
+  @@index([customer_id])
+  @@map("wholesale_application")
 }
 
 /// Địa chỉ giao hàng của khách hàng
@@ -1053,6 +1080,12 @@ enum review_report_status {
 enum customer_tier {
   MEMBER
   WHOLESALE
+}
+
+enum wholesale_application_status {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum user_status {

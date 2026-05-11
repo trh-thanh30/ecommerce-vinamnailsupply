@@ -88,8 +88,9 @@ const guides: Record<
         title: 'Footer',
         items: [
           'Footer links should use valid storefront paths or full URLs.',
+          'Footer phone, email, and address are reused by the public footer and wholesale contact buttons.',
           'Business hours are displayed line-by-line in the public footer.',
-          'Social URLs are used by their matching social platform icons.',
+          'Social URLs are used by their matching social platform icons in the footer and product details.',
         ],
       },
     ],

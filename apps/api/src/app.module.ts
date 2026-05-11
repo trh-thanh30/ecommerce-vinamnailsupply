@@ -66,6 +66,7 @@ import { CatalogModule } from './module/catalog/catalog.module';
 import { NotificationModule } from './module/notification/notification.module';
 import { SettingsModule } from './module/settings/settings.module';
 import { LoyaltyModule } from './module/loyalty/loyalty.module';
+import { WholesaleApplicationModule } from './module/wholesale-application/wholesale-application.module';
 import { OptionalAuthGuard } from 'app/common/guards/optional-auth.guard';
 import { IdentityMiddleware } from './common/middleware/identity.middleware';
 import { NestModule, MiddlewareConsumer } from '@nestjs/common';
@@ -174,6 +175,7 @@ const envPath = join(rootDir, envFile);
     NotificationModule,
     SettingsModule,
     LoyaltyModule,
+    WholesaleApplicationModule,
   ],
   providers: [
     HttpLogInterceptor,

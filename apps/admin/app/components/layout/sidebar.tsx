@@ -5,6 +5,7 @@ import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
 import {
   Bookmark,
+  Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -116,6 +117,11 @@ const sidebarGroups: SidebarGroup[] = [
         href: '/customers',
         icon: Users,
         children: [{ label: 'Create Customer', href: '/customers/create' }],
+      },
+      {
+        label: 'Wholesale Applications',
+        href: '/wholesale-applications',
+        icon: Building2,
       },
     ],
   },
