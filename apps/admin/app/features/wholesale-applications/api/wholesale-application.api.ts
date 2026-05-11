@@ -16,6 +16,9 @@ export interface WholesaleApplicationCustomer {
   phone?: string | null;
   customer_tier: 'MEMBER' | 'WHOLESALE';
   user_id?: string | null;
+  user?: {
+    is_verified: boolean;
+  } | null;
 }
 
 export interface WholesaleApplication {

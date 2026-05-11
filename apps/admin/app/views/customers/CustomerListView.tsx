@@ -204,6 +204,27 @@ export function CustomerListView() {
       sortable: true,
     },
     {
+      header: 'Email Verified',
+      accessorKey: 'user.is_verified',
+      className: 'text-left',
+      cell: (customer) => {
+        const isVerified = Boolean(customer.user?.is_verified);
+
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold',
+              isVerified
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {isVerified ? 'Verified' : 'Unverified'}
+          </span>
+        );
+      },
+    },
+    {
       header: 'Tier',
       accessorKey: 'customer_tier',
       cell: (customer) => (
@@ -226,7 +247,7 @@ export function CustomerListView() {
       header: 'Actions',
       className: 'text-right',
       cell: (customer) => (
-        <div className="flex items-center justify-start gap-2">
+        <div className="flex items-center justify-end gap-2">
           <CustomerOrdersDialog customer={customer} />
 
           <Link href={`/customers/edit/${customer.id}`}>
@@ -361,6 +382,14 @@ export function CustomerListView() {
                         </span>
                         <span className="text-sm font-semibold text-primary mt-0.5">
                           {customer.customer_tier || 'MEMBER'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col col-span-2">
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Email Verified
+                        </span>
+                        <span className="mt-0.5 text-sm font-semibold">
+                          {customer.user?.is_verified ? 'Verified' : 'Unverified'}
                         </span>
                       </div>
                     </div>

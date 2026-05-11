@@ -20,9 +20,25 @@ import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Building2, CheckCircle2, RefreshCw, ShieldCheck, Store, XCircle } from 'lucide-react';
+import {
+  Building2,
+  CheckCircle2,
+  Maximize2,
+  RefreshCw,
+  ShieldCheck,
+  Store,
+  XCircle,
+} from 'lucide-react';
 import { useMemo } from 'react';
 
 function StatusBadge({ status }: { status: WholesaleApplicationStatus }) {
@@ -163,6 +179,121 @@ export function WholesaleApplicationListView() {
     );
   };
 
+  const renderWholesaleDetailDialog = (application: WholesaleApplication) => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+          title="Open application detail"
+        >
+          <Maximize2 className="h-4 w-4" />
+          <span className="sr-only">Open application detail</span>
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg">
+        <DialogHeader className="shrink-0 border-b bg-muted/20 px-5 pb-4 pt-6 pr-11 text-left">
+          <DialogTitle className="line-clamp-2 text-base font-semibold leading-6">
+            {application.business_name}
+          </DialogTitle>
+          <DialogDescription className="line-clamp-2">
+            {application.full_name} - {application.status}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <StatusBadge status={application.status} />
+              <p className="text-xs text-muted-foreground">
+                Created {formatDate(application.created_at, { showTime: true })}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Customer
+              </p>
+              {application.customer ? (
+                <div className="mt-2 space-y-2">
+                  <p className="text-sm font-semibold">{application.customer.username}</p>
+                  <Badge variant="outline" className="w-fit">
+                    {application.customer.customer_tier}
+                  </Badge>
+                  <span
+                    className={cn(
+                      'inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                      application.customer.user?.is_verified
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {application.customer.user?.is_verified ? 'Verified' : 'Unverified'}
+                  </span>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">Guest submission</p>
+              )}
+            </div>
+
+            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Contact
+              </p>
+              <div className="mt-2 space-y-1 text-sm">
+                <p className="font-medium">{application.email}</p>
+                <p className="text-muted-foreground">{application.phone}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Location
+              </p>
+              <div className="mt-2 space-y-1 text-sm">
+                <p className="font-medium">{application.postcode}</p>
+                <p className="text-muted-foreground">{application.address}</p>
+              </div>
+            </div>
+            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Business
+              </p>
+              <p className="mt-2 text-sm font-medium">{application.business_name}</p>
+            </div>
+          </div>
+
+          <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Message
+            </p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
+              {application.message || 'No message'}
+            </p>
+          </div>
+
+          <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Admin note
+            </p>
+            <p className="mt-2 text-sm font-semibold">{application.admin_note || 'Not reviewed'}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {application.reviewed_at
+                ? formatDate(application.reviewed_at, { showTime: true })
+                : 'Pending'}
+            </p>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+
   const columns: Column<WholesaleApplication>[] = [
     {
       header: 'Business',
@@ -197,12 +328,38 @@ export function WholesaleApplicationListView() {
       accessorKey: 'customer',
       cell: (application) =>
         application.customer ? (
-          <div className="space-y-1">
-            <p className="text-sm font-semibold">{application.customer.username}</p>
-            <Badge variant="outline" className="w-fit">
-              {application.customer.customer_tier}
-            </Badge>
-          </div>
+          <p className="text-sm font-semibold">{application.customer.username}</p>
+        ) : (
+          <span className="text-sm text-muted-foreground">Guest submission</span>
+        ),
+    },
+    {
+      header: 'Email Verified',
+      accessorKey: 'customer.user.is_verified',
+      cell: (application) =>
+        application.customer ? (
+          <span
+            className={cn(
+              'inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
+              application.customer.user?.is_verified
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {application.customer.user?.is_verified ? 'Verified' : 'Unverified'}
+          </span>
+        ) : (
+          <span className="text-sm text-muted-foreground">Guest submission</span>
+        ),
+    },
+    {
+      header: 'Tier',
+      accessorKey: 'customer.customer_tier',
+      cell: (application) =>
+        application.customer ? (
+          <Badge variant="outline" className="w-fit">
+            {application.customer.customer_tier}
+          </Badge>
         ) : (
           <span className="text-sm text-muted-foreground">Guest submission</span>
         ),
@@ -229,7 +386,7 @@ export function WholesaleApplicationListView() {
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (application) => renderActions(application),
+      cell: (application) => <div className="flex justify-end">{renderActions(application)}</div>,
     },
   ];
 
@@ -298,46 +455,25 @@ export function WholesaleApplicationListView() {
         <StatusBadge status={application.status} />
       </div>
 
-      <div className="space-y-4 p-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Contact
-            </p>
-            <div className="mt-2 space-y-1 text-xs">
-              <p className="truncate font-medium text-foreground">{application.email}</p>
-              <p className="truncate text-muted-foreground">{application.phone}</p>
-            </div>
-          </div>
-          <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Location
-            </p>
-            <div className="mt-2 space-y-1 text-xs">
-              <p className="truncate font-medium text-foreground">{application.postcode}</p>
-              <p className="line-clamp-2 text-muted-foreground">{application.address}</p>
-            </div>
-          </div>
-        </div>
-
+      <div className="space-y-3 p-4">
         <div className="rounded-lg border border-border/70 bg-muted/10 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Message
-          </p>
-          <p className="mt-2 line-clamp-2 text-sm leading-6 text-foreground">
+          <p className="line-clamp-2 text-sm leading-6 text-foreground">
             {application.message || 'No message'}
           </p>
         </div>
-
-        <p className="w-fit rounded-full border border-border/70 bg-muted/20 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-          {formatDate(application.created_at, { showTime: true })}
-        </p>
 
         <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2">
           <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Actions
           </span>
           {renderActions(application)}
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t pt-3">
+          <p className="truncate rounded-full border border-border/70 bg-muted/20 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+            {formatDate(application.created_at, { showTime: true })}
+          </p>
+          {renderWholesaleDetailDialog(application)}
         </div>
       </div>
     </div>

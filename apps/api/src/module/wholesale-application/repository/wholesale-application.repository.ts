@@ -128,6 +128,11 @@ export class WholesaleApplicationRepository {
           phone: true,
           customer_tier: true,
           user_id: true,
+          user: {
+            select: {
+              is_verified: true,
+            },
+          },
         },
       },
       reviewed_by: {

@@ -26,6 +26,7 @@ const customerUserSelect = {
   phone: true,
   full_name: true,
   avatar_url: true,
+  is_verified: true,
 } satisfies Prisma.UserSelect;
 
 type CustomerWithUser = Prisma.CustomerGetPayload<{ include: { user: true } }>;
