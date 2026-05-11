@@ -58,6 +58,6 @@ export class AddWishlistItemUseCase {
 
   private async getCustomerTier(customerId: string) {
     const customer = await this.wishlistRepository.findCustomerTier(customerId);
-    return customer?.user?.customer_tier ?? customer_tier.MEMBER;
+    return customer?.customer_tier ?? customer_tier.MEMBER;
   }
 }

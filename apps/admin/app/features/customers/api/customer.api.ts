@@ -9,6 +9,7 @@ export interface Customer {
   phone: string;
   loyalty_enabled: boolean;
   loyalty_points_balance: number;
+  customer_tier: CustomerTier;
   created_at: string;
   updated_at: string;
   user?: {
@@ -18,7 +19,6 @@ export interface Customer {
     phone: string;
     full_name: string;
     avatar_url?: string | null;
-    customer_tier?: CustomerTier;
   } | null;
 }
 
@@ -26,6 +26,8 @@ export interface CustomerQueryParams {
   page?: number;
   limit?: number;
   q?: string;
+  customer_role?: CustomerTier;
+  customer_tier?: CustomerTier;
   sort_by?: string;
   sort?: 'asc' | 'desc';
 }

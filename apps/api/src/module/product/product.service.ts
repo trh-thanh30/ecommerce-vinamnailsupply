@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Product, ProductVariant, User } from '@prisma/client';
+import { Product, ProductVariant } from '@prisma/client';
 import { ProductRepository } from './repository/product.repository';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -11,6 +11,10 @@ import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
 import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
 import { UpdateProductUseCase } from './use-cases/update-product.use-case';
+import {
+  ProductPricingUser,
+  ProductRequestUser,
+} from './use-cases/product-business-rules';
 
 @Injectable()
 export class ProductService {
@@ -28,7 +32,7 @@ export class ProductService {
 
   create(
     dto: CreateProductDto,
-    user: User,
+    user: ProductRequestUser,
     files?: { images?: Express.Multer.File[] },
   ): Promise<Product & { variants: ProductVariant[] }> {
     return this.createProductUseCase.execute(dto, user, files);
@@ -41,21 +45,21 @@ export class ProductService {
       take: number;
       orderBy: Record<string, 'asc' | 'desc'>;
     },
-    currentUser?: Pick<User, 'customer_tier' | 'role'> | null,
+    currentUser?: ProductPricingUser | null,
   ) {
     return this.listProductsUseCase.execute(query, currentUser);
   }
 
   findOne(
     id: string,
-    currentUser?: Pick<User, 'customer_tier' | 'role'> | null,
+    currentUser?: ProductPricingUser | null,
   ): Promise<Product> {
     return this.getProductUseCase.findById(id, currentUser);
   }
 
   findBySlug(
     slug: string,
-    currentUser?: Pick<User, 'customer_tier' | 'role'> | null,
+    currentUser?: ProductPricingUser | null,
   ): Promise<Product> {
     return this.getProductUseCase.findBySlug(slug, currentUser);
   }
@@ -63,7 +67,7 @@ export class ProductService {
   update(
     id: string,
     dto: UpdateProductDto,
-    user: User,
+    user: ProductRequestUser,
     files?: { images?: Express.Multer.File[] },
   ): Promise<Product> {
     return this.updateProductUseCase.execute(id, dto, user, files);

@@ -1,5 +1,6 @@
 import { Inject, Injectable, NestMiddleware } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
+import * as Sentry from '@sentry/nestjs';
 import { cookieConfig } from 'app/config';
 import { NextFunction, Request, Response } from 'express';
 import { AuthTokenService } from 'module/auth/service/auth-token.service';
@@ -28,10 +29,16 @@ export class IdentityMiddleware implements NestMiddleware {
           const decoded = this.tokenService.verifyAccessToken(token);
           user = decoded.payload;
           (req as any).user = user; // Set it for later use in guards/controllers
+          this.setSentryUser(user);
         } catch {
           // Invalid or expired token, treat as guest
+          Sentry.setUser(null);
         }
+      } else {
+        Sentry.setUser(null);
       }
+    } else {
+      this.setSentryUser(user);
     }
 
     // 2. Resolve or Create Guest ID if not present or invalid
@@ -67,5 +74,18 @@ export class IdentityMiddleware implements NestMiddleware {
     }
 
     next();
+  }
+
+  private setSentryUser(user: any) {
+    if (!user?.id) {
+      Sentry.setUser(null);
+      return;
+    }
+
+    Sentry.setUser({
+      id: String(user.id),
+      email: user.email,
+      username: user.username,
+    });
   }
 }

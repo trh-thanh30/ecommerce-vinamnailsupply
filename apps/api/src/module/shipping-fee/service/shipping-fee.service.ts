@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { ShippingQuoteCartItem } from 'app/module/shipping-fee/types';
+import {
+  ShippingQuote,
+  ShippingQuoteCartItem,
+} from 'app/module/shipping-fee/types';
 import {
   CreateShippingCarrierDto,
   CreateShippingRateDto,
@@ -23,7 +26,7 @@ export class ShippingService {
   getShippingQuote(
     postcode: string,
     cartItems: ShippingQuoteCartItem[],
-  ): Promise<any> {
+  ): Promise<ShippingQuote> {
     return this.getShippingQuoteUseCase.execute(postcode, cartItems);
   }
 

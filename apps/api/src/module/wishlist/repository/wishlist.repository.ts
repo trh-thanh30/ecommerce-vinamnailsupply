@@ -57,7 +57,7 @@ export class WishlistRepository {
   findCustomerTier(customerId: string, client: DbClient = this.prisma) {
     return client.customer.findUnique({
       where: { id: customerId },
-      select: { user: { select: { customer_tier: true } } },
+      select: { customer_tier: true },
     });
   }
 

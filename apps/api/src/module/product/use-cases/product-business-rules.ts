@@ -2,8 +2,17 @@ import { Prisma, User, customer_tier, user_role } from '@prisma/client';
 import { resolvePrice } from 'app/common/helpers/price.util';
 import { BadRequestError } from 'app/common/response';
 
+export type ProductRequestUser = User & {
+  customer_tier?: customer_tier;
+};
+
+export type ProductPricingUser = Pick<
+  ProductRequestUser,
+  'role' | 'customer_tier'
+>;
+
 export function canAccessInactiveProducts(
-  user?: Pick<User, 'role'> | null,
+  user?: Pick<ProductPricingUser, 'role'> | null,
 ): boolean {
   return user?.role === user_role.ADMIN || user?.role === user_role.STAFF;
 }
@@ -68,12 +77,12 @@ export function serializeProduct<
       wholesale_price?: Prisma.Decimal | number | null;
     }>;
   },
->(product: T, customerTier?: customer_tier | null) {
+>(product: T, customerTier?: customer_tier) {
   const resolvedPrice = resolvePrice({
     basePrice: product.base_price,
     salePrice: product.sale_price,
     wholesalePrice: product.wholesale_price,
-    customerTier,
+    customerTier: customerTier as customer_tier | null | undefined,
   });
 
   return {
@@ -88,7 +97,7 @@ export function serializeProduct<
         wholesalePrice: product.wholesale_price,
         variantPrice: variant.price,
         variantWholesalePrice: variant.wholesale_price,
-        customerTier,
+        customerTier: customerTier as customer_tier | null | undefined,
       });
 
       return {

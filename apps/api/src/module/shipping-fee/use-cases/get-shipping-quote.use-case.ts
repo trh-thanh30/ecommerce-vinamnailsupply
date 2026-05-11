@@ -5,6 +5,7 @@ import {
 } from 'app/module/shipping-fee/constant';
 import {
   ParcelGroup,
+  ShippingQuote,
   ShippingQuoteCartItem,
 } from 'app/module/shipping-fee/types';
 import { ShippingRepository } from '../repository/shipping-fee.repository';
@@ -35,7 +36,10 @@ export class GetShippingQuoteUseCase {
 
   constructor(private readonly shippingRepository: ShippingRepository) {}
 
-  async execute(postcode: string, cartItems: ShippingQuoteCartItem[]) {
+  async execute(
+    postcode: string,
+    cartItems: ShippingQuoteCartItem[],
+  ): Promise<ShippingQuote> {
     const physicalItems = cartItems.filter(
       (item) => item.product.is_physical !== false,
     );

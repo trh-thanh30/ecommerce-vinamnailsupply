@@ -26,12 +26,14 @@ const customerUserSelect = {
   phone: true,
   full_name: true,
   avatar_url: true,
-  customer_tier: true,
 } satisfies Prisma.UserSelect;
 
 type CustomerWithUser = Prisma.CustomerGetPayload<{ include: { user: true } }>;
 type CustomerUniqueField = 'email' | 'username' | 'phone';
 type ChangedUniqueField = [CustomerUniqueField, string];
+type CustomerListOrderBy =
+  | Prisma.CustomerOrderByWithRelationInput
+  | { full_name: Prisma.SortOrder };
 
 @Injectable()
 export class CustomerService {
@@ -131,7 +133,6 @@ export class CustomerService {
           phone: dto.phone,
           full_name: dto.full_name,
           role: user_role.USER,
-          customer_tier: dto.customer_tier ?? customer_tier.MEMBER,
         },
       });
 
@@ -142,6 +143,7 @@ export class CustomerService {
           username: dto.username,
           phone: dto.phone,
           loyalty_enabled: dto.loyalty_enabled ?? false,
+          customer_tier: dto.customer_tier ?? customer_tier.MEMBER,
         },
         include: {
           user: {
@@ -169,6 +171,10 @@ export class CustomerService {
     const searchTerm = this.extractSearchTerm(where.OR);
     const baseWhere = { ...where } as Record<string, unknown>;
     delete baseWhere.OR;
+    if (baseWhere.customer_role) {
+      baseWhere.customer_tier = baseWhere.customer_role;
+      delete baseWhere.customer_role;
+    }
 
     const finalWhere: Prisma.CustomerWhereInput = {
       ...baseWhere,
@@ -191,7 +197,19 @@ export class CustomerService {
         : {}),
     };
 
-    const normalizedOrderBy = Array.isArray(orderBy) ? orderBy : [orderBy];
+    const normalizedOrderBy = (Array.isArray(orderBy) ? orderBy : [orderBy])
+      .filter((item) => item && Object.keys(item).length > 0)
+      .map((item: CustomerListOrderBy) => {
+        if ('full_name' in item) {
+          return {
+            user: {
+              full_name: item.full_name,
+            },
+          };
+        }
+
+        return item;
+      });
 
     const prioritizedOrderBy: Prisma.CustomerOrderByWithRelationInput[] = [
       {
@@ -386,6 +404,7 @@ export class CustomerService {
           ...(username !== undefined ? { username } : {}),
           ...(phone !== undefined ? { phone } : {}),
           ...(loyalty_enabled !== undefined ? { loyalty_enabled } : {}),
+          ...(customer_tier !== undefined ? { customer_tier } : {}),
         },
       });
 
@@ -398,7 +417,6 @@ export class CustomerService {
             ...(phone !== undefined ? { phone } : {}),
             ...(full_name !== undefined ? { full_name } : {}),
             ...(avatar_url !== undefined ? { avatar_url } : {}),
-            ...(customer_tier !== undefined ? { customer_tier } : {}),
           },
         });
       }

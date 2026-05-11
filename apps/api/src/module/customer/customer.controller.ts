@@ -10,6 +10,7 @@ import {
   Post,
 } from '@nestjs/common';
 import {
+  customer_tier,
   order_status,
   user_role,
   type User as UserEntity,
@@ -46,11 +47,13 @@ export class CustomerController {
       allowSorting: true,
       defaultSortBy: 'created_at',
       defaultSort: 'desc',
-      allowedSortBy: ['created_at', 'email', 'username', 'phone'],
+      allowedSortBy: ['created_at', 'email', 'username', 'phone', 'full_name'],
       searchBy: ['email', 'username', 'phone'],
       searchKey: 'q',
       schema: z.object({
         q: z.string().optional(),
+        customer_role: z.nativeEnum(customer_tier).optional(),
+        customer_tier: z.nativeEnum(customer_tier).optional(),
       }),
     })
     query: FilterParseResult<any>,

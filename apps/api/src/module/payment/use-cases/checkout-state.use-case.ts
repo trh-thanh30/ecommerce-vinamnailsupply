@@ -34,7 +34,7 @@ export class CheckoutStateUseCase {
       requireGuestCheckoutDetails,
     );
 
-    const customerTier = customer?.user?.customer_tier ?? customer_tier.MEMBER;
+    const customerTier = customer?.customer_tier ?? customer_tier.MEMBER;
 
     if (!dto.selected_item_ids || dto.selected_item_ids.length === 0) {
       throw new BadRequestError('Must select at least 1 product');
@@ -184,7 +184,7 @@ export class CheckoutStateUseCase {
   private async resolveCheckoutAddress(
     dto: CreatePaymentDto,
     customerId: string,
-  ) {
+  ): Promise<Address> {
     if (dto.address_id) {
       const savedAddress = await this.resolveAddress(
         customerId,
@@ -236,7 +236,7 @@ export class CheckoutStateUseCase {
         is_default: false,
         created_at: new Date(),
         updated_at: new Date(),
-      } as Address;
+      };
     }
 
     try {
@@ -246,6 +246,7 @@ export class CheckoutStateUseCase {
         id: '',
         customer_id: customerId,
         email: null,
+        company: null,
         receiver_name: null,
         first_name: '',
         last_name: '',
@@ -260,7 +261,7 @@ export class CheckoutStateUseCase {
         is_default: false,
         created_at: new Date(),
         updated_at: new Date(),
-      } as Address;
+      };
     }
   }
 

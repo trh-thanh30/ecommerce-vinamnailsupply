@@ -73,6 +73,7 @@
     "@prisma/client": "^7.4.1",
     "@prisma/config": "^7.4.1",
     "@repo/shared": "workspace:*",
+    "@sentry/nestjs": "^10.52.0",
     "@tailwindcss/cli": "^4.1.13",
     "argon2": "^0.44.0",
     "axios": "^1.11.0",

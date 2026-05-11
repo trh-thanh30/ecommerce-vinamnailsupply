@@ -24,7 +24,19 @@ import {
   DialogTrigger,
 } from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Edit, Eye, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import {
+  ArrowUpDown,
+  Calendar,
+  Edit,
+  Eye,
+  Plus,
+  RefreshCw,
+  ShoppingBag,
+  Trash2,
+  UserRound,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
@@ -35,10 +47,14 @@ export function CustomerListView() {
     sortField,
     searchQuery,
     sortOrder,
+    status: customerRole,
     setCurrentPage,
     setPageSize,
     setSearchQuery,
+    setStatus: setCustomerRole,
     handleSort,
+    clearSort,
+    setSortDirect,
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
@@ -47,6 +63,7 @@ export function CustomerListView() {
     q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
+    customer_role: customerRole === 'ALL' ? undefined : (customerRole as 'MEMBER' | 'WHOLESALE'),
     sort_by: sortField || 'created_at',
     sort: sortOrder || 'desc',
   });
@@ -56,6 +73,98 @@ export function CustomerListView() {
   const customers = useMemo<Customer[]>(() => data?.data ?? [], [data?.data]);
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    customerRole !== 'ALL' ||
+    (sortField && sortOrder && !(sortField === 'created_at' && sortOrder === 'desc')),
+  );
+  const sortSelect = (
+    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <Select value={customerRole} onValueChange={setCustomerRole}>
+        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[170px] [&>span]:truncate">
+          <div className="flex min-w-0 items-center gap-2">
+            <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <SelectValue placeholder="Customer role" />
+          </div>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground">
+            All roles
+          </SelectItem>
+          <SelectItem value="MEMBER" className="text-xs font-medium">
+            Member
+          </SelectItem>
+          <SelectItem value="WHOLESALE" className="text-xs font-medium">
+            Wholesale
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <Select
+        value={sortField && sortOrder ? `${sortField}__${sortOrder}` : 'created_at__desc'}
+        onValueChange={(value) => {
+          if (value === 'none') {
+            clearSort();
+            return;
+          }
+
+          const [field, order] = value.split('__');
+          if (field) {
+            setSortDirect(field, (order ?? 'desc') as 'asc' | 'desc');
+          }
+        }}
+      >
+        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[210px] [&>span]:truncate">
+          <div className="flex min-w-0 items-center gap-2">
+            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <SelectValue placeholder="Sort customers" />
+          </div>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="created_at__desc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Newest first</span>
+            </div>
+          </SelectItem>
+          <SelectItem value="created_at__asc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Oldest first</span>
+            </div>
+          </SelectItem>
+          <SelectItem value="full_name__asc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <UserRound className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Name A-Z</span>
+            </div>
+          </SelectItem>
+          <SelectItem value="full_name__desc" className="text-xs font-medium">
+            <div className="flex items-center gap-2">
+              <UserRound className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Name Z-A</span>
+            </div>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      {hasActiveFilters && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 shrink-0 border border-dashed text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => {
+            setSearchQuery('');
+            setCustomerRole('ALL');
+            setSortDirect('created_at', 'desc');
+          }}
+          title="Clear filters"
+        >
+          <X className="h-3.5 w-3.5" />
+        </Button>
+      )}
+    </div>
+  );
 
   const columns: Column<Customer>[] = [
     {
@@ -99,7 +208,7 @@ export function CustomerListView() {
       accessorKey: 'customer_tier',
       cell: (customer) => (
         <span className="text-xs font-medium uppercase tracking-wide">
-          {customer.user?.customer_tier || 'MEMBER'}
+          {customer.customer_tier || 'MEMBER'}
         </span>
       ),
     },
@@ -197,6 +306,7 @@ export function CustomerListView() {
             getRowId={(c) => c.id}
             isLoading={isLoading}
             isFetching={isFetching}
+            sortSelect={sortSelect}
             emptyMessage="No customers found."
             sortField={sortField}
             sortOrder={sortOrder}
@@ -250,7 +360,7 @@ export function CustomerListView() {
                           Customer Tier
                         </span>
                         <span className="text-sm font-semibold text-primary mt-0.5">
-                          {customer.user?.customer_tier || 'MEMBER'}
+                          {customer.customer_tier || 'MEMBER'}
                         </span>
                       </div>
                     </div>

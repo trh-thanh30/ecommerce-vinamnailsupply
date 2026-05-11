@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { User, user_role, user_status } from '@prisma/client';
+import { User, customer_tier, user_role, user_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import {
   UnauthorizedError,
   ValidationError,
 } from 'common/response/client-errors';
-import { UsersService } from 'module/user/user.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { LoginDto } from '../dto/login.dto';
 import { AuthTokenService } from '../service/auth-token.service';
@@ -15,7 +14,7 @@ import { VerificationSessionService } from '../service/verification-session.serv
 export interface AuthResponse {
   access_token: string;
   refresh_token: string;
-  user: User;
+  user: User & { customer_tier: customer_tier };
   requiresVerification?: boolean;
 }
 
@@ -28,7 +27,6 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
   } as const;
 
   constructor(
-    private readonly usersService: UsersService,
     private readonly prismaService: PrismaService,
     private readonly bcryptService: BcryptService,
     private readonly tokenService: AuthTokenService,
@@ -40,9 +38,18 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
     requiredRole?: user_role,
   ): Promise<AuthResponse> {
     // Find user by email or username
-    const user = await this.usersService.findByEmailOrUsername(
-      dto.usernameOrEmail,
-    );
+    const user = await this.prismaService.user.findFirst({
+      where: {
+        OR: [{ email: dto.usernameOrEmail }, { username: dto.usernameOrEmail }],
+      },
+      include: {
+        customer: {
+          select: {
+            customer_tier: true,
+          },
+        },
+      },
+    });
     if (!user) {
       throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
     }
@@ -83,11 +90,13 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
     this.validateUserCanLogin(user);
 
     // Generate tokens
+    const authCustomerTier =
+      user.customer?.customer_tier ?? customer_tier.MEMBER;
     const tokens = this.tokenService.generateTokenPair({
       id: user.id,
       email: user.email,
       role: user.role,
-      customer_tier: user.customer_tier,
+      customer_tier: authCustomerTier,
       status: user.status,
       username: user.username,
     });
@@ -97,7 +106,10 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
 
     return {
       ...tokens,
-      user,
+      user: {
+        ...user,
+        customer_tier: authCustomerTier,
+      },
     };
   }
 

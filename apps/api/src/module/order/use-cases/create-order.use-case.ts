@@ -95,6 +95,6 @@ export class CreateOrderUseCase {
       tx,
     );
 
-    return customer?.user?.customer_tier ?? customer_tier.MEMBER;
+    return customer?.customer_tier ?? customer_tier.MEMBER;
   }
 }

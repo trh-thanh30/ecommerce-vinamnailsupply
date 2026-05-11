@@ -10,33 +10,31 @@ datasource db {
 
 /// Người dùng hệ thống (admin, staff, khách hàng)
 model User {
-  id            String        @id @default(uuid()) @db.Uuid
+  id            String      @id @default(uuid()) @db.Uuid
   /// Email đăng nhập, duy nhất trong hệ thống
-  email         String        @unique
+  email         String      @unique
   /// Mật khẩu đã được hash (bcrypt)
   password      String
   /// Tên đăng nhập duy nhất
-  username      String        @unique
+  username      String      @unique
   /// Họ và tên đầy đủ
   full_name     String?
   /// Số điện thoại liên hệ
-  phone         String?       @unique
+  phone         String?     @unique
   /// URL ảnh đại diện
   avatar_url    String?
   /// Vai trò: ADMIN, STAFF, USER
-  role          user_role     @default(USER)
-  /// Nhóm giá của khách hàng
-  customer_tier customer_tier @default(MEMBER)
+  role          user_role   @default(USER)
   /// Trạng thái tài khoản
-  status        user_status   @default(ACTIVE)
+  status        user_status @default(ACTIVE)
   /// Đã xác minh email chưa
-  is_verified   Boolean       @default(false)
+  is_verified   Boolean     @default(false)
   /// JWT refresh token (lưu để invalidate khi logout)
   refresh_token String?
   /// Thời gian tạo tài khoản
-  created_at    DateTime      @default(now())
+  created_at    DateTime    @default(now())
   /// Thời gian cập nhật lần cuối
-  updated_at    DateTime      @updatedAt
+  updated_at    DateTime    @updatedAt
 
   customer                Customer?
   assets                  Asset[]
@@ -54,14 +52,16 @@ model User {
 }
 
 model Customer {
-  id         String   @id @default(uuid()) @db.Uuid
-  username   String
-  email      String
-  phone      String?
-  user_id    String?  @unique @db.Uuid
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-  user       User?    @relation(fields: [user_id], references: [id])
+  id            String        @id @default(uuid()) @db.Uuid
+  username      String
+  email         String
+  phone         String?
+  user_id       String?       @unique @db.Uuid
+  /// Nhóm giá của khách hàng
+  customer_tier customer_tier @default(MEMBER)
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @updatedAt
+  user          User?         @relation(fields: [user_id], references: [id])
 
   orders                 Order[]
   reviews                Review[]

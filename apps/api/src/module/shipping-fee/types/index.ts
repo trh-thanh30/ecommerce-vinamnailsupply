@@ -25,3 +25,39 @@ export interface ParcelGroup {
   parcelType: string;
   chargeableWeight: number;
 }
+
+export interface ShippingQuoteOption {
+  carrier: {
+    id: string;
+    code: string;
+    name: string;
+  };
+  service: {
+    id: string;
+    code: string;
+    name: string;
+    description: string | null;
+  };
+  total_price: number;
+  parcel_rates: {
+    parcel_type: string;
+    chargeable_weight: number;
+    price: number;
+  }[];
+}
+
+export interface ShippingQuote {
+  postcode: string;
+  zone: {
+    id: string;
+    code: string;
+    name: string;
+    postcode_pattern: string;
+  } | null;
+  restricted_goods?: {
+    contains_liquid: boolean;
+    contains_flammable: boolean;
+  };
+  parcel_groups?: ParcelGroup[];
+  options: ShippingQuoteOption[];
+}
