@@ -9,6 +9,7 @@ import { formatPrice } from '@/lib/utils';
 import { DEFAULT_STOREFRONT_FOOTER_CONFIG, type Product } from '@repo/shared';
 import { Facebook, Instagram, Mail, RefreshCw, ShieldCheck, Truck, Twitter } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import StarRating from '@/app/components/ui/StarRating';
 import QuantitySelector from './QuantitySelector';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
@@ -129,6 +130,10 @@ export default function ProductInfo({
     activeVariants.length ? (priceVariant?.quantity ?? 0) : (product.quantity ?? 0),
   );
   const isOutOfStock = availableQuantity <= 0;
+  const reviewCountLabel = new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(product.review_count || 0);
   const productContactLinks = useMemo(() => {
     const socialLinkByPlatform = Object.fromEntries(
       footerConfig.social_links.map((link) => [link.platform, link.href]),
@@ -503,13 +508,10 @@ export default function ProductInfo({
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-zinc-500 uppercase tracking-widest">
-              <div className="flex text-zinc-900 gap-0.5 tracking-tighter">
-                {'★'.repeat(5)}
-                {'☆'.repeat(0)}
-              </div>
+              <StarRating rating={product.avg_rating || 0} size={12} className="gap-1" />
               <span className="text-sm text-gray-700">Reviews</span>
               <span className="text-zinc-400">|</span>
-              <span className="hover:text-primary-500 cursor-pointer transition-colors">1200+</span>
+              <span className="transition-colors">{reviewCountLabel}</span>
             </div>
 
             {/* Social Share - Hidden in List for space */}
