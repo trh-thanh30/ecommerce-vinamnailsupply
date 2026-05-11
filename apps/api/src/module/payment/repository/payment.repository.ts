@@ -21,7 +21,7 @@ export class PaymentRepository {
         email: true,
         phone: true,
         username: true,
-        user: { select: { customer_tier: true } },
+        customer_tier: true,
       },
     });
   }

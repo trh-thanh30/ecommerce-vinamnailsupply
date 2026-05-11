@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Product, ProductVariant, User } from '@prisma/client';
+import { Product, ProductVariant } from '@prisma/client';
 import { ConflictError, NotFoundError } from 'app/common/response';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../../assets/assets.service';
@@ -10,6 +10,7 @@ import { CreateProductDto } from '../dto/create-product.dto';
 import { ProductRepository } from '../repository/product.repository';
 import { GenerateProductSkuUseCase } from './generate-sku.use-case';
 import {
+  ProductRequestUser,
   serializeProduct,
   validatePhysicalShippingFields,
   validateProductPrices,
@@ -28,7 +29,7 @@ export class CreateProductUseCase {
 
   async execute(
     dto: CreateProductDto,
-    user: User,
+    user: ProductRequestUser,
     files?: { images?: Express.Multer.File[] },
   ): Promise<Product & { variants: ProductVariant[] }> {
     const { variants: variantDtos = [] } = dto;

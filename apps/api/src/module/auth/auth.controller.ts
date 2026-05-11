@@ -11,9 +11,13 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { type ConfigType } from '@nestjs/config';
-import { type User as CurrentUser, user_role } from '@prisma/client';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  customer_tier,
+  user_role,
+  type User as CurrentUser,
+} from '@prisma/client';
 import { ApiSuccess } from 'app/common/decorators/api-response.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 import { User } from 'app/common/decorators/user.decorator';
@@ -45,6 +49,8 @@ import { RequestVerificationUseCase } from './use-cases/request-verification.use
 import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
 import { ResetPasswordUseCase } from './use-cases/reset-password.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
+
+type AuthRequestUser = CurrentUser & { customer_tier?: customer_tier };
 
 @Controller('auth')
 export class AuthController {
@@ -152,7 +158,7 @@ export class AuthController {
   @Get('me')
   @ApiSuccess('User profile retrieved successfully')
   async me(
-    @User() user: CurrentUser,
+    @User() user: AuthRequestUser,
     @Headers('x-auth-context') authContext: string | undefined,
   ) {
     this.assertUserMatchesAuthContext(
@@ -171,7 +177,7 @@ export class AuthController {
   @Patch('me')
   @ApiSuccess('User profile updated successfully')
   async updateProfile(
-    @User() user: CurrentUser,
+    @User() user: AuthRequestUser,
     @Headers('x-auth-context') authContext: string | undefined,
     @Body() dto: UpdateProfileDto,
   ) {
@@ -182,14 +188,14 @@ export class AuthController {
     await this.assertProfileIsUnique(user.id, dto);
 
     const updated = await this.usersService.update(user.id, dto);
-    return this.toAuthUser(updated);
+    return this.toAuthUser(updated, user.customer_tier);
   }
 
   @Patch('me/avatar')
   @UseInterceptors(FileInterceptor('file'))
   @ApiSuccess('User avatar updated successfully')
   async updateAvatar(
-    @User() user: CurrentUser,
+    @User() user: AuthRequestUser,
     @Headers('x-auth-context') authContext: string | undefined,
     @UploadedFile() file: Express.Multer.File,
   ) {
@@ -213,13 +219,13 @@ export class AuthController {
       avatar_url: asset.url,
     });
 
-    return this.toAuthUser(updated);
+    return this.toAuthUser(updated, user.customer_tier);
   }
 
   @Patch('change-password')
   @ApiSuccess('Password changed successfully')
   async changePassword(
-    @User() user: CurrentUser,
+    @User() user: AuthRequestUser,
     @Body() dto: ChangePasswordDto,
     @Headers('x-auth-context') authContext: string | undefined,
     @Res({ passthrough: true }) res: express.Response,
@@ -309,7 +315,13 @@ export class AuthController {
     }
   }
 
-  private toAuthUser(user: CurrentUser) {
+  private toAuthUser(
+    user: CurrentUser & {
+      customer_tier?: customer_tier;
+      customer?: { customer_tier: customer_tier } | null;
+    },
+    customerTierFallback?: customer_tier,
+  ) {
     return {
       id: user.id,
       email: user.email,
@@ -318,7 +330,11 @@ export class AuthController {
       phone: user.phone,
       avatar_url: user.avatar_url,
       role: user.role,
-      customer_tier: user.customer_tier,
+      customer_tier:
+        user.customer?.customer_tier ??
+        user.customer_tier ??
+        customerTierFallback ??
+        customer_tier.MEMBER,
       status: user.status,
       is_verified: user.is_verified,
       created_at: user.created_at,
@@ -341,7 +357,7 @@ export class AuthController {
   }
 
   private assertUserMatchesAuthContext(
-    user: CurrentUser,
+    user: AuthRequestUser,
     context: 'client' | 'admin',
   ): void {
     if (user.role !== this.getRequiredRole(context)) {

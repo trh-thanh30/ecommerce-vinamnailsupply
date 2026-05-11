@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { user_role } from '@prisma/client';
+import { customer_tier, user_role } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
@@ -37,6 +37,13 @@ export class RefreshTokenUseCase extends BaseUseCase<
       // 2. Find user and check if token matches
       const user = await this.prismaService.user.findUnique({
         where: { id: decoded.payload.id },
+        include: {
+          customer: {
+            select: {
+              customer_tier: true,
+            },
+          },
+        },
       });
 
       if (!user) {
@@ -69,7 +76,7 @@ export class RefreshTokenUseCase extends BaseUseCase<
         email: user.email,
         username: user.username,
         role: user.role,
-        customer_tier: user.customer_tier,
+        customer_tier: user.customer?.customer_tier ?? customer_tier.MEMBER,
         status: user.status,
       });
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { Prisma, User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -64,9 +64,16 @@ export class UsersService {
    * @param id - User's ID
    * @returns User or null if not found
    */
-  async findById(id: string): Promise<User | null> {
+  async findById(id: string): Promise<UserWithCustomerTier | null> {
     return this.prismaService.user.findUnique({
       where: { id },
+      include: {
+        customer: {
+          select: {
+            customer_tier: true,
+          },
+        },
+      },
     });
   }
 
@@ -120,3 +127,12 @@ export class UsersService {
     });
   }
 }
+export type UserWithCustomerTier = Prisma.UserGetPayload<{
+  include: {
+    customer: {
+      select: {
+        customer_tier: true;
+      };
+    };
+  };
+}>;
