@@ -5,6 +5,7 @@ import { useAuth } from '@/app/hooks/useAuth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@repo/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
+import { Badge } from '@repo/ui/badge';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Camera, Check, Loader2, LockKeyhole, User, X } from 'lucide-react';
@@ -43,6 +44,11 @@ const changePasswordSchema = z
   });
 
 type ChangePasswordFormInput = z.infer<typeof changePasswordSchema>;
+
+const customerTierLabels: Record<AuthUser['customer_tier'], string> = {
+  MEMBER: 'Member',
+  WHOLESALE: 'Wholesale',
+};
 
 export function ProfileView() {
   const { user, setUser } = useAuthStore();
@@ -205,9 +211,14 @@ export function ProfileView() {
             />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 md:text-3xl">
-              {displayName}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 md:text-3xl">
+                {displayName}
+              </h2>
+              <Badge className="rounded-full hover:bg-primary-50 border-primary-100 bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary-500 shadow-none">
+                {customerTierLabels[user?.customer_tier ?? 'MEMBER']}
+              </Badge>
+            </div>
             <p className="font-medium text-zinc-500">
               {user?.created_at ? `Customer since ${formatMonthYear(user.created_at)}` : 'Customer'}
             </p>

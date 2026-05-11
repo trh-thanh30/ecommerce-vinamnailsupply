@@ -4,7 +4,7 @@ import { useToast } from '@repo/shared';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { Edit2, Loader2, MapPin, Plus, Search, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Address } from '../../api/address.api';
 import { useAddress } from '../../hooks/useAddress';
 import { AddressFormData } from '../../schema/address.schema';
@@ -13,6 +13,7 @@ import { AddressFormDialog } from './AddressFormDialog';
 import { ProfileViewType, ViewTypeToggle } from './ViewTypeToggle';
 
 export function AddressList() {
+  const pageTopRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [viewType, setViewType] = useState<ProfileViewType>('card');
@@ -78,6 +79,28 @@ export function AddressList() {
     success('Address set as default successfully!');
   };
 
+  const scrollToPageTop = () => {
+    window.requestAnimationFrame(() => {
+      const stickyHeaderHeight =
+        document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
+      const targetTop =
+        (pageTopRef.current?.getBoundingClientRect().top ?? 0) +
+        window.scrollY -
+        stickyHeaderHeight -
+        24;
+
+      window.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: 'smooth',
+      });
+    });
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    scrollToPageTop();
+  };
+
   const isSearchPending = search.trim() !== debouncedSearch || isFetching;
   const actionLoading = isMutating;
 
@@ -99,7 +122,10 @@ export function AddressList() {
   }
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div
+      ref={pageTopRef}
+      className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20"
+    >
       {/* Header with Call to Action - matched style */}
       <div className="space-y-10 pb-10 border-b border-zinc-100 w-full">
         <div className="flex w-full flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -198,7 +224,7 @@ export function AddressList() {
             <button
               type="button"
               disabled={!pagination.hasPrev || isLoading}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={() => handlePageChange(Math.max(1, page - 1))}
               className="rounded-md border border-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-500 transition-all hover:border-primary-400 hover:text-primary-400 disabled:pointer-events-none disabled:opacity-50"
             >
               Previous
@@ -206,7 +232,7 @@ export function AddressList() {
             <button
               type="button"
               disabled={!pagination.hasNext || isLoading}
-              onClick={() => setPage((current) => current + 1)}
+              onClick={() => handlePageChange(page + 1)}
               className="rounded-md border border-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-500 transition-all hover:border-primary-400 hover:text-primary-400 disabled:pointer-events-none disabled:opacity-50"
             >
               Next

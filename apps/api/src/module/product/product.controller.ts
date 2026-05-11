@@ -18,7 +18,14 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { product_status, type User, user_role } from '@prisma/client';
+import {
+  customer_tier,
+  product_status,
+  user_role,
+  type Customer,
+  type User,
+} from '@prisma/client';
+import { CurrentCustomer } from 'common/decorators/customer.decorator';
 import {
   FilterParse,
   type FilterParseResult,
@@ -33,6 +40,24 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { ProductStatsDto } from './dto/product-stats.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductService } from './product.service';
+
+type ProductRequestUser = Pick<User, 'role'> & {
+  customer_tier?: customer_tier;
+};
+
+function resolveProductPricingUser(
+  user?: User | null,
+  customer?: Pick<Customer, 'customer_tier'> | null,
+): ProductRequestUser | null {
+  if (!user) return null;
+
+  return {
+    ...user,
+    customer_tier:
+      customer?.customer_tier ??
+      (user as User & { customer_tier?: customer_tier }).customer_tier,
+  };
+}
 
 @ApiTags('Products')
 @Controller('products')
@@ -92,10 +117,12 @@ export class ProductController {
     })
     query: FilterParseResult<any>,
     @CurrentUser() user?: User,
+    @CurrentCustomer() customer?: Customer,
   ) {
+    const pricingUser = resolveProductPricingUser(user, customer);
     const { data, pagination } = await this.productService.findAll(
       query.prismaQuery,
-      user,
+      pricingUser,
     );
     return PaginatedResponse.from(
       data,
@@ -116,8 +143,13 @@ export class ProductController {
   @Get(':id')
   @OptionalAuth()
   @ApiOperation({ summary: 'Get product by ID' })
-  async findOne(@Param('id') id: string, @CurrentUser() user?: User) {
-    const product = await this.productService.findOne(id, user);
+  async findOne(
+    @Param('id') id: string,
+    @CurrentUser() user?: User,
+    @CurrentCustomer() customer?: Customer,
+  ) {
+    const pricingUser = resolveProductPricingUser(user, customer);
+    const product = await this.productService.findOne(id, pricingUser);
     await this.productService.incrementViewCount(id);
     return product;
   }
@@ -133,8 +165,13 @@ export class ProductController {
   @Get('slug/:slug')
   @OptionalAuth()
   @ApiOperation({ summary: 'Get product by slug' })
-  async findBySlug(@Param('slug') slug: string, @CurrentUser() user?: User) {
-    const product = await this.productService.findBySlug(slug, user);
+  async findBySlug(
+    @Param('slug') slug: string,
+    @CurrentUser() user?: User,
+    @CurrentCustomer() customer?: Customer,
+  ) {
+    const pricingUser = resolveProductPricingUser(user, customer);
+    const product = await this.productService.findBySlug(slug, pricingUser);
     await this.productService.incrementViewCount(product.id);
     return product;
   }

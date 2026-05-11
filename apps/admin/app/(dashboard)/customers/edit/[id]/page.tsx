@@ -33,7 +33,7 @@ export default function EditCustomerPage() {
     full_name: customer.user?.full_name || '',
     phone: customer.phone,
     avatar_url: customer.user?.avatar_url || '',
-    customer_tier: customer.user?.customer_tier || 'MEMBER',
+    customer_tier: customer.customer_tier || 'MEMBER',
   };
 
   return <CustomerFormView mode="edit" customerId={id} initialData={initialData} />;

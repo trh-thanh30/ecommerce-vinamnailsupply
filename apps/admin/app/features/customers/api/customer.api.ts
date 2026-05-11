@@ -7,6 +7,7 @@ export interface Customer {
   email: string;
   username: string;
   phone: string;
+  customer_tier: CustomerTier;
   created_at: string;
   updated_at: string;
   user?: {
@@ -16,7 +17,6 @@ export interface Customer {
     phone: string;
     full_name: string;
     avatar_url?: string | null;
-    customer_tier?: CustomerTier;
   } | null;
 }
 
@@ -24,6 +24,8 @@ export interface CustomerQueryParams {
   page?: number;
   limit?: number;
   q?: string;
+  customer_role?: CustomerTier;
+  customer_tier?: CustomerTier;
   sort_by?: string;
   sort?: 'asc' | 'desc';
 }

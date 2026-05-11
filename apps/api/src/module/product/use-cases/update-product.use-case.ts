@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Product, User } from '@prisma/client';
+import { Product } from '@prisma/client';
 import { ConflictError, NotFoundError } from 'app/common/response';
 import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../../assets/assets.service';
@@ -8,6 +8,7 @@ import { TagService } from '../../tag/tag.service';
 import { UpdateProductDto } from '../dto/update-product.dto';
 import { ProductRepository } from '../repository/product.repository';
 import {
+  ProductRequestUser,
   canAccessInactiveProducts,
   serializeProduct,
   validatePhysicalShippingFields,
@@ -26,7 +27,7 @@ export class UpdateProductUseCase {
   async execute(
     id: string,
     dto: UpdateProductDto,
-    user: User,
+    user: ProductRequestUser,
     files?: { images?: Express.Multer.File[] },
   ): Promise<Product> {
     const product = await this.productRepository.findOneForAccess(

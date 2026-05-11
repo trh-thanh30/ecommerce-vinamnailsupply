@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, User, product_status } from '@prisma/client';
+import { Prisma, product_status } from '@prisma/client';
 import { ProductRepository } from '../repository/product.repository';
 import {
+  ProductPricingUser,
   canAccessInactiveProducts,
   serializeProduct,
 } from './product-business-rules';
@@ -17,7 +18,7 @@ export class ListProductsUseCase {
       take: number;
       orderBy: Record<string, 'asc' | 'desc'>;
     },
-    currentUser?: Pick<User, 'customer_tier' | 'role'> | null,
+    currentUser?: ProductPricingUser | null,
   ) {
     const { where, skip, take, orderBy } = query;
     const canFilterStatus = canAccessInactiveProducts(currentUser);

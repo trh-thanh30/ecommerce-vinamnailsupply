@@ -175,7 +175,7 @@ export function CustomerFormView({
           full_name: updatedCustomer.user?.full_name || '',
           phone: updatedCustomer.phone,
           avatar_url: updatedCustomer.user?.avatar_url || '',
-          customer_tier: updatedCustomer.user?.customer_tier || 'MEMBER',
+          customer_tier: updatedCustomer.customer_tier || 'MEMBER',
         });
         toastSuccess('Customer information updated successfully');
       },

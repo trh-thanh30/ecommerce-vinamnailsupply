@@ -8,14 +8,16 @@ import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import { http, setOnUnauthenticated, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 
 function AuthInitializer() {
   const setUser = useAuthStore((s) => s.setUser);
   const logout = useAuthStore((s) => s.logout);
+  const currentUser = useAuthStore((s) => s.user);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const previousTierRef = useRef<User['customer_tier'] | null>(currentUser?.customer_tier ?? null);
 
   useEffect(() => {
     setOnUnauthenticated(() => {
@@ -36,12 +38,24 @@ function AuthInitializer() {
     },
     enabled: hasSession,
     retry: false,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
-    if (profile) setUser(profile);
-  }, [profile]);
+    if (!profile) return;
+
+    const previousTier = previousTierRef.current;
+    setUser(profile);
+    previousTierRef.current = profile.customer_tier;
+
+    if (previousTier && previousTier !== profile.customer_tier) {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product'] });
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+    }
+  }, [profile, queryClient, setUser]);
 
   return null;
 }

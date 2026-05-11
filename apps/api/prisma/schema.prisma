@@ -10,33 +10,31 @@ datasource db {
 
 /// Người dùng hệ thống (admin, staff, khách hàng)
 model User {
-  id            String        @id @default(uuid()) @db.Uuid
+  id            String      @id @default(uuid()) @db.Uuid
   /// Email đăng nhập, duy nhất trong hệ thống
-  email         String        @unique
+  email         String      @unique
   /// Mật khẩu đã được hash (bcrypt)
   password      String
   /// Tên đăng nhập duy nhất
-  username      String        @unique
+  username      String      @unique
   /// Họ và tên đầy đủ
   full_name     String?
   /// Số điện thoại liên hệ
-  phone         String?       @unique
+  phone         String?     @unique
   /// URL ảnh đại diện
   avatar_url    String?
   /// Vai trò: ADMIN, STAFF, USER
-  role          user_role     @default(USER)
-  /// Nhóm giá của khách hàng
-  customer_tier customer_tier @default(MEMBER)
+  role          user_role   @default(USER)
   /// Trạng thái tài khoản
-  status        user_status   @default(ACTIVE)
+  status        user_status @default(ACTIVE)
   /// Đã xác minh email chưa
-  is_verified   Boolean       @default(false)
+  is_verified   Boolean     @default(false)
   /// JWT refresh token (lưu để invalidate khi logout)
   refresh_token String?
   /// Thời gian tạo tài khoản
-  created_at    DateTime      @default(now())
+  created_at    DateTime    @default(now())
   /// Thời gian cập nhật lần cuối
-  updated_at    DateTime      @updatedAt
+  updated_at    DateTime    @updatedAt
 
   customer                Customer?
   assets                  Asset[]
@@ -52,14 +50,16 @@ model User {
 }
 
 model Customer {
-  id         String   @id @default(uuid()) @db.Uuid
-  username   String
-  email      String
-  phone      String?
-  user_id    String?  @unique @db.Uuid
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-  user       User?    @relation(fields: [user_id], references: [id])
+  id            String        @id @default(uuid()) @db.Uuid
+  username      String
+  email         String
+  phone         String?
+  user_id       String?       @unique @db.Uuid
+  /// Nhóm giá của khách hàng
+  customer_tier customer_tier @default(MEMBER)
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @updatedAt
+  user          User?         @relation(fields: [user_id], references: [id])
 
   orders        Order[]
   reviews       Review[]
@@ -614,36 +614,36 @@ model Payment {
 }
 
 model InvoiceSetting {
-  id                    String   @id @default("default")
-  template_key          String   @default("default")
-  brand_name            String   @default("Moonshie Gel & Polish")
-  logo_url              String?
-  business_address      String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
-  contact_email         String   @default("vinamsupply@gmail.com")
-  seller_name           String   @default("Moonshie Gel & Polish")
-  footer_note           String   @default("This invoice was generated electronically.")
-  payment_note          String?
-  invoice_title         String   @default("INVOICE")
-  invoice_number_label  String   @default("No")
-  invoice_date_label    String   @default("Date")
-  customer_label        String   @default("Customer")
-  payment_label         String   @default("Payment")
-  products_label        String   @default("Products")
-  price_label           String   @default("Price")
-  quantity_label        String   @default("Qty")
-  amount_label          String   @default("Amount")
-  subtotal_label        String   @default("Subtotal")
-  discount_label        String   @default("Discount")
-  shipping_label        String   @default("Shipping")
-  grand_total_label     String   @default("Grand")
-  sold_by_label         String   @default("Sold by")
+  id                   String   @id @default("default")
+  template_key         String   @default("default")
+  brand_name           String   @default("Moonshie Gel & Polish")
+  logo_url             String?
+  business_address     String   @default("Regent Street, Liverpool, United Kingdom, L3 7BN")
+  contact_email        String   @default("vinamsupply@gmail.com")
+  seller_name          String   @default("Moonshie Gel & Polish")
+  footer_note          String   @default("This invoice was generated electronically.")
+  payment_note         String?
+  invoice_title        String   @default("INVOICE")
+  invoice_number_label String   @default("No")
+  invoice_date_label   String   @default("Date")
+  customer_label       String   @default("Customer")
+  payment_label        String   @default("Payment")
+  products_label       String   @default("Products")
+  price_label          String   @default("Price")
+  quantity_label       String   @default("Qty")
+  amount_label         String   @default("Amount")
+  subtotal_label       String   @default("Subtotal")
+  discount_label       String   @default("Discount")
+  shipping_label       String   @default("Shipping")
+  grand_total_label    String   @default("Grand")
+  sold_by_label        String   @default("Sold by")
   /// Per-template color palettes: { default: {primary,secondary,accent}, modern: {...}, receipt: {...} }
-  template_colors       Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
-  font_family           String   @default("Arial")
-  show_sku              Boolean  @default(true)
-  show_payment_status   Boolean  @default(true)
-  created_at            DateTime @default(now())
-  updated_at            DateTime @updatedAt
+  template_colors      Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
+  font_family          String   @default("Arial")
+  show_sku             Boolean  @default(true)
+  show_payment_status  Boolean  @default(true)
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
 
   @@map("invoice_setting")
 }
@@ -805,18 +805,18 @@ model ShippingCarrier {
 }
 
 model ShippingService {
-  id                  String          @id @default(uuid()) @db.Uuid
-  carrier_id          String          @db.Uuid
-  name                String
-  code                String          @unique
-  description         String?
-  supports_liquid     Boolean         @default(true)
-  supports_flammable  Boolean         @default(false)
-  is_active           Boolean         @default(true)
-  created_at          DateTime        @default(now())
-  updated_at          DateTime        @updatedAt
-  carrier             ShippingCarrier @relation(fields: [carrier_id], references: [id], onDelete: Cascade)
-  rates               ShippingRate[]
+  id                 String          @id @default(uuid()) @db.Uuid
+  carrier_id         String          @db.Uuid
+  name               String
+  code               String          @unique
+  description        String?
+  supports_liquid    Boolean         @default(true)
+  supports_flammable Boolean         @default(false)
+  is_active          Boolean         @default(true)
+  created_at         DateTime        @default(now())
+  updated_at         DateTime        @updatedAt
+  carrier            ShippingCarrier @relation(fields: [carrier_id], references: [id], onDelete: Cascade)
+  rates              ShippingRate[]
 
   @@index([carrier_id])
   @@map("shipping_service")
