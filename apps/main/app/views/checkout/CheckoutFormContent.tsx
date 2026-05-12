@@ -26,6 +26,7 @@ import {
   buildPreviewAddressPayload,
   isPreviewAddressComplete,
 } from './checkout-address.utils';
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 const PREVIEW_FIELD_NAMES = [
   'billing_address_id',
@@ -93,6 +94,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const queryClient = useQueryClient();
   const [isStickyVisible, setIsStickyVisible] = useState(false);
   const { user, setShowAuthModal } = useAuthStore();
+  const { scrollToElement } = useScrollToOffset();
   const { data: loyaltyData } = useQuery({
     queryKey: ['loyalty', 'me'],
     queryFn: async () => {
@@ -520,15 +522,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       setTimeout(() => {
         const container = document.querySelector('.billing-form-container');
         if (container) {
-          const headerHeight =
-            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-          const elementPosition = container.getBoundingClientRect().top + window.scrollY;
-          const offsetPosition = elementPosition - headerHeight - 20;
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth',
-          });
+          scrollToElement(container, { offset: 20 });
         }
       }, 50);
     } else {
@@ -537,15 +531,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
         const errorElements = document.getElementsByName(firstErrorKey);
         const errorElement = errorElements[0];
         if (errorElement) {
-          const headerHeight =
-            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-          const elementPosition = errorElement.getBoundingClientRect().top + window.scrollY;
-          const offsetPosition = elementPosition - headerHeight - 100;
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth',
-          });
+          scrollToElement(errorElement, { offset: 100 });
         }
       }
     }

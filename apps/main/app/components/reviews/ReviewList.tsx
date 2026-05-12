@@ -335,13 +335,10 @@ export default function ReviewList({ product }: { product: Product }) {
                 <PaginationContent>
                   <PaginationItem>
                     <PaginationPrevious
+                      scrollTargetId="product-reviews"
                       onClick={() => {
                         if (currentPage > 1) {
                           setCurrentPage(currentPage - 1);
-                          window.scrollTo({
-                            top: document.getElementById('product-reviews')?.offsetTop ?? 0,
-                            behavior: 'smooth',
-                          });
                         }
                       }}
                       className={
@@ -354,12 +351,9 @@ export default function ReviewList({ product }: { product: Product }) {
                     <PaginationItem key={page}>
                       <PaginationLink
                         isActive={currentPage === page}
+                        scrollTargetId="product-reviews"
                         onClick={() => {
                           setCurrentPage(page);
-                          window.scrollTo({
-                            top: document.getElementById('product-reviews')?.offsetTop ?? 0,
-                            behavior: 'smooth',
-                          });
                         }}
                         className={
                           currentPage === page
@@ -374,13 +368,10 @@ export default function ReviewList({ product }: { product: Product }) {
 
                   <PaginationItem>
                     <PaginationNext
+                      scrollTargetId="product-reviews"
                       onClick={() => {
                         if (currentPage < totalPages) {
                           setCurrentPage(currentPage + 1);
-                          window.scrollTo({
-                            top: document.getElementById('product-reviews')?.offsetTop ?? 0,
-                            behavior: 'smooth',
-                          });
                         }
                       }}
                       className={

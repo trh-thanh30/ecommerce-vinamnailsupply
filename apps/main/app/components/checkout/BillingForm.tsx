@@ -8,6 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
 import { SelectAddressDialog } from './SelectAddressDialog';
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 interface BillingFormProps {
   className?: string;
@@ -30,6 +31,7 @@ export default function BillingForm({
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const shippingRef = useRef<HTMLDivElement>(null);
+  const { scrollToRef } = useScrollToOffset();
 
   // Auto-open form if there are errors
   useEffect(() => {
@@ -51,15 +53,7 @@ export default function BillingForm({
 
     setTimeout(() => {
       if (containerRef.current) {
-        const headerHeight =
-          document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-        const elementPosition = containerRef.current.getBoundingClientRect().top + window.scrollY;
-        const offsetPosition = elementPosition - headerHeight - 20;
-
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth',
-        });
+        scrollToRef(containerRef, { offset: 20 });
       }
     }, 350);
   };
