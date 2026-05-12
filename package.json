@@ -24,7 +24,7 @@
     "lint:client:admin": "pnpm --filter @repo/admin run lint",
     "start:client:admin": "pnpm --filter @repo/admin run start",
     "------ Combined ------": "---",
-    "dev:fe": "turbo run dev --filter=@repo/main --filter=@repo/admin",
+    "dev:client": "turbo run dev --filter=@repo/main --filter=@repo/admin",
     "build:all": "turbo run build",
     "lint:all": "turbo run lint",
     "format:all": "prettier --write \"**/*.{ts,tsx,json,md}\"",

@@ -14,6 +14,10 @@ export default function OrderReview({
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    loyaltyRedemption: {
+      effective_points: number;
+      discount_amount: number;
+    } | null;
   } | null;
   isPreviewLoading?: boolean;
 }) {
@@ -23,6 +27,13 @@ export default function OrderReview({
   const selectedItems = items.filter((item) => (selection || []).includes(item.id));
   const subtotal = previewData?.subtotal ?? getSelectedTotalPrice();
   const total = previewData?.totalAmount ?? subtotal;
+  const loyaltyDiscount = previewData?.loyaltyRedemption?.discount_amount ?? 0;
+  const couponDiscount = previewData
+    ? Math.max(0, previewData.discountAmount - loyaltyDiscount)
+    : 0;
+  const totalDiscount = couponDiscount + loyaltyDiscount;
+  const originalTotal = previewData ? total + totalDiscount : total;
+  const hasDiscountedTotal = previewData && totalDiscount > 0 && originalTotal > total;
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -88,12 +99,17 @@ export default function OrderReview({
             <span className="text-base font-semibold text-gray-900">£{subtotal.toFixed(2)}</span>
           </div>
 
-          {previewData && previewData.discountAmount > 0 && (
+          {previewData && couponDiscount > 0 && (
             <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
               <span>Discount ({previewData.coupon_code})</span>
-              <span className="text-base font-semibold">
-                -£{previewData.discountAmount.toFixed(2)}
-              </span>
+              <span className="text-base font-semibold">-£{couponDiscount.toFixed(2)}</span>
+            </div>
+          )}
+
+          {previewData && loyaltyDiscount > 0 && (
+            <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
+              <span>Points ({previewData.loyaltyRedemption?.effective_points})</span>
+              <span className="text-base font-semibold">-£{loyaltyDiscount.toFixed(2)}</span>
             </div>
           )}
 
@@ -126,6 +142,11 @@ export default function OrderReview({
               Total
             </span>
             <div className="text-right">
+              {hasDiscountedTotal && (
+                <p className="text-lg sm:text-xl font-semibold tracking-wider text-zinc-400 line-through decoration-2 decoration-zinc-400">
+                  £{originalTotal.toFixed(2)}
+                </p>
+              )}
               <p className="text-3xl sm:text-4xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
               </p>

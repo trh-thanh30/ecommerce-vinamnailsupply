@@ -13,8 +13,8 @@ interface SelectAddressDialogProps {
 }
 
 export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogProps) {
-  const { addresses, isLoading } = useAddress();
   const [open, setOpen] = useState(false);
+  const { addresses, isLoading } = useAddress({}, { enabled: open });
   const toast = useToast();
 
   const handleSelect = (address: Address) => {

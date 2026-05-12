@@ -1,6 +1,7 @@
 import { Match } from 'app/common/decorators';
 import { customer_tier } from '@prisma/client';
 import {
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -47,4 +48,8 @@ export class CreateCustomerDto {
   @IsOptional()
   @IsEnum(customer_tier)
   customer_tier?: customer_tier;
+
+  @IsOptional()
+  @IsBoolean()
+  loyalty_enabled?: boolean;
 }

@@ -1,12 +1,16 @@
 'use client';
-import React, { useState, useMemo, useEffect } from 'react';
-import QuantitySelector from './QuantitySelector';
+import FormWholesale from '@/app/(shop)/product-category/components/FormWholesale';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
-import { type Product } from '@repo/shared';
-import { Facebook, Twitter, Mail, Instagram, Truck, ShieldCheck, RefreshCw } from 'lucide-react';
-import { formatPrice } from '@/lib/utils';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
+import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
+import { formatPrice } from '@/lib/utils';
+import { DEFAULT_STOREFRONT_FOOTER_CONFIG, type Product } from '@repo/shared';
+import { Facebook, Instagram, Mail, RefreshCw, ShieldCheck, Truck, Twitter } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import StarRating from '@/app/components/ui/StarRating';
+import QuantitySelector from './QuantitySelector';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
 type SelectedVariantSummary = {
@@ -32,6 +36,13 @@ export default function ProductInfo({
 }) {
   const [localQuantity, setLocalQuantity] = useState(1);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+  const user = useAuthStore((state) => state.user);
+  const isWholesale = user?.customer_tier === 'WHOLESALE';
+  const isNormalUser = !isWholesale;
+  const [showWholesaleModal, setShowWholesaleModal] = useState(false);
+  const { data: storefrontSetting } = useStorefrontSetting();
+  const footerConfig = storefrontSetting?.footer_config ?? DEFAULT_STOREFRONT_FOOTER_CONFIG;
+
   const quantity = controlledQuantity ?? localQuantity;
   const setQuantity = controlledSetQuantity ?? setLocalQuantity;
 
@@ -119,6 +130,26 @@ export default function ProductInfo({
     activeVariants.length ? (priceVariant?.quantity ?? 0) : (product.quantity ?? 0),
   );
   const isOutOfStock = availableQuantity <= 0;
+  const reviewCountLabel = new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(product.review_count || 0);
+  const productContactLinks = useMemo(() => {
+    const socialLinkByPlatform = Object.fromEntries(
+      footerConfig.social_links.map((link) => [link.platform, link.href]),
+    );
+
+    return [
+      { label: 'Facebook', href: socialLinkByPlatform.facebook ?? '#', Icon: Facebook },
+      { label: 'Twitter', href: socialLinkByPlatform.twitter ?? '#', Icon: Twitter },
+      { label: 'Instagram', href: socialLinkByPlatform.instagram ?? '#', Icon: Instagram },
+      {
+        label: 'Email',
+        href: footerConfig.email ? `mailto:${footerConfig.email}` : '#',
+        Icon: Mail,
+      },
+    ];
+  }, [footerConfig.email, footerConfig.social_links]);
 
   useEffect(() => {
     if (isOutOfStock) return;
@@ -210,6 +241,18 @@ export default function ProductInfo({
                 <span className="text-[10px] font-bold text-primary-500 uppercase tracking-widest">
                   Wholesale
                 </span>
+              )}
+              {isNormalUser && (
+                <div className="flex items-center gap-1.5 ml-2 select-none shrink-0">
+                  <span className="text-zinc-300 text-xs">|</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowWholesaleModal(true)}
+                    className="text-[11px] font-bold text-primary-400 hover:text-primary-500 hover:underline underline-offset-4 uppercase tracking-widest transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    Salon Price?
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -465,31 +508,39 @@ export default function ProductInfo({
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-zinc-500 uppercase tracking-widest">
-              <div className="flex text-zinc-900 gap-0.5 tracking-tighter">
-                {'★'.repeat(5)}
-                {'☆'.repeat(0)}
-              </div>
+              <StarRating rating={product.avg_rating || 0} size={12} className="gap-1" />
               <span className="text-sm text-gray-700">Reviews</span>
               <span className="text-zinc-400">|</span>
-              <span className="hover:text-primary-500 cursor-pointer transition-colors">1200+</span>
+              <span className="transition-colors">{reviewCountLabel}</span>
             </div>
 
             {/* Social Share - Hidden in List for space */}
             {!isList && (
               <div className="flex items-center gap-2.5">
-                {[Facebook, Twitter, Instagram, Mail].map((Icon, i) => (
-                  <button
-                    key={i}
+                {productContactLinks.map(({ label, href, Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target={href?.startsWith('mailto:') ? undefined : '_blank'}
+                    rel={href?.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+                    aria-label={label}
                     className="w-8 h-8 flex items-center justify-center rounded-full bg-primary-400 text-white hover:bg-primary-500 transition-transform hover:scale-105 shadow-sm hover:shadow-md"
                   >
                     <Icon size={14} strokeWidth={2.5} />
-                  </button>
+                  </a>
                 ))}
               </div>
             )}
           </div>
         </div>
       </div>
+
+      {/* Salon/Wholesale Membership Dialog */}
+      <FormWholesale
+        user={user}
+        showWholesaleModal={showWholesaleModal}
+        setShowWholesaleModal={setShowWholesaleModal}
+      />
     </div>
   );
 }

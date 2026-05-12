@@ -11,6 +11,7 @@ import { AddressFormData } from '../../schema/address.schema';
 import { AddressCard } from './AddressCard';
 import { AddressFormDialog } from './AddressFormDialog';
 import { ProfileViewType, ViewTypeToggle } from './ViewTypeToggle';
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 export function AddressList() {
   const pageTopRef = useRef<HTMLDivElement>(null);
@@ -41,6 +42,7 @@ export function AddressList() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { success } = useToast();
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
+  const { scrollToRef } = useScrollToOffset();
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -81,18 +83,7 @@ export function AddressList() {
 
   const scrollToPageTop = () => {
     window.requestAnimationFrame(() => {
-      const stickyHeaderHeight =
-        document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-      const targetTop =
-        (pageTopRef.current?.getBoundingClientRect().top ?? 0) +
-        window.scrollY -
-        stickyHeaderHeight -
-        24;
-
-      window.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: 'smooth',
-      });
+      scrollToRef(pageTopRef, { offset: 24 });
     });
   };
 

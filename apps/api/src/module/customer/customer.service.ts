@@ -7,6 +7,7 @@ import {
   user_role,
 } from '@prisma/client';
 import {
+  BadRequestError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
@@ -16,6 +17,7 @@ import { BcryptService } from 'common/helpers/bcrypt.util';
 import { ChangeCustomerPasswordDto } from './dto/change-customer-password.dto';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { UpdateCustomerLoyaltyDto } from './dto/update-customer-loyalty.dto';
 
 const customerUserSelect = {
   id: true,
@@ -24,6 +26,7 @@ const customerUserSelect = {
   phone: true,
   full_name: true,
   avatar_url: true,
+  is_verified: true,
 } satisfies Prisma.UserSelect;
 
 type CustomerWithUser = Prisma.CustomerGetPayload<{ include: { user: true } }>;
@@ -140,6 +143,7 @@ export class CustomerService {
           email: dto.email,
           username: dto.username,
           phone: dto.phone,
+          loyalty_enabled: dto.loyalty_enabled ?? false,
           customer_tier: dto.customer_tier ?? customer_tier.MEMBER,
         },
         include: {
@@ -273,6 +277,52 @@ export class CustomerService {
     return customer;
   }
 
+  async findLoyaltyEligible(currentUser: User) {
+    this.ensureAdminAccess(currentUser);
+
+    return this.prisma.customer.findMany({
+      where: {
+        user_id: { not: null },
+      },
+      orderBy: {
+        created_at: 'desc',
+      },
+      include: {
+        user: {
+          select: customerUserSelect,
+        },
+      },
+    });
+  }
+
+  async updateLoyaltyEnabled(dto: UpdateCustomerLoyaltyDto, currentUser: User) {
+    this.ensureAdminAccess(currentUser);
+
+    const where: Prisma.CustomerWhereInput = {
+      user_id: { not: null },
+      ...(dto.all
+        ? {}
+        : {
+            id: {
+              in: dto.customer_ids ?? [],
+            },
+          }),
+    };
+
+    if (!dto.all && (!dto.customer_ids || dto.customer_ids.length === 0)) {
+      throw new BadRequestError('At least one customer is required');
+    }
+
+    await this.prisma.customer.updateMany({
+      where,
+      data: {
+        loyalty_enabled: dto.loyalty_enabled,
+      },
+    });
+
+    return this.findLoyaltyEligible(currentUser);
+  }
+
   async findOrders(
     id: string,
     query: {
@@ -331,9 +381,21 @@ export class CustomerService {
     }
 
     await this.ensureUniqueFields(dto, customer);
+    if (dto.loyalty_enabled && !customer.user_id) {
+      throw new BadRequestError(
+        'Loyalty points can only be enabled for registered customers',
+      );
+    }
 
-    const { customer_tier, full_name, avatar_url, email, username, phone } =
-      dto;
+    const {
+      customer_tier,
+      full_name,
+      avatar_url,
+      email,
+      username,
+      phone,
+      loyalty_enabled,
+    } = dto;
 
     return this.prisma.$transaction(async (tx) => {
       const updatedCustomer = await tx.customer.update({
@@ -342,6 +404,7 @@ export class CustomerService {
           ...(email !== undefined ? { email } : {}),
           ...(username !== undefined ? { username } : {}),
           ...(phone !== undefined ? { phone } : {}),
+          ...(loyalty_enabled !== undefined ? { loyalty_enabled } : {}),
           ...(customer_tier !== undefined ? { customer_tier } : {}),
         },
       });

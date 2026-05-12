@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { ChevronDown, Tag } from 'lucide-react';
 import React, { useState } from 'react';
 
-const CustomToggleCard = ({
+export const CustomToggleCard = ({
   icon: Icon,
   title,
   linkText,

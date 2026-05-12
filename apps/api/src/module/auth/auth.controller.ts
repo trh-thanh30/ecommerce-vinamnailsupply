@@ -92,13 +92,7 @@ export class AuthController {
 
     return {
       access_token: result.access_token,
-      user: {
-        id: result.user.id,
-        email: result.user.email,
-        username: result.user.username,
-        role: result.user.role,
-        customer_tier: result.user.customer_tier,
-      },
+      user: await this.toAuthUser(result.user.id),
     };
   }
 
@@ -114,13 +108,7 @@ export class AuthController {
 
     return {
       access_token: result.access_token,
-      user: {
-        id: result.user.id,
-        email: result.user.email,
-        username: result.user.username,
-        role: result.user.role,
-        customer_tier: result.user.customer_tier,
-      },
+      user: await this.toAuthUser(result.user.id),
     };
   }
 
@@ -166,12 +154,12 @@ export class AuthController {
       this.resolveAuthContext(authContext),
     );
 
-    const profile = await this.usersService.findById(user.id);
+    const profile = await this.usersService.findAuthProfileById(user.id);
     if (!profile) {
       throw new NotFoundError('User not found');
     }
 
-    return this.toAuthUser(profile);
+    return this.toAuthUser(profile.id);
   }
 
   @Patch('me')
@@ -187,8 +175,8 @@ export class AuthController {
     );
     await this.assertProfileIsUnique(user.id, dto);
 
-    const updated = await this.usersService.update(user.id, dto);
-    return this.toAuthUser(updated, user.customer_tier);
+    await this.usersService.update(user.id, dto);
+    return this.toAuthUser(user.id);
   }
 
   @Patch('me/avatar')
@@ -215,11 +203,11 @@ export class AuthController {
       entityId: user.id,
       entityType: 'user',
     });
-    const updated = await this.usersService.update(user.id, {
+    await this.usersService.update(user.id, {
       avatar_url: asset.url,
     });
 
-    return this.toAuthUser(updated, user.customer_tier);
+    return this.toAuthUser(user.id);
   }
 
   @Patch('change-password')
@@ -315,13 +303,12 @@ export class AuthController {
     }
   }
 
-  private toAuthUser(
-    user: CurrentUser & {
-      customer_tier?: customer_tier;
-      customer?: { customer_tier: customer_tier } | null;
-    },
-    customerTierFallback?: customer_tier,
-  ) {
+  private async toAuthUser(userId: string) {
+    const user = await this.usersService.findAuthProfileById(userId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
     return {
       id: user.id,
       email: user.email,
@@ -330,15 +317,12 @@ export class AuthController {
       phone: user.phone,
       avatar_url: user.avatar_url,
       role: user.role,
-      customer_tier:
-        user.customer?.customer_tier ??
-        user.customer_tier ??
-        customerTierFallback ??
-        customer_tier.MEMBER,
+      customer_tier: user.customer?.customer_tier ?? customer_tier.MEMBER,
       status: user.status,
       is_verified: user.is_verified,
       created_at: user.created_at,
       updated_at: user.updated_at,
+      loyalty_points_balance: user.customer?.loyalty_points_balance ?? 0,
     };
   }
 

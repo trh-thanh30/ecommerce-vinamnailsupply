@@ -36,10 +36,13 @@ model User {
   /// Thời gian cập nhật lần cuối
   updated_at    DateTime    @updatedAt
 
-  customer                Customer?
-  assets                  Asset[]
-  created_notifications   Notification[]          @relation("NotificationCreatedBy")
-  notification_recipients NotificationRecipient[]
+  customer                        Customer?
+  assets                          Asset[]
+  created_notifications           Notification[]          @relation("NotificationCreatedBy")
+  notification_recipients         NotificationRecipient[]
+  reported_review_reports         ReviewReport[]          @relation("ReviewReportReporter")
+  resolved_review_reports         ReviewReport[]          @relation("ReviewReportResolver")
+  reviewed_wholesale_applications WholesaleApplication[]  @relation("WholesaleApplicationReviewer")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -61,16 +64,47 @@ model Customer {
   updated_at    DateTime      @updatedAt
   user          User?         @relation(fields: [user_id], references: [id])
 
-  orders        Order[]
-  reviews       Review[]
-  coupon_usages CouponUsage[]
-  addresses     Address[]
-  cart          Cart?
-  wishlist      Wishlist?
+  orders                 Order[]
+  reviews                Review[]
+  coupon_usages          CouponUsage[]
+  addresses              Address[]
+  cart                   Cart?
+  wishlist               Wishlist?
+  loyalty_enabled        Boolean                @default(false)
+  loyalty_points_balance Int                    @default(0)
+  loyalty_ledgers        LoyaltyLedger[]
+  wholesale_applications WholesaleApplication[]
 
   @@index([email])
   @@index([phone])
   @@map("customer")
+}
+
+model WholesaleApplication {
+  id             String                       @id @default(uuid()) @db.Uuid
+  customer_id    String?                      @db.Uuid
+  full_name      String
+  email          String
+  phone          String
+  postcode       String
+  address        String
+  business_name  String
+  message        String?
+  status         wholesale_application_status @default(PENDING)
+  reviewed_by_id String?                      @db.Uuid
+  reviewed_at    DateTime?
+  admin_note     String?
+  created_at     DateTime                     @default(now())
+  updated_at     DateTime                     @updatedAt
+
+  customer    Customer? @relation(fields: [customer_id], references: [id], onDelete: SetNull)
+  reviewed_by User?     @relation("WholesaleApplicationReviewer", fields: [reviewed_by_id], references: [id], onDelete: SetNull)
+
+  @@index([status, created_at])
+  @@index([email])
+  @@index([business_name])
+  @@index([customer_id])
+  @@map("wholesale_application")
 }
 
 /// Địa chỉ giao hàng của khách hàng
@@ -512,9 +546,11 @@ model Order {
   coupon_id String? @db.Uuid
   /// Trạng thái đơn hàng
 
-  status           order_status @default(PENDING)
+  status           order_status    @default(PENDING)
   /// Tên người nhận
   receiver_name    String
+  /// Email dùng tại thời điểm checkout
+  email            String?
   /// Số điện thoại người nhận
   receiver_phone   String
   /// Địa chỉ giao hàng đầy đủ (text)
@@ -522,13 +558,13 @@ model Order {
   /// Mã bưu chính
   zip_code         String
   /// Tổng giá hàng trước giảm giá
-  subtotal         Decimal      @db.Decimal(12, 2)
+  subtotal         Decimal         @db.Decimal(12, 2)
   /// Số tiền được giảm (coupon)
-  discount_amount  Decimal      @default(0) @db.Decimal(12, 2)
+  discount_amount  Decimal         @default(0) @db.Decimal(12, 2)
   /// Phí vận chuyển
-  shipping_fee     Decimal      @default(0) @db.Decimal(12, 2)
+  shipping_fee     Decimal         @default(0) @db.Decimal(12, 2)
   /// Tổng tiền phải trả = subtotal - discount + shipping
-  total_amount     Decimal      @db.Decimal(12, 2)
+  total_amount     Decimal         @db.Decimal(12, 2)
   /// Ghi chú của khách hàng
   note             String?
   /// Lý do hủy đơn (nếu bị hủy)
@@ -539,14 +575,15 @@ model Order {
   shipped_at       DateTime?
   /// Thời gian giao hàng thành công
   delivered_at     DateTime?
-  created_at       DateTime     @default(now())
-  updated_at       DateTime     @updatedAt
+  created_at       DateTime        @default(now())
+  updated_at       DateTime        @updatedAt
   coupon_usages    CouponUsage?
-  address          Address?     @relation(fields: [address_id], references: [id])
-  coupon           Coupon?      @relation(fields: [coupon_id], references: [id])
-  customer         Customer     @relation(fields: [customer_id], references: [id])
+  address          Address?        @relation(fields: [address_id], references: [id])
+  coupon           Coupon?         @relation(fields: [coupon_id], references: [id])
+  customer         Customer        @relation(fields: [customer_id], references: [id])
   items            OrderItem[]
   payments         Payment[]
+  loyalty_ledgers  LoyaltyLedger[]
 
   @@index([customer_id])
   @@index([status])
@@ -613,6 +650,47 @@ model Payment {
   @@map("payment")
 }
 
+model LoyaltySetting {
+  id                    String                  @id @default("default")
+  is_enabled            Boolean                 @default(true)
+  money_per_point       Decimal                 @default(1) @db.Decimal(12, 2)
+  point_value           Decimal                 @default(0.01) @db.Decimal(12, 2)
+  award_after_payment   Boolean                 @default(false)
+  expiration_mode       loyalty_expiration_mode @default(AFTER_DAYS)
+  expiration_days       Int                     @default(365)
+  redemption_mode       loyalty_redemption_mode @default(ORDER_DISCOUNT)
+  min_points_to_redeem  Int                     @default(10)
+  max_redeem_percent    Int                     @default(30)
+  allow_coupon_stacking Boolean                 @default(false)
+  created_at            DateTime                @default(now())
+  updated_at            DateTime                @updatedAt
+
+  @@map("loyalty_setting")
+}
+
+model LoyaltyLedger {
+  id               String                   @id @default(uuid()) @db.Uuid
+  customer_id      String                   @db.Uuid
+  order_id         String?                  @db.Uuid
+  type             loyalty_transaction_type
+  points           Int
+  remaining_points Int?
+  monetary_value   Decimal?                 @db.Decimal(12, 2)
+  description      String?
+  expires_at       DateTime?
+  expired_at       DateTime?
+  metadata         Json?
+  created_at       DateTime                 @default(now())
+  customer         Customer                 @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  order            Order?                   @relation(fields: [order_id], references: [id], onDelete: SetNull)
+
+  @@index([customer_id, created_at])
+  @@index([order_id])
+  @@index([type])
+  @@index([expires_at])
+  @@map("loyalty_ledger")
+}
+
 model InvoiceSetting {
   id                   String   @id @default("default")
   template_key         String   @default("default")
@@ -648,15 +726,28 @@ model InvoiceSetting {
   @@map("invoice_setting")
 }
 
+model StorefrontSetting {
+  id                         String   @id @default("default")
+  home_best_sellers_limit    Int      @default(20)
+  home_latest_products_limit Int      @default(20)
+  header_category_ids        String[] @default([])
+  hero_banners               Json     @default("[]")
+  footer_config              Json     @default("{\"brand_description\":\"Elevating the nail industry with premium supplies and artistic innovation. Discover the standard of professional beauty.\",\"explore_title\":\"Explore\",\"explore_links\":[{\"label\":\"Contact Us\",\"href\":\"/contact\"},{\"label\":\"Shipping & Returns\",\"href\":\"/shipping\"},{\"label\":\"Terms & Conditions\",\"href\":\"/terms\"},{\"label\":\"Privacy Policy\",\"href\":\"/privacy\"},{\"label\":\"Cookie Policy\",\"href\":\"/cookies\"},{\"label\":\"FAQs\",\"href\":\"/faqs\"}],\"information_title\":\"Information\",\"address\":\"Regent Street, Liverpool, United Kingdom, L3 7BN\",\"phone\":\"+44 7727 630150\",\"email\":\"vinamsupply@gmail.com\",\"business_hours\":[\"Mon - Fri: 9am - 6pm\",\"Sat: 10am - 4pm\"],\"newsletter_title\":\"Newsletter\",\"newsletter_description\":\"Join our exclusive list for the latest trends and professional offers.\",\"copyright_name\":\"Nail Supplies\",\"copyright_note\":\"Made for the nail industry.\",\"social_links\":[{\"platform\":\"instagram\",\"href\":\"#\"},{\"platform\":\"facebook\",\"href\":\"#\"},{\"platform\":\"twitter\",\"href\":\"#\"},{\"platform\":\"youtube\",\"href\":\"#\"}]}")
+  created_at                 DateTime @default(now())
+  updated_at                 DateTime @updatedAt
+
+  @@map("storefront_setting")
+}
+
 /// Đánh giá sản phẩm của khách hàng sau khi mua
 model Review {
-  id            String        @id @default(uuid()) @db.Uuid
+  id            String         @id @default(uuid()) @db.Uuid
   /// ID khách hàng viết đánh giá
-  customer_id   String        @db.Uuid
+  customer_id   String         @db.Uuid
   /// ID sản phẩm được đánh giá
-  product_id    String        @db.Uuid
+  product_id    String         @db.Uuid
   /// ID order item (đảm bảo đã mua mới được review)
-  order_item_id String?       @unique @db.Uuid
+  order_item_id String?        @unique @db.Uuid
   /// Điểm đánh giá (1–5 sao)
   rating        Int
   /// Tiêu đề đánh giá (tùy chọn)
@@ -666,16 +757,19 @@ model Review {
   /// Danh sách ảnh đính kèm review
   images        String[]
   /// Review đã được xác minh (từ đơn mua thật)
-  is_verified   Boolean       @default(false)
+  is_verified   Boolean        @default(false)
   /// Review được duyệt (false nếu vi phạm) - Default is false for moderation
-  is_approved   Boolean       @default(false)
-  created_at    DateTime      @default(now())
-  updated_at    DateTime      @updatedAt
-  order_item    OrderItem?    @relation(fields: [order_item_id], references: [id])
-  product       Product       @relation(fields: [product_id], references: [id])
-  customer      Customer      @relation(fields: [customer_id], references: [id])
+  is_approved   Boolean        @default(false)
+  edited_at     DateTime?
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+  order_item    OrderItem?     @relation(fields: [order_item_id], references: [id])
+  product       Product        @relation(fields: [product_id], references: [id])
+  customer      Customer       @relation(fields: [customer_id], references: [id])
   review_images ReviewImage[]
+  reports       ReviewReport[]
 
+  @@unique([customer_id, product_id])
   @@unique([customer_id, order_item_id])
   @@index([product_id])
   @@index([rating])
@@ -691,6 +785,31 @@ model ReviewImage {
   asset     Asset  @relation(fields: [asset_id], references: [id], onDelete: Cascade)
 
   @@map("review_image")
+}
+
+/// Báo cáo review sai phạm từ người dùng.
+model ReviewReport {
+  id               String               @id @default(uuid()) @db.Uuid
+  review_id        String               @db.Uuid
+  reporter_user_id String               @db.Uuid
+  reason           review_report_reason
+  description      String?
+  status           review_report_status @default(PENDING)
+  resolved_by_id   String?              @db.Uuid
+  resolved_at      DateTime?
+  resolution_note  String?
+  created_at       DateTime             @default(now())
+  updated_at       DateTime             @updatedAt
+  review           Review               @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  reporter         User                 @relation("ReviewReportReporter", fields: [reporter_user_id], references: [id], onDelete: Cascade)
+  resolved_by      User?                @relation("ReviewReportResolver", fields: [resolved_by_id], references: [id], onDelete: SetNull)
+
+  @@index([review_id])
+  @@index([reporter_user_id])
+  @@index([status])
+  @@index([reason])
+  @@index([created_at])
+  @@map("review_report")
 }
 
 /// File / Tài nguyên được upload vào hệ thống
@@ -946,9 +1065,29 @@ enum notification_read_status {
   READ
 }
 
+enum review_report_reason {
+  SPAM
+  OFFENSIVE
+  FAKE
+  IRRELEVANT
+  OTHER
+}
+
+enum review_report_status {
+  PENDING
+  RESOLVED
+  REJECTED
+}
+
 enum customer_tier {
   MEMBER
   WHOLESALE
+}
+
+enum wholesale_application_status {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum user_status {
@@ -1030,6 +1169,25 @@ enum payment_method {
   PAYPAL
   BANK_TRANSFER
   CASH_ON_DELIVERY
+}
+
+enum loyalty_expiration_mode {
+  NEVER
+  AFTER_DAYS
+  END_OF_YEAR
+}
+
+enum loyalty_redemption_mode {
+  ORDER_DISCOUNT
+  PRODUCT_SUBTOTAL
+}
+
+enum loyalty_transaction_type {
+  EARN
+  REDEEM
+  EXPIRE
+  ADJUST
+  REVERSAL
 }
 
 model ActivityLog {

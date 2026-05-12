@@ -1,6 +1,9 @@
+'use client';
+
 import { forwardRef, type ComponentProps, type MouseEventHandler } from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 const Pagination = ({ className, ...props }: ComponentProps<'nav'>) => (
   <nav
@@ -41,6 +44,8 @@ const PaginationLink = ({
   scrollTargetId,
   ...props
 }: PaginationLinkProps) => {
+  const { scrollToElementById } = useScrollToOffset();
+
   const handleClick: MouseEventHandler<HTMLButtonElement> = (event) => {
     onClick?.(event);
 
@@ -48,18 +53,13 @@ const PaginationLink = ({
       return;
     }
 
-    const stickyHeaderHeight =
-      document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-    const targetElement = scrollTargetId ? document.getElementById(scrollTargetId) : null;
-    const targetTop = targetElement
-      ? targetElement.getBoundingClientRect().top +
-        window.scrollY -
-        stickyHeaderHeight -
-        scrollOffset
-      : 0;
+    if (scrollTargetId) {
+      scrollToElementById(scrollTargetId, { offset: scrollOffset });
+      return;
+    }
 
     window.scrollTo({
-      top: Math.max(0, targetTop),
+      top: 0,
       behavior: 'smooth',
     });
   };

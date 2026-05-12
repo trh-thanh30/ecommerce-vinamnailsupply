@@ -11,7 +11,6 @@ import {
 import SortSelect from '@/app/components/ui/SortSelect';
 import { cn } from '@/lib/utils';
 import { OrderItem, ReviewImage, type Product, type Review } from '@repo/shared';
-import { useQueries } from '@tanstack/react-query';
 import { Plus, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import StarRating from '../ui/StarRating';
@@ -19,14 +18,22 @@ import ReviewForm from './ReviewForm';
 import ReviewItem from './ReviewItem';
 
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
-import { reviewApi } from '@/app/api/review.api';
 import { useOrders } from '@/app/hooks/useOrders';
+import { useCanReview, useReviews } from '@/app/hooks/useReview';
 
 const REVIEW_SORT_OPTIONS = [
   { value: 'most-recent', label: 'Most Recent' },
   { value: 'highest-rating', label: 'Highest Rating' },
   { value: 'lowest-rating', label: 'Lowest Rating' },
 ];
+
+const getReviewImageUrls = (review: Review) => {
+  if (review.images?.length) {
+    return review.images;
+  }
+
+  return review.review_images?.map((img: ReviewImage) => img.asset.url || img.asset.path) || [];
+};
 
 export default function ReviewList({ product }: { product: Product }) {
   const user = useAuthStore((state) => state.user);
@@ -37,38 +44,52 @@ export default function ReviewList({ product }: { product: Product }) {
   const [sortBy, setSortBy] = useState('most-recent');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+  const reviewSortParams = useMemo(() => {
+    if (sortBy === 'highest-rating') {
+      return { sort_by: 'rating' as const, sort: 'desc' as const };
+    }
+
+    if (sortBy === 'lowest-rating') {
+      return { sort_by: 'rating' as const, sort: 'asc' as const };
+    }
+
+    return { sort_by: 'created_at' as const, sort: 'desc' as const };
+  }, [sortBy]);
+  const { data: reviewsResponse } = useReviews(product.id, {
+    page: 1,
+    limit: 100,
+    ...reviewSortParams,
+  });
 
   const { data: ordersResponse, isLoading: isOrdersLoading } = useOrders(
     { status: 'DELIVERED', limit: 100 },
     { enabled: isAuthenticated },
   );
-  const productOrderItems = useMemo(() => {
-    if (!user || !ordersResponse?.data) return [];
+  const latestProductOrderItem = useMemo(() => {
+    if (!user || !ordersResponse?.data) return null;
 
-    return ordersResponse.data.flatMap((order) =>
-      (order.items || []).filter((item: OrderItem) => item.product_id === product.id),
+    const deliveredProductItems = ordersResponse.data.flatMap((order) =>
+      (order.items || [])
+        .filter((item: OrderItem) => item.product_id === product.id)
+        .map((item: OrderItem) => ({ item, orderDate: new Date(order.created_at).getTime() })),
     );
+
+    deliveredProductItems.sort((a, b) => b.orderDate - a.orderDate);
+
+    return deliveredProductItems[0]?.item ?? null;
   }, [user, ordersResponse, product.id]);
-  const canReviewQueries = useQueries({
-    queries: productOrderItems.map((item) => ({
-      queryKey: ['can-review', item.id],
-      queryFn: () => reviewApi.checkCanReview(item.id),
-      enabled: isAuthenticated,
-      staleTime: 60_000,
-    })),
-  });
+  const canReviewQuery = useCanReview(latestProductOrderItem?.id ?? null);
   const reviewableItem = useMemo(() => {
-    const eligibleIndex = canReviewQueries.findIndex((query) => query.data?.canReview);
-    return eligibleIndex >= 0 ? productOrderItems[eligibleIndex] : null;
-  }, [canReviewQueries, productOrderItems]);
+    return canReviewQuery.data?.canReview ? latestProductOrderItem : null;
+  }, [canReviewQuery.data?.canReview, latestProductOrderItem]);
+  const reviewEligibility = canReviewQuery.data?.canReview ? canReviewQuery.data : undefined;
   const isCheckingReviewEligibility =
     isAuthenticated &&
     (isOrdersLoading ||
-      (productOrderItems.length > 0 &&
-        canReviewQueries.some((query) => query.isLoading || query.isPending)));
+      (latestProductOrderItem && (canReviewQuery.isLoading || canReviewQuery.isPending)));
 
   const filteredReviews = useMemo(() => {
-    const baseReviews = [...(product.reviews || [])];
+    const baseReviews = [...(reviewsResponse?.items || product.reviews || [])];
 
     const ratingMatched = ratingFilter
       ? baseReviews.filter((review) => review.rating === ratingFilter)
@@ -85,7 +106,7 @@ export default function ReviewList({ product }: { product: Product }) {
 
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [product.reviews, ratingFilter, sortBy]);
+  }, [product.reviews, ratingFilter, reviewsResponse?.items, sortBy]);
 
   const totalReviews = product.review_count || filteredReviews.length;
   const totalPages = Math.max(1, Math.ceil(filteredReviews.length / itemsPerPage));
@@ -208,7 +229,11 @@ export default function ReviewList({ product }: { product: Product }) {
                   className="w-full max-w-50 h-10 bg-primary-400 text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] rounded-none flex items-center justify-center gap-2 shadow-md shadow-primary-400/20 cursor-pointer"
                 >
                   <Plus size={14} className={cn('transition-transform', showForm && 'rotate-45')} />
-                  {showForm ? 'Cancel Review' : 'Write a Review'}
+                  {showForm
+                    ? 'Cancel Review'
+                    : reviewEligibility?.mode === 'edit'
+                      ? 'Edit Review'
+                      : 'Write a Review'}
                 </button>
               ) : (
                 <p className="text-center text-xs font-semibold uppercase tracking-widest text-zinc-400">
@@ -227,6 +252,7 @@ export default function ReviewList({ product }: { product: Product }) {
             <ReviewForm
               productId={product.id}
               orderItemId={reviewableItem.id}
+              existingReview={reviewEligibility?.review}
               onCancel={() => setShowForm(false)}
             />
           </div>
@@ -275,10 +301,13 @@ export default function ReviewList({ product }: { product: Product }) {
                 author={review.customer?.username || 'Customer'}
                 rating={review.rating}
                 date={review.created_at}
+                editedAt={review.edited_at}
                 comment={review.content}
                 title={review.title}
-                images={review.review_images?.map((img: ReviewImage) => img.asset.path) || []}
+                images={getReviewImageUrls(review)}
                 isVerified={review.is_verified}
+                hasPendingReportByMe={review.has_pending_report_by_me}
+                isOwnReview={review.is_mine}
               />
             ))
           ) : (
@@ -306,13 +335,10 @@ export default function ReviewList({ product }: { product: Product }) {
                 <PaginationContent>
                   <PaginationItem>
                     <PaginationPrevious
+                      scrollTargetId="product-reviews"
                       onClick={() => {
                         if (currentPage > 1) {
                           setCurrentPage(currentPage - 1);
-                          window.scrollTo({
-                            top: document.getElementById('product-reviews')?.offsetTop ?? 0,
-                            behavior: 'smooth',
-                          });
                         }
                       }}
                       className={
@@ -325,12 +351,9 @@ export default function ReviewList({ product }: { product: Product }) {
                     <PaginationItem key={page}>
                       <PaginationLink
                         isActive={currentPage === page}
+                        scrollTargetId="product-reviews"
                         onClick={() => {
                           setCurrentPage(page);
-                          window.scrollTo({
-                            top: document.getElementById('product-reviews')?.offsetTop ?? 0,
-                            behavior: 'smooth',
-                          });
                         }}
                         className={
                           currentPage === page
@@ -345,13 +368,10 @@ export default function ReviewList({ product }: { product: Product }) {
 
                   <PaginationItem>
                     <PaginationNext
+                      scrollTargetId="product-reviews"
                       onClick={() => {
                         if (currentPage < totalPages) {
                           setCurrentPage(currentPage + 1);
-                          window.scrollTo({
-                            top: document.getElementById('product-reviews')?.offsetTop ?? 0,
-                            behavior: 'smooth',
-                          });
                         }
                       }}
                       className={

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { order_status, payment_method, payment_status } from '@prisma/client';
+import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { IncrementSoldCountForCompletedOrderUseCase } from 'app/module/order/use-cases/increment-sold-count-for-completed-order.use-case';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
 import Stripe from 'stripe';
@@ -16,6 +17,7 @@ export class HandlePaymentSucceededUseCase {
     private readonly webhookRepository: WebhookRepository,
     private readonly fulfillPaidOrderUseCase: FulfillWebhookPaidOrderUseCase,
     private readonly incrementSoldCountUseCase: IncrementSoldCountForCompletedOrderUseCase,
+    private readonly loyaltyService: LoyaltyService,
     private readonly orderNotificationService: OrderNotificationService,
     private readonly logger: Logger,
   ) {}
@@ -74,6 +76,28 @@ export class HandlePaymentSucceededUseCase {
         );
 
         await this.fulfillPaidOrderUseCase.execute(orderId, customerId, tx);
+        const loyaltyPoints = Number(intent.metadata.loyalty_points);
+        const loyaltySubtotal = Number(intent.metadata.loyalty_subtotal);
+        const loyaltyShippingFee = Number(intent.metadata.loyalty_shipping_fee);
+
+        if (
+          customerId &&
+          Number.isFinite(loyaltyPoints) &&
+          loyaltyPoints > 0 &&
+          Number.isFinite(loyaltySubtotal) &&
+          Number.isFinite(loyaltyShippingFee)
+        ) {
+          await this.loyaltyService.redeemPointsForCheckout(
+            customerId,
+            {
+              orderId,
+              points: loyaltyPoints,
+              subtotal: loyaltySubtotal,
+              shippingFee: loyaltyShippingFee,
+            },
+            tx,
+          );
+        }
         await this.incrementSoldCountUseCase.execute(
           orderId,
           order_status.DELIVERED,
@@ -83,6 +107,7 @@ export class HandlePaymentSucceededUseCase {
       });
 
       if (shouldSendConfirmation) {
+        await this.loyaltyService.awardOrderPoints(orderId);
         await this.orderNotificationService.sendOrderConfirmation(orderId);
       }
 

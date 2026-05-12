@@ -4,6 +4,7 @@ import TrustBar from '@/app/components/layout/TrustBar';
 import ProductCard from '@/app/components/products/ProductCard';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useProducts } from '@/app/hooks/useProduct';
+import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
 import MiniHero from '@/app/views/home/components/MiniHero';
@@ -13,14 +14,18 @@ import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function HomePage() {
+  const { data: storefrontSetting } = useStorefrontSetting();
+  const bestSellersLimit = storefrontSetting?.home_best_sellers_limit ?? 20;
+  const latestProductsLimit = storefrontSetting?.home_latest_products_limit ?? 20;
+
   const { data: bestSellersData, isLoading: isBestSellersLoading } = useProducts({
-    limit: 20,
+    limit: bestSellersLimit,
     sort_by: 'view_count',
     sort: 'desc',
   });
 
   const { data: latestProductsData, isLoading: isLatestProductsLoading } = useProducts({
-    limit: 20,
+    limit: latestProductsLimit,
     sort_by: 'created_at',
     sort: 'desc',
   });

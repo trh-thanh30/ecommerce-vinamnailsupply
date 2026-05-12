@@ -5,6 +5,7 @@ import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddressService } from 'app/module/address/address.service';
 import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
+import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentRepository } from '../repository/payment.repository';
@@ -17,6 +18,7 @@ export class CheckoutStateUseCase {
     private readonly couponService: CouponService,
     private readonly shippingService: ShippingService,
     private readonly addressService: AddressService,
+    private readonly loyaltyService: LoyaltyService,
   ) {}
 
   async execute(
@@ -78,6 +80,14 @@ export class CheckoutStateUseCase {
     let discountAmount = 0;
     let finalShippingFee = shippingFee;
     let coupon: Coupon | null = null;
+    let loyaltyRedemption: {
+      requested_points: number;
+      usable_points: number;
+      effective_points: number;
+      discount_amount: number;
+      max_discount_amount: number;
+      redemption_mode: string;
+    } | null = null;
 
     if (dto.coupon_code) {
       const result = await this.couponService.validateAndCalc(
@@ -105,14 +115,36 @@ export class CheckoutStateUseCase {
       finalShippingFee = result.finalShippingFee;
     }
 
+    if (dto.loyalty_points) {
+      const { setting } =
+        await this.loyaltyService.getCustomerLoyalty(customerId);
+
+      if (coupon && !setting.allow_coupon_stacking) {
+        throw new BadRequestError(
+          'Loyalty points cannot be used together with a coupon for this order',
+        );
+      }
+
+      loyaltyRedemption = await this.loyaltyService.previewRedemption(
+        customerId,
+        {
+          points: dto.loyalty_points,
+          subtotal: subtotal - discountAmount,
+          shipping_fee: finalShippingFee,
+        },
+      );
+      discountAmount += loyaltyRedemption.discount_amount;
+    }
+
     return {
       subtotal,
       discountAmount,
       finalShippingFee,
-      totalAmount: subtotal - discountAmount + finalShippingFee,
+      totalAmount: Math.max(0, subtotal - discountAmount + finalShippingFee),
       selectedItems,
       address,
       coupon,
+      loyaltyRedemption,
     };
   }
 
@@ -154,7 +186,27 @@ export class CheckoutStateUseCase {
     customerId: string,
   ): Promise<Address> {
     if (dto.address_id) {
-      return this.resolveAddress(customerId, dto.address_id);
+      const savedAddress = await this.resolveAddress(
+        customerId,
+        dto.address_id,
+      );
+
+      return {
+        ...savedAddress,
+        email: dto.email?.trim() || savedAddress.email,
+        company: dto.company?.trim() || savedAddress.company,
+        receiver_name: dto.receiver_name?.trim() || savedAddress.receiver_name,
+        first_name: dto.first_name?.trim() || savedAddress.first_name,
+        last_name: dto.last_name?.trim() || savedAddress.last_name,
+        phone: dto.phone?.trim() || savedAddress.phone,
+        address_line1: dto.address_line1?.trim() || savedAddress.address_line1,
+        address_line2: dto.address_line2?.trim() || savedAddress.address_line2,
+        city: dto.city?.trim() || savedAddress.city,
+        state: dto.state?.trim() || savedAddress.state,
+        postal_code: dto.postal_code?.trim() || savedAddress.postal_code,
+        country: dto.country?.trim() || savedAddress.country,
+        note: dto.note?.trim() || savedAddress.note,
+      };
     }
 
     if (this.hasDirectAddressInput(dto)) {

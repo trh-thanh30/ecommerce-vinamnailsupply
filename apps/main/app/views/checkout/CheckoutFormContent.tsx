@@ -1,9 +1,11 @@
 'use client';
 
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { loyaltyApi } from '@/app/api/loyalty.api';
 import { paymentApi } from '@/app/api/payment.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
-import CouponLoginToggles from '@/app/components/checkout/CouponLoginToggles';
+import CouponLoginToggles, { CustomToggleCard } from '@/app/components/checkout/CouponLoginToggles';
+import { Coins } from 'lucide-react';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
@@ -14,7 +16,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { isSilentAuthError } from '@repo/shared';
 import { Checkbox } from '@repo/ui/checkbox';
 import { useElements, useStripe } from '@stripe/react-stripe-js';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
@@ -24,6 +26,7 @@ import {
   buildPreviewAddressPayload,
   isPreviewAddressComplete,
 } from './checkout-address.utils';
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 const PREVIEW_FIELD_NAMES = [
   'billing_address_id',
@@ -64,6 +67,8 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [mounted, setMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [loyaltyPointsInput, setLoyaltyPointsInput] = useState('');
+  const [isLoyaltyOpen, setIsLoyaltyOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -75,12 +80,104 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    loyaltyRedemption: {
+      requested_points: number;
+      usable_points: number;
+      effective_points: number;
+      discount_amount: number;
+      max_discount_amount: number;
+      redemption_mode: string;
+    } | null;
   } | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<string>('');
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isStickyVisible, setIsStickyVisible] = useState(false);
   const { user, setShowAuthModal } = useAuthStore();
+  const { scrollToElement } = useScrollToOffset();
+  const { data: loyaltyData } = useQuery({
+    queryKey: ['loyalty', 'me'],
+    queryFn: async () => {
+      const response = await loyaltyApi.getMyLoyalty();
+      return response.data.data;
+    },
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const loyaltyPoints = Number(loyaltyPointsInput) || 0;
+  const hasCouponApplied = Boolean(appliedCoupon) || Boolean(previewData?.coupon_code);
+  const canUseLoyalty =
+    Boolean(user) &&
+    Boolean(loyaltyData?.setting.is_enabled) &&
+    Boolean(loyaltyData?.is_enabled_for_customer) &&
+    (loyaltyData?.balance ?? 0) >=
+      Number(loyaltyData?.setting.min_points_to_redeem ?? Number.POSITIVE_INFINITY) &&
+    (!hasCouponApplied || Boolean(loyaltyData?.setting.allow_coupon_stacking));
+  const loyaltyLimit = useMemo(() => {
+    if (!loyaltyData?.setting) {
+      return {
+        maxPointsNeeded: 0,
+        maxAllowedPoints: 0,
+        isCappedByStoreLimit: false,
+        maxDiscount: 0,
+        maxPercent: 0,
+      };
+    }
+
+    const balance = loyaltyData.balance ?? 0;
+
+    // 1. Get base subtotal
+    const subtotal = previewData ? previewData.subtotal : getSelectedTotalPrice();
+
+    // 2. Coupon discount (if applied)
+    const couponDiscount = previewData
+      ? previewData.coupon_code
+        ? previewData.discountAmount
+        : 0
+      : 0;
+    const baseSubtotal = Math.max(0, subtotal - couponDiscount);
+
+    // 3. Determine Base Amount explicitly based on Admin Settings
+    const shippingFee = previewData ? previewData.shippingFee : 0;
+    const redemptionMode = loyaltyData.setting.redemption_mode;
+
+    let baseAmount = baseSubtotal; // Default fallback
+    if (redemptionMode === 'ORDER_DISCOUNT') {
+      baseAmount = baseSubtotal + shippingFee;
+    } else if (redemptionMode === 'PRODUCT_SUBTOTAL') {
+      baseAmount = baseSubtotal;
+    }
+
+    // 4. Max discount amount
+    const maxPercent = loyaltyData.setting.max_redeem_percent ?? 0;
+    const maxDiscount = baseAmount * (maxPercent / 100);
+
+    // 5. Max useful points
+    const pointValue = Number(loyaltyData.setting.point_value) || 0.01;
+    const maxPointsNeeded = pointValue > 0 ? Math.floor(maxDiscount / pointValue) : 0;
+
+    // 6. Cap by total user balance
+    const maxAllowedPoints = Math.min(balance, maxPointsNeeded);
+    const isCappedByStoreLimit = maxPointsNeeded < balance;
+
+    return {
+      maxPointsNeeded,
+      maxAllowedPoints,
+      isCappedByStoreLimit,
+      maxDiscount,
+      maxPercent,
+    };
+  }, [loyaltyData, previewData, getSelectedTotalPrice]);
+
+  const handleLoyaltyPointsChange = (value: string) => {
+    if (!value) {
+      setLoyaltyPointsInput('');
+      return;
+    }
+
+    const points = Math.max(0, Math.floor(Number(value) || 0));
+    setLoyaltyPointsInput(String(Math.min(points, loyaltyLimit.maxAllowedPoints)));
+  };
 
   useEffect(() => {
     const handleScroll = () => setIsStickyVisible(window.scrollY > 100);
@@ -147,6 +244,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [previewFieldSignature],
   );
+  const isAddressReadyForPreview = isPreviewAddressComplete(previewFormData as CheckoutFormData);
   const prevCouponRef = useRef<string>('');
 
   useEffect(() => {
@@ -176,6 +274,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
         const payload = {
           selected_item_ids: cartItemIds,
           coupon_code: appliedCoupon || undefined,
+          loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
           ...buildPreviewAddressPayload(previewData),
         };
 
@@ -222,6 +321,20 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           toast.error(message);
           setAppliedCoupon('');
         }
+
+        if (loyaltyPoints > 0) {
+          const err = error as {
+            response?: { data?: { error?: { message?: string }; message?: string } };
+            message?: string;
+          };
+          const message =
+            err.response?.data?.error?.message ||
+            err.response?.data?.message ||
+            err.message ||
+            'Could not apply loyalty points.';
+          toast.error(message);
+          setLoyaltyPointsInput('');
+        }
       } finally {
         if (isActive) {
           setIsPreviewLoading(false);
@@ -236,9 +349,24 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       isActive = false;
       window.clearTimeout(timeoutId);
     };
-  }, [mounted, selectedItemIds, items, appliedCoupon, previewFormData]);
+  }, [
+    mounted,
+    selectedItemIds,
+    items,
+    appliedCoupon,
+    previewFormData,
+    canUseLoyalty,
+    loyaltyPoints,
+  ]);
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
+    // 1. Validate loyalty points minimum before proceeding
+    const minPoints = loyaltyData?.setting.min_points_to_redeem ?? 0;
+    if (canUseLoyalty && loyaltyPoints > 0 && loyaltyPoints < minPoints) {
+      toast.error(`Minimum ${minPoints} points required to redeem a discount.`);
+      return;
+    }
+
     const isStripeMethod = data.payment_method === 'STRIPE';
 
     if (isStripeMethod && (!stripe || !elements)) {
@@ -272,6 +400,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
 
         setTimeout(() => {
           queryClient.invalidateQueries({ queryKey: ['cart'] });
+          queryClient.invalidateQueries({ queryKey: ['loyalty', 'me'] });
         }, 2000);
 
         onSetSuccess(orderCode);
@@ -290,6 +419,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           selected_item_ids: cartItemIds,
           payment_method: 'STRIPE',
           coupon_code: appliedCoupon || undefined,
+          loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
           ...addressPayload,
         });
 
@@ -341,6 +471,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           selected_item_ids: cartItemIds,
           payment_method: 'CASH_ON_DELIVERY',
           coupon_code: appliedCoupon || undefined,
+          loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
           ...addressPayload,
         });
 
@@ -391,15 +522,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       setTimeout(() => {
         const container = document.querySelector('.billing-form-container');
         if (container) {
-          const headerHeight =
-            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-          const elementPosition = container.getBoundingClientRect().top + window.scrollY;
-          const offsetPosition = elementPosition - headerHeight - 20;
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth',
-          });
+          scrollToElement(container, { offset: 20 });
         }
       }, 50);
     } else {
@@ -408,15 +531,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
         const errorElements = document.getElementsByName(firstErrorKey);
         const errorElement = errorElements[0];
         if (errorElement) {
-          const headerHeight =
-            document.querySelector('.sticky.top-0')?.getBoundingClientRect().height || 0;
-          const elementPosition = errorElement.getBoundingClientRect().top + window.scrollY;
-          const offsetPosition = elementPosition - headerHeight - 100;
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth',
-          });
+          scrollToElement(errorElement, { offset: 100 });
         }
       }
     }
@@ -454,6 +569,108 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           )}
 
           <CouponLoginToggles onApplyCoupon={(code) => setAppliedCoupon(code)} />
+
+          {user && loyaltyData?.setting.is_enabled && loyaltyData.is_enabled_for_customer && (
+            <div className="space-y-2 mb-2">
+              <CustomToggleCard
+                icon={Coins}
+                title="LOYALTY POINTS"
+                linkText={`Available: ${(loyaltyData.balance ?? 0).toLocaleString()} points`}
+                isOpen={isLoyaltyOpen}
+                onToggle={() => setIsLoyaltyOpen(!isLoyaltyOpen)}
+              >
+                <div className="space-y-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1 grow mr-4">
+                      <p className="text-xs text-zinc-500">
+                        Use your accrued loyalty points to redeem discount on this order.
+                      </p>
+                      {!isAddressReadyForPreview && (
+                        <p className="text-xs text-amber-700">
+                          Enter your delivery address first so we can calculate the points discount.
+                        </p>
+                      )}
+                      {hasCouponApplied && !loyaltyData.setting.allow_coupon_stacking && (
+                        <p className="text-xs text-rose-600 font-medium mt-1">
+                          Loyalty points cannot be combined with coupon codes.
+                        </p>
+                      )}
+                      {loyaltyPoints > 0 &&
+                        loyaltyPoints < Number(loyaltyData.setting.min_points_to_redeem) && (
+                          <p className="text-xs text-rose-600 font-medium mt-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                            Minimum {loyaltyData.setting.min_points_to_redeem} points required.
+                          </p>
+                        )}
+                      {loyaltyLimit.maxPercent === 0 && (
+                        <p className="text-xs text-rose-600 font-medium mt-1">
+                          Loyalty point redemption is currently unavailable.
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 sm:min-w-[320px] justify-end">
+                      <input
+                        type="number"
+                        min={loyaltyData.setting.min_points_to_redeem}
+                        max={loyaltyLimit.maxAllowedPoints}
+                        step={1}
+                        value={loyaltyPointsInput}
+                        onChange={(event) => handleLoyaltyPointsChange(event.target.value)}
+                        placeholder={
+                          isAddressReadyForPreview
+                            ? `Min ${loyaltyData.setting.min_points_to_redeem}`
+                            : 'Address first'
+                        }
+                        disabled={
+                          !isAddressReadyForPreview ||
+                          !canUseLoyalty ||
+                          loyaltyLimit.maxPercent === 0
+                        }
+                        className="h-10 w-36 border border-zinc-200 px-3 text-sm outline-none focus:border-primary-400 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400"
+                      />
+                      <button
+                        type="button"
+                        className="h-10 border border-primary-400 px-4 text-xs font-semibold uppercase tracking-widest text-primary-400 transition-colors hover:bg-primary-400 hover:text-white shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                        onClick={() => setLoyaltyPointsInput(String(loyaltyLimit.maxAllowedPoints))}
+                        disabled={
+                          !canUseLoyalty ||
+                          !isAddressReadyForPreview ||
+                          loyaltyLimit.maxPercent === 0
+                        }
+                      >
+                        Use all
+                      </button>
+                      {loyaltyPointsInput && (
+                        <button
+                          type="button"
+                          className="h-10 px-3 text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-zinc-700 shrink-0"
+                          onClick={() => setLoyaltyPointsInput('')}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {loyaltyLimit.isCappedByStoreLimit &&
+                    loyaltyPoints === loyaltyLimit.maxPointsNeeded && (
+                      <div className="rounded-lg border border-primary-100 bg-primary-50/10 p-3 text-xs text-zinc-600 space-y-1">
+                        <p className="font-semibold text-primary-600 flex items-center gap-1.5">
+                          ✨ Maximum useful points applied
+                        </p>
+                        <p className="leading-relaxed text-zinc-500">
+                          The input is automatically capped at{' '}
+                          <strong>{loyaltyLimit.maxPointsNeeded.toLocaleString()} points</strong>{' '}
+                          because this is the maximum amount needed to get the highest allowable
+                          discount of {loyaltyLimit.maxPercent}% (
+                          <strong>£{loyaltyLimit.maxDiscount.toFixed(2)}</strong>) for this order.
+                          Any extra points in your balance will remain untouched.
+                        </p>
+                      </div>
+                    )}
+                </div>
+              </CustomToggleCard>
+            </div>
+          )}
 
           <div className="bg-white shadow-sm overflow-hidden">
             <BillingForm

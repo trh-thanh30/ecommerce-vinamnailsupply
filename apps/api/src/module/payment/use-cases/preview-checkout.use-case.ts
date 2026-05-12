@@ -16,6 +16,7 @@ export class PreviewCheckoutUseCase {
       totalAmount,
       coupon,
       address,
+      loyaltyRedemption,
     } = await this.checkoutStateUseCase.execute(dto, customerId, false);
 
     return {
@@ -24,6 +25,7 @@ export class PreviewCheckoutUseCase {
       shippingFee: finalShippingFee,
       totalAmount,
       coupon_code: coupon?.code ?? null,
+      loyaltyRedemption,
       address: {
         country: address.country,
         city: address.city,

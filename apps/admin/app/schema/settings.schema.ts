@@ -101,3 +101,45 @@ export const invoiceSettingSchema = z.object({
 });
 
 export type InvoiceSettingFormValues = z.infer<typeof invoiceSettingSchema>;
+
+const footerLinkSchema = z.object({
+  label: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+  href: z.string().trim().min(1, 'Required').max(500, 'Too long'),
+});
+
+const socialLinkSchema = z.object({
+  platform: z.enum(['instagram', 'facebook', 'twitter', 'youtube']),
+  href: z.string().trim().min(1, 'Required').max(500, 'Too long'),
+});
+
+export const storefrontSettingSchema = z.object({
+  home_best_sellers_limit: z.coerce.number().int().min(1).max(60),
+  home_latest_products_limit: z.coerce.number().int().min(1).max(60),
+  header_category_ids: z.array(z.string()),
+  hero_banners: z.array(
+    z.object({
+      id: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+      desktop_image_url: z.string().trim().max(1000),
+      mobile_image_url: z.string().trim().max(1000),
+      alt_text: z.string().trim().min(1, 'Alt text is required').max(160, 'Too long'),
+      is_active: z.boolean(),
+    }),
+  ),
+  footer_config: z.object({
+    brand_description: z.string().trim().min(1, 'Required').max(500, 'Too long'),
+    explore_title: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+    explore_links: z.array(footerLinkSchema).max(12),
+    information_title: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+    address: z.string().trim().min(1, 'Required').max(500, 'Too long'),
+    phone: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+    email: z.string().trim().min(1, 'Required').max(160, 'Too long'),
+    business_hours: z.array(z.string().trim().min(1, 'Required').max(80, 'Too long')).max(8),
+    newsletter_title: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+    newsletter_description: z.string().trim().min(1, 'Required').max(300, 'Too long'),
+    copyright_name: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+    copyright_note: z.string().trim().min(1, 'Required').max(160, 'Too long'),
+    social_links: z.array(socialLinkSchema).max(4),
+  }),
+});
+
+export type StorefrontSettingFormValues = z.infer<typeof storefrontSettingSchema>;

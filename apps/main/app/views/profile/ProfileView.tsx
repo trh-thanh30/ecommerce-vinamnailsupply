@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Badge } from '@repo/ui/badge';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Camera, Check, Loader2, LockKeyhole, User, X } from 'lucide-react';
+import { Camera, Check, Coins, Loader2, LockKeyhole, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -222,6 +222,10 @@ export function ProfileView() {
             <p className="font-medium text-zinc-500">
               {user?.created_at ? `Customer since ${formatMonthYear(user.created_at)}` : 'Customer'}
             </p>
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-700">
+              <Coins size={15} className="shrink-0" />
+              <span>{(user?.loyalty_points_balance ?? 0).toLocaleString()} loyalty points</span>
+            </div>
             {avatarFile && (
               <p className="max-w-[260px] truncate text-xs font-medium text-primary-500">
                 {avatarFile.name}

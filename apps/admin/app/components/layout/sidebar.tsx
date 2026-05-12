@@ -5,11 +5,13 @@ import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
 import {
   Bookmark,
+  Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Image as ImageIcon,
   LayoutDashboard,
+  MessageSquareText,
   Package,
   Settings,
   ShoppingCart,
@@ -89,6 +91,12 @@ const sidebarGroups: SidebarGroup[] = [
         icon: ShoppingCart,
       },
       {
+        label: 'Reviews',
+        href: '/reviews',
+        icon: MessageSquareText,
+        children: [{ label: 'Reports', href: '/reviews/reports' }],
+      },
+      {
         label: 'Coupons',
         href: '/coupons',
         icon: TicketPercent,
@@ -110,6 +118,11 @@ const sidebarGroups: SidebarGroup[] = [
         icon: Users,
         children: [{ label: 'Create Customer', href: '/customers/create' }],
       },
+      {
+        label: 'Wholesale Applications',
+        href: '/wholesale-applications',
+        icon: Building2,
+      },
     ],
   },
   {
@@ -121,7 +134,10 @@ const sidebarGroups: SidebarGroup[] = [
         icon: Settings,
         children: [
           { label: 'Profile Setting', href: '/settings/profile' },
+          { label: 'Storefront Setting', href: '/settings/storefront' },
+          { label: 'Banner Setting', href: '/settings/banner' },
           { label: 'Invoice Setting', href: '/settings/invoice' },
+          { label: 'Loyalty Points', href: '/settings/loyalty-points' },
         ],
       },
     ],

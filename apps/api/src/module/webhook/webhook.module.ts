@@ -3,6 +3,7 @@ import { ConfigModule, ConfigType } from '@nestjs/config';
 import { stripeConfig } from 'app/config';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { InventoryModule } from 'app/module/inventory/inventory.module';
+import { LoyaltyModule } from 'app/module/loyalty/loyalty.module';
 import { OrderModule } from 'app/module/order/order.module';
 import Stripe from 'stripe';
 import { WebhookRepository } from './repository/webhook.repository';
@@ -35,6 +36,7 @@ import { WebhookService } from './webhook.service';
     PrismaModule,
     ConfigModule.forFeature(stripeConfig),
     InventoryModule,
+    LoyaltyModule,
     OrderModule,
   ],
 })

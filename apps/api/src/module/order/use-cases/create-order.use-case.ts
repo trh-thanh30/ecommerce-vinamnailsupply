@@ -45,6 +45,7 @@ export class CreateOrderUseCase {
         status: order_status.PENDING,
         receiver_name:
           address.receiver_name || `${address.first_name} ${address.last_name}`,
+        email: address.email ?? null,
         receiver_phone: address.phone || '',
         shipping_address: buildShippingAddress(address),
         zip_code: address.postal_code,

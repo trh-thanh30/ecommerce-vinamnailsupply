@@ -28,13 +28,19 @@ export function CategoryMultiSelect({
 
   const handleToggle = useCallback(
     (categoryId: string) => {
+      const category = treeData ? findCategoryById(treeData, categoryId) : null;
+      const descendantIds = category ? collectDescendantIds(category) : [];
+      const affectedIds = [categoryId, ...descendantIds];
+      const affectedIdSet = new Set(affectedIds);
+      const isSelected = value.includes(categoryId);
+
       onChange(
-        value.includes(categoryId)
-          ? value.filter((id) => id !== categoryId)
-          : [...value, categoryId],
+        isSelected
+          ? value.filter((id) => !affectedIdSet.has(id))
+          : [...value, ...affectedIds.filter((id) => !value.includes(id))],
       );
     },
-    [value, onChange],
+    [treeData, value, onChange],
   );
 
   const categoryMap = useMemo(() => {
@@ -183,10 +189,12 @@ export function CategoryMultiSelect({
         </div>
       )}
 
-      <ScrollArea className={cn('h-48', selectedCategories.length > 0 ? 'h-32' : 'h-48')}>
-        <div className="space-y-1 py-1">
+      <ScrollArea
+        className={cn('h-100 max-h-full', selectedCategories.length > 0 ? 'h-54' : 'h-100')}
+      >
+        <div className="space-y-1 py-1 h-full">
           {filteredCategories.length === 0 ? (
-            <div className="text-center py-6 text-sm text-muted-foreground">
+            <div className="text-center flex items-center justify-center py-6 text-sm text-muted-foreground h-full">
               No categories found.
             </div>
           ) : (
@@ -300,4 +308,18 @@ function CategoryItem({ node, level, selectedIds, onToggle, disabledIds }: Categ
       )}
     </div>
   );
+}
+
+function findCategoryById(categories: CategoryTree[], id: string): CategoryTree | null {
+  for (const category of categories) {
+    if (category.id === id) return category;
+    const child = findCategoryById(category.children || [], id);
+    if (child) return child;
+  }
+
+  return null;
+}
+
+function collectDescendantIds(category: CategoryTree): string[] {
+  return (category.children || []).flatMap((child) => [child.id, ...collectDescendantIds(child)]);
 }

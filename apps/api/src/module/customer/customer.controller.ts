@@ -27,6 +27,7 @@ import { CustomerService } from './customer.service';
 import { ChangeCustomerPasswordDto } from './dto/change-customer-password.dto';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { UpdateCustomerLoyaltyDto } from './dto/update-customer-loyalty.dto';
 
 @Controller('customer')
 export class CustomerController {
@@ -70,6 +71,21 @@ export class CustomerController {
       pagination.total,
       'Customers retrieved successfully',
     );
+  }
+
+  @Get('loyalty/eligible')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  findLoyaltyEligible(@User() user: UserEntity) {
+    return this.customerService.findLoyaltyEligible(user);
+  }
+
+  @Patch('loyalty/enabled')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  updateLoyaltyEnabled(
+    @Body() dto: UpdateCustomerLoyaltyDto,
+    @User() user: UserEntity,
+  ) {
+    return this.customerService.updateLoyaltyEnabled(dto, user);
   }
 
   @Get(':id')

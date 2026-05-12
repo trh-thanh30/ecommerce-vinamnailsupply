@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   Query,
   Res,
 } from '@nestjs/common';
@@ -100,6 +101,12 @@ export class OrderController {
     @Body('status') status: order_status,
   ) {
     return this.orderAdminService.updateStatusByCode(order_code, status);
+  }
+
+  @Post('admin/:order_code/send-confirmation-email')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async sendConfirmationEmail(@Param('order_code') order_code: string) {
+    return this.orderAdminService.sendConfirmationEmailByCode(order_code);
   }
 
   @Public()
