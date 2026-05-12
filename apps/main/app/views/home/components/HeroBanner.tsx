@@ -1,6 +1,7 @@
 'use client';
 import NavigationArrow from '@/app/components/ui/NavigationArrow';
 import useSlider from '@/app/hooks/useSlider';
+import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { DEFAULT_STOREFRONT_HERO_BANNERS } from '@repo/shared';
 import { Skeleton } from '@repo/ui/skeleton';
@@ -108,23 +109,17 @@ export default function HeroSection() {
   // Mobile CSS Slider State
   const [mobileActiveIndex, setMobileActiveIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const { getNearestIndex, scrollToIndex } = useHorizontalScroll();
 
   const handleMobileScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const scrollLeft = e.currentTarget.scrollLeft;
-    const width = e.currentTarget.offsetWidth;
-    const newIndex = Math.round(scrollLeft / width);
+    const newIndex = getNearestIndex(e.currentTarget);
     if (newIndex !== mobileActiveIndex) {
       setMobileActiveIndex(newIndex);
     }
   };
 
   const scrollToMobileSlide = (index: number) => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTo({
-        left: index * scrollContainerRef.current.offsetWidth,
-        behavior: 'smooth',
-      });
-    }
+    scrollToIndex(scrollContainerRef.current, index);
   };
 
   if (isLoading) {

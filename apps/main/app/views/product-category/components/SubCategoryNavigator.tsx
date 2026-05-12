@@ -8,6 +8,7 @@ import Link from 'next/link';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import { Category } from '@repo/shared';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 
 interface SubCategoryNavigatorProps {
   parentSlug: string;
@@ -22,6 +23,7 @@ export default function SubCategoryNavigator({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
+  const { getVisibleItemCount, scrollByItems } = useHorizontalScroll();
 
   const checkScroll = useCallback(() => {
     if (scrollRef.current) {
@@ -49,16 +51,19 @@ export default function SubCategoryNavigator({
   }, [subCategories.length, checkScroll]);
 
   const scroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      // Scroll bằng bội số của item width (96px) để tránh lệch item
-      const itemWidth = 96 + 36; // w-24 (96px) + gap-x-9 (36px)
-      const visibleItems = Math.floor(scrollRef.current.clientWidth / itemWidth);
-      const scrollAmount = itemWidth * Math.max(1, visibleItems - 1);
-      scrollRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth',
-      });
-    }
+    const container = scrollRef.current;
+    if (!container) return;
+
+    // Scroll bằng bội số của item width (96px) để tránh lệch item
+    const itemWidth = 96;
+    const gap = 36;
+    const visibleItems = getVisibleItemCount(container, itemWidth, gap);
+    scrollByItems(container, {
+      direction,
+      items: Math.max(1, visibleItems - 1),
+      itemWidth,
+      gap,
+    });
   };
 
   return (

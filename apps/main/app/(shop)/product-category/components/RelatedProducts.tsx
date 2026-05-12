@@ -6,9 +6,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard, { ProductCardItem } from '@/app/components/products/ProductCard';
 
 import { useProducts } from '@/app/hooks/useProduct';
+import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 
 export default function RelatedProducts() {
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const { scrollByItems } = useHorizontalScroll();
 
   const { data: productsData, isLoading } = useProducts({
     limit: 20,
@@ -19,17 +21,9 @@ export default function RelatedProducts() {
   const products = productsData?.data;
 
   const scrollProducts = (direction: 'prev' | 'next') => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-
-    const firstItem = scroller.firstElementChild as HTMLElement | null;
-    const gap = Number.parseFloat(window.getComputedStyle(scroller).columnGap || '0');
-    const itemWidth = firstItem?.getBoundingClientRect().width ?? scroller.clientWidth;
-    const scrollAmount = (itemWidth + gap) * 5;
-
-    scroller.scrollBy({
-      left: direction === 'next' ? scrollAmount : -scrollAmount,
-      behavior: 'smooth',
+    scrollByItems(scrollerRef.current, {
+      direction,
+      items: 5,
     });
   };
 

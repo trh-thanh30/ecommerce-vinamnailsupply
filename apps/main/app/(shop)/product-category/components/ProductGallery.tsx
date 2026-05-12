@@ -6,6 +6,7 @@ import SaleBadge from './SaleBadge';
 import { useImageZoom } from '@/app/(shop)/product-category/hooks/useImageZoom';
 import ProductLightbox from './ProductLightbox';
 import { cn } from '@/lib/utils';
+import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 
 export default function ProductGallery({
   images,
@@ -21,6 +22,7 @@ export default function ProductGallery({
 
   const isManualScroll = useRef(false);
   const scrollTimeout = useRef<NodeJS.Timeout>(null);
+  const { getNearestIndex, scrollToIndex } = useHorizontalScroll();
 
   useEffect(() => {
     setIsMounted(true);
@@ -46,21 +48,13 @@ export default function ProductGallery({
   useEffect(() => {
     if (isManualScroll.current || !containerRef.current) return;
 
-    const width = containerRef.current.offsetWidth;
-    containerRef.current.scrollTo({
-      left: activeIndex * width,
-      behavior: 'smooth',
-    });
-  }, [activeIndex]);
+    scrollToIndex(containerRef.current, activeIndex);
+  }, [activeIndex, scrollToIndex]);
 
   // Handle manual scroll to update activeIndex
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     isManualScroll.current = true;
-    const scrollLeft = e.currentTarget.scrollLeft;
-    const width = e.currentTarget.offsetWidth;
-    if (width === 0) return;
-
-    const newIndex = Math.round(scrollLeft / width);
+    const newIndex = getNearestIndex(e.currentTarget);
 
     if (newIndex !== activeIndex && newIndex >= 0 && newIndex < images.length) {
       setActiveIndex(newIndex);
