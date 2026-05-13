@@ -69,22 +69,20 @@ export default function ProductGridSkeleton({
           ))}
         </div>
 
-        {/* Mobile Skeleton Slider */}
-        <div className="md:hidden flex gap-3 overflow-hidden py-4 -mx-4 px-4">
-          {Array.from({ length: Math.min(count, 2) }).map((_, i) => (
-            <div key={i} className={cn('space-y-4', gridCols === 1 ? 'min-w-full' : 'min-w-[75%]')}>
-              <div className="border border-zinc-100 bg-white shadow-sm">
-                <Skeleton className="aspect-square w-full rounded-none" />
-                <div className="p-3 text-center">
-                  <Skeleton className="mx-auto mb-2 h-3 w-2/5" />
-                  <div className="space-y-2">
-                    <Skeleton className="mx-auto h-4 w-4/5" />
-                    <Skeleton className="mx-auto h-4 w-3/5" />
-                  </div>
-                  <div className="pt-6 space-y-3">
-                    <Skeleton className="mx-auto h-6 w-24" />
-                    <Skeleton className="h-10 w-full rounded-none" />
-                  </div>
+        {/* Mobile Skeleton Grid */}
+        <div className="md:hidden grid grid-cols-2 gap-3">
+          {Array.from({ length: Math.min(count, 4) }).map((_, i) => (
+            <div key={i} className="border border-zinc-100 bg-white shadow-sm">
+              <Skeleton className="aspect-square w-full rounded-none" />
+              <div className="p-2 text-center">
+                <Skeleton className="mx-auto mb-2 h-3 w-2/5" />
+                <div className="space-y-2">
+                  <Skeleton className="mx-auto h-4 w-4/5" />
+                  <Skeleton className="mx-auto h-4 w-3/5" />
+                </div>
+                <div className="pt-4 space-y-3">
+                  <Skeleton className="mx-auto h-6 w-24" />
+                  <Skeleton className="h-10 w-full rounded-none" />
                 </div>
               </div>
             </div>

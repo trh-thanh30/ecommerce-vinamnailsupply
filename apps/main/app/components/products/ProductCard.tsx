@@ -343,10 +343,12 @@ export default function ProductCard({
   products = [],
   variant = 'default',
   className = '',
+  mobileLayout = 'grid',
 }: {
   products?: Product[];
   variant?: ProductCardVariant;
   className?: string;
+  mobileLayout?: 'grid' | 'rail';
 }) {
   if (!products || products.length === 0) {
     return null;
@@ -360,19 +362,28 @@ export default function ProductCard({
         ))}
       </div>
 
-      {/* Mobile Slider using CSS Scroll Snapping */}
-      <div className="md:hidden relative group overflow-hidden">
-        <div
-          className="grid grid-flow-col auto-cols-[75%] sm:auto-cols-[45%] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
+      {mobileLayout === 'grid' ? (
+        <div className="md:hidden grid grid-cols-2 gap-3">
           {products.map((product) => (
-            <div key={product.id} className="snap-start h-full flex flex-col">
+            <div key={product.id} className="min-w-0">
               <ProductCardItem product={product} variant={variant} />
             </div>
           ))}
         </div>
-      </div>
+      ) : (
+        <div className="md:hidden relative group overflow-hidden">
+          <div
+            className="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            {products.map((product) => (
+              <div key={product.id} className="snap-start h-full min-w-0 flex flex-col">
+                <ProductCardItem product={product} variant={variant} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

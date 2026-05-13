@@ -44,7 +44,7 @@ export default function RelatedProducts() {
       </div>
 
       <div className="md:hidden">
-        <ProductCard products={products} />
+        <ProductCard products={products} mobileLayout="rail" />
       </div>
 
       <div className="group/related hidden grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 sm:gap-5 md:grid lg:grid-cols-[48px_minmax(0,1fr)_48px]">
