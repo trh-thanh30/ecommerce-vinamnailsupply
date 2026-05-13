@@ -3,13 +3,14 @@
 import { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import ProductCard, { ProductCardItem } from '@/app/components/products/ProductCard';
+import { ProductCardItem } from '@/app/components/products/ProductCard';
 
 import { useProducts } from '@/app/hooks/useProduct';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 
 export default function RelatedProducts() {
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const mobileScrollerRef = useRef<HTMLDivElement>(null);
+  const desktopScrollerRef = useRef<HTMLDivElement>(null);
   const { scrollByItems } = useHorizontalScroll();
 
   const { data: productsData, isLoading } = useProducts({
@@ -21,9 +22,16 @@ export default function RelatedProducts() {
   const products = productsData?.data;
 
   const scrollProducts = (direction: 'prev' | 'next') => {
-    scrollByItems(scrollerRef.current, {
+    scrollByItems(desktopScrollerRef.current, {
       direction,
       items: 5,
+    });
+  };
+
+  const scrollMobileProducts = (direction: 'prev' | 'next') => {
+    scrollByItems(mobileScrollerRef.current, {
+      direction,
+      items: 2,
     });
   };
 
@@ -37,14 +45,43 @@ export default function RelatedProducts() {
 
   return (
     <div className="mt-20 border-y border-zinc-100 py-12">
-      <div className="flex items-center justify-between mb-10">
+      <div className="mb-10 flex items-center justify-between gap-4">
         <h2 className="text-[16px] md:text-[20px] font-semibold uppercase tracking-[0.2em] text-primary-500">
           Related Products
         </h2>
+
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => scrollMobileProducts('prev')}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-400 text-white shadow-lg shadow-primary-400/25 transition-all duration-300 hover:bg-primary-500 active:scale-95"
+            aria-label="Previous related products"
+          >
+            <ChevronLeft size={18} strokeWidth={2.5} />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollMobileProducts('next')}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-400 text-white shadow-lg shadow-primary-400/25 transition-all duration-300 hover:bg-primary-500 active:scale-95"
+            aria-label="Next related products"
+          >
+            <ChevronRight size={18} strokeWidth={2.5} />
+          </button>
+        </div>
       </div>
 
-      <div className="md:hidden">
-        <ProductCard products={products} mobileLayout="rail" />
+      <div className="md:hidden relative group overflow-hidden">
+        <div
+          ref={mobileScrollerRef}
+          className="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 scroll-smooth"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {products?.map((product) => (
+            <div key={product.id} className="snap-start h-full flex flex-col">
+              <ProductCardItem product={product} />
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="group/related hidden grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 sm:gap-5 md:grid lg:grid-cols-[48px_minmax(0,1fr)_48px]">
@@ -58,7 +95,7 @@ export default function RelatedProducts() {
         </button>
 
         <div
-          ref={scrollerRef}
+          ref={desktopScrollerRef}
           className="grid min-w-0 grid-flow-col auto-cols-[78%] gap-3 overflow-x-auto scroll-smooth pb-4 scrollbar-hide sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-[23%] xl:auto-cols-[calc((100%-48px)/5)]"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
