@@ -101,6 +101,7 @@ async function bootstrap() {
     console.log(
       `🗄️  Database     : ${e.DB_HOST || 'localhost'}:${e.DB_PORT || '5432'}/${e.DB_NAME || '-'}`,
     );
+
     console.log(
       `⚡ Redis         : ${e.REDIS_HOST || 'localhost'}:${e.REDIS_PORT || '6379'}`,
     );
