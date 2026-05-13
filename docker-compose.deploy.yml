@@ -109,6 +109,7 @@ services:
       - traefik.http.routers.ecommerce-main.rule=Host(`vinamnailsupply.co.uk`) || Host(`www.vinamnailsupply.co.uk`)
       - traefik.http.routers.ecommerce-main.entrypoints=websecure
       - traefik.http.routers.ecommerce-main.tls=true
+      - traefik.http.routers.ecommerce-main.tls.certresolver=letsencrypt
       - traefik.http.services.ecommerce-main.loadbalancer.server.port=3000
     depends_on:
       backend:

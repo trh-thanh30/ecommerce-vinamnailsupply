@@ -96,6 +96,7 @@ async function bootstrap() {
     console.log(
       `\n🚀 Server [${e.APP_NAME || 'API'}] running on http://0.0.0.0:${port}`,
     );
+
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log(`📋 ENV          : ${e.NODE_ENV || 'development'}`);
     console.log(
