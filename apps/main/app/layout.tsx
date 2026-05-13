@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { Poppins } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 import type { Viewport } from 'next';
 const poppins = Poppins({
@@ -85,6 +86,35 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <Script
+          id="zalo-webview-shim"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                if (typeof window === 'undefined' || window.zaloJSV2) return;
+                var noop = function () {};
+                var fallback = {
+                  call: noop,
+                  close: noop,
+                  getVersion: function () { return null; },
+                  open: noop,
+                  postMessage: noop,
+                  share: noop
+                };
+                window.zaloJSV2 = typeof Proxy === 'function'
+                  ? new Proxy(fallback, {
+                      get: function (target, prop) {
+                        return prop in target ? target[prop] : noop;
+                      }
+                    })
+                  : fallback;
+              })();
+            `,
+          }}
+        />
+      </head>
       <body
         className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins bg-white min-h-screen flex flex-col`}
       >

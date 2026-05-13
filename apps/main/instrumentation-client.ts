@@ -14,6 +14,22 @@ Sentry.init({
 
   enableLogs: true,
 
+  beforeSend(event, hint) {
+    const error = hint.originalException;
+    const message =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : event.exception?.values?.[0]?.value;
+
+    if (message?.includes("Can't find variable: zaloJSV2")) {
+      return null;
+    }
+
+    return event;
+  },
+
   integrations: [
     Sentry.replayIntegration(),
     // Optional: user feedback widget
