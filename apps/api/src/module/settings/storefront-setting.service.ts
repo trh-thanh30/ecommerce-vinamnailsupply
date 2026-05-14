@@ -42,11 +42,23 @@ export class StorefrontSettingService {
     private readonly assetsService: AssetsService,
   ) {}
 
-  getSetting() {
-    return this.prisma.storefrontSetting.upsert({
+  async getSetting() {
+    const setting = await this.prisma.storefrontSetting.upsert({
       where: { id: DEFAULT_STOREFRONT_SETTING_ID },
       update: {},
       create: DEFAULT_STOREFRONT_SETTING,
+    });
+
+    if (this.hasHeroBanners(setting.hero_banners)) {
+      return setting;
+    }
+
+    return this.prisma.storefrontSetting.update({
+      where: { id: DEFAULT_STOREFRONT_SETTING_ID },
+      data: {
+        hero_banners:
+          DEFAULT_STOREFRONT_HERO_BANNERS as unknown as Prisma.InputJsonValue,
+      },
     });
   }
 
@@ -221,6 +233,27 @@ export class StorefrontSettingService {
       return [desktopUrl, mobileUrl].filter(
         (url): url is string =>
           typeof url === 'string' && url.trim().length > 0,
+      );
+    });
+  }
+
+  private hasHeroBanners(banners: unknown): boolean {
+    if (!Array.isArray(banners)) {
+      return false;
+    }
+
+    return banners.some((banner) => {
+      if (!banner || typeof banner !== 'object') {
+        return false;
+      }
+
+      const desktopUrl = (banner as { desktop_image_url?: unknown })
+        .desktop_image_url;
+      const mobileUrl = (banner as { mobile_image_url?: unknown })
+        .mobile_image_url;
+
+      return [desktopUrl, mobileUrl].some(
+        (url) => typeof url === 'string' && url.trim().length > 0,
       );
     });
   }

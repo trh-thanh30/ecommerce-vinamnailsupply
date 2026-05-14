@@ -1,26 +1,14 @@
 'use client';
 
-import { useUploadStorefrontHeroBannerImage } from '@/app/features/settings/hooks/use-settings';
 import { type StorefrontHeroBanner } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { Skeleton } from '@repo/ui/skeleton';
 import { ImageIcon, Loader2, Plus, Save, Trash2, Upload, X } from 'lucide-react';
-import Image from 'next/image';
-import { type FormEvent } from 'react';
 import { useEffect, useState } from 'react';
-
-const emptyBanner = (index: number): StorefrontHeroBanner => ({
-  id:
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `banner_${Date.now()}_${index}`,
-  desktop_image_url: '',
-  mobile_image_url: '',
-  alt_text: `Storefront banner ${index + 1}`,
-  is_active: true,
-});
+import { toPreviewImageSrc, useStorefrontBannerForm } from './use-storefront-banner-form';
 
 interface StorefrontBannerFormProps {
   banners?: StorefrontHeroBanner[];
@@ -35,70 +23,21 @@ export function StorefrontBannerForm({
   isPending,
   onSubmit,
 }: StorefrontBannerFormProps) {
-  const uploadBanner = useUploadStorefrontHeroBannerImage();
-  const [items, setItems] = useState<StorefrontHeroBanner[]>([]);
-  const disabled = isLoading || isPending || uploadBanner.isPending;
-
-  useEffect(() => {
-    setItems(banners?.length ? banners : [emptyBanner(0)]);
-  }, [banners]);
-
-  const updateItem = <K extends keyof StorefrontHeroBanner>(
-    index: number,
-    key: K,
-    value: StorefrontHeroBanner[K],
-  ) => {
-    setItems((current) =>
-      current.map((item, itemIndex) =>
-        itemIndex === index
-          ? {
-              ...item,
-              [key]: value,
-            }
-          : item,
-      ),
-    );
-  };
-
-  const addBanner = () => {
-    setItems((current) => [...current, emptyBanner(current.length)]);
-  };
-
-  const removeBanner = (index: number) => {
-    setItems((current) =>
-      current.length > 1 ? current.filter((_, itemIndex) => itemIndex !== index) : current,
-    );
-  };
-
-  const handleUpload = async (
-    index: number,
-    key: 'desktop_image_url' | 'mobile_image_url',
-    file: File | null,
-  ) => {
-    if (!file) return;
-
-    const uploaded = await uploadBanner.mutateAsync(file);
-
-    const uploadedUrl = uploaded.url;
-    if (uploadedUrl) {
-      updateItem(index, key, uploadedUrl);
-    }
-  };
-
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    await onSubmit(
-      items
-        .map((item, index) => ({
-          ...item,
-          id: item.id || `banner_${index + 1}`,
-          alt_text: item.alt_text.trim() || `Storefront banner ${index + 1}`,
-          desktop_image_url: item.desktop_image_url.trim(),
-          mobile_image_url: item.mobile_image_url.trim(),
-        }))
-        .filter((item) => item.desktop_image_url || item.mobile_image_url),
-    );
-  };
+  const {
+    addBanner,
+    disabled,
+    handleSubmit,
+    handleUpload,
+    isUploading,
+    items,
+    removeBanner,
+    updateItem,
+  } = useStorefrontBannerForm({
+    banners,
+    isLoading,
+    isPending,
+    onSubmit,
+  });
 
   return (
     <Card>
@@ -189,7 +128,7 @@ export function StorefrontBannerForm({
               Add Banner
             </Button>
             <Button type="submit" disabled={disabled}>
-              {isPending || uploadBanner.isPending ? (
+              {isPending || isUploading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <Save className="mr-2 h-4 w-4" />
@@ -222,6 +161,12 @@ function BannerImageField({
   ratioLabel: string;
   value: string;
 }) {
+  const [isImageLoading, setIsImageLoading] = useState(Boolean(value));
+
+  useEffect(() => {
+    setIsImageLoading(Boolean(value));
+  }, [value]);
+
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
@@ -229,7 +174,21 @@ function BannerImageField({
         <div className="relative flex aspect-[16/7] items-center justify-center overflow-hidden rounded-md border bg-muted/20">
           {value ? (
             <>
-              <Image src={value} alt={label} fill unoptimized className="object-cover" />
+              {isImageLoading && (
+                <div className="absolute inset-0 z-10 bg-background">
+                  <Skeleton className="h-full w-full rounded-none" />
+                </div>
+              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={toPreviewImageSrc(value)}
+                alt={label}
+                className={`h-full w-full object-cover transition-opacity duration-200 ${
+                  isImageLoading ? 'opacity-0' : 'opacity-100'
+                }`}
+                onLoad={() => setIsImageLoading(false)}
+                onError={() => setIsImageLoading(false)}
+              />
               <Button
                 type="button"
                 variant="secondary"
