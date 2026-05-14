@@ -82,6 +82,7 @@ export const useCart = () => {
     clearSelection,
     shippingFee,
     shippingAddress,
+    clearShippingInfo,
   } = useCartStore();
 
   const toggleSelectItem = (id: string) => {
@@ -109,6 +110,7 @@ export const useCart = () => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
+      clearShippingInfo();
       toast.success('Item added to cart');
 
       if (selectedItemIds !== null && data?.id) {
@@ -139,6 +141,7 @@ export const useCart = () => {
     }) => cartApi.updateItem(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
+      clearShippingInfo();
     },
     onError: (error: unknown, variables) => {
       if (variables.previousCart) {
@@ -162,6 +165,7 @@ export const useCart = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
+      clearShippingInfo();
       toast.error('Item removed from cart');
     },
     onSettled: () => {

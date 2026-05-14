@@ -215,9 +215,9 @@ export function VariantSection({
           {variants.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 border-2 border-dashed rounded-lg text-muted-foreground">
               <Package className="h-8 w-8 mb-2 opacity-50" />
-              <p className="text-sm">No variants added yet.</p>
+              <p className="text-sm text-center">No variants added yet.</p>
               {showActions && (
-                <p className="text-xs">
+                <p className="text-xs text-center">
                   Add variants to manage different versions of this product.
                 </p>
               )}

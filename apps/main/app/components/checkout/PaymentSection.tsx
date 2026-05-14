@@ -1,6 +1,6 @@
 import { PaymentElement, useStripe } from '@stripe/react-stripe-js';
 import React from 'react';
-import toast from 'react-hot-toast';
+import { toast } from '@repo/shared';
 import { PAYMENT_CARD_ICONS, type PaymentMethodIcon } from '@/app/constants/icons';
 import ToggleCard from './ToggleCard';
 

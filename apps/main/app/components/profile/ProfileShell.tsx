@@ -75,7 +75,9 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
             <div className="sticky top-24 rounded-sm border border-zinc-100 bg-white p-2.5 shadow-xs">
               <nav className="space-y-1">
                 {sidebarItems.map((item) => {
-                  const isActive = pathname === item.href;
+                  const isActive =
+                    pathname === item.href ||
+                    (item.href !== '/profile' && pathname.startsWith(`${item.href}/`));
                   return (
                     <Link
                       key={item.href}
@@ -120,7 +122,9 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
 
       <nav className="fixed right-1.5 bottom-1.5 left-1.5 z-50 flex items-center justify-between rounded-2xl border border-zinc-100 bg-white/80 px-2 py-2 pb-safe shadow-lg backdrop-blur-xl lg:hidden">
         {sidebarItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive =
+            pathname === item.href ||
+            (item.href !== '/profile' && pathname.startsWith(`${item.href}/`));
           return (
             <Link
               key={item.href}

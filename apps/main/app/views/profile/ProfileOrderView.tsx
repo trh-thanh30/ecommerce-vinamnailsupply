@@ -32,7 +32,6 @@ import Image from 'next/image';
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
-import { OrderDetailDialog } from './components/OrderDetailDialog';
 
 interface ReviewingItem {
   productId: string;
@@ -73,8 +72,6 @@ export default function ProfileOrderView() {
   const [activeFilter, setActiveFilter] = useState('');
   const [search, setSearch] = useState('');
   const [viewType, setViewType] = useState<ProfileViewType>('card');
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [reviewingItem, setReviewingItem] = useState<ReviewingItem | null>(null);
   const router = useRouter();
 
@@ -116,8 +113,7 @@ export default function ProfileOrderView() {
   const getReviewEligibility = (itemId: string) => reviewEligibility.get(itemId);
 
   const handleOrderClick = (id: string) => {
-    setSelectedOrderId(id);
-    setIsDialogOpen(true);
+    router.push(`/profile/orders/${id}`);
   };
 
   const handleReviewClick = (e: React.MouseEvent, item: OrderItem) => {
@@ -491,22 +487,6 @@ export default function ProfileOrderView() {
           </button>
         </div>
       )}
-
-      <OrderDetailDialog
-        orderId={selectedOrderId}
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        onReview={(item, eligibility) => {
-          if (!item.product_id) return;
-          setIsDialogOpen(false);
-          setReviewingItem({
-            productId: item.product_id,
-            orderItemId: item.id,
-            productName: item.name,
-            existingReview: eligibility?.review ?? reviewEligibility.get(item.id)?.review,
-          });
-        }}
-      />
 
       <Dialog open={!!reviewingItem} onOpenChange={(open) => !open && setReviewingItem(null)}>
         <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-x-hidden overflow-y-auto rounded-none border-none p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-3xl">

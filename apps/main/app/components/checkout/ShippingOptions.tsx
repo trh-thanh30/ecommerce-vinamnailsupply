@@ -1,22 +1,101 @@
 'use client';
 
+import type { CheckoutShippingOption } from '@/app/api/payment.api';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { UseFormRegister } from 'react-hook-form';
 
 interface BillingFormProps {
   register: UseFormRegister<CheckoutFormData>;
+  shippingOptions?: CheckoutShippingOption[];
+  selectedShippingServiceId?: string;
+  onShippingServiceChange?: (serviceId: string) => void;
+  isShippingLoading?: boolean;
+  isAddressReady?: boolean;
 }
 
-export default function ShippingOptions({ register }: BillingFormProps) {
+export default function ShippingOptions({
+  register,
+  shippingOptions = [],
+  selectedShippingServiceId,
+  onShippingServiceChange,
+  isShippingLoading = false,
+  isAddressReady = false,
+}: BillingFormProps) {
+  const selectedOption = shippingOptions.find(
+    (option) => option.service.id === selectedShippingServiceId,
+  );
+
   return (
     <div className="space-y-4 animate-in fade-in duration-700 pt-4">
       {/* Additional Info Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-4 mb-2">
           <h3 className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl">
-            Additional Information
+            Shipping Method
           </h3>
           <div className="h-px grow bg-zinc-100" />
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
+            Select delivery option
+          </label>
+          <Select
+            value={selectedShippingServiceId || undefined}
+            onValueChange={onShippingServiceChange}
+            disabled={!isAddressReady || isShippingLoading || shippingOptions.length === 0}
+          >
+            <SelectTrigger className="min-h-12 w-full rounded-none border-zinc-200 bg-white px-3 py-2 text-left text-sm focus:border-primary-500 focus:ring-0 focus:ring-offset-0 focus:outline-none data-[state=open]:border-primary-500 sm:h-12">
+              {selectedOption ? (
+                <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_4.75rem] items-center gap-2 pr-2 sm:grid-cols-[minmax(0,1fr)_5rem] sm:gap-4">
+                  <span className="min-w-0 truncate whitespace-nowrap">
+                    {selectedOption.carrier.name} - {selectedOption.service.name}
+                    {selectedOption.service.id === shippingOptions[0]?.service.id
+                      ? ' (Best value)'
+                      : ''}
+                  </span>
+                  <span className="w-[4.75rem] shrink-0 text-right text-xs font-semibold text-primary-400 sm:w-20 sm:text-sm">
+                    {selectedOption.total_price === 0
+                      ? 'Free'
+                      : `£${selectedOption.total_price.toFixed(2)}`}
+                  </span>
+                </div>
+              ) : (
+                <SelectValue
+                  placeholder={
+                    isAddressReady
+                      ? isShippingLoading
+                        ? 'Loading shipping options...'
+                        : 'No shipping options available'
+                      : 'Enter delivery address first'
+                  }
+                />
+              )}
+            </SelectTrigger>
+            <SelectContent className="max-w-[calc(100vw-2rem)] rounded-none border-zinc-100 data-[state=open]:animate-none data-[state=closed]:animate-none data-[side=bottom]:translate-y-0 data-[side=top]:translate-y-0">
+              {shippingOptions.map((option, index) => (
+                <SelectItem
+                  key={option.service.id}
+                  value={option.service.id}
+                  className="pr-3 [&>span:last-child]:block [&>span:last-child]:w-full [&>span:last-child]:min-w-0"
+                >
+                  <span className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_4.75rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_5rem] sm:gap-4">
+                    <span className="min-w-0 truncate">
+                      {option.carrier.name} - {option.service.name}
+                      {index === 0 ? ' (Best value)' : ''}
+                    </span>
+                    <span className="w-[4.75rem] shrink-0 text-right text-xs font-semibold text-primary-400 sm:w-20 sm:text-sm">
+                      {option.total_price === 0 ? 'Free' : `£${option.total_price.toFixed(2)}`}
+                    </span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs font-medium text-zinc-400">
+            We default to the best value option, but you can choose another available service.
+          </p>
         </div>
 
         <div className="space-y-1.5">

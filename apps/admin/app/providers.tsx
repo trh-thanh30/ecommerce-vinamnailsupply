@@ -52,7 +52,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthInitializer />
       {children}
-      <Toaster position="top-right" />
+      <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );
 }

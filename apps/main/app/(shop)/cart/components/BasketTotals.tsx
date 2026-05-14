@@ -13,13 +13,11 @@ export default function BasketTotals() {
     getSelectedTotalPrice,
     getSelectedShippingQuoteItems,
     getShippingQuoteItems,
-    shippingFee,
-    shippingAddress,
   } = useCart();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const subtotal = getSelectedTotalPrice();
-  const total = subtotal + shippingFee;
+  const total = subtotal;
   const hasNoFreeShippingItems = getSelectedShippingQuoteItems().some(
     (item) => item.product.no_free_shipping,
   );
@@ -46,18 +44,10 @@ export default function BasketTotals() {
               Shipping
             </span>
             <div className="text-right">
-              {shippingFee === 0 ? (
-                <p className="font-semibold text-gray-900 uppercase text-xs">Free Shipping</p>
-              ) : (
-                <p className="font-semibold text-gray-900 uppercase text-xs">
-                  £{shippingFee.toFixed(2)}
-                </p>
-              )}
-              <p className="text-xs text-zinc-400 font-medium mt-1">
-                {shippingAddress
-                  ? `${shippingAddress.serviceName ? `${shippingAddress.serviceName} • ` : ''}${shippingAddress.postcode || shippingAddress.area || shippingAddress.country}`
-                  : 'Shipping to United Kingdom'}
+              <p className="font-semibold text-zinc-400 uppercase text-xs">
+                Calculated at checkout
               </p>
+              <p className="text-xs text-zinc-400 font-medium mt-1">Estimate UK rates below</p>
             </div>
           </div>
           <div className="flex justify-end mt-2">
@@ -65,7 +55,7 @@ export default function BasketTotals() {
               onClick={() => setIsDialogOpen(true)}
               className="text-xs font-semibold text-primary-400 uppercase underline hover:text-primary-600 transition-colors"
             >
-              Calculate shipping
+              Estimate shipping
             </button>
           </div>
         </div>

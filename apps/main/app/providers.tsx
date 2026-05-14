@@ -5,11 +5,10 @@ import { AuthDialog } from '@/app/components/auth/AuthDialog';
 import ScrollToTopButton from '@/app/components/layout/ScrollToTopButton';
 import { CookieConsent } from '@/app/components/ui/CookieConsent';
 import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
-import { http, setOnUnauthenticated, tokenStore } from '@repo/shared';
+import { http, setOnUnauthenticated, Toaster, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Toaster } from 'react-hot-toast';
 
 function AuthInitializer() {
   const setUser = useAuthStore((s) => s.setUser);
@@ -98,7 +97,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {children}
       <ScrollToTopButton />
       {!shouldHideCookieConsent && <CookieConsent />}
-      <Toaster />
+      <Toaster
+        closeButton
+        richColors
+        position="top-right"
+        toastOptions={{
+          duration: 2500,
+        }}
+      />
     </QueryClientProvider>
   );
 }
