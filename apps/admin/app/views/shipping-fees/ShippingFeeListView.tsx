@@ -3,6 +3,7 @@
 import ListLayOut from '@/app/components/layout/list';
 import { shippingKeys } from '@/app/features/shipping-fees/api/shipping-fee.api';
 import { ShippingFeeTable } from '@/app/features/shipping-fees/components/ShippingFeeTable';
+import { ShippingSettingsSummary } from '@/app/features/shipping-fees/components/ShippingSettingsPanel';
 import {
   ShippingGuideButton,
   ShippingGuideDialog,
@@ -32,7 +33,8 @@ export function ShippingFeeListView() {
           <div className="min-w-0">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Shipping</h2>
             <p className="text-muted-foreground">
-              Manage UK postcode zones, carriers, services, and weight-band rates.
+              Manage UK postcode zones, carriers, services, weight-band rates, and free shipping
+              rules.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -54,6 +56,8 @@ export function ShippingFeeListView() {
             </Link>
           </div>
         </div>
+
+        <ShippingSettingsSummary />
 
         <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
           <ShippingFeeTable />

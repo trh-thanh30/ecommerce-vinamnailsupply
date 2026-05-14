@@ -63,6 +63,7 @@ export class CheckoutStateUseCase {
           parcel_type: item.product.parcel_type,
           is_liquid: item.product.is_liquid,
           is_flammable: item.product.is_flammable,
+          no_free_shipping: item.product.no_free_shipping ?? false,
         },
         variant: item.variant
           ? {
@@ -74,6 +75,7 @@ export class CheckoutStateUseCase {
             }
           : null,
       })),
+      subtotal,
     );
     const shippingFee = shippingQuote.options[0]?.total_price ?? 0;
 

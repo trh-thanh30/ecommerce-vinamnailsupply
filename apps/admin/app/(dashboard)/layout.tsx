@@ -7,6 +7,7 @@ import { Navbar } from '../components/layout/navbar';
 import { Sidebar } from '../components/layout/sidebar';
 import { isSidebarCollapsedAtom, isSidebarMobileOpenAtom } from '../store/sidebar';
 import { AuthGuard } from '../components/auth/AuthGuard';
+import { SeedAdminCredentialsDialog } from '../components/auth/SeedAdminCredentialsDialog';
 import { useEffect, useRef } from 'react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -74,6 +75,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="mx-auto min-w-0">{children}</div>
           </main>
         </div>
+        <SeedAdminCredentialsDialog />
       </div>
     </AuthGuard>
   );

@@ -1,13 +1,14 @@
 import { PaymentElement, useStripe } from '@stripe/react-stripe-js';
 import React from 'react';
 import toast from 'react-hot-toast';
+import { PAYMENT_CARD_ICONS, type PaymentMethodIcon } from '@/app/constants/icons';
 import ToggleCard from './ToggleCard';
 
 interface PaymentOption {
   id: string;
   title: string;
   description: string;
-  icons?: string[];
+  icons?: PaymentMethodIcon[];
 }
 
 const paymentOptions: PaymentOption[] = [
@@ -15,11 +16,7 @@ const paymentOptions: PaymentOption[] = [
     id: 'STRIPE',
     title: 'Card, Apple Pay or Google Pay',
     description: 'Pay securely with a card or supported wallet via Stripe.',
-    icons: [
-      'https://www.hollywoodnailssupply.co.uk/wp-content/plugins/woocommerce-square/build/images/card-visa.svg',
-      'https://www.hollywoodnailssupply.co.uk/wp-content/plugins/woocommerce-square/build/images/card-mastercard.svg',
-      'https://www.hollywoodnailssupply.co.uk/wp-content/plugins/woocommerce-square/build/images/card-amex.svg',
-    ],
+    icons: PAYMENT_CARD_ICONS,
   },
   {
     id: 'CASH_ON_DELIVERY',
@@ -30,8 +27,6 @@ const paymentOptions: PaymentOption[] = [
 ];
 
 function StripePaymentField() {
-  // useStripe returns null when called outside an Elements provider
-  // (i.e., when NEXT_PUBLIC_STRIPE_PUBLIC_KEY is missing/invalid)
   const stripe = useStripe();
 
   if (!stripe) {

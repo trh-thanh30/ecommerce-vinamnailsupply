@@ -151,6 +151,7 @@ export class UpdateProductUseCase {
           parcel_type: effectiveDto.parcel_type,
           is_liquid: effectiveDto.is_liquid,
           is_flammable: effectiveDto.is_flammable,
+          no_free_shipping: effectiveDto.no_free_shipping,
           status: effectiveDto.status,
           is_featured: effectiveDto.is_featured,
           ...((effectiveDto.images || files?.images?.length) && {

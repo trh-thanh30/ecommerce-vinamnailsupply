@@ -2,14 +2,15 @@
 import FormWholesale from '@/app/(shop)/product-category/components/FormWholesale';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
+import StarRating from '@/app/components/ui/StarRating';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
+import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
 import { formatPrice } from '@/lib/utils';
 import { DEFAULT_STOREFRONT_FOOTER_CONFIG, type Product } from '@repo/shared';
 import { Facebook, Instagram, Mail, RefreshCw, ShieldCheck, Truck, Twitter } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import StarRating from '@/app/components/ui/StarRating';
 import QuantitySelector from './QuantitySelector';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
@@ -42,6 +43,10 @@ export default function ProductInfo({
   const [showWholesaleModal, setShowWholesaleModal] = useState(false);
   const { data: storefrontSetting } = useStorefrontSetting();
   const footerConfig = storefrontSetting?.footer_config ?? DEFAULT_STOREFRONT_FOOTER_CONFIG;
+  const descriptionHtml = useMemo(
+    () => rewriteLegacyStoreLinks(product.short_desc || product.description || ''),
+    [product.description, product.short_desc],
+  );
 
   const quantity = controlledQuantity ?? localQuantity;
   const setQuantity = controlledSetQuantity ?? setLocalQuantity;
@@ -183,7 +188,7 @@ export default function ProductInfo({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <header className={isHorizontal ? 'space-y-3' : 'space-y-3'}>
         {isHorizontal && (
           <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -426,11 +431,11 @@ export default function ProductInfo({
       {!isList && (
         <div className={isList ? 'space-y-4' : 'space-y-6'}>
           <div
-            className="text-[13px] md:text-[14px] text-zinc-600 leading-relaxed font-medium max-w-2xl
-                      [&_p]:mb-4 [&_ul]:space-y-2 [&_ul]:mb-4 [&_li]:relative [&_li]:pl-6 
+            className="max-w-2xl overflow-hidden wrap-break-word text-[13px] font-medium leading-relaxed text-zinc-600 md:text-[14px]
+                      **:max-w-full **:wrap-break-word [&_a]:break-all [&_p]:mb-4 [&_ul]:mb-4 [&_ul]:space-y-2 [&_li]:relative [&_li]:pl-6
                       [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-zinc-400"
             dangerouslySetInnerHTML={{
-              __html: product.short_desc || product.description || '',
+              __html: descriptionHtml,
             }}
           />
         </div>
@@ -472,7 +477,7 @@ export default function ProductInfo({
                 ? 'w-full md:w-52 bg-primary-500 hover:bg-primary-600 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
                 : isHorizontal
                   ? 'flex-1 h-12 text-[12px] font-black uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
-                  : 'flex-1 h-12 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-[140px]'
+                  : 'flex-1 h-12 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-35'
             }
           />
         </div>

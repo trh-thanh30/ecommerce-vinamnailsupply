@@ -27,6 +27,7 @@ export const productSchema = z
     parcel_type: z.enum(['LETTER', 'LARGE_LETTER', 'SMALL_PARCEL']).optional(),
     is_liquid: z.boolean().optional(),
     is_flammable: z.boolean().optional(),
+    no_free_shipping: z.boolean().optional(),
     status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
     is_featured: z.boolean(),
     is_tracking: z.boolean().optional(),

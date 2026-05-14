@@ -17,18 +17,21 @@ interface CalculateShippingDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cartItems: ShippingQuoteCartItem[];
+  subtotal: number;
 }
 
 export function CalculateShippingDialog({
   open,
   onOpenChange,
   cartItems,
+  subtotal,
 }: CalculateShippingDialogProps) {
   const [postcode, setPostcode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [options, setOptions] = useState<ShippingQuoteOption[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const setShippingInfo = useCartStore((state) => state.setShippingInfo);
+  const selectedCartItems = cartItems.filter((item) => item.is_selected !== false);
 
   const handleCalculate = async () => {
     if (!postcode.trim()) {
@@ -41,6 +44,7 @@ export function CalculateShippingDialog({
     try {
       const quote = await shippingApi.getQuote({
         postcode,
+        subtotal,
         cartItems,
       });
 
@@ -121,7 +125,7 @@ export function CalculateShippingDialog({
                     </div>
                   </div>
                   <span className="shrink-0 text-sm font-bold text-zinc-900">
-                    £{option.total_price.toFixed(2)}
+                    {option.total_price === 0 ? 'Free' : `£${option.total_price.toFixed(2)}`}
                   </span>
                 </button>
               ))}
@@ -131,7 +135,7 @@ export function CalculateShippingDialog({
         <DialogFooter className="mt-6">
           <Button
             onClick={handleCalculate}
-            disabled={isLoading || cartItems.length === 0}
+            disabled={isLoading || selectedCartItems.length === 0}
             className="w-full bg-primary-400 hover:bg-primary-500 text-white uppercase text-xs font-bold py-6 rounded-none transition-all shadow-md active:scale-[0.98]"
           >
             {isLoading ? (

@@ -78,12 +78,12 @@ export default function ProductDetailView() {
 
       <div className="flex flex-col gap-16 lg:gap-24">
         {/* Main Content Area: Gallery & Info (50/50 Split) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start relative">
-          <div className="lg:sticky lg:top-24 z-10">
+        <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12 items-start relative">
+          <div className="min-w-0 lg:sticky lg:top-24 z-10">
             <ProductGallery images={product.images} discount={discount} />
           </div>
 
-          <div className="lg:pl-4 xl:pl-8 flex flex-col">
+          <div className="min-w-0 lg:pl-4 xl:pl-8 flex flex-col">
             <ProductInfo
               product={product}
               quantity={quantity}

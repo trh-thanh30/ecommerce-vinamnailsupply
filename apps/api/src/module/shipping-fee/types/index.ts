@@ -1,5 +1,6 @@
 export interface ShippingQuoteCartItem {
   quantity: number;
+  is_selected?: boolean;
   product: {
     id: string;
     name?: string | null;
@@ -11,6 +12,7 @@ export interface ShippingQuoteCartItem {
     parcel_type?: string | null;
     is_liquid?: boolean;
     is_flammable?: boolean;
+    no_free_shipping?: boolean;
   };
   variant?: {
     id: string;
@@ -57,6 +59,14 @@ export interface ShippingQuote {
   restricted_goods?: {
     contains_liquid: boolean;
     contains_flammable: boolean;
+  };
+  free_shipping?: {
+    enabled: boolean;
+    min_order_value: number;
+    eligible: boolean;
+    applied: boolean;
+    remaining_amount: number;
+    has_excluded_items: boolean;
   };
   parcel_groups?: ParcelGroup[];
   options: ShippingQuoteOption[];

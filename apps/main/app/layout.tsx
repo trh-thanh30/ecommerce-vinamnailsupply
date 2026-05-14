@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { Poppins } from 'next/font/google';
+import { Suspense } from 'react';
 import Script from 'next/script';
+import Analytics from './analytics';
 import './globals.css';
+import GAListener from './ga-listener';
 import type { Viewport } from 'next';
 const poppins = Poppins({
   subsets: ['latin'],
@@ -118,6 +121,10 @@ export default function RootLayout({
       <body
         className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins bg-white min-h-screen flex flex-col`}
       >
+        <Analytics />
+        <Suspense fallback={null}>
+          <GAListener />
+        </Suspense>
         <Providers>{children}</Providers>
       </body>
     </html>

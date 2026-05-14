@@ -33,7 +33,11 @@ export class ShippingController {
     summary: 'Get UK shipping quote by postcode, parcel type, and cart items',
   })
   getQuote(@Body() dto: GetShippingQuoteDto): Promise<any> {
-    return this.shippingService.getShippingQuote(dto.postcode, dto.cartItems);
+    return this.shippingService.getShippingQuote(
+      dto.postcode,
+      dto.cartItems,
+      dto.subtotal,
+    );
   }
 
   @Get('zones')

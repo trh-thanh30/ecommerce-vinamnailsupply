@@ -1,5 +1,6 @@
 'use client';
 
+import type { PaymentMethodIcon } from '@/app/constants/icons';
 import { cn } from '@/lib/utils';
 import { CheckCircle2, Circle, CreditCard, HandCoins } from 'lucide-react';
 import Image from 'next/image';
@@ -8,7 +9,7 @@ interface ToggleCardProps {
   id: string;
   title: string;
   description: string;
-  icons?: string[];
+  icons?: PaymentMethodIcon[];
   isSelected: boolean;
   onSelect: (id: string) => void;
 }
@@ -90,15 +91,24 @@ export default function ToggleCard({
           >
             <div className="overflow-hidden">
               <div className="flex gap-2">
-                {icons?.map((icon, idx) => (
+                {icons?.map((item) => (
                   <div
-                    key={idx}
+                    key={item.label}
                     className={cn(
-                      'h-5 w-8 relative opacity-80 transition-all duration-700 delay-100',
+                      'flex h-9 min-w-14 items-center justify-center transition-all duration-700 delay-100',
                       isSelected ? 'translate-y-0 scale-100' : 'translate-y-4 scale-90',
                     )}
+                    aria-label={item.label}
+                    title={item.label}
                   >
-                    <Image src={icon} alt="card-icon" fill className="object-contain" />
+                    <Image
+                      src={item.src}
+                      alt={item.label}
+                      width={68}
+                      height={34}
+                      className="h-8 w-auto object-contain"
+                      quality={100}
+                    />
                   </div>
                 ))}
               </div>

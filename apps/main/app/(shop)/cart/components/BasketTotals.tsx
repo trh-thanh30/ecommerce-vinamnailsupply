@@ -12,6 +12,7 @@ export default function BasketTotals() {
     getSelectedItemCount,
     getSelectedTotalPrice,
     getSelectedShippingQuoteItems,
+    getShippingQuoteItems,
     shippingFee,
     shippingAddress,
   } = useCart();
@@ -19,6 +20,9 @@ export default function BasketTotals() {
 
   const subtotal = getSelectedTotalPrice();
   const total = subtotal + shippingFee;
+  const hasNoFreeShippingItems = getSelectedShippingQuoteItems().some(
+    (item) => item.product.no_free_shipping,
+  );
 
   return (
     <div className="bg-white p-6 md:p-8 shadow-sm h-full flex flex-col">
@@ -90,13 +94,14 @@ export default function BasketTotals() {
           showIcon={false}
         />
 
-        <ShippingPromoSlider subtotal={subtotal} />
+        <ShippingPromoSlider subtotal={subtotal} hasNoFreeShippingItems={hasNoFreeShippingItems} />
       </div>
 
       <CalculateShippingDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
-        cartItems={getSelectedShippingQuoteItems()}
+        cartItems={getShippingQuoteItems()}
+        subtotal={subtotal}
       />
     </div>
   );

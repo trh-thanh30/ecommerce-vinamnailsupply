@@ -1,16 +1,105 @@
 import type { MetadataRoute } from 'next';
+import type { Category, Product } from '@repo/shared';
 
-const siteUrl = 'https://vinamnailsupply.co.uk';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vinamnailsupply.co.uk';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+export const revalidate = 3600;
 
-  const routes = ['/', '/shop', '/contact', '/about'];
+type SitemapEntry = MetadataRoute.Sitemap[number];
 
-  return routes.map((path) => ({
-    url: `${siteUrl}${path}`,
-    lastModified,
-    changeFrequency: path === '/' ? 'daily' : 'weekly',
-    priority: path === '/' ? 1 : 0.7,
-  }));
+interface PaginatedApiResponse<T> {
+  data: T[];
+  pagination?: {
+    total?: number;
+    totalPages?: number;
+  };
+}
+
+interface ApiResponse<T> {
+  data?: T;
+}
+
+const toAbsoluteUrl = (path: string) => new URL(path, SITE_URL).toString();
+const toApiUrl = (path: string) => `${API_URL.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
+
+const createEntry = (
+  path: string,
+  options?: Partial<Pick<SitemapEntry, 'lastModified' | 'changeFrequency' | 'priority'>>,
+): SitemapEntry => ({
+  url: toAbsoluteUrl(path),
+  lastModified: options?.lastModified ?? new Date(),
+  changeFrequency: options?.changeFrequency ?? 'weekly',
+  priority: options?.priority ?? 0.7,
+});
+
+const fetchJson = async <T>(path: string): Promise<T | null> => {
+  try {
+    const response = await fetch(toApiUrl(path), {
+      next: { revalidate },
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+};
+
+const flattenCategories = (categories: Category[] = []): Category[] =>
+  categories.flatMap((category) => [category, ...flattenCategories(category.children ?? [])]);
+
+const getProductEntries = async (): Promise<SitemapEntry[]> => {
+  const products = await fetchJson<PaginatedApiResponse<Product>>('/products?limit=1000');
+
+  return (products?.data ?? [])
+    .filter((product) => product.slug)
+    .map((product) =>
+      createEntry(`/product/${product.slug}`, {
+        lastModified: product.updated_at ? new Date(product.updated_at) : new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.8,
+      }),
+    );
+};
+
+const getCategoryEntries = async (): Promise<SitemapEntry[]> => {
+  const response = await fetchJson<ApiResponse<Category[]>>('/categories/tree');
+  const categories = flattenCategories(response?.data ?? []);
+
+  return categories
+    .filter((category) => category.slug && category.is_active)
+    .map((category) =>
+      createEntry(`/product-category/${category.slug}`, {
+        lastModified: category.updated_at ? new Date(category.updated_at) : new Date(),
+        changeFrequency: 'weekly',
+        priority: category.parent_id ? 0.65 : 0.75,
+      }),
+    );
+};
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const staticRoutes: SitemapEntry[] = [
+    createEntry('/', { changeFrequency: 'daily', priority: 1 }),
+    createEntry('/shop', { changeFrequency: 'daily', priority: 0.9 }),
+    createEntry('/product-category', { changeFrequency: 'daily', priority: 0.9 }),
+    createEntry('/new-product', { changeFrequency: 'daily', priority: 0.8 }),
+    createEntry('/about', { priority: 0.6 }),
+    createEntry('/contact', { priority: 0.6 }),
+    createEntry('/faqs', { priority: 0.5 }),
+    createEntry('/shipping', { priority: 0.5 }),
+    createEntry('/privacy', { changeFrequency: 'monthly', priority: 0.3 }),
+    createEntry('/terms', { changeFrequency: 'monthly', priority: 0.3 }),
+    createEntry('/cookies', { changeFrequency: 'monthly', priority: 0.3 }),
+  ];
+
+  const [categoryEntries, productEntries] = await Promise.all([
+    getCategoryEntries(),
+    getProductEntries(),
+  ]);
+
+  return [...staticRoutes, ...categoryEntries, ...productEntries];
 }

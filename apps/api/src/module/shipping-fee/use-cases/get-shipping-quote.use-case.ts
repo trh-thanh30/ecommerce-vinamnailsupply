@@ -8,6 +8,7 @@ import {
   ShippingQuote,
   ShippingQuoteCartItem,
 } from 'app/module/shipping-fee/types';
+import { ShippingSettingService } from 'app/module/shipping-setting/shipping-setting.service';
 import { ShippingRepository } from '../repository/shipping-fee.repository';
 
 type ActiveShippingZone = Awaited<
@@ -34,19 +35,37 @@ type ShippingServiceRateGroup = {
 export class GetShippingQuoteUseCase {
   private readonly logger = new Logger(GetShippingQuoteUseCase.name);
 
-  constructor(private readonly shippingRepository: ShippingRepository) {}
+  constructor(
+    private readonly shippingRepository: ShippingRepository,
+    private readonly shippingSettingService: ShippingSettingService,
+  ) {}
 
   async execute(
     postcode: string,
     cartItems: ShippingQuoteCartItem[],
+    subtotal = 0,
   ): Promise<ShippingQuote> {
-    const physicalItems = cartItems.filter(
+    const selectedItems = cartItems.filter(
+      (item) => item.is_selected !== false,
+    );
+    const physicalItems = selectedItems.filter(
       (item) => item.product.is_physical !== false,
     );
 
     if (physicalItems.length === 0) {
-      return { postcode, zone: null, options: [] };
+      return {
+        postcode,
+        zone: null,
+        free_shipping: await this.resolveFreeShipping([], subtotal, false),
+        options: [],
+      };
     }
+
+    const freeShipping = await this.resolveFreeShipping(
+      physicalItems,
+      subtotal,
+      false,
+    );
 
     const zone = await this.detectZone(postcode);
     if (!zone) {
@@ -62,6 +81,10 @@ export class GetShippingQuoteUseCase {
           contains_flammable: physicalItems.some(
             (item) => item.product.is_flammable,
           ),
+        },
+        free_shipping: {
+          ...freeShipping,
+          applied: false,
         },
         parcel_groups: this.groupByParcelType(physicalItems),
         options: [],
@@ -121,10 +144,14 @@ export class GetShippingQuoteUseCase {
           name: option.service.name,
           description: option.service.description,
         },
-        total_price: Number(option.totalPrice.toFixed(2)),
+        total_price: freeShipping.eligible
+          ? 0
+          : Number(option.totalPrice.toFixed(2)),
         parcel_rates: option.parcelRates,
       }))
       .sort((a, b) => a.total_price - b.total_price);
+
+    const appliedFreeShipping = freeShipping.eligible && options.length > 0;
 
     return {
       postcode,
@@ -138,8 +165,36 @@ export class GetShippingQuoteUseCase {
         contains_liquid: containsLiquid,
         contains_flammable: containsFlammable,
       },
+      free_shipping: {
+        ...freeShipping,
+        applied: appliedFreeShipping,
+      },
       parcel_groups: parcelGroups,
       options,
+    };
+  }
+
+  private async resolveFreeShipping(
+    items: ShippingQuoteCartItem[],
+    subtotal: number,
+    applied: boolean,
+  ) {
+    const setting = await this.shippingSettingService.getDefault();
+    const enabled = setting?.free_shipping_enabled ?? true;
+    const minOrderValue = Number(setting?.free_shipping_min_order_value ?? 50);
+    const hasExcludedItems = items.some(
+      (item) => item.product.no_free_shipping,
+    );
+    const remainingAmount = Math.max(minOrderValue - subtotal, 0);
+    const eligible = enabled && !hasExcludedItems && remainingAmount === 0;
+
+    return {
+      enabled,
+      min_order_value: minOrderValue,
+      eligible,
+      applied,
+      remaining_amount: Number(remainingAmount.toFixed(2)),
+      has_excluded_items: hasExcludedItems,
     };
   }
 

@@ -26,8 +26,9 @@ export class ShippingService {
   getShippingQuote(
     postcode: string,
     cartItems: ShippingQuoteCartItem[],
+    subtotal?: number,
   ): Promise<ShippingQuote> {
-    return this.getShippingQuoteUseCase.execute(postcode, cartItems);
+    return this.getShippingQuoteUseCase.execute(postcode, cartItems, subtotal);
   }
 
   findZones() {

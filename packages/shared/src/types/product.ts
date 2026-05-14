@@ -35,6 +35,7 @@ export interface Product {
   parcel_type: string | null;
   is_liquid: boolean;
   is_flammable: boolean;
+  no_free_shipping: boolean;
   quantity: number;
   tags: { name: string }[];
   status: ProductStatus;
@@ -101,6 +102,7 @@ export type CreateProductPayload = {
   parcel_type?: string;
   is_liquid?: boolean;
   is_flammable?: boolean;
+  no_free_shipping?: boolean;
   tags?: string[];
   slug?: string;
   is_tracking?: boolean;

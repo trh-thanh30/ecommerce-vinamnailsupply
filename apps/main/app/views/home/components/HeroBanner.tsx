@@ -11,77 +11,30 @@ import { useMemo, useRef, useState } from 'react';
 export default function HeroSection() {
   const { data: storefrontSetting, isLoading } = useStorefrontSetting();
 
-  const savedBannerSlots = useMemo(() => {
+  const heroBanners = useMemo(() => {
     const savedBanners = storefrontSetting?.hero_banners ?? [];
-
-    return savedBanners.map((banner, index) => {
-      const defaultBanner = DEFAULT_STOREFRONT_HERO_BANNERS[index];
-      const desktopImage =
-        banner.desktop_image_url && banner.desktop_image_url !== defaultBanner?.desktop_image_url
-          ? banner.desktop_image_url
-          : '';
-      const mobileImage =
-        banner.mobile_image_url && banner.mobile_image_url !== defaultBanner?.mobile_image_url
-          ? banner.mobile_image_url
-          : '';
-
-      return {
-        id: banner.id || defaultBanner?.id || `banner_${index + 1}`,
-        desktopImage,
-        mobileImage,
-        altText: banner.alt_text || defaultBanner?.alt_text || `Storefront banner ${index + 1}`,
-        isActive: banner.is_active !== false,
-      };
-    });
+    return savedBanners.length ? savedBanners : DEFAULT_STOREFRONT_HERO_BANNERS;
   }, [storefrontSetting]);
 
-  const hasUploadedBanners = useMemo(
-    () =>
-      savedBannerSlots.some(
-        (banner) => banner.isActive && (banner.desktopImage || banner.mobileImage),
-      ),
-    [savedBannerSlots],
-  );
-
   const desktopSlides = useMemo(() => {
-    if (!hasUploadedBanners) {
-      return DEFAULT_STOREFRONT_HERO_BANNERS.filter(
-        (banner) => banner.is_active && banner.desktop_image_url,
-      ).map((banner, index) => ({
+    return heroBanners
+      .filter((banner) => banner.is_active && banner.desktop_image_url)
+      .map((banner, index) => ({
         id: banner.id || `desktop_banner_${index + 1}`,
         desktopImage: banner.desktop_image_url,
         altText: banner.alt_text || `Storefront banner ${index + 1}`,
       }));
-    }
-
-    return savedBannerSlots
-      .filter((banner) => banner.isActive && banner.desktopImage)
-      .map((banner) => ({
-        id: banner.id,
-        desktopImage: banner.desktopImage,
-        altText: banner.altText,
-      }));
-  }, [hasUploadedBanners, savedBannerSlots]);
+  }, [heroBanners]);
 
   const mobileSlides = useMemo(() => {
-    if (!hasUploadedBanners) {
-      return DEFAULT_STOREFRONT_HERO_BANNERS.filter(
-        (banner) => banner.is_active && banner.mobile_image_url,
-      ).map((banner, index) => ({
+    return heroBanners
+      .filter((banner) => banner.is_active && banner.mobile_image_url)
+      .map((banner, index) => ({
         id: banner.id || `mobile_banner_${index + 1}`,
         mobileImage: banner.mobile_image_url,
         altText: banner.alt_text || `Storefront banner ${index + 1}`,
       }));
-    }
-
-    return savedBannerSlots
-      .filter((banner) => banner.isActive && banner.mobileImage)
-      .map((banner) => ({
-        id: banner.id,
-        mobileImage: banner.mobileImage,
-        altText: banner.altText,
-      }));
-  }, [hasUploadedBanners, savedBannerSlots]);
+  }, [heroBanners]);
 
   // Clone slides for infinite loop (used by desktop JS slider)
   const slides = useMemo(() => {
