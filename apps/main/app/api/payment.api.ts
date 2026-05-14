@@ -20,6 +20,18 @@ export interface CreatePaymentIntentDto {
   postal_code?: string;
   order_id?: string;
   company?: string;
+  shipping_service_id?: string;
+}
+
+export interface CheckoutShippingOption {
+  carrier: { id: string; code: string; name: string };
+  service: { id: string; code: string; name: string; description?: string | null };
+  total_price: number;
+  parcel_rates: Array<{
+    parcel_type: string;
+    chargeable_weight: number;
+    price: number;
+  }>;
 }
 
 // Backend returns: { success: true, data: { order, payment }, meta: {...} }
@@ -46,6 +58,8 @@ export interface CheckoutPreviewResponse {
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    shippingOptions: CheckoutShippingOption[];
+    selectedShippingServiceId: string | null;
     loyaltyRedemption: {
       requested_points: number;
       usable_points: number;

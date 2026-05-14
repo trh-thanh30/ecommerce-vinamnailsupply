@@ -77,7 +77,19 @@ export class CheckoutStateUseCase {
       })),
       subtotal,
     );
-    const shippingFee = shippingQuote.options[0]?.total_price ?? 0;
+    const selectedShippingOption = dto.shipping_service_id
+      ? shippingQuote.options.find(
+          (option) => option.service.id === dto.shipping_service_id,
+        )
+      : shippingQuote.options[0];
+
+    if (dto.shipping_service_id && !selectedShippingOption) {
+      throw new BadRequestError(
+        'Selected shipping option is not available for this address',
+      );
+    }
+
+    const shippingFee = selectedShippingOption?.total_price ?? 0;
 
     let discountAmount = 0;
     let finalShippingFee = shippingFee;
@@ -147,6 +159,8 @@ export class CheckoutStateUseCase {
       address,
       coupon,
       loyaltyRedemption,
+      shippingQuote,
+      selectedShippingOption,
     };
   }
 

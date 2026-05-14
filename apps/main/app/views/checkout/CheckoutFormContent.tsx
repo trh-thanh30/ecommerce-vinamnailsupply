@@ -2,7 +2,7 @@
 
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { loyaltyApi } from '@/app/api/loyalty.api';
-import { paymentApi } from '@/app/api/payment.api';
+import { paymentApi, type CheckoutShippingOption } from '@/app/api/payment.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
 import CouponLoginToggles, { CustomToggleCard } from '@/app/components/checkout/CouponLoginToggles';
 import { Coins } from 'lucide-react';
@@ -13,14 +13,13 @@ import { useCart } from '@/app/hooks/useCart';
 import { CheckoutFormData, checkoutSchema } from '@/app/schema/billingform.schema';
 import mapStripeError from '@/lib/constants/stripe-code';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { isSilentAuthError } from '@repo/shared';
+import { isSilentAuthError, toast } from '@repo/shared';
 import { Checkbox } from '@repo/ui/checkbox';
 import { useElements, useStripe } from '@stripe/react-stripe-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
-import toast from 'react-hot-toast';
 import {
   buildCheckoutAddressPayload,
   buildPreviewAddressPayload,
@@ -69,6 +68,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [loyaltyPointsInput, setLoyaltyPointsInput] = useState('');
   const [isLoyaltyOpen, setIsLoyaltyOpen] = useState(false);
+  const [selectedShippingServiceId, setSelectedShippingServiceId] = useState<string>('');
 
   useEffect(() => {
     setMounted(true);
@@ -80,6 +80,8 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     shippingFee: number;
     totalAmount: number;
     coupon_code: string | null;
+    shippingOptions: CheckoutShippingOption[];
+    selectedShippingServiceId: string | null;
     loyaltyRedemption: {
       requested_points: number;
       usable_points: number;
@@ -275,12 +277,22 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           selected_item_ids: cartItemIds,
           coupon_code: appliedCoupon || undefined,
           loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
+          shipping_service_id: selectedShippingServiceId || undefined,
           ...buildPreviewAddressPayload(previewData),
         };
 
         const response = await paymentApi.previewCheckout(payload);
         if (isActive && response.data.success) {
-          setPreviewData(response.data.data);
+          const nextPreviewData = response.data.data;
+          setPreviewData(nextPreviewData);
+
+          const nextOptions = nextPreviewData.shippingOptions || [];
+          const selectedStillAvailable = nextOptions.some(
+            (option) => option.service.id === selectedShippingServiceId,
+          );
+          if (!selectedShippingServiceId || !selectedStillAvailable) {
+            setSelectedShippingServiceId(nextPreviewData.selectedShippingServiceId || '');
+          }
 
           if (appliedCoupon && appliedCoupon !== prevCouponRef.current) {
             if (response.data.data.coupon_code) {
@@ -357,6 +369,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     previewFormData,
     canUseLoyalty,
     loyaltyPoints,
+    selectedShippingServiceId,
   ]);
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
@@ -387,8 +400,10 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
 
       const addressPayload = buildCheckoutAddressPayload(data);
 
-      const handleSuccessRedirect = (msg: string, orderCode: string) => {
-        toast.success(msg);
+      const handleSuccessRedirect = (orderCode: string) => {
+        toast.success('Order placed successfully', {
+          description: `Order #${orderCode} has been created.`,
+        });
         queryClient.setQueryData(['cart'], (oldData: { items: { id: string }[] } | undefined) => {
           if (!oldData) return oldData;
           return {
@@ -420,6 +435,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           payment_method: 'STRIPE',
           coupon_code: appliedCoupon || undefined,
           loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
+          shipping_service_id: selectedShippingServiceId || undefined,
           ...addressPayload,
         });
 
@@ -428,7 +444,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
 
         if (!client_secret) {
           if (previewData?.totalAmount === 0 || Number(response.data.data.payment.amount) === 0) {
-            handleSuccessRedirect('🎉 Order placed successfully!', order_code);
+            handleSuccessRedirect(order_code);
             return;
           }
 
@@ -465,18 +481,19 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           return;
         }
 
-        handleSuccessRedirect('🎉 Order placed successfully!', order_code);
+        handleSuccessRedirect(order_code);
       } else {
         const response = await paymentApi.createPaymentIntent({
           selected_item_ids: cartItemIds,
           payment_method: 'CASH_ON_DELIVERY',
           coupon_code: appliedCoupon || undefined,
           loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
+          shipping_service_id: selectedShippingServiceId || undefined,
           ...addressPayload,
         });
 
         const { order_code } = response.data.data.order;
-        handleSuccessRedirect('🎉 Order placed successfully!', order_code);
+        handleSuccessRedirect(order_code);
       }
     } catch (error: unknown) {
       console.error('[Checkout] onSubmit error:', error);
@@ -683,7 +700,14 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           </div>
 
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
-            <ShippingOptions register={register} />
+            <ShippingOptions
+              register={register}
+              shippingOptions={previewData?.shippingOptions}
+              selectedShippingServiceId={selectedShippingServiceId}
+              onShippingServiceChange={setSelectedShippingServiceId}
+              isShippingLoading={isPreviewLoading}
+              isAddressReady={isAddressReadyForPreview}
+            />
           </div>
 
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
