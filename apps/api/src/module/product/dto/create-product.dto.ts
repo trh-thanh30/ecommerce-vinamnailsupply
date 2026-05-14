@@ -143,6 +143,15 @@ export class CreateProductDto {
   is_flammable?: boolean;
 
   @ApiPropertyOptional({
+    description: 'Product is excluded from order value free shipping',
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  no_free_shipping?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Tags (array of strings or comma-separated)',
     type: [String],
   })

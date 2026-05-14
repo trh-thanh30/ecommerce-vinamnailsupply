@@ -27,6 +27,7 @@ export interface CartItem {
     parcel_type?: string | null;
     is_liquid?: boolean;
     is_flammable?: boolean;
+    no_free_shipping?: boolean;
   };
   shipping_variant?: {
     id: string;
@@ -56,6 +57,7 @@ interface RawCartItem {
     parcel_type?: string | null;
     is_liquid?: boolean;
     is_flammable?: boolean;
+    no_free_shipping?: boolean;
   };
   variant?: {
     id: string;
@@ -269,6 +271,7 @@ export const useCart = () => {
             parcel_type: item.product?.parcel_type ?? null,
             is_liquid: item.product?.is_liquid,
             is_flammable: item.product?.is_flammable,
+            no_free_shipping: item.product?.no_free_shipping,
           },
           shipping_variant: item.variant_id
             ? {

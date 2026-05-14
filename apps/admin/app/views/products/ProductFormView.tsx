@@ -131,6 +131,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       parcel_type: initialData?.parcel_type,
       is_liquid: initialData?.is_liquid ?? false,
       is_flammable: initialData?.is_flammable ?? false,
+      no_free_shipping: initialData?.no_free_shipping ?? false,
       status: initialData?.status || 'ACTIVE',
       is_featured: initialData?.is_featured || false,
       is_tracking: initialData?.is_tracking ?? false,
@@ -272,6 +273,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       parcel_type: data.parcel_type,
       is_liquid: data.is_liquid ?? false,
       is_flammable: data.is_flammable ?? false,
+      no_free_shipping: data.no_free_shipping ?? false,
       status: data.status,
       is_featured: data.is_featured,
       is_tracking: data.is_tracking,
@@ -1090,26 +1092,14 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
 
                 <div className="space-y-3 border-t pt-4">
                   <div className="flex items-center justify-between space-x-2">
-                    <Label htmlFor="is_liquid" className="cursor-pointer">
-                      Liquid
+                    <Label htmlFor="no_free_shipping" className="cursor-pointer">
+                      No free shipping
                     </Label>
                     <input
                       type="checkbox"
-                      id="is_liquid"
+                      id="no_free_shipping"
                       className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                      {...form.register('is_liquid')}
-                      disabled={isReadOnly}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between space-x-2">
-                    <Label htmlFor="is_flammable" className="cursor-pointer">
-                      Flammable / Restricted
-                    </Label>
-                    <input
-                      type="checkbox"
-                      id="is_flammable"
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                      {...form.register('is_flammable')}
+                      {...form.register('no_free_shipping')}
                       disabled={isReadOnly}
                     />
                   </div>

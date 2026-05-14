@@ -22,7 +22,7 @@ export function ShippingGuideDialog({ open, onOpenChange }: ShippingGuideDialogP
         <DialogHeader>
           <DialogTitle>UK shipping setup guide</DialogTitle>
           <DialogDescription>
-            Configure shipping in this order: zones, carriers, services, then rates.
+            Configure shipping in this order: zones, carriers, services, rates, then free shipping.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5 pb-6 text-sm">
@@ -58,6 +58,17 @@ export function ShippingGuideDialog({ open, onOpenChange }: ShippingGuideDialogP
               'Parcel type must match product parcel_type: LETTER, LARGE_LETTER, or SMALL_PARCEL.',
               'Weight from/to are chargeable weight bands in kg.',
               'Price is the amount charged for that exact band.',
+            ]}
+          />
+          <GuideBlock
+            title="5. Free Shipping"
+            items={[
+              'Use Create Free Shipping on the Shipping page to add a new order-value rule.',
+              'Use View All History to list previous rules, edit them, delete them, or set one as default.',
+              'Enable rule controls whether cart/order-value free shipping is active.',
+              'Minimum order value is the selected cart subtotal required to unlock free shipping.',
+              'Only the default free shipping rule is used by cart quotes and checkout.',
+              'Products marked No free shipping are excluded from this automatic free shipping rule.',
             ]}
           />
         </div>

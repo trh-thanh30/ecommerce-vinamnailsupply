@@ -56,6 +56,7 @@ import { PaymentModule } from './module/payment/payment.module';
 import { AddressModule } from './module/address/address.module';
 import { CouponModule } from './module/coupon/coupon.module';
 import { ShippingModule } from './module/shipping-fee/shipping-fee.module';
+import { ShippingSettingModule } from './module/shipping-setting/shipping-setting.module';
 import { CommonModule } from './module/common/common.module';
 import { WebhookModule } from './module/webhook/webhook.module';
 import { WishlistModule } from './module/wishlist/wishlist.module';
@@ -164,6 +165,7 @@ const envPath = join(rootDir, envFile);
     PaymentModule,
     AddressModule,
     CouponModule,
+    ShippingSettingModule,
     ShippingModule,
     CommonModule,
     WebhookModule,

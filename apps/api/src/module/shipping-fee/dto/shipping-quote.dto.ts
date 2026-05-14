@@ -65,6 +65,11 @@ class ShippingQuoteProductDto {
   @IsBoolean()
   @IsOptional()
   is_flammable?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsBoolean()
+  @IsOptional()
+  no_free_shipping?: boolean;
 }
 
 class ShippingQuoteVariantDto {
@@ -122,6 +127,13 @@ export class GetShippingQuoteDto {
   @IsString()
   @IsNotEmpty()
   postcode: string;
+
+  @ApiPropertyOptional({ minimum: 0 })
+  @IsNumber()
+  @Min(0)
+  @Type(() => Number)
+  @IsOptional()
+  subtotal?: number;
 
   @ApiProperty({ type: [ShippingQuoteCartItemDto] })
   @IsArray()

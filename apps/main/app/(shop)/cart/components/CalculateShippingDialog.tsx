@@ -17,12 +17,14 @@ interface CalculateShippingDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cartItems: ShippingQuoteCartItem[];
+  subtotal: number;
 }
 
 export function CalculateShippingDialog({
   open,
   onOpenChange,
   cartItems,
+  subtotal,
 }: CalculateShippingDialogProps) {
   const [postcode, setPostcode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -41,6 +43,7 @@ export function CalculateShippingDialog({
     try {
       const quote = await shippingApi.getQuote({
         postcode,
+        subtotal,
         cartItems,
       });
 
@@ -121,7 +124,7 @@ export function CalculateShippingDialog({
                     </div>
                   </div>
                   <span className="shrink-0 text-sm font-bold text-zinc-900">
-                    £{option.total_price.toFixed(2)}
+                    {option.total_price === 0 ? 'Free' : `£${option.total_price.toFixed(2)}`}
                   </span>
                 </button>
               ))}

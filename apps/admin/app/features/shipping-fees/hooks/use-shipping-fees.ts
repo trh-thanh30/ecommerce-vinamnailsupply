@@ -3,13 +3,68 @@ import {
   type CreateShippingCarrierPayload,
   type CreateShippingRatePayload,
   type CreateShippingServicePayload,
+  type CreateShippingSettingPayload,
   type CreateShippingZonePayload,
   type UpdateShippingCarrierPayload,
   type UpdateShippingRatePayload,
+  type UpdateShippingSettingPayload,
   type UpdateShippingServicePayload,
   type UpdateShippingZonePayload,
 } from '@repo/shared';
 import { shippingApi, shippingKeys } from '../api/shipping-fee.api';
+
+export function useShippingSetting() {
+  return useQuery({
+    queryKey: shippingKeys.settingsDefault(),
+    queryFn: shippingApi.getSetting,
+  });
+}
+
+export function useShippingSettings(enabled = true) {
+  return useQuery({
+    queryKey: shippingKeys.settingsList(),
+    queryFn: shippingApi.getSettings,
+    enabled,
+    refetchOnMount: 'always',
+  });
+}
+
+function invalidateShippingSettings(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: shippingKeys.settings() });
+}
+
+export function useCreateShippingSetting() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateShippingSettingPayload) => shippingApi.createSetting(payload),
+    onSuccess: () => invalidateShippingSettings(queryClient),
+  });
+}
+
+export function useUpdateShippingSetting() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateShippingSettingPayload }) =>
+      shippingApi.updateSetting(id, payload),
+    onSuccess: () => invalidateShippingSettings(queryClient),
+  });
+}
+
+export function useSetDefaultShippingSetting() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: shippingApi.setDefaultSetting,
+    onSuccess: () => invalidateShippingSettings(queryClient),
+  });
+}
+
+export function useDeleteShippingSetting() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: shippingApi.removeSetting,
+    onSuccess: () => invalidateShippingSettings(queryClient),
+  });
+}
 
 export function useShippingZones() {
   return useQuery({

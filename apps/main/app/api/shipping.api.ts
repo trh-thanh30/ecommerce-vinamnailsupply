@@ -1,5 +1,15 @@
 import { http } from '@repo/shared';
 
+export interface ShippingSetting {
+  id: string;
+  name: string;
+  free_shipping_enabled: boolean;
+  free_shipping_min_order_value: number | string;
+  is_default: boolean;
+  created_at: string | Date;
+  updated_at: string | Date;
+}
+
 export interface ShippingQuoteCartItem {
   quantity: number;
   product: {
@@ -13,6 +23,7 @@ export interface ShippingQuoteCartItem {
     parcel_type?: string | null;
     is_liquid?: boolean;
     is_flammable?: boolean;
+    no_free_shipping?: boolean;
   };
   variant?: {
     id: string;
@@ -41,12 +52,29 @@ export interface ShippingQuoteResponse {
     contains_liquid: boolean;
     contains_flammable: boolean;
   };
+  free_shipping?: {
+    enabled: boolean;
+    min_order_value: number;
+    eligible: boolean;
+    applied: boolean;
+    remaining_amount: number;
+    has_excluded_items: boolean;
+  };
   parcel_groups: Array<{ parcelType: string; chargeableWeight: number }>;
   options: ShippingQuoteOption[];
 }
 
 export const shippingApi = {
-  getQuote: async (payload: { postcode: string; cartItems: ShippingQuoteCartItem[] }) => {
+  getSetting: async () => {
+    const response = await http.get<{ data: ShippingSetting }>('/shipping-settings/default');
+    return response.data.data;
+  },
+
+  getQuote: async (payload: {
+    postcode: string;
+    subtotal?: number;
+    cartItems: ShippingQuoteCartItem[];
+  }) => {
     const response = await http.post<{ data: ShippingQuoteResponse }>('/shipping/quote', payload);
     return response.data.data;
   },

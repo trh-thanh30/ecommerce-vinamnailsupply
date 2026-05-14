@@ -3,11 +3,14 @@ import {
   type CreateShippingCarrierPayload,
   type CreateShippingRatePayload,
   type CreateShippingServicePayload,
+  type CreateShippingSettingPayload,
   type CreateShippingZonePayload,
   type ShippingCarrier,
   type ShippingRate,
   type ShippingService,
+  type ShippingSetting,
   type ShippingZone,
+  type UpdateShippingSettingPayload,
   type UpdateShippingCarrierPayload,
   type UpdateShippingRatePayload,
   type UpdateShippingServicePayload,
@@ -20,9 +23,65 @@ export const shippingKeys = {
   carriers: () => [...shippingKeys.all, 'carriers'] as const,
   services: () => [...shippingKeys.all, 'services'] as const,
   rates: () => [...shippingKeys.all, 'rates'] as const,
+  settings: () => [...shippingKeys.all, 'settings'] as const,
+  settingsDefault: () => [...shippingKeys.settings(), 'default'] as const,
+  settingsList: () => [...shippingKeys.settings(), 'list'] as const,
 };
 
+function normalizeShippingSettings(payload: unknown): ShippingSetting[] {
+  if (Array.isArray(payload)) return payload as ShippingSetting[];
+
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'data' in payload &&
+    Array.isArray((payload as { data?: unknown }).data)
+  ) {
+    return (payload as { data: ShippingSetting[] }).data;
+  }
+
+  if (payload && typeof payload === 'object' && 'id' in payload) {
+    return [payload as ShippingSetting];
+  }
+
+  return [];
+}
+
 export const shippingApi = {
+  getSetting: async (): Promise<ShippingSetting> => {
+    const { data } = await http.get<{ data: ShippingSetting }>('/shipping-settings/default');
+    return data.data;
+  },
+
+  getSettings: async (): Promise<ShippingSetting[]> => {
+    const { data } = await http.get<{ data: ShippingSetting[] } | ShippingSetting[]>(
+      '/shipping-settings',
+    );
+    return normalizeShippingSettings('data' in data ? data.data : data);
+  },
+
+  createSetting: async (payload: CreateShippingSettingPayload): Promise<ShippingSetting> => {
+    const { data } = await http.post<{ data: ShippingSetting }>('/shipping-settings', payload);
+    return data.data;
+  },
+
+  updateSetting: async (
+    id: string,
+    payload: UpdateShippingSettingPayload,
+  ): Promise<ShippingSetting> => {
+    const { data } = await http.put<{ data: ShippingSetting }>(`/shipping-settings/${id}`, payload);
+    return data.data;
+  },
+
+  setDefaultSetting: async (id: string): Promise<ShippingSetting> => {
+    const { data } = await http.post<{ data: ShippingSetting }>(`/shipping-settings/${id}/default`);
+    return data.data;
+  },
+
+  removeSetting: async (id: string): Promise<void> => {
+    await http.delete(`/shipping-settings/${id}`);
+  },
+
   getZones: async (): Promise<ShippingZone[]> => {
     const { data } = await http.get<{ data: ShippingZone[] }>('/shipping/zones');
     return data.data;

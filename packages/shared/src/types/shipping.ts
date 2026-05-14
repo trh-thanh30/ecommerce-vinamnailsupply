@@ -48,6 +48,23 @@ export interface ShippingRate {
   service?: ShippingService;
 }
 
+export interface ShippingSetting {
+  id: string;
+  name: string;
+  free_shipping_enabled: boolean;
+  free_shipping_min_order_value: number | string;
+  is_default: boolean;
+  created_at: string | Date;
+  updated_at: string | Date;
+}
+
+export type CreateShippingSettingPayload = Pick<
+  ShippingSetting,
+  'name' | 'free_shipping_enabled' | 'free_shipping_min_order_value' | 'is_default'
+>;
+
+export type UpdateShippingSettingPayload = Partial<CreateShippingSettingPayload>;
+
 export type CreateShippingZonePayload = Omit<ShippingZone, 'id' | 'created_at' | 'updated_at'>;
 export type UpdateShippingZonePayload = Partial<CreateShippingZonePayload>;
 

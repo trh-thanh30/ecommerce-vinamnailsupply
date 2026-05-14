@@ -107,6 +107,7 @@ export class CreateProductUseCase {
           parcel_type: dto.parcel_type,
           is_liquid: dto.is_liquid ?? false,
           is_flammable: dto.is_flammable ?? false,
+          no_free_shipping: dto.no_free_shipping ?? false,
           status: dto.status,
           is_featured: dto.is_featured,
           brand: dto.brand_id ? { connect: { id: dto.brand_id } } : undefined,

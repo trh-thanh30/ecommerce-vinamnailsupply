@@ -1,26 +1,41 @@
 'use client';
 
+import { shippingApi } from '@/app/api/shipping.api';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Flower2, ShieldCheck, Truck } from 'lucide-react';
 
 interface ShippingPromoSliderProps {
   subtotal: number;
+  hasNoFreeShippingItems?: boolean;
 }
 
-const FREE_SHIPPING_THRESHOLD = 50;
-
-export default function ShippingPromoSlider({ subtotal }: ShippingPromoSliderProps) {
-  const remaining = Math.max(FREE_SHIPPING_THRESHOLD - subtotal, 0);
-  const hasUnlockedFreeShipping = remaining === 0;
+export default function ShippingPromoSlider({
+  subtotal,
+  hasNoFreeShippingItems = false,
+}: ShippingPromoSliderProps) {
+  const { data: setting } = useQuery({
+    queryKey: ['shipping', 'settings'],
+    queryFn: shippingApi.getSetting,
+  });
+  const isFreeShippingEnabled = setting?.free_shipping_enabled ?? true;
+  const freeShippingThreshold = Number(setting?.free_shipping_min_order_value ?? 50);
+  const remaining = Math.max(freeShippingThreshold - subtotal, 0);
+  const hasUnlockedFreeShipping =
+    isFreeShippingEnabled && !hasNoFreeShippingItems && remaining === 0;
   const [activeIndex, setActiveIndex] = useState(0);
 
   const slides = [
     {
       icon: Truck,
       title: hasUnlockedFreeShipping ? 'Free Shipping Unlocked' : 'Free Shipping Perk',
-      description: hasUnlockedFreeShipping
-        ? 'Your basket now qualifies for free UK delivery.'
-        : `Add £${remaining.toFixed(2)} more to unlock free UK delivery over £${FREE_SHIPPING_THRESHOLD}.`,
+      description: !isFreeShippingEnabled
+        ? 'Free shipping is currently unavailable for basket promotions.'
+        : hasNoFreeShippingItems
+          ? 'Some selected items are not eligible for free shipping.'
+          : hasUnlockedFreeShipping
+            ? 'Your basket now qualifies for free UK delivery.'
+            : `Add £${remaining.toFixed(2)} more to unlock free UK delivery over £${freeShippingThreshold}.`,
     },
     {
       icon: ShieldCheck,
