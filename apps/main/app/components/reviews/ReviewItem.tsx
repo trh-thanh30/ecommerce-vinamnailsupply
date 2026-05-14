@@ -13,7 +13,7 @@ import {
 import { CheckCircle2, Clock3, Flag, Loader2, Send, User } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { toast } from 'react-hot-toast';
+import { toast } from '@repo/shared';
 import StarRating from '../ui/StarRating';
 
 export interface ReviewItemProps {

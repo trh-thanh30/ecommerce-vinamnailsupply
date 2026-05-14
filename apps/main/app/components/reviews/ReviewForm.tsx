@@ -1,11 +1,10 @@
 'use client';
 
 import { useCreateReview, useUpdateReview } from '@/app/hooks/useReview';
-import type { Review } from '@repo/shared';
+import { toast, type Review } from '@repo/shared';
 import { Camera, Loader2, Send, X } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { toast } from 'react-hot-toast';
 import StarRating from '../ui/StarRating';
 
 const REVIEW_TITLE_MIN_LENGTH = 3;
