@@ -60,7 +60,7 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 space-y-6">
               <div className="h-10 w-10 border-2 border-primary-100 border-t-primary-500 rounded-full animate-spin" />
-              <p className="text-sm font-semibold text-zinc-400 uppercase tracking-[0.2em] animate-pulse">
+              <p className="text-sm font-semibold text-zinc-400 uppercase tracking-[0.2em] animate-pulse text-center">
                 Fetching your addresses...
               </p>
             </div>
