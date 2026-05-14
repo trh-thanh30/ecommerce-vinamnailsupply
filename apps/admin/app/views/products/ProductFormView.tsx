@@ -1095,12 +1095,21 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                     <Label htmlFor="no_free_shipping" className="cursor-pointer">
                       No free shipping
                     </Label>
-                    <input
-                      type="checkbox"
-                      id="no_free_shipping"
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                      {...form.register('no_free_shipping')}
-                      disabled={isReadOnly}
+                    <Controller
+                      name="no_free_shipping"
+                      control={form.control}
+                      render={({ field }) => (
+                        <input
+                          type="checkbox"
+                          id="no_free_shipping"
+                          className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                          checked={Boolean(field.value)}
+                          onChange={(event) => field.onChange(event.target.checked)}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          disabled={isReadOnly}
+                        />
+                      )}
                     />
                   </div>
                 </div>

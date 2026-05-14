@@ -21,6 +21,7 @@ import { formatPrice, cn } from '@/lib/utils';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
+import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
 
 interface PreviewProductProps {
   isOpen: boolean;
@@ -131,6 +132,10 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     : (product?.display_compare_price ?? null);
   const isVariantPrice = !!priceVariant;
   const hasDiscount = comparePrice !== null && comparePrice > priceNow;
+  const descriptionHtml = useMemo(
+    () => rewriteLegacyStoreLinks(product?.short_desc || product?.description || ''),
+    [product?.description, product?.short_desc],
+  );
   const availableQuantity = product
     ? activeVariants.length
       ? getAvailableQuantity(priceVariant)
@@ -433,7 +438,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                                             [&_p]:mb-4 [&_ul]:space-y-2 [&_ul]:mb-4 [&_li]:relative [&_li]:pl-6 
                                             [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-primary-400"
                     dangerouslySetInnerHTML={{
-                      __html: product.short_desc || product.description || '',
+                      __html: descriptionHtml,
                     }}
                   />
                 </div>

@@ -110,6 +110,11 @@ class ShippingQuoteCartItemDto {
   @Type(() => Number)
   quantity: number;
 
+  @ApiPropertyOptional({ default: true })
+  @IsBoolean()
+  @IsOptional()
+  is_selected?: boolean;
+
   @ApiProperty({ type: ShippingQuoteProductDto })
   @ValidateNested()
   @Type(() => ShippingQuoteProductDto)

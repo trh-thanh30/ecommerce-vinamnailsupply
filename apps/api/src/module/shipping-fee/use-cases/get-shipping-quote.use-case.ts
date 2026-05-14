@@ -45,7 +45,10 @@ export class GetShippingQuoteUseCase {
     cartItems: ShippingQuoteCartItem[],
     subtotal = 0,
   ): Promise<ShippingQuote> {
-    const physicalItems = cartItems.filter(
+    const selectedItems = cartItems.filter(
+      (item) => item.is_selected !== false,
+    );
+    const physicalItems = selectedItems.filter(
       (item) => item.product.is_physical !== false,
     );
 

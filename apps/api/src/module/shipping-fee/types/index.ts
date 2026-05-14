@@ -1,5 +1,6 @@
 export interface ShippingQuoteCartItem {
   quantity: number;
+  is_selected?: boolean;
   product: {
     id: string;
     name?: string | null;

@@ -319,9 +319,21 @@ export const useCart = () => {
       .filter((item) => selection.includes(item.id))
       .map((item) => ({
         quantity: item.quantity,
+        is_selected: true,
         product: item.shipping_product,
         variant: item.shipping_variant,
       }));
+  };
+
+  const getShippingQuoteItems = () => {
+    const selection = selectedItemIds ?? items.map((item) => item.id);
+
+    return items.map((item) => ({
+      quantity: item.quantity,
+      is_selected: selection.includes(item.id),
+      product: item.shipping_product,
+      variant: item.shipping_variant,
+    }));
   };
 
   return {
@@ -336,6 +348,7 @@ export const useCart = () => {
     getItemCount,
     getSelectedItemCount,
     getSelectedShippingQuoteItems,
+    getShippingQuoteItems,
     toggleSelectItem,
     setSelectedItems,
     clearSelection,

@@ -12,6 +12,7 @@ export default function BasketTotals() {
     getSelectedItemCount,
     getSelectedTotalPrice,
     getSelectedShippingQuoteItems,
+    getShippingQuoteItems,
     shippingFee,
     shippingAddress,
   } = useCart();
@@ -99,7 +100,7 @@ export default function BasketTotals() {
       <CalculateShippingDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
-        cartItems={getSelectedShippingQuoteItems()}
+        cartItems={getShippingQuoteItems()}
         subtotal={subtotal}
       />
     </div>

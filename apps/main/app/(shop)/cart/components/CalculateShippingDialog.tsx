@@ -31,6 +31,7 @@ export function CalculateShippingDialog({
   const [options, setOptions] = useState<ShippingQuoteOption[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const setShippingInfo = useCartStore((state) => state.setShippingInfo);
+  const selectedCartItems = cartItems.filter((item) => item.is_selected !== false);
 
   const handleCalculate = async () => {
     if (!postcode.trim()) {
@@ -134,7 +135,7 @@ export function CalculateShippingDialog({
         <DialogFooter className="mt-6">
           <Button
             onClick={handleCalculate}
-            disabled={isLoading || cartItems.length === 0}
+            disabled={isLoading || selectedCartItems.length === 0}
             className="w-full bg-primary-400 hover:bg-primary-500 text-white uppercase text-xs font-bold py-6 rounded-none transition-all shadow-md active:scale-[0.98]"
           >
             {isLoading ? (
