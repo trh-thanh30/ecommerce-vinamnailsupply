@@ -10,11 +10,11 @@ import {
 import { useOrder } from '@/app/hooks/useOrders';
 import { cn, formatPrice } from '@/lib/utils';
 import { OrderItem, OrderStatus, type CanReviewResponse } from '@repo/shared';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
   AlertCircle,
+  ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
@@ -26,7 +26,6 @@ import {
   Package,
   RefreshCw,
   Truck,
-  X,
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -34,10 +33,9 @@ import Link from 'next/link';
 import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 
-interface OrderDetailDialogProps {
-  orderId: string | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+interface OrderDetailViewProps {
+  orderId: string;
+  backHref?: string;
   onReview?: (item: OrderItem, eligibility?: CanReviewResponse) => void;
 }
 
@@ -102,14 +100,13 @@ const getStatusConfig = (status: OrderStatus) => {
   }
 };
 
-export function OrderDetailDialog({
+export function OrderDetailView({
   orderId,
-  open,
-  onOpenChange,
+  backHref = '/profile/orders',
   onReview,
-}: OrderDetailDialogProps) {
+}: OrderDetailViewProps) {
   const router = useRouter();
-  const { data: order, isLoading } = useOrder(orderId || '');
+  const { data: order, isLoading } = useOrder(orderId);
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
   const reviewableProducts = useMemo(
@@ -149,17 +146,25 @@ export function OrderDetailDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[100vw] sm:max-w-4xl w-full sm:w-[95vw] h-dvh sm:h-auto sm:max-h-[90vh] overflow-x-hidden overflow-y-auto p-0 gap-0 border-none rounded-none sm:rounded-2xl flex flex-col">
-        <DialogHeader className="p-4 sm:p-6 bg-white border-b border-zinc-100 sticky top-0 z-10 flex flex-row items-start sm:items-center justify-between space-y-0 min-w-0 shrink-0">
-          <div className="flex items-center gap-3 min-w-0 overflow-hidden pr-8">
+    <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+      <Link
+        href={backHref}
+        className="inline-flex items-center gap-2 rounded-lg border border-zinc-100 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wider text-primary-400 shadow-sm transition-all hover:border-primary-100 hover:bg-primary-50 hover:text-primary-500"
+      >
+        <ArrowLeft size={16} />
+        Back
+      </Link>
+
+      <div className="overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-sm">
+        <div className="sticky top-0 z-10 border-b border-zinc-100 bg-white p-4 sm:p-6">
+          <div className="flex min-w-0 items-center gap-3 overflow-hidden">
             <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400 shrink-0">
               <Package size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-lg sm:text-xl font-semibold text-primary-400 truncate">
+              <h1 className="truncate text-lg font-semibold text-primary-400 sm:text-xl">
                 Order {order?.order_code || 'Details'}
-              </DialogTitle>
+              </h1>
               {order && (
                 <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">
                   Placed on {format(new Date(order.created_at), 'MMM dd, yyyy • HH:mm')}
@@ -167,13 +172,7 @@ export function OrderDetailDialog({
               )}
             </div>
           </div>
-          <button
-            onClick={() => onOpenChange(false)}
-            className="p-2 hover:bg-zinc-50 rounded-lg transition-all text-zinc-400 hover:text-zinc-900 cursor-pointer active:scale-95"
-          >
-            <X size={20} />
-          </button>
-        </DialogHeader>
+        </div>
 
         {isLoading ? (
           <div className="py-20 flex flex-col items-center justify-center space-y-4">
@@ -321,7 +320,6 @@ export function OrderDetailDialog({
                 </p>
                 <button
                   onClick={() => {
-                    onOpenChange(false);
                     router.push(`/retry-payment/${order.id}`);
                   }}
                   className="group relative flex w-full cursor-pointer items-center justify-between overflow-hidden rounded-xl bg-primary-400 px-5 py-3.5 text-center text-[10px] font-semibold uppercase tracking-widest text-white shadow-md shadow-primary-400/20 transition-all duration-500 ease-out hover:bg-primary-500 hover:shadow-primary-500/30 active:scale-[0.98] sm:px-6 sm:py-4 sm:text-xs"
@@ -501,7 +499,7 @@ export function OrderDetailDialog({
             <p className="text-zinc-500">Failed to load order details.</p>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }
