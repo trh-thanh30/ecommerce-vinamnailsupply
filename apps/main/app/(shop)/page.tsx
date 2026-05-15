@@ -17,7 +17,6 @@ export default function Page() {
     '@id': 'https://vinamnailsupply.co.uk/#store',
     name: 'Vietnam Nail Supply UK',
     url: 'https://vinamnailsupply.co.uk',
-
     description:
       'Professional nail products, gels, acrylics, tools, and accessories for nail technicians in the UK.',
     areaServed: 'GB',
