@@ -87,6 +87,7 @@ export default function CategoryView({ slug }: { slug: string }) {
       category_id: advancedFilters.categoryId || categoryData?.id,
       brand_id: advancedFilters.brandId || undefined,
       is_featured: advancedFilters.isFeatured || undefined,
+      in_stock_only: advancedFilters.inStockOnly || undefined,
       sort_by: sortBy,
       sort: sortDir,
       min_base_price: advancedFilters.minPrice ?? undefined,
@@ -162,6 +163,7 @@ export default function CategoryView({ slug }: { slug: string }) {
             setGridCols={setGridCols}
             sortValue={sortValue}
             onSortSelect={setSortValue}
+            categoryOptions={categoryOptions}
             advancedFilters={advancedFilters}
             setAdvancedFilters={setAdvancedFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
