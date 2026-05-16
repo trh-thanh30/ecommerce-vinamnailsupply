@@ -22,27 +22,61 @@ export class ListProductsUseCase {
   ) {
     const { where, skip, take, orderBy } = query;
     const canFilterStatus = canAccessInactiveProducts(currentUser);
+    const { in_stock_only, ...baseWhere } = where;
 
     // If filtering by category_id, expand to include all descendant categories
-    let expandedWhere = { ...where };
-    if (typeof where.category_id === 'string') {
+    let expandedWhere = { ...baseWhere };
+    if (typeof baseWhere.category_id === 'string') {
       const allCategoryIds =
         await this.productRepository.findAllDescendantCategoryIds(
-          where.category_id,
+          baseWhere.category_id,
         );
       expandedWhere = {
-        ...where,
+        ...baseWhere,
         category_id: { in: allCategoryIds },
       };
     }
 
+    const existingAnd = expandedWhere.AND;
+    delete expandedWhere.AND;
+
+    const andConditions = [
+      ...(Array.isArray(existingAnd)
+        ? existingAnd
+        : existingAnd
+          ? [existingAnd]
+          : []),
+      ...(in_stock_only
+        ? [
+            {
+              OR: [
+                { quantity: { gt: 0 } },
+                {
+                  variants: {
+                    some: {
+                      is_deleted: false,
+                      quantity: { gt: 0 },
+                    },
+                  },
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
+
+    const statusFilter =
+      canFilterStatus && baseWhere.status
+        ? { status: baseWhere.status as product_status }
+        : canFilterStatus
+          ? {}
+          : { status: product_status.ACTIVE };
+
     const finalWhere: Prisma.ProductWhereInput = {
       ...expandedWhere,
       is_deleted: false,
-      status:
-        canFilterStatus && where.status
-          ? (where.status as product_status)
-          : product_status.ACTIVE,
+      ...statusFilter,
+      ...(andConditions.length > 0 ? { AND: andConditions } : {}),
     };
 
     const [data, total] = await this.productRepository.list({

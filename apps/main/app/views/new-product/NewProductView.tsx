@@ -67,6 +67,7 @@ export default function NewProductView() {
     brand_id: selectedBrand || advancedFilters.brandId || undefined,
     category_id: advancedFilters.categoryId || undefined,
     is_featured: advancedFilters.isFeatured || undefined,
+    in_stock_only: advancedFilters.inStockOnly || undefined,
     min_base_price: advancedFilters.minPrice ?? undefined,
     max_base_price: advancedFilters.maxPrice ?? undefined,
   });
@@ -113,6 +114,7 @@ export default function NewProductView() {
             sortValue={sortValue}
             onSortSelect={setSortValue}
             brandOptions={brandOptions}
+            categoryOptions={categoryOptions}
             selectedBrand={selectedBrand}
             setSelectedBrand={setSelectedBrand}
             advancedFilters={advancedFilters}

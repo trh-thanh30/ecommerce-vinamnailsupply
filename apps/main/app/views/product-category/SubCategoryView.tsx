@@ -66,6 +66,7 @@ export default function SubCategoryView() {
       category_id: advancedFilters.categoryId || currentCategory?.id || undefined,
       brand_id: advancedFilters.brandId || undefined,
       is_featured: advancedFilters.isFeatured || undefined,
+      in_stock_only: advancedFilters.inStockOnly || undefined,
       ...sortParams,
       min_base_price: advancedFilters.minPrice ?? undefined,
       max_base_price: advancedFilters.maxPrice ?? undefined,

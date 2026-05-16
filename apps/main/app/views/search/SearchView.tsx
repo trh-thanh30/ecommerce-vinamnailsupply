@@ -88,6 +88,7 @@ function SearchResultsContent() {
     q: query,
     category_id: advancedFilters.categoryId || undefined,
     is_featured: advancedFilters.isFeatured || undefined,
+    in_stock_only: advancedFilters.inStockOnly || undefined,
     sort_by: sortBy,
     sort: sortDir,
     min_base_price: advancedFilters.minPrice ?? undefined,
@@ -145,6 +146,7 @@ function SearchResultsContent() {
             sortValue={sortValue}
             onSortSelect={setSortValue}
             brandOptions={brandOptions}
+            categoryOptions={categoryOptions}
             selectedBrand={selectedBrand}
             setSelectedBrand={setSelectedBrand}
             advancedFilters={advancedFilters}

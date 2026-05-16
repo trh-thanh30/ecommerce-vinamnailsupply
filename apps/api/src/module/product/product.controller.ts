@@ -113,6 +113,9 @@ export class ProductController {
         is_featured: z
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
+        in_stock_only: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,

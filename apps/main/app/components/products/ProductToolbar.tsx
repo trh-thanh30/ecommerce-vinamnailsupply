@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import ShowingResults from '@/app/components/ui/ShowingResults';
 import ViewAsSelector from '@/app/components/ui/ViewAsSelector';
@@ -32,6 +32,7 @@ interface ProductToolbarProps {
 
   // Quick Filters
   brandOptions?: FilterOption[];
+  categoryOptions?: FilterOption[];
   selectedBrand?: string | null;
   setSelectedBrand?: (value: string | null) => void;
 
@@ -51,6 +52,8 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
   sortValue = 'menu_order',
   onSortSelect = (v) => console.log('Sort changed to:', v),
   showSortOnMobile = true,
+  brandOptions = [],
+  categoryOptions = [],
   selectedBrand = null,
   setSelectedBrand = () => {},
   advancedFilters,
@@ -85,6 +88,67 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
       categoryId: null,
     });
   };
+
+  const getOptionLabel = (options: FilterOption[], value: string) =>
+    options.find((option) => option.value === value)?.label ?? value.slice(0, 8);
+
+  const activeFilterPills = [
+    ...(selectedBrand
+      ? [
+          {
+            key: 'selectedBrand',
+            label: `Brand: ${getOptionLabel(brandOptions, selectedBrand)}`,
+            onRemove: () => setSelectedBrand(null),
+          },
+        ]
+      : []),
+    ...(advancedFilters.brandId
+      ? [
+          {
+            key: 'brandId',
+            label: `Brand: ${getOptionLabel(brandOptions, advancedFilters.brandId)}`,
+            onRemove: () => setAdvancedFilters({ ...advancedFilters, brandId: null }),
+          },
+        ]
+      : []),
+    ...(advancedFilters.categoryId
+      ? [
+          {
+            key: 'categoryId',
+            label: `Category: ${getOptionLabel(categoryOptions, advancedFilters.categoryId)}`,
+            onRemove: () => setAdvancedFilters({ ...advancedFilters, categoryId: null }),
+          },
+        ]
+      : []),
+    ...(advancedFilters.minPrice !== null || advancedFilters.maxPrice !== null
+      ? [
+          {
+            key: 'price',
+            label: `Price: $${advancedFilters.minPrice ?? 0} - $${advancedFilters.maxPrice ?? 100}`,
+            onRemove: () =>
+              setAdvancedFilters({ ...advancedFilters, minPrice: null, maxPrice: null }),
+          },
+        ]
+      : []),
+    ...(advancedFilters.inStockOnly
+      ? [
+          {
+            key: 'inStockOnly',
+            label: 'In stock only',
+            onRemove: () => setAdvancedFilters({ ...advancedFilters, inStockOnly: false }),
+          },
+        ]
+      : []),
+    ...(advancedFilters.isFeatured
+      ? [
+          {
+            key: 'isFeatured',
+            label: 'Featured items',
+            onRemove: () => setAdvancedFilters({ ...advancedFilters, isFeatured: false }),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className="bg-white rounded-md border border-gray-100 shadow-xs mb-8">
@@ -145,21 +209,34 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
           )}
         </button>
 
+        {activeFilterPills.map((filter) => (
+          <button
+            key={filter.key}
+            type="button"
+            onClick={filter.onRemove}
+            className="inline-flex h-8 max-w-52 items-center gap-1.5 rounded-full border border-primary-400/30 bg-primary-50 px-3 text-xs font-semibold text-primary-500 transition-colors hover:border-primary-400 hover:bg-white"
+            title={`Remove ${filter.label}`}
+          >
+            <span className="truncate">{filter.label}</span>
+            <X size={13} className="shrink-0" />
+          </button>
+        ))}
+
+        {hasActiveFilters && (
+          <button
+            onClick={clearAllFilters}
+            className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 whitespace-nowrap transition-colors"
+          >
+            Clear all
+          </button>
+        )}
+
         <div className="flex-1" />
 
         <div className="flex items-center gap-2 text-primary-400">
           <div className="h-6 w-px bg-[#eaddcf]/60 mx-1 hidden lg:block" />
           <SortSelect value={sortValue} onSelect={onSortSelect} />
         </div>
-
-        {hasActiveFilters && (
-          <button
-            onClick={clearAllFilters}
-            className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 ml-2 whitespace-nowrap transition-colors"
-          >
-            Clear all
-          </button>
-        )}
       </div>
     </div>
   );

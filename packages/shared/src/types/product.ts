@@ -71,6 +71,7 @@ export interface ProductQueryParams {
   brand_name?: string;
   brand_id?: string;
   is_featured?: boolean;
+  in_stock_only?: boolean;
   sort_by?: string;
   sort?: 'asc' | 'desc';
   min_base_price?: number;
