@@ -1,8 +1,19 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+
+const MAINTENANCE_PATH = '/maintenance';
+
+function isMaintenanceEnabled() {
+  return process.env.MAINTENANCE_MODE === 'true';
+}
 
 // This function can be marked `async` if using `await` inside
-export function proxy() {
-  // const { pathname } = request.nextUrl;
+export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (isMaintenanceEnabled() && !pathname.startsWith(MAINTENANCE_PATH)) {
+    return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url));
+  }
+
   // const refreshToken = request.cookies.get('refresh_token');
 
   // // 1. If visiting login page and already has refresh token, redirect to dashboard

@@ -42,5 +42,6 @@ USER nextjs
 EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+ENV MAINTENANCE_MODE=false
 
 CMD ["node", "apps/admin/server.js"]

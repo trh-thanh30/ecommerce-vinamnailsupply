@@ -102,6 +102,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      MAINTENANCE_MODE: ${MAINTENANCE_MODE_MAIN:-false}
     ports:
       - '3001:3000'
     labels:
@@ -125,6 +126,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      MAINTENANCE_MODE: ${MAINTENANCE_MODE_ADMIN:-false}
     ports:
       - '3002:3000'
     labels:

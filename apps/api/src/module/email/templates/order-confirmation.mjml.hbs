@@ -1,0 +1,95 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>Order {{orderCode}} has been confirmed</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text color="#111111" font-size="14px" line-height="1.6" />
+      <mj-section padding="0" />
+      <mj-button border-radius="3px" font-size="18px" font-weight="700" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f5f5f5" width="600px">
+    <mj-section background-color="#ffffff" padding="18px 24px 14px">
+      <mj-column>
+        <mj-text align="center" color="#fb2f9a" font-size="22px" font-weight="800" padding="0 0 6px">Moonshie Gel &amp; Polish</mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="0">Order number<br /><strong style="font-size:15px;color:#111111;">#{{orderCode}}</strong></mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#fb2f9a" padding="8px 0"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
+    <mj-section background-color="#fff0f8" padding="34px 24px 24px">
+      <mj-column>
+        <mj-text align="center" color="#18b92f" font-size="26px" font-weight="700" line-height="1.25" padding="0 0 16px">Your order has been confirmed</mj-text>
+        <mj-text align="center" padding="0 0 8px">Order placed: {{createdAt}}</mj-text>
+        <mj-text align="center" padding="0">Status: {{orderStatus}}</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="22px 24px 10px">
+      <mj-column>
+        <mj-text color="#4a4a4a" font-size="15px" font-weight="700" letter-spacing="3px" padding="0 0 14px" text-transform="uppercase">Order Information</mj-text>
+        <mj-table cellpadding="0" cellspacing="0" padding="0">
+          {{#each items}}
+            <tr>
+              <td valign="top" style="padding:14px 0 16px;border-bottom:1px solid #dddddd;">
+                <div style="font-size:15px;line-height:1.4;color:#666666;font-weight:700;text-transform:uppercase;">{{name}}</div>
+                <div style="margin-top:6px;font-size:12px;line-height:1.5;color:#707070;">Unit price: &pound;{{unitPrice}}</div>
+              </td>
+              <td align="right" valign="top" style="padding:14px 0 16px;border-bottom:1px solid #dddddd;width:130px;">
+                <div style="font-size:13px;line-height:1.4;color:#666666;">Quantity: {{quantity}}</div>
+                <div style="margin-top:8px;font-size:15px;line-height:1.4;color:#666666;font-weight:700;">&pound;{{totalPrice}}</div>
+              </td>
+            </tr>
+          {{/each}}
+        </mj-table>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="10px 24px 18px">
+      <mj-column>
+        <mj-table align="right" width="260px" padding="0 0 18px">
+          <tr><td align="right" style="padding:8px 0;">Subtotal:</td><td align="right" style="padding:8px 0;width:112px;"><strong>&pound;{{subtotal}}</strong></td></tr>
+          <tr><td align="right" style="padding:8px 0;">Shipping:</td><td align="right" style="padding:8px 0;"><strong>&pound;{{shippingFee}}</strong></td></tr>
+          <tr><td align="right" style="padding:8px 0;">Discount:</td><td align="right" style="padding:8px 0;"><strong>-&pound;{{discountAmount}}</strong></td></tr>
+        </mj-table>
+        <mj-table cellpadding="0" cellspacing="0" padding="0">
+          <tr>
+            <td align="right" style="padding:18px 0 0;font-size:18px;font-weight:700;border-top:1px solid #dddddd;">Total:</td>
+            <td align="right" style="padding:18px 0 0;width:130px;font-size:18px;font-weight:700;border-top:1px solid #dddddd;">&pound;{{totalAmount}}</td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#f1f1f1" padding="28px 24px">
+      <mj-column width="50%">
+        <mj-text color="#111111" font-weight="700" text-transform="uppercase" padding="0 0 16px">Delivering To</mj-text>
+        <mj-text padding="0"><strong>{{receiverName}}</strong><br />{{receiverPhone}}<br />{{shippingAddress}}{{#if zipCode}}, {{zipCode}}{{/if}}{{#if orderNote}}<br /><br /><strong>Note:</strong> {{orderNote}}{{/if}}</mj-text>
+      </mj-column>
+      <mj-column width="50%">
+        <mj-text color="#111111" font-weight="700" text-transform="uppercase" padding="0 0 16px">Payment</mj-text>
+        <mj-text padding="0"><strong>{{paymentMethod}}</strong><br />Status: <span style="color:#16a34a;">{{paymentStatus}}</span></mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="30px 24px 40px">
+      <mj-column>
+        <mj-button href="#" background-color="#fb2f9a" color="#ffffff" padding="0 0 12px">Track your order</mj-button>
+        <mj-button href="{{invoiceDownloadUrl}}" background-color="#fff0f8" color="#fd81c0" padding="0">Download invoice PDF</mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="0 24px 34px">
+      <mj-column>
+        <mj-divider border-color="#dddddd" border-width="1px" padding="0 0 34px" />
+        <mj-text color="#111111" font-size="15px" font-weight="700" padding="0 0 18px">Returns &amp; Warranty Policy</mj-text>
+        <mj-text padding="0 0 10px">- Returns accepted within 15 days if the product is unused and sealed.</mj-text>
+        <mj-text padding="0 0 10px">- Official warranty applies according to the manufacturer's terms.</mj-text>
+        <mj-text padding="0">- The customer is responsible for paying the return shipping cost.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#f7f7f7" border-top="1px solid #dddddd" padding="34px 24px 38px">
+      <mj-column>
+        <mj-text align="center" color="#fb2f9a" font-size="20px" font-weight="700" letter-spacing="2px" padding="0 0 18px">Moonshie Gel &amp; Polish</mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="0 0 18px">Sent by Vilatek Ltd- Vinam Liverpool Nail Supply<br />Email: <a href="mailto:admin@vinamnailsupply.co.uk" style="color:#8a8a8a;text-decoration:none;">admin@vinamnailsupply.co.uk</a><br />Add: EWM House, Regent Street, Liverpool, England</mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="0 0 18px">&copy; {{year}} Moonshie Gel &amp; Polish. All rights reserved.</mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="0">This email was sent automatically. Please do not reply.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

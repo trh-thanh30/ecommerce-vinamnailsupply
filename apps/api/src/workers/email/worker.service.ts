@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import * as fs from 'fs';
 import * as Handlebars from 'handlebars';
+import mjml2html from 'mjml';
 import * as nodemailer from 'nodemailer';
 import * as path from 'path';
 import { z } from 'zod';
@@ -10,14 +11,16 @@ import EmailConfig from 'config/email.config';
 
 const emailSchema = z.string().email();
 
+type EmailTemplate = {
+  render: HandlebarsTemplateDelegate;
+  engine: 'html' | 'mjml';
+};
+
 @Injectable()
 export class WorkerEmailService implements OnModuleInit {
   private readonly logger = new Logger(WorkerEmailService.name);
   private readonly transporter: nodemailer.Transporter;
-  private readonly templateCache = new Map<
-    string,
-    HandlebarsTemplateDelegate
-  >();
+  private readonly templateCache = new Map<string, EmailTemplate>();
 
   constructor(
     @Inject(EmailConfig.KEY)
@@ -55,18 +58,27 @@ export class WorkerEmailService implements OnModuleInit {
     }
   }
 
-  private getCompiledTemplate(
-    templateName: string,
-  ): HandlebarsTemplateDelegate {
+  private getCompiledTemplate(templateName: string): EmailTemplate {
     if (!this.templateCache.has(templateName)) {
-      let templatePath = path.join(
+      const mjmlTemplatePath = path.join(
         process.cwd(),
         this.emailConfig.templatesPath,
-        `${templateName}.hbs`,
+        `${templateName}.mjml.hbs`,
       );
+      let templatePath = mjmlTemplatePath;
+      let engine: EmailTemplate['engine'] = 'mjml';
 
       if (!fs.existsSync(templatePath)) {
-        // Fallback for production where we might be running from dist/workers/email
+        templatePath = path.join(
+          process.cwd(),
+          this.emailConfig.templatesPath,
+          `${templateName}.hbs`,
+        );
+        engine = 'html';
+      }
+
+      if (!fs.existsSync(templatePath)) {
+        // Fallback for production where we might be running from dist/workers/email.
         const fallbackPath = path.join(
           __dirname,
           '..',
@@ -74,21 +86,64 @@ export class WorkerEmailService implements OnModuleInit {
           'module',
           'email',
           'templates',
-          `${templateName}.hbs`,
+          `${templateName}.${engine === 'mjml' ? 'mjml.hbs' : 'hbs'}`,
         );
         if (fs.existsSync(fallbackPath)) {
           templatePath = fallbackPath;
         } else {
-          throw new Error(
-            `Email template '${templateName}' not found at ${templatePath} or ${fallbackPath}`,
+          const legacyFallbackPath = path.join(
+            __dirname,
+            '..',
+            '..',
+            'module',
+            'email',
+            'templates',
+            `${templateName}.hbs`,
           );
+          if (fs.existsSync(legacyFallbackPath)) {
+            templatePath = legacyFallbackPath;
+            engine = 'html';
+          } else {
+            throw new Error(
+              `Email template '${templateName}' not found at ${templatePath}, ${fallbackPath}, or ${legacyFallbackPath}`,
+            );
+          }
         }
       }
 
       const templateSource = fs.readFileSync(templatePath, 'utf8');
-      this.templateCache.set(templateName, Handlebars.compile(templateSource));
+      this.templateCache.set(templateName, {
+        render: Handlebars.compile(templateSource),
+        engine,
+      });
     }
     return this.templateCache.get(templateName)!;
+  }
+
+  private async renderTemplate(
+    template: EmailTemplate,
+    context: Record<string, any>,
+  ) {
+    const output = template.render(context);
+
+    if (template.engine === 'html') {
+      return output;
+    }
+
+    const result = await mjml2html(output, {
+      minify: true,
+      validationLevel: 'soft',
+    });
+
+    if (result.errors.length > 0) {
+      this.logger.warn(
+        `MJML rendered with ${result.errors.length} warning(s): ${result.errors
+          .map((error) => error.formattedMessage)
+          .join(' | ')}`,
+      );
+    }
+
+    return result.html;
   }
 
   async sendEmail(
@@ -128,7 +183,12 @@ export class WorkerEmailService implements OnModuleInit {
 
     try {
       const template = this.getCompiledTemplate(templateName);
-      const html = template(context);
+      const renderContext = {
+        year: new Date().getFullYear(),
+        to,
+        ...context,
+      };
+      const html = await this.renderTemplate(template, renderContext);
 
       // Generate subject from template or use default
       const subject =
