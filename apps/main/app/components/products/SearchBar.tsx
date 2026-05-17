@@ -27,9 +27,10 @@ const POPULAR_SUGGESTIONS = [
 interface SearchBarProps {
   className?: string;
   onClose?: () => void;
+  variant?: 'input' | 'icon';
 }
 
-export default function SearchBar({ className = '', onClose }: SearchBarProps) {
+export default function SearchBar({ className = '', onClose, variant = 'input' }: SearchBarProps) {
   const { query, setQuery, debouncedQuery, clearSearch, isTyping } = useSearch();
   const [results, setResults] = useState<Product[]>([]);
   const [history, setHistory] = useState<string[]>([]);
@@ -421,6 +422,19 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
     return createPortal(
       <RemoveScroll enabled={isMobileSearch}>{searchContent}</RemoveScroll>,
       document.body,
+    );
+  }
+
+  if (variant === 'icon') {
+    return (
+      <button
+        type="button"
+        aria-label="Search"
+        onClick={() => setIsMobileSearch(true)}
+        className={`flex items-center justify-center p-1.5 text-gray-900/60 transition-all duration-500 ease-in-out hover:scale-105 hover:text-primary-400 ${className}`}
+      >
+        <Search size={22} strokeWidth={1.2} />
+      </button>
     );
   }
 

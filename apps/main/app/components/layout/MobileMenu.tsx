@@ -129,10 +129,10 @@ export default function MobileMenu() {
       {/* Hamburger Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
+        className="p-1.5 text-gray-900/60 transition-all duration-500 ease-in-out hover:scale-105 hover:text-primary-400"
         aria-label="Open Menu"
       >
-        <Menu size={22} />
+        <Menu size={22} strokeWidth={1.2} />
       </button>
 
       {/* Portal Content */}
