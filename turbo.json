@@ -10,7 +10,8 @@
     "CI",
     "NEXT_PUBLIC_SENTRY_DSN_ADMIN",
     "NEXT_PUBLIC_SENTRY_DSN_MAIN",
-    "SENTRY_DSN"
+    "SENTRY_DSN",
+    "MAINTENANCE_MODE"
   ],
   "tasks": {
     "build": {
