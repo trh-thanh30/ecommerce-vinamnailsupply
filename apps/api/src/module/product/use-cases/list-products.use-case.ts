@@ -14,9 +14,9 @@ export class ListProductsUseCase {
   private omitPriceRangeFilter(
     where: Prisma.ProductWhereInput,
   ): Prisma.ProductWhereInput {
-    const priceRangeWhere = { ...where };
-    delete priceRangeWhere.base_price;
-    return priceRangeWhere;
+    const { base_price: _basePrice, ...rest } = where;
+    void _basePrice;
+    return rest;
   }
 
   async execute(
