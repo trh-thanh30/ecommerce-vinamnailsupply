@@ -777,7 +777,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                     htmlFor="brand_id"
                     data-invalid={!!form.formState.errors.brand_id || undefined}
                   >
-                    Brand *
+                    Brand
                   </Label>
                   <div className="flex gap-2">
                     <Controller
