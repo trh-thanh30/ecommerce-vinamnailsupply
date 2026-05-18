@@ -1,6 +1,17 @@
+import { buildSeoMetadata } from '@/app/seo';
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: 'Account Access | Vietnam Nail Supply UK',
+  description: 'Sign in or create a Vietnam Nail Supply UK account.',
+  robots: {
+    index: false,
+    follow: false,
+  },
+});
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

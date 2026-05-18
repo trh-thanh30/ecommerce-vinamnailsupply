@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
-import localFont from 'next/font/local';
+import type { Metadata, Viewport } from 'next';
 import { Poppins } from 'next/font/google';
-import { Suspense } from 'react';
+import localFont from 'next/font/local';
 import Script from 'next/script';
+import { Suspense } from 'react';
 import Analytics from './analytics';
-import './globals.css';
 import GAListener from './ga-listener';
-import type { Viewport } from 'next';
+import './globals.css';
+import { Providers } from './providers';
+import { SEO_KEYWORDS, SITE_NAME, SITE_URL } from './seo';
 const poppins = Poppins({
   subsets: ['latin'],
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
@@ -23,36 +24,14 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://vinamnailsupply.co.uk'),
+  metadataBase: new URL(SITE_URL),
   title: 'Vietnam Nail Supply UK | Professional Nail Products & Tools',
   description:
     'Buy professional nail products in the UK: gels, acrylics, tools, and accessories for nail technicians with fast UK delivery.',
-  keywords: [
-    'Vietnam Nail Supply UK',
-    'Vinam Nail Supply',
-    'vinam nail supply',
-    'gel polish',
-    'nail polish',
-    'professional nail products',
-    'nail supply',
-    'nail supplies',
-    'nail tools',
-    'nail technician supplies',
-    'salon nail products',
-    'UV gel polish',
-    'LED gel polish',
-    'base coat',
-    'top coat',
-    'builder gel',
-    'nail art supplies',
-    'manicure products',
-    'pedicure products',
-    'nail care',
-    'UK nail supply',
-  ],
-  authors: [{ name: 'Vietnam Nail Supply UK' }],
-  creator: 'Vietnam Nail Supply UK',
-  publisher: 'Vietnam Nail Supply UK',
+  keywords: SEO_KEYWORDS,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   formatDetection: {
     email: false,
     address: false,
@@ -62,10 +41,10 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   openGraph: {
-    title: 'Vietnam Nail Supply UK',
+    title: SITE_NAME,
     description: 'Professional nail supplies in the UK',
-    url: 'https://vinamnailsupply.co.uk',
-    siteName: 'Vietnam Nail Supply UK',
+    url: SITE_URL,
+    siteName: SITE_NAME,
     type: 'website',
   },
   twitter: {
@@ -80,7 +59,6 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
 };
-import { Providers } from './providers';
 
 export default function RootLayout({
   children,

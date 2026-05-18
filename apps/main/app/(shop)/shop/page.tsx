@@ -1,14 +1,15 @@
+import { buildSeoMetadata } from '@/app/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: 'Shop Professional Nail Products',
   description:
     'Shop professional nail gels, acrylics, tools, and accessories for nail technicians in the UK.',
   alternates: {
     canonical: '/shop',
   },
-};
+});
 
 export default function ShopPage() {
   return (

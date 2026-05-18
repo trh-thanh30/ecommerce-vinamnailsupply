@@ -1,5 +1,6 @@
 import { ProductDetailView } from '@/app/views';
 import { productApi } from '@/app/api/product.api';
+import { SEO_KEYWORDS } from '@/app/seo';
 import { Metadata } from 'next';
 
 type Props = {
@@ -16,6 +17,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: product.name,
       description:
         product.description?.substring(0, 160) || `Buy ${product.name} at Moonshie Gel & Polish`,
+      keywords: [product.name, product.sku, product.category_name, ...SEO_KEYWORDS].filter(
+        Boolean,
+      ) as string[],
       openGraph: {
         title: product.name,
         description: product.description?.substring(0, 160),
@@ -32,6 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     console.error('Error generating metadata:', error);
     return {
       title: 'Product Not Found',
+      keywords: SEO_KEYWORDS,
     };
   }
 }
