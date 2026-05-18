@@ -116,6 +116,9 @@ export class ProductController {
         in_stock_only: z
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
+        has_brand: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,

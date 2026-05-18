@@ -30,7 +30,7 @@ export class ListProductsUseCase {
   ) {
     const { where, skip, take, orderBy } = query;
     const canFilterStatus = canAccessInactiveProducts(currentUser);
-    const { in_stock_only, ...baseWhere } = where;
+    const { has_brand, in_stock_only, ...baseWhere } = where;
 
     // If filtering by category_id, expand to include all descendant categories
     let expandedWhere = { ...baseWhere };
@@ -71,6 +71,7 @@ export class ListProductsUseCase {
             },
           ]
         : []),
+      ...(has_brand ? [{ brand_id: { not: null } }] : []),
     ];
 
     const statusFilter =
