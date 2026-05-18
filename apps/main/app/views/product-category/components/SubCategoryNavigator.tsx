@@ -66,6 +66,37 @@ export default function SubCategoryNavigator({
     });
   };
 
+  const getCategoryInitials = (name: string) =>
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase();
+
+  const renderCategoryImage = (sub: Category) => {
+    const subImage = sub.image_url || sub.thumbnail_url;
+
+    if (subImage) {
+      return (
+        <Image
+          src={subImage}
+          alt={sub.name}
+          fill
+          className="object-cover transition-transform duration-500 group-hover:scale-110"
+          sizes="96px"
+        />
+      );
+    }
+
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary-50 via-white to-pink-50 text-lg font-semibold uppercase tracking-widest text-primary-400 transition-colors duration-300 group-hover:text-primary-500">
+        {getCategoryInitials(sub.name)}
+      </div>
+    );
+  };
+
   return (
     <div className="w-full mb-12 relative z-20">
       {/* Reusing the shared SectionDivider component for 100% styling consistency */}
@@ -77,10 +108,6 @@ export default function SubCategoryNavigator({
           <div className="hidden sm:flex flex-wrap justify-center gap-x-8 gap-y-8 py-2">
             {subCategories.map((sub) => {
               const subUrl = `/product-category/${parentSlug}/${sub.slug}`;
-              const subImage =
-                sub.image_url ||
-                sub.thumbnail_url ||
-                'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
 
               return (
                 <Link
@@ -91,13 +118,7 @@ export default function SubCategoryNavigator({
                   {/* Outer circle with glow hover effect */}
                   <div className="relative w-24 h-24 rounded-full overflow-hidden border border-primary-100 p-1 bg-white transition-all duration-300 group-hover:border-primary-400 group-hover:ring-2 group-hover:ring-primary-300/40 group-hover:ring-offset-2 group-hover:shadow-md group-hover:shadow-primary-300/10">
                     <div className="relative w-full h-full rounded-full overflow-hidden">
-                      <Image
-                        src={subImage}
-                        alt={sub.name}
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-110"
-                        sizes="96px"
-                      />
+                      {renderCategoryImage(sub)}
                     </div>
                   </div>
                   {/* Category Name below */}
@@ -130,10 +151,6 @@ export default function SubCategoryNavigator({
             >
               {subCategories.map((sub) => {
                 const subUrl = `/product-category/${parentSlug}/${sub.slug}`;
-                const subImage =
-                  sub.image_url ||
-                  sub.thumbnail_url ||
-                  'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
 
                 return (
                   <Link
@@ -144,13 +161,7 @@ export default function SubCategoryNavigator({
                     {/* Outer circle with glow hover effect */}
                     <div className="relative w-24 h-24 rounded-full overflow-hidden border border-primary-100 p-1 bg-white transition-all duration-300 group-hover:border-primary-400 group-hover:ring-2 group-hover:ring-primary-300/40 group-hover:ring-offset-2 group-hover:shadow-md group-hover:shadow-primary-300/10">
                       <div className="relative w-full h-full rounded-full overflow-hidden">
-                        <Image
-                          src={subImage}
-                          alt={sub.name}
-                          fill
-                          className="object-cover transition-transform duration-500 group-hover:scale-110"
-                          sizes="96px"
-                        />
+                        {renderCategoryImage(sub)}
                       </div>
                     </div>
                     {/* Category Name below */}

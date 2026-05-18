@@ -407,7 +407,7 @@ export default function MobileMenu() {
                                   onClick={() => setIsOpen(false)}
                                   className="block py-3 pl-10 pr-6 text-sm font-semibold text-primary-500 hover:text-primary-600 transition-colors border-t border-gray-100"
                                 >
-                                  See all brands →
+                                  View all brands →
                                 </Link>
                               </li>
                             </>

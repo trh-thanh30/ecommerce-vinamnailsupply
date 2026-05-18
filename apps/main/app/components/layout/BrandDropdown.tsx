@@ -28,7 +28,7 @@ export const BrandDropdown = ({ isOpen, onMouseEnter, onClose }: BrandDropdownPr
     >
       <div className="mx-auto px-8 py-8">
         <div className="flex items-center justify-between mb-6 border-b border-zinc-100 pb-4">
-          <h2 className="text-[18px] font-bold text-zinc-900 uppercase tracking-tight">
+          <h2 className="text-[18px] font-semibold text-zinc-900 uppercase tracking-tight">
             Our Brands
           </h2>
           <Link
@@ -40,7 +40,7 @@ export const BrandDropdown = ({ isOpen, onMouseEnter, onClose }: BrandDropdownPr
             }`}
             onClick={onClose}
           >
-            See all brands <ChevronRight size={14} className="ml-1" />
+            View all brands <ChevronRight size={14} className="ml-1" />
           </Link>
         </div>
 

@@ -11,8 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 
-const BRAND_PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=Brand';
-
 interface BrandNavigatorProps {
   brands: Brand[];
   currentSlug?: string;
@@ -168,7 +166,13 @@ function BrandLink({
   compact?: boolean;
   isActive: boolean;
 }) {
-  const image = brand.logo_url || BRAND_PLACEHOLDER_IMAGE;
+  const initials = brand.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
 
   return (
     <Link
@@ -185,13 +189,19 @@ function BrandLink({
         }`}
       >
         <div className="relative h-full w-full overflow-hidden rounded-full">
-          <Image
-            src={image}
-            alt={brand.name}
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-110"
-            sizes="96px"
-          />
+          {brand.logo_url ? (
+            <Image
+              src={brand.logo_url}
+              alt={brand.name}
+              fill
+              className="object-cover transition-transform duration-500 group-hover:scale-110"
+              sizes="96px"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary-50 via-white to-pink-50 text-lg font-semibold uppercase tracking-widest text-primary-400 transition-colors duration-300 group-hover:text-primary-500">
+              {initials}
+            </div>
+          )}
         </div>
       </div>
       <h3

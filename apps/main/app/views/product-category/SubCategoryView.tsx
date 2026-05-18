@@ -17,7 +17,8 @@ import ProductNotFoundState from '@/app/components/products/ProductNotFoundState
 import { type ProductQueryParams } from '@repo/shared';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
-import { useCategoryBySlug } from '@/app/hooks/useCategory';
+import { useCategories, useCategoryBySlug } from '@/app/hooks/useCategory';
+import SubCategoryNavigator from './components/SubCategoryNavigator';
 
 export default function SubCategoryView() {
   const params = useParams();
@@ -44,6 +45,16 @@ export default function SubCategoryView() {
     isLoading: isCategoryLoading,
     isError: isCategoryError,
   } = useCategoryBySlug(subslug || slug);
+  const { data: parentCategory } = useCategoryBySlug(slug);
+  const { data: childCategoriesData } = useCategories(
+    { parent_id: currentCategory?.id, limit: 100 },
+    { enabled: !!currentCategory?.id },
+  );
+
+  const childCategories = useMemo(
+    () => childCategoriesData?.data.filter((category) => category.is_active) || [],
+    [childCategoriesData],
+  );
 
   const sortParams = useMemo((): Partial<ProductQueryParams> => {
     switch (sortBy) {
@@ -115,7 +126,7 @@ export default function SubCategoryView() {
     }
   }, []);
 
-  const categoryTitle = slug.replace(/-/g, ' ');
+  const categoryTitle = parentCategory?.name || slug.replace(/-/g, ' ');
   const subCategoryTitle = currentCategory?.name || subslug.replace(/-/g, ' ');
 
   if (isCategoryLoading) {
@@ -182,6 +193,13 @@ export default function SubCategoryView() {
           </h1>
         </div>
       </div>
+
+      {childCategories.length > 0 && (
+        <SubCategoryNavigator
+          parentSlug={currentCategory?.slug || subslug}
+          subCategories={childCategories}
+        />
+      )}
 
       <div className="relative z-10">
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
