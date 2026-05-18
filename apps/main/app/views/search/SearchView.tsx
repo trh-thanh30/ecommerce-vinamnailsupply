@@ -169,13 +169,11 @@ function SearchResultsContent() {
               </h1>
             </div>
             <p
-              className="flex w-40 shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full bg-primary-50 px-5 py-2 text-center text-sm font-medium text-primary-400 mx-auto md:mx-0"
+              className="inline-flex max-w-full shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-primary-50 px-5 py-2 text-center text-sm font-medium text-primary-400 mx-auto md:mx-0"
               title={`Found ${totalItems.toLocaleString()} items`}
             >
               <span className="shrink-0">Found</span>
-              <span className="min-w-0 max-w-16 truncate font-bold text-primary-500">
-                {totalItemsLabel}
-              </span>
+              <span className="shrink-0 font-bold text-primary-500">{totalItemsLabel}</span>
               <span className="shrink-0">items</span>
             </p>
           </div>
