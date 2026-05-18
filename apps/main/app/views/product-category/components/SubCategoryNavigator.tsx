@@ -207,7 +207,13 @@ export default function SubCategoryNavigator({
                 <SelectTrigger className="w-full bg-white border border-primary-100 rounded-xl text-sm font-medium text-zinc-700 focus:ring-primary-500 focus:border-primary-500 shadow-xs h-12 px-4 flex items-center justify-between [&>svg]:hidden">
                   <SelectValue placeholder="Select a sub-category" />
                 </SelectTrigger>
-                <SelectContent className="bg-white border border-primary-100 rounded-xl shadow-lg">
+                <SelectContent
+                  side="bottom"
+                  align="start"
+                  sideOffset={6}
+                  avoidCollisions={false}
+                  className="bg-white border border-primary-100 rounded-xl shadow-lg"
+                >
                   {subCategories.map((sub) => (
                     <SelectItem
                       key={sub.id}

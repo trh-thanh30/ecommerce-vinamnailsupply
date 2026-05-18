@@ -138,7 +138,13 @@ export default function BrandNavigator({ brands, currentSlug = '' }: BrandNaviga
               <SelectTrigger className="flex h-12 w-full items-center justify-between rounded-xl border border-primary-100 bg-white px-4 text-sm font-medium text-zinc-700 shadow-xs focus:border-primary-500 focus:ring-primary-500 [&>svg]:hidden">
                 <SelectValue placeholder="Select a brand" />
               </SelectTrigger>
-              <SelectContent className="rounded-xl border border-primary-100 bg-white shadow-lg">
+              <SelectContent
+                side="bottom"
+                align="start"
+                sideOffset={6}
+                avoidCollisions={false}
+                className="rounded-xl border border-primary-100 bg-white shadow-lg"
+              >
                 {brands.map((brand) => (
                   <SelectItem
                     key={brand.id}
