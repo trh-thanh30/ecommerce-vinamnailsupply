@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { useBrands } from '@/app/hooks/useBrand';
 import { Skeleton } from '@repo/ui/skeleton';
@@ -17,8 +17,6 @@ export const BrandDropdown = ({ isOpen, onMouseEnter, onClose }: BrandDropdownPr
   const { data: brandsRes, isLoading } = useBrands({ limit: 100, sort_by: 'name', sort: 'asc' });
   const brands = brandsRes?.data || [];
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const currentQuery = searchParams.get('q');
 
   if (!isOpen) return null;
 
@@ -55,11 +53,11 @@ export const BrandDropdown = ({ isOpen, onMouseEnter, onClose }: BrandDropdownPr
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-8 gap-y-3">
             {brands.map((brand) => {
-              const isBrandActive = pathname === '/search' && currentQuery === brand.name;
+              const isBrandActive = pathname === `/brand/${brand.slug}`;
               return (
                 <Link
                   key={brand.id}
-                  href={`/search?q=${encodeURIComponent(brand.name)}`}
+                  href={`/brand/${brand.slug}`}
                   className={`text-[13px] transition-colors flex items-center group py-0.5 ${
                     isBrandActive
                       ? 'text-primary-500 font-medium'

@@ -26,3 +26,15 @@ export const useBrandById = (id: string | null) => {
     enabled: !!id,
   });
 };
+
+/**
+ * Hook to fetch a single brand by its slug
+ * @param slug The brand slug
+ */
+export const useBrandBySlug = (slug: string | null) => {
+  return useQuery({
+    queryKey: ['brand', 'slug', slug],
+    queryFn: () => brandApi.getBrandBySlug(slug!),
+    enabled: !!slug,
+  });
+};

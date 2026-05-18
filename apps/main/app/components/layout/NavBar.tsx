@@ -116,7 +116,7 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
     }));
 
   // Static tail links
-  const trailingLinks: NavLinkItem[] = [{ label: 'BRANDS', href: '#', hasMega: true }];
+  const trailingLinks: NavLinkItem[] = [{ label: 'BRANDS', href: '/brands', hasMega: true }];
 
   // Combine all links, but limit dynamic ones to prevent overflow
   // High traffic/important ones usually come first
