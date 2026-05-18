@@ -1,5 +1,5 @@
 import { type ProductStatus } from '../constants';
-import { type PaginatedResponse } from './common';
+import { type PaginatedResponse, type ResponseMetadata } from './common';
 import { type InventoryItem } from './inventory';
 import { type Review } from './review';
 import { type CreateProductVariantPayload, type ProductVariant } from './variant';
@@ -59,7 +59,19 @@ export interface Product {
   updated_at: string;
 }
 
-export interface PaginatedProductsResponse extends PaginatedResponse<Product> {}
+export interface ProductPriceRange {
+  min: number;
+  max: number;
+}
+
+export interface ProductResponseMetadata {
+  priceRange?: ProductPriceRange;
+}
+
+export interface PaginatedProductsResponse extends PaginatedResponse<
+  Product,
+  ResponseMetadata & ProductResponseMetadata
+> {}
 
 export interface ProductQueryParams {
   page?: number;

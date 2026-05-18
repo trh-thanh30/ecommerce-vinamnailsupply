@@ -11,6 +11,14 @@ import {
 export class ListProductsUseCase {
   constructor(private readonly productRepository: ProductRepository) {}
 
+  private omitPriceRangeFilter(
+    where: Prisma.ProductWhereInput,
+  ): Prisma.ProductWhereInput {
+    const priceRangeWhere = { ...where };
+    delete priceRangeWhere.base_price;
+    return priceRangeWhere;
+  }
+
   async execute(
     query: {
       where: Record<string, unknown>;
@@ -85,6 +93,10 @@ export class ListProductsUseCase {
       take,
       orderBy,
     });
+    const priceRangeWhere = this.omitPriceRangeFilter(finalWhere);
+    const priceRangeAggregate =
+      await this.productRepository.aggregatePriceRange(priceRangeWhere);
+    const maxPrice = Number(priceRangeAggregate._max.base_price ?? 0);
 
     return {
       data: data.map((product) =>
@@ -95,6 +107,12 @@ export class ListProductsUseCase {
         page: Math.floor(skip / take) + 1,
         limit: take,
         totalPages: Math.ceil(total / take),
+      },
+      meta: {
+        priceRange: {
+          min: 0,
+          max: Math.ceil(maxPrice),
+        },
       },
     };
   }
