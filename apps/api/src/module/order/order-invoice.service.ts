@@ -66,6 +66,19 @@ export class OrderInvoiceService {
     return this.createInvoicePdf(order);
   }
 
+  async generateCustomerInvoicePdf(orderCode: string, customerId: string) {
+    const order = await this.orderRepository.findInvoiceByCodeForCustomer(
+      orderCode,
+      customerId,
+    );
+
+    if (!order) {
+      throw new NotFoundError('Invoice');
+    }
+
+    return this.createInvoicePdf(order);
+  }
+
   private async createInvoicePdf(order: NonNullable<InvoiceOrder>) {
     const [setting, vatSetting] = await Promise.all([
       this.invoiceSettingService.getSetting(),

@@ -109,6 +109,20 @@ export class OrderController {
     return this.orderAdminService.sendConfirmationEmailByCode(order_code);
   }
 
+  @Get('code/:order_code/invoice.pdf')
+  async downloadCustomerInvoice(
+    @Param('order_code') orderCode: string,
+    @CurrentCustomerId() customerId: string,
+    @Res() res: Response,
+  ) {
+    const invoice = await this.orderInvoiceService.generateCustomerInvoicePdf(
+      orderCode,
+      customerId,
+    );
+
+    this.sendInvoicePdf(res, invoice);
+  }
+
   @Public()
   @Get(':order_code/invoice.pdf')
   async downloadInvoice(

@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import {
   useOrderDetail,
   useSendOrderConfirmationEmail,
   useUpdateOrderStatus,
 } from '@/app/features/orders/hooks/useOrders';
-import { formatDate, http, useToast } from '@repo/shared';
+import { formatDate, usePrintInvoice, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -55,7 +54,7 @@ const STATUS_OPTIONS: OrderStatus[] = [
 
 export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const { data: order, isLoading } = useOrderDetail(order_code);
-  const [isPrintingInvoice, setIsPrintingInvoice] = useState(false);
+  const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const updateStatus = useUpdateOrderStatus();
   const sendConfirmationEmail = useSendOrderConfirmationEmail();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -68,42 +67,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const handlePrintInvoice = async () => {
     if (!order) return;
 
-    setIsPrintingInvoice(true);
-
-    try {
-      const { data } = await http.get<Blob>(
-        `/order/admin/${encodeURIComponent(order.order_code)}/invoice.pdf`,
-        {
-          responseType: 'blob',
-        },
-      );
-      const pdfBlob = data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' });
-      const pdfUrl = URL.createObjectURL(pdfBlob);
-      const frame = document.createElement('iframe');
-
-      frame.style.position = 'fixed';
-      frame.style.right = '0';
-      frame.style.bottom = '0';
-      frame.style.width = '0';
-      frame.style.height = '0';
-      frame.style.border = '0';
-      frame.src = pdfUrl;
-      frame.onload = () => {
-        frame.contentWindow?.focus();
-        frame.contentWindow?.print();
-
-        window.setTimeout(() => {
-          URL.revokeObjectURL(pdfUrl);
-          frame.remove();
-        }, 60_000);
-      };
-
-      document.body.appendChild(frame);
-    } catch {
-      toastError('Failed to print invoice');
-    } finally {
-      setIsPrintingInvoice(false);
-    }
+    await printInvoice({ orderCode: order.order_code, scope: 'admin' });
   };
 
   const handleStatusChange = async (newStatus: string) => {
