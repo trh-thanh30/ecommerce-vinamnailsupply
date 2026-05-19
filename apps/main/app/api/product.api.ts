@@ -1,12 +1,17 @@
-import { http, type ApiResponse, type PaginatedResponse } from '@repo/shared';
-import { type Product, type ProductQueryParams } from '@repo/shared';
+import {
+  http,
+  type ApiResponse,
+  type PaginatedProductsResponse,
+  type Product,
+  type ProductQueryParams,
+} from '@repo/shared';
 
 export const productApi = {
   /**
    * Fetch a paginated list of products with optional filters
    */
   getProducts: async (params?: ProductQueryParams) => {
-    const response = await http.get<PaginatedResponse<Product>>('/products', {
+    const response = await http.get<PaginatedProductsResponse>('/products', {
       params,
     });
     return response.data;

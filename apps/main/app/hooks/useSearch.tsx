@@ -2,9 +2,15 @@
 
 import { useState, useEffect } from 'react';
 
+import { normalizeSearchQuery } from '@/lib/constants/search';
+
 export default function useSearch(initialValue: string = '', delay: number = 500) {
-  const [query, setQuery] = useState(initialValue);
-  const [debouncedQuery, setDebouncedQuery] = useState(initialValue);
+  const [query, setQueryState] = useState(normalizeSearchQuery(initialValue));
+  const [debouncedQuery, setDebouncedQuery] = useState(normalizeSearchQuery(initialValue));
+
+  const setQuery = (value: string) => {
+    setQueryState(normalizeSearchQuery(value));
+  };
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -15,7 +21,7 @@ export default function useSearch(initialValue: string = '', delay: number = 500
     return () => clearTimeout(handler);
   }, [query, delay]);
 
-  const clearSearch = () => setQuery('');
+  const clearSearch = () => setQueryState('');
 
   return {
     query,

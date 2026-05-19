@@ -10,4 +10,6 @@ export { default as ProductDetailView } from './product/ProductDetailView';
 export { default as ProductCategoryView } from './product-category/ProductCategoryView';
 export { default as CategoryView } from './product-category/CategoryView';
 export { default as SubCategoryView } from './product-category/SubCategoryView';
+export { default as BrandListView } from './brand/BrandListView';
+export { default as BrandView } from './brand/BrandView';
 export { default as ProfileOrderView } from './profile/ProfileOrderView';

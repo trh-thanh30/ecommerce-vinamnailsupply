@@ -94,7 +94,6 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [appliedCoupon, setAppliedCoupon] = useState<string>('');
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [isStickyVisible, setIsStickyVisible] = useState(false);
   const { user, setShowAuthModal } = useAuthStore();
   const { scrollToElement } = useScrollToOffset();
   const { data: loyaltyData } = useQuery({
@@ -180,13 +179,6 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     const points = Math.max(0, Math.floor(Number(value) || 0));
     setLoyaltyPointsInput(String(Math.min(points, loyaltyLimit.maxAllowedPoints)));
   };
-
-  useEffect(() => {
-    const handleScroll = () => setIsStickyVisible(window.scrollY > 100);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   const {
     register,
@@ -554,6 +546,36 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     }
   };
 
+  const orderTotal = previewData?.totalAmount ?? getSelectedTotalPrice();
+  const isPlaceOrderDisabled =
+    isSubmitting || !paymentMethod || (paymentMethod === 'STRIPE' && !stripe) || !confirmOrder;
+
+  const renderPlaceOrderButton = (className = '') => (
+    <button
+      type="submit"
+      form="checkout-form"
+      disabled={isPlaceOrderDisabled}
+      className={`w-full bg-primary-400 text-white py-4 lg:py-5 rounded-none font-semibold text-sm sm:text-base lg:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:lg:translate-y-2 active:lg:scale-[0.98] uppercase tracking-[0.12em] sm:tracking-[0.18em] lg:tracking-[0.2em] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] lg:shadow-xl hover:lg:shadow-primary-500/20 ${className}`}
+    >
+      {isSubmitting ? (
+        <div className="flex items-center justify-center w-full gap-3">
+          <div className="h-4 w-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+          <span className="animate-pulse">Processing...</span>
+        </div>
+      ) : (
+        <>
+          <span className="relative z-10 group-hover:translate-x-1 transition-transform duration-500 text-nowrap">
+            Place Order
+          </span>
+          <div className="hidden h-px bg-white/20 transition-all duration-500 lg:block lg:w-12 lg:group-hover:w-16" />
+          <span className="relative z-10 shrink-0 font-black text-lg sm:text-xl lg:text-2xl group-hover:scale-110 transition-transform duration-500">
+            £{orderTotal.toFixed(2)}
+          </span>
+        </>
+      )}
+    </button>
+  );
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
       <div className="lg:col-span-7 space-y-8">
@@ -765,37 +787,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={
-              isSubmitting ||
-              !paymentMethod ||
-              (paymentMethod === 'STRIPE' && !stripe) ||
-              !confirmOrder
-            }
-            className={`w-full bg-primary-400 text-white pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:py-5 rounded-none font-semibold text-lg md:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:md:translate-y-2 active:md:scale-[0.98] uppercase tracking-[0.2em] flex items-center justify-between px-6 md:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] md:shadow-xl hover:md:shadow-primary-500/20 z-50 ${
-              isStickyVisible
-                ? 'fixed left-0 right-0 bottom-0 translate-y-0'
-                : 'fixed left-0 right-0 bottom-0 translate-y-[150%] md:translate-y-0'
-            } md:static md:mt-6`}
-          >
-            {isSubmitting ? (
-              <div className="flex items-center justify-center w-full gap-3">
-                <div className="h-4 w-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                <span className="animate-pulse">Processing...</span>
-              </div>
-            ) : (
-              <>
-                <span className="relative z-10 group-hover:translate-x-1 transition-transform duration-500 text-nowrap">
-                  Place Order
-                </span>
-                <div className="h-px w-12 bg-white/20 group-hover:w-16 transition-all duration-500" />
-                <span className="relative z-10 font-black text-xl md:text-2xl group-hover:scale-110 transition-transform duration-500">
-                  £{(previewData?.totalAmount ?? getSelectedTotalPrice()).toFixed(2)}
-                </span>
-              </>
-            )}
-          </button>
+          {renderPlaceOrderButton('hidden lg:flex lg:mt-6')}
         </form>
       </div>
 
@@ -815,12 +807,14 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       )}
 
       <div className="lg:col-span-5 relative">
-        <div className="sticky top-10 space-y-6">
+        <div className="lg:sticky lg:top-10 space-y-6">
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
             <OrderReview previewData={previewData} isPreviewLoading={isPreviewLoading} />
           </div>
 
-          <div className="h-24 md:h-0" />
+          <div className="lg:hidden">{renderPlaceOrderButton('flex')}</div>
+
+          <div className="h-6 md:h-0" />
         </div>
       </div>
     </div>

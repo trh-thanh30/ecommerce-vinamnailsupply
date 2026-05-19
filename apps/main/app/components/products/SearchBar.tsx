@@ -11,25 +11,21 @@ import { useRouter } from 'next/navigation';
 
 import { productApi } from '@/app/api/product.api';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
+import {
+  FALLBACK_SEARCH_SUGGESTIONS,
+  MAX_SEARCH_QUERY_LENGTH,
+  normalizeSearchQuery,
+} from '@/lib/constants/search';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
-
-const POPULAR_SUGGESTIONS = [
-  'CND Shellac',
-  'Gel Polish',
-  'Base Coat',
-  'Top Coat',
-  'Nail Art',
-  'Diva Gel',
-  'Cat Eye Polish',
-];
 
 interface SearchBarProps {
   className?: string;
   onClose?: () => void;
+  variant?: 'input' | 'icon';
 }
 
-export default function SearchBar({ className = '', onClose }: SearchBarProps) {
+export default function SearchBar({ className = '', onClose, variant = 'input' }: SearchBarProps) {
   const { query, setQuery, debouncedQuery, clearSearch, isTyping } = useSearch();
   const [results, setResults] = useState<Product[]>([]);
   const [history, setHistory] = useState<string[]>([]);
@@ -48,7 +44,12 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
     setMounted(true);
     const savedHistory = localStorage.getItem('search_history');
     if (savedHistory) {
-      setHistory(JSON.parse(savedHistory));
+      const normalizedHistory = (JSON.parse(savedHistory) as string[])
+        .map(normalizeSearchQuery)
+        .filter(Boolean);
+
+      setHistory(normalizedHistory);
+      localStorage.setItem('search_history', JSON.stringify(normalizedHistory));
     }
 
     // Fetch popular suggestions
@@ -88,7 +89,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   }, [isMobileSearch]);
 
   const saveToHistory = (term: string) => {
-    const trimmedTerm = term.trim();
+    const trimmedTerm = normalizeSearchQuery(term);
     if (!trimmedTerm) return;
     const newHistory = [trimmedTerm, ...history.filter((h) => h !== trimmedTerm)];
     setHistory(newHistory);
@@ -107,7 +108,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
   };
 
   const handleTagClick = (term: string) => {
-    const trimmed = term.trim();
+    const trimmed = normalizeSearchQuery(term);
     if (!trimmed) return;
     setQuery(trimmed);
     saveToHistory(trimmed);
@@ -118,11 +119,12 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (query.trim()) {
-      saveToHistory(query);
+    const normalizedQuery = normalizeSearchQuery(query);
+    if (normalizedQuery) {
+      saveToHistory(normalizedQuery);
       closeMobileSearch();
       if (onClose) onClose();
-      router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+      router.push(`/search?q=${encodeURIComponent(normalizedQuery)}`);
     }
   };
 
@@ -171,6 +173,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
             ref={inputRef}
             type="text"
             value={query}
+            maxLength={MAX_SEARCH_QUERY_LENGTH}
             autoFocus={isMobileSearch}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -248,12 +251,13 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                   {history.map((term, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-1 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 rounded-full pl-3 pr-1 py-1.5 transition-all cursor-pointer"
+                      className="flex max-w-full items-center gap-1 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 rounded-full pl-3 pr-1 py-1.5 transition-all cursor-pointer"
                     >
                       <button
                         type="button"
                         onClick={() => handleTagClick(term)}
-                        className="text-sm text-gray-600 hover:text-primary-500 font-medium cursor-pointer"
+                        className="min-w-0 max-w-72 truncate text-sm text-gray-600 hover:text-primary-500 font-medium cursor-pointer"
+                        title={term}
                       >
                         {term}
                       </button>
@@ -280,18 +284,20 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {(popularSuggestions.length > 0 ? popularSuggestions : POPULAR_SUGGESTIONS).map(
-                    (suggestion) => (
-                      <button
-                        key={suggestion}
-                        type="button"
-                        onClick={() => handleTagClick(suggestion)}
-                        className="px-4 py-2 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 rounded-full text-sm hover:text-primary-500 transition-all font-medium text-gray-600 cursor-pointer"
-                      >
-                        {suggestion}
-                      </button>
-                    ),
-                  )}
+                  {(popularSuggestions.length > 0
+                    ? popularSuggestions
+                    : FALLBACK_SEARCH_SUGGESTIONS
+                  ).map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => handleTagClick(suggestion)}
+                      className="max-w-full truncate px-4 py-2 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 rounded-full text-sm hover:text-primary-500 transition-all font-medium text-gray-600 cursor-pointer"
+                      title={suggestion}
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
@@ -377,12 +383,13 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                       <span className="text-xs text-gray-400 w-full mb-1">Try searching for:</span>
                       {(popularSuggestions.length > 0
                         ? popularSuggestions
-                        : POPULAR_SUGGESTIONS
+                        : FALLBACK_SEARCH_SUGGESTIONS
                       ).map((s) => (
                         <button
                           key={s}
                           onClick={() => handleTagClick(s)}
-                          className="text-xs px-3 py-1.5 bg-primary-50 hover:bg-primary-100 text-primary-500 font-medium rounded-full transition-colors border border-primary-100/50"
+                          className="max-w-full truncate text-xs px-3 py-1.5 bg-primary-50 hover:bg-primary-100 text-primary-500 font-medium rounded-full transition-colors border border-primary-100/50"
+                          title={s}
                         >
                           {s}
                         </button>
@@ -424,6 +431,19 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
     );
   }
 
+  if (variant === 'icon') {
+    return (
+      <button
+        type="button"
+        aria-label="Search"
+        onClick={() => setIsMobileSearch(true)}
+        className={`flex items-center justify-center p-1.5 text-gray-900/60 transition-all duration-500 ease-in-out hover:scale-105 hover:text-primary-400 ${className}`}
+      >
+        <Search size={22} strokeWidth={1.2} />
+      </button>
+    );
+  }
+
   return (
     <div className="relative w-full" ref={containerRef}>
       <form
@@ -441,6 +461,7 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
           ref={inputRef}
           type="text"
           value={query}
+          maxLength={MAX_SEARCH_QUERY_LENGTH}
           onChange={(e) => {
             setQuery(e.target.value);
             setIsOpen(true);
@@ -504,11 +525,12 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                         {history.map((h) => (
                           <div
                             key={h}
-                            className="group/item flex items-center gap-1 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full transition-all cursor-pointer"
+                            className="group/item flex max-w-full items-center gap-1 bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full transition-all cursor-pointer"
                           >
                             <button
                               onClick={() => handleTagClick(h)}
-                              className="text-sm text-gray-600 hover:text-primary-500 font-medium cursor-pointer"
+                              className="min-w-0 max-w-80 truncate text-sm text-gray-600 hover:text-primary-500 font-medium cursor-pointer"
+                              title={h}
                             >
                               {h}
                             </button>
@@ -535,12 +557,13 @@ export default function SearchBar({ className = '', onClose }: SearchBarProps) {
                     <div className="flex flex-wrap gap-2">
                       {(popularSuggestions.length > 0
                         ? popularSuggestions
-                        : POPULAR_SUGGESTIONS
+                        : FALLBACK_SEARCH_SUGGESTIONS
                       ).map((h) => (
                         <button
                           key={h}
                           onClick={() => handleTagClick(h)}
-                          className="text-sm bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 font-medium cursor-pointer transition-all"
+                          className="max-w-full truncate text-sm bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 font-medium cursor-pointer transition-all"
+                          title={h}
                         >
                           {h}
                         </button>

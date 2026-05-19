@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatCompactCount } from '@/app/utils/format-count';
 import { cn } from '@/lib/utils';
 
 interface ShowingResultsProps {
@@ -39,7 +40,7 @@ export default function ShowingResults({
         {showingFrom}-{showingTo}
       </span>
       <span className="text-zinc-500 mx-2">OF</span>
-      <span className={textClassName}>{totalItems}</span>
+      <span className={textClassName}>{formatCompactCount(totalItems)}</span>
       <span className="text-zinc-500 ml-1">RESULTS</span>
     </div>
   );

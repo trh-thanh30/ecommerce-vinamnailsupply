@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
@@ -13,6 +13,7 @@ import { cn, getGridClasses } from '@/lib/utils';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useBrands } from '@/app/hooks/useBrand';
 import { useCategories } from '@/app/hooks/useCategory';
+import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 
 export default function NewProductView() {
   const [itemsPerPage, setItemsPerPage] = useState(15);
@@ -60,7 +61,13 @@ export default function NewProductView() {
     sortDir = 'desc';
   }
 
-  const { data: productsData, isLoading } = useProducts({
+  const {
+    data: productsData,
+    isLoading,
+    isFetching,
+    isError: isProductsError,
+    error: productsError,
+  } = useProducts({
     limit: visibleCount,
     sort_by: sortBy,
     sort: sortDir,
@@ -79,6 +86,27 @@ export default function NewProductView() {
   const handleLoadMore = () => {
     setVisibleCount((prev) => prev + itemsPerPage);
   };
+
+  const handleFilterStateChange = useCallback((filters: AdvancedFilters) => {
+    setAdvancedFilters(filters);
+  }, []);
+
+  const resetVisibleCount = useCallback(() => {
+    setVisibleCount(itemsPerPage);
+  }, [itemsPerPage]);
+
+  const closeMoreFilters = useCallback(() => {
+    setIsMoreFiltersOpen(false);
+  }, []);
+
+  const { applyFilters, isApplyingFilters } = useFilterApplication({
+    isFetching,
+    isError: isProductsError,
+    error: productsError,
+    onApply: handleFilterStateChange,
+    onBeforeApply: resetVisibleCount,
+    onSuccess: closeMoreFilters,
+  });
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -118,7 +146,7 @@ export default function NewProductView() {
             selectedBrand={selectedBrand}
             setSelectedBrand={setSelectedBrand}
             advancedFilters={advancedFilters}
-            setAdvancedFilters={setAdvancedFilters}
+            setAdvancedFilters={applyFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
           />
 
@@ -126,10 +154,13 @@ export default function NewProductView() {
             isOpen={isMoreFiltersOpen}
             onClose={() => setIsMoreFiltersOpen(false)}
             initialFilters={advancedFilters}
-            onApply={(filters) => setAdvancedFilters(filters)}
+            onApply={applyFilters}
             brandOptions={brandOptions}
             categoryOptions={categoryOptions}
-            isLoading={isLoading}
+            priceRange={productsData?.meta?.priceRange}
+            isLoading={isApplyingFilters}
+            closeOnApply={false}
+            applyOnClear
           />
 
           <div className={cn('w-full', getGridClasses(gridCols))}>

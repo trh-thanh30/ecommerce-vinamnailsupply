@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 interface EmptyStateProps {
   title: string;
-  description: string;
+  description: React.ReactNode;
   icon: LucideIcon;
   action?: {
     label: string;
@@ -57,7 +57,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
           {title}
         </h3>
 
-        <p className="text-sm text-zinc-500/80 max-w-md mx-auto mb-12 leading-relaxed">
+        <p className="w-full max-w-full sm:max-w-md mx-auto mb-12 text-sm text-zinc-500/80 leading-relaxed break-words [overflow-wrap:anywhere]">
           {description}
         </p>
 

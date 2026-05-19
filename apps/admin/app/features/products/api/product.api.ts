@@ -93,7 +93,13 @@ export const productApi = {
     if (hasFiles) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, value]) => {
-        if (value === undefined || value === null) return;
+        if (value === undefined) return;
+        if (value === null) {
+          if (key === 'brand_id') {
+            formData.append(key, '');
+          }
+          return;
+        }
 
         if (key === 'image_files' && Array.isArray(value)) {
           value.forEach((file) => {
@@ -141,7 +147,13 @@ export const productApi = {
     if (hasFiles) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, value]) => {
-        if (value === undefined || value === null) return;
+        if (value === undefined) return;
+        if (value === null) {
+          if (key === 'brand_id') {
+            formData.append(key, '');
+          }
+          return;
+        }
 
         if (key === 'image_files' && Array.isArray(value)) {
           value.forEach((file) => {

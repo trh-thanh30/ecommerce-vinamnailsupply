@@ -129,10 +129,10 @@ export default function MobileMenu() {
       {/* Hamburger Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
+        className="p-1.5 text-gray-900/60 transition-all duration-500 ease-in-out hover:scale-105 hover:text-primary-400"
         aria-label="Open Menu"
       >
-        <Menu size={22} />
+        <Menu size={22} strokeWidth={1.2} />
       </button>
 
       {/* Portal Content */}
@@ -357,17 +357,18 @@ export default function MobileMenu() {
                     {/* Brands Dropdown */}
                     <li>
                       <div className="flex items-center justify-between border-b border-gray-50">
-                        <button
+                        <Link
+                          href="/brands"
                           onClick={() => setIsOpen(false)}
                           className={cn(
-                            'py-4 px-6 transition-colors font-medium text-xs sm:text-sm tracking-wide',
+                            'flex-1 py-4 px-6 transition-colors font-medium text-xs sm:text-sm tracking-wide',
                             pathname === '/brands'
                               ? 'text-primary-500 bg-primary-50/10'
                               : 'text-zinc-800 hover:text-gray-900',
                           )}
                         >
                           Brands
-                        </button>
+                        </Link>
                         <button
                           onClick={(e) => toggleExpand('brands', e)}
                           className="p-4 text-gray-400 hover:text-gray-900 transition-colors"
@@ -392,7 +393,7 @@ export default function MobileMenu() {
                               {brands.map((brand) => (
                                 <li key={brand.id}>
                                   <Link
-                                    href={`/search?q=${encodeURIComponent(brand.name)}`}
+                                    href={`/brand/${brand.slug}`}
                                     onClick={() => setIsOpen(false)}
                                     className="block py-3 pl-10 pr-6 text-xs sm:text-sm font-medium tracking-wide text-zinc-800 hover:text-primary-500 transition-colors min-w-0"
                                   >
@@ -406,7 +407,7 @@ export default function MobileMenu() {
                                   onClick={() => setIsOpen(false)}
                                   className="block py-3 pl-10 pr-6 text-sm font-semibold text-primary-500 hover:text-primary-600 transition-colors border-t border-gray-100"
                                 >
-                                  See all brands →
+                                  View all brands →
                                 </Link>
                               </li>
                             </>

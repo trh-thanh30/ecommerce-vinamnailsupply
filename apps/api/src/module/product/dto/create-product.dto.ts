@@ -23,8 +23,9 @@ export class CreateProductDto {
   category_id: string;
 
   @ApiPropertyOptional({ description: 'Brand ID', example: 'uuid' })
+  @Transform(({ value }) => (value === '' ? null : value))
   @IsOptional()
-  brand_id?: string;
+  brand_id?: string | null;
 
   @ApiProperty({ description: 'Product name', example: 'Product A' })
   @IsString()

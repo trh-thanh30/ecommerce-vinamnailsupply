@@ -96,7 +96,7 @@ export class ProductController {
       searchKey: 'q',
       rangeFields: ['base_price'],
       schema: z.object({
-        q: z.string().optional(),
+        q: z.string().trim().max(80).optional(),
         sku: z.string().optional(),
         barcode: z.string().optional(),
         status: z.nativeEnum(product_status).optional(),
@@ -116,6 +116,9 @@ export class ProductController {
         in_stock_only: z
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
+        has_brand: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,
@@ -123,17 +126,19 @@ export class ProductController {
     @CurrentCustomer() customer?: Customer,
   ) {
     const pricingUser = resolveProductPricingUser(user, customer);
-    const { data, pagination } = await this.productService.findAll(
+    const { data, pagination, meta } = await this.productService.findAll(
       query.prismaQuery,
       pricingUser,
     );
-    return PaginatedResponse.from(
+    const response = PaginatedResponse.from(
       data,
       query.page,
       query.limit,
       pagination.total,
       'Products retrieved successfully',
     );
+    Object.assign(response.meta, meta);
+    return response;
   }
 
   @Get('stats/global')
