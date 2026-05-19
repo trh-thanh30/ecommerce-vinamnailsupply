@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Address, Coupon, Prisma } from '@prisma/client';
+import { Address, Coupon, Prisma, out_of_stock_action } from '@prisma/client';
 import { CreateOrderUseCase } from './use-cases/create-order.use-case';
 import { GetCustomerOrderUseCase } from './use-cases/get-customer-order.use-case';
 import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-case';
@@ -27,6 +27,7 @@ export class OrderService {
     totalAmount: number,
     note?: string,
     tx?: Prisma.TransactionClient,
+    outOfStockAction?: out_of_stock_action,
   ) {
     return this.createOrderUseCase.execute(
       customerId,
@@ -39,6 +40,7 @@ export class OrderService {
       totalAmount,
       note,
       tx,
+      outOfStockAction,
     );
   }
 

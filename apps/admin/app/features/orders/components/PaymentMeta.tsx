@@ -25,6 +25,8 @@ export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
       return 'Pending';
     case 'FAILED':
       return 'Failed';
+    case 'PARTIALLY_REFUNDED':
+      return 'Partially Refunded';
     case 'REFUNDED':
       return 'Refunded';
     default:
@@ -46,6 +48,7 @@ export function PaymentStatusBadge({
     PAID: 'success',
     PENDING: 'warning',
     FAILED: 'error',
+    PARTIALLY_REFUNDED: 'secondary',
     REFUNDED: 'secondary',
   };
 

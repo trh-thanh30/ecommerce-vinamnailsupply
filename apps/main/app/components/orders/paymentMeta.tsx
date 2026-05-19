@@ -32,6 +32,8 @@ export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
       return 'Pending';
     case 'FAILED':
       return 'Failed';
+    case 'PARTIALLY_REFUNDED':
+      return 'Partially Refunded';
     case 'REFUNDED':
       return 'Refunded';
     default:
@@ -47,6 +49,8 @@ export const getPaymentStatusClassName = (status?: PaymentStatus | null) => {
       return 'bg-amber-50 text-amber-600';
     case 'FAILED':
       return 'bg-red-50 text-red-600';
+    case 'PARTIALLY_REFUNDED':
+      return 'bg-zinc-100 text-zinc-600';
     case 'REFUNDED':
       return 'bg-zinc-100 text-zinc-600';
     default:

@@ -13,8 +13,8 @@ import {
   LayoutDashboard,
   MessageSquareText,
   Package,
+  ReceiptText,
   Settings,
-  ShoppingCart,
   Tags,
   TicketPercent,
   Truck,
@@ -86,11 +86,6 @@ const sidebarGroups: SidebarGroup[] = [
     label: 'Sales',
     items: [
       {
-        label: 'Orders',
-        href: '/orders',
-        icon: ShoppingCart,
-      },
-      {
         label: 'Reviews',
         href: '/reviews',
         icon: MessageSquareText,
@@ -106,6 +101,14 @@ const sidebarGroups: SidebarGroup[] = [
         label: 'Shipping',
         href: '/shipping',
         icon: Truck,
+      },
+      {
+        label: 'Invoice',
+        icon: ReceiptText,
+        children: [
+          { label: 'Orders', href: '/orders' },
+          { label: 'Order Refunds', href: '/invoice/order-refunds' },
+        ],
       },
     ],
   },
@@ -136,8 +139,8 @@ const sidebarGroups: SidebarGroup[] = [
           { label: 'Profile Setting', href: '/settings/profile' },
           { label: 'Storefront Setting', href: '/settings/storefront' },
           { label: 'Banner Setting', href: '/settings/banner' },
-          { label: 'Invoice Setting', href: '/settings/invoice' },
           { label: 'Loyalty Points', href: '/settings/loyalty-points' },
+          { label: 'Invoice Setting', href: '/settings/invoice' },
         ],
       },
     ],

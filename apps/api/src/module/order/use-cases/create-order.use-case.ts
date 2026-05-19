@@ -5,10 +5,11 @@ import {
   Prisma,
   customer_tier,
   order_status,
+  out_of_stock_action,
 } from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
-import { GenerateOrderCodeUseCase } from '../use-case/gen-code.usercase';
 import { OrderRepository } from '../repository/order.repository';
+import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { buildShippingAddress } from './order-business-rules';
 
 type CartItemInput = Prisma.CartItemGetPayload<{
@@ -33,6 +34,7 @@ export class CreateOrderUseCase {
     totalAmount: number,
     note?: string,
     tx?: Prisma.TransactionClient,
+    outOfStockAction?: out_of_stock_action,
   ) {
     const customerTier = await this.getCustomerTier(customerId, tx);
 
@@ -54,6 +56,8 @@ export class CreateOrderUseCase {
         shipping_fee: new Prisma.Decimal(finalShippingFee),
         total_amount: new Prisma.Decimal(totalAmount),
         note: note ?? null,
+        out_of_stock_action:
+          outOfStockAction ?? out_of_stock_action.CONTACT_CUSTOMER,
         items: {
           create: selectedItems.map((item) => {
             const unitPrice = resolveEffectivePrice({

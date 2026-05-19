@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderApi, orderKeys } from '../api/order.api';
-import { type OrderQueryParams, type OrderStatus } from '@repo/shared';
+import { type OrderQueryParams, type OrderRefundQueryParams, type OrderStatus } from '@repo/shared';
 
 /**
  * Hook to manage orders list with filters and pagination
@@ -53,5 +53,95 @@ export const useUpdateOrderStatus = () => {
 export const useSendOrderConfirmationEmail = () => {
   return useMutation({
     mutationFn: (order_code: string) => orderApi.sendConfirmationEmail(order_code),
+  });
+};
+
+export const useOrderRefunds = (order_code: string) => {
+  return useQuery({
+    queryKey: orderKeys.refunds(order_code),
+    queryFn: () => orderApi.getRefunds(order_code),
+    enabled: !!order_code,
+  });
+};
+
+export const useOrderRefundList = (params?: OrderRefundQueryParams) => {
+  return useQuery({
+    queryKey: orderKeys.refundList(params),
+    queryFn: () => orderApi.getAllRefunds(params),
+  });
+};
+
+export const useOrderRefundDetail = (refund_id: string) => {
+  return useQuery({
+    queryKey: orderKeys.refundDetail(refund_id),
+    queryFn: () => orderApi.getRefundById(refund_id),
+    enabled: !!refund_id,
+  });
+};
+
+export const useFullRefundOutOfStock = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      order_code,
+      reason,
+      notify_customer = true,
+      return_to_inventory = false,
+    }: {
+      order_code: string;
+      reason: string;
+      notify_customer?: boolean;
+      return_to_inventory?: boolean;
+    }) =>
+      orderApi.fullRefundOutOfStock(order_code, { reason, notify_customer, return_to_inventory }),
+    onSuccess: (_, { order_code }) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refunds(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+    },
+  });
+};
+
+export const usePartialRefundOutOfStock = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      order_code,
+      reason,
+      items,
+      notify_customer = true,
+    }: {
+      order_code: string;
+      reason: string;
+      items: Array<{
+        order_item_id: string;
+        quantity: number;
+        return_to_inventory?: boolean;
+        restock_quantity?: number;
+      }>;
+      notify_customer?: boolean;
+    }) => orderApi.partialRefundOutOfStock(order_code, { reason, items, notify_customer }),
+    onSuccess: (_, { order_code }) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refunds(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+    },
+  });
+};
+
+export const useConfirmManualRefund = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (refund_id: string) => orderApi.confirmManualRefund(refund_id),
+    onSuccess: (_, refund_id) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundDetail(refund_id) });
+    },
   });
 };

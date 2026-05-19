@@ -5,7 +5,7 @@ import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
 import { useOrders } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
-import { useTableControls } from '@/app/hooks/use-table-controls';
+import { useTableControls, type FilterConfig } from '@/app/hooks/use-table-controls';
 import { formatDate, type Order, type OrderStatus } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
@@ -20,7 +20,6 @@ import {
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
 import { OrderTableToolbar } from './components/OrderTableToolbar';
-import { type FilterConfig } from '@/app/hooks/use-table-controls';
 
 // --- Order List View ---
 export function OrderListView() {
@@ -73,9 +72,12 @@ export function OrderListView() {
       header: 'Order Code',
       accessorKey: 'order_code',
       cell: (order) => (
-        <span className="font-semibold text-primary font-mono text-sm tracking-wider uppercase whitespace-nowrap">
+        <Link
+          href={`/orders/${order.order_code}`}
+          className="font-semibold text-primary hover:underline font-mono text-sm tracking-wider uppercase whitespace-nowrap"
+        >
           #{order.order_code}
-        </span>
+        </Link>
       ),
     },
     {
@@ -135,6 +137,7 @@ export function OrderListView() {
       sortable: true,
       cell: (order) => <OrderStatusBadge status={order.status} />,
     },
+
     {
       header: 'Payment',
       accessorKey: 'payments',
@@ -177,9 +180,12 @@ export function OrderListView() {
         <div className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate font-mono text-sm font-semibold uppercase tracking-wider text-primary">
+              <Link
+                href={`/orders/${order.order_code}`}
+                className="truncate hover:cursor-pointer font-mono text-sm font-semibold uppercase tracking-wider text-primary"
+              >
                 #{order.order_code}
-              </p>
+              </Link>
               <p className="mt-1 truncate text-sm font-semibold capitalize">
                 {order.receiver_name}
               </p>

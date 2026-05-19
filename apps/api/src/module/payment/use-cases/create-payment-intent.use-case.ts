@@ -121,6 +121,7 @@ export class CreatePaymentIntentUseCase {
           checkoutTotalAmount,
           dto.note,
           tx,
+          dto.out_of_stock_action,
         );
 
         if (coupon) {

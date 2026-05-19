@@ -24,6 +24,7 @@ import {
   Loader2,
   Package,
   RefreshCw,
+  RotateCcw,
   Search,
   Truck,
   XCircle,
@@ -220,6 +221,14 @@ export default function ProfileOrderView() {
             {orders.map((order) => {
               const config = getStatusConfig(order.status);
               const latestPayment = getLatestPayment(order);
+              const completedRefunds =
+                order.refunds?.filter((refund) => refund.status === 'COMPLETED') ?? [];
+              const hasFullRefund = completedRefunds.some(
+                (refund) => refund.refund_type === 'FULL',
+              );
+              const hasPartialRefund = completedRefunds.some(
+                (refund) => refund.refund_type === 'PARTIAL',
+              );
               return (
                 <div
                   key={order.id}
@@ -242,6 +251,12 @@ export default function ProfileOrderView() {
                             <div className="text-sm sm:text-base font-semibold text-zinc-900">
                               {order.order_code}
                             </div>
+                            {(hasFullRefund || hasPartialRefund) && (
+                              <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                                <RotateCcw size={10} />
+                                {hasFullRefund ? 'Refunded' : 'Partial Refund'}
+                              </div>
+                            )}
                             <div className="text-[10px] sm:text-xs text-zinc-400 font-medium">
                               {format(new Date(order.created_at), 'MMM dd, yyyy')}
                             </div>
@@ -319,6 +334,11 @@ export default function ProfileOrderView() {
                                 <div className="text-xs font-semibold text-zinc-900 truncate">
                                   {item.name}
                                 </div>
+                                {item.refund_status === 'REFUNDED' && (
+                                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                                    Refunded
+                                  </span>
+                                )}
                                 {order.status === 'DELIVERED' &&
                                   getReviewEligibility(item.id)?.canReview && (
                                     <button
@@ -401,6 +421,14 @@ export default function ProfileOrderView() {
                 {orders.map((order) => {
                   const config = getStatusConfig(order.status);
                   const latestPayment = getLatestPayment(order);
+                  const completedRefunds =
+                    order.refunds?.filter((refund) => refund.status === 'COMPLETED') ?? [];
+                  const hasFullRefund = completedRefunds.some(
+                    (refund) => refund.refund_type === 'FULL',
+                  );
+                  const hasPartialRefund = completedRefunds.some(
+                    (refund) => refund.refund_type === 'PARTIAL',
+                  );
                   return (
                     <TableRow
                       key={order.id}
@@ -408,7 +436,15 @@ export default function ProfileOrderView() {
                       className="hover:bg-zinc-50/30 border-zinc-50 group cursor-pointer"
                     >
                       <TableCell className="font-semibold text-sm pl-6 py-4">
-                        {order.order_code}
+                        <div className="space-y-1">
+                          <div>{order.order_code}</div>
+                          {(hasFullRefund || hasPartialRefund) && (
+                            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                              <RotateCcw size={10} />
+                              {hasFullRefund ? 'Refunded' : 'Partial Refund'}
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-zinc-500 text-sm">
                         {format(new Date(order.created_at), 'MMM dd, yyyy')}

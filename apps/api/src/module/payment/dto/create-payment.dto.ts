@@ -1,5 +1,5 @@
 // payment/dto/create-payment.dto.ts
-import { payment_method } from '@prisma/client';
+import { out_of_stock_action, payment_method } from '@prisma/client';
 import {
   IsArray,
   IsEnum,
@@ -36,6 +36,10 @@ export class CreatePaymentDto {
   @IsOptional()
   @IsEnum(payment_method)
   payment_method?: payment_method;
+
+  @IsOptional()
+  @IsEnum(out_of_stock_action)
+  out_of_stock_action?: out_of_stock_action;
 
   @IsOptional()
   @IsString()

@@ -20,6 +20,7 @@ const routeTitleMap: Record<string, string> = {
   '/brands': 'Brands',
   '/media': 'Media',
   '/orders': 'Orders',
+  '/invoice': 'Invoice',
   '/notifications': 'Notifications',
   '/coupons': 'Coupons',
   '/shipping': 'Shipping',

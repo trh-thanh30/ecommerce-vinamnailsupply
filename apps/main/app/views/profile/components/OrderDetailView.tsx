@@ -27,6 +27,7 @@ import {
   RefreshCw,
   Truck,
   XCircle,
+  RotateCcw,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -109,6 +110,14 @@ export function OrderDetailView({
   const { data: order, isLoading } = useOrder(orderId);
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
+  const refunds = order?.refunds ?? [];
+  const completedRefunds = refunds.filter((refund) => refund.status === 'COMPLETED');
+  const refundTotal = completedRefunds.reduce(
+    (sum, refund) => sum + Number(refund.refund_amount),
+    0,
+  );
+  const hasFullRefund = completedRefunds.some((refund) => refund.refund_type === 'FULL');
+  const hasPartialRefund = completedRefunds.some((refund) => refund.refund_type === 'PARTIAL');
   const reviewableProducts = useMemo(
     () =>
       order?.status === 'DELIVERED' ? (order.items || []).filter((item) => !!item.product_id) : [],
@@ -240,6 +249,26 @@ export function OrderDetailView({
               </div>
             </div>
 
+            {(hasFullRefund || hasPartialRefund) && (
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600">
+                    <RotateCcw size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+                      {hasFullRefund ? 'Refunded' : 'Partial Refund'}
+                    </div>
+                    <p className="mt-1 text-xs font-medium leading-relaxed text-emerald-800">
+                      {hasFullRefund
+                        ? `This order was refunded due to out of stock items. Refund amount: £${formatPrice(refundTotal)}.`
+                        : `Some out of stock items were refunded. Refund amount: £${formatPrice(refundTotal)}. The remaining items will continue to dispatch.`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Items */}
             <div className="bg-white rounded-2xl border border-zinc-100 overflow-hidden">
               <div className="px-5 py-4 border-b border-zinc-50 bg-zinc-50/30">
@@ -277,6 +306,11 @@ export function OrderDetailView({
                           <div className="text-sm font-bold text-zinc-900 truncate">
                             {item.name}
                           </div>
+                        )}
+                        {item.refund_status === 'REFUNDED' && (
+                          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                            Refunded
+                          </span>
                         )}
                         {order.status === 'DELIVERED' && getReviewState(item.id) === 'eligible' && (
                           <button
@@ -403,6 +437,12 @@ export function OrderDetailView({
                     <div className="flex justify-between items-center text-xs font-medium text-green-600">
                       <span>Discount</span>
                       <span>-£{formatPrice(Number(order.discount_amount))}</span>
+                    </div>
+                  )}
+                  {refundTotal > 0 && (
+                    <div className="flex justify-between items-center text-xs font-medium text-emerald-600">
+                      <span>Refunded</span>
+                      <span>-£{formatPrice(refundTotal)}</span>
                     </div>
                   )}
                   <div className="pt-3 border-t border-zinc-50 flex justify-between items-center">

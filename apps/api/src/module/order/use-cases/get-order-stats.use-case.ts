@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { order_status } from '@prisma/client';
 import { OrderRepository } from '../repository/order.repository';
 import { emptyOrderStats } from './order-business-rules';
 
@@ -18,25 +19,25 @@ export class GetOrderStatsUseCase {
       formattedStats.total_revenue += amount;
 
       switch (stat.status) {
-        case 'PENDING':
+        case order_status.PENDING:
           formattedStats.pending = count;
           break;
-        case 'CONFIRMED':
+        case order_status.CONFIRMED:
           formattedStats.confirmed = count;
           break;
-        case 'PROCESSING':
+        case order_status.PROCESSING:
           formattedStats.processing = count;
           break;
-        case 'SHIPPING':
+        case order_status.SHIPPING:
           formattedStats.shipping = count;
           break;
-        case 'DELIVERED':
+        case order_status.DELIVERED:
           formattedStats.delivered = count;
           break;
-        case 'CANCELLED':
+        case order_status.CANCELLED:
           formattedStats.cancelled = count;
           break;
-        case 'REFUNDED':
+        case order_status.REFUNDED:
           formattedStats.refunded = count;
           break;
       }

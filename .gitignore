@@ -21,6 +21,10 @@ benchmarks/k6/results/*
 # Vercel
 .vercel
 
+# Model ide
+.codex
+.vscode/.codex
+
 # Build Outputs
 .next/
 out/
@@ -65,3 +69,4 @@ pnpm-debug.log*
 .Trashes
 ehthumbs.db
 Thumbs.db
+

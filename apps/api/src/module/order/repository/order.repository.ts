@@ -75,6 +75,14 @@ export class OrderRepository {
               created_at: 'desc',
             },
           },
+          refunds: {
+            orderBy: {
+              created_at: 'desc',
+            },
+            include: {
+              items: true,
+            },
+          },
         },
       }),
       this.prisma.order.count({ where: finalWhere }),
@@ -97,6 +105,14 @@ export class OrderRepository {
         payments: {
           orderBy: {
             created_at: 'desc',
+          },
+        },
+        refunds: {
+          orderBy: {
+            created_at: 'desc',
+          },
+          include: {
+            items: true,
           },
         },
       },
@@ -250,6 +266,26 @@ export class OrderRepository {
     });
   }
 
+  findRefundForNotification(refundId: string) {
+    return this.prisma.orderRefund.findUnique({
+      where: { id: refundId },
+      include: {
+        order: {
+          include: {
+            address: true,
+            customer: true,
+          },
+        },
+        payment: true,
+        items: {
+          include: {
+            order_item: true,
+          },
+        },
+      },
+    });
+  }
+
   findInvoiceByCode(orderCode: string) {
     return this.prisma.order.findUnique({
       where: { order_code: orderCode },
@@ -291,6 +327,14 @@ export class OrderRepository {
       payments: {
         orderBy: {
           created_at: 'desc' as const,
+        },
+      },
+      refunds: {
+        orderBy: {
+          created_at: 'desc' as const,
+        },
+        include: {
+          items: true,
         },
       },
       customer: {

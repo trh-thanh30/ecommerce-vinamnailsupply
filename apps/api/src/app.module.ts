@@ -52,6 +52,7 @@ import { TagModule } from './module/tag/tag.module';
 import { CustomerModule } from './module/customer/customer.module';
 import { CartModule } from './module/cart/cart.module';
 import { OrderModule } from './module/order/order.module';
+import { OrderRefundModule } from './module/order-refund/order-refund.module';
 import { PaymentModule } from './module/payment/payment.module';
 import { AddressModule } from './module/address/address.module';
 import { CouponModule } from './module/coupon/coupon.module';
@@ -161,6 +162,7 @@ const envPath = join(rootDir, envFile);
     TagModule,
     CustomerModule,
     CartModule,
+    OrderRefundModule,
     OrderModule,
     PaymentModule,
     AddressModule,

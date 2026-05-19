@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, inventory_action, order_status } from '@prisma/client';
 import { InventoryService } from 'app/module/inventory/inventory.service';
+import { OrderNotificationService } from 'app/module/order/order-notification.service';
 import { PaymentRepository } from '../repository/payment.repository';
 
 @Injectable()
@@ -8,6 +9,7 @@ export class FulfillPaidOrderUseCase {
   constructor(
     private readonly paymentRepository: PaymentRepository,
     private readonly inventoryService: InventoryService,
+    private readonly orderNotificationService: OrderNotificationService,
   ) {}
 
   async execute(
@@ -29,6 +31,11 @@ export class FulfillPaidOrderUseCase {
     }
 
     const orderItems = await this.paymentRepository.findOrderItems(orderId, tx);
+    const insufficientStockItems: Array<{
+      name: string;
+      requestedQty: number;
+      availableQty: number;
+    }> = [];
 
     for (const item of orderItems) {
       const inventory = await this.paymentRepository.findInventoryForOrderItem(
@@ -37,6 +44,15 @@ export class FulfillPaidOrderUseCase {
       );
 
       if (inventory && inventory.is_tracking) {
+        if (inventory.quantity < item.quantity) {
+          insufficientStockItems.push({
+            name: item.name,
+            requestedQty: item.quantity,
+            availableQty: inventory.quantity,
+          });
+          continue;
+        }
+
         await this.inventoryService.updateStock(
           inventory.id,
           {
@@ -49,6 +65,13 @@ export class FulfillPaidOrderUseCase {
           tx,
         );
       }
+    }
+
+    if (insufficientStockItems.length > 0) {
+      await this.orderNotificationService.sendAdminStockAlert(
+        orderId,
+        insufficientStockItems,
+      );
     }
 
     if (!customerId) {

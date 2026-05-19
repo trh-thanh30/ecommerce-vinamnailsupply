@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { order_status, Prisma, product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
@@ -81,7 +81,7 @@ export class ProductRepository {
       where: {
         id,
         is_deleted: false,
-        ...(canAccessInactive ? {} : { status: 'ACTIVE' }),
+        ...(canAccessInactive ? {} : { status: product_status.ACTIVE }),
       },
       include: {
         category: true,
@@ -106,7 +106,7 @@ export class ProductRepository {
       where: {
         slug,
         is_deleted: false,
-        ...(canAccessInactive ? {} : { status: 'ACTIVE' }),
+        ...(canAccessInactive ? {} : { status: product_status.ACTIVE }),
       },
       include: {
         category: true,
@@ -205,7 +205,12 @@ export class ProductRepository {
         product_id: productId,
         order: {
           status: {
-            in: ['DELIVERED', 'SHIPPING', 'PROCESSING', 'CONFIRMED'],
+            in: [
+              order_status.DELIVERED,
+              order_status.SHIPPING,
+              order_status.PROCESSING,
+              order_status.CONFIRMED,
+            ],
           },
         },
       },

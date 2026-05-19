@@ -1,25 +1,24 @@
 'use client';
 
-import React from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Button } from '@repo/ui/button';
 import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import {
   ArrowUpDown,
-  X,
-  Calendar,
   Banknote,
-  Package,
-  Clock,
+  Calendar,
   CheckCircle2,
+  Clock,
+  Coins,
+  CreditCard,
+  History,
+  Package,
+  PackageCheck,
+  RotateCw,
   Settings2,
   Truck,
-  PackageCheck,
+  X,
   XCircle,
-  History,
-  CreditCard,
-  RotateCw,
-  Coins,
 } from 'lucide-react';
 
 interface OrderTableToolbarProps {
@@ -72,7 +71,7 @@ export function OrderTableToolbar({
           }
         }}
       >
-        <SelectTrigger className="h-9 w-full text-xs font-semibold gap-1.5 sm:w-[210px]">
+        <SelectTrigger className="h-9 w-full text-xs font-semibold gap-1.5 sm:w-52.5">
           <ArrowUpDown className="h-3 w-3 text-muted-foreground shrink-0" />
           <SelectValue placeholder="Sort by..." />
         </SelectTrigger>
@@ -138,7 +137,7 @@ export function OrderTableToolbar({
       {/* Status Filter Select */}
       <div className="flex min-w-0 items-center gap-1">
         <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-[185px]">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-46.25">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -179,6 +178,12 @@ export function OrderTableToolbar({
               <div className="flex items-center gap-2 text-destructive">
                 <XCircle className="h-3.5 w-3.5" />
                 <span>Cancelled</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="PARTIALLY_REFUNDED" className="text-xs font-medium">
+              <div className="flex items-center gap-2 text-fuchsia-600">
+                <History className="h-3.5 w-3.5" />
+                <span>Partially Refunded</span>
               </div>
             </SelectItem>
             <SelectItem value="REFUNDED" className="text-xs font-medium">
@@ -224,7 +229,7 @@ export function OrderTableToolbar({
             }
           }}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-[200px]">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-50">
             <SelectValue placeholder="All Payments" />
           </SelectTrigger>
           <SelectContent>
@@ -292,7 +297,7 @@ export function OrderTableToolbar({
                 : undefined,
             )
           }
-          className="w-full sm:w-[300px] flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs"
+          className="w-full sm:w-75 flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs"
           disabled={{ after: new Date() }}
         />
 
