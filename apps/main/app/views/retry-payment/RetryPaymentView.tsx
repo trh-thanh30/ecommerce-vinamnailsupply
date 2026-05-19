@@ -8,7 +8,6 @@ import {
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
 import { useOrder } from '@/app/hooks/useOrders';
-import { useVatSetting } from '@/app/hooks/useVatSetting';
 import mapStripeError from '@/lib/constants/stripe-code';
 import { cn, formatPrice } from '@/lib/utils';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
@@ -28,7 +27,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { calculateIncludedVat, getVatLabel, isVatVisible, toast } from '@repo/shared';
+import { getVatLabel, toast } from '@repo/shared';
 
 const stripePublicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
 const isValidKey = stripePublicKey?.startsWith('pk_');
@@ -242,7 +241,6 @@ export default function RetryPaymentView() {
   const router = useRouter();
   const orderId = params.orderId as string;
   const { data: order, isLoading } = useOrder(orderId);
-  const { data: vatSetting } = useVatSetting();
   const latestPayment = order ? getLatestPayment(order) : undefined;
 
   if (isLoading) {
@@ -310,9 +308,9 @@ export default function RetryPaymentView() {
   }
 
   const totalAmount = Number(order.total_amount);
-  const showVat = isVatVisible(vatSetting);
-  const vatAmount = showVat ? calculateIncludedVat(totalAmount, vatSetting?.vat_rate) : 0;
-  const vatLabel = getVatLabel(vatSetting);
+  const vatAmount = Number(order.vat_amount ?? 0);
+  const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
+  const vatLabel = getVatLabel({ vat_label: order.vat_label });
 
   return (
     <div className="bg-white min-h-screen">

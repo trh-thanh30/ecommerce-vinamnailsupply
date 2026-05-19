@@ -2,7 +2,7 @@
 
 import { useCart } from '@/app/hooks/useCart';
 import { useVatSetting } from '@/app/hooks/useVatSetting';
-import { calculateAddedVat, getVatLabel, isVatVisible } from '@repo/shared';
+import { getVatLabel, isVatVisible, normalizeVatRate } from '@repo/shared';
 import { useState } from 'react';
 import { CalculateShippingDialog } from './CalculateShippingDialog';
 import ContinueShoppingButton from './ContinueShoppingButton';
@@ -15,14 +15,27 @@ export default function BasketTotals() {
     getSelectedTotalPrice,
     getSelectedShippingQuoteItems,
     getShippingQuoteItems,
+    items,
+    selectedItemIds,
   } = useCart();
   const { data: vatSetting } = useVatSetting();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const subtotal = getSelectedTotalPrice();
   const showVat = isVatVisible(vatSetting);
-  const vatAmount = showVat ? calculateAddedVat(subtotal, vatSetting?.vat_rate) : 0;
-  const total = subtotal + vatAmount;
+  const selection = selectedItemIds === null ? items.map((item) => item.id) : selectedItemIds;
+  const vatAmount = showVat
+    ? roundMoney(
+        items
+          .filter((item) => (selection || []).includes(item.id))
+          .reduce(
+            (totalVat, item) =>
+              totalVat + calculateIncludedVatRaw(item.price * item.quantity, vatSetting?.vat_rate),
+            0,
+          ),
+      )
+    : 0;
+  const total = subtotal;
   const vatLabel = getVatLabel(vatSetting);
   const hasNoFreeShippingItems = getSelectedShippingQuoteItems().some(
     (item) => item.product.no_free_shipping,
@@ -104,4 +117,19 @@ export default function BasketTotals() {
       />
     </div>
   );
+}
+
+function calculateIncludedVatRaw(grossAmount: number, vatRate: number | string | null | undefined) {
+  const gross = Number(grossAmount);
+  const rate = normalizeVatRate(vatRate);
+
+  if (!Number.isFinite(gross) || gross <= 0 || rate <= 0) {
+    return 0;
+  }
+
+  return (gross * rate) / (100 + rate);
+}
+
+function roundMoney(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }

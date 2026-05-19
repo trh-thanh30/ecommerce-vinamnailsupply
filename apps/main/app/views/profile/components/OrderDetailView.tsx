@@ -8,16 +8,8 @@ import {
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
 import { useOrderByCode } from '@/app/hooks/useOrders';
-import { useVatSetting } from '@/app/hooks/useVatSetting';
 import { cn, formatPrice } from '@/lib/utils';
-import {
-  calculateIncludedVat,
-  getVatLabel,
-  isVatVisible,
-  OrderItem,
-  OrderStatus,
-  type CanReviewResponse,
-} from '@repo/shared';
+import { getVatLabel, OrderItem, OrderStatus, type CanReviewResponse } from '@repo/shared';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
@@ -115,7 +107,6 @@ export function OrderDetailView({
 }: OrderDetailViewProps) {
   const router = useRouter();
   const { data: order, isLoading } = useOrderByCode(orderCode);
-  const { data: vatSetting } = useVatSetting();
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
   const reviewableProducts = useMemo(
@@ -153,10 +144,9 @@ export function OrderDetailView({
   const pendingReviewProducts = reviewableProducts.filter(
     (item) => getReviewState(item.id) !== 'reviewed',
   );
-  const showVat = isVatVisible(vatSetting);
-  const vatAmount =
-    showVat && order ? calculateIncludedVat(Number(order.total_amount), vatSetting?.vat_rate) : 0;
-  const vatLabel = getVatLabel(vatSetting);
+  const vatAmount = Number(order?.vat_amount ?? 0);
+  const showVat = Boolean(order?.vat_enabled) && vatAmount > 0;
+  const vatLabel = getVatLabel({ vat_label: order?.vat_label });
 
   return (
     <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">

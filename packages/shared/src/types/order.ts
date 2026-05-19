@@ -11,6 +11,8 @@ export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
 
 export type PaymentMethod = 'STRIPE' | 'CASH_ON_DELIVERY';
 
+export type TaxMode = 'EXCLUDED' | 'INCLUDED';
+
 export interface Payment {
   id: string;
   order_id: string;
@@ -61,6 +63,11 @@ export interface Order {
   subtotal: number;
   discount_amount: number;
   shipping_fee: number;
+  vat_amount?: number;
+  vat_rate?: number | string;
+  vat_enabled?: boolean;
+  vat_label?: string;
+  tax_mode?: TaxMode;
   total_amount: number;
   note?: string | null;
   cancel_reason?: string | null;

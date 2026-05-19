@@ -1,8 +1,6 @@
 import {
-  calculateIncludedVat,
   DEFAULT_TEMPLATE_COLORS,
   getVatLabel,
-  isVatVisible,
   type InvoiceTemplateColorMap,
   type InvoiceTemplateKey,
   type InvoiceSetting,
@@ -52,18 +50,16 @@ export function formatMoney(value: unknown) {
 
 export function getInvoiceVatLine({
   order,
-  vatSetting,
 }: Pick<InvoiceRenderContext, 'order' | 'vatSetting'>) {
-  if (!isVatVisible(vatSetting)) {
+  const vatAmount = Number(order.vat_amount ?? 0);
+
+  if (!order.vat_enabled || vatAmount <= 0) {
     return null;
   }
 
   return {
-    label: getVatLabel(vatSetting),
-    amount: calculateIncludedVat(
-      Number(order.total_amount),
-      vatSetting?.vat_rate,
-    ),
+    label: getVatLabel({ vat_label: order.vat_label }),
+    amount: vatAmount,
   };
 }
 

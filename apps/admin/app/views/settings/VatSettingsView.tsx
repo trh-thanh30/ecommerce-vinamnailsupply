@@ -127,7 +127,7 @@ export function VatSettingsView() {
               <CardHeader>
                 <CardTitle className="text-lg">Invoice Preview</CardTitle>
                 <CardDescription>
-                  See how the VAT settings will reflect on a customer invoice.
+                  See how the VAT settings extract tax from a customer invoice.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex justify-center p-4 bg-zinc-50 dark:bg-zinc-950 rounded-lg">
@@ -193,7 +193,7 @@ export function VatSettingsView() {
 
                     <div className="border-t border-zinc-200 dark:border-zinc-700 my-1 pt-1.5 flex justify-between font-bold text-sm text-zinc-900 dark:text-zinc-100">
                       <span>Grand Total</span>
-                      <span>£100.00</span>
+                      <span>£{formatNumeric(100, true)}</span>
                     </div>
 
                     {form.watch('vat_enabled') && Number(form.watch('vat_rate')) > 0 && (

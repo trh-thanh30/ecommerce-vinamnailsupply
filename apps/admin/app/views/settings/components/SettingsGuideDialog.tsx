@@ -133,9 +133,9 @@ const guides: Record<
       {
         title: 'Display rules',
         items: [
-          'Enable VAT to start showing VAT included labels next to prices.',
-          'Set a VAT rate to calculate the tax amount shown in order summaries and invoices.',
-          'Configure custom labels for "VAT" and "Included" to match your local regulations.',
+          'Enable VAT to show the VAT portion included in product prices.',
+          'Set a VAT rate to extract the tax amount shown in cart, checkout, order summaries, and invoices.',
+          'Configure custom labels for "VAT" and "included" wording to match your local regulations.',
         ],
       },
     ],

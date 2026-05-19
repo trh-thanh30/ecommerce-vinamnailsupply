@@ -3,7 +3,7 @@
 import { useCart } from '@/app/hooks/useCart';
 import { useVatSetting } from '@/app/hooks/useVatSetting';
 import { cn } from '@/lib/utils';
-import { calculateAddedVat, getVatLabel, isVatVisible } from '@repo/shared';
+import { getVatLabel, isVatVisible, normalizeVatRate } from '@repo/shared';
 import Image from 'next/image';
 
 export default function OrderReview({
@@ -40,7 +40,12 @@ export default function OrderReview({
   const hasDiscountedTotal = previewData && totalDiscount > 0 && originalTotal > total;
   const showVat = isVatVisible(vatSetting);
   const vatAmount = showVat
-    ? (previewData?.vatAmount ?? calculateAddedVat(subtotal, vatSetting?.vat_rate))
+    ? (previewData?.vatAmount ??
+      selectedItems.reduce(
+        (totalVat, item) =>
+          totalVat + calculateIncludedVatRaw(item.price * item.quantity, vatSetting?.vat_rate),
+        0,
+      ))
     : 0;
   const vatLabel = getVatLabel(vatSetting);
 
@@ -172,4 +177,15 @@ export default function OrderReview({
       </div>
     </div>
   );
+}
+
+function calculateIncludedVatRaw(grossAmount: number, vatRate: number | string | null | undefined) {
+  const gross = Number(grossAmount);
+  const rate = normalizeVatRate(vatRate);
+
+  if (!Number.isFinite(gross) || gross <= 0 || rate <= 0) {
+    return 0;
+  }
+
+  return (gross * rate) / (100 + rate);
 }

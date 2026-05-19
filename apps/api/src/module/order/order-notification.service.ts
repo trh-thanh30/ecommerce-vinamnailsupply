@@ -5,10 +5,9 @@ import {
   Prisma,
   user_role,
 } from '@prisma/client';
-import { getVatLabel, isVatVisible } from '@repo/shared';
+import { getVatLabel } from '@repo/shared';
 import { EmailService } from 'app/module/email/email.service';
 import { NotificationService } from 'app/module/notification/service/notification.service';
-import { VatSettingService } from 'app/module/vat-setting/vat-setting.service';
 import { OrderInvoiceService } from './order-invoice.service';
 import { OrderRepository } from './repository/order.repository';
 
@@ -33,7 +32,6 @@ export class OrderNotificationService {
     private readonly emailService: EmailService,
     private readonly notificationService: NotificationService,
     private readonly orderInvoiceService: OrderInvoiceService,
-    private readonly vatSettingService: VatSettingService,
   ) {}
 
   async sendOrderConfirmation(orderId: string) {
@@ -48,7 +46,7 @@ export class OrderNotificationService {
 
     await this.createOrderNotifications(order);
 
-    const emailContext = await this.buildOrderEmailContext(order);
+    const emailContext = this.buildOrderEmailContext(order);
     const recipientEmail =
       order.email || order.customer.email || order.address?.email;
     const emailJobs: Promise<void>[] = [
@@ -184,18 +182,14 @@ export class OrderNotificationService {
     );
   }
 
-  private async buildOrderEmailContext(order: OrderForNotification) {
+  private buildOrderEmailContext(order: OrderForNotification) {
     const latestPayment = order.payments[0];
-    const vatSetting = await this.vatSettingService.getSetting();
     const subtotal = Number(order.subtotal);
     const discountAmount = Number(order.discount_amount);
     const shippingFee = Number(order.shipping_fee);
     const totalAmount = Number(order.total_amount);
-    const netTotalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
-    const vatAmount = Math.max(0, totalAmount - netTotalAmount);
-    const showVatLine =
-      isVatVisible({ ...vatSetting, vat_rate: Number(vatSetting.vat_rate) }) &&
-      vatAmount > 0;
+    const vatAmount = Number(order.vat_amount ?? 0);
+    const showVatLine = Boolean(order.vat_enabled) && vatAmount > 0;
 
     return {
       orderCode: order.order_code,
@@ -219,7 +213,7 @@ export class OrderNotificationService {
       discountAmount: discountAmount.toFixed(2),
       shippingFee: shippingFee.toFixed(2),
       showVatLine,
-      vatLabel: getVatLabel({ vat_label: vatSetting.vat_label }),
+      vatLabel: getVatLabel({ vat_label: order.vat_label }),
       vatAmount: vatAmount.toFixed(2),
       totalAmount: totalAmount.toFixed(2),
       year: new Date().getFullYear(),

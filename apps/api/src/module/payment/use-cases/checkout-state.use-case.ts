@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { Address, Coupon, customer_tier, Prisma } from '@prisma/client';
+import {
+  Address,
+  Coupon,
+  customer_tier,
+  Prisma,
+  tax_mode,
+} from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddressService } from 'app/module/address/address.service';
@@ -8,7 +14,7 @@ import { CouponService } from 'app/module/coupon/coupon.service';
 import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
 import { VatSettingService } from 'app/module/vat-setting/vat-setting.service';
-import { calculateAddedVat, isVatVisible } from '@repo/shared';
+import { isVatVisible, normalizeVatRate } from '@repo/shared';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentRepository } from '../repository/payment.repository';
 
@@ -153,14 +159,15 @@ export class CheckoutStateUseCase {
       discountAmount += loyaltyRedemption.discount_amount;
     }
 
-    const netTotalAmount = Math.max(
+    const grossTotalAmount = Math.max(
       0,
       subtotal - discountAmount + finalShippingFee,
     );
     const vatSetting = await this.vatSettingService.getSetting();
     const vatRate = Number(vatSetting.vat_rate);
-    const vatAmount = isVatVisible({ ...vatSetting, vat_rate: vatRate })
-      ? calculateAddedVat(netTotalAmount, vatRate)
+    const vatEnabled = isVatVisible({ ...vatSetting, vat_rate: vatRate });
+    const vatAmount = vatEnabled
+      ? this.calculateIncludedVatFromItems(selectedItems, customerTier, vatRate)
       : 0;
 
     return {
@@ -168,7 +175,14 @@ export class CheckoutStateUseCase {
       discountAmount,
       finalShippingFee,
       vatAmount,
-      totalAmount: netTotalAmount + vatAmount,
+      totalAmount: grossTotalAmount,
+      vatSnapshot: {
+        vat_enabled: vatEnabled,
+        vat_rate: vatEnabled ? vatRate : 0,
+        vat_label: vatSetting.vat_label,
+        vat_amount: vatAmount,
+        tax_mode: tax_mode.INCLUDED,
+      },
       selectedItems,
       address,
       coupon,
@@ -176,6 +190,42 @@ export class CheckoutStateUseCase {
       shippingQuote,
       selectedShippingOption,
     };
+  }
+
+  private calculateIncludedVatFromItems(
+    selectedItems: Awaited<
+      ReturnType<CartService['getSelectedItemsWithTotals']>
+    >['selectedItems'],
+    customerTier: customer_tier,
+    vatRate: number,
+  ) {
+    const amount = selectedItems.reduce((total, item) => {
+      const unitPrice = resolveEffectivePrice({
+        variantPrice: item.variant?.price,
+        variantWholesalePrice: item.variant?.wholesale_price,
+        salePrice: item.product.sale_price,
+        basePrice: item.product.base_price,
+        wholesalePrice: item.product.wholesale_price,
+        customerTier,
+      });
+
+      return (
+        total + this.calculateIncludedVatRaw(unitPrice * item.quantity, vatRate)
+      );
+    }, 0);
+
+    return Math.round((amount + Number.EPSILON) * 100) / 100;
+  }
+
+  private calculateIncludedVatRaw(grossAmount: number, vatRate: number) {
+    const gross = Number(grossAmount);
+    const rate = normalizeVatRate(vatRate);
+
+    if (!Number.isFinite(gross) || gross <= 0 || rate <= 0) {
+      return 0;
+    }
+
+    return (gross * rate) / (100 + rate);
   }
 
   async syncGuestCustomerProfile(

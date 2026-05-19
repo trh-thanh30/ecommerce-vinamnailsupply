@@ -5,6 +5,7 @@ import {
   Prisma,
   customer_tier,
   order_status,
+  tax_mode,
 } from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { GenerateOrderCodeUseCase } from '../use-case/gen-code.usercase';
@@ -31,6 +32,13 @@ export class CreateOrderUseCase {
     discountAmount: number,
     finalShippingFee: number,
     totalAmount: number,
+    vatSnapshot?: {
+      vat_enabled: boolean;
+      vat_rate: number;
+      vat_label: string;
+      vat_amount: number;
+      tax_mode: tax_mode;
+    },
     note?: string,
     tx?: Prisma.TransactionClient,
   ) {
@@ -52,6 +60,11 @@ export class CreateOrderUseCase {
         subtotal: new Prisma.Decimal(subtotal),
         discount_amount: new Prisma.Decimal(discountAmount),
         shipping_fee: new Prisma.Decimal(finalShippingFee),
+        vat_enabled: vatSnapshot?.vat_enabled ?? false,
+        vat_rate: new Prisma.Decimal(vatSnapshot?.vat_rate ?? 0),
+        vat_label: vatSnapshot?.vat_label || 'VAT',
+        vat_amount: new Prisma.Decimal(vatSnapshot?.vat_amount ?? 0),
+        tax_mode: vatSnapshot?.tax_mode ?? tax_mode.INCLUDED,
         total_amount: new Prisma.Decimal(totalAmount),
         note: note ?? null,
         items: {

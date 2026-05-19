@@ -4,6 +4,7 @@ import {
   payment_method,
   payment_status,
   Prisma,
+  tax_mode,
 } from '@prisma/client';
 import {
   DEFAULT_INVOICE_SETTING_VALUES,
@@ -145,6 +146,11 @@ const PREVIEW_INVOICE_ORDER = {
   subtotal: new Prisma.Decimal(18),
   discount_amount: new Prisma.Decimal(0),
   shipping_fee: new Prisma.Decimal(0),
+  vat_amount: new Prisma.Decimal(3),
+  vat_rate: new Prisma.Decimal(20),
+  vat_enabled: true,
+  vat_label: 'VAT',
+  tax_mode: tax_mode.INCLUDED,
   total_amount: new Prisma.Decimal(18),
   address: {
     id: 'preview-address-id',

@@ -2,8 +2,6 @@
 
 import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
 import { useCart } from '@/app/hooks/useCart';
-import { useVatSetting } from '@/app/hooks/useVatSetting';
-import { calculateAddedVat, isVatVisible } from '@repo/shared';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useRouter } from 'next/navigation';
@@ -25,7 +23,6 @@ const stripePromise = isValidKey ? loadStripe(stripePublicKey!) : null;
 
 export default function CheckOutView() {
   const { items, getSelectedTotalPrice } = useCart();
-  const { data: vatSetting } = useVatSetting();
   const [mounted, setMounted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
@@ -43,11 +40,7 @@ export default function CheckOutView() {
 
   if (!mounted || (items.length === 0 && !isSuccess)) return null;
 
-  const selectedSubtotal = getSelectedTotalPrice();
-  const estimatedVatAmount = isVatVisible(vatSetting)
-    ? calculateAddedVat(selectedSubtotal, vatSetting?.vat_rate)
-    : 0;
-  const estimatedPaymentAmount = selectedSubtotal + estimatedVatAmount;
+  const estimatedPaymentAmount = getSelectedTotalPrice();
 
   return (
     <div className="bg-white min-h-screen">
