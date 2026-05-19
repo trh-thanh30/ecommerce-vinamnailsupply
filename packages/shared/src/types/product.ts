@@ -96,7 +96,7 @@ export interface ProductQueryParams {
 export type CreateProductPayload = {
   name: string;
   category_id: string;
-  brand_id?: string;
+  brand_id?: string | null;
   base_price: number;
   status?: ProductStatus;
   is_featured?: boolean;
