@@ -57,4 +57,8 @@ export class OrderService {
   findOne(id: string, customerId: string) {
     return this.getCustomerOrderUseCase.execute(id, customerId);
   }
+
+  findOneByCode(orderCode: string, customerId: string) {
+    return this.getCustomerOrderUseCase.executeByCode(orderCode, customerId);
+  }
 }

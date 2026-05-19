@@ -103,6 +103,28 @@ export class OrderRepository {
     });
   }
 
+  findForCustomerByCode(orderCode: string, customerId: string) {
+    return this.prisma.order.findFirst({
+      where: { order_code: orderCode, customer_id: customerId },
+      include: {
+        items: {
+          include: {
+            product: {
+              select: {
+                slug: true,
+              },
+            },
+          },
+        },
+        payments: {
+          orderBy: {
+            created_at: 'desc',
+          },
+        },
+      },
+    });
+  }
+
   listAdmin(query: {
     where: Record<string, any>;
     skip: number;

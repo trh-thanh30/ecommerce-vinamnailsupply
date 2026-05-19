@@ -7,7 +7,7 @@ import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
-import { useOrder } from '@/app/hooks/useOrders';
+import { useOrderByCode } from '@/app/hooks/useOrders';
 import { useVatSetting } from '@/app/hooks/useVatSetting';
 import { cn, formatPrice } from '@/lib/utils';
 import {
@@ -38,11 +38,11 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import React, { useMemo } from 'react';
 
 interface OrderDetailViewProps {
-  orderId: string;
+  orderCode: string;
   backHref?: string;
   onReview?: (item: OrderItem, eligibility?: CanReviewResponse) => void;
 }
@@ -109,12 +109,12 @@ const getStatusConfig = (status: OrderStatus) => {
 };
 
 export function OrderDetailView({
-  orderId,
+  orderCode,
   backHref = '/profile/orders',
   onReview,
 }: OrderDetailViewProps) {
   const router = useRouter();
-  const { data: order, isLoading } = useOrder(orderId);
+  const { data: order, isLoading } = useOrderByCode(orderCode);
   const { data: vatSetting } = useVatSetting();
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;

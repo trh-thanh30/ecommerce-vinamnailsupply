@@ -171,6 +171,14 @@ export class OrderController {
     );
   }
 
+  @Get('code/:order_code')
+  findOneByCode(
+    @Param('order_code') orderCode: string,
+    @CurrentCustomerId() customerId: string,
+  ) {
+    return this.orderService.findOneByCode(orderCode, customerId);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentCustomerId() customerId: string) {
     return this.orderService.findOne(id, customerId);
