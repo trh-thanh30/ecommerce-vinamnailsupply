@@ -142,4 +142,14 @@ export const storefrontSettingSchema = z.object({
   }),
 });
 
+export const vatSettingSchema = z.object({
+  vat_enabled: z.boolean(),
+  vat_rate: z.coerce.number().min(0, 'Minimum is 0').max(100, 'Maximum is 100'),
+  vat_label: z.string().trim().min(1, 'Required').max(40, 'Too long'),
+  vat_included_label: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+});
+
 export type StorefrontSettingFormValues = z.infer<typeof storefrontSettingSchema>;
+export type VatSettingFormValues = z.infer<typeof vatSettingSchema>;
+export const storefrontVatSettingSchema = storefrontSettingSchema.merge(vatSettingSchema);
+export type StorefrontVatSettingFormValues = z.infer<typeof storefrontVatSettingSchema>;

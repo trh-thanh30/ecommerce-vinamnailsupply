@@ -7,6 +7,8 @@ import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
+import { VatSettingService } from 'app/module/vat-setting/vat-setting.service';
+import { calculateAddedVat, isVatVisible } from '@repo/shared';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentRepository } from '../repository/payment.repository';
 
@@ -19,6 +21,7 @@ export class CheckoutStateUseCase {
     private readonly shippingService: ShippingService,
     private readonly addressService: AddressService,
     private readonly loyaltyService: LoyaltyService,
+    private readonly vatSettingService: VatSettingService,
   ) {}
 
   async execute(
@@ -150,11 +153,22 @@ export class CheckoutStateUseCase {
       discountAmount += loyaltyRedemption.discount_amount;
     }
 
+    const netTotalAmount = Math.max(
+      0,
+      subtotal - discountAmount + finalShippingFee,
+    );
+    const vatSetting = await this.vatSettingService.getSetting();
+    const vatRate = Number(vatSetting.vat_rate);
+    const vatAmount = isVatVisible({ ...vatSetting, vat_rate: vatRate })
+      ? calculateAddedVat(netTotalAmount, vatRate)
+      : 0;
+
     return {
       subtotal,
       discountAmount,
       finalShippingFee,
-      totalAmount: Math.max(0, subtotal - discountAmount + finalShippingFee),
+      vatAmount,
+      totalAmount: netTotalAmount + vatAmount,
       selectedItems,
       address,
       coupon,

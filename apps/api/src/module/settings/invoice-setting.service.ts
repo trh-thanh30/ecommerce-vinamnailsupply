@@ -7,6 +7,7 @@ import {
 } from '@prisma/client';
 import {
   DEFAULT_INVOICE_SETTING_VALUES,
+  DEFAULT_VAT_SETTING_VALUES,
   DEFAULT_TEMPLATE_COLORS,
   type InvoiceTemplateColorMap,
   type InvoiceTemplateKey,
@@ -60,6 +61,12 @@ export class InvoiceSettingService {
       html: template.renderHtml({
         order: PREVIEW_INVOICE_ORDER,
         setting,
+        vatSetting: {
+          id: 'default',
+          created_at: new Date(),
+          updated_at: new Date(),
+          ...DEFAULT_VAT_SETTING_VALUES,
+        },
       }),
     };
   }

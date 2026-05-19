@@ -2,7 +2,7 @@
 
 import { Button } from '@repo/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { FileText, HandCoins, Images, Menu, Store, UserCircle } from 'lucide-react';
+import { Calculator, FileText, HandCoins, Images, Menu, Store, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -20,6 +20,12 @@ const settingsItems = [
     label: 'Storefront Setting',
     description: 'Storefront appearance and behavior',
     icon: Store,
+  },
+  {
+    href: '/settings/vat',
+    label: 'VAT Setting',
+    description: 'VAT rates and display rules',
+    icon: Calculator,
   },
   {
     href: '/settings/banner',
@@ -44,7 +50,7 @@ const settingsItems = [
 interface SettingsPageHeaderProps {
   title: string;
   description: string;
-  guide?: 'storefront' | 'invoice' | 'loyalty';
+  guide?: 'storefront' | 'invoice' | 'loyalty' | 'vat';
   children?: React.ReactNode;
 }
 

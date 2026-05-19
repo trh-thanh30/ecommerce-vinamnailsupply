@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
+import type { VatSetting } from '@repo/shared';
 import {
   BadRequestError,
   NotFoundError,
@@ -7,6 +8,7 @@ import {
 } from 'app/common/response';
 import { invoiceConfig } from 'app/config';
 import { InvoiceSettingService } from 'app/module/settings/invoice-setting.service';
+import { VatSettingService } from 'app/module/vat-setting/vat-setting.service';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { InvoicePdfRendererService } from './invoice/invoice-pdf-renderer.service';
 import { InvoiceTemplateRegistry } from './invoice/invoice-template.registry';
@@ -23,6 +25,7 @@ export class OrderInvoiceService {
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly invoiceSettingService: InvoiceSettingService,
+    private readonly vatSettingService: VatSettingService,
     private readonly invoiceTemplateRegistry: InvoiceTemplateRegistry,
     private readonly invoicePdfRenderer: InvoicePdfRendererService,
     @Inject(invoiceConfig.KEY)
@@ -64,11 +67,18 @@ export class OrderInvoiceService {
   }
 
   private async createInvoicePdf(order: NonNullable<InvoiceOrder>) {
-    const setting = await this.invoiceSettingService.getSetting();
+    const [setting, vatSetting] = await Promise.all([
+      this.invoiceSettingService.getSetting(),
+      this.vatSettingService.getSetting(),
+    ]);
 
     return {
       filename: `invoice-${order.order_code}.pdf`,
-      buffer: await this.renderPdf(order, setting as unknown as InvoiceSetting),
+      buffer: await this.renderPdf(
+        order,
+        setting as unknown as InvoiceSetting,
+        vatSetting as unknown as VatSetting,
+      ),
     };
   }
 
@@ -127,11 +137,12 @@ export class OrderInvoiceService {
   private async renderPdf(
     order: NonNullable<InvoiceOrder>,
     setting: InvoiceSetting,
+    vatSetting?: VatSetting,
   ) {
     const template = this.invoiceTemplateRegistry.get(
       setting.template_key || this.invoiceCfg.defaultTemplate,
     );
-    const context = { order, setting };
+    const context = { order, setting, vatSetting };
 
     try {
       return await this.invoicePdfRenderer.createHtmlPdf(

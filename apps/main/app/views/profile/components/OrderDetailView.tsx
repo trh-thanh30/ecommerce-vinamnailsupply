@@ -8,8 +8,16 @@ import {
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
 import { useOrder } from '@/app/hooks/useOrders';
+import { useVatSetting } from '@/app/hooks/useVatSetting';
 import { cn, formatPrice } from '@/lib/utils';
-import { OrderItem, OrderStatus, type CanReviewResponse } from '@repo/shared';
+import {
+  calculateIncludedVat,
+  getVatLabel,
+  isVatVisible,
+  OrderItem,
+  OrderStatus,
+  type CanReviewResponse,
+} from '@repo/shared';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
@@ -107,6 +115,7 @@ export function OrderDetailView({
 }: OrderDetailViewProps) {
   const router = useRouter();
   const { data: order, isLoading } = useOrder(orderId);
+  const { data: vatSetting } = useVatSetting();
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
   const reviewableProducts = useMemo(
@@ -144,6 +153,10 @@ export function OrderDetailView({
   const pendingReviewProducts = reviewableProducts.filter(
     (item) => getReviewState(item.id) !== 'reviewed',
   );
+  const showVat = isVatVisible(vatSetting);
+  const vatAmount =
+    showVat && order ? calculateIncludedVat(Number(order.total_amount), vatSetting?.vat_rate) : 0;
+  const vatLabel = getVatLabel(vatSetting);
 
   return (
     <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
@@ -403,6 +416,12 @@ export function OrderDetailView({
                     <div className="flex justify-between items-center text-xs font-medium text-green-600">
                       <span>Discount</span>
                       <span>-£{formatPrice(Number(order.discount_amount))}</span>
+                    </div>
+                  )}
+                  {showVat && (
+                    <div className="flex justify-between items-center text-xs font-medium text-zinc-500">
+                      <span>{vatLabel}</span>
+                      <span>£{formatPrice(vatAmount)}</span>
                     </div>
                   )}
                   <div className="pt-3 border-t border-zinc-50 flex justify-between items-center">

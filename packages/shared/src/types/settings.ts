@@ -191,6 +191,16 @@ export interface StorefrontSetting {
   updated_at: Date | string;
 }
 
+export interface VatSetting {
+  id: string;
+  vat_enabled: boolean;
+  vat_rate: number | string;
+  vat_label: string;
+  vat_included_label: string;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
 export interface StorefrontHeroBanner {
   id: string;
   desktop_image_url: string;
@@ -260,7 +270,16 @@ export const DEFAULT_STOREFRONT_SETTING_VALUES = {
   footer_config: DEFAULT_STOREFRONT_FOOTER_CONFIG,
 } satisfies Omit<StorefrontSetting, 'id' | 'created_at' | 'updated_at'>;
 
+export const DEFAULT_VAT_SETTING_VALUES = {
+  vat_enabled: true,
+  vat_rate: 20,
+  vat_label: 'VAT',
+  vat_included_label: 'VAT included',
+} satisfies Omit<VatSetting, 'id' | 'created_at' | 'updated_at'>;
+
 export type UpdateStorefrontSettingPayload = Omit<
   StorefrontSetting,
   'id' | 'created_at' | 'updated_at'
 >;
+
+export type UpdateVatSettingPayload = Omit<VatSetting, 'id' | 'created_at' | 'updated_at'>;

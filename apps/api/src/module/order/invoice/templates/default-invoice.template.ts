@@ -4,6 +4,7 @@ import {
   escapeCssFont,
   escapeHtml,
   formatMoney,
+  getInvoiceVatLine,
   getInvoiceCustomerInfo,
   truncate,
 } from '../invoice-template.utils';
@@ -18,10 +19,11 @@ import { resolveTemplateColors } from '../invoice-template.utils';
 export class DefaultInvoiceTemplate implements InvoiceTemplate {
   readonly key: InvoiceTemplateKey = 'default';
 
-  renderTextLines({ order, setting }: InvoiceRenderContext) {
+  renderTextLines({ order, setting, vatSetting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const vatLine = getInvoiceVatLine({ order, vatSetting });
 
     const lines: string[] = [
       setting.brand_name,
@@ -61,6 +63,11 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
     lines.push(
       `${`${setting.shipping_label}:`.padStart(42)} ${formatMoney(order.shipping_fee).padStart(12)}`,
     );
+    if (vatLine) {
+      lines.push(
+        `${`${vatLine.label}:`.padStart(42)} ${formatMoney(vatLine.amount).padStart(12)}`,
+      );
+    }
     lines.push(
       `${`${setting.grand_total_label}:`.padStart(42)} ${formatMoney(order.total_amount).padStart(12)}`,
     );
@@ -81,10 +88,11 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
     return lines;
   }
 
-  renderHtml({ order, setting }: InvoiceRenderContext) {
+  renderHtml({ order, setting, vatSetting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const vatLine = getInvoiceVatLine({ order, vatSetting });
     const { primary, secondary, accent } = resolveTemplateColors(
       setting,
       this.key,
@@ -195,6 +203,11 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
               <div class="total-row"><span>${escapeHtml(setting.subtotal_label)}</span><span>${formatMoney(order.subtotal)}</span></div>
               <div class="total-row"><span>${escapeHtml(setting.discount_label)}</span><span>${formatMoney(order.discount_amount)}</span></div>
               <div class="total-row"><span>${escapeHtml(setting.shipping_label)}</span><span>${formatMoney(order.shipping_fee)}</span></div>
+              ${
+                vatLine
+                  ? `<div class="total-row"><span>${escapeHtml(vatLine.label)}</span><span>${formatMoney(vatLine.amount)}</span></div>`
+                  : ''
+              }
               <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}</span><span>${formatMoney(order.total_amount)}</span></div>
             </div>
 

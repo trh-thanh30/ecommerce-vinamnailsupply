@@ -1,5 +1,8 @@
 import {
+  calculateIncludedVat,
   DEFAULT_TEMPLATE_COLORS,
+  getVatLabel,
+  isVatVisible,
   type InvoiceTemplateColorMap,
   type InvoiceTemplateKey,
   type InvoiceSetting,
@@ -45,6 +48,23 @@ export function escapeCssFont(value: string) {
 
 export function formatMoney(value: unknown) {
   return `£${Number(value).toFixed(2)}`;
+}
+
+export function getInvoiceVatLine({
+  order,
+  vatSetting,
+}: Pick<InvoiceRenderContext, 'order' | 'vatSetting'>) {
+  if (!isVatVisible(vatSetting)) {
+    return null;
+  }
+
+  return {
+    label: getVatLabel(vatSetting),
+    amount: calculateIncludedVat(
+      Number(order.total_amount),
+      vatSetting?.vat_rate,
+    ),
+  };
 }
 
 export function truncate(value: string, maxLength: number) {

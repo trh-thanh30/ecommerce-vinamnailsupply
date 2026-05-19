@@ -741,6 +741,18 @@ model StorefrontSetting {
   @@map("storefront_setting")
 }
 
+model VatSetting {
+  id                 String   @id @default("default")
+  vat_enabled        Boolean  @default(true)
+  vat_rate           Decimal  @default(20) @db.Decimal(5, 2)
+  vat_label          String   @default("VAT")
+  vat_included_label String   @default("VAT included")
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  @@map("vat_setting")
+}
+
 model ShippingSetting {
   id                            String   @id @default(uuid()) @db.Uuid
   name                          String

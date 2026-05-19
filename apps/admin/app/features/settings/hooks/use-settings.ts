@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateInvoiceSettingPayload } from '@repo/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsApi, settingsKeys } from '../api/settings.api';
 
 export function useStorefrontSetting() {
@@ -39,6 +39,24 @@ export function useUploadStorefrontHeroBannerImage() {
     mutationFn: settingsApi.uploadStorefrontHeroBannerImage,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
+export function useVatSetting() {
+  return useQuery({
+    queryKey: settingsKeys.vat(),
+    queryFn: settingsApi.getVatSetting,
+  });
+}
+
+export function useUpdateVatSetting() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: settingsApi.updateVatSetting,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.vat() });
     },
   });
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCart } from '@/app/hooks/useCart';
+import { useVatSetting } from '@/app/hooks/useVatSetting';
+import { calculateAddedVat, getVatLabel, isVatVisible } from '@repo/shared';
 import { useState } from 'react';
 import { CalculateShippingDialog } from './CalculateShippingDialog';
 import ContinueShoppingButton from './ContinueShoppingButton';
@@ -14,10 +16,14 @@ export default function BasketTotals() {
     getSelectedShippingQuoteItems,
     getShippingQuoteItems,
   } = useCart();
+  const { data: vatSetting } = useVatSetting();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const subtotal = getSelectedTotalPrice();
-  const total = subtotal;
+  const showVat = isVatVisible(vatSetting);
+  const vatAmount = showVat ? calculateAddedVat(subtotal, vatSetting?.vat_rate) : 0;
+  const total = subtotal + vatAmount;
+  const vatLabel = getVatLabel(vatSetting);
   const hasNoFreeShippingItems = getSelectedShippingQuoteItems().some(
     (item) => item.product.no_free_shipping,
   );
@@ -61,6 +67,12 @@ export default function BasketTotals() {
         </div>
 
         <div className="pt-6 border-t-2 border-zinc-100">
+          {showVat && (
+            <div className="mb-5 flex justify-between items-center text-sm">
+              <span className="text-zinc-500 font-medium">{vatLabel}</span>
+              <span className="text-gray-900 font-semibold text-base">£{vatAmount.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex justify-between items-end">
             <span className="text-xl sm:text-2xl text-primary-400 font-semibold uppercase tracking-widest">
               Total
@@ -69,9 +81,6 @@ export default function BasketTotals() {
               <span className="text-2xl sm:text-3xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
               </span>
-              {/* <p className="text-xs text-zinc-400 font-semibold uppercase mt-1.5 tracking-wider">
-                Includes £{(total * 0.2).toFixed(2)} VAT
-              </p> */}
             </div>
           </div>
         </div>

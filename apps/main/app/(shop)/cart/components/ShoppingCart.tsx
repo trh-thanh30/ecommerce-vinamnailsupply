@@ -3,6 +3,7 @@
 import { useCart } from '@/app/hooks/useCart';
 import { cn, formatPrice } from '@/lib/utils';
 import { Checkbox } from '@repo/ui/checkbox';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
 import { Minus, Plus, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -40,7 +41,7 @@ export default function ShoppingCart() {
     <div className="bg-white p-4 md:p-6 lg:p-8 border border-gray-50 shadow-xs h-full flex flex-col overflow-hidden">
       <div className="overflow-x-hidden overflow-y-auto flex-1 custom-scrollbar pr-2 md:pr-4">
         {/* Desktop Header */}
-        <div className="hidden lg:flex items-center pb-4 border-b border-primary-50 text-sm font-semibold uppercase tracking-widest text-primary-400 sticky top-0 bg-white z-10 mb-6 px-4">
+        <div className="hidden lg:flex items-center pb-4 border-b border-primary-50 text-sm font-semibold uppercase tracking-widest text-primary-400 sticky top-0 bg-white z-20 mb-6 px-4">
           <div className="flex items-center gap-3 flex-1 min-w-75">
             <Checkbox
               checked={isAllSelected}
@@ -112,13 +113,26 @@ export default function ShoppingCart() {
                   </div>
 
                   <div className="w-full min-w-0 px-6 text-left lg:flex-1 lg:px-0 lg:pr-4">
-                    <Link
-                      href={`/product/${item.slug}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="block truncate text-sm font-semibold uppercase leading-tight text-gray-900 transition-colors hover:text-primary-400"
-                    >
-                      {item.name}
-                    </Link>
+                    <TooltipProvider delayDuration={200}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Link
+                            href={`/product/${item.slug}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="block truncate text-sm font-semibold uppercase leading-tight text-gray-900 transition-colors hover:text-primary-400"
+                          >
+                            {item.name}
+                          </Link>
+                        </TooltipTrigger>
+                        <TooltipContent
+                          side="top"
+                          align="start"
+                          className="max-w-80 text-pretty leading-5"
+                        >
+                          {item.name}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                     <p className="mt-1.5 truncate text-xs font-medium uppercase tracking-wider text-gray-400">
                       Category: <span className="text-gray-500">Beauty & Care</span>
                     </p>
@@ -175,7 +189,7 @@ export default function ShoppingCart() {
                       onChange={(e) => updateQuantity(item.id, Number(e.target.value) || 1)}
                       onClick={(e) => e.stopPropagation()}
                       aria-label={`Quantity for ${item.name}`}
-                      className="w-10 h-full text-center font-semibold text-zinc-900 text-xs bg-transparent outline-none border-none focus:ring-0 appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-10 h-full text-center font-semibold text-zinc-900 text-xs bg-transparent outline-none border-none focus:ring-0 appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
@@ -207,7 +221,7 @@ export default function ShoppingCart() {
                       onChange={(e) => updateQuantity(item.id, Number(e.target.value) || 1)}
                       onClick={(e) => e.stopPropagation()}
                       aria-label={`Quantity for ${item.name}`}
-                      className="w-10 h-full text-center font-semibold text-zinc-900 text-xs bg-transparent outline-none border-none focus:ring-0 appearance-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-10 h-full text-center font-semibold text-zinc-900 text-xs bg-transparent outline-none border-none focus:ring-0 appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
