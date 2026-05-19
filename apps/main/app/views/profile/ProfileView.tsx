@@ -2,16 +2,18 @@
 
 import { type User as AuthUser, useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
+import { changePasswordSchema, type ChangePasswordInput } from '@/app/schema/auth.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@repo/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Badge } from '@repo/ui/badge';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Camera, Check, Coins, Loader2, LockKeyhole, User, X } from 'lucide-react';
+import { Camera, Check, Coins, Loader2, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { ChangePasswordForm } from './components/ChangePasswordForm';
 
 const optionalText = z
   .string()
@@ -31,19 +33,6 @@ const profileSchema = z.object({
 });
 
 type ProfileFormInput = z.infer<typeof profileSchema>;
-
-const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Current password is required'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    confirmPassword: z.string().min(1, 'Please confirm the password'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: "Passwords don't match",
-  });
-
-type ChangePasswordFormInput = z.infer<typeof changePasswordSchema>;
 
 const customerTierLabels: Record<AuthUser['customer_tier'], string> = {
   MEMBER: 'Member',
@@ -76,7 +65,7 @@ export function ProfileView() {
     resolver: zodResolver(profileSchema),
     defaultValues: getDefaultValues(user),
   });
-  const passwordForm = useForm<ChangePasswordFormInput>({
+  const passwordForm = useForm<ChangePasswordInput>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: {
       currentPassword: '',
@@ -149,7 +138,7 @@ export function ProfileView() {
     }
   };
 
-  const onChangePassword = async (data: ChangePasswordFormInput) => {
+  const onChangePassword = async (data: ChangePasswordInput) => {
     try {
       await changePassword(data);
       passwordForm.reset();
@@ -377,101 +366,12 @@ export function ProfileView() {
           )}
         </div>
 
-        <ChangePasswordCard
+        <ChangePasswordForm
           form={passwordForm}
           isPending={isChangingPassword}
           onSubmit={onChangePassword}
         />
       </div>
-    </div>
-  );
-}
-
-function ChangePasswordCard({
-  form,
-  isPending,
-  onSubmit,
-}: {
-  form: ReturnType<typeof useForm<ChangePasswordFormInput>>;
-  isPending: boolean;
-  onSubmit: (data: ChangePasswordFormInput) => void;
-}) {
-  return (
-    <div className="space-y-6 rounded-3xl border border-zinc-100 bg-white p-8 shadow-sm">
-      <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-primary-400">
-          <LockKeyhole size={20} className="text-primary-400" />
-          Change Password
-        </h3>
-      </div>
-
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <div className="space-y-2">
-          <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-            Current Password
-          </Label>
-          <Input
-            type="password"
-            autoComplete="current-password"
-            {...form.register('currentPassword')}
-            className="rounded-xl border-zinc-100  focus:ring-primary-400/20"
-          />
-          {form.formState.errors.currentPassword && (
-            <p className="text-[10px] font-semibold text-red-500">
-              {form.formState.errors.currentPassword.message}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-            New Password
-          </Label>
-          <Input
-            type="password"
-            autoComplete="new-password"
-            {...form.register('password')}
-            className="rounded-xl border-zinc-100  focus:ring-primary-400/20"
-          />
-          {form.formState.errors.password && (
-            <p className="text-[10px] font-semibold text-red-500">
-              {form.formState.errors.password.message}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-            Confirm Password
-          </Label>
-          <Input
-            type="password"
-            autoComplete="new-password"
-            {...form.register('confirmPassword')}
-            className="rounded-xl border-zinc-100  focus:ring-primary-400/20"
-          />
-          {form.formState.errors.confirmPassword && (
-            <p className="text-[10px] font-semibold text-red-500">
-              {form.formState.errors.confirmPassword.message}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={isPending}
-          className="flex w-full items-center justify-center rounded-xl bg-primary-400 py-3 text-xs font-semibold text-white transition-all hover:bg-primary-500 disabled:pointer-events-none disabled:opacity-60"
-        >
-          {isPending ? (
-            <>
-              <Loader2 size={16} className="mr-2 animate-spin" />
-              Updating...
-            </>
-          ) : (
-            'Update Password'
-          )}
-        </button>
-      </form>
     </div>
   );
 }
