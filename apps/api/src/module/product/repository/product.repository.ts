@@ -61,6 +61,7 @@ export class ProductRepository {
       where: { id },
       include: {
         category: true,
+        tax_category: true,
         brand: true,
         variants: {
           where: { is_deleted: false },
@@ -85,6 +86,7 @@ export class ProductRepository {
       },
       include: {
         category: true,
+        tax_category: true,
         brand: true,
         variants: {
           where: { is_deleted: false },
@@ -110,6 +112,7 @@ export class ProductRepository {
       },
       include: {
         category: true,
+        tax_category: true,
         brand: true,
         variants: {
           where: { is_deleted: false },
@@ -146,6 +149,7 @@ export class ProductRepository {
         orderBy,
         include: {
           category: { select: { name: true, slug: true } },
+          tax_category: true,
           brand: { select: { name: true, slug: true, logo_url: true } },
           tags: { select: { name: true } },
           variants: { where: { is_deleted: false } },

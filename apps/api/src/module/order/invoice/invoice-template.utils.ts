@@ -50,7 +50,7 @@ export function formatMoney(value: unknown) {
 
 export function getInvoiceVatLine({
   order,
-}: Pick<InvoiceRenderContext, 'order' | 'vatSetting'>) {
+}: Pick<InvoiceRenderContext, 'order'>) {
   const vatAmount = Number(order.vat_amount ?? 0);
 
   if (!order.vat_enabled || vatAmount <= 0) {

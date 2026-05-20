@@ -11,7 +11,6 @@ import Stripe from 'stripe';
 import { OrderModule } from 'app/module/order/order.module';
 import { InventoryModule } from 'app/module/inventory/inventory.module';
 import { LoyaltyModule } from 'app/module/loyalty/loyalty.module';
-import { VatSettingModule } from 'app/module/vat-setting/vat-setting.module';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { PaymentRepository } from './repository/payment.repository';
 import { CheckoutStateUseCase } from './use-cases/checkout-state.use-case';
@@ -29,7 +28,6 @@ import { RefundPaymentUseCase } from './use-cases/refund-payment.use-case';
     OrderModule,
     InventoryModule,
     LoyaltyModule,
-    VatSettingModule,
     PrismaModule,
   ],
   controllers: [PaymentController],

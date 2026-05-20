@@ -135,7 +135,6 @@ const sidebarGroups: SidebarGroup[] = [
         children: [
           { label: 'Profile Setting', href: '/settings/profile' },
           { label: 'Storefront Setting', href: '/settings/storefront' },
-          { label: 'VAT Setting', href: '/settings/vat' },
           { label: 'Banner Setting', href: '/settings/banner' },
           { label: 'Invoice Setting', href: '/settings/invoice' },
           { label: 'Loyalty Points', href: '/settings/loyalty-points' },

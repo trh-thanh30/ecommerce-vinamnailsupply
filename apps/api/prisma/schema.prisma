@@ -190,6 +190,8 @@ model Product {
   /// ID danh mục sản phẩm thuộc về
   category_id      String         @db.Uuid
   category_name    String?
+  /// Tax category used to extract VAT from VAT-included product prices
+  tax_category_id  String         @db.Uuid
   /// Tên sản phẩm
   name             String         @unique
   /// Slug dùng trên URL (SEO-friendly)
@@ -265,6 +267,7 @@ model Product {
   order_items OrderItem[]
   brand       Brand?           @relation(fields: [brand_id], references: [id], onDelete: Restrict)
   category    Category         @relation(fields: [category_id], references: [id])
+  tax_category TaxCategory      @relation(fields: [tax_category_id], references: [id], onDelete: Restrict)
   variants    ProductVariant[]
   reviews     Review[]
   wish_items  WishItem[]
@@ -272,11 +275,29 @@ model Product {
   coupons     Coupon[]         @relation("coupon_products")
 
   @@index([category_id])
+  @@index([tax_category_id])
   @@index([brand_id])
   @@index([status])
   @@index([slug])
   @@index([is_featured])
   @@map("product")
+}
+
+model TaxCategory {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique
+  name        String
+  description String?
+  rate        Decimal   @db.Decimal(5, 2)
+  is_active   Boolean   @default(true)
+  is_default  Boolean   @default(false)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  products    Product[]
+
+  @@index([is_active])
+  @@index([is_default])
+  @@map("tax_category")
 }
 
 model Brand {
@@ -625,6 +646,13 @@ model OrderItem {
   quantity    Int
   /// Thành tiền = unit_price × quantity
   total_price Decimal         @db.Decimal(12, 2)
+  /// Tax snapshot extracted from this VAT-included order item line
+  tax_category_id String?     @db.Uuid
+  tax_category_code String?
+  tax_category_name String?
+  tax_rate Decimal            @default(0) @db.Decimal(5, 2)
+  tax_amount Decimal          @default(0) @db.Decimal(12, 2)
+  tax_label String            @default("VAT")
   combo       Combo?          @relation(fields: [combo_id], references: [id])
   order       Order           @relation(fields: [order_id], references: [id], onDelete: Cascade)
   product     Product?        @relation(fields: [product_id], references: [id])
@@ -745,18 +773,6 @@ model StorefrontSetting {
   updated_at                 DateTime @updatedAt
 
   @@map("storefront_setting")
-}
-
-model VatSetting {
-  id                 String   @id @default("default")
-  vat_enabled        Boolean  @default(true)
-  vat_rate           Decimal  @default(20) @db.Decimal(5, 2)
-  vat_label          String   @default("VAT")
-  vat_included_label String   @default("VAT included")
-  created_at         DateTime @default(now())
-  updated_at         DateTime @updatedAt
-
-  @@map("vat_setting")
 }
 
 model ShippingSetting {

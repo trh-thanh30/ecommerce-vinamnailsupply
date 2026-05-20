@@ -32,6 +32,15 @@ export class OrderService {
       vat_amount: number;
       tax_mode: tax_mode;
     },
+    itemTaxSnapshots?: Array<{
+      cart_item_id: string;
+      tax_category_id: string | null;
+      tax_category_code: string | null;
+      tax_category_name: string | null;
+      tax_rate: number;
+      tax_amount: number;
+      tax_label: string;
+    }>,
     note?: string,
     tx?: Prisma.TransactionClient,
   ) {
@@ -45,6 +54,7 @@ export class OrderService {
       finalShippingFee,
       totalAmount,
       vatSnapshot,
+      itemTaxSnapshots,
       note,
       tx,
     );

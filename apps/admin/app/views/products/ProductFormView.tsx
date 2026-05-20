@@ -11,6 +11,8 @@ import {
 import { DynamicTagInput } from '@/app/features/products/components/DynamicTagInput';
 import { VariantSection } from '@/app/features/products/components/VariantSection';
 import { useCreateProduct, useUpdateProduct } from '@/app/features/products/hooks/use-products';
+import { CreateTaxCategoryModal } from '@/app/features/tax-categories/components/CreateTaxCategoryModal';
+import { useTaxCategories } from '@/app/features/tax-categories/hooks/use-tax-categories';
 import { productSchema, type ProductFormValues } from '@/app/schema/product.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@repo/shared';
@@ -97,9 +99,11 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
   const toast = useToast();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct(productId ?? '');
+  const { data: taxCategories = [] } = useTaxCategories();
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
+  const [isTaxCategoryModalOpen, setIsTaxCategoryModalOpen] = useState(false);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
 
   const isSubmitting = createProduct.isPending || updateProduct.isPending;
@@ -120,6 +124,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       name: initialData?.name || '',
       images: initialData?.images || [],
       category_id: initialData?.category_id || '',
+      tax_category_id: initialData?.tax_category_id || '',
       brand_id: initialData?.brand_id || '',
       base_price: initialData?.base_price ?? (undefined as unknown as number),
       wholesale_price: initialData?.wholesale_price,
@@ -254,6 +259,7 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     const productPayload: CreateProductFormPayload = {
       name: data.name,
       category_id: data.category_id,
+      tax_category_id: data.tax_category_id,
       brand_id: data.brand_id,
       base_price: submittedVariantPricing?.price ?? data.base_price,
       sku: data.sku,
@@ -814,6 +820,65 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
                 </div>
 
                 <div className="space-y-2">
+                  <Label
+                    htmlFor="tax_category_id"
+                    data-invalid={!!form.formState.errors.tax_category_id || undefined}
+                  >
+                    Tax Category *
+                  </Label>
+                  <div className="flex gap-2">
+                    <Controller
+                      name="tax_category_id"
+                      control={form.control}
+                      render={({ field }) => (
+                        <div className="flex-1">
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value || undefined}
+                            disabled={isReadOnly}
+                          >
+                            <SelectTrigger
+                              id="tax_category_id"
+                              aria-invalid={!!form.formState.errors.tax_category_id}
+                            >
+                              <SelectValue placeholder="Select tax category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {taxCategories.map((taxCategory) => (
+                                <SelectItem key={taxCategory.id} value={taxCategory.id}>
+                                  {taxCategory.name} ({Number(taxCategory.rate).toFixed(2)}%)
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                    />
+                    {!isReadOnly && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        className="h-10 w-10 shrink-0"
+                        onClick={() => setIsTaxCategoryModalOpen(true)}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  {!isReadOnly && (
+                    <p className="text-[10px] text-muted-foreground">
+                      Product prices are treated as VAT-inclusive.
+                    </p>
+                  )}
+                  {form.formState.errors.tax_category_id && (
+                    <p className="text-xs text-red-500">
+                      {form.formState.errors.tax_category_id.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="tags">Tags</Label>
                   <DynamicTagInput
                     control={form.control}
@@ -1179,6 +1244,13 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         onOpenChange={setIsBrandModalOpen}
         onSuccess={(id: string) => {
           form.setValue('brand_id', id, { shouldDirty: true, shouldValidate: true });
+        }}
+      />
+      <CreateTaxCategoryModal
+        open={isTaxCategoryModalOpen}
+        onOpenChange={setIsTaxCategoryModalOpen}
+        onSuccess={(id: string) => {
+          form.setValue('tax_category_id', id, { shouldDirty: true, shouldValidate: true });
         }}
       />
     </>

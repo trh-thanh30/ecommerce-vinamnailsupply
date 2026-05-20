@@ -83,6 +83,7 @@ export class CreatePaymentIntentUseCase {
         coupon,
         loyaltyRedemption,
         vatSnapshot,
+        itemTaxSnapshots,
       } = await this.checkoutStateUseCase.execute(dto, customerId);
 
       const order = await this.paymentRepository.transaction(async (tx) => {
@@ -121,6 +122,7 @@ export class CreatePaymentIntentUseCase {
           finalShippingFee,
           checkoutTotalAmount,
           vatSnapshot,
+          itemTaxSnapshots,
           dto.note,
           tx,
         );

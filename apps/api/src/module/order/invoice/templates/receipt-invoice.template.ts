@@ -19,10 +19,10 @@ import { resolveTemplateColors } from '../invoice-template.utils';
 export class ReceiptInvoiceTemplate implements InvoiceTemplate {
   readonly key: InvoiceTemplateKey = 'receipt';
 
-  renderTextLines({ order, setting, vatSetting }: InvoiceRenderContext) {
+  renderTextLines({ order, setting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
-    const vatLine = getInvoiceVatLine({ order, vatSetting });
+    const vatLine = getInvoiceVatLine({ order });
     const lines: string[] = [
       setting.brand_name,
       `Address: ${setting.business_address}`,
@@ -76,10 +76,10 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     return lines;
   }
 
-  renderHtml({ order, setting, vatSetting }: InvoiceRenderContext) {
+  renderHtml({ order, setting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
-    const vatLine = getInvoiceVatLine({ order, vatSetting });
+    const vatLine = getInvoiceVatLine({ order });
     const { primary, secondary } = resolveTemplateColors(setting, this.key);
     const logoHtml = setting.logo_url
       ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`

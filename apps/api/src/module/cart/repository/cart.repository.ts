@@ -7,7 +7,7 @@ export type DbClient = Prisma.TransactionClient | PrismaService;
 export const cartInclude = {
   items: {
     include: {
-      product: { include: { inventory: true } },
+      product: { include: { inventory: true, tax_category: true } },
       variant: { include: { inventory: true } },
     },
   },
@@ -55,6 +55,7 @@ export class CartRepository {
       where: { id: productId },
       include: {
         inventory: true,
+        tax_category: true,
         variants: {
           where: { is_deleted: false },
           include: { inventory: true },
@@ -87,7 +88,7 @@ export class CartRepository {
     return client.cartItem.findFirst({
       where: { id: itemId, cart_id: cartId },
       include: {
-        product: { include: { inventory: true } },
+        product: { include: { inventory: true, tax_category: true } },
         variant: { include: { inventory: true } },
       },
     });

@@ -5,8 +5,6 @@ import {
   type StorefrontSetting,
   type UpdateInvoiceSettingPayload,
   type UpdateStorefrontSettingPayload,
-  type UpdateVatSettingPayload,
-  type VatSetting,
 } from '@repo/shared';
 
 export const settingsKeys = {
@@ -14,7 +12,6 @@ export const settingsKeys = {
   invoice: () => [...settingsKeys.all, 'invoice'] as const,
   storefront: () => [...settingsKeys.all, 'storefront'] as const,
   storefrontBanners: () => [...settingsKeys.storefront(), 'banners'] as const,
-  vat: () => [...settingsKeys.all, 'vat'] as const,
   loyalty: () => [...settingsKeys.all, 'loyalty'] as const,
   invoicePreview: (payload: UpdateInvoiceSettingPayload) =>
     [...settingsKeys.invoice(), 'preview', payload] as const,
@@ -79,16 +76,6 @@ export const settingsApi = {
         },
       },
     );
-    return data.data;
-  },
-
-  getVatSetting: async (): Promise<VatSetting> => {
-    const { data } = await http.get<{ data: VatSetting }>('/vat-settings/default');
-    return data.data;
-  },
-
-  updateVatSetting: async (payload: UpdateVatSettingPayload): Promise<VatSetting> => {
-    const { data } = await http.put<{ data: VatSetting }>('/vat-settings/default', payload);
     return data.data;
   },
 

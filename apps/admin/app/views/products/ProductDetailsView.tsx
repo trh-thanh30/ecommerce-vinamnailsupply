@@ -61,6 +61,7 @@ export function ProductDetailsView({ slug }: ProductDetailsViewProps) {
     short_desc: product.short_desc || undefined,
     images: product.images || [],
     category_id: product.category_id,
+    tax_category_id: product.tax_category_id || '',
     brand_id: product.brand_id || '',
     base_price: Number(product.base_price),
     sale_price: product.sale_price ? Number(product.sale_price) : undefined,

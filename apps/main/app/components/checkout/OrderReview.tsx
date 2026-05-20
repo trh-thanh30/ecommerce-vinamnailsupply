@@ -1,9 +1,8 @@
 'use client';
 
 import { useCart } from '@/app/hooks/useCart';
-import { useVatSetting } from '@/app/hooks/useVatSetting';
 import { cn } from '@/lib/utils';
-import { getVatLabel, isVatVisible, normalizeVatRate } from '@repo/shared';
+import { calculateIncludedVat } from '@repo/shared';
 import Image from 'next/image';
 
 export default function OrderReview({
@@ -25,7 +24,6 @@ export default function OrderReview({
   isPreviewLoading?: boolean;
 }) {
   const { items, selectedItemIds, getSelectedTotalPrice } = useCart();
-  const { data: vatSetting } = useVatSetting();
 
   const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
   const selectedItems = items.filter((item) => (selection || []).includes(item.id));
@@ -38,16 +36,14 @@ export default function OrderReview({
   const totalDiscount = couponDiscount + loyaltyDiscount;
   const originalTotal = previewData ? total + totalDiscount : total;
   const hasDiscountedTotal = previewData && totalDiscount > 0 && originalTotal > total;
-  const showVat = isVatVisible(vatSetting);
-  const vatAmount = showVat
-    ? (previewData?.vatAmount ??
-      selectedItems.reduce(
-        (totalVat, item) =>
-          totalVat + calculateIncludedVatRaw(item.price * item.quantity, vatSetting?.vat_rate),
-        0,
-      ))
-    : 0;
-  const vatLabel = getVatLabel(vatSetting);
+  const vatAmount =
+    previewData?.vatAmount ??
+    selectedItems.reduce(
+      (totalVat, item) =>
+        totalVat + calculateIncludedVat(item.price * item.quantity, item.tax_category?.rate),
+      0,
+    );
+  const showVat = vatAmount > 0;
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -153,7 +149,7 @@ export default function OrderReview({
 
           {showVat && (
             <div className="flex justify-between text-xs font-medium text-zinc-500">
-              <span>{vatLabel}</span>
+              <span>VAT</span>
               <span className="text-base font-semibold text-gray-900">£{vatAmount.toFixed(2)}</span>
             </div>
           )}
@@ -177,15 +173,4 @@ export default function OrderReview({
       </div>
     </div>
   );
-}
-
-function calculateIncludedVatRaw(grossAmount: number, vatRate: number | string | null | undefined) {
-  const gross = Number(grossAmount);
-  const rate = normalizeVatRate(vatRate);
-
-  if (!Number.isFinite(gross) || gross <= 0 || rate <= 0) {
-    return 0;
-  }
-
-  return (gross * rate) / (100 + rate);
 }

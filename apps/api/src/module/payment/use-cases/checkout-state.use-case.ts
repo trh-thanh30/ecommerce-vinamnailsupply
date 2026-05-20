@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   Address,
   Coupon,
+  coupon_type,
   customer_tier,
   Prisma,
   tax_mode,
@@ -13,8 +14,7 @@ import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
-import { VatSettingService } from 'app/module/vat-setting/vat-setting.service';
-import { isVatVisible, normalizeVatRate } from '@repo/shared';
+import { calculateIncludedVat } from '@repo/shared';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentRepository } from '../repository/payment.repository';
 
@@ -27,7 +27,6 @@ export class CheckoutStateUseCase {
     private readonly shippingService: ShippingService,
     private readonly addressService: AddressService,
     private readonly loyaltyService: LoyaltyService,
-    private readonly vatSettingService: VatSettingService,
   ) {}
 
   async execute(
@@ -101,6 +100,7 @@ export class CheckoutStateUseCase {
     const shippingFee = selectedShippingOption?.total_price ?? 0;
 
     let discountAmount = 0;
+    let productTaxDiscountAmount = 0;
     let finalShippingFee = shippingFee;
     let coupon: Coupon | null = null;
     let loyaltyRedemption: {
@@ -135,6 +135,8 @@ export class CheckoutStateUseCase {
       );
       coupon = result.coupon;
       discountAmount = result.discountAmount;
+      productTaxDiscountAmount =
+        coupon.type === coupon_type.FREE_SHIP ? 0 : result.discountAmount;
       finalShippingFee = result.finalShippingFee;
     }
 
@@ -157,18 +159,31 @@ export class CheckoutStateUseCase {
         },
       );
       discountAmount += loyaltyRedemption.discount_amount;
+      productTaxDiscountAmount += loyaltyRedemption.discount_amount;
     }
 
     const grossTotalAmount = Math.max(
       0,
       subtotal - discountAmount + finalShippingFee,
     );
-    const vatSetting = await this.vatSettingService.getSetting();
-    const vatRate = Number(vatSetting.vat_rate);
-    const vatEnabled = isVatVisible({ ...vatSetting, vat_rate: vatRate });
-    const vatAmount = vatEnabled
-      ? this.calculateIncludedVatFromItems(selectedItems, customerTier, vatRate)
-      : 0;
+    const itemTaxSnapshots = this.calculateItemTaxSnapshots(
+      selectedItems,
+      customerTier,
+      subtotal,
+      productTaxDiscountAmount,
+    );
+    const vatAmount = this.roundMoney(
+      itemTaxSnapshots.reduce((total, item) => total + item.tax_amount, 0),
+    );
+    const positiveRates = [
+      ...new Set(
+        itemTaxSnapshots
+          .map((item) => item.tax_rate)
+          .filter((rate) => rate > 0),
+      ),
+    ];
+    const vatRate = positiveRates.length === 1 ? positiveRates[0] : 0;
+    const vatEnabled = vatAmount > 0;
 
     return {
       subtotal,
@@ -178,11 +193,12 @@ export class CheckoutStateUseCase {
       totalAmount: grossTotalAmount,
       vatSnapshot: {
         vat_enabled: vatEnabled,
-        vat_rate: vatEnabled ? vatRate : 0,
-        vat_label: vatSetting.vat_label,
+        vat_rate: vatRate,
+        vat_label: 'VAT',
         vat_amount: vatAmount,
         tax_mode: tax_mode.INCLUDED,
       },
+      itemTaxSnapshots,
       selectedItems,
       address,
       coupon,
@@ -192,14 +208,15 @@ export class CheckoutStateUseCase {
     };
   }
 
-  private calculateIncludedVatFromItems(
+  private calculateItemTaxSnapshots(
     selectedItems: Awaited<
       ReturnType<CartService['getSelectedItemsWithTotals']>
     >['selectedItems'],
     customerTier: customer_tier,
-    vatRate: number,
+    subtotal: number,
+    discountAmount: number,
   ) {
-    const amount = selectedItems.reduce((total, item) => {
+    return selectedItems.map((item) => {
       const unitPrice = resolveEffectivePrice({
         variantPrice: item.variant?.price,
         variantWholesalePrice: item.variant?.wholesale_price,
@@ -208,24 +225,28 @@ export class CheckoutStateUseCase {
         wholesalePrice: item.product.wholesale_price,
         customerTier,
       });
+      const lineGrossAmount = unitPrice * item.quantity;
+      const discountShare =
+        subtotal > 0 ? (lineGrossAmount / subtotal) * discountAmount : 0;
+      const taxableGrossAmount = Math.max(0, lineGrossAmount - discountShare);
+      const taxCategory = item.product.tax_category;
+      const taxRate = Number(taxCategory?.rate ?? 0);
+      const taxAmount = calculateIncludedVat(taxableGrossAmount, taxRate);
 
-      return (
-        total + this.calculateIncludedVatRaw(unitPrice * item.quantity, vatRate)
-      );
-    }, 0);
-
-    return Math.round((amount + Number.EPSILON) * 100) / 100;
+      return {
+        cart_item_id: item.id,
+        tax_category_id: taxCategory?.id ?? null,
+        tax_category_code: taxCategory?.code ?? null,
+        tax_category_name: taxCategory?.name ?? null,
+        tax_rate: taxRate,
+        tax_amount: taxAmount,
+        tax_label: 'VAT',
+      };
+    });
   }
 
-  private calculateIncludedVatRaw(grossAmount: number, vatRate: number) {
-    const gross = Number(grossAmount);
-    const rate = normalizeVatRate(vatRate);
-
-    if (!Number.isFinite(gross) || gross <= 0 || rate <= 0) {
-      return 0;
-    }
-
-    return (gross * rate) / (100 + rate);
+  private roundMoney(value: number) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
   async syncGuestCustomerProfile(

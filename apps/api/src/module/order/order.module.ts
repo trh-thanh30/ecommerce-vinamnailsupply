@@ -3,7 +3,6 @@ import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { EmailModule } from 'app/module/email/email.module';
 import { NotificationModule } from 'app/module/notification/notification.module';
 import { SettingsModule } from 'app/module/settings/settings.module';
-import { VatSettingModule } from 'app/module/vat-setting/vat-setting.module';
 import { InvoiceModule } from './invoice/invoice.module';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
@@ -27,7 +26,6 @@ import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-ca
     EmailModule,
     NotificationModule,
     SettingsModule,
-    VatSettingModule,
     InvoiceModule,
   ],
   controllers: [OrderController],

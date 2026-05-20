@@ -10,6 +10,7 @@ import { seedCategoriesJSON } from './seed-categories';
 import { seedCoupons } from './seed-coupons';
 import { seedProductsJSON } from './seed-products';
 import { seedTags } from './seed-tags';
+import { seedTaxCategories } from './seed-tax-categories';
 import { seedUkShipping } from './seed-uk-shipping';
 
 let prisma: PrismaClient;
@@ -135,6 +136,7 @@ async function main() {
   await seedBrands(prisma, dataDir);
   await seedCategoriesJSON(prisma, dataDir);
   await seedTags(prisma, dataDir);
+  await seedTaxCategories(prisma);
 
   const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 3125);
   const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 0);

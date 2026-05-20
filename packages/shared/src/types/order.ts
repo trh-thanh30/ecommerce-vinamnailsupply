@@ -41,6 +41,12 @@ export interface OrderItem {
   unit_price: number;
   quantity: number;
   total_price: number;
+  tax_category_id?: string | null;
+  tax_category_code?: string | null;
+  tax_category_name?: string | null;
+  tax_rate?: number | string;
+  tax_amount?: number | string;
+  tax_label?: string;
   created_at?: Date | string;
   updated_at?: Date | string;
   product?: {

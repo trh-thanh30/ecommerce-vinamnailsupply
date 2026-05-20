@@ -19,11 +19,11 @@ import { resolveTemplateColors } from '../invoice-template.utils';
 export class ModernInvoiceTemplate implements InvoiceTemplate {
   readonly key: InvoiceTemplateKey = 'modern';
 
-  renderTextLines({ order, setting, vatSetting }: InvoiceRenderContext) {
+  renderTextLines({ order, setting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
-    const vatLine = getInvoiceVatLine({ order, vatSetting });
+    const vatLine = getInvoiceVatLine({ order });
 
     const lines: string[] = [
       `${setting.invoice_title} ${order.order_code}`,
@@ -86,11 +86,11 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
     return lines;
   }
 
-  renderHtml({ order, setting, vatSetting }: InvoiceRenderContext) {
+  renderHtml({ order, setting }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
-    const vatLine = getInvoiceVatLine({ order, vatSetting });
+    const vatLine = getInvoiceVatLine({ order });
     const { primary, secondary, accent } = resolveTemplateColors(
       setting,
       this.key,

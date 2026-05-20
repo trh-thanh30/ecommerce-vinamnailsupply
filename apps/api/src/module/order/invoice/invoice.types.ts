@@ -1,8 +1,4 @@
-import type {
-  InvoiceTemplateKey,
-  InvoiceSetting,
-  VatSetting,
-} from '@repo/shared';
+import type { InvoiceTemplateKey, InvoiceSetting } from '@repo/shared';
 import type { OrderRepository } from '../repository/order.repository';
 
 export type { InvoiceTemplateKey, InvoiceSetting };
@@ -14,7 +10,6 @@ export type InvoiceOrder = Awaited<
 export interface InvoiceRenderContext {
   order: NonNullable<InvoiceOrder>;
   setting: InvoiceSetting;
-  vatSetting?: VatSetting;
 }
 
 export interface InvoiceTemplate {

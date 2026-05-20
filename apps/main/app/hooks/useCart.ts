@@ -1,5 +1,5 @@
 import { useCartStore } from '@/app/(shop)/store/useCartStore';
-import { isSilentAuthError, useToast, type Product } from '@repo/shared';
+import { isSilentAuthError, useToast, type Product, type TaxCategory } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
@@ -16,6 +16,7 @@ export interface CartItem {
   product_id: string;
   variant_id?: string;
   slug: string;
+  tax_category?: TaxCategory | null;
   shipping_product: {
     id: string;
     name?: string | null;
@@ -28,6 +29,7 @@ export interface CartItem {
     is_liquid?: boolean;
     is_flammable?: boolean;
     no_free_shipping?: boolean;
+    tax_category?: TaxCategory | null;
   };
   shipping_variant?: {
     id: string;
@@ -58,6 +60,7 @@ interface RawCartItem {
     is_liquid?: boolean;
     is_flammable?: boolean;
     no_free_shipping?: boolean;
+    tax_category?: TaxCategory | null;
   };
   variant?: {
     id: string;
@@ -264,6 +267,7 @@ export const useCart = () => {
           available_quantity: item.available_quantity,
           variant_name: item.variant?.name,
           slug: item.product?.slug || '',
+          tax_category: item.product?.tax_category ?? null,
           shipping_product: {
             id: item.product_id,
             name: item.product?.name,
@@ -276,6 +280,7 @@ export const useCart = () => {
             is_liquid: item.product?.is_liquid,
             is_flammable: item.product?.is_flammable,
             no_free_shipping: item.product?.no_free_shipping,
+            tax_category: item.product?.tax_category ?? null,
           },
           shipping_variant: item.variant_id
             ? {

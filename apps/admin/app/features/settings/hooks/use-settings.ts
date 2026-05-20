@@ -43,24 +43,6 @@ export function useUploadStorefrontHeroBannerImage() {
   });
 }
 
-export function useVatSetting() {
-  return useQuery({
-    queryKey: settingsKeys.vat(),
-    queryFn: settingsApi.getVatSetting,
-  });
-}
-
-export function useUpdateVatSetting() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: settingsApi.updateVatSetting,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingsKeys.vat() });
-    },
-  });
-}
-
 export function useInvoiceSetting() {
   return useQuery({
     queryKey: settingsKeys.invoice(),

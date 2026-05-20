@@ -2,10 +2,24 @@ import { customer_tier, tax_mode } from '@prisma/client';
 import { CheckoutStateUseCase } from './checkout-state.use-case';
 
 function buildUseCase(overrides?: {
-  vatSetting?: { vat_enabled: boolean; vat_rate: number; vat_label: string };
+  taxRate?: number;
   subtotal?: number;
   shippingFee?: number;
 }) {
+  const taxCategory =
+    overrides?.taxRate === undefined
+      ? {
+          id: 'tax-standard',
+          code: 'STANDARD',
+          name: 'Standard VAT',
+          rate: 20,
+        }
+      : {
+          id: 'tax-custom',
+          code: 'CUSTOM',
+          name: 'Custom VAT',
+          rate: overrides.taxRate,
+        };
   const selectedItems = [
     {
       id: 'cart-item-1',
@@ -19,6 +33,7 @@ function buildUseCase(overrides?: {
         base_price: 22,
         sale_price: null,
         wholesale_price: null,
+        tax_category: taxCategory,
         is_physical: true,
         weight: null,
         length: null,
@@ -43,6 +58,7 @@ function buildUseCase(overrides?: {
         base_price: 310,
         sale_price: null,
         wholesale_price: null,
+        tax_category: taxCategory,
         is_physical: true,
         weight: null,
         length: null,
@@ -67,6 +83,7 @@ function buildUseCase(overrides?: {
         base_price: 60,
         sale_price: null,
         wholesale_price: null,
+        tax_category: taxCategory,
         is_physical: true,
         weight: null,
         length: null,
@@ -110,16 +127,6 @@ function buildUseCase(overrides?: {
     getCustomerLoyalty: jest.fn(),
     previewRedemption: jest.fn(),
   };
-  const vatSettingService = {
-    getSetting: jest.fn().mockResolvedValue(
-      overrides?.vatSetting ?? {
-        vat_enabled: true,
-        vat_rate: 20,
-        vat_label: 'VAT',
-      },
-    ),
-  };
-
   const useCase = new CheckoutStateUseCase(
     paymentRepository as any,
     cartService as any,
@@ -127,7 +134,6 @@ function buildUseCase(overrides?: {
     shippingService as any,
     addressService as any,
     loyaltyService as any,
-    vatSettingService as any,
   );
 
   return { useCase };
@@ -146,26 +152,39 @@ const checkoutDto = {
 };
 
 describe('CheckoutStateUseCase VAT included', () => {
-  it('extracts VAT from each product line and does not add VAT to the payment total', async () => {
+  it('extracts VAT from the final payable total and does not add VAT to the payment total', async () => {
     const { useCase } = buildUseCase();
 
     const result = await useCase.execute(checkoutDto, 'customer-id');
 
-    expect(result.vatAmount).toBe(65.33);
+    expect(result.vatAmount).toBe(65.34);
     expect(result.totalAmount).toBe(392);
     expect(result.vatSnapshot).toEqual({
       vat_enabled: true,
       vat_rate: 20,
       vat_label: 'VAT',
-      vat_amount: 65.33,
+      vat_amount: 65.34,
       tax_mode: tax_mode.INCLUDED,
     });
   });
 
-  it('does not show VAT when VAT is disabled', async () => {
-    const { useCase } = buildUseCase({
-      vatSetting: { vat_enabled: false, vat_rate: 20, vat_label: 'VAT' },
+  it('does not add shipping to the product-level VAT snapshot', async () => {
+    const { useCase } = buildUseCase({ shippingFee: 10 });
+
+    const result = await useCase.execute(checkoutDto, 'customer-id');
+
+    expect(result.vatAmount).toBe(65.34);
+    expect(result.totalAmount).toBe(402);
+    expect(result.vatSnapshot).toMatchObject({
+      vat_enabled: true,
+      vat_rate: 20,
+      vat_amount: 65.34,
+      tax_mode: tax_mode.INCLUDED,
     });
+  });
+
+  it('does not show VAT for zero-rated products', async () => {
+    const { useCase } = buildUseCase({ taxRate: 0 });
 
     const result = await useCase.execute(checkoutDto, 'customer-id');
 
