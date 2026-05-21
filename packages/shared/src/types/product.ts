@@ -9,6 +9,17 @@ export interface ProductCategory {
   slug: string;
 }
 
+export interface ProductQuantityDiscount {
+  coupon_id: string;
+  code: string;
+  name: string;
+  tiers: {
+    min_quantity: number;
+    discount_value: number;
+    max_discount: number | null;
+  }[];
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -55,6 +66,7 @@ export interface Product {
   rating_3_count: number;
   rating_4_count: number;
   rating_5_count: number;
+  discount?: ProductQuantityDiscount | null;
   created_at: string;
   updated_at: string;
 }
