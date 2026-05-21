@@ -9,7 +9,6 @@ import { useEffect } from 'react';
 export default function LoginPage() {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
-
   const mounted = useMounted();
 
   useEffect(() => {

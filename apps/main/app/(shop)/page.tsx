@@ -1,5 +1,5 @@
-import HomePage from '@/app/views/home/HomePage';
 import { buildSeoMetadata } from '@/app/seo';
+import HomePage from '@/app/views/home/HomePage';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = buildSeoMetadata({
