@@ -1,0 +1,80 @@
+name: Telegram Notification
+description: Send a GitHub Actions notification to Telegram.
+
+inputs:
+  bot_token:
+    description: Telegram bot token.
+    required: true
+  chat_id:
+    description: Telegram chat id.
+    required: true
+  status:
+    description: Notification status, for example started, success, failure, cancelled, or skipped.
+    required: true
+  title:
+    description: Notification title.
+    required: true
+  details:
+    description: Extra workflow details.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Send Telegram message
+      shell: bash
+      env:
+        TELEGRAM_BOT_TOKEN: ${{ inputs.bot_token }}
+        TELEGRAM_CHAT_ID: ${{ inputs.chat_id }}
+        NOTIFY_STATUS: ${{ inputs.status }}
+        NOTIFY_TITLE: ${{ inputs.title }}
+        NOTIFY_DETAILS: ${{ inputs.details }}
+      run: |
+        if [[ -z "${TELEGRAM_BOT_TOKEN}" || -z "${TELEGRAM_CHAT_ID}" ]]; then
+          echo "Telegram notification skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is empty."
+          exit 0
+        fi
+
+        case "${NOTIFY_STATUS}" in
+          started) STATUS_LABEL="STARTED" ;;
+          success) STATUS_LABEL="SUCCESS" ;;
+          failure) STATUS_LABEL="FAILED" ;;
+          cancelled) STATUS_LABEL="CANCELLED" ;;
+          skipped) STATUS_LABEL="SKIPPED" ;;
+          *) STATUS_LABEL="${NOTIFY_STATUS}" ;;
+        esac
+
+        SHORT_SHA="${GITHUB_SHA:0:7}"
+        COMMIT_SUBJECT="$(git log -1 --pretty=%s 2>/dev/null || true)"
+        if [[ -z "${COMMIT_SUBJECT}" ]]; then
+          COMMIT_SUBJECT="${GITHUB_SHA}"
+        fi
+        COMMIT_AUTHOR="$(git log -1 --pretty='%an <%ae>' 2>/dev/null || true)"
+        if [[ -z "${COMMIT_AUTHOR}" ]]; then
+          COMMIT_AUTHOR="unknown"
+        fi
+
+        COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+        RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+        MESSAGE="$(printf '%s\n\nRepository: %s\nWorkflow: %s\nEvent: %s\nBranch/Ref: %s\nActor: %s\nCommit author: %s\nCommit: %s\nCommit message: %s\nCommit link: %s\nRun link: %s\n%s' \
+          "${NOTIFY_TITLE}: ${STATUS_LABEL}" \
+          "${GITHUB_REPOSITORY}" \
+          "${GITHUB_WORKFLOW}" \
+          "${GITHUB_EVENT_NAME}" \
+          "${GITHUB_REF_NAME}" \
+          "${GITHUB_ACTOR}" \
+          "${COMMIT_AUTHOR}" \
+          "${SHORT_SHA}" \
+          "${COMMIT_SUBJECT}" \
+          "${COMMIT_URL}" \
+          "${RUN_URL}" \
+          "${NOTIFY_DETAILS}")"
+
+        curl --fail --silent --show-error \
+          --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+          --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+          --data-urlencode "text=${MESSAGE}" \
+          --data-urlencode "disable_web_page_preview=true" \
+          || echo "Telegram notification failed, but the workflow will continue."

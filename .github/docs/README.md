@@ -14,9 +14,8 @@ GitHub Actions workflows cho `ecommerce-base`.
 ## Flow
 
 ```text
-push / pull_request -> CI
-push main/develop   -> build image -> push Docker Hub
-push main           -> deploy production when ENABLE_PROD_DEPLOY=true
+push / pull_request -> Telegram start -> CI -> Telegram result
+push main/develop   -> Telegram start -> build image -> push Docker Hub -> deploy production when ENABLE_PROD_DEPLOY=true -> Telegram result
 ```
 
 ## `ci.yml`
@@ -78,6 +77,32 @@ No se:
 4. `PROD_SSH_PRIVATE_KEY`
 5. `PROD_SSH_PORT`
 6. `ENV_FILE_PRODUCTION`
+7. `TELEGRAM_BOT_TOKEN`
+8. `TELEGRAM_CHAT_ID`
+
+## Telegram notifications
+
+Telegram notifications are sent by `.github/actions/telegram-notify`.
+
+Required setup in GitHub repository settings:
+
+1. Add `TELEGRAM_BOT_TOKEN` to Actions secrets.
+2. Add `TELEGRAM_CHAT_ID` to Actions secrets.
+3. Make sure the bot has been started by the user or added to the target group/channel.
+
+Each message includes:
+
+1. repository
+2. workflow name
+3. event
+4. branch/ref
+5. actor who triggered the workflow
+6. commit author
+7. commit SHA
+8. commit message
+9. commit link
+10. GitHub Actions run link
+11. per-job result summary
 
 ## Required GitHub variables
 
