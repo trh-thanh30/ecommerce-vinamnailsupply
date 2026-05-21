@@ -15,7 +15,7 @@ export default registerAs('cookie', () => {
     // it's better to leave it undefined so it defaults to the host domain.
     domain: domain && domain !== 'localhost' ? domain : undefined,
     // sameSite='none' requires secure=true, so HTTP deployments must use lax/strict.
-    sameSite: sameSite as 'lax' | 'strict' | 'none',
+    sameSite: sameSite,
     secure,
     httpOnly: process.env.COOKIE_HTTP_ONLY === 'true',
     maxAge: parseInt(process.env.COOKIE_MAX_AGE || '604800000', 10),
