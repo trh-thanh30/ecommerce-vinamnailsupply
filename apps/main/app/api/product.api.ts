@@ -15,8 +15,12 @@ export const productApi = {
   /**
    * Fetch a single product by its slug
    */
-  getProductBySlug: async (slug: string) => {
-    const response = await http.get<ApiResponse<Product>>(`/products/slug/${slug}`);
+  getProductBySlug: async (slug: string, options?: { includeDiscount?: boolean }) => {
+    const response = await http.get<ApiResponse<Product>>(`/products/slug/${slug}`, {
+      params: {
+        discount: options?.includeDiscount ? 'true' : undefined,
+      },
+    });
     if (!response.data.data) {
       throw new Error(response.data.message || 'Product not found');
     }
