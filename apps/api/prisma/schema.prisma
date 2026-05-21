@@ -191,7 +191,7 @@ model Product {
   category_id      String         @db.Uuid
   category_name    String?
   /// Tax category used to extract VAT from VAT-included product prices
-  tax_category_id  String         @db.Uuid
+  tax_category_id  String?        @db.Uuid
   /// Tên sản phẩm
   name             String         @unique
   /// Slug dùng trên URL (SEO-friendly)
@@ -267,7 +267,7 @@ model Product {
   order_items OrderItem[]
   brand       Brand?           @relation(fields: [brand_id], references: [id], onDelete: Restrict)
   category    Category         @relation(fields: [category_id], references: [id])
-  tax_category TaxCategory      @relation(fields: [tax_category_id], references: [id], onDelete: Restrict)
+  tax_category TaxCategory?     @relation(fields: [tax_category_id], references: [id], onDelete: Restrict)
   variants    ProductVariant[]
   reviews     Review[]
   wish_items  WishItem[]

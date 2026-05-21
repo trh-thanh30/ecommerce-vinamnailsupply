@@ -1,3 +1,3 @@
-import { atomWithStorage } from 'jotai/utils';
+import { atom } from 'jotai';
 
-export const accessTokenAtom = atomWithStorage<string | null>('admin_at', null);
+export const accessTokenAtom = atom<string | null>(null);

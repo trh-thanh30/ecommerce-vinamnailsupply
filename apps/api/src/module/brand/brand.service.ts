@@ -70,6 +70,18 @@ export class BrandService {
     return brand;
   }
 
+  async findBySlug(slug: string): Promise<Brand> {
+    const brand = await this.prisma.brand.findUnique({
+      where: { slug },
+    });
+
+    if (!brand) {
+      throw new NotFoundException(`Brand with slug "${slug}" not found`);
+    }
+
+    return brand;
+  }
+
   async update(id: string, dto: UpdateBrandDto): Promise<Brand> {
     const brand = await this.findOne(id);
 

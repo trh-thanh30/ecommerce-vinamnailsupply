@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { BcryptService } from 'app/common/helpers/bcrypt.util';
-import { UnauthorizedError } from 'app/common/response';
+import { BadRequestError, UnauthorizedError } from 'app/common/response';
 import { ChangePasswordDto } from 'app/module/auth/dto/change-password.dto';
 import { UsersService } from 'app/module/user/user.service';
 
@@ -24,6 +24,17 @@ export class ChangePasswordUseCase {
 
     if (!isPasswordValid) {
       throw new UnauthorizedError('Current password is incorrect');
+    }
+
+    const isSamePassword = await this.bcryptService.comparePassword(
+      dto.password,
+      currentUser.password,
+    );
+
+    if (isSamePassword) {
+      throw new BadRequestError(
+        'New password must be different from current password',
+      );
     }
 
     await this.usersService.update(currentUser.id, {

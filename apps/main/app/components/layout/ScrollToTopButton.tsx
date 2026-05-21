@@ -5,18 +5,26 @@ import { ArrowUp } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+function getBottomOffsetClass(pathname: string) {
+  if (pathname.startsWith('/product/')) {
+    return 'bottom-34 md:bottom-28';
+  }
+
+  if (pathname.startsWith('/profile')) {
+    return 'bottom-24 lg:bottom-6';
+  }
+
+  if (pathname.startsWith('/retry-payment')) {
+    return 'bottom-18 lg:bottom-6';
+  }
+
+  return 'bottom-[calc(2rem+env(safe-area-inset-bottom))]';
+}
+
 export default function ScrollToTopButton() {
   const pathname = usePathname();
   const [isVisible, setIsVisible] = useState(false);
-  const bottomOffsetClass = pathname.startsWith('/product/')
-    ? 'bottom-34 md:bottom-28'
-    : pathname.startsWith('/profile')
-      ? 'bottom-24 lg:bottom-6'
-      : pathname.startsWith('/retry-payment')
-        ? 'bottom-18 lg:bottom-6'
-        : pathname.startsWith('/checkout')
-          ? 'bottom-32 lg:bottom-6'
-          : 'bottom-6';
+  const bottomOffsetClass = getBottomOffsetClass(pathname);
 
   useEffect(() => {
     const handleScroll = () => {

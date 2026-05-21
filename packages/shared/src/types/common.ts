@@ -22,7 +22,8 @@ export interface PaginationInfo {
   totalPages: number;
 }
 
-export interface PaginatedResponse<T> {
+export interface PaginatedResponse<T, TMeta = ResponseMetadata> {
   data: T[];
   pagination: PaginationInfo;
+  meta?: TMeta;
 }

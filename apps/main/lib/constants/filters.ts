@@ -4,16 +4,38 @@ export interface FilterOption {
   colorHex?: string;
 }
 
-export const PRICE_OPTIONS: FilterOption[] = [
-  { label: 'Under £10', value: 'under-10' },
-  { label: '£10 - £20', value: '10-20' },
-  { label: 'Over £20', value: 'over-20' },
-];
+export interface AdvancedFiltersState {
+  minPrice: number | null;
+  maxPrice: number | null;
+  inStockOnly: boolean;
+  isFeatured: boolean;
+  brandId: string | null;
+  categoryId: string | null;
+}
 
-export const BRAND_OPTIONS: FilterOption[] = [
-  { label: 'OPI', value: 'opi' },
-  { label: 'CND', value: 'cnd' },
-  { label: 'Essie', value: 'essie' },
-  { label: 'Gelish', value: 'gelish' },
-  { label: 'DND', value: 'dnd' },
-];
+export interface PriceRange {
+  min: number;
+  max: number;
+}
+
+export const DEFAULT_PRICE_RANGE: PriceRange = {
+  min: 0,
+  max: 2500,
+};
+
+export const EMPTY_ADVANCED_FILTERS: AdvancedFiltersState = {
+  minPrice: null,
+  maxPrice: null,
+  inStockOnly: false,
+  isFeatured: false,
+  brandId: null,
+  categoryId: null,
+};
+
+export const hasAdvancedFilters = (filters: AdvancedFiltersState) =>
+  filters.minPrice !== null ||
+  filters.maxPrice !== null ||
+  filters.inStockOnly ||
+  filters.isFeatured ||
+  Boolean(filters.brandId) ||
+  Boolean(filters.categoryId);

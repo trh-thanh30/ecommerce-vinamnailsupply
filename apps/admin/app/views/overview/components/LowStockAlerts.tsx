@@ -134,7 +134,7 @@ export function LowStockAlerts() {
                         <TableCell className="pr-6 py-4 text-right">
                           <Badge
                             variant={isOut ? 'error' : 'warning'}
-                            className="ml-auto flex w-fit items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase tracking-wider"
+                            className="ml-auto flex w-fit min-w-[104px] items-center justify-center gap-1 whitespace-nowrap px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
                           >
                             {isOut ? (
                               <AlertCircle className="h-3 w-3" />

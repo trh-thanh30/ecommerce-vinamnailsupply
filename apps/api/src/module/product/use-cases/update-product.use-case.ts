@@ -104,7 +104,11 @@ export class UpdateProductUseCase {
       category_name = category.name;
     }
 
-    let brand_name = product.brand_name;
+    const shouldUpdateBrand = Object.prototype.hasOwnProperty.call(
+      effectiveDto,
+      'brand_id',
+    );
+    let brand_name = shouldUpdateBrand ? null : product.brand_name;
     if (effectiveDto.brand_id && effectiveDto.brand_id !== product.brand_id) {
       const brand = await this.productRepository.findBrandById(
         effectiveDto.brand_id,
@@ -173,8 +177,10 @@ export class UpdateProductUseCase {
           ...(effectiveDto.tax_category_id && {
             tax_category: { connect: { id: effectiveDto.tax_category_id } },
           }),
-          ...(effectiveDto.brand_id && {
-            brand: { connect: { id: effectiveDto.brand_id } },
+          ...(shouldUpdateBrand && {
+            brand: effectiveDto.brand_id
+              ? { connect: { id: effectiveDto.brand_id } }
+              : { disconnect: true },
             brand_name,
           }),
           ...(resolvedTags && {

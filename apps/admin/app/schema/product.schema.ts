@@ -11,7 +11,7 @@ export const productSchema = z
     name: z.string().min(2, 'Name must be at least 2 characters'),
     category_id: z.string().min(1, 'Category is required'),
     tax_category_id: z.string().min(1, 'Tax category is required'),
-    brand_id: z.string().optional(),
+    brand_id: z.string().nullable().optional(),
     sku: z.string().optional(),
     barcode: z.string().optional(),
     description: z.string().optional(),

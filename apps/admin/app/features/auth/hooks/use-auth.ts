@@ -13,11 +13,13 @@ export const useAuth = () => {
   const queryClient = useQueryClient();
   const setAccessToken = useSetAtom(accessTokenAtom);
   const token = useAtomValue(accessTokenAtom);
+  const hasAccessToken = !!token || !!tokenStore.get();
+  const hasRefreshToken = tokenStore.hasRefreshToken();
 
   const userQuery = useQuery({
     queryKey: ['user'],
     queryFn: () => authApi.getMe(),
-    enabled: !!token || tokenStore.hasRefreshToken(),
+    enabled: hasAccessToken || hasRefreshToken,
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
@@ -66,7 +68,7 @@ export const useAuth = () => {
 
   return {
     user: userQuery.data,
-    isLoading: userQuery.isLoading && (!!token || tokenStore.hasRefreshToken()),
+    isLoading: userQuery.isLoading && (hasAccessToken || hasRefreshToken),
     isAuthenticated: userQuery.data?.role === 'ADMIN',
     login: loginMutation,
     logout: logoutMutation,

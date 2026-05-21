@@ -38,9 +38,6 @@ UPDATE "product"
 SET "tax_category_id" = (SELECT "id" FROM "tax_category" WHERE "code" = 'STANDARD')
 WHERE "tax_category_id" IS NULL;
 
-ALTER TABLE "product"
-  ALTER COLUMN "tax_category_id" SET NOT NULL;
-
 CREATE INDEX "product_tax_category_id_idx" ON "product"("tax_category_id");
 
 ALTER TABLE "product"

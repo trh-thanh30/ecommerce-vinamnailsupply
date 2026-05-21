@@ -70,8 +70,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
     advancedFilters.categoryId;
 
   const countAdvancedFilters =
-    (advancedFilters.minPrice !== null ? 1 : 0) +
-    (advancedFilters.maxPrice !== null ? 1 : 0) +
+    (advancedFilters.minPrice !== null || advancedFilters.maxPrice !== null ? 1 : 0) +
     (advancedFilters.inStockOnly ? 1 : 0) +
     (advancedFilters.isFeatured ? 1 : 0) +
     (advancedFilters.brandId ? 1 : 0) +

@@ -159,6 +159,15 @@ export class ProductRepository {
     ]);
   }
 
+  aggregatePriceRange(where: Prisma.ProductWhereInput) {
+    return this.prisma.product.aggregate({
+      where,
+      _max: {
+        base_price: true,
+      },
+    });
+  }
+
   findActiveVariantsForProduct(
     productId: string,
     client: DbClient = this.prisma,

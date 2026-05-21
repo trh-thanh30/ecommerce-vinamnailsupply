@@ -19,8 +19,27 @@ env:
   DEPLOY_COMPOSE_FILE: docker-compose.deploy.yml
 
 jobs:
+  notify_start:
+    name: Notify Telegram - CD Started
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Send CD start notification
+        uses: ./.github/actions/telegram-notify
+        with:
+          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          status: started
+          title: CD Production
+          details: |
+            Status: CD pipeline has started.
+
   detect_changes:
     name: Detect Changes
+    needs: notify_start
+    if: always()
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.filter.outputs.api }}
@@ -205,3 +224,46 @@ jobs:
             cd ${{ env.DEPLOY_DIR }}
             make vps-deploy
             make vps-prune
+
+  notify_result:
+    name: Notify Telegram - CD Result
+    needs:
+      - detect_changes
+      - build_api
+      - build_main
+      - build_admin
+      - deploy
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Resolve CD status
+        id: status
+        shell: bash
+        run: |
+          if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
+            echo "value=failure" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
+            echo "value=cancelled" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ needs.detect_changes.outputs.should_deploy }}" != "true" ]]; then
+            echo "value=skipped" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=success" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send CD result notification
+        uses: ./.github/actions/telegram-notify
+        with:
+          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          status: ${{ steps.status.outputs.value }}
+          title: CD Production
+          details: |
+            Should deploy: ${{ needs.detect_changes.outputs.should_deploy }}
+            Detect changes: ${{ needs.detect_changes.result }}
+            Build API image: ${{ needs.build_api.result }}
+            Build Storefront image: ${{ needs.build_main.result }}
+            Build Admin image: ${{ needs.build_admin.result }}
+            Deploy VPS: ${{ needs.deploy.result }}
