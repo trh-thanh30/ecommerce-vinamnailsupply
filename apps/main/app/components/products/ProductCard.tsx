@@ -14,6 +14,7 @@ import ProductCardMeta from './ProductCardMeta';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
+import { hasProductVat } from '@/app/utils/product-tax';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -65,6 +66,7 @@ export function ProductCardItem({
   const isOutOfStock = availableQuantity <= 0;
   const originPrice = Number(comparePrice ?? 0);
   const hasDiscount = !!comparePrice && originPrice > priceNow;
+  const showVatLabel = hasProductVat(product);
   const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
   const badgeText = hasDiscount ? 'SALE' : isNew ? 'NEW' : null;
 
@@ -158,9 +160,11 @@ export function ProductCardItem({
               <span className="min-w-0 truncate text-xl font-black leading-none text-zinc-900">
                 £{formatPrice(priceNow)}
               </span>
-              <span className="shrink-0 text-[9px] font-bold uppercase text-zinc-400">
-                inc. VAT
-              </span>
+              {showVatLabel && (
+                <span className="shrink-0 text-[9px] font-bold uppercase text-zinc-400">
+                  inc. VAT
+                </span>
+              )}
             </div>
             {/* Desktop Button */}
             <AddToBasketButton
@@ -269,9 +273,11 @@ export function ProductCardItem({
                     )}
                     £{formatPrice(priceNow)}
                   </span>
-                  <span className="text-[10px] font-semibold text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
-                    inc. VAT
-                  </span>
+                  {showVatLabel && (
+                    <span className="text-[10px] font-semibold text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
+                      inc. VAT
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -309,9 +315,11 @@ export function ProductCardItem({
                   )}
                   <span className="truncate">£{formatPrice(priceNow)}</span>
                 </span>
-                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-tighter text-gray-900/30">
-                  inc. VAT
-                </span>
+                {showVatLabel && (
+                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-tighter text-gray-900/30">
+                    inc. VAT
+                  </span>
+                )}
               </div>
               <AddToBasketButton
                 product={{

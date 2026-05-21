@@ -8,8 +8,8 @@ import {
   tax_mode,
 } from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
-import { GenerateOrderCodeUseCase } from '../use-case/gen-code.usercase';
 import { OrderRepository } from '../repository/order.repository';
+import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { buildShippingAddress } from './order-business-rules';
 
 type CartItemInput = Prisma.CartItemGetPayload<{

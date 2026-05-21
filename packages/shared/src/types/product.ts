@@ -56,8 +56,8 @@ export interface Product {
   sold_count: number;
   category_id: string;
   category?: ProductCategory;
-  tax_category_id: string;
-  tax_category: TaxCategory;
+  tax_category_id: string | null;
+  tax_category?: TaxCategory | null;
   brand_id: string | null;
   inventory?: InventoryItem;
   variants: ProductVariant[];

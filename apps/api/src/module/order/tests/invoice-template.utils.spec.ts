@@ -1,5 +1,5 @@
 import { Prisma, order_status, tax_mode } from '@prisma/client';
-import { getInvoiceVatLine } from './invoice-template.utils';
+import { getInvoiceVatLine } from '../invoice/invoice-template.utils';
 
 const order = {
   id: 'order-id',

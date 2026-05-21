@@ -1,13 +1,15 @@
 import { customer_tier, tax_mode } from '@prisma/client';
-import { CheckoutStateUseCase } from './checkout-state.use-case';
+import { CheckoutStateUseCase } from '../use-cases/checkout-state.use-case';
 
 function buildUseCase(overrides?: {
   taxRate?: number;
+  withoutTaxCategory?: boolean;
   subtotal?: number;
   shippingFee?: number;
 }) {
-  const taxCategory =
-    overrides?.taxRate === undefined
+  const taxCategory = overrides?.withoutTaxCategory
+    ? null
+    : overrides?.taxRate === undefined
       ? {
           id: 'tax-standard',
           code: 'STANDARD',
@@ -196,5 +198,31 @@ describe('CheckoutStateUseCase VAT included', () => {
       vat_amount: 0,
       tax_mode: tax_mode.INCLUDED,
     });
+  });
+
+  it('does not show VAT for products without a tax category during rollout', async () => {
+    const { useCase } = buildUseCase({ withoutTaxCategory: true });
+
+    const result = await useCase.execute(checkoutDto, 'customer-id');
+
+    expect(result.vatAmount).toBe(0);
+    expect(result.totalAmount).toBe(392);
+    expect(result.vatSnapshot).toMatchObject({
+      vat_enabled: false,
+      vat_rate: 0,
+      vat_amount: 0,
+      tax_mode: tax_mode.INCLUDED,
+    });
+    expect(result.itemTaxSnapshots).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          tax_category_id: null,
+          tax_category_code: null,
+          tax_category_name: null,
+          tax_rate: 0,
+          tax_amount: 0,
+        }),
+      ]),
+    );
   });
 });
