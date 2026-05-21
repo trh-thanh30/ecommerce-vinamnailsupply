@@ -36,13 +36,40 @@ runs:
           exit 0
         fi
 
+        html_escape() {
+          local value="${1:-}"
+          value="${value//&/&amp;}"
+          value="${value//</&lt;}"
+          value="${value//>/&gt;}"
+          value="${value//\"/&quot;}"
+          printf '%s' "${value}"
+        }
+
         case "${NOTIFY_STATUS}" in
-          started) STATUS_LABEL="STARTED" ;;
-          success) STATUS_LABEL="SUCCESS" ;;
-          failure) STATUS_LABEL="FAILED" ;;
-          cancelled) STATUS_LABEL="CANCELLED" ;;
-          skipped) STATUS_LABEL="SKIPPED" ;;
-          *) STATUS_LABEL="${NOTIFY_STATUS}" ;;
+          started)
+            STATUS_ICON="🚀"
+            STATUS_LABEL="STARTED"
+            ;;
+          success)
+            STATUS_ICON="✅"
+            STATUS_LABEL="SUCCESS"
+            ;;
+          failure)
+            STATUS_ICON="❌"
+            STATUS_LABEL="FAILED"
+            ;;
+          cancelled)
+            STATUS_ICON="⚠️"
+            STATUS_LABEL="CANCELLED"
+            ;;
+          skipped)
+            STATUS_ICON="⏭️"
+            STATUS_LABEL="SKIPPED"
+            ;;
+          *)
+            STATUS_ICON="ℹ️"
+            STATUS_LABEL="${NOTIFY_STATUS}"
+            ;;
         esac
 
         SHORT_SHA="${GITHUB_SHA:0:7}"
@@ -58,23 +85,40 @@ runs:
         COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
         RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
-        MESSAGE="$(printf '%s\n\nRepository: %s\nWorkflow: %s\nEvent: %s\nBranch/Ref: %s\nActor: %s\nCommit author: %s\nCommit: %s\nCommit message: %s\nCommit link: %s\nRun link: %s\n%s' \
-          "${NOTIFY_TITLE}: ${STATUS_LABEL}" \
-          "${GITHUB_REPOSITORY}" \
-          "${GITHUB_WORKFLOW}" \
-          "${GITHUB_EVENT_NAME}" \
-          "${GITHUB_REF_NAME}" \
-          "${GITHUB_ACTOR}" \
-          "${COMMIT_AUTHOR}" \
-          "${SHORT_SHA}" \
-          "${COMMIT_SUBJECT}" \
+        SAFE_TITLE="$(html_escape "${NOTIFY_TITLE}")"
+        SAFE_STATUS="$(html_escape "${STATUS_LABEL}")"
+        SAFE_REPOSITORY="$(html_escape "${GITHUB_REPOSITORY}")"
+        SAFE_WORKFLOW="$(html_escape "${GITHUB_WORKFLOW}")"
+        SAFE_EVENT="$(html_escape "${GITHUB_EVENT_NAME}")"
+        SAFE_REF="$(html_escape "${GITHUB_REF_NAME}")"
+        SAFE_ACTOR="$(html_escape "${GITHUB_ACTOR}")"
+        SAFE_AUTHOR="$(html_escape "${COMMIT_AUTHOR}")"
+        SAFE_SHA="$(html_escape "${SHORT_SHA}")"
+        SAFE_SUBJECT="$(html_escape "${COMMIT_SUBJECT}")"
+        SAFE_DETAILS="$(html_escape "${NOTIFY_DETAILS}")"
+
+        MESSAGE="$(printf '<b>%s %s</b>\n\n<b>Workflow:</b> <code>%s</code>\n<b>Repository:</b> <code>%s</code>\n<b>Status:</b> %s <b>%s</b>\n\n<b>Ref:</b> <code>%s</code>\n<b>Event:</b> <code>%s</code>\n<b>Actor:</b> <a href="https://github.com/%s">%s</a>\n<b>Commit author:</b> <code>%s</code>\n<b>Commit:</b> <a href="%s">%s</a>\n\n<b>Message</b>\n<pre>%s</pre>\n<b>Jobs</b>\n<pre>%s</pre>\n<a href="%s">View workflow run</a>' \
+          "${STATUS_ICON}" \
+          "${SAFE_TITLE}" \
+          "${SAFE_WORKFLOW}" \
+          "${SAFE_REPOSITORY}" \
+          "${STATUS_ICON}" \
+          "${SAFE_STATUS}" \
+          "${SAFE_REF}" \
+          "${SAFE_EVENT}" \
+          "${SAFE_ACTOR}" \
+          "${SAFE_ACTOR}" \
+          "${SAFE_AUTHOR}" \
           "${COMMIT_URL}" \
-          "${RUN_URL}" \
-          "${NOTIFY_DETAILS}")"
+          "${SAFE_SHA}" \
+          "${SAFE_SUBJECT}" \
+          "${SAFE_DETAILS}" \
+          "${RUN_URL}")"
 
         curl --fail --silent --show-error \
           --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
           --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
           --data-urlencode "text=${MESSAGE}" \
-          --data-urlencode "disable_web_page_preview=true" \
+          --data-urlencode "parse_mode=HTML" \
+          --data-urlencode "disable_web_page_preview=false" \
           || echo "Telegram notification failed, but the workflow will continue."

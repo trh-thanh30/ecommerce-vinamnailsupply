@@ -160,6 +160,9 @@ Luu y:
 3. `DB_HOST=db` va `REDIS_HOST=redis` khi chay trong [docker-compose.deploy.yml](/home/trh_thanh30/Documents/ecommerce-base/docker-compose.deploy.yml)
 4. `NEXT_PUBLIC_API_URL` phai la public URL cua API
 5. `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` la publishable key, khong phai secret key
+6. Production admin/API cung site nen cookie nen dat:
+   `COOKIE_DOMAIN=.vinamnailsupply.co.uk`, `COOKIE_SECURE=true`,
+   `COOKIE_SAME_SITE=none`, `COOKIE_PARTITIONED=false`
 
 ## Docker compose deploy
 

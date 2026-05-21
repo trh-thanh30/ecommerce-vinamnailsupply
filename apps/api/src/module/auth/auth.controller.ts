@@ -355,6 +355,7 @@ export class AuthController {
     refreshToken: string,
   ) {
     const cookieNames = this.getRefreshCookieNames(context);
+    this.clearPartitionedRefreshCookies(res, context);
 
     res.cookie(cookieNames.refreshToken, refreshToken, {
       httpOnly: this.configCookie.httpOnly,
@@ -375,6 +376,30 @@ export class AuthController {
     });
 
     this.clearLegacyRefreshCookies(res);
+  }
+
+  private clearPartitionedRefreshCookies(
+    res: express.Response,
+    context: 'client' | 'admin',
+  ) {
+    const cookieNames = this.getRefreshCookieNames(context);
+
+    res.clearCookie(cookieNames.refreshToken, {
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
+      path: this.configCookie.path,
+      partitioned: true,
+    });
+    res.clearCookie(cookieNames.refreshFlag, {
+      httpOnly: false,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
+      path: this.configCookie.path,
+      partitioned: true,
+    });
   }
 
   private clearRefreshCookies(
