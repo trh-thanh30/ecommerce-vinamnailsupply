@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -148,11 +149,17 @@ export class ProductController {
   @ApiOperation({ summary: 'Get product by ID' })
   async findOne(
     @Param('id') id: string,
+    @Query('discount') discount?: string,
+    @Query('include_discount') includeDiscount?: string,
     @CurrentUser() user?: User,
     @CurrentCustomer() customer?: Customer,
   ) {
     const pricingUser = resolveProductPricingUser(user, customer);
-    const product = await this.productService.findOne(id, pricingUser);
+    const product = await this.productService.findOne(
+      id,
+      pricingUser,
+      discount === 'true' || includeDiscount === 'true',
+    );
     await this.productService.incrementViewCount(id);
     return product;
   }
@@ -170,11 +177,17 @@ export class ProductController {
   @ApiOperation({ summary: 'Get product by slug' })
   async findBySlug(
     @Param('slug') slug: string,
+    @Query('discount') discount?: string,
+    @Query('include_discount') includeDiscount?: string,
     @CurrentUser() user?: User,
     @CurrentCustomer() customer?: Customer,
   ) {
     const pricingUser = resolveProductPricingUser(user, customer);
-    const product = await this.productService.findBySlug(slug, pricingUser);
+    const product = await this.productService.findBySlug(
+      slug,
+      pricingUser,
+      discount === 'true' || includeDiscount === 'true',
+    );
     await this.productService.incrementViewCount(product.id);
     return product;
   }
