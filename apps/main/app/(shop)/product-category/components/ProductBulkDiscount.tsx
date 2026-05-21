@@ -1,7 +1,7 @@
 'use client';
 
 import { type ProductQuantityDiscount } from '@repo/shared';
-import { Check, Tag } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useMemo } from 'react';
 
 type ProductBulkDiscountProps = {
@@ -50,20 +50,18 @@ export default function ProductBulkDiscount({
     options.find((option) => option.isBaseOption && quantity === option.min_quantity);
 
   return (
-    <section className="rounded-lg border border-primary-100 bg-primary-50/35 p-4 shadow-sm shadow-primary-100/40">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-primary-500 shadow-sm ring-1 ring-primary-100">
-            <Tag className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-sm font-medium tracking-[0.06em] text-zinc-900">Bulk Savings</h2>
-            <p className="mt-0.5 text-xs font-normal text-zinc-500">{discount.name}</p>
-          </div>
+    <section className="rounded-lg border border-primary-100 bg-white p-4 shadow-sm shadow-primary-100/40">
+      <div className="mb-4 text-center">
+        <div className="flex items-center gap-2">
+          <span className="h-px flex-1 bg-primary-100" />
+          <h2 className="shrink-0 text-xs font-semibold uppercase tracking-[0.18em] text-primary-500">
+            Buy in bulk and save
+          </h2>
+          <span className="h-px flex-1 bg-primary-100" />
         </div>
-        <span className="rounded-full border border-primary-100 bg-white/80 px-2.5 py-1 text-[10px] font-medium tracking-[0.08em] text-primary-500">
-          {discount.code}
-        </span>
+        <p className="mx-auto mt-1 max-w-[18rem] text-xs font-normal leading-relaxed text-zinc-500">
+          {discount.name}
+        </p>
       </div>
 
       <div className="grid gap-3">
@@ -78,10 +76,10 @@ export default function ProductBulkDiscount({
               type="button"
               disabled={isDisabled}
               onClick={() => setQuantity(option.min_quantity)}
-              className={`relative grid min-h-16 w-full grid-cols-[auto_1fr] items-center gap-3 overflow-visible rounded-md border py-3 pl-3.5 pr-20 text-left transition-all sm:pr-24 ${
+              className={`relative grid min-h-[4.25rem] w-full grid-cols-[auto_1fr] items-center gap-3 overflow-visible rounded-md border bg-primary-50/35 py-3.5 pl-3.5 pr-20 text-left transition-all sm:pr-24 ${
                 isActive
-                  ? 'border-primary-300 bg-white shadow-sm shadow-primary-100/70'
-                  : 'border-primary-100/80 bg-white/70 hover:border-primary-200 hover:bg-white'
+                  ? 'border-primary-400 bg-primary-50 shadow-sm shadow-primary-100/80'
+                  : 'border-primary-100/90 hover:border-primary-200 hover:bg-white'
               } ${isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
             >
               <span
