@@ -143,18 +143,18 @@ services:
     image: grafana/loki:2.9.8
     container_name: ecommerce-loki
     restart: unless-stopped
-    command: -config.file=/etc/loki/config.yml
+    command: -config.file=/etc/ecommerce-observability/loki-config.yml
     volumes:
-      - ./infra/observability/loki-config.yml:/etc/loki/config.yml:ro
+      - ./infra/observability:/etc/ecommerce-observability:ro
       - loki_data:/loki
 
   promtail:
     image: grafana/promtail:2.9.8
     container_name: ecommerce-promtail
     restart: unless-stopped
-    command: -config.file=/etc/promtail/config.yml
+    command: -config.file=/etc/ecommerce-observability/promtail-config.yml
     volumes:
-      - ./infra/observability/promtail-config.yml:/etc/promtail/config.yml:ro
+      - ./infra/observability:/etc/ecommerce-observability:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - promtail_positions:/promtail
