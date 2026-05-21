@@ -360,6 +360,7 @@ export class AuthController {
       httpOnly: this.configCookie.httpOnly,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
       partitioned: this.configCookie.partitioned,
@@ -368,6 +369,7 @@ export class AuthController {
       httpOnly: false,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
       path: this.configCookie.path,
       maxAge: this.configCookie.maxAge,
     });
@@ -385,6 +387,7 @@ export class AuthController {
       httpOnly: this.configCookie.httpOnly,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
       path: this.configCookie.path,
       partitioned: this.configCookie.partitioned,
     });
@@ -392,6 +395,7 @@ export class AuthController {
       httpOnly: false,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
       path: this.configCookie.path,
     });
 
@@ -403,6 +407,7 @@ export class AuthController {
       httpOnly: this.configCookie.httpOnly,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
       path: this.configCookie.path,
       partitioned: this.configCookie.partitioned,
     });
@@ -410,6 +415,7 @@ export class AuthController {
       httpOnly: false,
       secure: this.configCookie.secure,
       sameSite: this.configCookie.sameSite,
+      domain: this.configCookie.domain,
       path: this.configCookie.path,
     });
   }
