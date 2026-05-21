@@ -32,6 +32,11 @@ export function CouponFormView({ couponId, mode = 'create' }: CouponFormViewProp
     ? {
         ...data,
         product_ids: data.products?.map((p) => p.id) || [],
+        selected_products:
+          data.products?.map((product) => ({
+            id: product.id,
+            name: product.name,
+          })) || [],
         category_ids: data.categories?.map((c) => c.id) || [],
         quantity_tiers:
           data.quantity_tiers?.map((tier) => ({

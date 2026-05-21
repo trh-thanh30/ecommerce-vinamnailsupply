@@ -22,7 +22,9 @@ import { Controller, useFieldArray, useForm } from 'react-hook-form';
 
 interface CouponFormProps {
   couponId?: string;
-  initialData?: Partial<CouponFormValues>;
+  initialData?: Partial<CouponFormValues> & {
+    selected_products?: Array<{ id: string; name: string }>;
+  };
   mode?: 'create' | 'edit';
 }
 
@@ -329,7 +331,11 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   name="product_ids"
                   control={form.control}
                   render={({ field }) => (
-                    <ProductMultiSelect value={field.value} onChange={field.onChange} />
+                    <ProductMultiSelect
+                      value={field.value}
+                      onChange={field.onChange}
+                      selectedProducts={initialData?.selected_products}
+                    />
                   )}
                 />
                 {form.formState.errors.product_ids && (

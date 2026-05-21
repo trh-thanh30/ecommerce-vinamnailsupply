@@ -14,12 +14,19 @@ interface ProductMultiSelectProps {
   value?: string[];
   onChange: (value: string[]) => void;
   placeholder?: string;
+  selectedProducts?: ProductSelectOption[];
 }
+
+type ProductSelectOption = {
+  id: string;
+  name: string;
+};
 
 export function ProductMultiSelect({
   value = [],
   onChange,
   placeholder = 'Search products...',
+  selectedProducts: initialSelectedProducts = [],
 }: ProductMultiSelectProps) {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 300);
@@ -30,6 +37,19 @@ export function ProductMultiSelect({
   });
 
   const products = useMemo(() => data?.data ?? [], [data]);
+  const productNameById = useMemo(() => {
+    const map = new Map<string, string>();
+
+    for (const product of initialSelectedProducts) {
+      map.set(product.id, product.name);
+    }
+
+    for (const product of products) {
+      map.set(product.id, product.name);
+    }
+
+    return map;
+  }, [initialSelectedProducts, products]);
 
   const handleToggle = useCallback(
     (productId: string) => {
@@ -41,14 +61,11 @@ export function ProductMultiSelect({
   );
 
   const selectedProducts = useMemo(() => {
-    // We might not have all products loaded if they are deleted or not in current search
-    // But for Coupon editing, we need the names.
-    // Simplifying for now: only show currently loaded or "ID"
-    return value.map((id) => {
-      const found = products.find((p) => p.id === id);
-      return { id, name: found?.name || `Product ${id.substring(0, 8)}` };
-    });
-  }, [value, products]);
+    return value.map((id) => ({
+      id,
+      name: productNameById.get(id) || `Product ${id.substring(0, 8)}`,
+    }));
+  }, [value, productNameById]);
 
   if (isLoading && !products.length) {
     return (
