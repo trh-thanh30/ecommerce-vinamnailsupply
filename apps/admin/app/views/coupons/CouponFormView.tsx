@@ -33,6 +33,14 @@ export function CouponFormView({ couponId, mode = 'create' }: CouponFormViewProp
         ...data,
         product_ids: data.products?.map((p) => p.id) || [],
         category_ids: data.categories?.map((c) => c.id) || [],
+        quantity_tiers:
+          data.quantity_tiers?.map((tier) => ({
+            min_quantity: tier.min_quantity,
+            discount_value: tier.discount_value,
+            max_discount: tier.max_discount,
+          })) || [],
+        allow_coupon_stacking: data.allow_coupon_stacking ?? false,
+        allow_loyalty_stacking: data.allow_loyalty_stacking ?? false,
         // Format dates for datetime-local input
         start_at: data.start_at ? new Date(data.start_at).toISOString().slice(0, 16) : null,
         end_at: data.end_at ? new Date(data.end_at).toISOString().slice(0, 16) : null,

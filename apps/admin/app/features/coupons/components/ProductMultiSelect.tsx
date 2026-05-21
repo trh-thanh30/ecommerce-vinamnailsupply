@@ -52,7 +52,7 @@ export function ProductMultiSelect({
 
   if (isLoading && !products.length) {
     return (
-      <div className="space-y-2 border rounded-md p-4">
+      <div className="w-full min-w-0 space-y-2 rounded-md border p-4">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-40 w-full" />
       </div>
@@ -60,26 +60,28 @@ export function ProductMultiSelect({
   }
 
   return (
-    <div className="space-y-2 border rounded-md p-2 bg-card">
-      <div className="relative">
+    <div className="w-full min-w-0 space-y-2 rounded-md border bg-card p-2">
+      <div className="relative min-w-0">
         <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder={placeholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-8 h-9 text-sm"
+          className="h-9 w-full min-w-0 pl-8 text-sm"
         />
       </div>
 
       {selectedProducts.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 p-1 max-h-24 overflow-y-auto scrollbar-thin">
+        <div className="scrollbar-thin flex max-h-24 min-w-0 flex-wrap gap-1.5 overflow-y-auto p-1">
           {selectedProducts.map((product) => (
             <Badge
               key={product.id}
               variant="secondary"
-              className="pl-2 pr-1 h-6 flex items-center gap-1 text-xs font-normal"
+              className="flex h-6 max-w-full min-w-0 items-center gap-1 pl-2 pr-1 text-xs font-normal"
             >
-              <span className="truncate max-w-[150px]">{product.name}</span>
+              <span className="min-w-0 max-w-[min(150px,calc(100vw-8rem))] truncate">
+                {product.name}
+              </span>
               <button
                 type="button"
                 onClick={() => handleToggle(product.id)}
@@ -93,7 +95,7 @@ export function ProductMultiSelect({
       )}
 
       <ScrollArea className={cn('h-48', selectedProducts.length > 0 ? 'h-32' : 'h-48')}>
-        <div className="space-y-1 py-1">
+        <div className="min-w-0 space-y-1 py-1">
           {products.length === 0 ? (
             <div className="text-center py-6 text-sm text-muted-foreground">No products found.</div>
           ) : (
@@ -104,7 +106,7 @@ export function ProductMultiSelect({
                   <div
                     key={product.id}
                     className={cn(
-                      'flex items-center gap-2 py-1.5 px-2 hover:bg-muted/50 rounded-sm transition-colors cursor-pointer group',
+                      'group flex min-w-0 cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 transition-colors hover:bg-muted/50',
                       isSelected && 'bg-primary/5',
                     )}
                     onClick={() => handleToggle(product.id)}
@@ -120,7 +122,7 @@ export function ProductMultiSelect({
                     />
                     <span
                       className={cn(
-                        'text-sm truncate',
+                        'min-w-0 truncate text-sm',
                         isSelected ? 'font-medium text-primary' : 'text-foreground',
                       )}
                     >
