@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { taxCategoryApi, taxCategoryKeys } from '../api/tax-category.api';
+import {
+  taxCategoryApi,
+  taxCategoryKeys,
+  type CreateTaxCategoryPayload,
+  type UpdateTaxCategoryPayload,
+} from '../api/tax-category.api';
 
 export function useTaxCategories() {
   return useQuery({
@@ -9,13 +14,42 @@ export function useTaxCategories() {
   });
 }
 
+export function useAdminTaxCategories() {
+  return useQuery({
+    queryKey: taxCategoryKeys.adminList(),
+    queryFn: taxCategoryApi.getAdminAll,
+  });
+}
+
+export function useTaxCategory(id: string) {
+  return useQuery({
+    queryKey: taxCategoryKeys.detail(id),
+    queryFn: () => taxCategoryApi.getById(id),
+    enabled: Boolean(id),
+  });
+}
+
 export function useCreateTaxCategory() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: taxCategoryApi.create,
+    mutationFn: (payload: CreateTaxCategoryPayload) => taxCategoryApi.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: taxCategoryKeys.list() });
+      queryClient.invalidateQueries({ queryKey: taxCategoryKeys.adminList() });
+    },
+  });
+}
+
+export function useUpdateTaxCategory(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateTaxCategoryPayload) => taxCategoryApi.update(id, payload),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: taxCategoryKeys.list() });
+      queryClient.invalidateQueries({ queryKey: taxCategoryKeys.adminList() });
+      queryClient.setQueryData(taxCategoryKeys.detail(updated.id), updated);
     },
   });
 }

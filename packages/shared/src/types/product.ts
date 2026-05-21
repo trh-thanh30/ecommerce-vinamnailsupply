@@ -17,6 +17,9 @@ export interface TaxCategory {
   rate: number | string;
   is_active: boolean;
   is_default: boolean;
+  _count?: {
+    products?: number;
+  };
   created_at?: Date | string;
   updated_at?: Date | string;
 }

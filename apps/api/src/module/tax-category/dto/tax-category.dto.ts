@@ -85,3 +85,5 @@ export class CreateTaxCategoryDto {
   @IsOptional()
   is_default?: boolean;
 }
+
+export class UpdateTaxCategoryDto extends TaxCategoryDto {}

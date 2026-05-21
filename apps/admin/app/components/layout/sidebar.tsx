@@ -5,6 +5,7 @@ import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
 import {
   Bookmark,
+  BadgePercent,
   Building2,
   ChevronDown,
   ChevronLeft,
@@ -59,6 +60,7 @@ const sidebarGroups: SidebarGroup[] = [
       { label: 'Products', href: '/products', icon: Package },
       { label: 'Categories', href: '/categories', icon: Tags },
       { label: 'Brands', href: '/brands', icon: Bookmark },
+      { label: 'VAT', href: '/settings/vat', icon: BadgePercent },
       { label: 'Media', href: '/media', icon: ImageIcon },
     ],
   },

@@ -19,6 +19,21 @@ export class TaxCategoryRepository {
     });
   }
 
+  listAll(client: DbClient = this.prisma) {
+    return client.taxCategory.findMany({
+      orderBy: [
+        { is_default: 'desc' },
+        { updated_at: 'desc' },
+        { name: 'asc' },
+      ],
+      include: {
+        _count: {
+          select: { products: true },
+        },
+      },
+    });
+  }
+
   findDefaultActive(client: DbClient = this.prisma) {
     return client.taxCategory.findFirst({
       where: { is_active: true, is_default: true },
@@ -39,6 +54,17 @@ export class TaxCategoryRepository {
     });
   }
 
+  findById(id: string, client: DbClient = this.prisma) {
+    return client.taxCategory.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { products: true },
+        },
+      },
+    });
+  }
+
   findByCode(code: string, client: DbClient = this.prisma) {
     return client.taxCategory.findUnique({ where: { code } });
   }
@@ -47,6 +73,22 @@ export class TaxCategoryRepository {
     await client.taxCategory.updateMany({
       where: { is_default: true },
       data: { is_default: false },
+    });
+  }
+
+  update(
+    id: string,
+    data: Prisma.TaxCategoryUpdateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.taxCategory.update({
+      where: { id },
+      data,
+      include: {
+        _count: {
+          select: { products: true },
+        },
+      },
     });
   }
 
