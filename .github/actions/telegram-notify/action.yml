@@ -115,10 +115,45 @@ runs:
           "${SAFE_DETAILS}" \
           "${RUN_URL}")"
 
-        curl --fail --silent --show-error \
+        PLAIN_MESSAGE="$(printf '%s %s\n\nWorkflow: %s\nRepository: %s\nStatus: %s %s\n\nRef: %s\nEvent: %s\nActor: %s\nCommit author: %s\nCommit: %s\nCommit link: %s\nRun link: %s\n\nMessage:\n%s\n\nJobs:\n%s' \
+          "${STATUS_ICON}" \
+          "${NOTIFY_TITLE}" \
+          "${GITHUB_WORKFLOW}" \
+          "${GITHUB_REPOSITORY}" \
+          "${STATUS_ICON}" \
+          "${STATUS_LABEL}" \
+          "${GITHUB_REF_NAME}" \
+          "${GITHUB_EVENT_NAME}" \
+          "${GITHUB_ACTOR}" \
+          "${COMMIT_AUTHOR}" \
+          "${SHORT_SHA}" \
+          "${COMMIT_URL}" \
+          "${RUN_URL}" \
+          "${COMMIT_SUBJECT}" \
+          "${NOTIFY_DETAILS}")"
+
+        TELEGRAM_API_URL="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
+        RESPONSE_FILE="$(mktemp)"
+
+        if ! curl --fail --silent --show-error \
           --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
           --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
           --data-urlencode "text=${MESSAGE}" \
           --data-urlencode "parse_mode=HTML" \
           --data-urlencode "disable_web_page_preview=false" \
-          || echo "Telegram notification failed, but the workflow will continue."
+          --output "${RESPONSE_FILE}"; then
+          echo "Telegram HTML notification failed. Response:"
+          cat "${RESPONSE_FILE}" || true
+          echo "Retrying Telegram notification as plain text."
+
+          if ! curl --fail --silent --show-error \
+            --request POST "${TELEGRAM_API_URL}" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${PLAIN_MESSAGE}" \
+            --data-urlencode "disable_web_page_preview=true" \
+            --output "${RESPONSE_FILE}"; then
+            echo "Telegram plain text notification failed. Response:"
+            cat "${RESPONSE_FILE}" || true
+            echo "Telegram notification failed, but the workflow will continue."
+          fi
+        fi
