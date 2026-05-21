@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef } from 'react';
+'use client';
+import { useCallback, useRef, useState } from 'react';
 import { useClickOutside } from './use-click-outside';
 
 export function useDropdown(initialState = false) {
