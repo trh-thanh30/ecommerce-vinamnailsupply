@@ -186,6 +186,10 @@ jobs:
             echo 'makefile<<MAKEFILE_EOF'
             cat Makefile
             echo 'MAKEFILE_EOF'
+            echo 'observability_archive<<OBSERVABILITY_EOF'
+            tar -czf - infra/observability | base64 -w0
+            echo
+            echo 'OBSERVABILITY_EOF'
           } >> "$GITHUB_OUTPUT"
 
       - name: Deploy on VPS
@@ -213,6 +217,14 @@ jobs:
             cat > ${{ env.DEPLOY_DIR }}/Makefile <<'MAKEFILEEOF'
             ${{ steps.deploy_files.outputs.makefile }}
             MAKEFILEEOF
+
+            rm -rf ${{ env.DEPLOY_DIR }}/infra/observability
+            mkdir -p ${{ env.DEPLOY_DIR }}/infra
+            cat > /tmp/ecommerce-observability.tar.gz.b64 <<'OBSERVABILITYEOF'
+            ${{ steps.deploy_files.outputs.observability_archive }}
+            OBSERVABILITYEOF
+            base64 -d /tmp/ecommerce-observability.tar.gz.b64 | tar -xzf - -C ${{ env.DEPLOY_DIR }}
+            rm -f /tmp/ecommerce-observability.tar.gz.b64
 
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
 
