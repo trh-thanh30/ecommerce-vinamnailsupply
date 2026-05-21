@@ -95,8 +95,11 @@ export const tokenStore = {
       return true;
     }
 
-    hasRT = hasRT || hasRefreshTokenFlag();
-    return hasRT;
+    hasRT = false;
+    if (!IS_SERVER && hasRefreshTokenFlag()) {
+      localStorage.removeItem(config.refreshFlagKey);
+    }
+    return false;
   },
   setRefreshTokenFlag: (): void => {
     hasRT = true;

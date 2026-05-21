@@ -162,7 +162,7 @@ Luu y:
 5. `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` la publishable key, khong phai secret key
 6. Production admin/API cung site nen cookie nen dat:
    `COOKIE_DOMAIN=.vinamnailsupply.co.uk`, `COOKIE_SECURE=true`,
-   `COOKIE_SAME_SITE=none`, `COOKIE_PARTITIONED=false`
+   `COOKIE_SAME_SITE=lax`, `COOKIE_PARTITIONED=false`
 
 ## Docker compose deploy
 

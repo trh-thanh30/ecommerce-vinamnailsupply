@@ -7,7 +7,7 @@ export default registerAs('cookie', () => {
   const secure = process.env.COOKIE_SECURE === 'true';
   const sameSite =
     (process.env.COOKIE_SAME_SITE as 'lax' | 'strict' | 'none' | undefined) ??
-    (secure ? 'none' : 'lax');
+    'lax';
   const partitioned = process.env.COOKIE_PARTITIONED === 'true';
 
   return {
