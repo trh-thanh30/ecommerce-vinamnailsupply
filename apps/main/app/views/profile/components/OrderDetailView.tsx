@@ -7,9 +7,15 @@ import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
-import { useOrder } from '@/app/hooks/useOrders';
+import { useOrderByCode } from '@/app/hooks/useOrders';
 import { cn, formatPrice } from '@/lib/utils';
-import { OrderItem, OrderStatus, type CanReviewResponse } from '@repo/shared';
+import {
+  getVatLabel,
+  OrderItem,
+  OrderStatus,
+  usePrintInvoice,
+  type CanReviewResponse,
+} from '@repo/shared';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
@@ -24,17 +30,18 @@ import {
   MapPin,
   MessageSquarePlus,
   Package,
+  Printer,
   RefreshCw,
   Truck,
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import React, { useMemo } from 'react';
 
 interface OrderDetailViewProps {
-  orderId: string;
+  orderCode: string;
   backHref?: string;
   onReview?: (item: OrderItem, eligibility?: CanReviewResponse) => void;
 }
@@ -101,12 +108,13 @@ const getStatusConfig = (status: OrderStatus) => {
 };
 
 export function OrderDetailView({
-  orderId,
+  orderCode,
   backHref = '/profile/orders',
   onReview,
 }: OrderDetailViewProps) {
   const router = useRouter();
-  const { data: order, isLoading } = useOrder(orderId);
+  const { data: order, isLoading } = useOrderByCode(orderCode);
+  const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
   const reviewableProducts = useMemo(
@@ -144,6 +152,14 @@ export function OrderDetailView({
   const pendingReviewProducts = reviewableProducts.filter(
     (item) => getReviewState(item.id) !== 'reviewed',
   );
+  const vatAmount = Number(order?.vat_amount ?? 0);
+  const showVat = Boolean(order?.vat_enabled) && vatAmount > 0;
+  const vatLabel = getVatLabel({ vat_label: order?.vat_label });
+  const handlePrintInvoice = async () => {
+    if (!order) return;
+
+    await printInvoice({ orderCode: order.order_code, scope: 'customer' });
+  };
 
   return (
     <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
@@ -157,20 +173,37 @@ export function OrderDetailView({
 
       <div className="overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-sm">
         <div className="sticky top-0 z-10 border-b border-zinc-100 bg-white p-4 sm:p-6">
-          <div className="flex min-w-0 items-center gap-3 overflow-hidden">
-            <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400 shrink-0">
-              <Package size={20} />
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3 overflow-hidden">
+              <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-400 shrink-0">
+                <Package size={20} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-lg font-semibold text-primary-400 sm:text-xl">
+                  Order {order?.order_code || 'Details'}
+                </h1>
+                {order && (
+                  <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">
+                    Placed on {format(new Date(order.created_at), 'MMM dd, yyyy • HH:mm')}
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-lg font-semibold text-primary-400 sm:text-xl">
-                Order {order?.order_code || 'Details'}
-              </h1>
-              {order && (
-                <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">
-                  Placed on {format(new Date(order.created_at), 'MMM dd, yyyy • HH:mm')}
-                </p>
-              )}
-            </div>
+            {order && (
+              <button
+                type="button"
+                disabled={isPrintingInvoice}
+                onClick={handlePrintInvoice}
+                className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-semibold uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              >
+                {isPrintingInvoice ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Printer size={14} />
+                )}
+                Print Invoice
+              </button>
+            )}
           </div>
         </div>
 
@@ -403,6 +436,12 @@ export function OrderDetailView({
                     <div className="flex justify-between items-center text-xs font-medium text-green-600">
                       <span>Discount</span>
                       <span>-£{formatPrice(Number(order.discount_amount))}</span>
+                    </div>
+                  )}
+                  {showVat && (
+                    <div className="flex justify-between items-center text-xs font-medium text-zinc-500">
+                      <span>{vatLabel}</span>
+                      <span>£{formatPrice(vatAmount)}</span>
                     </div>
                   )}
                   <div className="pt-3 border-t border-zinc-50 flex justify-between items-center">

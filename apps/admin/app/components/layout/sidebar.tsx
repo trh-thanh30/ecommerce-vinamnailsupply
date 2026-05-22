@@ -5,10 +5,12 @@ import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
 import {
   Bookmark,
+  BadgePercent,
   Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  History,
   Image as ImageIcon,
   LayoutDashboard,
   MessageSquareText,
@@ -41,92 +43,56 @@ type SidebarItem = {
 
 type SidebarGroup = {
   label: string;
+  icon: React.ComponentType<{ className?: string }>;
   items: SidebarItem[];
 };
 
 const sidebarGroups: SidebarGroup[] = [
   {
     label: 'Dashboard',
+    icon: LayoutDashboard,
     items: [{ label: 'Overview', href: '/', icon: LayoutDashboard }],
   },
   {
     label: 'Catalog',
+    icon: Package,
     items: [
-      {
-        label: 'Products',
-        href: '/products',
-        icon: Package,
-        children: [{ label: 'Create Product', href: '/products/create' }],
-      },
-      {
-        label: 'Inventory',
-        href: '/inventory',
-        icon: Warehouse,
-      },
-      {
-        label: 'Categories',
-        href: '/categories',
-        icon: Tags,
-        children: [{ label: 'Create Category', href: '/categories/create' }],
-      },
-      {
-        label: 'Brands',
-        href: '/brands',
-        icon: Bookmark,
-        children: [{ label: 'Create Brand', href: '/brands/create' }],
-      },
-      {
-        label: 'Media',
-        href: '/media',
-        icon: ImageIcon,
-      },
+      { label: 'Products', href: '/products', icon: Package },
+      { label: 'Categories', href: '/categories', icon: Tags },
+      { label: 'Brands', href: '/brands', icon: Bookmark },
+      { label: 'VAT', href: '/settings/vat', icon: BadgePercent },
+      { label: 'Media', href: '/media', icon: ImageIcon },
+    ],
+  },
+  {
+    label: 'Stock Management',
+    icon: Warehouse,
+    items: [
+      { label: 'Inventory', href: '/inventory', icon: Warehouse },
+      { label: 'Inventory Logs', href: '/inventory-logs', icon: History },
     ],
   },
   {
     label: 'Sales',
+    icon: ShoppingCart,
     items: [
-      {
-        label: 'Orders',
-        href: '/orders',
-        icon: ShoppingCart,
-      },
-      {
-        label: 'Reviews',
-        href: '/reviews',
-        icon: MessageSquareText,
-        children: [{ label: 'Reports', href: '/reviews/reports' }],
-      },
-      {
-        label: 'Coupons',
-        href: '/coupons',
-        icon: TicketPercent,
-        children: [{ label: 'Create Coupon', href: '/coupons/new' }],
-      },
-      {
-        label: 'Shipping',
-        href: '/shipping',
-        icon: Truck,
-      },
+      { label: 'Orders', href: '/orders', icon: ShoppingCart },
+      { label: 'Reviews', href: '/reviews', icon: MessageSquareText },
+      { label: 'Coupons', href: '/coupons', icon: TicketPercent },
+      { label: 'Shipping', href: '/shipping', icon: Truck },
     ],
   },
   {
     label: 'Customers',
+    icon: Users,
     items: [
-      {
-        label: 'Customers',
-        href: '/customers',
-        icon: Users,
-        children: [{ label: 'Create Customer', href: '/customers/create' }],
-      },
-      {
-        label: 'Wholesale Applications',
-        href: '/wholesale-applications',
-        icon: Building2,
-      },
+      { label: 'Customers', href: '/customers', icon: Users },
+      { label: 'Wholesale Applications', href: '/wholesale-applications', icon: Building2 },
     ],
   },
   {
     label: 'System',
+    icon: Settings,
     items: [
       {
         label: 'Settings',
@@ -154,7 +120,19 @@ function hasActiveChild(pathname: string, children?: SidebarChildItem[]) {
   return children.some((child) => isPathActive(pathname, child.href));
 }
 
-function getDefaultExpandedState(pathname: string) {
+function isGroupActive(pathname: string, group: SidebarGroup) {
+  return group.items.some(
+    (item) => isPathActive(pathname, item.href) || hasActiveChild(pathname, item.children),
+  );
+}
+
+function getDefaultGroupExpandedState(pathname: string) {
+  return Object.fromEntries(
+    sidebarGroups.map((group) => [group.label, isGroupActive(pathname, group)]),
+  ) as Record<string, boolean>;
+}
+
+function getDefaultItemExpandedState(pathname: string) {
   return Object.fromEntries(
     sidebarGroups.flatMap((group) =>
       group.items
@@ -172,25 +150,38 @@ export function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useAtom(isSidebarCollapsedAtom);
   const [isSidebarMobileOpen, setIsSidebarMobileOpen] = useAtom(isSidebarMobileOpenAtom);
   const isCompact = isCollapsed && !isSidebarMobileOpen;
+
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() =>
+    getDefaultGroupExpandedState(pathname),
+  );
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(() =>
-    getDefaultExpandedState(pathname),
+    getDefaultItemExpandedState(pathname),
   );
 
+  // Sync expanded states when pathname changes
   useEffect(() => {
+    setExpandedGroups((prev) => {
+      const next = { ...prev };
+      for (const group of sidebarGroups) {
+        if (isGroupActive(pathname, group)) {
+          next[group.label] = true;
+        }
+      }
+      return next;
+    });
+
     setExpandedItems((prev) => {
       const next = { ...prev };
-
       for (const group of sidebarGroups) {
         for (const item of group.items) {
-          if (!item.children?.length) continue;
-          if (isPathActive(pathname, item.href) || hasActiveChild(pathname, item.children)) {
+          if (
+            item.children?.length &&
+            (isPathActive(pathname, item.href) || hasActiveChild(pathname, item.children))
+          ) {
             next[item.label] = true;
-          } else if (!(item.label in next)) {
-            next[item.label] = false;
           }
         }
       }
-
       return next;
     });
   }, [pathname]);
@@ -212,7 +203,16 @@ export function Sidebar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSidebarMobileOpen, setIsSidebarMobileOpen]);
 
-  const toggleExpanded = (label: string) => {
+  const toggleGroup = (label: string) => {
+    if (isCompact) {
+      setIsCollapsed(false);
+      setExpandedGroups((prev) => ({ ...prev, [label]: true }));
+    } else {
+      setExpandedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+    }
+  };
+
+  const toggleItem = (label: string) => {
     setExpandedItems((prev) => ({ ...prev, [label]: !prev[label] }));
   };
 
@@ -226,6 +226,7 @@ export function Sidebar() {
       )}
     >
       <div className="flex h-full min-h-0 flex-col px-3 py-4">
+        {/* Logo Section */}
         <div className="relative mb-4 flex items-center justify-between px-2">
           {!isCompact ? (
             <Link href="/" className="mx-auto flex items-center justify-center">
@@ -256,124 +257,143 @@ export function Sidebar() {
           )}
         </div>
 
-        <nav className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))] pr-1">
-          {sidebarGroups.map((group) => (
-            <div key={group.label} className="space-y-2">
-              {!isCompact && (
-                <p className="truncate  text-gray-800 text-nowrap px-3 text-xs font-semibold uppercase tracking-[0.24em] ">
-                  {group.label}
-                </p>
-              )}
+        {/* Navigation Section */}
+        <nav className="custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))] pr-1">
+          {sidebarGroups.map((group) => {
+            const hasActiveItem = isGroupActive(pathname, group);
+            const isExpanded = expandedGroups[group.label];
+            const GroupIcon = group.icon;
 
-              <div className="space-y-1">
-                {group.items.map((item) => {
-                  const isActive = isPathActive(pathname, item.href);
-                  const hasChildren = Boolean(item.children?.length);
-                  const isExpanded = expandedItems[item.label];
-                  const hasActiveNested = hasActiveChild(pathname, item.children);
+            return (
+              <div key={group.label} className="space-y-1">
+                {/* Group Dropdown Header Button */}
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.label)}
+                  className={cn(
+                    'flex w-full items-center rounded-xl text-sm font-semibold transition-all hover:bg-accent/80 hover:text-accent-foreground cursor-pointer',
+                    isCompact ? 'justify-center px-2 py-3' : 'justify-between px-3 py-3',
+                    hasActiveItem ? 'text-primary bg-accent/50' : 'text-gray-700',
+                  )}
+                  title={isCompact ? group.label : undefined}
+                >
+                  <div className={cn('flex items-center', isCompact ? 'justify-center' : 'gap-3')}>
+                    <GroupIcon
+                      className={cn(
+                        'h-4.5 w-4.5 shrink-0',
+                        hasActiveItem ? 'text-primary' : 'text-gray-500',
+                      )}
+                    />
+                    {!isCompact && <span className="truncate text-nowrap">{group.label}</span>}
+                  </div>
+                  {!isCompact && (
+                    <ChevronDown
+                      className={cn(
+                        'h-4 w-4 text-gray-500 transition-transform duration-200',
+                        isExpanded && 'rotate-180',
+                      )}
+                    />
+                  )}
+                </button>
 
-                  return (
-                    <div key={item.label} className="space-y-1">
-                      <div
-                        className={cn(
-                          'group flex items-center rounded-xl transition-all',
-                          isCompact ? 'justify-center' : 'gap-2 px-1',
-                          (isActive || hasActiveNested) && 'bg-accent/80',
-                        )}
-                      >
-                        {item.href ? (
-                          <Link
-                            href={item.href}
-                            className={cn(
-                              'flex min-w-0 flex-1 items-center rounded-xl text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground',
-                              isCompact ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-3',
-                              isActive || hasActiveNested
-                                ? 'text-accent-foreground'
-                                : 'text-muted-foreground',
-                            )}
-                            title={isCompact ? item.label : undefined}
-                          >
-                            <item.icon
-                              className={cn(
-                                'h-4 w-4 shrink-0',
-                                isActive || hasActiveNested ? 'text-primary' : 'text-current',
-                              )}
-                            />
-                            {!isCompact && (
-                              <span className="truncate text-nowrap">{item.label}</span>
-                            )}
-                          </Link>
-                        ) : (
+                {/* Sub-items list */}
+                {!isCompact && isExpanded && (
+                  <div className="ml-4.5 space-y-1 border-l border-border/70 pl-3">
+                    {group.items.map((item) => {
+                      const isActive = isPathActive(pathname, item.href);
+                      const hasChildren = Boolean(item.children?.length);
+                      const isItemExpanded = expandedItems[item.label];
+                      const hasActiveNested = hasActiveChild(pathname, item.children);
+                      const ItemIcon = item.icon;
+
+                      return (
+                        <div key={item.label} className="space-y-1">
                           <div
                             className={cn(
-                              'flex min-w-0 flex-1 items-center rounded-xl text-sm font-medium text-muted-foreground',
-                              isCompact ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-3',
+                              'group flex items-center rounded-xl transition-all',
+                              (isActive || hasActiveNested) && 'bg-accent/40',
                             )}
-                            title={isCompact ? item.label : undefined}
                           >
-                            <item.icon className="h-4 w-4 shrink-0" />
-                            {!isCompact && (
-                              <span className="truncate text-nowrap">{item.label}</span>
+                            <Link
+                              href={item.href || '#'}
+                              className={cn(
+                                'flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all text-nowrap',
+                                isActive || hasActiveNested
+                                  ? 'text-primary font-semibold'
+                                  : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',
+                              )}
+                            >
+                              <ItemIcon
+                                className={cn(
+                                  'h-4 w-4 shrink-0',
+                                  isActive || hasActiveNested
+                                    ? 'text-primary'
+                                    : 'text-muted-foreground',
+                                )}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </Link>
+
+                            {hasChildren && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => toggleItem(item.label)}
+                                className="h-8 w-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground mr-1"
+                                aria-label={`${isItemExpanded ? 'Collapse' : 'Expand'} ${item.label}`}
+                              >
+                                <ChevronDown
+                                  className={cn(
+                                    'h-4 w-4 transition-transform duration-200',
+                                    isItemExpanded && 'rotate-180',
+                                  )}
+                                />
+                              </Button>
                             )}
                           </div>
-                        )}
 
-                        {!isCompact && hasChildren && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => toggleExpanded(item.label)}
-                            className="h-8 w-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
-                            aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${item.label}`}
-                          >
-                            <ChevronDown
-                              className={cn(
-                                'h-4 w-4 transition-transform duration-200',
-                                isExpanded && 'rotate-180',
-                              )}
-                            />
-                          </Button>
-                        )}
-                      </div>
+                          {/* Nested children (e.g. Settings pages) */}
+                          {hasChildren && isItemExpanded && (
+                            <div className="ml-4.5 space-y-1 border-l border-border/70 pl-3">
+                              {item.children?.map((child) => {
+                                const isChildActive = isPathActive(pathname, child.href);
 
-                      {!isCompact && hasChildren && isExpanded && (
-                        <div className="ml-5 space-y-1 border-l border-border/70 pl-4">
-                          {item.children?.map((child) => {
-                            const isChildActive = isPathActive(pathname, child.href);
-
-                            return (
-                              <Link
-                                key={child.href}
-                                href={child.href}
-                                className={cn(
-                                  'flex items-center rounded-lg px-3 py-2 text-sm transition-colors text-nowrap',
-                                  isChildActive
-                                    ? 'bg-muted font-medium text-foreground'
-                                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                                )}
-                              >
-                                <span className="truncate">{child.label}</span>
-                              </Link>
-                            );
-                          })}
+                                return (
+                                  <Link
+                                    key={child.href}
+                                    href={child.href}
+                                    className={cn(
+                                      'flex items-center rounded-xl px-3 py-2 text-sm transition-all text-nowrap font-medium',
+                                      isChildActive
+                                        ? 'bg-accent/90 font-semibold text-primary shadow-sm'
+                                        : 'text-muted-foreground hover:bg-accent/30 hover:text-foreground',
+                                    )}
+                                  >
+                                    <span className="truncate">{child.label}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
-        <div className={cn('mt-4 border-t pt-4', isCompact ? 'px-0' : 'px-1')}>
+        {/* Sidebar Collapse Toggle Button */}
+        <div className={cn('mt-4 pt-4 border-t ', isCompact ? 'px-0' : 'px-1')}>
           <Button
             variant="ghost"
-            size="sm"
+            size="lg"
             onClick={() => setIsCollapsed(!isCollapsed)}
             className={cn(
-              'hidden w-full items-center gap-3 transition-all duration-200 active:scale-95 lg:flex',
+              'hidden w-full items-center gap-3 transition-all duration-200 active:scale-95 lg:flex hover:cursor-pointer',
               isCollapsed ? 'justify-center px-0' : 'justify-start px-3',
             )}
           >

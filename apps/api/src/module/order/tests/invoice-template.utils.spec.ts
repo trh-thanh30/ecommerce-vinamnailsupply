@@ -1,0 +1,70 @@
+import { Prisma, order_status, tax_mode } from '@prisma/client';
+import { getInvoiceVatLine } from '../invoice/invoice-template.utils';
+
+const order = {
+  id: 'order-id',
+  order_code: 'ORD000001',
+  customer_id: 'customer-id',
+  address_id: null,
+  coupon_id: null,
+  status: order_status.PENDING,
+  receiver_name: 'Customer',
+  email: null,
+  receiver_phone: '0123456789',
+  shipping_address: 'Address',
+  zip_code: 'AB12CD',
+  subtotal: new Prisma.Decimal(392),
+  discount_amount: new Prisma.Decimal(0),
+  shipping_fee: new Prisma.Decimal(0),
+  vat_amount: new Prisma.Decimal(65.33),
+  vat_rate: new Prisma.Decimal(20),
+  vat_enabled: true,
+  vat_label: 'VAT',
+  tax_mode: tax_mode.INCLUDED,
+  total_amount: new Prisma.Decimal(392),
+  note: null,
+  cancel_reason: null,
+  confirmed_at: null,
+  shipped_at: null,
+  delivered_at: null,
+  created_at: new Date('2026-05-20T00:00:00.000Z'),
+  updated_at: new Date('2026-05-20T00:00:00.000Z'),
+  address: null,
+  payments: [],
+  items: [],
+  customer: null,
+} as any;
+
+describe('getInvoiceVatLine', () => {
+  it('uses the VAT snapshot stored on the order', () => {
+    expect(getInvoiceVatLine({ order })).toEqual({
+      label: 'VAT',
+      amount: 65.33,
+    });
+  });
+
+  it('does not render the synthetic 0% order rate used for mixed VAT rates', () => {
+    expect(
+      getInvoiceVatLine({
+        order: { ...order, vat_rate: new Prisma.Decimal(0) },
+      }),
+    ).toEqual({
+      label: 'VAT',
+      amount: 65.33,
+    });
+  });
+
+  it('does not show VAT when the snapshot is disabled', () => {
+    expect(
+      getInvoiceVatLine({ order: { ...order, vat_enabled: false } }),
+    ).toBeNull();
+  });
+
+  it('does not show VAT when the snapshot amount is zero', () => {
+    expect(
+      getInvoiceVatLine({
+        order: { ...order, vat_amount: new Prisma.Decimal(0) },
+      }),
+    ).toBeNull();
+  });
+});

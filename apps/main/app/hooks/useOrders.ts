@@ -50,3 +50,14 @@ export const useOrder = (id: string) => {
     enabled: !!id,
   });
 };
+
+export const useOrderByCode = (code: string) => {
+  return useQuery({
+    queryKey: ['order-by-code', code],
+    queryFn: async () => {
+      const response = await orderApi.getOrderByCode(code);
+      return response;
+    },
+    enabled: !!code,
+  });
+};

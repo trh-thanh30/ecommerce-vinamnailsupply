@@ -243,6 +243,14 @@
                     <strong>-&pound;{{discountAmount}}</strong>
                   </td>
                 </tr>
+                {{#if showVatLine}}
+                  <tr>
+                    <td align='right' style='padding:8px 0;'>{{vatLabel}}:</td>
+                    <td align='right' style='padding:8px 0;'>
+                      <strong>&pound;{{vatAmount}}</strong>
+                    </td>
+                  </tr>
+                {{/if}}
               </table>
             </td>
           </tr>

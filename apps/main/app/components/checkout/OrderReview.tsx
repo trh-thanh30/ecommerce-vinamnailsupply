@@ -2,6 +2,7 @@
 
 import { useCart } from '@/app/hooks/useCart';
 import { cn } from '@/lib/utils';
+import { calculateIncludedVat } from '@repo/shared';
 import Image from 'next/image';
 
 export default function OrderReview({
@@ -12,6 +13,7 @@ export default function OrderReview({
     subtotal: number;
     discountAmount: number;
     shippingFee: number;
+    vatAmount?: number;
     totalAmount: number;
     coupon_code: string | null;
     loyaltyRedemption: {
@@ -34,6 +36,14 @@ export default function OrderReview({
   const totalDiscount = couponDiscount + loyaltyDiscount;
   const originalTotal = previewData ? total + totalDiscount : total;
   const hasDiscountedTotal = previewData && totalDiscount > 0 && originalTotal > total;
+  const vatAmount =
+    previewData?.vatAmount ??
+    selectedItems.reduce(
+      (totalVat, item) =>
+        totalVat + calculateIncludedVat(item.price * item.quantity, item.tax_category?.rate),
+      0,
+    );
+  const showVat = vatAmount > 0;
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -51,7 +61,7 @@ export default function OrderReview({
         </div>
 
         {/* Product Items */}
-        <div className="max-h-[400px] overflow-y-auto pr-2 space-y-4 custom-scrollbar">
+        <div className="max-h-100 overflow-y-auto pr-2 space-y-4 custom-scrollbar">
           {selectedItems.map((item) => (
             <div key={item.id} className="flex justify-between items-start gap-4 py-2 group">
               <div className="flex gap-4">
@@ -137,6 +147,13 @@ export default function OrderReview({
             </div>
           </div>
 
+          {showVat && (
+            <div className="flex justify-between text-xs font-medium text-zinc-500">
+              <span>VAT</span>
+              <span className="text-base font-semibold text-gray-900">£{vatAmount.toFixed(2)}</span>
+            </div>
+          )}
+
           <div className="flex justify-between items-end pt-6 border-t border-zinc-100 text-zinc-900">
             <span className="text-3xl text-primary-400 font-semibold uppercase tracking-widest">
               Total
@@ -150,9 +167,6 @@ export default function OrderReview({
               <p className="text-3xl sm:text-4xl text-primary-400 font-semibold tracking-wider">
                 £{total.toFixed(2)}
               </p>
-              {/* <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mt-2">
-                Includes £{(total * 0.2).toFixed(2)} VAT
-              </p> */}
             </div>
           </div>
         </div>

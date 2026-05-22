@@ -5,6 +5,7 @@ import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
 import { TagService } from '../../tag/tag.service';
+import { TaxCategoryService } from '../../tax-category/tax-category.service';
 import { UpdateProductDto } from '../dto/update-product.dto';
 import { ProductRepository } from '../repository/product.repository';
 import {
@@ -22,6 +23,7 @@ export class UpdateProductUseCase {
     private readonly assetsService: AssetsService,
     private readonly tagService: TagService,
     private readonly inventoryService: InventoryService,
+    private readonly taxCategoryService: TaxCategoryService,
   ) {}
 
   async execute(
@@ -115,6 +117,10 @@ export class UpdateProductUseCase {
       brand_name = brand.name;
     }
 
+    if (effectiveDto.tax_category_id) {
+      await this.taxCategoryService.assertActive(effectiveDto.tax_category_id);
+    }
+
     const finalImagesKeys = Array.isArray(effectiveDto.images)
       ? [...effectiveDto.images].filter((i) => typeof i === 'string')
       : [];
@@ -168,6 +174,9 @@ export class UpdateProductUseCase {
             category: { connect: { id: effectiveDto.category_id } },
             category_name,
           }),
+          ...(effectiveDto.tax_category_id && {
+            tax_category: { connect: { id: effectiveDto.tax_category_id } },
+          }),
           ...(shouldUpdateBrand && {
             brand: effectiveDto.brand_id
               ? { connect: { id: effectiveDto.brand_id } }
@@ -201,6 +210,7 @@ export class UpdateProductUseCase {
       }
 
       const freshProduct = await this.productRepository.findFullById(id, tx);
+
       return serializeProduct(freshProduct!, user.customer_tier);
     });
   }

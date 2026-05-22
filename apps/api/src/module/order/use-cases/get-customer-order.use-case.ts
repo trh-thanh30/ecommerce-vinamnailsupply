@@ -8,4 +8,8 @@ export class GetCustomerOrderUseCase {
   execute(id: string, customerId: string) {
     return this.orderRepository.findForCustomer(id, customerId);
   }
+
+  executeByCode(orderCode: string, customerId: string) {
+    return this.orderRepository.findForCustomerByCode(orderCode, customerId);
+  }
 }

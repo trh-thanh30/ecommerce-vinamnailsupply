@@ -2,8 +2,8 @@
 
 import { shippingApi } from '@/app/api/shipping.api';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { Flower2, ShieldCheck, Truck } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 interface ShippingPromoSliderProps {
   subtotal: number;
@@ -59,7 +59,7 @@ export default function ShippingPromoSlider({
 
   return (
     <div className="mt-6 border-t border-zinc-100 pt-5">
-      <div className="relative min-h-28 overflow-hidden">
+      <div className="relative  overflow-hidden ">
         <div
           className="flex transition-transform duration-500 ease-out"
           style={{ transform: `translateX(-${activeIndex * 100}%)` }}
@@ -68,7 +68,7 @@ export default function ShippingPromoSlider({
             const Icon = slide.icon;
 
             return (
-              <div key={`${slide.title}-${index}`} className="w-full shrink-0 py-1">
+              <div key={`${slide.title}-${index}`} className="w-full shrink-0 py-1 mb-6">
                 <div className="flex items-start gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-400">
                     <Icon size={18} strokeWidth={2} />
@@ -84,17 +84,17 @@ export default function ShippingPromoSlider({
             );
           })}
         </div>
-      </div>
 
-      <div className="mt-4 flex items-center justify-center gap-2">
-        {slides.map((_, index) => (
-          <span
-            key={index}
-            className={`h-1.5 rounded-full transition-all duration-300 ${
-              index === activeIndex ? 'w-5 bg-primary-400' : 'w-1.5 bg-primary-200'
-            }`}
-          />
-        ))}
+        <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-2">
+          {slides.map((_, index) => (
+            <span
+              key={index}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                index === activeIndex ? 'w-5 bg-primary-400' : 'w-1.5 bg-primary-200'
+              }`}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

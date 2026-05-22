@@ -9,6 +9,21 @@ export interface ProductCategory {
   slug: string;
 }
 
+export interface TaxCategory {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  rate: number | string;
+  is_active: boolean;
+  is_default: boolean;
+  _count?: {
+    products?: number;
+  };
+  created_at?: Date | string;
+  updated_at?: Date | string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -44,6 +59,8 @@ export interface Product {
   sold_count: number;
   category_id: string;
   category?: ProductCategory;
+  tax_category_id: string | null;
+  tax_category?: TaxCategory | null;
   brand_id: string | null;
   inventory?: InventoryItem;
   variants: ProductVariant[];
@@ -96,6 +113,7 @@ export interface ProductQueryParams {
 export type CreateProductPayload = {
   name: string;
   category_id: string;
+  tax_category_id: string;
   brand_id?: string | null;
   base_price: number;
   status?: ProductStatus;

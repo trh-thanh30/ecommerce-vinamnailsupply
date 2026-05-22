@@ -15,5 +15,5 @@ interface OrderDetailsPageProps {
 export default async function OrderDetailsPage({ params }: OrderDetailsPageProps) {
   const { orderId } = await params;
 
-  return <OrderDetailPageView orderId={orderId} />;
+  return <OrderDetailPageView orderCode={orderId} />;
 }
