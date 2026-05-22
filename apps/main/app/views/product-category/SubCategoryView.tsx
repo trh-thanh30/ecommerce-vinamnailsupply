@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
@@ -16,7 +16,9 @@ import EmptyState from '@/app/components/ui/EmptyState';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import { type ProductQueryParams } from '@repo/shared';
 import { useProducts } from '@/app/hooks/useProduct';
-import { useCategoryBySlug } from '@/app/hooks/useCategory';
+import { useFilterApplication } from '@/app/hooks/useFilterApplication';
+import { useCategories, useCategoryBySlug } from '@/app/hooks/useCategory';
+import SubCategoryNavigator from './components/SubCategoryNavigator';
 
 export default function SubCategoryView() {
   const params = useParams();
@@ -43,6 +45,16 @@ export default function SubCategoryView() {
     isLoading: isCategoryLoading,
     isError: isCategoryError,
   } = useCategoryBySlug(subslug || slug);
+  const { data: parentCategory } = useCategoryBySlug(slug);
+  const { data: childCategoriesData } = useCategories(
+    { parent_id: currentCategory?.id, limit: 100 },
+    { enabled: !!currentCategory?.id },
+  );
+
+  const childCategories = useMemo(
+    () => childCategoriesData?.data.filter((category) => category.is_active) || [],
+    [childCategoriesData],
+  );
 
   const sortParams = useMemo((): Partial<ProductQueryParams> => {
     switch (sortBy) {
@@ -59,7 +71,13 @@ export default function SubCategoryView() {
     }
   }, [sortBy]);
 
-  const { data: response, isLoading } = useProducts(
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+    isError: isProductsError,
+    error: productsError,
+  } = useProducts(
     {
       page: currentPage,
       limit: itemsPerPage,
@@ -80,6 +98,27 @@ export default function SubCategoryView() {
   const totalItems = pagination?.total || 0;
   const isPageLoading = isCategoryLoading || isLoading;
 
+  const handleFilterStateChange = useCallback((filters: AdvancedFilters) => {
+    setAdvancedFilters(filters);
+  }, []);
+
+  const resetToFirstPage = useCallback(() => {
+    setCurrentPage(1);
+  }, []);
+
+  const closeMoreFilters = useCallback(() => {
+    setIsMoreFiltersOpen(false);
+  }, []);
+
+  const { applyFilters, isApplyingFilters } = useFilterApplication({
+    isFetching,
+    isError: isProductsError,
+    error: productsError,
+    onApply: handleFilterStateChange,
+    onBeforeApply: resetToFirstPage,
+    onSuccess: closeMoreFilters,
+  });
+
   useEffect(() => {
     if (window.innerWidth < 768) {
       setGridCols(2);
@@ -87,7 +126,7 @@ export default function SubCategoryView() {
     }
   }, []);
 
-  const categoryTitle = slug.replace(/-/g, ' ');
+  const categoryTitle = parentCategory?.name || slug.replace(/-/g, ' ');
   const subCategoryTitle = currentCategory?.name || subslug.replace(/-/g, ' ');
 
   if (isCategoryLoading) {
@@ -155,6 +194,13 @@ export default function SubCategoryView() {
         </div>
       </div>
 
+      {childCategories.length > 0 && (
+        <SubCategoryNavigator
+          parentSlug={currentCategory?.slug || subslug}
+          subCategories={childCategories}
+        />
+      )}
+
       <div className="relative z-10">
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
@@ -169,7 +215,7 @@ export default function SubCategoryView() {
             sortValue={sortBy}
             onSortSelect={setSortBy}
             advancedFilters={advancedFilters}
-            setAdvancedFilters={setAdvancedFilters}
+            setAdvancedFilters={applyFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
           />
 
@@ -177,8 +223,11 @@ export default function SubCategoryView() {
             isOpen={isMoreFiltersOpen}
             onClose={() => setIsMoreFiltersOpen(false)}
             initialFilters={advancedFilters}
-            onApply={(filters) => setAdvancedFilters(filters)}
-            isLoading={isPageLoading}
+            onApply={applyFilters}
+            priceRange={response?.meta?.priceRange}
+            isLoading={isApplyingFilters}
+            closeOnApply={false}
+            applyOnClear
           />
 
           {/* Product Grid */}

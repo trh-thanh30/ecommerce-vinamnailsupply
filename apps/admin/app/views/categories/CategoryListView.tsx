@@ -413,7 +413,7 @@ export function CategoryListView() {
         </div>
 
         {/* Category Stats Cards */}
-        <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2 xl:grid-cols-4">
           {isStatsLoading
             ? Array.from({ length: 4 }).map((_, i) => (
                 <Card key={i} className="min-w-0">

@@ -57,6 +57,7 @@ export interface CheckoutPreviewResponse {
     discountAmount: number;
     bulkDiscountAmount: number;
     shippingFee: number;
+    vatAmount: number;
     totalAmount: number;
     coupon_code: string | null;
     shippingOptions: CheckoutShippingOption[];

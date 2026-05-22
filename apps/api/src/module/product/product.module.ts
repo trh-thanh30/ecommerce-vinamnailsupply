@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { TagModule } from 'app/module/tag/tag.module';
+import { TaxCategoryModule } from 'app/module/tax-category/tax-category.module';
 import { AssetsModule } from '../assets/assets.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { ProductVariantModule } from '../product-variant/product-variant.module';
@@ -21,6 +22,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
   imports: [
     AssetsModule,
     TagModule,
+    TaxCategoryModule,
     InventoryModule,
     forwardRef(() => ProductVariantModule),
   ],

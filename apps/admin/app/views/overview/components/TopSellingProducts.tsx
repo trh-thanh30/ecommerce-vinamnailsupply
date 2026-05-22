@@ -91,9 +91,8 @@ export function TopSellingProducts() {
                     <Skeleton className="h-4 w-20" />
                   </div>
                 </div>
-                <div className="hidden sm:grid sm:grid-cols-[1.6fr_0.9fr_0.7fr_0.8fr] sm:items-center sm:gap-4">
+                <div className="hidden sm:grid sm:grid-cols-[1.9fr_0.7fr_0.8fr] sm:items-center sm:gap-4">
                   <Skeleton className="h-4 w-40" />
-                  <Skeleton className="h-4 w-20" />
                   <Skeleton className="h-4 w-12" />
                   <Skeleton className="ml-auto h-4 w-16" />
                 </div>
@@ -120,9 +119,6 @@ export function TopSellingProducts() {
                     <ProductThumb image={product.image} name={product.name} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{product.name}</p>
-                      <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                        {product.category}
-                      </p>
                     </div>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -151,11 +147,8 @@ export function TopSellingProducts() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/30 hover:bg-muted/30">
-                    <TableHead className="h-10 w-[42%] pl-6 text-xs font-bold uppercase tracking-wider">
+                    <TableHead className="h-10 w-[65%] pl-6 text-xs font-bold uppercase tracking-wider">
                       Product
-                    </TableHead>
-                    <TableHead className="h-10 w-[23%] text-xs font-bold uppercase tracking-wider">
-                      Category
                     </TableHead>
                     <TableHead className="h-10 w-[15%] text-center text-xs font-bold uppercase tracking-wider">
                       Sales
@@ -179,11 +172,6 @@ export function TopSellingProducts() {
                           <ProductThumb image={product.image} name={product.name} />
                           <span className="truncate text-sm font-semibold">{product.name}</span>
                         </Link>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          {product.category}
-                        </span>
                       </TableCell>
                       <TableCell className="py-4 text-center font-mono text-sm font-bold">
                         {product.sales.toLocaleString()}

@@ -7,12 +7,11 @@ import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFil
 import ListPagination from '@/app/components/ui/ListPagination';
 import { cn, getGridClasses } from '@/lib/utils';
 import { useToast, type Product } from '@repo/shared';
-import { useBrands } from '@/app/hooks/useBrand';
-import { useCategories } from '@/app/hooks/useCategory';
 
 import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { EmptyWishlist } from '@/app/components/wishlist/EmptyWishlist';
 import { WishlistSkeleton } from '@/app/components/wishlist/WishlistSkeleton';
+import { DEFAULT_PRICE_RANGE } from '@/lib/constants/filters';
 
 export default function WishListView({ isProfileView = false }: { isProfileView?: boolean } = {}) {
   const { items, removeAll, syncWishlist, isLoading } = useWishlist();
@@ -37,11 +36,41 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
     categoryId: null,
   });
 
-  const { data: brandsData } = useBrands({ limit: 100 });
-  const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+  const brandOptions = useMemo(() => {
+    const options = new Map<string, string>();
 
-  const { data: categoriesData } = useCategories({ limit: 100 });
-  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
+    items.forEach((item) => {
+      if (item.product?.brand_id && item.product.brand_name) {
+        options.set(item.product.brand_id, item.product.brand_name);
+      }
+    });
+
+    return Array.from(options, ([value, label]) => ({ label, value }));
+  }, [items]);
+
+  const categoryOptions = useMemo(() => {
+    const options = new Map<string, string>();
+
+    items.forEach((item) => {
+      if (item.product?.category_id && item.product.category_name) {
+        options.set(item.product.category_id, item.product.category_name);
+      }
+    });
+
+    return Array.from(options, ([value, label]) => ({ label, value }));
+  }, [items]);
+
+  const wishlistPriceRange = useMemo(() => {
+    const maxPrice = items.reduce((max, item) => {
+      const price = Number(item.price);
+      return Number.isFinite(price) ? Math.max(max, price) : max;
+    }, DEFAULT_PRICE_RANGE.max);
+
+    return {
+      min: DEFAULT_PRICE_RANGE.min,
+      max: Math.ceil(maxPrice),
+    };
+  }, [items]);
 
   useEffect(() => {
     setMounted(true);
@@ -168,6 +197,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
             onApply={(filters) => setAdvancedFilters(filters)}
             brandOptions={brandOptions}
             categoryOptions={categoryOptions}
+            priceRange={wishlistPriceRange}
             isLoading={isLoading}
           />
 

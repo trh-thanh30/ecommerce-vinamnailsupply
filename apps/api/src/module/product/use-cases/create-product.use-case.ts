@@ -6,6 +6,7 @@ import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
 import { ProductVariantService } from '../../product-variant/product-variant.service';
 import { TagService } from '../../tag/tag.service';
+import { TaxCategoryService } from '../../tax-category/tax-category.service';
 import { CreateProductDto } from '../dto/create-product.dto';
 import { ProductRepository } from '../repository/product.repository';
 import { GenerateProductSkuUseCase } from './generate-sku.use-case';
@@ -25,6 +26,7 @@ export class CreateProductUseCase {
     private readonly tagService: TagService,
     private readonly variantService: ProductVariantService,
     private readonly inventoryService: InventoryService,
+    private readonly taxCategoryService: TaxCategoryService,
   ) {}
 
   async execute(
@@ -55,6 +57,10 @@ export class CreateProductUseCase {
     if (!category || category.is_deleted) {
       throw new NotFoundError('Category not found');
     }
+
+    const taxCategory = await this.taxCategoryService.assertActive(
+      dto.tax_category_id,
+    );
 
     let brand_name: string | null = null;
     if (dto.brand_id) {
@@ -112,6 +118,7 @@ export class CreateProductUseCase {
           is_featured: dto.is_featured,
           brand: dto.brand_id ? { connect: { id: dto.brand_id } } : undefined,
           category: { connect: { id: dto.category_id } },
+          tax_category: { connect: { id: taxCategory.id } },
           brand_name,
           category_name: category.name,
           tags: { connect: connectedTags },

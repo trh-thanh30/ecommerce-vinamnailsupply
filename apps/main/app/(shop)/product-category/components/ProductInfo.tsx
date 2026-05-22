@@ -6,6 +6,7 @@ import StarRating from '@/app/components/ui/StarRating';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
+import { hasProductVat } from '@/app/utils/product-tax';
 import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
 import { formatPrice } from '@/lib/utils';
 import { DEFAULT_STOREFRONT_FOOTER_CONFIG, type Product } from '@repo/shared';
@@ -54,6 +55,7 @@ export default function ProductInfo({
 
   const isHorizontal = layout === 'horizontal' || layout === 'list';
   const isList = layout === 'list';
+  const showVatLabel = hasProductVat(product);
   const activeVariants = useMemo(
     () => product.variants?.filter((variant) => variant.is_active) ?? [],
     [product.variants],
@@ -240,9 +242,11 @@ export default function ProductInfo({
                 {currency}
                 {formatPrice(priceNow)}
               </span>
-              <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
-                inc. VAT
-              </span>
+              {showVatLabel && (
+                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
+                  inc. VAT
+                </span>
+              )}
               {product.price_tier === 'WHOLESALE' && (
                 <span className="text-[10px] font-bold text-primary-500 uppercase tracking-widest">
                   Wholesale

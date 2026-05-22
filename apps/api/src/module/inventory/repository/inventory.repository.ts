@@ -9,13 +9,32 @@ export const activeInventoryWhere = {
 } satisfies Prisma.InventoryWhereInput;
 
 export const inventoryWithProductInclude = {
-  product: true,
+  product: {
+    include: {
+      brand: true,
+      category: true,
+    },
+  },
   variant: {
     include: {
-      product: true,
+      product: {
+        include: {
+          brand: true,
+          category: true,
+        },
+      },
     },
   },
 } satisfies Prisma.InventoryInclude;
+
+export const inventoryLogWithInventoryInclude = {
+  inventory: {
+    select: {
+      product_name: true,
+      variant_name: true,
+    },
+  },
+} satisfies Prisma.InventoryLogInclude;
 
 @Injectable()
 export class InventoryRepository {
@@ -37,7 +56,10 @@ export class InventoryRepository {
   }
 
   findById(id: string, client: DbClient = this.prisma) {
-    return client.inventory.findUnique({ where: { id } });
+    return client.inventory.findUnique({
+      where: { id },
+      include: inventoryWithProductInclude,
+    });
   }
 
   findByProductId(productId: string, client: DbClient = this.prisma) {
@@ -52,7 +74,9 @@ export class InventoryRepository {
     where: Prisma.InventoryWhereInput;
     skip?: number;
     take?: number;
-    orderBy?: Prisma.InventoryOrderByWithRelationInput;
+    orderBy?:
+      | Prisma.InventoryOrderByWithRelationInput
+      | Prisma.InventoryOrderByWithRelationInput[];
   }) {
     const { where, skip, take, orderBy } = params;
 
@@ -145,15 +169,26 @@ export class InventoryRepository {
     return this.prisma.inventoryLog.findMany({
       where: { inventory_id: inventoryId },
       orderBy: { created_at: 'desc' },
-      include: {
-        inventory: {
-          select: {
-            product_name: true,
-            variant_name: true,
-          },
-        },
-      },
+      include: inventoryLogWithInventoryInclude,
       take: 100,
     });
+  }
+
+  findAllLogs(params: {
+    where?: Prisma.InventoryLogWhereInput;
+    skip?: number;
+    take?: number;
+  }) {
+    const { where, skip, take } = params;
+    return Promise.all([
+      this.prisma.inventoryLog.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { created_at: 'desc' },
+        include: inventoryLogWithInventoryInclude,
+      }),
+      this.prisma.inventoryLog.count({ where }),
+    ]);
   }
 }

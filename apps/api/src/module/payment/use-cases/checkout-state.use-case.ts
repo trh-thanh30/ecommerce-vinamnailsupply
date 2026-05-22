@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Address, Coupon, customer_tier, Prisma } from '@prisma/client';
+import {
+  Address,
+  Coupon,
+  coupon_type,
+  customer_tier,
+  Prisma,
+  tax_mode,
+} from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddressService } from 'app/module/address/address.service';
@@ -7,6 +14,7 @@ import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
+import { calculateIncludedVat } from '@repo/shared';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentRepository } from '../repository/payment.repository';
 
@@ -43,7 +51,7 @@ export class CheckoutStateUseCase {
     const {
       selectedItems,
       subtotal,
-      discountAmount: bulkDiscountAmount,
+      discountAmount: bulkDiscountAmount = 0,
     } = await this.cartService.getSelectedItemsWithTotals(
       customerId,
       dto.selected_item_ids,
@@ -95,6 +103,7 @@ export class CheckoutStateUseCase {
     const shippingFee = selectedShippingOption?.total_price ?? 0;
 
     let discountAmount = bulkDiscountAmount;
+    let productTaxDiscountAmount = bulkDiscountAmount;
     let finalShippingFee = shippingFee;
     let coupon: Coupon | null = null;
     let loyaltyRedemption: {
@@ -132,6 +141,9 @@ export class CheckoutStateUseCase {
       );
       coupon = result.coupon;
       discountAmount += result.discountAmount;
+      if (coupon.type !== coupon_type.FREE_SHIP) {
+        productTaxDiscountAmount += result.discountAmount;
+      }
       finalShippingFee = result.finalShippingFee;
     }
 
@@ -156,14 +168,47 @@ export class CheckoutStateUseCase {
         },
       );
       discountAmount += loyaltyRedemption.discount_amount;
+      productTaxDiscountAmount += loyaltyRedemption.discount_amount;
     }
+
+    const grossTotalAmount = Math.max(
+      0,
+      subtotal - discountAmount + finalShippingFee,
+    );
+    const itemTaxSnapshots = this.calculateItemTaxSnapshots(
+      selectedItems,
+      customerTier,
+      subtotal,
+      productTaxDiscountAmount,
+    );
+    const vatAmount = this.roundMoney(
+      itemTaxSnapshots.reduce((total, item) => total + item.tax_amount, 0),
+    );
+    const positiveRates = [
+      ...new Set(
+        itemTaxSnapshots
+          .map((item) => item.tax_rate)
+          .filter((rate) => rate > 0),
+      ),
+    ];
+    const vatRate = positiveRates.length === 1 ? positiveRates[0] : 0;
+    const vatEnabled = vatAmount > 0;
 
     return {
       subtotal,
       discountAmount,
       bulkDiscountAmount,
       finalShippingFee,
-      totalAmount: Math.max(0, subtotal - discountAmount + finalShippingFee),
+      vatAmount,
+      totalAmount: grossTotalAmount,
+      vatSnapshot: {
+        vat_enabled: vatEnabled,
+        vat_rate: vatRate,
+        vat_label: 'VAT',
+        vat_amount: vatAmount,
+        tax_mode: tax_mode.INCLUDED,
+      },
+      itemTaxSnapshots,
       selectedItems,
       address,
       coupon,
@@ -171,6 +216,47 @@ export class CheckoutStateUseCase {
       shippingQuote,
       selectedShippingOption,
     };
+  }
+
+  private calculateItemTaxSnapshots(
+    selectedItems: Awaited<
+      ReturnType<CartService['getSelectedItemsWithTotals']>
+    >['selectedItems'],
+    customerTier: customer_tier,
+    subtotal: number,
+    discountAmount: number,
+  ) {
+    return selectedItems.map((item) => {
+      const unitPrice = resolveEffectivePrice({
+        variantPrice: item.variant?.price,
+        variantWholesalePrice: item.variant?.wholesale_price,
+        salePrice: item.product.sale_price,
+        basePrice: item.product.base_price,
+        wholesalePrice: item.product.wholesale_price,
+        customerTier,
+      });
+      const lineGrossAmount = unitPrice * item.quantity;
+      const discountShare =
+        subtotal > 0 ? (lineGrossAmount / subtotal) * discountAmount : 0;
+      const taxableGrossAmount = Math.max(0, lineGrossAmount - discountShare);
+      const taxCategory = item.product.tax_category;
+      const taxRate = Number(taxCategory?.rate ?? 0);
+      const taxAmount = calculateIncludedVat(taxableGrossAmount, taxRate);
+
+      return {
+        cart_item_id: item.id,
+        tax_category_id: taxCategory?.id ?? null,
+        tax_category_code: taxCategory?.code ?? null,
+        tax_category_name: taxCategory?.name ?? null,
+        tax_rate: taxRate,
+        tax_amount: taxAmount,
+        tax_label: 'VAT',
+      };
+    });
+  }
+
+  private roundMoney(value: number) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
   async syncGuestCustomerProfile(

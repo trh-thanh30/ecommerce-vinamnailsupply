@@ -28,4 +28,14 @@ export class GetInventoryUseCase {
 
     return inventory;
   }
+
+  async byId(id: string) {
+    const inventory = await this.inventoryRepository.findById(id);
+
+    if (!inventory) {
+      throw new NotFoundException('Inventory record not found');
+    }
+
+    return inventory;
+  }
 }

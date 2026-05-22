@@ -1,6 +1,7 @@
 'use client';
 
 import { useCart } from '@/app/hooks/useCart';
+import { calculateIncludedVat } from '@repo/shared';
 import { useState } from 'react';
 import { CalculateShippingDialog } from './CalculateShippingDialog';
 import ContinueShoppingButton from './ContinueShoppingButton';
@@ -15,11 +16,24 @@ export default function BasketTotals() {
     getSelectedTotalPrice,
     getSelectedShippingQuoteItems,
     getShippingQuoteItems,
+    items,
+    selectedItemIds,
   } = useCart();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const subtotal = getSelectedSubtotalPrice();
   const discountAmount = getSelectedDiscountAmount();
+  const selection = selectedItemIds === null ? items.map((item) => item.id) : selectedItemIds;
+  const vatAmount = roundMoney(
+    items
+      .filter((item) => (selection || []).includes(item.id))
+      .reduce(
+        (totalVat, item) =>
+          totalVat + calculateIncludedVat(item.line_total, item.tax_category?.rate),
+        0,
+      ),
+  );
+  const showVat = vatAmount > 0;
   const total = getSelectedTotalPrice();
   const hasNoFreeShippingItems = getSelectedShippingQuoteItems().some(
     (item) => item.product.no_free_shipping,
@@ -74,6 +88,12 @@ export default function BasketTotals() {
         </div>
 
         <div className="border-t-2 border-zinc-100 pt-6">
+          {showVat && (
+            <div className="mb-5 flex items-center justify-between text-sm">
+              <span className="font-medium text-zinc-500">VAT</span>
+              <span className="text-base font-semibold text-gray-900">£{vatAmount.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex items-end justify-between">
             <span className="text-xl font-semibold uppercase tracking-widest text-primary-400 sm:text-2xl">
               Total
@@ -105,4 +125,8 @@ export default function BasketTotals() {
       />
     </div>
   );
+}
+
+function roundMoney(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }

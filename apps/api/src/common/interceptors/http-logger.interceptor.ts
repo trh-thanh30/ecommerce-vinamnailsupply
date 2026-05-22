@@ -14,10 +14,15 @@ import { catchError, tap } from 'rxjs/operators';
 
 @Injectable()
 export class HttpLogInterceptor implements NestInterceptor {
-  private readonly MAX_TEXT = 4096;
+  private readonly MAX_TEXT =
+    process.env.NODE_ENV === 'production' ? 512 : 4096;
+  private readonly isProduction = process.env.NODE_ENV === 'production';
   private readonly SENSITIVE_FIELDS_BODY = [
     'password',
+    'password_confirmation',
     'token',
+    'access_token',
+    'refresh_token',
     'secret',
     'apiKey',
     'api_key',
@@ -27,9 +32,12 @@ export class HttpLogInterceptor implements NestInterceptor {
   private readonly SENSITIVE_FIELDS_HEADERS = [
     'authorization',
     'cookie',
+    'set-cookie',
     'session',
     'user',
     'token',
+    'access_token',
+    'refresh_token',
     'secret',
     'apiKey',
     'api_key',
@@ -53,26 +61,29 @@ export class HttpLogInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap((data) => {
         const ms = performance.now() - start;
+        const durationMs = Number(ms.toFixed(2));
         const requestMeta = this.getRequestMeta(req, res, requestId);
-        // Log successful response
+
         this.logger.info(`Response sent`, {
           ...requestMeta,
-          durationMs: `${ms.toFixed(2)}ms`,
+          duration_ms: durationMs,
+          durationMs: `${durationMs}ms`,
           responseSize: this.getApproximateSize(data),
         });
       }),
       catchError((error) => {
         const ms = performance.now() - start;
-        const requestMeta = this.getRequestMeta(req, res, requestId);
-        // Log error response
+        const durationMs = Number(ms.toFixed(2));
+        const requestMeta = this.getRequestMeta(req, res, requestId, true);
+
         this.logger.error(`Request failed ${error.message}`, {
           ...requestMeta,
           statusCode: error.statusCode || error.status || 500,
           error: error.message,
-          durationMs: `${ms.toFixed(2)}ms`,
+          duration_ms: durationMs,
+          durationMs: `${durationMs}ms`,
         });
 
-        // Re-throw the error so it can be handled by the exception filter
         throw error;
       }),
     );
@@ -83,38 +94,52 @@ export class HttpLogInterceptor implements NestInterceptor {
     return `req-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
   }
 
-  private sanitizeBody(body: any): any {
-    if (!body) return body;
+  private sanitizeObject(value: any, sensitiveFields: string[]): any {
+    if (!value || typeof value !== 'object') return value;
 
-    const sanitized = { ...body };
+    if (Array.isArray(value)) {
+      return value.map((item) => this.sanitizeObject(item, sensitiveFields));
+    }
 
-    // List of sensitive fields to mask
-    const sensitiveFields = this.SENSITIVE_FIELDS_BODY;
+    const sanitized = { ...value };
 
-    sensitiveFields.forEach((field) => {
-      if (field in sanitized) {
-        sanitized[field] = '[REDACTED]';
+    for (const key of Object.keys(sanitized)) {
+      const normalizedKey = key.toLowerCase();
+      const isSensitive = sensitiveFields.some((field) =>
+        normalizedKey.includes(field.toLowerCase()),
+      );
+
+      if (isSensitive) {
+        sanitized[key] = '[REDACTED]';
+      } else if (sanitized[key] && typeof sanitized[key] === 'object') {
+        sanitized[key] = this.sanitizeObject(sanitized[key], sensitiveFields);
       }
-    });
+    }
 
     return sanitized;
   }
 
+  private sanitizeBody(body: any): any {
+    return this.sanitizeObject(body, this.SENSITIVE_FIELDS_BODY);
+  }
+
   private sanitizeHeaders(headers: any): any {
-    if (!headers) return headers;
+    return this.sanitizeObject(headers, this.SENSITIVE_FIELDS_HEADERS);
+  }
 
-    const sanitized = { ...headers };
+  private getCookieNames(cookies: any): string[] {
+    if (!cookies || typeof cookies !== 'object') return [];
+    return Object.keys(cookies);
+  }
 
-    // List of sensitive fields to mask
-    const sensitiveFields = this.SENSITIVE_FIELDS_HEADERS;
+  private getUserMeta(user: any) {
+    if (!user || typeof user !== 'object') return {};
 
-    sensitiveFields.forEach((field) => {
-      if (field in sanitized) {
-        sanitized[field] = '[REDACTED]';
-      }
-    });
-
-    return sanitized;
+    return {
+      userId: user.id,
+      userRole: user.role,
+      customerTier: user.customer_tier,
+    };
   }
 
   private getApproximateSize(data: any): string {
@@ -148,35 +173,47 @@ export class HttpLogInterceptor implements NestInterceptor {
     request: Request,
     response: Response,
     requestId: string,
+    includeDebugPayload = false,
   ): RequestMeta {
+    const safeHeaders = this.sanitizeHeaders({
+      origin: request.headers.origin,
+      referer: request.headers.referer,
+      'x-auth-context': request.headers['x-auth-context'],
+      'x-forwarded-for': request.headers['x-forwarded-for'],
+      'x-real-ip': request.headers['x-real-ip'],
+    });
+    const userMeta = this.getUserMeta(request.user);
     const requestMeta: RequestMeta = {
       requestId,
       method: request.method,
       url: request.url,
       ip: request.ip || 'unknown',
       userAgent: request.get('user-agent') || 'unknown',
-      query: this.maybeTruncate(request.query || {}),
-      params: this.maybeTruncate(request.params || {}),
-      body: this.maybeTruncate(this.sanitizeBody(request.body || {})),
-      headers: this.maybeTruncate(this.sanitizeHeaders(request.headers || {})),
-      cookies: this.maybeTruncate(request.cookies || {}),
-      session: this.maybeTruncate(request.session || {}),
-      user: this.maybeTruncate(request.user || {}),
+      userId: userMeta.userId,
+      userRole: userMeta.userRole,
+      customerTier: userMeta.customerTier,
+      headers: this.maybeTruncate(safeHeaders),
+      cookieNames: this.getCookieNames(request.cookies || {}),
+      query:
+        includeDebugPayload || !this.isProduction
+          ? this.maybeTruncate(request.query || {})
+          : undefined,
+      params:
+        includeDebugPayload || !this.isProduction
+          ? this.maybeTruncate(request.params || {})
+          : undefined,
+      body:
+        includeDebugPayload || !this.isProduction
+          ? this.maybeTruncate(this.sanitizeBody(request.body || {}))
+          : undefined,
+      cookies: undefined,
+      session: undefined,
+      user: undefined,
       statusCode: response.statusCode,
       durationMs: '0ms',
+      duration_ms: 0,
       responseSize: '0B',
     };
     return requestMeta;
-  }
-
-  private logRequest(request: Request, response: Response, start: number) {
-    const ms = performance.now() - start;
-    const requestId = this.generateRequestId();
-    const requestMeta = this.getRequestMeta(request, response, requestId);
-    this.logger.info(`Request received`, {
-      ...requestMeta,
-      durationMs: `${ms.toFixed(2)}ms`,
-      responseSize: response.getHeader('content-length') || '0B',
-    });
   }
 }

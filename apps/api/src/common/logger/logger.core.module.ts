@@ -7,6 +7,11 @@ import { prettyHttpConsole } from './http.format';
 export const BASE_LOGGER = Symbol('BASE_LOGGER');
 
 const isProd = process.env.NODE_ENV === 'production';
+const serviceMeta = {
+  app: process.env.APP_NAME ?? 'Ecommerce API',
+  role: process.env.APP_ROLE ?? 'api',
+  env: process.env.NODE_ENV ?? 'development',
+};
 
 // filter theo context
 const onlyContext = (ctx: string) =>
@@ -29,25 +34,38 @@ const httpConsoleFormat = winston.format.combine(
   prettyHttpConsole,
 );
 
+const productionJsonFormat = winston.format.combine(
+  winston.format.timestamp(),
+  winston.format.errors({ stack: true }),
+  winston.format.splat(),
+  winston.format.json(),
+);
+
 // Create console transports with context filtering
 const baseConsoleTransport = new winston.transports.Console({
   level: process.env.LOG_LEVEL || (isProd ? 'info' : 'debug'),
-  format: winston.format.combine(
-    // Only log non-HTTP contexts
-    winston.format((info) => (info.context !== 'HTTP' ? info : false))(),
-    winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-    winston.format.colorize({ all: !isProd }),
-    baseConsoleFormat,
-  ),
+  format: isProd
+    ? winston.format.combine(
+        winston.format((info) => (info.context !== 'HTTP' ? info : false))(),
+        productionJsonFormat,
+      )
+    : winston.format.combine(
+        winston.format((info) => (info.context !== 'HTTP' ? info : false))(),
+        winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+        winston.format.colorize({ all: true }),
+        baseConsoleFormat,
+      ),
 });
 
 const httpConsoleTransport = new winston.transports.Console({
   level: process.env.LOG_LEVEL || (isProd ? 'info' : 'debug'),
-  format: winston.format.combine(
-    // Only log HTTP context
-    onlyContext('HTTP'),
-    httpConsoleFormat,
-  ),
+  format: isProd
+    ? winston.format.combine(
+        onlyContext('HTTP'),
+        winston.format.ms(),
+        productionJsonFormat,
+      )
+    : winston.format.combine(onlyContext('HTTP'), httpConsoleFormat),
 });
 
 function createBaseLogger(): winston.Logger {
@@ -99,6 +117,7 @@ function createBaseLogger(): winston.Logger {
 
   return winston.createLogger({
     levels: winston.config.npm.levels,
+    defaultMeta: serviceMeta,
     transports: [
       baseConsoleTransport, // Base logs (non-HTTP)
       httpConsoleTransport, // HTTP logs

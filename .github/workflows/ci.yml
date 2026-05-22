@@ -21,8 +21,27 @@ env:
   NODE_VERSION: '22'
 
 jobs:
+  notify_start:
+    name: Notify Telegram - CI Started
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Send CI start notification
+        uses: ./.github/actions/telegram-notify
+        with:
+          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          status: started
+          title: CI Pipeline
+          details: |
+            Status: CI pipeline has started.
+
   detect_changes:
     name: Detect Changes
+    needs: notify_start
+    if: always()
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.filter.outputs.api }}
@@ -165,3 +184,41 @@ jobs:
         run: pnpm --filter @repo/admin run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
+
+  notify_result:
+    name: Notify Telegram - CI Result
+    needs:
+      - detect_changes
+      - test_api
+      - test_main
+      - test_admin
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Resolve CI status
+        id: status
+        shell: bash
+        run: |
+          if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
+            echo "value=failure" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
+            echo "value=cancelled" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=success" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send CI result notification
+        uses: ./.github/actions/telegram-notify
+        with:
+          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          status: ${{ steps.status.outputs.value }}
+          title: CI Pipeline
+          details: |
+            Detect changes: ${{ needs.detect_changes.result }}
+            API lint/test/build: ${{ needs.test_api.result }}
+            Storefront lint/typecheck/build: ${{ needs.test_main.result }}
+            Admin lint/typecheck/build: ${{ needs.test_admin.result }}
