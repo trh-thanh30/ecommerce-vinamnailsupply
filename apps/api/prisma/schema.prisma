@@ -506,6 +506,7 @@ model Coupon {
   name            String
   /// Loại: PERCENTAGE, FIXED, FREE_SHIP
   type            coupon_type
+  rule_type       coupon_rule_type @default(FLAT)
   /// Áp dụng cho: ALL, PRODUCT, CATEGORY
   target          discount_target @default(ALL)
   /// Giá trị giảm (% hoặc tiền cố định)
@@ -526,23 +527,41 @@ model Coupon {
   start_at        DateTime?
   /// Ngày hết hạn
   end_at          DateTime?
+  allow_coupon_stacking  Boolean         @default(false)
+  allow_loyalty_stacking Boolean         @default(false)
   created_at      DateTime        @default(now())
   updated_at      DateTime        @updatedAt
   usages          CouponUsage[]
   orders          Order[]
   categories      Category[]      @relation("coupon_categories")
   products        Product[]       @relation("coupon_products")
+  quantity_tiers  CouponQuantityTier[]
 
   @@index([code])
   @@index([is_active])
   @@map("coupon")
 }
 
+model CouponQuantityTier {
+  id             String   @id @default(uuid()) @db.Uuid
+  coupon_id      String   @db.Uuid
+  min_quantity   Int
+  discount_value Decimal  @db.Decimal(12, 2)
+  max_discount   Decimal? @db.Decimal(12, 2)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+  coupon         Coupon   @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
+
+  @@unique([coupon_id, min_quantity])
+  @@index([coupon_id])
+  @@map("coupon_quantity_tier")
+}
+
 model CouponUsage {
   id          String   @id @default(uuid()) @db.Uuid
   coupon_id   String   @db.Uuid
   customer_id String   @db.Uuid
-  order_id    String   @unique @db.Uuid
+  order_id    String   @db.Uuid
   used_at     DateTime @default(now())
   coupon      Coupon   @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
   order       Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
@@ -606,7 +625,7 @@ model Order {
   delivered_at     DateTime?
   created_at       DateTime        @default(now())
   updated_at       DateTime        @updatedAt
-  coupon_usages    CouponUsage?
+  coupon_usages    CouponUsage[]
   address          Address?        @relation(fields: [address_id], references: [id])
   coupon           Coupon?         @relation(fields: [coupon_id], references: [id])
   customer         Customer        @relation(fields: [customer_id], references: [id])
@@ -1179,6 +1198,11 @@ enum coupon_type {
   PERCENTAGE
   FIXED
   FREE_SHIP
+}
+
+enum coupon_rule_type {
+  FLAT
+  QUANTITY_TIER
 }
 
 enum discount_target {

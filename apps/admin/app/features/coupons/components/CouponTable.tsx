@@ -1,6 +1,7 @@
 import { type Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import { useCoupons, useDeleteCoupon } from '@/app/features/coupons/hooks/use-coupons';
+import { formatCouponValue } from '@/app/features/coupons/utils/format-coupon-value';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, useToast, type Coupon } from '@repo/shared';
@@ -79,13 +80,42 @@ export function CouponTable() {
       {
         header: 'Value',
         accessorKey: 'discount_value',
-        cell: (coupon) => (
-          <span className="font-semibold tracking-wider">
-            {coupon.type === 'PERCENTAGE'
-              ? `${coupon.discount_value}%`
-              : `$${coupon.discount_value}`}
-          </span>
-        ),
+        cell: (coupon) => {
+          const tiers = [...(coupon.quantity_tiers ?? [])].sort(
+            (a, b) => a.min_quantity - b.min_quantity,
+          );
+
+          if (coupon.rule_type === 'QUANTITY_TIER' && tiers.length) {
+            const visibleTiers = tiers.slice(0, 3);
+            const hiddenTierCount = tiers.length - visibleTiers.length;
+
+            return (
+              <div className="grid min-w-[360px] grid-cols-3 gap-1.5">
+                {visibleTiers.map((tier) => (
+                  <span
+                    key={tier.id ?? `${tier.min_quantity}-${tier.discount_value}`}
+                    className="inline-flex min-w-0 items-center justify-center gap-1 rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700"
+                  >
+                    <span className="truncate">{tier.min_quantity} items</span>
+                    <span className="text-primary-300">/</span>
+                    <span>{Number(tier.discount_value)}%</span>
+                  </span>
+                ))}
+                {hiddenTierCount > 0 && (
+                  <span className="inline-flex items-center justify-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                    +{hiddenTierCount} more
+                  </span>
+                )}
+              </div>
+            );
+          }
+
+          return (
+            <span className="inline-flex items-center rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700">
+              {formatCouponValue(coupon)}
+            </span>
+          );
+        },
       },
       {
         header: 'Usage',
@@ -165,21 +195,31 @@ export function CouponTable() {
     const usagePercent = coupon.usage_limit
       ? Math.min((coupon.usage_count / coupon.usage_limit) * 100, 100)
       : 0;
+    const tiers = [...(coupon.quantity_tiers ?? [])].sort(
+      (a, b) => a.min_quantity - b.min_quantity,
+    );
+    const visibleTiers = tiers.slice(0, 3);
+    const hiddenTierCount = tiers.length - visibleTiers.length;
+    const isTieredCoupon = coupon.rule_type === 'QUANTITY_TIER' && tiers.length > 0;
 
     return (
       <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-        <div className="p-4">
+        <div className="border-b border-border/70 bg-muted/20 px-4 py-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Tag className="h-4 w-4 text-primary shrink-0" />
-                <p className="truncate font-mono text-sm font-bold uppercase tracking-wider text-primary">
-                  {coupon.code}
-                </p>
+              <div className="flex items-start gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-background shadow-sm ring-1 ring-border/70">
+                  <Tag className="h-4 w-4 text-primary" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-sm font-bold uppercase tracking-wider text-primary">
+                    {coupon.code}
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-semibold capitalize text-foreground">
+                    {coupon.name}
+                  </p>
+                </div>
               </div>
-              <p className="mt-1 truncate text-sm font-semibold capitalize text-foreground">
-                {coupon.name}
-              </p>
             </div>
             <span
               className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
@@ -191,17 +231,37 @@ export function CouponTable() {
               {coupon.is_active ? 'Active' : 'Inactive'}
             </span>
           </div>
+        </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="p-4">
+          <div className="grid grid-cols-1 gap-2">
             <div className="rounded-lg bg-muted/40 px-3 py-2">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 Discount
               </p>
-              <p className="mt-1 text-sm font-bold text-primary">
-                {coupon.type === 'PERCENTAGE'
-                  ? `${coupon.discount_value}%`
-                  : `$${coupon.discount_value}`}
-              </p>
+              {isTieredCoupon ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {visibleTiers.map((tier) => (
+                    <span
+                      key={tier.id ?? `${tier.min_quantity}-${tier.discount_value}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700"
+                    >
+                      <span>{tier.min_quantity} items</span>
+                      <span className="text-primary-300">/</span>
+                      <span>{Number(tier.discount_value)}%</span>
+                    </span>
+                  ))}
+                  {hiddenTierCount > 0 && (
+                    <span className="inline-flex items-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                      +{hiddenTierCount} more
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <span className="mt-2 inline-flex items-center rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700">
+                  {formatCouponValue(coupon)}
+                </span>
+              )}
             </div>
             <div className="rounded-lg bg-muted/40 px-3 py-2">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
@@ -224,13 +284,50 @@ export function CouponTable() {
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-600">
-              {coupon.type}
-            </span>
-            <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-purple-600">
-              {coupon.target}
-            </span>
+          <div className="mt-3 rounded-lg border border-border/60 bg-background px-3 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+              Rules
+            </p>
+            <div className="mt-2 grid gap-1.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">Discount type</span>
+                <span className="font-semibold text-foreground">{coupon.type}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">Applies to</span>
+                <span className="font-semibold text-foreground">{coupon.target}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">Rule</span>
+                <span className="font-semibold text-foreground">
+                  {coupon.rule_type === 'QUANTITY_TIER' ? 'Quantity tiers' : 'Flat discount'}
+                </span>
+              </div>
+              {coupon.rule_type === 'QUANTITY_TIER' && (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-muted-foreground">Extra coupon</span>
+                    <span
+                      className={`font-semibold ${
+                        coupon.allow_coupon_stacking ? 'text-emerald-600' : 'text-muted-foreground'
+                      }`}
+                    >
+                      {coupon.allow_coupon_stacking ? 'Allowed' : 'Not allowed'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-muted-foreground">Loyalty points</span>
+                    <span
+                      className={`font-semibold ${
+                        coupon.allow_loyalty_stacking ? 'text-emerald-600' : 'text-muted-foreground'
+                      }`}
+                    >
+                      {coupon.allow_loyalty_stacking ? 'Allowed' : 'Not allowed'}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="mt-3 rounded-lg border border-dashed border-border/70 px-3 py-2">

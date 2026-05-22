@@ -136,6 +136,19 @@ export class CreatePaymentIntentUseCase {
           );
         }
 
+        const bulkCouponIds = this.getUniqueBulkCouponIds(selectedItems).filter(
+          (couponId) => couponId !== coupon?.id,
+        );
+
+        for (const couponId of bulkCouponIds) {
+          await this.couponService.applyCoupon(
+            couponId,
+            customerId,
+            newOrder.id,
+            tx,
+          );
+        }
+
         return newOrder;
       });
 
@@ -291,5 +304,19 @@ export class CreatePaymentIntentUseCase {
       order: { id: orderId, order_code: orderCode },
       payment,
     };
+  }
+
+  private getUniqueBulkCouponIds(
+    selectedItems: Array<{
+      applied_discount?: { coupon_id: string } | null;
+    }>,
+  ) {
+    return [
+      ...new Set(
+        selectedItems
+          .map((item) => item.applied_discount?.coupon_id)
+          .filter((couponId): couponId is string => Boolean(couponId)),
+      ),
+    ];
   }
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { coupon_rule_type, discount_target, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
@@ -131,6 +131,34 @@ export class ProductRepository {
           orderBy: { created_at: 'desc' },
         },
       },
+    });
+  }
+
+  findActiveQuantityDiscountForProduct(productId: string) {
+    const now = new Date();
+
+    return this.prisma.coupon.findFirst({
+      where: {
+        is_active: true,
+        rule_type: coupon_rule_type.QUANTITY_TIER,
+        target: discount_target.PRODUCT,
+        products: { some: { id: productId } },
+        quantity_tiers: { some: {} },
+        AND: [
+          {
+            OR: [{ start_at: null }, { start_at: { lte: now } }],
+          },
+          {
+            OR: [{ end_at: null }, { end_at: { gte: now } }],
+          },
+        ],
+      },
+      include: {
+        quantity_tiers: {
+          orderBy: { min_quantity: 'asc' },
+        },
+      },
+      orderBy: { created_at: 'desc' },
     });
   }
 

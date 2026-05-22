@@ -12,6 +12,7 @@ import { formatPrice } from '@/lib/utils';
 import { DEFAULT_STOREFRONT_FOOTER_CONFIG, type Product } from '@repo/shared';
 import { Facebook, Instagram, Mail, RefreshCw, ShieldCheck, Truck, Twitter } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import ProductBulkDiscount from './ProductBulkDiscount';
 import QuantitySelector from './QuantitySelector';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
@@ -443,6 +444,15 @@ export default function ProductInfo({
             }}
           />
         </div>
+      )}
+
+      {!isList && (
+        <ProductBulkDiscount
+          discount={product.discount}
+          quantity={quantity}
+          setQuantity={setQuantity}
+          availableQuantity={availableQuantity}
+        />
       )}
 
       <div

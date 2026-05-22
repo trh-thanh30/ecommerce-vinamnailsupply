@@ -8,10 +8,15 @@ import Image from 'next/image';
 export default function OrderReview({
   previewData,
   isPreviewLoading,
+  appliedCouponCode,
+  appliedCouponDiscount = 0,
+  loyaltyDiscount = 0,
+  loyaltyPoints = 0,
 }: {
   previewData?: {
     subtotal: number;
     discountAmount: number;
+    bulkDiscountAmount: number;
     shippingFee: number;
     vatAmount?: number;
     totalAmount: number;
@@ -22,25 +27,31 @@ export default function OrderReview({
     } | null;
   } | null;
   isPreviewLoading?: boolean;
+  appliedCouponCode?: string;
+  appliedCouponDiscount?: number;
+  loyaltyDiscount?: number;
+  loyaltyPoints?: number;
 }) {
-  const { items, selectedItemIds, getSelectedTotalPrice } = useCart();
+  const { items, selectedItemIds, getSelectedSubtotalPrice, getSelectedDiscountAmount } = useCart();
 
   const selection = selectedItemIds === null ? items.map((i) => i.id) : selectedItemIds;
   const selectedItems = items.filter((item) => (selection || []).includes(item.id));
-  const subtotal = previewData?.subtotal ?? getSelectedTotalPrice();
-  const total = previewData?.totalAmount ?? subtotal;
-  const loyaltyDiscount = previewData?.loyaltyRedemption?.discount_amount ?? 0;
+  const subtotal = previewData?.subtotal ?? getSelectedSubtotalPrice();
+  const activeLoyaltyDiscount = previewData?.loyaltyRedemption?.discount_amount ?? loyaltyDiscount;
+  const bulkDiscount = previewData?.bulkDiscountAmount ?? getSelectedDiscountAmount();
   const couponDiscount = previewData
-    ? Math.max(0, previewData.discountAmount - loyaltyDiscount)
-    : 0;
-  const totalDiscount = couponDiscount + loyaltyDiscount;
-  const originalTotal = previewData ? total + totalDiscount : total;
-  const hasDiscountedTotal = previewData && totalDiscount > 0 && originalTotal > total;
+    ? Math.max(0, previewData.discountAmount - bulkDiscount - activeLoyaltyDiscount)
+    : appliedCouponDiscount;
+  const totalDiscount = bulkDiscount + couponDiscount + activeLoyaltyDiscount;
+  const total = previewData?.totalAmount ?? Math.max(0, subtotal - totalDiscount);
+  const originalTotal = total + totalDiscount;
+  const hasDiscountedTotal = totalDiscount > 0 && originalTotal > total;
+  const couponCode = previewData?.coupon_code ?? appliedCouponCode;
+  const effectiveLoyaltyPoints = previewData?.loyaltyRedemption?.effective_points ?? loyaltyPoints;
   const vatAmount =
     previewData?.vatAmount ??
     selectedItems.reduce(
-      (totalVat, item) =>
-        totalVat + calculateIncludedVat(item.price * item.quantity, item.tax_category?.rate),
+      (totalVat, item) => totalVat + calculateIncludedVat(item.line_total, item.tax_category?.rate),
       0,
     );
   const showVat = vatAmount > 0;
@@ -88,10 +99,21 @@ export default function OrderReview({
                   <p className="text-xs text-zinc-400 uppercase tracking-wider font-medium">
                     Qty: {item.quantity}
                   </p>
+                  {item.applied_discount && item.line_discount_amount > 0 && (
+                    <p className="text-[11px] font-medium text-primary-400">
+                      Bulk discount: {item.applied_discount.discount_value}% saved £
+                      {item.line_discount_amount.toFixed(2)}
+                    </p>
+                  )}
                 </div>
               </div>
               <span className="text-base font-semibold text-gray-900">
-                £{(item.price * item.quantity).toFixed(2)}
+                {item.line_discount_amount > 0 && (
+                  <span className="mr-2 text-xs font-medium text-zinc-400 line-through">
+                    £{item.line_subtotal.toFixed(2)}
+                  </span>
+                )}
+                £{item.line_total.toFixed(2)}
               </span>
             </div>
           ))}
@@ -109,17 +131,24 @@ export default function OrderReview({
             <span className="text-base font-semibold text-gray-900">£{subtotal.toFixed(2)}</span>
           </div>
 
-          {previewData && couponDiscount > 0 && (
+          {couponCode && couponDiscount > 0 && (
             <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
-              <span>Discount ({previewData.coupon_code})</span>
+              <span>Discount ({couponCode})</span>
               <span className="text-base font-semibold">-£{couponDiscount.toFixed(2)}</span>
             </div>
           )}
 
-          {previewData && loyaltyDiscount > 0 && (
+          {bulkDiscount > 0 && (
             <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
-              <span>Points ({previewData.loyaltyRedemption?.effective_points})</span>
-              <span className="text-base font-semibold">-£{loyaltyDiscount.toFixed(2)}</span>
+              <span>Bulk discount</span>
+              <span className="text-base font-semibold">-£{bulkDiscount.toFixed(2)}</span>
+            </div>
+          )}
+
+          {activeLoyaltyDiscount > 0 && (
+            <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
+              <span>Points ({effectiveLoyaltyPoints})</span>
+              <span className="text-base font-semibold">-£{activeLoyaltyDiscount.toFixed(2)}</span>
             </div>
           )}
 
@@ -138,12 +167,14 @@ export default function OrderReview({
                 )
               ) : (
                 <p className="text-[11px] text-zinc-400 font-medium italic">
-                  Calculated at next step
+                  Calculated after delivery address
                 </p>
               )}
-              <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
-                to United Kingdom
-              </p>
+              {previewData && (
+                <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
+                  to United Kingdom
+                </p>
+              )}
             </div>
           </div>
 

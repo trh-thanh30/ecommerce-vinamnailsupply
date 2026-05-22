@@ -48,11 +48,14 @@ export class CheckoutStateUseCase {
       throw new BadRequestError('Must select at least 1 product');
     }
 
-    const { selectedItems, subtotal } =
-      await this.cartService.getSelectedItemsWithTotals(
-        customerId,
-        dto.selected_item_ids,
-      );
+    const {
+      selectedItems,
+      subtotal,
+      discountAmount: bulkDiscountAmount = 0,
+    } = await this.cartService.getSelectedItemsWithTotals(
+      customerId,
+      dto.selected_item_ids,
+    );
 
     const address = await this.resolveCheckoutAddress(dto, customerId);
 
@@ -99,8 +102,8 @@ export class CheckoutStateUseCase {
 
     const shippingFee = selectedShippingOption?.total_price ?? 0;
 
-    let discountAmount = 0;
-    let productTaxDiscountAmount = 0;
+    let discountAmount = bulkDiscountAmount;
+    let productTaxDiscountAmount = bulkDiscountAmount;
     let finalShippingFee = shippingFee;
     let coupon: Coupon | null = null;
     let loyaltyRedemption: {
@@ -113,6 +116,8 @@ export class CheckoutStateUseCase {
     } | null = null;
 
     if (dto.coupon_code) {
+      this.validateBulkCouponStacking(selectedItems, dto.coupon_code);
+
       const result = await this.couponService.validateAndCalc(
         dto.coupon_code,
         customerId,
@@ -121,6 +126,7 @@ export class CheckoutStateUseCase {
         selectedItems.map((item) => ({
           product_id: item.product_id,
           category_id: item.product.category_id,
+          quantity: item.quantity,
           total_price:
             item.quantity *
             resolveEffectivePrice({
@@ -134,13 +140,16 @@ export class CheckoutStateUseCase {
         })),
       );
       coupon = result.coupon;
-      discountAmount = result.discountAmount;
-      productTaxDiscountAmount =
-        coupon.type === coupon_type.FREE_SHIP ? 0 : result.discountAmount;
+      discountAmount += result.discountAmount;
+      if (coupon.type !== coupon_type.FREE_SHIP) {
+        productTaxDiscountAmount += result.discountAmount;
+      }
       finalShippingFee = result.finalShippingFee;
     }
 
     if (dto.loyalty_points) {
+      this.validateBulkLoyaltyStacking(selectedItems);
+
       const { setting } =
         await this.loyaltyService.getCustomerLoyalty(customerId);
 
@@ -188,6 +197,7 @@ export class CheckoutStateUseCase {
     return {
       subtotal,
       discountAmount,
+      bulkDiscountAmount,
       finalShippingFee,
       vatAmount,
       totalAmount: grossTotalAmount,
@@ -421,6 +431,94 @@ export class CheckoutStateUseCase {
       dto.postal_code,
       dto.country,
     ].some((value) => value?.trim());
+  }
+
+  private validateBulkCouponStacking(
+    selectedItems: Array<{
+      applied_discount?: {
+        coupon_id: string;
+        code: string;
+        name: string;
+        allow_coupon_stacking?: boolean;
+        allow_loyalty_stacking?: boolean;
+      } | null;
+    }>,
+    couponCode: string,
+  ) {
+    const bulkDiscounts = this.getUniqueBulkDiscounts(selectedItems);
+    if (!bulkDiscounts.length) {
+      return;
+    }
+
+    const duplicateBulkCoupon = bulkDiscounts.find(
+      (discount) => discount.code.toLowerCase() === couponCode.toLowerCase(),
+    );
+
+    if (duplicateBulkCoupon) {
+      throw new BadRequestError(
+        `Coupon "${duplicateBulkCoupon.code}" is already applied as a quantity discount`,
+      );
+    }
+
+    const blockingDiscount = bulkDiscounts.find(
+      (discount) => !discount.allow_coupon_stacking,
+    );
+
+    if (blockingDiscount) {
+      throw new BadRequestError(
+        `Coupon codes cannot be combined with quantity discount "${blockingDiscount.name}"`,
+      );
+    }
+  }
+
+  private validateBulkLoyaltyStacking(
+    selectedItems: Array<{
+      applied_discount?: {
+        coupon_id: string;
+        code: string;
+        name: string;
+        allow_coupon_stacking?: boolean;
+        allow_loyalty_stacking?: boolean;
+      } | null;
+    }>,
+  ) {
+    const blockingDiscount = this.getUniqueBulkDiscounts(selectedItems).find(
+      (discount) => !discount.allow_loyalty_stacking,
+    );
+
+    if (blockingDiscount) {
+      throw new BadRequestError(
+        `Loyalty points cannot be combined with quantity discount "${blockingDiscount.name}"`,
+      );
+    }
+  }
+
+  private getUniqueBulkDiscounts(
+    selectedItems: Array<{
+      applied_discount?: {
+        coupon_id: string;
+        code: string;
+        name: string;
+        allow_coupon_stacking?: boolean;
+        allow_loyalty_stacking?: boolean;
+      } | null;
+    }>,
+  ) {
+    const discountByCouponId = new Map<
+      string,
+      NonNullable<(typeof selectedItems)[number]['applied_discount']>
+    >();
+
+    for (const item of selectedItems) {
+      const discount = item.applied_discount;
+      if (!discount || discountByCouponId.has(discount.coupon_id)) {
+        continue;
+      }
+
+      discountByCouponId.set(discount.coupon_id, discount);
+    }
+
+    return [...discountByCouponId.values()];
   }
 
   private async resolveAddress(

@@ -16,6 +16,7 @@ export class PreviewCheckoutUseCase {
       vatAmount,
       totalAmount,
       coupon,
+      bulkDiscountAmount,
       address,
       loyaltyRedemption,
       shippingQuote,
@@ -25,6 +26,7 @@ export class PreviewCheckoutUseCase {
     return {
       subtotal,
       discountAmount,
+      bulkDiscountAmount,
       shippingFee: finalShippingFee,
       vatAmount,
       totalAmount,
