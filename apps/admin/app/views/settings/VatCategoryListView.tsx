@@ -3,7 +3,10 @@
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
-import { useAdminTaxCategories } from '@/app/features/tax-categories/hooks/use-tax-categories';
+import {
+  useAdminTaxCategories,
+  useTaxProductionAudit,
+} from '@/app/features/tax-categories/hooks/use-tax-categories';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, type TaxCategory } from '@repo/shared';
@@ -13,6 +16,7 @@ import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
+  AlertTriangle,
   BadgePercent,
   CheckCircle2,
   Edit,
@@ -49,6 +53,12 @@ export function VatCategoryListView() {
   } = useTableControls();
   const debouncedSearch = useDebounce(searchQuery, 300);
   const { data = [], isLoading, isFetching, refetch } = useAdminTaxCategories();
+  const {
+    data: audit,
+    isLoading: isAuditLoading,
+    isFetching: isAuditFetching,
+    refetch: refetchAudit,
+  } = useTaxProductionAudit();
 
   const filteredCategories = useMemo(() => {
     const query = debouncedSearch.trim().toLowerCase();
@@ -115,6 +125,19 @@ export function VatCategoryListView() {
   }, [data]);
 
   const hasActiveFilters = Boolean(searchQuery.trim() || status !== 'ALL');
+  const auditState = audit?.ready ? 'pass' : 'review';
+  const auditTitle = audit?.ready ? 'VAT data audit passed' : 'VAT data audit needs review';
+  const activeDefaults = audit?.active_default_tax_category_count ?? 0;
+  const activeTaxCategories = audit?.active_tax_category_count ?? 0;
+  const productsMissingTaxCategory = audit?.active_products_missing_tax_category_count ?? 0;
+  const ordersVatEnabledWithZeroAmount = audit?.orders_vat_enabled_with_zero_amount_count ?? 0;
+  const orderItemsPositiveRateWithZeroAmount =
+    audit?.order_items_positive_rate_with_zero_amount_count ?? 0;
+  const auditIssuesCount =
+    (activeDefaults === 1 ? 0 : 1) +
+    (activeTaxCategories > 0 ? 0 : 1) +
+    ordersVatEnabledWithZeroAmount +
+    orderItemsPositiveRateWithZeroAmount;
   const filterControls = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value={status} onValueChange={setStatus}>
@@ -183,7 +206,7 @@ export function VatCategoryListView() {
             {item.is_active ? 'Active' : 'Inactive'}
           </span>
           {item.is_default && (
-            <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+            <span className="inline-flex items-center rounded-full border border-primary/20  px-2.5 py-0.5 text-xs font-semibold text-primary">
               Default
             </span>
           )}
@@ -266,10 +289,15 @@ export function VatCategoryListView() {
               variant="outline"
               className="flex w-full items-center justify-center gap-2 sm:w-auto"
               disabled={isFetching}
-              onClick={() => refetch()}
+              onClick={() => {
+                refetch();
+                refetchAudit();
+              }}
             >
-              <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
-              {isFetching ? 'Refreshing...' : 'Refresh'}
+              <RefreshCw
+                className={cn('h-4 w-4', (isFetching || isAuditFetching) && 'animate-spin')}
+              />
+              {isFetching || isAuditFetching ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Link href="/settings/vat/new" className="w-full sm:w-auto">
               <Button className="flex w-full items-center justify-center gap-2 sm:w-auto">
@@ -299,6 +327,93 @@ export function VatCategoryListView() {
           ))}
         </div>
 
+        <Card
+          className={cn(
+            'border shadow-sm',
+            auditState === 'pass'
+              ? 'border-emerald-200 bg-emerald-50/40'
+              : 'border-amber-200 bg-amber-50/50',
+          )}
+        >
+          <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <div
+                className={cn(
+                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-background',
+                  auditState === 'pass'
+                    ? 'border-emerald-200 text-emerald-700'
+                    : 'border-amber-200 text-amber-700',
+                )}
+              >
+                {auditState === 'pass' ? (
+                  <ShieldCheck className="h-4 w-4" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold leading-tight">{auditTitle}</h3>
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                      auditState === 'pass'
+                        ? 'border-emerald-200 bg-background text-emerald-700'
+                        : 'border-amber-200 bg-background text-amber-700',
+                    )}
+                  >
+                    {auditState === 'pass' ? 'Ready' : `${auditIssuesCount} issue(s)`}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Production data check for defaults, order VAT snapshots, and tax lines.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              {isAuditLoading ? (
+                <Skeleton className="h-8 w-full lg:w-96" />
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <AuditPill
+                    label="Default"
+                    value={activeDefaults}
+                    status={activeDefaults === 1 ? 'pass' : 'warn'}
+                  />
+                  <AuditPill
+                    label="Active"
+                    value={activeTaxCategories}
+                    status={activeTaxCategories > 0 ? 'pass' : 'warn'}
+                  />
+                  <AuditPill label="Missing VAT" value={productsMissingTaxCategory} status="info" />
+                  <AuditPill
+                    label="Zero VAT orders"
+                    value={ordersVatEnabledWithZeroAmount}
+                    status={ordersVatEnabledWithZeroAmount === 0 ? 'pass' : 'warn'}
+                  />
+                  <AuditPill
+                    label="Zero tax lines"
+                    value={orderItemsPositiveRateWithZeroAmount}
+                    status={orderItemsPositiveRateWithZeroAmount === 0 ? 'pass' : 'warn'}
+                  />
+                </div>
+              )}
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-full gap-2 text-xs lg:w-auto"
+                disabled={isAuditFetching}
+                onClick={() => refetchAudit()}
+              >
+                <RefreshCw className={cn('h-3.5 w-3.5', isAuditFetching && 'animate-spin')} />
+                Audit
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         <DataTableCard
           data={categories}
           columns={columns}
@@ -320,5 +435,32 @@ export function VatCategoryListView() {
         />
       </div>
     </ListLayOut>
+  );
+}
+
+function AuditPill({
+  label,
+  value,
+  status,
+}: {
+  label: string;
+  value: number;
+  status: 'pass' | 'warn' | 'info';
+}) {
+  const Icon = status === 'warn' ? AlertTriangle : CheckCircle2;
+
+  return (
+    <div
+      className={cn(
+        'inline-flex min-h-8 items-center gap-2 rounded-md border bg-background px-2.5 py-1 text-xs',
+        status === 'pass' && 'border-emerald-200 text-emerald-700',
+        status === 'warn' && 'border-amber-200 text-amber-700',
+        status === 'info' && 'border-sky-200 text-sky-700',
+      )}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" />
+      <span className="font-semibold tabular-nums">{value.toLocaleString()}</span>
+      <span className="text-muted-foreground">{label}</span>
+    </div>
   );
 }

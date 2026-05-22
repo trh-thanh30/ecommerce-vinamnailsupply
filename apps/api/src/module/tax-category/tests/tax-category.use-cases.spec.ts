@@ -2,6 +2,7 @@ import { ConflictError, NotFoundError } from 'app/common/response';
 import { AssertActiveTaxCategoryUseCase } from '../use-cases/assert-active-tax-category.use-case';
 import { CreateTaxCategoryUseCase } from '../use-cases/create-tax-category.use-case';
 import { GetDefaultTaxCategoryUseCase } from '../use-cases/get-default-tax-category.use-case';
+import { GetTaxProductionAuditUseCase } from '../use-cases/get-tax-production-audit.use-case';
 import { GetTaxCategoryUseCase } from '../use-cases/get-tax-category.use-case';
 import { ListActiveTaxCategoriesUseCase } from '../use-cases/list-active-tax-categories.use-case';
 import { ListAllTaxCategoriesUseCase } from '../use-cases/list-all-tax-categories.use-case';
@@ -26,6 +27,7 @@ function buildRepository() {
       findActiveById: jest.fn(),
       listActive: jest.fn(),
       listAll: jest.fn(),
+      getProductionAudit: jest.fn(),
     },
   };
 }
@@ -247,6 +249,23 @@ describe('Tax category use cases', () => {
       expect(new ListAllTaxCategoriesUseCase(repository as any).execute()).toBe(
         categories,
       );
+    });
+
+    it('delegates production audit to the repository', () => {
+      const { repository } = buildRepository();
+      const audit = {
+        active_default_tax_category_count: 1,
+        active_tax_category_count: 4,
+        active_products_missing_tax_category_count: 0,
+        orders_vat_enabled_with_zero_amount_count: 0,
+        order_items_positive_rate_with_zero_amount_count: 0,
+        ready: true,
+      };
+      repository.getProductionAudit.mockReturnValue(audit);
+
+      expect(
+        new GetTaxProductionAuditUseCase(repository as any).execute(),
+      ).toBe(audit);
     });
   });
 });

@@ -3,25 +3,27 @@ import { CheckoutStateUseCase } from '../use-cases/checkout-state.use-case';
 
 function buildUseCase(overrides?: {
   taxRate?: number;
+  itemTaxRates?: number[];
   withoutTaxCategory?: boolean;
   subtotal?: number;
   shippingFee?: number;
+  couponDiscountAmount?: number;
+  couponType?: 'FIXED_AMOUNT' | 'PERCENTAGE' | 'FREE_SHIP';
 }) {
-  const taxCategory = overrides?.withoutTaxCategory
-    ? null
-    : overrides?.taxRate === undefined
-      ? {
-          id: 'tax-standard',
-          code: 'STANDARD',
-          name: 'Standard VAT',
-          rate: 20,
-        }
-      : {
-          id: 'tax-custom',
-          code: 'CUSTOM',
-          name: 'Custom VAT',
-          rate: overrides.taxRate,
-        };
+  const resolveTaxCategory = (index: number) => {
+    if (overrides?.withoutTaxCategory) {
+      return null;
+    }
+
+    const rate = overrides?.itemTaxRates?.[index] ?? overrides?.taxRate ?? 20;
+
+    return {
+      id: `tax-${rate}-${index}`,
+      code: `VAT_${rate}_${index}`,
+      name: `${rate}% VAT`,
+      rate,
+    };
+  };
   const selectedItems = [
     {
       id: 'cart-item-1',
@@ -35,7 +37,7 @@ function buildUseCase(overrides?: {
         base_price: 22,
         sale_price: null,
         wholesale_price: null,
-        tax_category: taxCategory,
+        tax_category: resolveTaxCategory(0),
         is_physical: true,
         weight: null,
         length: null,
@@ -60,7 +62,7 @@ function buildUseCase(overrides?: {
         base_price: 310,
         sale_price: null,
         wholesale_price: null,
-        tax_category: taxCategory,
+        tax_category: resolveTaxCategory(1),
         is_physical: true,
         weight: null,
         length: null,
@@ -85,7 +87,7 @@ function buildUseCase(overrides?: {
         base_price: 60,
         sale_price: null,
         wholesale_price: null,
-        tax_category: taxCategory,
+        tax_category: resolveTaxCategory(2),
         is_physical: true,
         weight: null,
         length: null,
@@ -114,6 +116,17 @@ function buildUseCase(overrides?: {
     }),
   };
   const couponService = { validateAndCalc: jest.fn() };
+  if (overrides?.couponDiscountAmount !== undefined) {
+    couponService.validateAndCalc.mockResolvedValue({
+      coupon: {
+        id: 'coupon-id',
+        code: 'SAVE',
+        type: overrides.couponType ?? 'FIXED_AMOUNT',
+      },
+      discountAmount: overrides.couponDiscountAmount,
+      finalShippingFee: overrides.shippingFee ?? 0,
+    });
+  }
   const shippingService = {
     getShippingQuote: jest.fn().mockResolvedValue({
       options: [
@@ -224,5 +237,84 @@ describe('CheckoutStateUseCase VAT included', () => {
         }),
       ]),
     );
+  });
+
+  it('sets the order-level rate to 0 for mixed positive VAT rates while preserving item snapshots', async () => {
+    const { useCase } = buildUseCase({ itemTaxRates: [20, 5, 0] });
+
+    const result = await useCase.execute(checkoutDto, 'customer-id');
+
+    expect(result.vatAmount).toBe(18.43);
+    expect(result.vatSnapshot).toMatchObject({
+      vat_enabled: true,
+      vat_rate: 0,
+      vat_amount: 18.43,
+      tax_mode: tax_mode.INCLUDED,
+    });
+    expect(result.itemTaxSnapshots).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          cart_item_id: 'cart-item-1',
+          tax_rate: 20,
+          tax_amount: 3.67,
+        }),
+        expect.objectContaining({
+          cart_item_id: 'cart-item-2',
+          tax_rate: 5,
+          tax_amount: 14.76,
+        }),
+        expect.objectContaining({
+          cart_item_id: 'cart-item-3',
+          tax_rate: 0,
+          tax_amount: 0,
+        }),
+      ]),
+    );
+  });
+
+  it('allocates product discounts before extracting included VAT', async () => {
+    const { useCase } = buildUseCase({ couponDiscountAmount: 92 });
+
+    const result = await useCase.execute(
+      { ...checkoutDto, coupon_code: 'SAVE' },
+      'customer-id',
+    );
+
+    expect(result.discountAmount).toBe(92);
+    expect(result.totalAmount).toBe(300);
+    expect(result.vatAmount).toBe(50);
+    expect(result.itemTaxSnapshots).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          cart_item_id: 'cart-item-1',
+          tax_amount: 2.81,
+        }),
+        expect.objectContaining({
+          cart_item_id: 'cart-item-2',
+          tax_amount: 39.54,
+        }),
+        expect.objectContaining({
+          cart_item_id: 'cart-item-3',
+          tax_amount: 7.65,
+        }),
+      ]),
+    );
+  });
+
+  it('does not reduce product VAT for free shipping coupons', async () => {
+    const { useCase } = buildUseCase({
+      shippingFee: 10,
+      couponDiscountAmount: 10,
+      couponType: 'FREE_SHIP',
+    });
+
+    const result = await useCase.execute(
+      { ...checkoutDto, coupon_code: 'SHIPFREE' },
+      'customer-id',
+    );
+
+    expect(result.discountAmount).toBe(10);
+    expect(result.totalAmount).toBe(392);
+    expect(result.vatAmount).toBe(65.34);
   });
 });

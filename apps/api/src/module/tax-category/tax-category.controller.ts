@@ -19,6 +19,12 @@ export class TaxCategoryController {
   }
 
   @Roles([user_role.ADMIN, user_role.STAFF])
+  @Get('admin/audit')
+  getProductionAudit() {
+    return this.taxCategoryService.getProductionAudit();
+  }
+
+  @Roles([user_role.ADMIN, user_role.STAFF])
   @Get('admin')
   listAll() {
     return this.taxCategoryService.listAll();

@@ -21,6 +21,13 @@ export function useAdminTaxCategories() {
   });
 }
 
+export function useTaxProductionAudit() {
+  return useQuery({
+    queryKey: taxCategoryKeys.audit(),
+    queryFn: taxCategoryApi.getProductionAudit,
+  });
+}
+
 export function useTaxCategory(id: string) {
   return useQuery({
     queryKey: taxCategoryKeys.detail(id),
@@ -37,6 +44,7 @@ export function useCreateTaxCategory() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: taxCategoryKeys.list() });
       queryClient.invalidateQueries({ queryKey: taxCategoryKeys.adminList() });
+      queryClient.invalidateQueries({ queryKey: taxCategoryKeys.audit() });
     },
   });
 }
@@ -49,6 +57,7 @@ export function useUpdateTaxCategory(id: string) {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: taxCategoryKeys.list() });
       queryClient.invalidateQueries({ queryKey: taxCategoryKeys.adminList() });
+      queryClient.invalidateQueries({ queryKey: taxCategoryKeys.audit() });
       queryClient.setQueryData(taxCategoryKeys.detail(updated.id), updated);
     },
   });

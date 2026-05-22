@@ -43,6 +43,17 @@ describe('getInvoiceVatLine', () => {
     });
   });
 
+  it('does not render the synthetic 0% order rate used for mixed VAT rates', () => {
+    expect(
+      getInvoiceVatLine({
+        order: { ...order, vat_rate: new Prisma.Decimal(0) },
+      }),
+    ).toEqual({
+      label: 'VAT',
+      amount: 65.33,
+    });
+  });
+
   it('does not show VAT when the snapshot is disabled', () => {
     expect(
       getInvoiceVatLine({ order: { ...order, vat_enabled: false } }),
