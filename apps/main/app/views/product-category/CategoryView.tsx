@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
 import { cn, getGridClasses } from '@/lib/utils';
@@ -12,6 +12,7 @@ import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
+import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 
 import { useCategoryBySlug, useCategories } from '@/app/hooks/useCategory';
@@ -80,7 +81,13 @@ export default function CategoryView({ slug }: { slug: string }) {
     [subCategories],
   );
 
-  const { data: productsData, isLoading } = useProducts(
+  const {
+    data: productsData,
+    isLoading,
+    isFetching,
+    isError: isProductsError,
+    error: productsError,
+  } = useProducts(
     {
       page: currentPage,
       limit: itemsPerPage,
@@ -100,6 +107,27 @@ export default function CategoryView({ slug }: { slug: string }) {
   const totalItems = productsData?.pagination.total || 0;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const isPageLoading = isCategoryLoading || isLoading;
+
+  const handleFilterStateChange = useCallback((filters: AdvancedFilters) => {
+    setAdvancedFilters(filters);
+  }, []);
+
+  const resetToFirstPage = useCallback(() => {
+    setCurrentPage(1);
+  }, []);
+
+  const closeMoreFilters = useCallback(() => {
+    setIsMoreFiltersOpen(false);
+  }, []);
+
+  const { applyFilters, isApplyingFilters } = useFilterApplication({
+    isFetching,
+    isError: isProductsError,
+    error: productsError,
+    onApply: handleFilterStateChange,
+    onBeforeApply: resetToFirstPage,
+    onSuccess: closeMoreFilters,
+  });
 
   if (isCategoryLoading) {
     return <div className="min-h-screen bg-white" />;
@@ -165,7 +193,7 @@ export default function CategoryView({ slug }: { slug: string }) {
             onSortSelect={setSortValue}
             categoryOptions={categoryOptions}
             advancedFilters={advancedFilters}
-            setAdvancedFilters={setAdvancedFilters}
+            setAdvancedFilters={applyFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
           />
 
@@ -173,9 +201,12 @@ export default function CategoryView({ slug }: { slug: string }) {
             isOpen={isMoreFiltersOpen}
             onClose={() => setIsMoreFiltersOpen(false)}
             initialFilters={advancedFilters}
-            onApply={(filters) => setAdvancedFilters(filters)}
+            onApply={applyFilters}
             categoryOptions={categoryOptions}
-            isLoading={isPageLoading}
+            priceRange={productsData?.meta?.priceRange}
+            isLoading={isApplyingFilters}
+            closeOnApply={false}
+            applyOnClear
           />
 
           {/* Product Grid matching home page ProductCard styling */}

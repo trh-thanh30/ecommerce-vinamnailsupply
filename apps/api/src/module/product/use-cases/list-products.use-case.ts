@@ -11,6 +11,14 @@ import {
 export class ListProductsUseCase {
   constructor(private readonly productRepository: ProductRepository) {}
 
+  private omitPriceRangeFilter(
+    where: Prisma.ProductWhereInput,
+  ): Prisma.ProductWhereInput {
+    const { base_price: _basePrice, ...rest } = where;
+    void _basePrice;
+    return rest;
+  }
+
   async execute(
     query: {
       where: Record<string, unknown>;
@@ -22,7 +30,7 @@ export class ListProductsUseCase {
   ) {
     const { where, skip, take, orderBy } = query;
     const canFilterStatus = canAccessInactiveProducts(currentUser);
-    const { in_stock_only, ...baseWhere } = where;
+    const { has_brand, in_stock_only, ...baseWhere } = where;
 
     // If filtering by category_id, expand to include all descendant categories
     let expandedWhere = { ...baseWhere };
@@ -63,6 +71,7 @@ export class ListProductsUseCase {
             },
           ]
         : []),
+      ...(has_brand ? [{ brand_id: { not: null } }] : []),
     ];
 
     const statusFilter =
@@ -85,6 +94,10 @@ export class ListProductsUseCase {
       take,
       orderBy,
     });
+    const priceRangeWhere = this.omitPriceRangeFilter(finalWhere);
+    const priceRangeAggregate =
+      await this.productRepository.aggregatePriceRange(priceRangeWhere);
+    const maxPrice = Number(priceRangeAggregate._max.base_price ?? 0);
 
     return {
       data: data.map((product) =>
@@ -95,6 +108,12 @@ export class ListProductsUseCase {
         page: Math.floor(skip / take) + 1,
         limit: take,
         totalPages: Math.ceil(total / take),
+      },
+      meta: {
+        priceRange: {
+          min: 0,
+          max: Math.ceil(maxPrice),
+        },
       },
     };
   }

@@ -5,6 +5,7 @@ import { toSlug } from 'common/helpers/string.util';
 import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
 import { TagService } from '../../tag/tag.service';
+import { TaxCategoryService } from '../../tax-category/tax-category.service';
 import { UpdateProductDto } from '../dto/update-product.dto';
 import { ProductRepository } from '../repository/product.repository';
 import {
@@ -22,6 +23,7 @@ export class UpdateProductUseCase {
     private readonly assetsService: AssetsService,
     private readonly tagService: TagService,
     private readonly inventoryService: InventoryService,
+    private readonly taxCategoryService: TaxCategoryService,
   ) {}
 
   async execute(
@@ -72,6 +74,9 @@ export class UpdateProductUseCase {
         effectiveDto.height ??
         (product.height ? Number(product.height) : undefined),
       parcel_type: effectiveDto.parcel_type ?? product.parcel_type ?? undefined,
+      is_liquid: effectiveDto.is_liquid ?? product.is_liquid,
+      is_big_size: effectiveDto.is_big_size ?? product.is_big_size,
+      is_flammable: effectiveDto.is_flammable ?? product.is_flammable,
     });
 
     const name = effectiveDto.name?.trim() || undefined;
@@ -102,13 +107,21 @@ export class UpdateProductUseCase {
       category_name = category.name;
     }
 
-    let brand_name = product.brand_name;
+    const shouldUpdateBrand = Object.prototype.hasOwnProperty.call(
+      effectiveDto,
+      'brand_id',
+    );
+    let brand_name = shouldUpdateBrand ? null : product.brand_name;
     if (effectiveDto.brand_id && effectiveDto.brand_id !== product.brand_id) {
       const brand = await this.productRepository.findBrandById(
         effectiveDto.brand_id,
       );
       if (!brand) throw new NotFoundError('Brand not found');
       brand_name = brand.name;
+    }
+
+    if (effectiveDto.tax_category_id) {
+      await this.taxCategoryService.assertActive(effectiveDto.tax_category_id);
     }
 
     const finalImagesKeys = Array.isArray(effectiveDto.images)
@@ -150,6 +163,7 @@ export class UpdateProductUseCase {
           height: effectiveDto.height,
           parcel_type: effectiveDto.parcel_type,
           is_liquid: effectiveDto.is_liquid,
+          is_big_size: effectiveDto.is_big_size,
           is_flammable: effectiveDto.is_flammable,
           no_free_shipping: effectiveDto.no_free_shipping,
           status: effectiveDto.status,
@@ -164,8 +178,13 @@ export class UpdateProductUseCase {
             category: { connect: { id: effectiveDto.category_id } },
             category_name,
           }),
-          ...(effectiveDto.brand_id && {
-            brand: { connect: { id: effectiveDto.brand_id } },
+          ...(effectiveDto.tax_category_id && {
+            tax_category: { connect: { id: effectiveDto.tax_category_id } },
+          }),
+          ...(shouldUpdateBrand && {
+            brand: effectiveDto.brand_id
+              ? { connect: { id: effectiveDto.brand_id } }
+              : { disconnect: true },
             brand_name,
           }),
           ...(resolvedTags && {
@@ -195,6 +214,7 @@ export class UpdateProductUseCase {
       }
 
       const freshProduct = await this.productRepository.findFullById(id, tx);
+
       return serializeProduct(freshProduct!, user.customer_tier);
     });
   }

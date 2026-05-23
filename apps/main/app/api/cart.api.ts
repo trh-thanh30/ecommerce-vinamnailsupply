@@ -13,7 +13,6 @@ export interface UpdateCartItemDto {
 export const cartApi = {
   getCart: async () => {
     const response = await http.get('/cart');
-    console.log(response.data.data);
     return response.data.data;
   },
 

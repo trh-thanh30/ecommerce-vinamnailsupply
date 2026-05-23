@@ -31,7 +31,13 @@ export default function ProductDetailView() {
     | undefined
   >();
 
-  const { data: product, isLoading, error } = useProductBySlug(slug);
+  const {
+    data: product,
+    isLoading,
+    error,
+  } = useProductBySlug(slug, {
+    includeDiscount: true,
+  });
 
   if (isLoading) {
     return <ProductDetailSkeleton />;

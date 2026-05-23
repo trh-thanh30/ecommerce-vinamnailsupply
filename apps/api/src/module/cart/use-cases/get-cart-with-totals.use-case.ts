@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { calculateCartSubtotal } from './cart-business-rules';
 import { GetCartUseCase } from './get-cart.use-case';
 
 @Injectable()
@@ -9,12 +8,13 @@ export class GetCartWithTotalsUseCase {
 
   async execute(customerId: string, tx?: Prisma.TransactionClient) {
     const cart = await this.getCartUseCase.execute(customerId, tx);
-    const customerTier = await this.getCartUseCase.getCustomerTier(
-      customerId,
-      tx,
-    );
-    const subtotal = calculateCartSubtotal(cart.items, customerTier);
+    const subtotal = cart.summary.subtotal;
 
-    return { cart, subtotal };
+    return {
+      cart,
+      subtotal,
+      discountAmount: cart.summary.discount_amount,
+      total: cart.summary.total,
+    };
   }
 }

@@ -6,6 +6,7 @@ import {
   customer_tier,
   order_status,
   out_of_stock_action,
+  tax_mode,
 } from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { OrderRepository } from '../repository/order.repository';
@@ -32,11 +33,30 @@ export class CreateOrderUseCase {
     discountAmount: number,
     finalShippingFee: number,
     totalAmount: number,
+    vatSnapshot?: {
+      vat_enabled: boolean;
+      vat_rate: number;
+      vat_label: string;
+      vat_amount: number;
+      tax_mode: tax_mode;
+    },
+    itemTaxSnapshots: Array<{
+      cart_item_id: string;
+      tax_category_id: string | null;
+      tax_category_code: string | null;
+      tax_category_name: string | null;
+      tax_rate: number;
+      tax_amount: number;
+      tax_label: string;
+    }> = [],
     note?: string,
     tx?: Prisma.TransactionClient,
     outOfStockAction?: out_of_stock_action,
   ) {
     const customerTier = await this.getCustomerTier(customerId, tx);
+    const itemTaxByCartItemId = new Map(
+      itemTaxSnapshots.map((snapshot) => [snapshot.cart_item_id, snapshot]),
+    );
 
     return this.orderRepository.create(
       {
@@ -54,6 +74,11 @@ export class CreateOrderUseCase {
         subtotal: new Prisma.Decimal(subtotal),
         discount_amount: new Prisma.Decimal(discountAmount),
         shipping_fee: new Prisma.Decimal(finalShippingFee),
+        vat_enabled: vatSnapshot?.vat_enabled ?? false,
+        vat_rate: new Prisma.Decimal(vatSnapshot?.vat_rate ?? 0),
+        vat_label: vatSnapshot?.vat_label || 'VAT',
+        vat_amount: new Prisma.Decimal(vatSnapshot?.vat_amount ?? 0),
+        tax_mode: vatSnapshot?.tax_mode ?? tax_mode.INCLUDED,
         total_amount: new Prisma.Decimal(totalAmount),
         note: note ?? null,
         out_of_stock_action:
@@ -68,6 +93,7 @@ export class CreateOrderUseCase {
               wholesalePrice: item.product.wholesale_price,
               customerTier,
             });
+            const taxSnapshot = itemTaxByCartItemId.get(item.id);
 
             return {
               product_id: item.product_id,
@@ -82,6 +108,12 @@ export class CreateOrderUseCase {
               unit_price: new Prisma.Decimal(unitPrice),
               quantity: item.quantity,
               total_price: new Prisma.Decimal(unitPrice * item.quantity),
+              tax_category_id: taxSnapshot?.tax_category_id ?? null,
+              tax_category_code: taxSnapshot?.tax_category_code ?? null,
+              tax_category_name: taxSnapshot?.tax_category_name ?? null,
+              tax_rate: new Prisma.Decimal(taxSnapshot?.tax_rate ?? 0),
+              tax_amount: new Prisma.Decimal(taxSnapshot?.tax_amount ?? 0),
+              tax_label: taxSnapshot?.tax_label ?? 'VAT',
             };
           }),
         },

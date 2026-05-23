@@ -22,9 +22,15 @@ export class CreateProductDto {
   @IsNotEmpty({ message: 'Category ID is required' })
   category_id: string;
 
+  @ApiProperty({ description: 'Tax category ID', example: 'uuid' })
+  @IsUUID('4', { message: 'Invalid tax category ID' })
+  @IsNotEmpty({ message: 'Tax category is required' })
+  tax_category_id: string;
+
   @ApiPropertyOptional({ description: 'Brand ID', example: 'uuid' })
+  @Transform(({ value }) => (value === '' ? null : value))
   @IsOptional()
-  brand_id?: string;
+  brand_id?: string | null;
 
   @ApiProperty({ description: 'Product name', example: 'Product A' })
   @IsString()
@@ -135,6 +141,16 @@ export class CreateProductDto {
   @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   is_liquid?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Is big size product that requires weight/dimensions based shipping',
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  is_big_size?: boolean;
 
   @ApiPropertyOptional({ description: 'Is flammable product', default: false })
   @IsBoolean()

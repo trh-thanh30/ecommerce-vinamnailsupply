@@ -3,22 +3,18 @@
 
 import { Toaster, setOnUnauthenticated, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useSetAtom } from 'jotai';
 import { useEffect, useState } from 'react';
 import { accessTokenAtom } from './store/auth';
 
 function AuthInitializer() {
-  const token = useAtomValue(accessTokenAtom);
   const setAccessToken = useSetAtom(accessTokenAtom);
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    tokenStore.set(token);
-  }, [token]);
-
-  useEffect(() => {
     const handler = () => {
       setAccessToken(null);
+      tokenStore.clear();
       queryClient.removeQueries({ queryKey: ['user'] });
     };
 

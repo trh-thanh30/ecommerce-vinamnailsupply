@@ -79,6 +79,13 @@ export class BrandController {
     return this.brandService.getStats();
   }
 
+  @Public()
+  @Get('slug/:slug')
+  @ApiOperation({ summary: 'Get brand by slug' })
+  findBySlug(@Param('slug') slug: string) {
+    return this.brandService.findBySlug(slug);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get brand by ID' })
   findOne(@Param('id') id: string) {

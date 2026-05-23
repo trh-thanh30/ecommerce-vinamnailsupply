@@ -53,6 +53,13 @@ export interface ShippingSetting {
   name: string;
   free_shipping_enabled: boolean;
   free_shipping_min_order_value: number | string;
+  regular_shipping_enabled: boolean;
+  regular_shipping_fee: number | string;
+  regular_free_shipping_min_order_value: number | string;
+  combine_regular_fee_with_measured: boolean;
+  liquid_shipping_enabled: boolean;
+  liquid_shipping_fee_per_package: number | string;
+  liquid_units_per_package: number;
   is_default: boolean;
   created_at: string | Date;
   updated_at: string | Date;
@@ -60,7 +67,17 @@ export interface ShippingSetting {
 
 export type CreateShippingSettingPayload = Pick<
   ShippingSetting,
-  'name' | 'free_shipping_enabled' | 'free_shipping_min_order_value' | 'is_default'
+  | 'name'
+  | 'free_shipping_enabled'
+  | 'free_shipping_min_order_value'
+  | 'regular_shipping_enabled'
+  | 'regular_shipping_fee'
+  | 'regular_free_shipping_min_order_value'
+  | 'combine_regular_fee_with_measured'
+  | 'liquid_shipping_enabled'
+  | 'liquid_shipping_fee_per_package'
+  | 'liquid_units_per_package'
+  | 'is_default'
 >;
 
 export type UpdateShippingSettingPayload = Partial<CreateShippingSettingPayload>;

@@ -70,7 +70,9 @@ export class RefreshTokenUseCase extends BaseUseCase<
         throw new UnauthorizedError('Invalid refresh token for this app');
       }
 
-      // 3. Generate new token pair
+      // 3. Generate a fresh access token but keep the refresh token stable.
+      // Rotating the refresh token on every refresh can invalidate another
+      // in-flight refresh request from a second tab and force a logout.
       const tokens = this.tokenService.generateTokenPair({
         id: user.id,
         email: user.email,
@@ -80,13 +82,10 @@ export class RefreshTokenUseCase extends BaseUseCase<
         status: user.status,
       });
 
-      // 4. Update refresh token in database
-      await this.prismaService.user.update({
-        where: { id: user.id },
-        data: { refresh_token: tokens.refresh_token },
-      });
-
-      return tokens;
+      return {
+        access_token: tokens.access_token,
+        refresh_token: refreshToken,
+      };
     } catch (error) {
       if (error instanceof UnauthorizedError) {
         throw error;

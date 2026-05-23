@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from './alert-dialog';
 import { Button } from './button';
+import { cn } from './lib/utils';
 
 interface ConfirmDialogProps {
   title: string;
@@ -21,6 +22,13 @@ interface ConfirmDialogProps {
   confirmText?: string;
   cancelText?: string;
   variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  contentClassName?: string;
+  titleClassName?: string;
+  cancelClassName?: string;
+  confirmClassName?: string;
+  secondaryActionText?: string;
+  onSecondaryAction?: () => void | Promise<void>;
+  secondaryActionClassName?: string;
   // Controlled mode
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -36,6 +44,13 @@ export function ConfirmDialog({
   confirmText = 'Confirm',
   cancelText = 'Cancel',
   variant = 'destructive',
+  contentClassName,
+  titleClassName,
+  cancelClassName,
+  confirmClassName,
+  secondaryActionText,
+  onSecondaryAction,
+  secondaryActionClassName,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: ConfirmDialogProps) {
@@ -48,6 +63,12 @@ export function ConfirmDialog({
   const handleConfirm = async (e: React.MouseEvent) => {
     e.preventDefault();
     await onConfirm();
+    setOpen(false);
+  };
+
+  const handleSecondaryAction = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    await onSecondaryAction?.();
     setOpen(false);
   };
 
@@ -69,23 +90,39 @@ export function ConfirmDialog({
         </AlertDialogTrigger>
       )}
       <AlertDialogContent
+        className={contentClassName}
         data-confirm-dialog-content="true"
         onClick={(event) => event.stopPropagation()}
         onMouseDown={(event) => event.stopPropagation()}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogTitle className={titleClassName}>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <Button className="cursor-pointer" variant="outline">
+            <Button className={cn('cursor-pointer', cancelClassName)} variant="outline">
               {cancelText}
             </Button>
           </AlertDialogCancel>
+          {secondaryActionText && onSecondaryAction && (
+            <AlertDialogAction asChild>
+              <Button
+                className={cn('cursor-pointer', secondaryActionClassName)}
+                variant="outline"
+                onClick={handleSecondaryAction}
+              >
+                {secondaryActionText}
+              </Button>
+            </AlertDialogAction>
+          )}
           <AlertDialogAction asChild>
-            <Button className="cursor-pointer" variant={variant} onClick={handleConfirm}>
+            <Button
+              className={cn('cursor-pointer', confirmClassName)}
+              variant={variant}
+              onClick={handleConfirm}
+            >
               {confirmText}
             </Button>
           </AlertDialogAction>

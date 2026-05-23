@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import {
-  assertAvailableQuantity,
-  calculateCartSubtotal,
-} from './cart-business-rules';
+import { assertAvailableQuantity } from './cart-business-rules';
+import { CartPromotionService } from './cart-promotion.service';
 import { GetCartUseCase } from './get-cart.use-case';
 
 @Injectable()
 export class GetSelectedItemsWithTotalsUseCase {
-  constructor(private readonly getCartUseCase: GetCartUseCase) {}
+  constructor(
+    private readonly getCartUseCase: GetCartUseCase,
+    private readonly cartPromotionService: CartPromotionService,
+  ) {}
 
   async execute(
     customerId: string,
@@ -17,11 +18,6 @@ export class GetSelectedItemsWithTotalsUseCase {
     tx?: Prisma.TransactionClient,
   ) {
     const cart = await this.getCartUseCase.execute(customerId, tx);
-    const customerTier = await this.getCartUseCase.getCustomerTier(
-      customerId,
-      tx,
-    );
-
     if (!cart.items.length) {
       throw new NotFoundError('Cart is empty');
     }
@@ -45,8 +41,35 @@ export class GetSelectedItemsWithTotalsUseCase {
       assertAvailableQuantity(item.variant ?? item.product, item.quantity);
     }
 
-    const subtotal = calculateCartSubtotal(selectedItems, customerTier);
+    const customerTier = await this.getCartUseCase.getCustomerTier(
+      customerId,
+      tx,
+    );
+    const selectedCart =
+      await this.cartPromotionService.applyProductQuantityDiscounts(
+        {
+          ...cart,
+          items: selectedItems,
+        },
+        customerTier,
+        customerId,
+      );
 
-    return { cart, selectedItems, subtotal };
+    const subtotal = selectedCart.items.reduce(
+      (sum, item) => sum + (item.line_subtotal ?? 0),
+      0,
+    );
+    const discountAmount = selectedCart.items.reduce(
+      (sum, item) => sum + (item.line_discount_amount ?? 0),
+      0,
+    );
+
+    return {
+      cart,
+      selectedItems: selectedCart.items,
+      subtotal,
+      discountAmount,
+      total: Math.max(0, subtotal - discountAmount),
+    };
   }
 }

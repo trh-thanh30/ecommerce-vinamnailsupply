@@ -35,9 +35,13 @@ type ShippingSettingDialogProps = {
 export function ShippingSettingsSummary() {
   const { data: setting, isLoading } = useShippingSetting();
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isListOpen, setIsListOpen] = useState(false);
   const isEnabled = setting?.free_shipping_enabled ?? true;
-  const threshold = Number(setting?.free_shipping_min_order_value ?? 50);
+  const regularEnabled = setting?.regular_shipping_enabled ?? true;
+  const regularFee = Number(setting?.regular_shipping_fee ?? 8);
+  const regularThreshold = Number(setting?.regular_free_shipping_min_order_value ?? 150);
+  const liquidEnabled = setting?.liquid_shipping_enabled ?? true;
+  const liquidFee = Number(setting?.liquid_shipping_fee_per_package ?? 8);
+  const liquidUnits = Number(setting?.liquid_units_per_package ?? 4);
 
   return (
     <>
@@ -48,7 +52,7 @@ export function ShippingSettingsSummary() {
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-semibold">Free Shipping</p>
+              <p className="text-sm font-semibold">Shipping Policy</p>
               <Badge variant={isEnabled ? 'default' : 'secondary'}>
                 {isEnabled ? 'Enabled' : 'Disabled'}
               </Badge>
@@ -58,31 +62,25 @@ export function ShippingSettingsSummary() {
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               {isLoading
-                ? 'Loading free shipping settings...'
-                : isEnabled
-                  ? `Orders unlock free shipping at £${threshold.toFixed(2)}, except products marked No free shipping.`
-                  : 'Order-value free shipping is currently disabled.'}
+                ? 'Loading shipping settings...'
+                : regularEnabled
+                  ? `Regular products ship for £${regularFee.toFixed(2)} and become free from £${regularThreshold.toFixed(2)}. Liquid ${liquidEnabled ? `ships for £${liquidFee.toFixed(2)} per ${liquidUnits} units.` : 'shipping is disabled.'}`
+                  : isEnabled
+                    ? 'Regular flat shipping is disabled. Order-value free shipping remains enabled.'
+                    : 'Regular flat shipping and order-value free shipping are disabled.'}
             </p>
           </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto"
-            type="button"
-            onClick={() => setIsListOpen(true)}
-          >
-            View All History
-          </Button>
           <Button className="w-full sm:w-auto" type="button" onClick={() => setIsFormOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
-            Create Free Shipping
+            Create Shipping Setting
           </Button>
         </div>
       </div>
 
+      <ShippingSettingHistoryTable />
       <ShippingSettingFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
-      <ShippingSettingListDialog open={isListOpen} onOpenChange={setIsListOpen} />
     </>
   );
 }
@@ -93,7 +91,14 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
   const toast = useToast();
   const [name, setName] = useState('');
   const [enabled, setEnabled] = useState(true);
-  const [threshold, setThreshold] = useState(50);
+  const [threshold, setThreshold] = useState(150);
+  const [regularEnabled, setRegularEnabled] = useState(true);
+  const [regularFee, setRegularFee] = useState(8);
+  const [regularThreshold, setRegularThreshold] = useState(150);
+  const [combineRegularFeeWithMeasured, setCombineRegularFeeWithMeasured] = useState(false);
+  const [liquidEnabled, setLiquidEnabled] = useState(true);
+  const [liquidFee, setLiquidFee] = useState(8);
+  const [liquidUnits, setLiquidUnits] = useState(4);
   const [isDefault, setIsDefault] = useState(false);
   const isEditing = Boolean(setting);
   const isPending = createSetting.isPending || updateSetting.isPending;
@@ -102,7 +107,14 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
     if (!open) return;
     setName(setting?.name ?? '');
     setEnabled(setting?.free_shipping_enabled ?? true);
-    setThreshold(Number(setting?.free_shipping_min_order_value ?? 50));
+    setThreshold(Number(setting?.free_shipping_min_order_value ?? 150));
+    setRegularEnabled(setting?.regular_shipping_enabled ?? true);
+    setRegularFee(Number(setting?.regular_shipping_fee ?? 8));
+    setRegularThreshold(Number(setting?.regular_free_shipping_min_order_value ?? 150));
+    setCombineRegularFeeWithMeasured(setting?.combine_regular_fee_with_measured ?? false);
+    setLiquidEnabled(setting?.liquid_shipping_enabled ?? true);
+    setLiquidFee(Number(setting?.liquid_shipping_fee_per_package ?? 8));
+    setLiquidUnits(Number(setting?.liquid_units_per_package ?? 4));
     setIsDefault(setting?.is_default ?? false);
   }, [open, setting]);
 
@@ -113,20 +125,27 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
       name: name.trim(),
       free_shipping_enabled: enabled,
       free_shipping_min_order_value: threshold,
+      regular_shipping_enabled: regularEnabled,
+      regular_shipping_fee: regularFee,
+      regular_free_shipping_min_order_value: regularThreshold,
+      combine_regular_fee_with_measured: combineRegularFeeWithMeasured,
+      liquid_shipping_enabled: liquidEnabled,
+      liquid_shipping_fee_per_package: liquidFee,
+      liquid_units_per_package: liquidUnits,
       is_default: isDefault,
     };
 
     try {
       if (setting) {
         await updateSetting.mutateAsync({ id: setting.id, payload });
-        toast.success('Free shipping setting updated successfully');
+        toast.success('Shipping setting updated successfully');
       } else {
         await createSetting.mutateAsync(payload);
-        toast.success('Free shipping setting created successfully');
+        toast.success('Shipping setting created successfully');
       }
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to save free shipping setting');
+      toast.error(error instanceof Error ? error.message : 'Failed to save shipping setting');
     }
   };
 
@@ -134,9 +153,11 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Edit Free Shipping' : 'Create Free Shipping'}</DialogTitle>
+          <DialogTitle>
+            {isEditing ? 'Edit Shipping Setting' : 'Create Shipping Setting'}
+          </DialogTitle>
           <DialogDescription>
-            Configure an order value free shipping rule and optionally make it the active default.
+            Configure regular product shipping, measured shipping behavior, and the active default.
           </DialogDescription>
         </DialogHeader>
         <form id="shipping-setting-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -148,11 +169,11 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
               maxLength={120}
               disabled={isPending}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Default free shipping"
+              placeholder="Default shipping policy"
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="shipping-setting-threshold">Minimum order value</Label>
+            <Label htmlFor="shipping-setting-threshold">Legacy free shipping threshold</Label>
             <Input
               id="shipping-setting-threshold"
               type="number"
@@ -178,11 +199,114 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
               onChange={(event) => setEnabled(event.target.checked)}
             />
           </label>
+          <div className="grid grid-cols-1 gap-4 rounded-md border border-border p-3 sm:grid-cols-2">
+            <label className="flex items-center justify-between gap-4 sm:col-span-2">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-foreground">
+                  Enable regular product shipping
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  Applies to products that are not liquid, flammable, or big size.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
+                checked={regularEnabled}
+                disabled={isPending}
+                onChange={(event) => setRegularEnabled(event.target.checked)}
+              />
+            </label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="regular-shipping-fee">Regular shipping fee</Label>
+              <Input
+                id="regular-shipping-fee"
+                type="number"
+                min={0}
+                step="0.01"
+                value={regularFee}
+                disabled={isPending || !regularEnabled}
+                onChange={(event) => setRegularFee(Number(event.target.value))}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="regular-free-threshold">Free regular shipping from</Label>
+              <Input
+                id="regular-free-threshold"
+                type="number"
+                min={0}
+                step="0.01"
+                value={regularThreshold}
+                disabled={isPending || !regularEnabled}
+                onChange={(event) => setRegularThreshold(Number(event.target.value))}
+              />
+            </div>
+            <label className="flex items-center justify-between gap-4 sm:col-span-2">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-foreground">
+                  Add regular fee with measured shipping
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  When enabled, mixed carts can add the regular fee on top of weight-based shipping.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
+                checked={combineRegularFeeWithMeasured}
+                disabled={isPending}
+                onChange={(event) => setCombineRegularFeeWithMeasured(event.target.checked)}
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 gap-4 rounded-md border border-border p-3 sm:grid-cols-2">
+            <label className="flex items-center justify-between gap-4 sm:col-span-2">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-foreground">
+                  Enable liquid package shipping
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  Liquid products use package fee instead of weight-based rates.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
+                checked={liquidEnabled}
+                disabled={isPending}
+                onChange={(event) => setLiquidEnabled(event.target.checked)}
+              />
+            </label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="liquid-shipping-fee">Liquid fee per package</Label>
+              <Input
+                id="liquid-shipping-fee"
+                type="number"
+                min={0}
+                step="0.01"
+                value={liquidFee}
+                disabled={isPending || !liquidEnabled}
+                onChange={(event) => setLiquidFee(Number(event.target.value))}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="liquid-units-per-package">Liquid units per package</Label>
+              <Input
+                id="liquid-units-per-package"
+                type="number"
+                min={1}
+                step="1"
+                value={liquidUnits}
+                disabled={isPending || !liquidEnabled}
+                onChange={(event) => setLiquidUnits(Number(event.target.value))}
+              />
+            </div>
+          </div>
           <label className="flex items-center justify-between gap-4 rounded-md border border-border px-3 py-2">
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">Set as default</span>
               <span className="block text-xs text-muted-foreground">
-                Checkout and cart quotes use the default free shipping rule.
+                Checkout and cart quotes use the default shipping policy.
               </span>
             </span>
             <input
@@ -206,7 +330,15 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
           <Button
             form="shipping-setting-form"
             type="submit"
-            disabled={isPending || name.trim().length === 0 || threshold < 0}
+            disabled={
+              isPending ||
+              name.trim().length === 0 ||
+              threshold < 0 ||
+              regularFee < 0 ||
+              regularThreshold < 0 ||
+              liquidFee < 0 ||
+              liquidUnits < 1
+            }
           >
             {isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -221,14 +353,8 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
   );
 }
 
-function ShippingSettingListDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const { data, isLoading } = useShippingSettings(open);
+function ShippingSettingHistoryTable() {
+  const { data, isLoading } = useShippingSettings();
   const settings = Array.isArray(data) ? data : [];
   const setDefault = useSetDefaultShippingSetting();
   const deleteSetting = useDeleteShippingSetting();
@@ -238,7 +364,7 @@ function ShippingSettingListDialog({
   const handleSetDefault = async (setting: ShippingSetting) => {
     try {
       await setDefault.mutateAsync(setting.id);
-      toast.success('Default free shipping setting updated');
+      toast.success('Default shipping setting updated');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to set default setting');
     }
@@ -247,7 +373,7 @@ function ShippingSettingListDialog({
   const handleDelete = async (setting: ShippingSetting) => {
     try {
       await deleteSetting.mutateAsync(setting.id);
-      toast.success('Free shipping setting deleted');
+      toast.success('Shipping setting deleted');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to delete setting');
     }
@@ -255,20 +381,22 @@ function ShippingSettingListDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>Free Shipping History</DialogTitle>
-            <DialogDescription>
-              Review, edit, delete, or choose the default free shipping rule.
-            </DialogDescription>
-          </DialogHeader>
+      <div className="rounded-md border border-border bg-card text-card-foreground">
+        <div className="border-b border-border px-4 py-3">
+          <p className="text-sm font-semibold">Shipping Settings History</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Review, edit, delete, or choose the default shipping policy.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Threshold</TableHead>
+                <TableHead>Regular Fee</TableHead>
+                <TableHead>Free From</TableHead>
+                <TableHead>Liquid</TableHead>
                 <TableHead>Default</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -276,14 +404,14 @@ function ShippingSettingListDialog({
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    Loading free shipping settings...
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    Loading shipping settings...
                   </TableCell>
                 </TableRow>
               ) : settings.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    No free shipping settings found.
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    No shipping settings found.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -295,8 +423,14 @@ function ShippingSettingListDialog({
                         {setting.free_shipping_enabled ? 'Enabled' : 'Disabled'}
                       </Badge>
                     </TableCell>
+                    <TableCell>£{Number(setting.regular_shipping_fee ?? 8).toFixed(2)}</TableCell>
                     <TableCell>
-                      £{Number(setting.free_shipping_min_order_value).toFixed(2)}
+                      £{Number(setting.regular_free_shipping_min_order_value ?? 150).toFixed(2)}
+                    </TableCell>
+                    <TableCell>
+                      {setting.liquid_shipping_enabled
+                        ? `£${Number(setting.liquid_shipping_fee_per_package ?? 8).toFixed(2)} / ${Number(setting.liquid_units_per_package ?? 4)} units`
+                        : 'Disabled'}
                     </TableCell>
                     <TableCell>
                       {setting.is_default ? (
@@ -321,12 +455,12 @@ function ShippingSettingListDialog({
                           size="icon-sm"
                           variant="outline"
                           onClick={() => setEditingSetting(setting)}
-                          title="Edit free shipping setting"
+                          title="Edit shipping setting"
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <ConfirmDialog
-                          title="Delete free shipping setting?"
+                          title="Delete shipping setting?"
                           description="This removes the setting from history. If it is the default, another setting will become default."
                           confirmText="Delete"
                           variant="destructive"
@@ -337,7 +471,7 @@ function ShippingSettingListDialog({
                               size="icon-sm"
                               variant="outline"
                               disabled={deleteSetting.isPending || settings.length <= 1}
-                              title="Delete free shipping setting"
+                              title="Delete shipping setting"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -350,8 +484,8 @@ function ShippingSettingListDialog({
               )}
             </TableBody>
           </Table>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </div>
 
       <ShippingSettingFormDialog
         open={Boolean(editingSetting)}

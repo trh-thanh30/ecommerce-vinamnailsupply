@@ -1,12 +1,17 @@
-import { http, type ApiResponse, type PaginatedResponse } from '@repo/shared';
-import { type Product, type ProductQueryParams } from '@repo/shared';
+import {
+  http,
+  type ApiResponse,
+  type PaginatedProductsResponse,
+  type Product,
+  type ProductQueryParams,
+} from '@repo/shared';
 
 export const productApi = {
   /**
    * Fetch a paginated list of products with optional filters
    */
   getProducts: async (params?: ProductQueryParams) => {
-    const response = await http.get<PaginatedResponse<Product>>('/products', {
+    const response = await http.get<PaginatedProductsResponse>('/products', {
       params,
     });
     return response.data;
@@ -15,8 +20,12 @@ export const productApi = {
   /**
    * Fetch a single product by its slug
    */
-  getProductBySlug: async (slug: string) => {
-    const response = await http.get<ApiResponse<Product>>(`/products/slug/${slug}`);
+  getProductBySlug: async (slug: string, options?: { includeDiscount?: boolean }) => {
+    const response = await http.get<ApiResponse<Product>>(`/products/slug/${slug}`, {
+      params: {
+        discount: options?.includeDiscount ? 'true' : undefined,
+      },
+    });
     if (!response.data.data) {
       throw new Error(response.data.message || 'Product not found');
     }

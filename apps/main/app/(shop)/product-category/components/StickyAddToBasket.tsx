@@ -3,6 +3,7 @@
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { getLowestPricedVariant, getVariantPrice } from '@/app/utils/product-pricing';
+import { hasProductVat } from '@/app/utils/product-tax';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
 import Image from 'next/image';
@@ -38,6 +39,7 @@ export default function StickyAddToBasket({
   const currency = CURRENCY_SYMBOL;
   const availableQuantity = Math.max(0, priceVariant?.quantity ?? product.quantity ?? 0);
   const isOutOfStock = availableQuantity <= 0;
+  const showVatLabel = hasProductVat(product);
 
   useEffect(() => {
     if (isOutOfStock) return;
@@ -108,9 +110,11 @@ export default function StickyAddToBasket({
                 {currency}
                 {formatPrice(priceNow)}
               </span>
-              <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">
-                inc. VAT
-              </span>
+              {showVatLabel && (
+                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">
+                  inc. VAT
+                </span>
+              )}
             </div>
           </div>
         </div>

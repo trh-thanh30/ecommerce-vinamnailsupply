@@ -82,6 +82,8 @@ export class CreatePaymentIntentUseCase {
         address,
         coupon,
         loyaltyRedemption,
+        vatSnapshot,
+        itemTaxSnapshots,
       } = await this.checkoutStateUseCase.execute(dto, customerId);
 
       const order = await this.paymentRepository.transaction(async (tx) => {
@@ -119,6 +121,8 @@ export class CreatePaymentIntentUseCase {
           discountAmount,
           finalShippingFee,
           checkoutTotalAmount,
+          vatSnapshot,
+          itemTaxSnapshots,
           dto.note,
           tx,
           dto.out_of_stock_action,
@@ -127,6 +131,19 @@ export class CreatePaymentIntentUseCase {
         if (coupon) {
           await this.couponService.applyCoupon(
             coupon.id,
+            customerId,
+            newOrder.id,
+            tx,
+          );
+        }
+
+        const bulkCouponIds = this.getUniqueBulkCouponIds(selectedItems).filter(
+          (couponId) => couponId !== coupon?.id,
+        );
+
+        for (const couponId of bulkCouponIds) {
+          await this.couponService.applyCoupon(
+            couponId,
             customerId,
             newOrder.id,
             tx,
@@ -288,5 +305,19 @@ export class CreatePaymentIntentUseCase {
       order: { id: orderId, order_code: orderCode },
       payment,
     };
+  }
+
+  private getUniqueBulkCouponIds(
+    selectedItems: Array<{
+      applied_discount?: { coupon_id: string } | null;
+    }>,
+  ) {
+    return [
+      ...new Set(
+        selectedItems
+          .map((item) => item.applied_discount?.coupon_id)
+          .filter((couponId): couponId is string => Boolean(couponId)),
+      ),
+    ];
   }
 }

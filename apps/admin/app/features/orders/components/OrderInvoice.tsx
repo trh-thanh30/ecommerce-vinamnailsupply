@@ -15,6 +15,9 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
     const payment = order.payments?.[0];
     const isEmail = variant === 'email';
     const emailAccent = '#fd81c0';
+    const vatAmount = Number(order.vat_amount ?? 0);
+    const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
+    const vatLabel = order.vat_label?.trim() || 'VAT';
 
     return (
       <div
@@ -190,6 +193,12 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
                 -${Number(order.discount_amount).toLocaleString()}
               </span>
             </div>
+            {showVat && (
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">{vatLabel}</span>
+                <span className="font-semibold">+${vatAmount.toLocaleString()}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between border-t border-gray-200 pt-4">
               <span className="text-base font-semibold">Total</span>
               <span

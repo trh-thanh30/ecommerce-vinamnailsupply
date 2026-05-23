@@ -18,8 +18,9 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
       <div className="max-w-7xl mx-auto px-4 md:px-10 xl:px-8 h-full">
         <div className="grid grid-cols-3 xl:flex items-center xl:justify-between h-full gap-0 xl:gap-8 transition-all duration-500">
           {/* Left section - Mobile Menu (Visible until xl) */}
-          <div className="flex items-center justify-start xl:hidden">
+          <div className="flex items-center justify-start gap-4 xl:hidden">
             <MobileMenu />
+            <SearchBar variant="icon" />
           </div>
 
           <div
@@ -40,20 +41,18 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
           </div>
 
           <div
-            className={`flex items-center justify-end transition-all duration-500 ${
+            className={`flex items-center justify-end gap-4 transition-all duration-500 md:gap-6 xl:gap-4 ${
               isScrolled ? 'scale-100 xl:scale-95 origin-right' : 'scale-100 origin-right'
             }`}
           >
-            <div className="flex items-center space-x-3 md:space-x-6 xl:space-x-4">
-              <div className="hidden xl:flex items-center border-r border-gray-200 pr-4 h-6">
-                <UserMenu />
-              </div>
-              <div className="flex items-center xl:border-r xl:border-gray-200 xl:pr-4 h-6">
-                <WishlistIcon />
-              </div>
-              <div className="relative">
-                <CartIcon />
-              </div>
+            <div className="hidden xl:flex items-center border-r border-gray-200 pr-4 h-6">
+              <UserMenu />
+            </div>
+            <div className="flex items-center xl:border-r xl:border-gray-200 xl:pr-4 h-6">
+              <WishlistIcon />
+            </div>
+            <div className="relative">
+              <CartIcon />
             </div>
           </div>
         </div>

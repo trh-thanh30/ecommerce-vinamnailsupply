@@ -7,7 +7,10 @@ import {
 } from './use-cases/create-inventory.use-case';
 import { CancelReservationUseCase } from './use-cases/cancel-reservation.use-case';
 import { FulfillOrderUseCase } from './use-cases/fulfill-order.use-case';
-import { GetInventoryLogsUseCase } from './use-cases/get-inventory-logs.use-case';
+import {
+  GetInventoryLogsUseCase,
+  ListInventoryLogsQuery,
+} from './use-cases/get-inventory-logs.use-case';
 import { GetInventoryStatsUseCase } from './use-cases/get-inventory-stats.use-case';
 import { GetInventoryUseCase } from './use-cases/get-inventory.use-case';
 import { GetLowStockAlertsUseCase } from './use-cases/get-low-stock-alerts.use-case';
@@ -36,7 +39,10 @@ export class InventoryService {
     where: Prisma.InventoryWhereInput & { low_stock?: boolean };
     skip?: number;
     take?: number;
-    orderBy?: Prisma.InventoryOrderByWithRelationInput;
+    orderBy?:
+      | Prisma.InventoryOrderByWithRelationInput
+      | Prisma.InventoryOrderByWithRelationInput[];
+    search?: string;
   }) {
     return this.listInventoryUseCase.execute(query);
   }
@@ -66,6 +72,10 @@ export class InventoryService {
 
   getByVariant(variantId: string): Promise<Inventory> {
     return this.getInventoryUseCase.byVariant(variantId);
+  }
+
+  findById(id: string): Promise<Inventory> {
+    return this.getInventoryUseCase.byId(id);
   }
 
   updateStock(
@@ -99,5 +109,9 @@ export class InventoryService {
 
   getLogs(inventoryId: string) {
     return this.getInventoryLogsUseCase.execute(inventoryId);
+  }
+
+  getAllLogs(query: ListInventoryLogsQuery) {
+    return this.getInventoryLogsUseCase.listAll(query);
   }
 }

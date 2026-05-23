@@ -1,5 +1,5 @@
 import { useCartStore } from '@/app/(shop)/store/useCartStore';
-import { isSilentAuthError, useToast, type Product } from '@repo/shared';
+import { isSilentAuthError, useToast, type Product, type TaxCategory } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
@@ -9,13 +9,40 @@ export interface CartItem {
   id: string;
   name: string;
   price: number;
+  line_subtotal: number;
+  line_discount_amount: number;
+  line_total: number;
+  applied_discount?: {
+    coupon_id: string;
+    code: string;
+    name: string;
+    min_quantity: number;
+    discount_value: number;
+    max_discount: number | null;
+    discount_amount: number;
+    eligible_quantity: number;
+    quantity_tiers?: Array<{
+      min_quantity: number;
+      discount_value: number;
+      max_discount: number | null;
+    }>;
+    next_tier?: {
+      min_quantity: number;
+      discount_value: number;
+      max_discount: number | null;
+    } | null;
+    allow_coupon_stacking?: boolean;
+    allow_loyalty_stacking?: boolean;
+  } | null;
   image: string;
   quantity: number;
   available_quantity?: number;
   variant_name?: string;
   product_id: string;
+  category_id?: string;
   variant_id?: string;
   slug: string;
+  tax_category?: TaxCategory | null;
   shipping_product: {
     id: string;
     name?: string | null;
@@ -26,8 +53,10 @@ export interface CartItem {
     height?: number | null;
     parcel_type?: string | null;
     is_liquid?: boolean;
+    is_big_size?: boolean;
     is_flammable?: boolean;
     no_free_shipping?: boolean;
+    tax_category?: TaxCategory | null;
   };
   shipping_variant?: {
     id: string;
@@ -44,6 +73,7 @@ interface RawCartItem {
   variant_id?: string;
   product: {
     name: string;
+    category_id?: string;
     images: string[];
     slug: string;
     sale_price?: number;
@@ -56,8 +86,10 @@ interface RawCartItem {
     height?: number | null;
     parcel_type?: string | null;
     is_liquid?: boolean;
+    is_big_size?: boolean;
     is_flammable?: boolean;
     no_free_shipping?: boolean;
+    tax_category?: TaxCategory | null;
   };
   variant?: {
     id: string;
@@ -72,9 +104,40 @@ interface RawCartItem {
   };
   quantity: number;
   available_quantity?: number;
+  line_subtotal?: number;
+  line_discount_amount?: number;
+  line_total?: number;
+  applied_discount?: CartItem['applied_discount'];
 }
 
-export const useCart = () => {
+interface RawCart {
+  items: RawCartItem[];
+  summary?: {
+    subtotal: number;
+    discount_amount: number;
+    total: number;
+  };
+}
+
+type DiscountQuantityChangeContext = {
+  item: CartItem;
+  nextQuantity: number;
+  nextTier?: NonNullable<CartItem['applied_discount']>['next_tier'];
+};
+
+type DiscountQuantityChangeResult =
+  | boolean
+  | {
+      targetEligibleQuantity: number;
+    };
+
+type UseCartOptions = {
+  confirmDiscountQuantityChange?: (
+    context: DiscountQuantityChangeContext,
+  ) => Promise<DiscountQuantityChangeResult> | DiscountQuantityChangeResult;
+};
+
+export const useCart = (options?: UseCartOptions) => {
   const {
     selectedItemIds,
     toggleSelectItem: storeToggleSelectItem,
@@ -187,7 +250,7 @@ export const useCart = () => {
 
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const updateQuantity = (id: string, quantity: number) => {
+  const updateQuantity = async (id: string, quantity: number) => {
     const currentItem = items.find((item) => item.id === id);
     const maxQuantity = currentItem?.available_quantity;
 
@@ -201,8 +264,44 @@ export const useCart = () => {
       return;
     }
 
-    const nextQuantity =
+    let nextQuantity =
       maxQuantity !== undefined && quantity > 0 ? Math.min(quantity, maxQuantity) : quantity;
+
+    if (currentItem?.applied_discount && nextQuantity > 0) {
+      const nextEligibleQuantity =
+        currentItem.applied_discount.eligible_quantity - currentItem.quantity + nextQuantity;
+      const matchesQuantityTier = (
+        currentItem.applied_discount.quantity_tiers ?? [
+          {
+            min_quantity: currentItem.applied_discount.min_quantity,
+            discount_value: currentItem.applied_discount.discount_value,
+            max_discount: currentItem.applied_discount.max_discount,
+          },
+        ]
+      ).some((tier) => tier.min_quantity === nextEligibleQuantity);
+
+      const confirmResult = !matchesQuantityTier
+        ? ((await options?.confirmDiscountQuantityChange?.({
+            item: currentItem,
+            nextQuantity,
+            nextTier: currentItem.applied_discount.next_tier,
+          })) ?? true)
+        : true;
+
+      if (!confirmResult) {
+        return;
+      }
+
+      if (typeof confirmResult === 'object') {
+        const quantityDelta =
+          confirmResult.targetEligibleQuantity - currentItem.applied_discount.eligible_quantity;
+        nextQuantity = currentItem.quantity + quantityDelta;
+
+        if (maxQuantity !== undefined) {
+          nextQuantity = Math.min(nextQuantity, maxQuantity);
+        }
+      }
+    }
 
     const previousCart = queryClient.getQueryData<{ items: RawCartItem[] }>(['cart']);
     if (previousCart) {
@@ -249,6 +348,7 @@ export const useCart = () => {
         .map((item: RawCartItem) => ({
           id: item.id,
           product_id: item.product_id,
+          category_id: item.product?.category_id,
           variant_id: item.variant_id,
           name: item.product?.name || 'Unknown',
           price: Number(
@@ -262,8 +362,31 @@ export const useCart = () => {
           image: item.variant?.image_url || item.product?.images?.[0] || '',
           quantity: item.quantity,
           available_quantity: item.available_quantity,
+          line_subtotal:
+            item.line_subtotal ??
+            Number(
+              item.variant?.display_price ??
+                item.product?.display_price ??
+                item.variant?.price ??
+                item.product?.sale_price ??
+                item.product?.base_price ??
+                0,
+            ) * item.quantity,
+          line_discount_amount: item.line_discount_amount ?? 0,
+          line_total:
+            item.line_total ??
+            Number(
+              item.variant?.display_price ??
+                item.product?.display_price ??
+                item.variant?.price ??
+                item.product?.sale_price ??
+                item.product?.base_price ??
+                0,
+            ) * item.quantity,
+          applied_discount: item.applied_discount ?? null,
           variant_name: item.variant?.name,
           slug: item.product?.slug || '',
+          tax_category: item.product?.tax_category ?? null,
           shipping_product: {
             id: item.product_id,
             name: item.product?.name,
@@ -274,8 +397,10 @@ export const useCart = () => {
             height: item.product?.height ?? null,
             parcel_type: item.product?.parcel_type ?? null,
             is_liquid: item.product?.is_liquid,
+            is_big_size: item.product?.is_big_size,
             is_flammable: item.product?.is_flammable,
             no_free_shipping: item.product?.no_free_shipping,
+            tax_category: item.product?.tax_category ?? null,
           },
           shipping_variant: item.variant_id
             ? {
@@ -298,14 +423,45 @@ export const useCart = () => {
   }, [isLoading, items, selectedItemIds, setSelectedItems]);
 
   const getTotalPrice = () => {
-    return items.reduce((total, item) => total + item.price * item.quantity, 0);
+    return Number(
+      (cart as RawCart | undefined)?.summary?.total ??
+        items.reduce((total, item) => total + item.line_total, 0),
+    );
+  };
+
+  const getSubtotalPrice = () => {
+    return Number(
+      (cart as RawCart | undefined)?.summary?.subtotal ??
+        items.reduce((total, item) => total + item.line_subtotal, 0),
+    );
+  };
+
+  const getDiscountAmount = () => {
+    return Number(
+      (cart as RawCart | undefined)?.summary?.discount_amount ??
+        items.reduce((total, item) => total + item.line_discount_amount, 0),
+    );
   };
 
   const getSelectedTotalPrice = () => {
-    const selection = selectedItemIds || [];
+    const selection = selectedItemIds ?? items.map((item) => item.id);
     return items
       .filter((item) => selection.includes(item.id))
-      .reduce((total, item) => total + item.price * item.quantity, 0);
+      .reduce((total, item) => total + item.line_total, 0);
+  };
+
+  const getSelectedSubtotalPrice = () => {
+    const selection = selectedItemIds ?? items.map((item) => item.id);
+    return items
+      .filter((item) => selection.includes(item.id))
+      .reduce((total, item) => total + item.line_subtotal, 0);
+  };
+
+  const getSelectedDiscountAmount = () => {
+    const selection = selectedItemIds ?? items.map((item) => item.id);
+    return items
+      .filter((item) => selection.includes(item.id))
+      .reduce((total, item) => total + item.line_discount_amount, 0);
   };
 
   const getItemCount = () => {
@@ -348,7 +504,11 @@ export const useCart = () => {
     removeItem,
     updateQuantity,
     getTotalPrice,
+    getSubtotalPrice,
+    getDiscountAmount,
     getSelectedTotalPrice,
+    getSelectedSubtotalPrice,
+    getSelectedDiscountAmount,
     getItemCount,
     getSelectedItemCount,
     getSelectedShippingQuoteItems,

@@ -64,6 +64,11 @@ class ShippingQuoteProductDto {
   @ApiPropertyOptional({ default: false })
   @IsBoolean()
   @IsOptional()
+  is_big_size?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsBoolean()
+  @IsOptional()
   is_flammable?: boolean;
 
   @ApiPropertyOptional({ default: false })

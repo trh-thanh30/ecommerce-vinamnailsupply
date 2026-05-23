@@ -30,6 +30,11 @@ function hasRefreshTokenCookie(): boolean {
     .some((item) => item === `${config.refreshFlagCookieName}=1`);
 }
 
+function hasRefreshTokenFlag(): boolean {
+  if (IS_SERVER) return false;
+  return localStorage.getItem(config.refreshFlagKey) === '1';
+}
+
 function clearCookie(name: string): void {
   if (IS_SERVER) return;
 
@@ -87,14 +92,14 @@ export const tokenStore = {
       if (!IS_SERVER) {
         localStorage.setItem(config.refreshFlagKey, '1');
       }
-    } else {
-      hasRT = false;
-      if (!IS_SERVER) {
-        localStorage.removeItem(config.refreshFlagKey);
-      }
+      return true;
     }
 
-    return hasCookie;
+    hasRT = false;
+    if (!IS_SERVER && hasRefreshTokenFlag()) {
+      localStorage.removeItem(config.refreshFlagKey);
+    }
+    return false;
   },
   setRefreshTokenFlag: (): void => {
     hasRT = true;

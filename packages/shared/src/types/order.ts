@@ -16,6 +16,8 @@ export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'CO
 export type OrderItemRefundStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
 export type OutOfStockAction = 'REFUND_AND_SHIP_REMAINDER' | 'CONTACT_CUSTOMER';
 
+export type TaxMode = 'EXCLUDED' | 'INCLUDED';
+
 export interface Payment {
   id: string;
   order_id: string;
@@ -47,6 +49,12 @@ export interface OrderItem {
   refund_status?: OrderItemRefundStatus;
   refunded_qty?: number;
   refunded_amount?: number | null;
+  tax_category_id?: string | null;
+  tax_category_code?: string | null;
+  tax_category_name?: string | null;
+  tax_rate?: number | string;
+  tax_amount?: number | string;
+  tax_label?: string;
   created_at?: Date | string;
   updated_at?: Date | string;
   product?: {
@@ -116,6 +124,11 @@ export interface Order {
   subtotal: number;
   discount_amount: number;
   shipping_fee: number;
+  vat_amount?: number;
+  vat_rate?: number | string;
+  vat_enabled?: boolean;
+  vat_label?: string;
+  tax_mode?: TaxMode;
   total_amount: number;
   note?: string | null;
   cancel_reason?: string | null;

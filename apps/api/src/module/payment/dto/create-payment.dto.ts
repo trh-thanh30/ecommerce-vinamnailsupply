@@ -94,6 +94,6 @@ export class CreatePaymentDto {
   postal_code?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsString()
   shipping_service_id?: string;
 }

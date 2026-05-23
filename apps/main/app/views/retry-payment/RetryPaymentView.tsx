@@ -27,7 +27,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { toast } from '@repo/shared';
+import { getVatLabel, toast } from '@repo/shared';
 
 const stripePublicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
 const isValidKey = stripePublicKey?.startsWith('pk_');
@@ -308,6 +308,9 @@ export default function RetryPaymentView() {
   }
 
   const totalAmount = Number(order.total_amount);
+  const vatAmount = Number(order.vat_amount ?? 0);
+  const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
+  const vatLabel = getVatLabel({ vat_label: order.vat_label });
 
   return (
     <div className="bg-white min-h-screen">
@@ -395,6 +398,12 @@ export default function RetryPaymentView() {
               <div className="flex items-center justify-between gap-3 text-xs font-medium text-green-600">
                 <span>Discount</span>
                 <span>-£{formatPrice(Number(order.discount_amount))}</span>
+              </div>
+            )}
+            {showVat && (
+              <div className="flex items-center justify-between gap-3 text-xs font-medium text-zinc-500">
+                <span>{vatLabel}</span>
+                <span>£{formatPrice(vatAmount)}</span>
               </div>
             )}
             <div className="flex items-center justify-between gap-3 border-t border-zinc-50 pt-2">
