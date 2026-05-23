@@ -60,6 +60,7 @@ export interface Product {
   height: number | null;
   parcel_type: string | null;
   is_liquid: boolean;
+  is_big_size: boolean;
   is_flammable: boolean;
   no_free_shipping: boolean;
   quantity: number;
@@ -145,6 +146,7 @@ export type CreateProductPayload = {
   height?: number;
   parcel_type?: string;
   is_liquid?: boolean;
+  is_big_size?: boolean;
   is_flammable?: boolean;
   no_free_shipping?: boolean;
   tags?: string[];

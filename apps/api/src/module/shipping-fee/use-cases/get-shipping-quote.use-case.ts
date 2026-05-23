@@ -1,9 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { DEFAULT_PARCEL_TYPE } from 'app/module/shipping-fee/constant';
 import {
-  DEFAULT_PARCEL_TYPE,
-  DEFAULT_SHIPPING_WEIGHT_KG,
-} from 'app/module/shipping-fee/constant';
-import {
+  MissingShippingItem,
   ParcelGroup,
   ShippingQuote,
   ShippingQuoteCartItem,
@@ -31,6 +29,24 @@ type ShippingServiceRateGroup = {
   parcelRates: ParcelRateQuote[];
 };
 
+type RegularFreeShippingQuote = {
+  enabled: boolean;
+  min_order_value: number;
+  regular_shipping_enabled: boolean;
+  regular_shipping_fee: number;
+  combine_regular_fee_with_measured: boolean;
+  eligible: boolean;
+  applied: boolean;
+  remaining_amount: number;
+  has_excluded_items: boolean;
+};
+
+type LiquidShippingQuote = NonNullable<ShippingQuote['liquid_shipping']>;
+
+type ShippingSettingConfig = Awaited<
+  ReturnType<ShippingSettingService['getDefault']>
+>;
+
 @Injectable()
 export class GetShippingQuoteUseCase {
   private readonly logger = new Logger(GetShippingQuoteUseCase.name);
@@ -51,28 +67,48 @@ export class GetShippingQuoteUseCase {
     const physicalItems = selectedItems.filter(
       (item) => item.product.is_physical !== false,
     );
+    const shippingSetting = await this.shippingSettingService.getDefault();
+    const liquidItems = physicalItems.filter((item) => item.product.is_liquid);
+    const measuredItems = physicalItems.filter((item) =>
+      this.requiresMeasuredShipping(item),
+    );
+    const regularItems = physicalItems.filter(
+      (item) => !item.product.is_liquid && !this.requiresMeasuredShipping(item),
+    );
 
     if (physicalItems.length === 0) {
       return {
         postcode,
         zone: null,
-        free_shipping: await this.resolveFreeShipping([], subtotal, false),
+        free_shipping: this.resolveRegularFreeShipping(
+          shippingSetting,
+          [],
+          subtotal,
+          false,
+        ),
+        liquid_shipping: this.resolveLiquidShipping(shippingSetting, []),
         options: [],
       };
     }
 
-    const freeShipping = await this.resolveFreeShipping(
-      physicalItems,
+    const freeShipping = this.resolveRegularFreeShipping(
+      shippingSetting,
+      regularItems,
       subtotal,
       false,
     );
+    const liquidShipping = this.resolveLiquidShipping(
+      shippingSetting,
+      liquidItems,
+    );
+    const regularShippingFee =
+      regularItems.length > 0 && freeShipping.regular_shipping_enabled
+        ? freeShipping.regular_shipping_fee
+        : 0;
+    const missingShippingItems =
+      this.findMissingShippingMeasurements(measuredItems);
 
-    const zone = await this.detectZone(postcode);
-    if (!zone) {
-      this.logger.warn(
-        `No active shipping zone found for postcode ${postcode}. Returning empty shipping options.`,
-      );
-
+    if (missingShippingItems.length > 0) {
       return {
         postcode,
         zone: null,
@@ -86,16 +122,84 @@ export class GetShippingQuoteUseCase {
           ...freeShipping,
           applied: false,
         },
-        parcel_groups: this.groupByParcelType(physicalItems),
+        liquid_shipping: liquidShipping,
+        parcel_groups: [],
+        missing_shipping_items: missingShippingItems,
         options: [],
       };
     }
 
-    const containsLiquid = physicalItems.some((item) => item.product.is_liquid);
-    const containsFlammable = physicalItems.some(
+    if (measuredItems.length === 0) {
+      const appliedFreeShipping =
+        regularItems.length > 0 && freeShipping.eligible;
+      const totalShippingFee =
+        (appliedFreeShipping ? 0 : regularShippingFee) +
+        liquidShipping.total_fee;
+
+      return {
+        postcode,
+        zone: null,
+        restricted_goods: {
+          contains_liquid: liquidItems.length > 0,
+          contains_flammable: false,
+        },
+        free_shipping: {
+          ...freeShipping,
+          applied: appliedFreeShipping,
+        },
+        liquid_shipping: liquidShipping,
+        parcel_groups: [],
+        options: [
+          {
+            carrier: {
+              id: 'regular-flat',
+              code: 'REGULAR',
+              name: 'Standard Shipping',
+            },
+            service: {
+              id: 'regular-flat',
+              code: 'REGULAR_FLAT',
+              name: 'Standard Delivery',
+              description:
+                'Flat rate shipping for non-liquid, non-bulky products',
+            },
+            total_price: Number(totalShippingFee.toFixed(2)),
+            parcel_rates: [],
+          },
+        ],
+      };
+    }
+
+    const zone = await this.detectZone(postcode);
+    if (!zone) {
+      this.logger.warn(
+        `No active shipping zone found for postcode ${postcode}. Returning empty shipping options.`,
+      );
+
+      return {
+        postcode,
+        zone: null,
+        restricted_goods: {
+          contains_liquid: liquidItems.length > 0,
+          contains_flammable: physicalItems.some(
+            (item) => item.product.is_flammable,
+          ),
+        },
+        free_shipping: {
+          ...freeShipping,
+          applied: false,
+        },
+        liquid_shipping: liquidShipping,
+        parcel_groups: this.groupByParcelType(measuredItems),
+        options: [],
+      };
+    }
+
+    const containsLiquid = liquidItems.length > 0;
+    const containsFlammable = measuredItems.some(
       (item) => item.product.is_flammable,
     );
-    const parcelGroups = this.groupByParcelType(physicalItems);
+    const parcelGroups = this.groupByParcelType(measuredItems);
     const ratesByService = new Map<string, ShippingServiceRateGroup>();
 
     for (const group of parcelGroups) {
@@ -106,7 +210,6 @@ export class GetShippingQuoteUseCase {
       });
 
       const supportedRates = rates.filter((rate) => {
-        if (containsLiquid && !rate.service.supports_liquid) return false;
         if (containsFlammable && !rate.service.supports_flammable) return false;
         return true;
       });
@@ -144,14 +247,15 @@ export class GetShippingQuoteUseCase {
           name: option.service.name,
           description: option.service.description,
         },
-        total_price: freeShipping.eligible
-          ? 0
-          : Number(option.totalPrice.toFixed(2)),
+        total_price: this.resolveMeasuredOptionTotal(
+          option.totalPrice,
+          freeShipping,
+          regularItems.length > 0,
+          liquidShipping.total_fee,
+        ),
         parcel_rates: option.parcelRates,
       }))
       .sort((a, b) => a.total_price - b.total_price);
-
-    const appliedFreeShipping = freeShipping.eligible && options.length > 0;
 
     return {
       postcode,
@@ -167,35 +271,106 @@ export class GetShippingQuoteUseCase {
       },
       free_shipping: {
         ...freeShipping,
-        applied: appliedFreeShipping,
+        eligible: false,
+        applied: false,
       },
+      liquid_shipping: liquidShipping,
       parcel_groups: parcelGroups,
       options,
     };
   }
 
-  private async resolveFreeShipping(
+  private resolveRegularFreeShipping(
+    setting: ShippingSettingConfig,
     items: ShippingQuoteCartItem[],
     subtotal: number,
     applied: boolean,
-  ) {
-    const setting = await this.shippingSettingService.getDefault();
+  ): RegularFreeShippingQuote {
     const enabled = setting?.free_shipping_enabled ?? true;
-    const minOrderValue = Number(setting?.free_shipping_min_order_value ?? 50);
+    const regularShippingEnabled = setting?.regular_shipping_enabled ?? true;
+    const regularShippingFee = Number(setting?.regular_shipping_fee ?? 8);
+    const minOrderValue = Number(
+      setting?.regular_free_shipping_min_order_value ??
+        setting?.free_shipping_min_order_value ??
+        150,
+    );
+    const combineRegularFeeWithMeasured =
+      setting?.combine_regular_fee_with_measured ?? false;
     const hasExcludedItems = items.some(
       (item) => item.product.no_free_shipping,
     );
     const remainingAmount = Math.max(minOrderValue - subtotal, 0);
-    const eligible = enabled && !hasExcludedItems && remainingAmount === 0;
+    const eligible =
+      enabled &&
+      regularShippingEnabled &&
+      !hasExcludedItems &&
+      remainingAmount === 0;
 
     return {
       enabled,
       min_order_value: minOrderValue,
+      regular_shipping_enabled: regularShippingEnabled,
+      regular_shipping_fee: regularShippingFee,
+      combine_regular_fee_with_measured: combineRegularFeeWithMeasured,
       eligible,
       applied,
       remaining_amount: Number(remainingAmount.toFixed(2)),
       has_excluded_items: hasExcludedItems,
     };
+  }
+
+  private resolveMeasuredOptionTotal(
+    measuredTotalPrice: number,
+    freeShipping: RegularFreeShippingQuote,
+    hasRegularItems: boolean,
+    liquidShippingFee: number,
+  ) {
+    const shouldAddRegularFee =
+      hasRegularItems &&
+      freeShipping.combine_regular_fee_with_measured &&
+      freeShipping.regular_shipping_enabled &&
+      !freeShipping.eligible;
+
+    const total =
+      measuredTotalPrice +
+      liquidShippingFee +
+      (shouldAddRegularFee ? freeShipping.regular_shipping_fee : 0);
+
+    return Number(total.toFixed(2));
+  }
+
+  private resolveLiquidShipping(
+    setting: ShippingSettingConfig,
+    items: ShippingQuoteCartItem[],
+  ): LiquidShippingQuote {
+    const enabled = setting?.liquid_shipping_enabled ?? true;
+    const unitsPerPackage = Math.max(
+      1,
+      Number(setting?.liquid_units_per_package ?? 4),
+    );
+    const feePerPackage = Number(setting?.liquid_shipping_fee_per_package ?? 8);
+    const totalQuantity = items.reduce(
+      (total, item) => total + Math.max(0, item.quantity || 0),
+      0,
+    );
+    const packageCount =
+      enabled && totalQuantity > 0
+        ? Math.ceil(totalQuantity / unitsPerPackage)
+        : 0;
+    const totalFee = packageCount * feePerPackage;
+
+    return {
+      enabled,
+      units_per_package: unitsPerPackage,
+      fee_per_package: feePerPackage,
+      total_quantity: totalQuantity,
+      package_count: packageCount,
+      total_fee: Number(totalFee.toFixed(2)),
+    };
+  }
+
+  private requiresMeasuredShipping(item: ShippingQuoteCartItem) {
+    return Boolean(item.product.is_flammable || item.product.is_big_size);
   }
 
   private async detectZone(
@@ -248,43 +423,69 @@ export class GetShippingQuoteUseCase {
   }
 
   private calculateChargeableWeight(item: ShippingQuoteCartItem) {
-    const weight = this.resolveNumber(
+    const weight = this.resolvePositiveNumber(
       item.variant?.weight,
       item.product.weight,
     );
-    const length = this.resolveNumber(
+    const length = this.resolvePositiveNumber(
       item.variant?.length,
       item.product.length,
     );
-    const width = this.resolveNumber(item.variant?.width, item.product.width);
-    const height = this.resolveNumber(
+    const width = this.resolvePositiveNumber(
+      item.variant?.width,
+      item.product.width,
+    );
+    const height = this.resolvePositiveNumber(
+      item.variant?.height,
+      item.product.height,
+    );
+    const volumetricWeight =
+      length && width && height ? (length * width * height) / 5000 : null;
+
+    if (weight && volumetricWeight) {
+      return Math.max(weight, volumetricWeight);
+    }
+
+    return weight ?? volumetricWeight ?? 0;
+  }
+
+  private findMissingShippingMeasurements(
+    items: ShippingQuoteCartItem[],
+  ): MissingShippingItem[] {
+    return items
+      .filter((item) => !this.hasChargeableWeightBasis(item))
+      .map((item) => ({
+        product_id: item.product.id,
+        variant_id: item.variant?.id ?? null,
+        name: item.product.name ?? null,
+        reason: 'MISSING_WEIGHT_OR_DIMENSIONS',
+      }));
+  }
+
+  private hasChargeableWeightBasis(item: ShippingQuoteCartItem) {
+    const weight = this.resolvePositiveNumber(
+      item.variant?.weight,
+      item.product.weight,
+    );
+    if (weight) return true;
+
+    const length = this.resolvePositiveNumber(
+      item.variant?.length,
+      item.product.length,
+    );
+    const width = this.resolvePositiveNumber(
+      item.variant?.width,
+      item.product.width,
+    );
+    const height = this.resolvePositiveNumber(
       item.variant?.height,
       item.product.height,
     );
 
-    const resolvedWeight = this.resolveShippingWeight(item, weight);
-
-    if (!length || !width || !height) {
-      return resolvedWeight;
-    }
-
-    const volumetricWeight = (length * width * height) / 5000;
-    return Math.max(resolvedWeight, volumetricWeight);
+    return Boolean(length && width && height);
   }
 
-  private resolveShippingWeight(
-    item: ShippingQuoteCartItem,
-    weight: number | null,
-  ) {
-    if (weight) return weight;
-
-    this.logger.warn(
-      `Using default shipping weight ${DEFAULT_SHIPPING_WEIGHT_KG}kg for product ${item.product.id}`,
-    );
-    return DEFAULT_SHIPPING_WEIGHT_KG;
-  }
-
-  private resolveNumber(
+  private resolvePositiveNumber(
     overrideValue?: number | string | null,
     fallbackValue?: number | string | null,
   ) {
@@ -292,7 +493,7 @@ export class GetShippingQuoteUseCase {
     if (value === undefined || value === null) return null;
 
     const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   }
 
   private normalizePostcode(postcode: string) {

@@ -53,6 +53,7 @@ export interface CartItem {
     height?: number | null;
     parcel_type?: string | null;
     is_liquid?: boolean;
+    is_big_size?: boolean;
     is_flammable?: boolean;
     no_free_shipping?: boolean;
     tax_category?: TaxCategory | null;
@@ -85,6 +86,7 @@ interface RawCartItem {
     height?: number | null;
     parcel_type?: string | null;
     is_liquid?: boolean;
+    is_big_size?: boolean;
     is_flammable?: boolean;
     no_free_shipping?: boolean;
     tax_category?: TaxCategory | null;
@@ -395,6 +397,7 @@ export const useCart = (options?: UseCartOptions) => {
             height: item.product?.height ?? null,
             parcel_type: item.product?.parcel_type ?? null,
             is_liquid: item.product?.is_liquid,
+            is_big_size: item.product?.is_big_size,
             is_flammable: item.product?.is_flammable,
             no_free_shipping: item.product?.no_free_shipping,
             tax_category: item.product?.tax_category ?? null,

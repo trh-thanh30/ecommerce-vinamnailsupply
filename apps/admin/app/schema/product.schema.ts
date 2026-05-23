@@ -27,6 +27,7 @@ export const productSchema = z
     height: z.number().min(0).optional(),
     parcel_type: z.enum(['LETTER', 'LARGE_LETTER', 'SMALL_PARCEL']).optional(),
     is_liquid: z.boolean().optional(),
+    is_big_size: z.boolean().optional(),
     is_flammable: z.boolean().optional(),
     no_free_shipping: z.boolean().optional(),
     status: z.enum(['ACTIVE', 'INACTIVE', 'DRAFT']),
@@ -67,6 +68,20 @@ export const productSchema = z
           code: z.ZodIssueCode.custom,
           message: 'Low stock threshold is required when tracking is enabled',
           path: ['min_quantity'],
+        });
+      }
+    }
+
+    if (data.is_physical !== false && (data.is_liquid || data.is_flammable || data.is_big_size)) {
+      const hasWeight = Number(data.weight ?? 0) > 0;
+      const hasDimensions =
+        Number(data.length ?? 0) > 0 && Number(data.width ?? 0) > 0 && Number(data.height ?? 0) > 0;
+
+      if (!hasWeight && !hasDimensions) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Liquid, flammable, or big size products require weight or full dimensions',
+          path: ['weight'],
         });
       }
     }

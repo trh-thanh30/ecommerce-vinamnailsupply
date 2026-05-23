@@ -1,9 +1,12 @@
 'use client';
 
+import { shippingApi } from '@/app/api/shipping.api';
 import { useCart } from '@/app/hooks/useCart';
 import { cn } from '@/lib/utils';
 import { calculateIncludedVat } from '@repo/shared';
+import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
+import { ShippingPolicyDialog } from './ShippingPolicyDialog';
 
 export default function OrderReview({
   previewData,
@@ -55,6 +58,11 @@ export default function OrderReview({
       0,
     );
   const showVat = vatAmount > 0;
+  const { data: shippingSetting } = useQuery({
+    queryKey: ['shipping', 'settings'],
+    queryFn: shippingApi.getSetting,
+    staleTime: 5 * 60 * 1000,
+  });
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
@@ -153,7 +161,10 @@ export default function OrderReview({
           )}
 
           <div className="flex justify-between items-start text-xs pt-4 border-t border-zinc-50">
-            <span className="font-medium text-zinc-500 uppercase tracking-widest">Shipping</span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-zinc-500 uppercase tracking-widest">
+              Shipping
+              <ShippingPolicyDialog setting={shippingSetting} />
+            </span>
             <div className="text-right">
               {previewData ? (
                 previewData.shippingFee === 0 ? (

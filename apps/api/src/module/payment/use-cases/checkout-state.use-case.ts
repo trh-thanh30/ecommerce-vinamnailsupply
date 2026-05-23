@@ -73,6 +73,7 @@ export class CheckoutStateUseCase {
           height: item.product.height ? Number(item.product.height) : null,
           parcel_type: item.product.parcel_type,
           is_liquid: item.product.is_liquid,
+          is_big_size: item.product.is_big_size,
           is_flammable: item.product.is_flammable,
           no_free_shipping: item.product.no_free_shipping ?? false,
         },
@@ -88,6 +89,26 @@ export class CheckoutStateUseCase {
       })),
       subtotal,
     );
+
+    if (shippingQuote.missing_shipping_items?.length) {
+      throw new BadRequestError(
+        'Shipping cannot be calculated because some physical products are missing weight or dimensions',
+        'SHIPPING_PRODUCT_MEASUREMENTS_REQUIRED',
+        { items: shippingQuote.missing_shipping_items },
+      );
+    }
+
+    const hasPhysicalItems = selectedItems.some(
+      (item) => item.product.is_physical !== false,
+    );
+    if (hasPhysicalItems && shippingQuote.options.length === 0) {
+      throw new BadRequestError(
+        'No shipping service is available for these items and address',
+        'SHIPPING_OPTION_UNAVAILABLE',
+        { postal_code: address.postal_code },
+      );
+    }
+
     const selectedShippingOption = dto.shipping_service_id
       ? shippingQuote.options.find(
           (option) => option.service.id === dto.shipping_service_id,
