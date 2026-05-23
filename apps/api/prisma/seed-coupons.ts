@@ -35,6 +35,10 @@ export interface CouponSeed {
   end_at?: string | null;
 }
 
+export interface SeedCouponsOptions {
+  mode?: 'upsert' | 'create-only';
+}
+
 function toDate(value?: string | null) {
   return value ? new Date(value) : null;
 }
@@ -83,7 +87,12 @@ function buildCouponData(
   };
 }
 
-export async function seedCoupons(prisma: PrismaClient, dataDir: string) {
+export async function seedCoupons(
+  prisma: PrismaClient,
+  dataDir: string,
+  options: SeedCouponsOptions = {},
+) {
+  const mode = options.mode ?? 'upsert';
   const couponsFilePath = path.join(dataDir, 'coupons.json');
   if (!fs.existsSync(couponsFilePath)) {
     console.log(
@@ -102,6 +111,15 @@ export async function seedCoupons(prisma: PrismaClient, dataDir: string) {
   console.log(`Seeding ${couponsData.length} coupon records...`);
 
   for (const couponData of couponsData) {
+    const existingCoupon = await prisma.coupon.findUnique({
+      where: { code: couponData.code },
+    });
+
+    if (mode === 'create-only' && existingCoupon) {
+      console.log(`↪️  Coupon ${couponData.code} already exists. Skipping.`);
+      continue;
+    }
+
     const products = couponData.product_slugs?.length
       ? await prisma.product.findMany({
           where: { slug: { in: couponData.product_slugs } },
@@ -155,21 +173,25 @@ export async function seedCoupons(prisma: PrismaClient, dataDir: string) {
       categories.map((category) => category.id),
     );
 
-    await prisma.coupon.upsert({
-      where: { code: couponData.code },
-      update: {
-        ...createData,
-        products: { set: products.map((product) => ({ id: product.id })) },
-        categories: {
-          set: categories.map((category) => ({ id: category.id })),
+    if (mode === 'create-only') {
+      await prisma.coupon.create({ data: createData });
+    } else {
+      await prisma.coupon.upsert({
+        where: { code: couponData.code },
+        update: {
+          ...createData,
+          products: { set: products.map((product) => ({ id: product.id })) },
+          categories: {
+            set: categories.map((category) => ({ id: category.id })),
+          },
+          quantity_tiers: {
+            deleteMany: {},
+            ...(createData.quantity_tiers ?? {}),
+          },
         },
-        quantity_tiers: {
-          deleteMany: {},
-          ...(createData.quantity_tiers ?? {}),
-        },
-      },
-      create: createData,
-    });
+        create: createData,
+      });
+    }
   }
 
   console.log('Seeding coupons completed.');

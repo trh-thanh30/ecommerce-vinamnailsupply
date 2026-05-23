@@ -35,16 +35,41 @@ export const TAX_CATEGORY_SEED_DATA = [
   },
 ] satisfies Prisma.TaxCategoryCreateManyInput[];
 
-export async function seedTaxCategories(prisma: PrismaClient) {
+export interface SeedTaxCategoriesOptions {
+  mode?: 'upsert' | 'create-only';
+  assignDefaultToProducts?: boolean;
+}
+
+export async function seedTaxCategories(
+  prisma: PrismaClient,
+  options: SeedTaxCategoriesOptions = {},
+) {
+  const mode = options.mode ?? 'upsert';
+
   for (const taxCategory of TAX_CATEGORY_SEED_DATA) {
-    await prisma.taxCategory.upsert({
+    const existing = await prisma.taxCategory.findUnique({
       where: { code: taxCategory.code },
-      update: taxCategory,
-      create: taxCategory,
     });
+
+    if (mode === 'create-only') {
+      if (existing) {
+        console.log(`↪️  Tax category ${taxCategory.code} exists. Skipping.`);
+        continue;
+      }
+
+      await prisma.taxCategory.create({ data: taxCategory });
+    } else {
+      await prisma.taxCategory.upsert({
+        where: { code: taxCategory.code },
+        update: taxCategory,
+        create: taxCategory,
+      });
+    }
   }
 
-  await assignDefaultTaxCategoryToProducts(prisma);
+  if (options.assignDefaultToProducts ?? mode === 'upsert') {
+    await assignDefaultTaxCategoryToProducts(prisma);
+  }
 }
 
 /**

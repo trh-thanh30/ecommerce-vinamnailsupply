@@ -12,7 +12,16 @@ export interface BrandSeed {
   is_active?: boolean;
 }
 
-export async function seedBrands(prisma: PrismaClient, dataDir: string) {
+export interface SeedBrandsOptions {
+  mode?: 'upsert' | 'create-only';
+}
+
+export async function seedBrands(
+  prisma: PrismaClient,
+  dataDir: string,
+  options: SeedBrandsOptions = {},
+) {
+  const mode = options.mode ?? 'upsert';
   const brandsFilePath = path.join(dataDir, 'brands.json');
   if (!fs.existsSync(brandsFilePath)) {
     console.log(
@@ -33,6 +42,14 @@ export async function seedBrands(prisma: PrismaClient, dataDir: string) {
   const localSet = new Set<string>();
 
   for (const b of brandsData) {
+    const existingBySlug = await prisma.brand.findUnique({
+      where: { slug: b.slug },
+    });
+    if (mode === 'create-only' && existingBySlug) {
+      console.log(`↪️  Brand ${b.slug} already exists. Skipping.`);
+      continue;
+    }
+
     const decodedName = decodeHtmlEntities(b.name);
     let finalName = decodedName;
     let suffixCount = 0;
@@ -54,23 +71,28 @@ export async function seedBrands(prisma: PrismaClient, dataDir: string) {
 
     localSet.add(finalName);
 
-    await prisma.brand.upsert({
-      where: { slug: b.slug },
-      update: {
-        name: finalName,
-        description: b.description ? decodeHtmlEntities(b.description) : '',
-        logo_url: b.logo_url ? replaceCdnUrl(b.logo_url) : null,
-        status:
-          b.status === 'INACTIVE' ? brand_status.INACTIVE : brand_status.ACTIVE,
-      },
-      create: {
-        name: finalName,
-        slug: b.slug,
-        description: b.description ? decodeHtmlEntities(b.description) : '',
-        logo_url: b.logo_url ? replaceCdnUrl(b.logo_url) : null,
-        status:
-          b.status === 'INACTIVE' ? brand_status.INACTIVE : brand_status.ACTIVE,
-      },
-    });
+    const data = {
+      name: finalName,
+      slug: b.slug,
+      description: b.description ? decodeHtmlEntities(b.description) : '',
+      logo_url: b.logo_url ? replaceCdnUrl(b.logo_url) : null,
+      status:
+        b.status === 'INACTIVE' ? brand_status.INACTIVE : brand_status.ACTIVE,
+    };
+
+    if (mode === 'create-only') {
+      await prisma.brand.create({ data });
+    } else {
+      await prisma.brand.upsert({
+        where: { slug: b.slug },
+        update: {
+          name: data.name,
+          description: data.description,
+          logo_url: data.logo_url,
+          status: data.status,
+        },
+        create: data,
+      });
+    }
   }
 }
