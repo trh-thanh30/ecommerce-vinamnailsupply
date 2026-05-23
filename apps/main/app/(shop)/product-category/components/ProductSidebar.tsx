@@ -290,9 +290,7 @@ export default function ProductSidebar() {
                 <h4 className="text-[9px] font-black text-zinc-800 uppercase tracking-tight leading-tight line-clamp-2 group-hover:text-pink-500 transition-colors">
                   {item.name}
                 </h4>
-                <p className="text-[10px] font-black text-pink-500">
-                  £{item.price.toFixed(2)} / inc VAT
-                </p>
+                <p className="text-[10px] font-black text-pink-500">£{item.price.toFixed(2)}</p>
               </div>
             </div>
           ))}

@@ -12,23 +12,16 @@ import {
 } from '@/app/features/inventory/hooks/use-inventory';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import type { ApiError, PaginatedInventoryResponse } from '@repo/shared';
-import { formatDate, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import type { ApiError } from '@repo/shared';
+import { formatDate, useDropdown, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Checkbox } from '@repo/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@repo/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { cn } from '@repo/ui/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
@@ -36,6 +29,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   BarChart3,
+  Eye,
   History,
   Layers,
   Package,
@@ -77,7 +71,7 @@ function StockStatusBadge({ item }: { item: InventoryItem }) {
   }
 
   return (
-    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-gray-900-700">
+    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-700">
       In Stock ({available})
     </span>
   );
@@ -85,8 +79,15 @@ function StockStatusBadge({ item }: { item: InventoryItem }) {
 
 // ─── Update Stock Dialog ──────────────────────────────────────────────────────
 
-function UpdateStockDialog({ item }: { item: InventoryItem }) {
-  const [open, setOpen] = useState(false);
+function UpdateStockDialog({
+  item,
+  open,
+  onOpenChange,
+}: {
+  item: InventoryItem;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [action, setAction] = useState<'IMPORT' | 'EXPORT' | 'ADJUST' | 'DAMAGE' | 'RETURN'>(
     'IMPORT',
   );
@@ -104,7 +105,7 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
       {
         onSuccess: () => {
           toastSuccess('Stock updated successfully');
-          setOpen(false);
+          onOpenChange(false);
           setNote('');
           setQuantity(1);
           setAction('IMPORT');
@@ -117,18 +118,8 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 w-full px-2 text-xs cursor-pointer sm:w-auto"
-        >
-          <RefreshCcw className="h-3 w-3 mr-1" />
-          Update
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-xl sm:rounded-lg sm:px-6">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="h-dvh max-h-dvh w-screen max-w-none rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-xl sm:rounded-lg sm:px-6">
         <DialogHeader>
           <DialogTitle className="pr-8 text-left leading-tight">
             Update Stock — {item.product_name ?? 'Unknown'}
@@ -188,7 +179,11 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
         </div>
 
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-          <Button variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button
@@ -206,8 +201,15 @@ function UpdateStockDialog({ item }: { item: InventoryItem }) {
 
 // ─── Inventory Log Dialog ─────────────────────────────────────────────────────
 
-function InventoryLogDialog({ item }: { item: InventoryItem }) {
-  const [open, setOpen] = useState(false);
+function InventoryLogDialog({
+  item,
+  open,
+  onOpenChange,
+}: {
+  item: InventoryItem;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const { data: logs, isLoading } = useInventoryLogs(item.id);
 
   const getActionColor = (action: string) => {
@@ -228,17 +230,7 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 w-full px-2 text-xs cursor-pointer sm:w-auto"
-        >
-          <History className="h-3 w-3 mr-1" />
-          Logs
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-1.5rem)] sm:max-w-6xl sm:rounded-lg sm:px-6">
         <DialogHeader>
           <DialogTitle className="pr-8 text-left leading-tight">
@@ -364,7 +356,11 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
         </div>
 
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-          <Button variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={() => onOpenChange(false)}
+          >
             Close
           </Button>
         </DialogFooter>
@@ -373,90 +369,68 @@ function InventoryLogDialog({ item }: { item: InventoryItem }) {
   );
 }
 
-// ─── Expanded Row Detail ──────────────────────────────────────────────────────
+// ─── Inventory Action Menu ──────────────────────────────────────────────────────
 
-function InventoryDetailRow({ item }: { item: InventoryItem }) {
-  const available = item.quantity - item.reserved;
-  const product = item.product;
+function InventoryActionMenu({ item }: { item: InventoryItem }) {
+  const { isOpen, open, close } = useDropdown();
+  const [updateOpen, setUpdateOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
 
   return (
-    <div className="p-4 grid md:grid-cols-2 gap-6">
-      {/* Product Info */}
-      <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2">
-          Product Details
-        </h4>
-        <div className="grid gap-1.5 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Name</span>
-            <span className="font-medium">{product?.name ?? item.product_name ?? '—'}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">SKU</span>
-            <span className="font-mono text-xs font-semibold">{product?.sku ?? '—'}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Category</span>
-            <span>{product?.category?.name ?? '—'}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Brand</span>
-            <span>{product?.brand?.name ?? '—'}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Base Price</span>
-            <span className="font-semibold">
-              {product?.base_price ? `$${Number(product.base_price).toFixed(2)}` : '—'}
+    <>
+      <Popover open={isOpen} onOpenChange={(val) => (val ? open() : close())}>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="icon" title="Actions" className="h-8 w-8 cursor-pointer">
+            <span className="sr-only">Open menu</span>
+            <span className="font-bold tracking-widest leading-none flex items-center justify-center">
+              ...
             </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Status</span>
-            <Badge variant="outline" className="text-xs">
-              {product?.status ?? '—'}
-            </Badge>
-          </div>
-        </div>
-      </div>
+          </Button>
+        </PopoverTrigger>
 
-      {/* Inventory Info */}
-      <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2">
-          Inventory Details
-        </h4>
-        <div className="grid gap-1.5 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Total Quantity</span>
-            <span className="font-semibold">{item.quantity}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Reserved</span>
-            <span className="font-semibold text-amber-600">{item.reserved}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Available</span>
-            <span
-              className={`font-semibold ${available <= 0 ? 'text-red-600' : 'text-gray-900-600'}`}
-            >
-              {available}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Min Threshold</span>
-            <span className="font-semibold">{item.min_quantity}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Tracking</span>
-            <Badge variant={item.is_tracking ? 'default' : 'secondary'} className="text-xs">
-              {item.is_tracking ? 'Enabled' : 'Disabled'}
-            </Badge>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Last Updated</span>
-            <span className="text-xs">{formatDate(item.updated_at, { showTime: true })}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+        <PopoverContent align="end" className="w-48 p-2 flex flex-col gap-1 z-50">
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="w-full justify-start h-8 px-2 text-xs cursor-pointer"
+            onClick={close}
+          >
+            <Link href={`/inventory/${item.id}`}>
+              <Eye className="h-4 w-4 mr-2 text-muted-foreground" />
+              View Details
+            </Link>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-8 px-2 text-xs cursor-pointer"
+            onClick={() => {
+              close();
+              setUpdateOpen(true);
+            }}
+          >
+            <RefreshCcw className="h-4 w-4 mr-2" />
+            Update Stock
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start h-8 px-2 text-xs cursor-pointer"
+            onClick={() => {
+              close();
+              setLogOpen(true);
+            }}
+          >
+            <History className="h-4 w-4 mr-2" />
+            View Logs
+          </Button>
+        </PopoverContent>
+      </Popover>
+
+      <UpdateStockDialog item={item} open={updateOpen} onOpenChange={setUpdateOpen} />
+      <InventoryLogDialog item={item} open={logOpen} onOpenChange={setLogOpen} />
+    </>
   );
 }
 
@@ -502,26 +476,9 @@ export function InventoryStockView() {
   const isRefreshing = isFetching || isFetchingStats;
 
   const items = useMemo<InventoryItem[]>(() => {
-    if (!data) return [];
-    // If the response is { data: { data: [...], pagination: { ... } } }
-    const actualData = data.data as unknown as
-      | PaginatedInventoryResponse['data']
-      | PaginatedInventoryResponse;
-    if (actualData && 'data' in actualData && Array.isArray(actualData.data))
-      return actualData.data;
-    if (actualData && Array.isArray(actualData)) return actualData;
-    if (data.data && Array.isArray(data.data)) return data.data;
-    if (Array.isArray(data)) return data;
-    console.warn('[InventoryStockView] Unexpected API response format:', data);
-    return [];
+    return data?.data ?? [];
   }, [data]);
-
-  const pagination = data
-    ? (data as unknown as { data?: { pagination?: PaginatedInventoryResponse['pagination'] } }).data
-        ?.pagination ||
-      (data as unknown as { pagination?: PaginatedInventoryResponse['pagination'] }).pagination
-    : undefined;
-
+  const pagination = data?.pagination;
   const statCards = useMemo(
     () => [
       {
@@ -688,12 +645,7 @@ export function InventoryStockView() {
     {
       header: 'Actions',
       className: 'text-left',
-      cell: (item) => (
-        <div className="flex items-center">
-          <UpdateStockDialog item={item} />
-          <InventoryLogDialog item={item} />
-        </div>
-      ),
+      cell: (item) => <InventoryActionMenu item={item} />,
     },
   ];
 
@@ -743,8 +695,9 @@ export function InventoryStockView() {
                   </p>
                 )}
               </div>
-              <div className="shrink-0">
+              <div className="shrink-0 flex items-center gap-2">
                 <StockStatusBadge item={item} />
+                <InventoryActionMenu item={item} />
               </div>
             </div>
 
@@ -805,10 +758,6 @@ export function InventoryStockView() {
           <p className="truncate text-xs text-muted-foreground">
             Updated {formatDate(item.updated_at, { showTime: true })}
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3">
-            <UpdateStockDialog item={item} />
-            <InventoryLogDialog item={item} />
-          </div>
         </div>
       </div>
     );
@@ -853,7 +802,7 @@ export function InventoryStockView() {
         </div>
 
         {/* Stat Cards */}
-        <div className="grid min-w-0 gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-3 xl:grid-cols-5">
           {isStatsLoading
             ? Array.from({ length: 5 }).map((_, i) => (
                 <Card key={i} className="min-w-0">
@@ -895,7 +844,7 @@ export function InventoryStockView() {
           <DataTableCard
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            searchPlaceholder="Search by product name..."
+            searchPlaceholder="Search product, variant, SKU..."
             data={items}
             columns={columns}
             renderMobileCard={renderMobileCard}
@@ -912,7 +861,6 @@ export function InventoryStockView() {
             onPageChange={setCurrentPage}
             onPageSizeChange={setPageSize}
             getRowId={(item) => item.id}
-            renderSubRow={(item) => <InventoryDetailRow item={item} />}
           />
         </div>
       </div>

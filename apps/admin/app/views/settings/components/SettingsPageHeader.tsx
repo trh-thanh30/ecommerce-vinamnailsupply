@@ -44,7 +44,7 @@ const settingsItems = [
 interface SettingsPageHeaderProps {
   title: string;
   description: string;
-  guide?: 'storefront' | 'invoice' | 'loyalty';
+  guide?: 'storefront' | 'invoice' | 'loyalty' | 'vat';
   children?: React.ReactNode;
 }
 

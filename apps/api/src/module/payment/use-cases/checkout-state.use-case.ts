@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Address, Coupon, customer_tier, Prisma } from '@prisma/client';
+import {
+  Address,
+  Coupon,
+  coupon_type,
+  customer_tier,
+  Prisma,
+  tax_mode,
+} from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddressService } from 'app/module/address/address.service';
@@ -7,6 +14,7 @@ import { CartService } from 'app/module/cart/cart.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
+import { calculateIncludedVat } from '@repo/shared';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { PaymentRepository } from '../repository/payment.repository';
 
@@ -40,11 +48,14 @@ export class CheckoutStateUseCase {
       throw new BadRequestError('Must select at least 1 product');
     }
 
-    const { selectedItems, subtotal } =
-      await this.cartService.getSelectedItemsWithTotals(
-        customerId,
-        dto.selected_item_ids,
-      );
+    const {
+      selectedItems,
+      subtotal,
+      discountAmount: bulkDiscountAmount = 0,
+    } = await this.cartService.getSelectedItemsWithTotals(
+      customerId,
+      dto.selected_item_ids,
+    );
 
     const address = await this.resolveCheckoutAddress(dto, customerId);
 
@@ -62,6 +73,7 @@ export class CheckoutStateUseCase {
           height: item.product.height ? Number(item.product.height) : null,
           parcel_type: item.product.parcel_type,
           is_liquid: item.product.is_liquid,
+          is_big_size: item.product.is_big_size,
           is_flammable: item.product.is_flammable,
           no_free_shipping: item.product.no_free_shipping ?? false,
         },
@@ -77,6 +89,26 @@ export class CheckoutStateUseCase {
       })),
       subtotal,
     );
+
+    if (shippingQuote.missing_shipping_items?.length) {
+      throw new BadRequestError(
+        'Shipping cannot be calculated because some physical products are missing weight or dimensions',
+        'SHIPPING_PRODUCT_MEASUREMENTS_REQUIRED',
+        { items: shippingQuote.missing_shipping_items },
+      );
+    }
+
+    const hasPhysicalItems = selectedItems.some(
+      (item) => item.product.is_physical !== false,
+    );
+    if (hasPhysicalItems && shippingQuote.options.length === 0) {
+      throw new BadRequestError(
+        'No shipping service is available for these items and address',
+        'SHIPPING_OPTION_UNAVAILABLE',
+        { postal_code: address.postal_code },
+      );
+    }
+
     const selectedShippingOption = dto.shipping_service_id
       ? shippingQuote.options.find(
           (option) => option.service.id === dto.shipping_service_id,
@@ -91,7 +123,8 @@ export class CheckoutStateUseCase {
 
     const shippingFee = selectedShippingOption?.total_price ?? 0;
 
-    let discountAmount = 0;
+    let discountAmount = bulkDiscountAmount;
+    let productTaxDiscountAmount = bulkDiscountAmount;
     let finalShippingFee = shippingFee;
     let coupon: Coupon | null = null;
     let loyaltyRedemption: {
@@ -104,6 +137,8 @@ export class CheckoutStateUseCase {
     } | null = null;
 
     if (dto.coupon_code) {
+      this.validateBulkCouponStacking(selectedItems, dto.coupon_code);
+
       const result = await this.couponService.validateAndCalc(
         dto.coupon_code,
         customerId,
@@ -112,6 +147,7 @@ export class CheckoutStateUseCase {
         selectedItems.map((item) => ({
           product_id: item.product_id,
           category_id: item.product.category_id,
+          quantity: item.quantity,
           total_price:
             item.quantity *
             resolveEffectivePrice({
@@ -125,11 +161,16 @@ export class CheckoutStateUseCase {
         })),
       );
       coupon = result.coupon;
-      discountAmount = result.discountAmount;
+      discountAmount += result.discountAmount;
+      if (coupon.type !== coupon_type.FREE_SHIP) {
+        productTaxDiscountAmount += result.discountAmount;
+      }
       finalShippingFee = result.finalShippingFee;
     }
 
     if (dto.loyalty_points) {
+      this.validateBulkLoyaltyStacking(selectedItems);
+
       const { setting } =
         await this.loyaltyService.getCustomerLoyalty(customerId);
 
@@ -148,13 +189,47 @@ export class CheckoutStateUseCase {
         },
       );
       discountAmount += loyaltyRedemption.discount_amount;
+      productTaxDiscountAmount += loyaltyRedemption.discount_amount;
     }
+
+    const grossTotalAmount = Math.max(
+      0,
+      subtotal - discountAmount + finalShippingFee,
+    );
+    const itemTaxSnapshots = this.calculateItemTaxSnapshots(
+      selectedItems,
+      customerTier,
+      subtotal,
+      productTaxDiscountAmount,
+    );
+    const vatAmount = this.roundMoney(
+      itemTaxSnapshots.reduce((total, item) => total + item.tax_amount, 0),
+    );
+    const positiveRates = [
+      ...new Set(
+        itemTaxSnapshots
+          .map((item) => item.tax_rate)
+          .filter((rate) => rate > 0),
+      ),
+    ];
+    const vatRate = positiveRates.length === 1 ? positiveRates[0] : 0;
+    const vatEnabled = vatAmount > 0;
 
     return {
       subtotal,
       discountAmount,
+      bulkDiscountAmount,
       finalShippingFee,
-      totalAmount: Math.max(0, subtotal - discountAmount + finalShippingFee),
+      vatAmount,
+      totalAmount: grossTotalAmount,
+      vatSnapshot: {
+        vat_enabled: vatEnabled,
+        vat_rate: vatRate,
+        vat_label: 'VAT',
+        vat_amount: vatAmount,
+        tax_mode: tax_mode.INCLUDED,
+      },
+      itemTaxSnapshots,
       selectedItems,
       address,
       coupon,
@@ -162,6 +237,47 @@ export class CheckoutStateUseCase {
       shippingQuote,
       selectedShippingOption,
     };
+  }
+
+  private calculateItemTaxSnapshots(
+    selectedItems: Awaited<
+      ReturnType<CartService['getSelectedItemsWithTotals']>
+    >['selectedItems'],
+    customerTier: customer_tier,
+    subtotal: number,
+    discountAmount: number,
+  ) {
+    return selectedItems.map((item) => {
+      const unitPrice = resolveEffectivePrice({
+        variantPrice: item.variant?.price,
+        variantWholesalePrice: item.variant?.wholesale_price,
+        salePrice: item.product.sale_price,
+        basePrice: item.product.base_price,
+        wholesalePrice: item.product.wholesale_price,
+        customerTier,
+      });
+      const lineGrossAmount = unitPrice * item.quantity;
+      const discountShare =
+        subtotal > 0 ? (lineGrossAmount / subtotal) * discountAmount : 0;
+      const taxableGrossAmount = Math.max(0, lineGrossAmount - discountShare);
+      const taxCategory = item.product.tax_category;
+      const taxRate = Number(taxCategory?.rate ?? 0);
+      const taxAmount = calculateIncludedVat(taxableGrossAmount, taxRate);
+
+      return {
+        cart_item_id: item.id,
+        tax_category_id: taxCategory?.id ?? null,
+        tax_category_code: taxCategory?.code ?? null,
+        tax_category_name: taxCategory?.name ?? null,
+        tax_rate: taxRate,
+        tax_amount: taxAmount,
+        tax_label: 'VAT',
+      };
+    });
+  }
+
+  private roundMoney(value: number) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
   async syncGuestCustomerProfile(
@@ -336,6 +452,94 @@ export class CheckoutStateUseCase {
       dto.postal_code,
       dto.country,
     ].some((value) => value?.trim());
+  }
+
+  private validateBulkCouponStacking(
+    selectedItems: Array<{
+      applied_discount?: {
+        coupon_id: string;
+        code: string;
+        name: string;
+        allow_coupon_stacking?: boolean;
+        allow_loyalty_stacking?: boolean;
+      } | null;
+    }>,
+    couponCode: string,
+  ) {
+    const bulkDiscounts = this.getUniqueBulkDiscounts(selectedItems);
+    if (!bulkDiscounts.length) {
+      return;
+    }
+
+    const duplicateBulkCoupon = bulkDiscounts.find(
+      (discount) => discount.code.toLowerCase() === couponCode.toLowerCase(),
+    );
+
+    if (duplicateBulkCoupon) {
+      throw new BadRequestError(
+        `Coupon "${duplicateBulkCoupon.code}" is already applied as a quantity discount`,
+      );
+    }
+
+    const blockingDiscount = bulkDiscounts.find(
+      (discount) => !discount.allow_coupon_stacking,
+    );
+
+    if (blockingDiscount) {
+      throw new BadRequestError(
+        `Coupon codes cannot be combined with quantity discount "${blockingDiscount.name}"`,
+      );
+    }
+  }
+
+  private validateBulkLoyaltyStacking(
+    selectedItems: Array<{
+      applied_discount?: {
+        coupon_id: string;
+        code: string;
+        name: string;
+        allow_coupon_stacking?: boolean;
+        allow_loyalty_stacking?: boolean;
+      } | null;
+    }>,
+  ) {
+    const blockingDiscount = this.getUniqueBulkDiscounts(selectedItems).find(
+      (discount) => !discount.allow_loyalty_stacking,
+    );
+
+    if (blockingDiscount) {
+      throw new BadRequestError(
+        `Loyalty points cannot be combined with quantity discount "${blockingDiscount.name}"`,
+      );
+    }
+  }
+
+  private getUniqueBulkDiscounts(
+    selectedItems: Array<{
+      applied_discount?: {
+        coupon_id: string;
+        code: string;
+        name: string;
+        allow_coupon_stacking?: boolean;
+        allow_loyalty_stacking?: boolean;
+      } | null;
+    }>,
+  ) {
+    const discountByCouponId = new Map<
+      string,
+      NonNullable<(typeof selectedItems)[number]['applied_discount']>
+    >();
+
+    for (const item of selectedItems) {
+      const discount = item.applied_discount;
+      if (!discount || discountByCouponId.has(discount.coupon_id)) {
+        continue;
+      }
+
+      discountByCouponId.set(discount.coupon_id, discount);
+    }
+
+    return [...discountByCouponId.values()];
   }
 
   private async resolveAddress(

@@ -85,7 +85,12 @@ export class CouponController {
     body: {
       code: string;
       subtotal: number;
-      items: { product_id: string; category_id: string; total_price: number }[];
+      items: {
+        product_id: string;
+        category_id: string;
+        total_price: number;
+        quantity?: number;
+      }[];
     },
     @CurrentCustomerId() customerId: string,
   ) {

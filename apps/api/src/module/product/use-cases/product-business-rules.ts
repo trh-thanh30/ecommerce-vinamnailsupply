@@ -44,6 +44,9 @@ export function validatePhysicalShippingFields(input: {
   width?: number;
   height?: number;
   parcel_type?: string;
+  is_liquid?: boolean;
+  is_big_size?: boolean;
+  is_flammable?: boolean;
 }) {
   const numericFields: Array<
     keyof Pick<typeof input, 'weight' | 'length' | 'width' | 'height'>
@@ -64,6 +67,23 @@ export function validatePhysicalShippingFields(input: {
     throw new BadRequestError(
       'Parcel type must be LETTER, LARGE_LETTER, or SMALL_PARCEL',
     );
+  }
+
+  if (
+    input.is_physical !== false &&
+    (input.is_liquid || input.is_big_size || input.is_flammable)
+  ) {
+    const hasWeight = Number(input.weight ?? 0) > 0;
+    const hasDimensions =
+      Number(input.length ?? 0) > 0 &&
+      Number(input.width ?? 0) > 0 &&
+      Number(input.height ?? 0) > 0;
+
+    if (!hasWeight && !hasDimensions) {
+      throw new BadRequestError(
+        'Liquid, flammable, or big size products require weight or full dimensions',
+      );
+    }
   }
 }
 

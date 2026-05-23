@@ -1,7 +1,7 @@
 'use client';
 import NavigationArrow from '@/app/components/ui/NavigationArrow';
-import useSlider from '@/app/hooks/useSlider';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
+import useSlider from '@/app/hooks/useSlider';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { DEFAULT_STOREFRONT_HERO_BANNERS } from '@repo/shared';
 import Image from 'next/image';
@@ -53,7 +53,6 @@ export default function HeroSection() {
   const canMountDesktopCarousel = isCarouselReady && isFirstDesktopImageLoaded;
   const canMountMobileCarousel = isCarouselReady && isFirstMobileImageLoaded;
 
-  // Clone slides for infinite loop (used by desktop JS slider)
   const slides = useMemo(() => {
     if (desktopSlides.length === 0) return [];
     return [desktopSlides[desktopSlides.length - 1], ...desktopSlides, desktopSlides[0]];
@@ -66,7 +65,6 @@ export default function HeroSection() {
   const { isLoaded: isDesktopCarouselLoaded, handleImageLoad: handleDesktopImageLoad } =
     useLoadedImages(desktopImageUrls);
 
-  // Desktop JS Slider State
   const {
     activeIndex,
     displayIndex,
@@ -84,7 +82,6 @@ export default function HeroSection() {
     enabled: canMountDesktopCarousel && isDesktopCarouselLoaded,
   });
 
-  // Mobile CSS Slider State
   const [mobileActiveIndex, setMobileActiveIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { getNearestIndex, scrollToIndex } = useHorizontalScroll();
@@ -109,7 +106,7 @@ export default function HeroSection() {
       return () => window.cancelIdleCallback(idleId);
     }
 
-    const timeoutId = window.setTimeout(scheduleCarousel, 800);
+    const timeoutId = (window as Window).setTimeout(scheduleCarousel, 800);
     return () => window.clearTimeout(timeoutId);
   }, []);
 
@@ -133,9 +130,6 @@ export default function HeroSection() {
     >
       {isLoading && <HeroBannerLoading />}
 
-      {/* =========================================
-          MOBILE VIEW: Native CSS Scroll Snapping
-          ========================================= */}
       {firstMobileSlide && (
         <div className="md:hidden h-full w-full relative">
           {!canMountMobileCarousel ? (
@@ -204,9 +198,6 @@ export default function HeroSection() {
         </div>
       )}
 
-      {/* =========================================
-          DESKTOP VIEW: Infinite JS Slider
-          ========================================= */}
       {firstDesktopSlide && (
         <div
           {...dragHandlers}
@@ -248,7 +239,6 @@ export default function HeroSection() {
                 }}
               >
                 {slides.map((slide, index) => {
-                  // displayIndex 1 is originalSlides[0]. Slides array is [last, 0, 1, ..., last, 0]
                   const isInitialSlide = index === 1;
                   return (
                     <div
@@ -259,7 +249,7 @@ export default function HeroSection() {
                         src={slide?.desktopImage ?? ''}
                         alt={slide?.altText ?? 'Storefront banner'}
                         fill
-                        className={`object-cover pointer-events-none transition-transform duration-1000 ease-out ${
+                        className={`object-cover w-full h-full pointer-events-none transition-transform duration-1000 ease-out ${
                           isTransitioning ? 'scale-102' : 'scale-100'
                         }`}
                         priority={isInitialSlide}

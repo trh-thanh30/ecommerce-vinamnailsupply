@@ -7,3 +7,4 @@ export const isValidEmail = (email: string): boolean => {
 };
 export * from './date';
 export * from './numeric';
+export * from './tax';

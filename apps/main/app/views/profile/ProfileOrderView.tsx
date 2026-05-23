@@ -7,6 +7,7 @@ import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
+import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
 import ReviewForm from '@/app/components/reviews/ReviewForm';
 import { useInfiniteOrders } from '@/app/hooks/useOrders';
 import { cn, formatPrice } from '@/lib/utils';
@@ -29,9 +30,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import Image from 'next/image';
-import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
+import React, { useMemo, useState } from 'react';
 
 interface ReviewingItem {
   productId: string;
@@ -112,8 +112,8 @@ export default function ProfileOrderView() {
 
   const getReviewEligibility = (itemId: string) => reviewEligibility.get(itemId);
 
-  const handleOrderClick = (id: string) => {
-    router.push(`/profile/orders/${id}`);
+  const handleOrderClick = (orderCode: string) => {
+    router.push(`/profile/orders/${orderCode}`);
   };
 
   const handleReviewClick = (e: React.MouseEvent, item: OrderItem) => {
@@ -278,7 +278,7 @@ export default function ProfileOrderView() {
                           </div>
                         </div>
                         <button
-                          onClick={() => handleOrderClick(order.id)}
+                          onClick={() => handleOrderClick(order.order_code)}
                           className="w-10 h-10 rounded-full border hover:cursor-pointer border-primary-100 bg-white flex items-center justify-center text-primary-400 hover:bg-primary-50 hover:text-primary-500 hover:border-primary-200 transition-all group-hover:translate-x-1 group-hover:text-primary-500 shrink-0 sm:border-zinc-50 sm:bg-transparent sm:group-hover:border-primary-100"
                           aria-label={`View order ${order.order_number || order.id}`}
                         >
@@ -405,7 +405,7 @@ export default function ProfileOrderView() {
                   return (
                     <TableRow
                       key={order.id}
-                      onClick={() => handleOrderClick(order.id)}
+                      onClick={() => handleOrderClick(order.order_code)}
                       className="hover:bg-zinc-50/30 border-zinc-50 group cursor-pointer"
                     >
                       <TableCell className="font-semibold text-sm pl-6 py-4">

@@ -12,6 +12,7 @@ interface NewProductProps {
   hoverImage: string;
   link: string;
   isNew?: boolean;
+  showVatLabel?: boolean;
 }
 
 export default function NewProductCard({
@@ -23,6 +24,7 @@ export default function NewProductCard({
   hoverImage,
   link,
   isNew = true,
+  showVatLabel = false,
 }: NewProductProps) {
   const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
 
@@ -88,9 +90,11 @@ export default function NewProductCard({
             <span className="min-w-0 truncate text-[18px] font-black leading-none tracking-tighter text-zinc-900 md:text-[22px]">
               £{price.toFixed(2)}
             </span>
-            <span className="shrink-0 text-[8px] font-bold uppercase tracking-tighter text-zinc-400 md:text-[9px]">
-              inc. VAT
-            </span>
+            {showVatLabel && (
+              <span className="shrink-0 text-[8px] font-bold uppercase tracking-tighter text-zinc-400 md:text-[9px]">
+                inc. VAT
+              </span>
+            )}
           </div>
 
           <AddToBasketButton

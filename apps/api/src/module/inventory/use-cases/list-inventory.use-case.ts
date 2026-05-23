@@ -13,12 +13,28 @@ export class ListInventoryUseCase {
     where: Prisma.InventoryWhereInput & { low_stock?: boolean };
     skip?: number;
     take?: number;
-    orderBy?: Prisma.InventoryOrderByWithRelationInput;
+    orderBy?:
+      | Prisma.InventoryOrderByWithRelationInput
+      | Prisma.InventoryOrderByWithRelationInput[];
+    search?: string;
   }) {
-    const { where, skip, take, orderBy } = query;
-    const { low_stock, ...prismaWhere } = where;
+    const { where, skip, take, orderBy, search } = query;
+    const { low_stock, OR: filterSearch, ...prismaWhere } = where;
 
     let searchConditions: Prisma.InventoryWhereInput = prismaWhere;
+    const searchTerm = search?.trim();
+
+    if (searchTerm) {
+      searchConditions = {
+        ...searchConditions,
+        OR: this.buildSearchConditions(searchTerm),
+      };
+    } else if (filterSearch) {
+      searchConditions = {
+        ...searchConditions,
+        OR: filterSearch,
+      };
+    }
 
     if (low_stock) {
       const allTracked = await this.inventoryRepository.findTrackedActive({
@@ -48,5 +64,51 @@ export class ListInventoryUseCase {
     });
 
     return { data, total };
+  }
+
+  private buildSearchConditions(
+    searchTerm: string,
+  ): Prisma.InventoryWhereInput[] {
+    const contains = { contains: searchTerm, mode: 'insensitive' as const };
+
+    return [
+      { product_name: contains },
+      { variant_name: contains },
+      {
+        product: {
+          is: {
+            OR: [
+              { name: contains },
+              { sku: contains },
+              { barcode: contains },
+              { category_name: contains },
+              { brand_name: contains },
+            ],
+          },
+        },
+      },
+      {
+        variant: {
+          is: {
+            OR: [
+              { name: contains },
+              { sku: contains },
+              { barcode: contains },
+              {
+                product: {
+                  OR: [
+                    { name: contains },
+                    { sku: contains },
+                    { barcode: contains },
+                    { category_name: contains },
+                    { brand_name: contains },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    ];
   }
 }

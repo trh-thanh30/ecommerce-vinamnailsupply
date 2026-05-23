@@ -4,6 +4,7 @@ import { CartController } from './cart.controller';
 import { CartRepository } from './repository/cart.repository';
 import { CartService } from './cart.service';
 import { AddCartItemUseCase } from './use-cases/add-cart-item.use-case';
+import { CartPromotionService } from './use-cases/cart-promotion.service';
 import { ClearCartUseCase } from './use-cases/clear-cart.use-case';
 import { GetCartWithTotalsUseCase } from './use-cases/get-cart-with-totals.use-case';
 import { GetCartUseCase } from './use-cases/get-cart.use-case';
@@ -19,6 +20,7 @@ import { UpdateCartItemUseCase } from './use-cases/update-cart-item.use-case';
   providers: [
     CartService,
     CartRepository,
+    CartPromotionService,
     GetCartUseCase,
     GetCartWithTotalsUseCase,
     GetSelectedItemsWithTotalsUseCase,

@@ -119,25 +119,64 @@ const parcelSurcharge: Record<(typeof parcelTypes)[number], number> = {
 const zoneCodes = zones.map((zone) => zone.code);
 const serviceCodes = services.map((service) => service.code);
 
-export async function seedUkShipping(prisma: PrismaClient) {
+export interface SeedUkShippingOptions {
+  mode?: 'upsert' | 'create-only';
+}
+
+export async function seedUkShipping(
+  prisma: PrismaClient,
+  options: SeedUkShippingOptions = {},
+) {
+  const mode = options.mode ?? 'upsert';
+
   console.log(
     '\n🚚 Seeding UK shipping zones, carriers, services, and rates...',
   );
 
   for (const zone of zones) {
-    await prisma.shippingZone.upsert({
+    const existing = await prisma.shippingZone.findUnique({
       where: { code: zone.code },
-      update: { ...zone, is_active: true },
-      create: { ...zone, is_active: true },
     });
+
+    if (mode === 'create-only') {
+      if (existing) {
+        console.log(`↪️  Shipping zone ${zone.code} exists. Skipping.`);
+        continue;
+      }
+
+      await prisma.shippingZone.create({
+        data: { ...zone, is_active: true },
+      });
+    } else {
+      await prisma.shippingZone.upsert({
+        where: { code: zone.code },
+        update: { ...zone, is_active: true },
+        create: { ...zone, is_active: true },
+      });
+    }
   }
 
   for (const carrier of carriers) {
-    await prisma.shippingCarrier.upsert({
+    const existing = await prisma.shippingCarrier.findUnique({
       where: { code: carrier.code },
-      update: { ...carrier, is_active: true },
-      create: { ...carrier, is_active: true },
     });
+
+    if (mode === 'create-only') {
+      if (existing) {
+        console.log(`↪️  Shipping carrier ${carrier.code} exists. Skipping.`);
+        continue;
+      }
+
+      await prisma.shippingCarrier.create({
+        data: { ...carrier, is_active: true },
+      });
+    } else {
+      await prisma.shippingCarrier.upsert({
+        where: { code: carrier.code },
+        update: { ...carrier, is_active: true },
+        create: { ...carrier, is_active: true },
+      });
+    }
   }
 
   for (const service of services) {
@@ -145,26 +184,41 @@ export async function seedUkShipping(prisma: PrismaClient) {
       where: { code: service.carrierCode },
     });
 
-    await prisma.shippingService.upsert({
+    const existing = await prisma.shippingService.findUnique({
       where: { code: service.code },
-      update: {
-        carrier_id: carrier.id,
-        name: service.name,
-        description: service.description,
-        supports_liquid: service.supports_liquid,
-        supports_flammable: service.supports_flammable,
-        is_active: true,
-      },
-      create: {
-        carrier_id: carrier.id,
-        name: service.name,
-        code: service.code,
-        description: service.description,
-        supports_liquid: service.supports_liquid,
-        supports_flammable: service.supports_flammable,
-        is_active: true,
-      },
     });
+
+    const data = {
+      carrier_id: carrier.id,
+      name: service.name,
+      code: service.code,
+      description: service.description,
+      supports_liquid: service.supports_liquid,
+      supports_flammable: service.supports_flammable,
+      is_active: true,
+    };
+
+    if (mode === 'create-only') {
+      if (existing) {
+        console.log(`↪️  Shipping service ${service.code} exists. Skipping.`);
+        continue;
+      }
+
+      await prisma.shippingService.create({ data });
+    } else {
+      await prisma.shippingService.upsert({
+        where: { code: service.code },
+        update: {
+          carrier_id: data.carrier_id,
+          name: data.name,
+          description: data.description,
+          supports_liquid: data.supports_liquid,
+          supports_flammable: data.supports_flammable,
+          is_active: data.is_active,
+        },
+        create: data,
+      });
+    }
   }
 
   const seededZones = await prisma.shippingZone.findMany({
@@ -213,10 +267,12 @@ export async function seedUkShipping(prisma: PrismaClient) {
           };
 
           if (existing) {
-            await prisma.shippingRate.update({
-              where: { id: existing.id },
-              data,
-            });
+            if (mode === 'upsert') {
+              await prisma.shippingRate.update({
+                where: { id: existing.id },
+                data,
+              });
+            }
           } else {
             await prisma.shippingRate.create({
               data: {

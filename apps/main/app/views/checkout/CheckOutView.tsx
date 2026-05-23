@@ -40,6 +40,8 @@ export default function CheckOutView() {
 
   if (!mounted || (items.length === 0 && !isSuccess)) return null;
 
+  const estimatedPaymentAmount = getSelectedTotalPrice();
+
   return (
     <div className="bg-white min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -53,7 +55,7 @@ export default function CheckOutView() {
             stripePromise
               ? {
                   mode: 'payment',
-                  amount: Math.round(getSelectedTotalPrice() * 100) || 100,
+                  amount: Math.round(estimatedPaymentAmount * 100) || 100,
                   currency: 'gbp',
                   appearance: {
                     theme: 'stripe',

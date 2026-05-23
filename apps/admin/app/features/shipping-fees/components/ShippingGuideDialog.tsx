@@ -20,9 +20,10 @@ export function ShippingGuideDialog({ open, onOpenChange }: ShippingGuideDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-y-auto rounded-none border-0 px-5 pb-5 pt-8 sm:h-auto sm:max-h-[85vh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-lg sm:border sm:p-6">
         <DialogHeader>
-          <DialogTitle>UK shipping setup guide</DialogTitle>
+          <DialogTitle>Measured shipping setup guide</DialogTitle>
           <DialogDescription>
-            Configure shipping in this order: zones, carriers, services, rates, then free shipping.
+            Configure rates for liquid, flammable, and big size products in this order: zones,
+            carriers, services, then weight-band rates.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5 pb-6 text-sm">
@@ -61,14 +62,12 @@ export function ShippingGuideDialog({ open, onOpenChange }: ShippingGuideDialogP
             ]}
           />
           <GuideBlock
-            title="5. Free Shipping"
+            title="5. Regular Shipping"
             items={[
-              'Use Create Free Shipping on the Shipping page to add a new order-value rule.',
-              'Use View All History to list previous rules, edit them, delete them, or set one as default.',
-              'Enable rule controls whether cart/order-value free shipping is active.',
-              'Minimum order value is the selected cart subtotal required to unlock free shipping.',
-              'Only the default free shipping rule is used by cart quotes and checkout.',
-              'Products marked No free shipping are excluded from this automatic free shipping rule.',
+              'Regular products are managed in the Regular Shipping tab, not in measured rates.',
+              'Regular products use the default shipping policy flat fee and free shipping threshold.',
+              'Liquid, flammable, and big size products still require weight or dimensions to quote measured shipping.',
+              'Mixed carts only add regular flat fee when the default policy enables that behavior.',
             ]}
           />
         </div>
