@@ -34,10 +34,10 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-8 items-start">
           {/* Column 1: Brand & Social */}
           <div className="flex flex-col space-y-4">
-            <Link href="/" className="inline-block -mt-2">
+            <Link href="/" className="inline-block -mt-2" aria-label="Vietnam Nail Supply UK home">
               <Image
                 src="/logo_pink_160.png"
-                alt="Logo"
+                alt="Vietnam Nail Supply UK"
                 width={160}
                 height={160}
                 className="h-28 w-auto object-contain mix-blend-multiply"

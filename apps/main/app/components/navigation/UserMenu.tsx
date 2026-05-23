@@ -61,6 +61,7 @@ export default function UserMenu() {
       <Link
         href="/login"
         className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none"
+        aria-label="Login to your account"
       >
         <div className="p-2 text-gray-500 group-hover:text-primary-400 transition-all ease-in-out group-hover:scale-110 rounded-full group-hover:bg-primary-50">
           <UserIcon
@@ -87,6 +88,7 @@ export default function UserMenu() {
           <Link
             href="/profile"
             className="flex items-center gap-2 group cursor-pointer border-none bg-transparent p-0 outline-none animate-in fade-in zoom-in duration-500"
+            aria-label="Open your account"
           >
             <span className="relative">
               <Avatar

@@ -23,6 +23,7 @@ export default function CartIcon() {
       <Link
         href="/cart"
         className="flex items-center gap-2.5 cursor-pointer border-none bg-transparent p-0 outline-none decoration-none"
+        aria-label="View basket"
       >
         <span
           className={`${pathName === '/cart' && 'text-primary-400'} text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block`}

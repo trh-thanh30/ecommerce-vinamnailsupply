@@ -26,11 +26,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Link
             href="/"
             className="inline-block transform hover:scale-105 transition-transform duration-300 mb-8"
+            aria-label="Vietnam Nail Supply UK home"
           >
             {/* Using standard Next.js Image component */}
             <Image
               src="/logo_pink_280.png"
-              alt="Logo"
+              alt="Vietnam Nail Supply UK"
               width={280}
               height={280}
               className="w-64 h-auto object-contain drop-shadow-sm"
@@ -64,10 +65,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
         {/* Mobile Logo */}
         <div className="lg:hidden mb-8 relative z-10">
-          <Link href="/">
+          <Link href="/" aria-label="Vietnam Nail Supply UK home">
             <Image
               src="/logo_pink_160.png"
-              alt="Logo"
+              alt="Vietnam Nail Supply UK"
               width={160}
               height={160}
               className="w-36 h-auto object-contain drop-shadow-sm mx-auto"

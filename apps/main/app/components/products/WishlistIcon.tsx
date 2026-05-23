@@ -23,6 +23,7 @@ export default function WishlistIcon() {
       <Link
         href="/wishlist"
         className="flex items-center gap-2.5 cursor-pointer border-none bg-transparent p-0 outline-none decoration-none"
+        aria-label="View wishlist"
       >
         <span
           className={`text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block  ${pathName === '/wishlist' && 'text-primary-400'}`}
