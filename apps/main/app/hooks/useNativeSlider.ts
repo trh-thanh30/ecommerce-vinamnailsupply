@@ -15,7 +15,8 @@ export function useNativeSlider({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const isJumping = useRef(false);
-  const { getContainerWidth, getNearestIndex, scrollToIndex } = useHorizontalScroll();
+  const containerWidthRef = useRef(0);
+  const { getContainerWidth } = useHorizontalScroll();
 
   // Auto-slide logic
   useEffect(() => {
@@ -25,12 +26,18 @@ export function useNativeSlider({
       const container = scrollRef.current;
       if (!container) return;
 
-      const nextIndex = getNearestIndex(container) + 1;
-      scrollToIndex(container, nextIndex);
+      const width = containerWidthRef.current;
+      if (width === 0) return;
+
+      const nextIndex = Math.round(container.scrollLeft / width) + 1;
+      container.scrollTo({
+        left: nextIndex * width,
+        behavior: 'smooth',
+      });
     }, interval);
 
     return () => clearInterval(timer);
-  }, [enabled, getNearestIndex, interval, isPaused, itemCount, scrollToIndex]);
+  }, [enabled, interval, isPaused, itemCount]);
 
   // Infinite jump logic using native scroll events
   const handleManualScroll = useCallback(() => {
@@ -38,13 +45,13 @@ export function useNativeSlider({
     if (!container || isJumping.current) return;
 
     const scrollLeft = container.scrollLeft;
-    const clientWidth = getContainerWidth(container);
+    const clientWidth = containerWidthRef.current;
     if (clientWidth === 0) return;
 
     // Silent Jump: Nếu chạm tới clone cuối (N+1), nhảy về thật đầu (1)
     if (scrollLeft >= (itemCount + 1) * clientWidth - 5) {
       isJumping.current = true;
-      scrollToIndex(container, 1, { behavior: 'auto' });
+      container.scrollTo({ left: clientWidth, behavior: 'auto' });
       // Reset flag sau một frame để cho phép scroll tiếp theo
       requestAnimationFrame(() => {
         isJumping.current = false;
@@ -53,12 +60,12 @@ export function useNativeSlider({
     // Silent Jump: Nếu chạm tới clone đầu (0), nhảy về thật cuối (N)
     else if (scrollLeft <= 5) {
       isJumping.current = true;
-      scrollToIndex(container, itemCount, { behavior: 'auto' });
+      container.scrollTo({ left: itemCount * clientWidth, behavior: 'auto' });
       requestAnimationFrame(() => {
         isJumping.current = false;
       });
     }
-  }, [getContainerWidth, itemCount, scrollToIndex]);
+  }, [itemCount]);
 
   // Handle resize to keep scroll position correct
   useEffect(() => {
@@ -67,17 +74,18 @@ export function useNativeSlider({
 
     const handleResize = () => {
       const width = getContainerWidth(container);
+      containerWidthRef.current = width;
       if (width > 0) {
         // Find current nearest index to re-snap after resize
-        const currentIndex = getNearestIndex(container);
-        scrollToIndex(container, currentIndex, { behavior: 'auto' });
+        const currentIndex = Math.round(container.scrollLeft / width);
+        container.scrollTo({ left: currentIndex * width, behavior: 'auto' });
       }
     };
 
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
     return () => resizeObserver.disconnect();
-  }, [getContainerWidth, getNearestIndex, scrollToIndex]);
+  }, [getContainerWidth]);
 
   // Initial position: Start at index 1 (the first real item)
   useEffect(() => {
@@ -85,15 +93,16 @@ export function useNativeSlider({
     if (container) {
       const setInitial = () => {
         const width = getContainerWidth(container);
+        containerWidthRef.current = width;
         if (width > 0) {
-          scrollToIndex(container, 1, { behavior: 'auto' });
+          container.scrollTo({ left: width, behavior: 'auto' });
         } else {
           requestAnimationFrame(setInitial);
         }
       };
       setInitial();
     }
-  }, [getContainerWidth, scrollToIndex]);
+  }, [getContainerWidth]);
 
   const touchHandlers = {
     onTouchStart: () => setIsPaused(true),

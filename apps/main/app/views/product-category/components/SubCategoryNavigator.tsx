@@ -21,6 +21,7 @@ export default function SubCategoryNavigator({
 }: SubCategoryNavigatorProps) {
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const animationFrameRef = useRef<number | null>(null);
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
   const { getVisibleItemCount, scrollByItems } = useHorizontalScroll();
@@ -33,22 +34,34 @@ export default function SubCategoryNavigator({
     }
   }, []);
 
+  const scheduleCheckScroll = useCallback(() => {
+    if (animationFrameRef.current !== null) return;
+
+    animationFrameRef.current = window.requestAnimationFrame(() => {
+      animationFrameRef.current = null;
+      checkScroll();
+    });
+  }, [checkScroll]);
+
   useEffect(() => {
     if (subCategories.length > 6) {
       checkScroll();
       const el = scrollRef.current;
       if (el) {
-        el.addEventListener('scroll', checkScroll);
-        window.addEventListener('resize', checkScroll);
+        el.addEventListener('scroll', scheduleCheckScroll, { passive: true });
+        window.addEventListener('resize', scheduleCheckScroll);
       }
       return () => {
         if (el) {
-          el.removeEventListener('scroll', checkScroll);
+          el.removeEventListener('scroll', scheduleCheckScroll);
         }
-        window.removeEventListener('resize', checkScroll);
+        window.removeEventListener('resize', scheduleCheckScroll);
+        if (animationFrameRef.current !== null) {
+          window.cancelAnimationFrame(animationFrameRef.current);
+        }
       };
     }
-  }, [subCategories.length, checkScroll]);
+  }, [subCategories.length, checkScroll, scheduleCheckScroll]);
 
   const scroll = (direction: 'left' | 'right') => {
     const container = scrollRef.current;

@@ -1,11 +1,13 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 
 export function useImageZoom() {
   const [zoomPos, setZoomPos] = useState({ x: 0, y: 0 });
   const [isZoomed, setIsZoomed] = useState(false);
+  const boundsRef = useRef<DOMRect | null>(null);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const bounds = boundsRef.current ?? e.currentTarget.getBoundingClientRect();
+    const { left, top, width, height } = bounds;
 
     // clientX/Y là tọa độ chuột so với viewport,
     // left/top là tọa độ của container so với viewport.
@@ -19,8 +21,30 @@ export function useImageZoom() {
     setZoomPos({ x: constrainedX, y: constrainedY });
   }, []);
 
-  const handleMouseEnter = useCallback(() => setIsZoomed(true), []);
-  const handleMouseLeave = useCallback(() => setIsZoomed(false), []);
+  const handleMouseEnter = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    boundsRef.current = e.currentTarget.getBoundingClientRect();
+    setIsZoomed(true);
+  }, []);
+  const handleMouseLeave = useCallback(() => {
+    boundsRef.current = null;
+    setIsZoomed(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isZoomed) return;
+
+    const clearBounds = () => {
+      boundsRef.current = null;
+    };
+
+    window.addEventListener('resize', clearBounds);
+    window.addEventListener('scroll', clearBounds, { passive: true });
+
+    return () => {
+      window.removeEventListener('resize', clearBounds);
+      window.removeEventListener('scroll', clearBounds);
+    };
+  }, [isZoomed]);
 
   return {
     zoomPos,
