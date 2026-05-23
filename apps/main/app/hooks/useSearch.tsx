@@ -2,14 +2,14 @@
 
 import { useState, useEffect } from 'react';
 
-import { normalizeSearchQuery } from '@/lib/constants/search';
+import { limitSearchQueryInput, normalizeSearchQuery } from '@/lib/constants/search';
 
 export default function useSearch(initialValue: string = '', delay: number = 500) {
   const [query, setQueryState] = useState(normalizeSearchQuery(initialValue));
   const [debouncedQuery, setDebouncedQuery] = useState(normalizeSearchQuery(initialValue));
 
   const setQuery = (value: string) => {
-    setQueryState(normalizeSearchQuery(value));
+    setQueryState(limitSearchQueryInput(value));
   };
 
   useEffect(() => {

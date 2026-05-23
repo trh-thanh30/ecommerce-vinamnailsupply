@@ -12,3 +12,5 @@ export const FALLBACK_SEARCH_SUGGESTIONS = [
 
 export const normalizeSearchQuery = (query: string) =>
   query.trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+
+export const limitSearchQueryInput = (query: string) => query.slice(0, MAX_SEARCH_QUERY_LENGTH);
