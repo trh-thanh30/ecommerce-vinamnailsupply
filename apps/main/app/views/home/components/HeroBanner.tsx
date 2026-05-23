@@ -88,13 +88,13 @@ export default function HeroSection() {
   useEffect(() => {
     const scheduleCarousel = () => setIsCarouselReady(true);
 
-    if ('requestIdleCallback' in window) {
+    if (typeof window.requestIdleCallback === 'function') {
       const idleId = window.requestIdleCallback(scheduleCarousel, { timeout: 1500 });
       return () => window.cancelIdleCallback(idleId);
     }
 
-    const timeoutId = window.setTimeout(scheduleCarousel, 800);
-    return () => window.clearTimeout(timeoutId);
+    const timeoutId = setTimeout(scheduleCarousel, 800);
+    return () => clearTimeout(timeoutId);
   }, []);
 
   if (isLoading) {
