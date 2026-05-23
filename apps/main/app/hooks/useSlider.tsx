@@ -3,9 +3,14 @@ import React, { useState, useCallback, useEffect, useMemo } from 'react';
 interface UseSliderProps {
   totalSlides: number;
   autoplayInterval?: number;
+  enabled?: boolean;
 }
 
-export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseSliderProps) {
+export default function useSlider({
+  totalSlides,
+  autoplayInterval = 5000,
+  enabled = true,
+}: UseSliderProps) {
   // activeIndex: Slide thật (0 đến N-1) - Dùng cho dots/indicators
   const [activeIndex, setActiveIndex] = useState(0);
   // displayIndex: Slide hiển thị trong mảng đã clone (0 = clone của cuối, 1..N = thật, N+1 = clone của đầu)
@@ -35,36 +40,38 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
   );
 
   const nextSlide = useCallback(() => {
-    if (isTransitioning) return;
+    if (!enabled || isTransitioning) return;
     setIsTransitioning(true);
     updateIndexes(displayIndex + 1);
-  }, [displayIndex, isTransitioning, updateIndexes]);
+  }, [displayIndex, enabled, isTransitioning, updateIndexes]);
 
   const prevSlide = useCallback(() => {
-    if (isTransitioning) return;
+    if (!enabled || isTransitioning) return;
     setIsTransitioning(true);
     updateIndexes(displayIndex - 1);
-  }, [displayIndex, isTransitioning, updateIndexes]);
+  }, [displayIndex, enabled, isTransitioning, updateIndexes]);
 
   const goToSlide = useCallback(
     (index: number) => {
-      if (isTransitioning || index === activeIndex) return;
+      if (!enabled || isTransitioning || index === activeIndex) return;
       setIsTransitioning(true);
       updateIndexes(index + 1);
     },
-    [isTransitioning, activeIndex, updateIndexes],
+    [enabled, isTransitioning, activeIndex, updateIndexes],
   );
 
   // Logic Autoplay
   useEffect(() => {
-    if (totalSlides <= 1 || isPaused || isDragging || isTransitioning) return;
+    if (!enabled || totalSlides <= 1 || isPaused || isDragging || isTransitioning) return;
 
     const timer = setInterval(nextSlide, autoplayInterval);
     return () => clearInterval(timer);
-  }, [totalSlides, isPaused, isDragging, isTransitioning, nextSlide, autoplayInterval]);
+  }, [enabled, totalSlides, isPaused, isDragging, isTransitioning, nextSlide, autoplayInterval]);
 
   const handleDragStart = useCallback(
     (clientX: number) => {
+      if (!enabled) return;
+
       // Nếu đang ở slide clone, nhảy về slide thật tương ứng trước khi bắt đầu drag mới
       if (displayIndex === 0) {
         setDisplayIndex(totalSlides);
@@ -77,20 +84,20 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
       setIsTransitioning(false);
       setStartX(clientX);
     },
-    [displayIndex, totalSlides],
+    [displayIndex, enabled, totalSlides],
   );
 
   const handleDragMove = useCallback(
     (clientX: number) => {
-      if (!isDragging) return;
+      if (!enabled || !isDragging) return;
       // Thêm một chút resistance (độ kháng) nếu muốn, nhưng ở đây ta để 1:1 cho mượt
       setDragOffset(clientX - startX);
     },
-    [isDragging, startX],
+    [enabled, isDragging, startX],
   );
 
   const handleDragEnd = useCallback(() => {
-    if (!isDragging) return;
+    if (!enabled || !isDragging) return;
 
     const threshold = 50; // Giảm từ 100 xuống 50 để nhạy hơn
     const magnitude = Math.abs(dragOffset);
@@ -110,9 +117,11 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
       setIsTransitioning(true);
     }
     setDragOffset(0);
-  }, [isDragging, dragOffset, displayIndex, updateIndexes]);
+  }, [enabled, isDragging, dragOffset, displayIndex, updateIndexes]);
 
   const onTransitionEnd = useCallback(() => {
+    if (!enabled) return;
+
     setIsTransitioning(false);
 
     // Silent jump khi chạm tới các slide clone
@@ -121,12 +130,15 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
     } else if (displayIndex === totalSlides + 1) {
       setDisplayIndex(1);
     }
-  }, [displayIndex, totalSlides]);
+  }, [displayIndex, enabled, totalSlides]);
 
   const dragHandlers = useMemo(
     () => ({
-      onMouseEnter: () => setIsPaused(true),
+      onMouseEnter: () => {
+        if (enabled) setIsPaused(true);
+      },
       onMouseLeave: () => {
+        if (!enabled) return;
         setIsPaused(false);
         if (isDragging) handleDragEnd();
       },
@@ -143,7 +155,7 @@ export default function useSlider({ totalSlides, autoplayInterval = 5000 }: UseS
       },
       onTouchEnd: handleDragEnd,
     }),
-    [handleDragStart, handleDragMove, handleDragEnd, isDragging],
+    [enabled, handleDragStart, handleDragMove, handleDragEnd, isDragging],
   );
 
   return {
