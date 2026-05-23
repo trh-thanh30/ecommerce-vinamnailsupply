@@ -19,10 +19,10 @@ export const useProducts = (params?: ProductQueryParams, options?: { enabled?: b
  * Hook to fetch a single product by its slug
  * @param slug The product slug
  */
-export const useProductBySlug = (slug: string | null) => {
+export const useProductBySlug = (slug: string | null, options?: { includeDiscount?: boolean }) => {
   return useQuery({
-    queryKey: ['product', slug],
-    queryFn: () => productApi.getProductBySlug(slug!),
+    queryKey: ['product', slug, options?.includeDiscount],
+    queryFn: () => productApi.getProductBySlug(slug!, options),
     enabled: !!slug,
   });
 };

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { OrderDetailView } from './components/OrderDetailView';
 
 interface OrderDetailPageViewProps {
-  orderId: string;
+  orderCode: string;
 }
 
 interface ReviewingItem {
@@ -17,7 +17,7 @@ interface ReviewingItem {
   existingReview?: Review;
 }
 
-export function OrderDetailPageView({ orderId }: OrderDetailPageViewProps) {
+export function OrderDetailPageView({ orderCode }: OrderDetailPageViewProps) {
   const [reviewingItem, setReviewingItem] = useState<ReviewingItem | null>(null);
 
   const handleReview = (item: OrderItem, eligibility?: CanReviewResponse) => {
@@ -33,10 +33,10 @@ export function OrderDetailPageView({ orderId }: OrderDetailPageViewProps) {
 
   return (
     <>
-      <OrderDetailView orderId={orderId} onReview={handleReview} />
+      <OrderDetailView orderCode={orderCode} onReview={handleReview} />
 
       <Dialog open={!!reviewingItem} onOpenChange={(open) => !open && setReviewingItem(null)}>
-        <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-x-hidden overflow-y-auto rounded-none border-none p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-3xl">
+        <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-x-hidden overflow-y-auto rounded-none border-none p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-3xl">
           <DialogHeader className="hidden">
             <DialogTitle>Review {reviewingItem?.productName}</DialogTitle>
           </DialogHeader>

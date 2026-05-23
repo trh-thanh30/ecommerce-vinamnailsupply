@@ -11,7 +11,7 @@ import {
 } from '@repo/ui/dialog';
 import { HelpCircle } from 'lucide-react';
 
-type SettingsGuideType = 'loyalty' | 'storefront' | 'invoice';
+type SettingsGuideType = 'loyalty' | 'storefront' | 'invoice' | 'vat';
 
 interface SettingsGuideDialogProps {
   guide: SettingsGuideType;
@@ -122,6 +122,20 @@ const guides: Record<
           'Live preview uses sample order data, so it is for layout validation only.',
           'Save settings before expecting new invoices to use the updated configuration.',
           'Existing generated PDFs may not automatically change unless regenerated.',
+        ],
+      },
+    ],
+  },
+  vat: {
+    title: 'VAT settings guide',
+    description: 'How VAT configuration affects your store display.',
+    sections: [
+      {
+        title: 'Display rules',
+        items: [
+          'Enable VAT to show the VAT portion included in product prices.',
+          'Set a VAT rate to extract the tax amount shown in cart, checkout, order summaries, and invoices.',
+          'Configure custom labels for "VAT" and "included" wording to match your local regulations.',
         ],
       },
     ],

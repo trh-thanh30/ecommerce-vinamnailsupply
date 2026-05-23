@@ -1,4 +1,4 @@
-import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
+import { StorefrontSettingFormValues } from '@/app/schema/settings.schema';
 import {
   DEFAULT_STOREFRONT_SETTING_VALUES,
   type StorefrontSetting,

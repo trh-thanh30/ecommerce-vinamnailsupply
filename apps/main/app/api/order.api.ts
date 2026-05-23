@@ -15,4 +15,12 @@ export const orderApi = {
     }
     return response.data.data;
   },
+
+  getOrderByCode: async (code: string): Promise<Order> => {
+    const response = await http.get<ApiResponse<Order>>(`/order/code/${code}`);
+    if (!response.data.data) {
+      throw new Error(response.data.message || 'Order not found');
+    }
+    return response.data.data;
+  },
 };

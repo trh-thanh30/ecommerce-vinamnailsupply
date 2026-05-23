@@ -215,9 +215,9 @@ deploy-prod-migrate:
 	@echo "✅ Database migrations complete!"
 
 deploy-prod-seed:
-	@echo "🌱 Seeding production database..."
+	@echo "🌱 Running create-only production seed..."
 	docker-compose --env-file .env.production exec app npm run db:seed:prod
-	@echo "✅ Database seeding complete!"
+	@echo "✅ Production seed complete!"
 
 # Database commands
 .PHONY: db-migrate db-studio db-push-dev db-push-test db-push-prod db-seed-dev db-seed-test db-seed-prod db-reset-dev db-reset-force
@@ -316,7 +316,7 @@ deploy-migrate:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
 
 deploy-seed:
-	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" TS_NODE_COMPILER_OPTIONS="{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}" node -r ./apps/api/node_modules/ts-node/register/transpile-only apps/api/prisma/seed.ts'
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" TS_NODE_COMPILER_OPTIONS="{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}" node -r ./apps/api/node_modules/ts-node/register/transpile-only apps/api/prisma/seed.production.ts'
 
 deploy-prune:
 	docker image prune -f
@@ -562,7 +562,7 @@ help:
 	@echo "    make prod-status    - Show production container status and resolved image names"
 	@echo "    make prod-health    - Show recent logs for backend, storefront, and admin"
 	@echo "    make prod-migrate   - Run Prisma migrations in production"
-	@echo "    make prod-seed      - Seed production data using the API container"
+	@echo "    make prod-seed      - Run create-only production seed using the API container"
 	@echo "    make prod-deploy    - Pull + up + migrate"
 	@echo "    make prod-shell SERVICE=backend - Open shell inside a production container"
 	@echo "    make prod-prune     - Remove dangling Docker images"
@@ -570,7 +570,7 @@ help:
 	@echo "    make deploy-prod-build  - Build and deploy with no cache"
 	@echo "    make deploy-prod-restart - Restart production services"
 	@echo "    make deploy-prod-migrate - Run database migrations in production"
-	@echo "    make deploy-prod-seed   - Seed production database"
+	@echo "    make deploy-prod-seed   - Run create-only production seed"
 	@echo "  Database:"
 	@echo "    make db-migrate       - Run database migrations"
 	@echo "    make db-studio        - Open Prisma Studio"
@@ -581,7 +581,7 @@ help:
 	@echo "    make db-reset-force - Reset dev database with user confirmation prompt"
 	@echo "    make db-seed-dev      - Seed dev database with sample data"
 	@echo "    make db-seed-test     - Seed test database with sample data"
-	@echo "    make db-seed-prod     - Seed production database with sample data"
+	@echo "    make db-seed-prod     - Run create-only production seed"
 	@echo "  Script commands:"
 	@echo "    make script-setup-dev      - Run development setup script"
 	@echo "    make script-setup-test     - Run test setup script"

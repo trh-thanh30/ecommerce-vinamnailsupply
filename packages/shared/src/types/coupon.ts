@@ -1,11 +1,20 @@
 export type CouponType = 'PERCENTAGE' | 'FIXED' | 'FREE_SHIP';
 export type DiscountTarget = 'ALL' | 'PRODUCT' | 'CATEGORY';
+export type CouponRuleType = 'FLAT' | 'QUANTITY_TIER';
+
+export interface CouponQuantityTier {
+  id?: string;
+  min_quantity: number;
+  discount_value: number;
+  max_discount: number | null;
+}
 
 export interface Coupon {
   id: string;
   code: string;
   name: string;
   type: CouponType;
+  rule_type?: CouponRuleType;
   target: DiscountTarget;
   discount_value: number;
   max_discount: number | null;
@@ -16,16 +25,20 @@ export interface Coupon {
   is_active: boolean;
   start_at: string | null;
   end_at: string | null;
+  allow_coupon_stacking?: boolean;
+  allow_loyalty_stacking?: boolean;
   created_at: string;
   updated_at: string;
   products?: { id: string; name: string }[];
   categories?: { id: string; name: string }[];
+  quantity_tiers?: CouponQuantityTier[];
 }
 
 export interface CreateCouponPayload {
   code: string;
   name: string;
   type: CouponType;
+  rule_type?: CouponRuleType;
   target?: DiscountTarget;
   discount_value: number;
   max_discount?: number;
@@ -33,10 +46,13 @@ export interface CreateCouponPayload {
   usage_limit?: number;
   per_user_limit?: number;
   is_active?: boolean;
-  start_at?: string;
-  end_at?: string;
+  start_at?: string | null;
+  end_at?: string | null;
+  allow_coupon_stacking?: boolean;
+  allow_loyalty_stacking?: boolean;
   product_ids?: string[];
   category_ids?: string[];
+  quantity_tiers?: Omit<CouponQuantityTier, 'id'>[];
 }
 
 export interface UpdateCouponPayload extends Partial<CreateCouponPayload> {}

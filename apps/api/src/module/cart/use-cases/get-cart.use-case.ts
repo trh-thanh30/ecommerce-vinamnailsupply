@@ -2,10 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, customer_tier } from '@prisma/client';
 import { CartRepository } from '../repository/cart.repository';
 import { attachResolvedPrices } from './cart-business-rules';
+import { CartPromotionService } from './cart-promotion.service';
 
 @Injectable()
 export class GetCartUseCase {
-  constructor(private readonly cartRepository: CartRepository) {}
+  constructor(
+    private readonly cartRepository: CartRepository,
+    private readonly cartPromotionService: CartPromotionService,
+  ) {}
 
   async execute(customerId: string, tx?: Prisma.TransactionClient) {
     const client = this.cartRepository.client(tx);
@@ -15,7 +19,13 @@ export class GetCartUseCase {
       (await this.cartRepository.findCartByCustomerId(customerId, client)) ??
       (await this.cartRepository.createCart(customerId, client));
 
-    return attachResolvedPrices(cart, customerTier);
+    const resolvedCart = attachResolvedPrices(cart, customerTier);
+
+    return this.cartPromotionService.applyProductQuantityDiscounts(
+      resolvedCart,
+      customerTier,
+      customerId,
+    );
   }
 
   async getCustomerTier(customerId: string, tx?: Prisma.TransactionClient) {

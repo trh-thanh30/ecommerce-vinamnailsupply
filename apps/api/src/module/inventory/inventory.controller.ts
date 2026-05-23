@@ -1,6 +1,10 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { type User as IUser, user_role } from '@prisma/client';
+import {
+  inventory_action,
+  type User as IUser,
+  user_role,
+} from '@prisma/client';
 import type { FilterParseResult } from 'common/decorators/filter-parse.decorator';
 import { FilterParse } from 'common/decorators/filter-parse.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
@@ -9,6 +13,16 @@ import { PaginatedResponse } from 'common/response/success/success';
 import { z } from 'zod';
 import { UpdateStockDto } from './dto/update-stock.dto';
 import { InventoryService } from './inventory.service';
+
+type InventoryLogFilters = {
+  action?: inventory_action;
+  q?: string;
+};
+
+type InventoryListFilters = {
+  is_tracking?: boolean;
+  low_stock?: boolean;
+};
 
 @ApiTags('Inventory')
 @Controller('inventory')
@@ -20,6 +34,38 @@ export class InventoryController {
   @ApiOperation({ summary: 'Get inventory statistics for dashboard' })
   getStats() {
     return this.inventoryService.getStats();
+  }
+
+  @Get('logs')
+  @ApiOperation({ summary: 'Get all inventory history logs' })
+  async findAllLogs(
+    @FilterParse({
+      allowPagination: true,
+      allowSorting: false,
+      defaultSortBy: 'created_at',
+      defaultSort: 'desc',
+      schema: z.object({
+        action: z.nativeEnum(inventory_action).optional(),
+        q: z.string().optional(),
+      }),
+    })
+    query: FilterParseResult<InventoryLogFilters>,
+    @Query('q') search?: string,
+  ) {
+    const { data, total } = await this.inventoryService.getAllLogs({
+      action: query.filters.action,
+      search: search?.trim() || undefined,
+      skip: query.prismaQuery.skip,
+      take: query.prismaQuery.take,
+    });
+
+    return PaginatedResponse.from(
+      data,
+      query.page,
+      query.limit,
+      total,
+      'Inventory logs fetched successfully',
+    );
   }
 
   @Get()
@@ -48,11 +94,13 @@ export class InventoryController {
           .optional(),
       }),
     })
-    query: FilterParseResult<any>,
+    query: FilterParseResult<InventoryListFilters>,
+    @Query('q') search?: string,
   ) {
-    const { data, total } = await this.inventoryService.findAll(
-      query.prismaQuery,
-    );
+    const { data, total } = await this.inventoryService.findAll({
+      ...query.prismaQuery,
+      search: search?.trim() || undefined,
+    });
 
     return PaginatedResponse.from(
       data,
@@ -89,5 +137,11 @@ export class InventoryController {
   @ApiOperation({ summary: 'Get history logs for an inventory item' })
   getLogs(@Param('id') id: string) {
     return this.inventoryService.getLogs(id);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a single inventory item by ID' })
+  findOne(@Param('id') id: string) {
+    return this.inventoryService.findById(id);
   }
 }

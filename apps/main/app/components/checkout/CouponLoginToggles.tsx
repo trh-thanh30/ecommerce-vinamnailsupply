@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { ChevronDown, Tag } from 'lucide-react';
+import { ChevronDown, Loader2, Tag } from 'lucide-react';
 import React, { useState } from 'react';
 
 export const CustomToggleCard = ({
@@ -87,11 +87,22 @@ export const CustomToggleCard = ({
 
 export default function CouponLoginToggles({
   onApplyCoupon,
+  disabledReason,
+  isApplying = false,
+  appliedCouponCode,
 }: {
-  onApplyCoupon: (code: string) => void;
+  onApplyCoupon: (code: string) => void | Promise<void>;
+  disabledReason?: string;
+  isApplying?: boolean;
+  appliedCouponCode?: string;
 }) {
   const [isCouponOpen, setIsCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState('');
+  const normalizedInput = couponInput.trim().toLowerCase();
+  const normalizedAppliedCode = appliedCouponCode?.trim().toLowerCase();
+  const isAppliedCode = Boolean(normalizedInput && normalizedInput === normalizedAppliedCode);
+  const isApplyDisabled =
+    Boolean(disabledReason) || isApplying || !normalizedInput || isAppliedCode;
 
   return (
     <div className="space-y-2 mb-2">
@@ -111,16 +122,37 @@ export default function CouponLoginToggles({
               className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400/20 transition-all text-sm font-medium placeholder:text-zinc-300"
               placeholder="Coupon code"
               value={couponInput}
+              disabled={Boolean(disabledReason) || isApplying}
               onChange={(e) => setCouponInput(e.target.value)}
             />
+            {disabledReason && (
+              <p className="text-xs font-medium text-rose-600">{disabledReason}</p>
+            )}
           </div>
           <div className="flex items-end">
             <button
               type="button"
               onClick={() => onApplyCoupon(couponInput)}
-              className="bg-primary-400 hover:cursor-pointer text-white px-8 py-3 rounded-none font-semibold uppercase text-xs tracking-widest hover:bg-primary-500 transition-all h-11.5"
+              disabled={isApplyDisabled}
+              className="relative inline-flex h-11.5 w-34 items-center justify-center overflow-hidden bg-primary-400 px-8 py-3 text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:cursor-pointer hover:bg-primary-500 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
             >
-              Apply
+              <span
+                className={cn(
+                  'absolute inset-0 flex items-center justify-center gap-2 transition-opacity duration-150',
+                  isApplying ? 'opacity-100' : 'opacity-0',
+                )}
+              >
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Applying
+              </span>
+              <span
+                className={cn(
+                  'absolute inset-0 flex items-center justify-center transition-opacity duration-150',
+                  isApplying ? 'opacity-0' : 'opacity-100',
+                )}
+              >
+                {isAppliedCode ? 'Applied' : 'Apply'}
+              </span>
             </button>
           </div>
         </div>

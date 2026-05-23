@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { coupon_rule_type, discount_target, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
@@ -61,6 +61,7 @@ export class ProductRepository {
       where: { id },
       include: {
         category: true,
+        tax_category: true,
         brand: true,
         variants: {
           where: { is_deleted: false },
@@ -85,6 +86,7 @@ export class ProductRepository {
       },
       include: {
         category: true,
+        tax_category: true,
         brand: true,
         variants: {
           where: { is_deleted: false },
@@ -110,6 +112,7 @@ export class ProductRepository {
       },
       include: {
         category: true,
+        tax_category: true,
         brand: true,
         variants: {
           where: { is_deleted: false },
@@ -131,6 +134,34 @@ export class ProductRepository {
     });
   }
 
+  findActiveQuantityDiscountForProduct(productId: string) {
+    const now = new Date();
+
+    return this.prisma.coupon.findFirst({
+      where: {
+        is_active: true,
+        rule_type: coupon_rule_type.QUANTITY_TIER,
+        target: discount_target.PRODUCT,
+        products: { some: { id: productId } },
+        quantity_tiers: { some: {} },
+        AND: [
+          {
+            OR: [{ start_at: null }, { start_at: { lte: now } }],
+          },
+          {
+            OR: [{ end_at: null }, { end_at: { gte: now } }],
+          },
+        ],
+      },
+      include: {
+        quantity_tiers: {
+          orderBy: { min_quantity: 'asc' },
+        },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
   list(params: {
     where: Prisma.ProductWhereInput;
     skip: number;
@@ -146,6 +177,7 @@ export class ProductRepository {
         orderBy,
         include: {
           category: { select: { name: true, slug: true } },
+          tax_category: true,
           brand: { select: { name: true, slug: true, logo_url: true } },
           tags: { select: { name: true } },
           variants: { where: { is_deleted: false } },

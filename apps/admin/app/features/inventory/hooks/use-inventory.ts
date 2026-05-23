@@ -8,12 +8,23 @@ import {
   type PaginatedInventoryResponse,
   type UpdateStockPayload,
   type InventoryLog,
+  type InventoryItem,
+  type InventoryLogQueryParams,
+  type PaginatedInventoryLogsResponse,
 } from '../api/inventory.api';
 
 export function useInventory(params?: InventoryQueryParams) {
   return useQuery<PaginatedInventoryResponse, ApiError>({
     queryKey: inventoryKeys.list(params),
     queryFn: () => inventoryApi.getAll(params),
+  });
+}
+
+export function useInventoryItem(id: string) {
+  return useQuery<InventoryItem, ApiError>({
+    queryKey: inventoryKeys.detail(id),
+    queryFn: () => inventoryApi.getOne(id),
+    enabled: !!id,
   });
 }
 
@@ -40,5 +51,12 @@ export function useInventoryLogs(id: string) {
     queryKey: [...inventoryKeys.all, 'logs', id],
     queryFn: () => inventoryApi.getLogs(id),
     enabled: !!id,
+  });
+}
+
+export function useAllInventoryLogs(params?: InventoryLogQueryParams) {
+  return useQuery<PaginatedInventoryLogsResponse, ApiError>({
+    queryKey: inventoryKeys.allLogs(params),
+    queryFn: () => inventoryApi.getAllLogs(params),
   });
 }

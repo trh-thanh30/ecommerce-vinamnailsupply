@@ -46,6 +46,14 @@ export function CalculateShippingDialog({
         cartItems,
       });
 
+      if (quote.missing_shipping_items?.length) {
+        setOptions([]);
+        setErrorMessage(
+          'Shipping cannot be estimated because some selected products are missing weight or dimensions.',
+        );
+        return;
+      }
+
       if (quote.options.length === 0) {
         setOptions([]);
         setErrorMessage('No shipping service is available for these items and postcode.');

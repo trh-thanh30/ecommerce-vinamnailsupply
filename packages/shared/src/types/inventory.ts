@@ -1,5 +1,7 @@
 import { type PaginatedResponse } from './common';
 
+export type InventoryAction = 'IMPORT' | 'EXPORT' | 'ADJUST' | 'RETURN' | 'DAMAGE';
+
 export interface InventoryItem {
   id: string;
   product_name: string | null;
@@ -48,7 +50,7 @@ export interface PaginatedInventoryResponse extends PaginatedResponse<InventoryI
 export interface InventoryLog {
   id: string;
   inventory_id: string;
-  action: 'IMPORT' | 'EXPORT' | 'ADJUST' | 'RETURN' | 'DAMAGE';
+  action: InventoryAction;
   quantity: number;
   before_qty: number;
   after_qty: number;
@@ -61,3 +63,12 @@ export interface InventoryLog {
     variant_name: string | null;
   };
 }
+
+export interface InventoryLogQueryParams {
+  page?: number;
+  limit?: number;
+  action?: InventoryAction;
+  q?: string;
+}
+
+export interface PaginatedInventoryLogsResponse extends PaginatedResponse<InventoryLog> {}

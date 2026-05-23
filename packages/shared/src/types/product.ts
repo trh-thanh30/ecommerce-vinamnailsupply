@@ -9,6 +9,32 @@ export interface ProductCategory {
   slug: string;
 }
 
+export interface ProductQuantityDiscount {
+  coupon_id: string;
+  code: string;
+  name: string;
+  tiers: {
+    min_quantity: number;
+    discount_value: number;
+    max_discount: number | null;
+  }[];
+}
+
+export interface TaxCategory {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  rate: number | string;
+  is_active: boolean;
+  is_default: boolean;
+  _count?: {
+    products?: number;
+  };
+  created_at?: Date | string;
+  updated_at?: Date | string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -34,6 +60,7 @@ export interface Product {
   height: number | null;
   parcel_type: string | null;
   is_liquid: boolean;
+  is_big_size: boolean;
   is_flammable: boolean;
   no_free_shipping: boolean;
   quantity: number;
@@ -44,6 +71,8 @@ export interface Product {
   sold_count: number;
   category_id: string;
   category?: ProductCategory;
+  tax_category_id: string | null;
+  tax_category?: TaxCategory | null;
   brand_id: string | null;
   inventory?: InventoryItem;
   variants: ProductVariant[];
@@ -55,6 +84,7 @@ export interface Product {
   rating_3_count: number;
   rating_4_count: number;
   rating_5_count: number;
+  discount?: ProductQuantityDiscount | null;
   created_at: string;
   updated_at: string;
 }
@@ -96,6 +126,7 @@ export interface ProductQueryParams {
 export type CreateProductPayload = {
   name: string;
   category_id: string;
+  tax_category_id: string;
   brand_id?: string | null;
   base_price: number;
   status?: ProductStatus;
@@ -115,6 +146,7 @@ export type CreateProductPayload = {
   height?: number;
   parcel_type?: string;
   is_liquid?: boolean;
+  is_big_size?: boolean;
   is_flammable?: boolean;
   no_free_shipping?: boolean;
   tags?: string[];

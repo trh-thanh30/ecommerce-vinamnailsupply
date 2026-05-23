@@ -1,0 +1,2 @@
+ALTER TABLE "product"
+ADD COLUMN "is_big_size" BOOLEAN NOT NULL DEFAULT false;

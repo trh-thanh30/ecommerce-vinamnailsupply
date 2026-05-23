@@ -23,6 +23,10 @@ export interface CategorySeed {
   is_active?: boolean;
 }
 
+export interface SeedCategoriesOptions {
+  mode?: 'upsert' | 'create-only';
+}
+
 function getCategoryImageSource(category: CategorySeed): string | null {
   return category.image?.src || category.image?.thumbnail || null;
 }
@@ -81,7 +85,9 @@ async function syncCategoryImage(
 export async function seedCategoriesJSON(
   prisma: PrismaClient,
   dataDir: string,
+  options: SeedCategoriesOptions = {},
 ) {
+  const mode = options.mode ?? 'upsert';
   const categoriesFilePath = path.join(dataDir, 'categories.json');
   if (!fs.existsSync(categoriesFilePath)) {
     console.log(
@@ -104,10 +110,20 @@ export async function seedCategoriesJSON(
   // Map to store mapping between JSON ID and Prisma UUID
   const idMap = new Map<number, string>();
   const localSet = new Set<string>();
+  const createdSlugs = new Set<string>();
 
   // Pass 1: Upsert all categories without setting parent_id
   console.log('🔄 Pass 1: Creating/Upserting categories...');
   for (const c of categoriesData) {
+    const existingBySlug = await prisma.category.findUnique({
+      where: { slug: c.slug },
+    });
+    if (mode === 'create-only' && existingBySlug) {
+      console.log(`↪️  Category ${c.slug} already exists. Skipping.`);
+      idMap.set(c.id, existingBySlug.id);
+      continue;
+    }
+
     const decodedName = decodeHtmlEntities(c.name);
     let finalName = decodedName;
     let suffixCount = 0;
@@ -131,24 +147,33 @@ export async function seedCategoriesJSON(
 
     const imageUrl = await syncCategoryImage(prisma, getCategoryImageSource(c));
 
-    const upserted = await prisma.category.upsert({
-      where: { slug: c.slug },
-      update: {
-        name: finalName,
-        description: c.description ? decodeHtmlEntities(c.description) : null,
-        image_url: imageUrl,
-        sort_order: c.sort_order || 0,
-        is_active: typeof c.is_active === 'boolean' ? c.is_active : true,
-      },
-      create: {
-        name: finalName,
-        slug: c.slug,
-        description: c.description ? decodeHtmlEntities(c.description) : null,
-        image_url: imageUrl,
-        sort_order: c.sort_order || 0,
-        is_active: typeof c.is_active === 'boolean' ? c.is_active : true,
-      },
-    });
+    const data = {
+      name: finalName,
+      slug: c.slug,
+      description: c.description ? decodeHtmlEntities(c.description) : null,
+      image_url: imageUrl,
+      sort_order: c.sort_order || 0,
+      is_active: typeof c.is_active === 'boolean' ? c.is_active : true,
+    };
+
+    const upserted =
+      mode === 'create-only'
+        ? await prisma.category.create({ data })
+        : await prisma.category.upsert({
+            where: { slug: c.slug },
+            update: {
+              name: data.name,
+              description: data.description,
+              image_url: data.image_url,
+              sort_order: data.sort_order,
+              is_active: data.is_active,
+            },
+            create: data,
+          });
+
+    if (mode === 'create-only') {
+      createdSlugs.add(c.slug);
+    }
 
     idMap.set(c.id, upserted.id);
   }
@@ -156,6 +181,10 @@ export async function seedCategoriesJSON(
   // Pass 2: Update parent_id relationships
   console.log('🔄 Pass 2: Updating parent-child relationships...');
   for (const c of categoriesData) {
+    if (mode === 'create-only' && !createdSlugs.has(c.slug)) {
+      continue;
+    }
+
     if (c.parent && c.parent > 0) {
       const parentUuid = idMap.get(c.parent);
       if (parentUuid) {

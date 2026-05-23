@@ -7,6 +7,7 @@ import {
 import * as fs from 'fs';
 import * as path from 'path';
 import { decodeHtmlEntities, downloadFile, replaceCdnUrl } from './seed-utils';
+import { getStandardTaxCategory } from './seed-tax-categories';
 
 const storageRootDir = process.env.STORAGE_ROOT_DIR || '/app/storage';
 const publicDir = path.join(
@@ -65,6 +66,7 @@ export async function seedProductsJSON(
   const categoryMap = new Map(dbCategories.map((c) => [c.slug, c]));
   const tagMap = new Map(dbTags.map((t) => [t.slug, t]));
   const brandMap = new Map(dbBrands.map((b) => [b.slug, b]));
+  const standardTaxCategory = await getStandardTaxCategory(prisma);
 
   // Ensure we have a fallback category since category_id is required
   let fallbackCategoryId = dbCategories[0]?.id;
@@ -260,6 +262,7 @@ export async function seedProductsJSON(
         name: finalName,
         category_id: categoryId,
         category_name: categoryName,
+        tax_category_id: standardTaxCategory.id,
         brand_id: brandId,
         brand_name: brandName,
         description: p.description ? decodeHtmlEntities(p.description) : null,
@@ -280,6 +283,7 @@ export async function seedProductsJSON(
         slug: p.slug,
         category_id: categoryId,
         category_name: categoryName,
+        tax_category_id: standardTaxCategory.id,
         brand_id: brandId,
         brand_name: brandName,
         description: p.description ? decodeHtmlEntities(p.description) : null,

@@ -9,7 +9,16 @@ export interface TagSeed {
   description?: string;
 }
 
-export async function seedTags(prisma: PrismaClient, dataDir: string) {
+export interface SeedTagsOptions {
+  mode?: 'upsert' | 'create-only';
+}
+
+export async function seedTags(
+  prisma: PrismaClient,
+  dataDir: string,
+  options: SeedTagsOptions = {},
+) {
+  const mode = options.mode ?? 'upsert';
   const tagsFilePath = path.join(dataDir, 'tags.json');
   if (!fs.existsSync(tagsFilePath)) {
     console.log(
@@ -30,6 +39,14 @@ export async function seedTags(prisma: PrismaClient, dataDir: string) {
   const localSet = new Set<string>();
 
   for (const t of tagsData) {
+    const existingBySlug = await prisma.tag.findUnique({
+      where: { slug: t.slug },
+    });
+    if (mode === 'create-only' && existingBySlug) {
+      console.log(`↪️  Tag ${t.slug} already exists. Skipping.`);
+      continue;
+    }
+
     const decodedName = decodeHtmlEntities(t.name);
     let finalName = decodedName;
     let suffixCount = 0;
@@ -51,17 +68,23 @@ export async function seedTags(prisma: PrismaClient, dataDir: string) {
 
     localSet.add(finalName);
 
-    await prisma.tag.upsert({
-      where: { slug: t.slug },
-      update: {
-        name: finalName,
-        description: t.description ? decodeHtmlEntities(t.description) : null,
-      },
-      create: {
-        name: finalName,
-        slug: t.slug,
-        description: t.description ? decodeHtmlEntities(t.description) : null,
-      },
-    });
+    const data = {
+      name: finalName,
+      slug: t.slug,
+      description: t.description ? decodeHtmlEntities(t.description) : null,
+    };
+
+    if (mode === 'create-only') {
+      await prisma.tag.create({ data });
+    } else {
+      await prisma.tag.upsert({
+        where: { slug: t.slug },
+        update: {
+          name: data.name,
+          description: data.description,
+        },
+        create: data,
+      });
+    }
   }
 }

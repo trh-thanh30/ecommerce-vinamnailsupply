@@ -53,15 +53,21 @@ export class ProductService {
   findOne(
     id: string,
     currentUser?: ProductPricingUser | null,
+    includeDiscount = false,
   ): Promise<Product> {
-    return this.getProductUseCase.findById(id, currentUser);
+    return this.getProductUseCase.findById(id, currentUser, includeDiscount);
   }
 
   findBySlug(
     slug: string,
     currentUser?: ProductPricingUser | null,
+    includeDiscount = false,
   ): Promise<Product> {
-    return this.getProductUseCase.findBySlug(slug, currentUser);
+    return this.getProductUseCase.findBySlug(
+      slug,
+      currentUser,
+      includeDiscount,
+    );
   }
 
   update(
