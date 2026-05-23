@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Poppins } from 'next/font/google';
-import localFont from 'next/font/local';
 import Script from 'next/script';
 import { Suspense } from 'react';
 import Analytics from './analytics';
@@ -12,15 +11,6 @@ const poppins = Poppins({
   subsets: ['latin'],
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
   variable: '--font-poppins',
-});
-
-const geistSans = localFont({
-  src: './fonts/GeistVF.woff',
-  variable: '--font-geist-sans',
-});
-const geistMono = localFont({
-  src: './fonts/GeistMonoVF.woff',
-  variable: '--font-geist-mono',
 });
 
 export const metadata: Metadata = {
@@ -96,9 +86,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className={`${poppins.variable} ${geistSans.variable} ${geistMono.variable} font-poppins bg-white min-h-screen flex flex-col`}
-      >
+      <body className={`${poppins.variable} font-poppins bg-white min-h-screen flex flex-col`}>
         <Analytics />
         <Suspense fallback={null}>
           <GAListener />
