@@ -74,6 +74,9 @@ export class UpdateProductUseCase {
         effectiveDto.height ??
         (product.height ? Number(product.height) : undefined),
       parcel_type: effectiveDto.parcel_type ?? product.parcel_type ?? undefined,
+      is_liquid: effectiveDto.is_liquid ?? product.is_liquid,
+      is_big_size: effectiveDto.is_big_size ?? product.is_big_size,
+      is_flammable: effectiveDto.is_flammable ?? product.is_flammable,
     });
 
     const name = effectiveDto.name?.trim() || undefined;
@@ -160,6 +163,7 @@ export class UpdateProductUseCase {
           height: effectiveDto.height,
           parcel_type: effectiveDto.parcel_type,
           is_liquid: effectiveDto.is_liquid,
+          is_big_size: effectiveDto.is_big_size,
           is_flammable: effectiveDto.is_flammable,
           no_free_shipping: effectiveDto.no_free_shipping,
           status: effectiveDto.status,

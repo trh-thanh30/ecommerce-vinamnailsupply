@@ -112,6 +112,7 @@ export class CreateProductUseCase {
           height: dto.height,
           parcel_type: dto.parcel_type,
           is_liquid: dto.is_liquid ?? false,
+          is_big_size: dto.is_big_size ?? false,
           is_flammable: dto.is_flammable ?? false,
           no_free_shipping: dto.no_free_shipping ?? false,
           status: dto.status,

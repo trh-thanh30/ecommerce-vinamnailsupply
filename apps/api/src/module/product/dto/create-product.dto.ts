@@ -142,6 +142,16 @@ export class CreateProductDto {
   @Transform(({ value }) => value === 'true' || value === true)
   is_liquid?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      'Is big size product that requires weight/dimensions based shipping',
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  is_big_size?: boolean;
+
   @ApiPropertyOptional({ description: 'Is flammable product', default: false })
   @IsBoolean()
   @IsOptional()

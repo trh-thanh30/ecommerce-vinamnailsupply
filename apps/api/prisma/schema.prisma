@@ -228,6 +228,8 @@ model Product {
   parcel_type      String?
   /// Hàng dạng lỏng, ví dụ nail gel polish/cosmetics
   is_liquid        Boolean        @default(false)
+  /// Hàng cồng kềnh/cỡ lớn cần tính ship theo cân nặng hoặc kích thước
+  is_big_size      Boolean        @default(false)
   /// Hàng dễ cháy/hạn chế vận chuyển
   is_flammable     Boolean        @default(false)
   /// Không áp dụng miễn phí ship theo giá trị đơn hàng
@@ -795,13 +797,20 @@ model StorefrontSetting {
 }
 
 model ShippingSetting {
-  id                            String   @id @default(uuid()) @db.Uuid
-  name                          String
-  free_shipping_enabled         Boolean  @default(true)
-  free_shipping_min_order_value Decimal  @default(50) @db.Decimal(12, 2)
-  is_default                    Boolean  @default(false)
-  created_at                    DateTime @default(now())
-  updated_at                    DateTime @updatedAt
+  id                                    String   @id @default(uuid()) @db.Uuid
+  name                                  String
+  free_shipping_enabled                 Boolean  @default(true)
+  free_shipping_min_order_value         Decimal  @default(150) @db.Decimal(12, 2)
+  regular_shipping_enabled              Boolean  @default(true)
+  regular_shipping_fee                  Decimal  @default(8) @db.Decimal(12, 2)
+  regular_free_shipping_min_order_value Decimal  @default(150) @db.Decimal(12, 2)
+  combine_regular_fee_with_measured     Boolean  @default(false)
+  liquid_shipping_enabled               Boolean  @default(true)
+  liquid_shipping_fee_per_package       Decimal  @default(8) @db.Decimal(12, 2)
+  liquid_units_per_package              Int      @default(4)
+  is_default                            Boolean  @default(false)
+  created_at                            DateTime @default(now())
+  updated_at                            DateTime @updatedAt
 
   @@index([is_default])
   @@index([created_at])
