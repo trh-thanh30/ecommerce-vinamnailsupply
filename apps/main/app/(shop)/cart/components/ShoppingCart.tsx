@@ -144,6 +144,8 @@ export default function ShoppingCart() {
                       removeItem(item.id);
                     }}
                     className="lg:hidden absolute top-0 right-0 p-1 text-zinc-300 hover:text-red-500 transition-colors"
+                    aria-label={`Remove ${item.name} from cart`}
+                    title="Remove item"
                   >
                     <X size={18} strokeWidth={2.5} />
                   </button>
@@ -164,6 +166,8 @@ export default function ShoppingCart() {
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                       className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-r border-zinc-100"
+                      aria-label={`Decrease quantity for ${item.name}`}
+                      title="Decrease quantity"
                     >
                       <Minus size={10} strokeWidth={3} />
                     </button>
@@ -181,6 +185,7 @@ export default function ShoppingCart() {
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
                       disabled={!canIncrease}
                       className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-l border-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      aria-label={`Increase quantity for ${item.name}`}
                       title={!canIncrease ? 'Stock limit reached' : 'Increase quantity'}
                     >
                       <Plus size={10} strokeWidth={3} />
@@ -196,6 +201,8 @@ export default function ShoppingCart() {
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
                       className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-r border-zinc-100"
+                      aria-label={`Decrease quantity for ${item.name}`}
+                      title="Decrease quantity"
                     >
                       <Minus size={10} strokeWidth={3} />
                     </button>
@@ -213,6 +220,7 @@ export default function ShoppingCart() {
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
                       disabled={!canIncrease}
                       className="w-8 h-full flex items-center justify-center hover:bg-zinc-50 text-zinc-400 transition-colors border-l border-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      aria-label={`Increase quantity for ${item.name}`}
                       title={!canIncrease ? 'Stock limit reached' : 'Increase quantity'}
                     >
                       <Plus size={10} strokeWidth={3} />
@@ -242,6 +250,7 @@ export default function ShoppingCart() {
                       removeItem(item.id);
                     }}
                     className="text-zinc-400 hover:text-red-500 transition-colors"
+                    aria-label={`Remove ${item.name} from cart`}
                     title="Remove item"
                   >
                     <X size={16} strokeWidth={2.5} />

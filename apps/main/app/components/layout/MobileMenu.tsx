@@ -106,6 +106,8 @@ export default function MobileMenu() {
           {hasChildren && (
             <button
               onClick={(e) => toggleExpand(cat.id, e)}
+              aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${cat.name}`}
+              aria-expanded={isExpanded}
               className="p-4 text-gray-400 hover:text-gray-900 transition-colors"
             >
               <ChevronDown
@@ -203,6 +205,10 @@ export default function MobileMenu() {
                         <button
                           onClick={() => setIsAuthExpanded(!isAuthExpanded)}
                           className="w-full flex flex-col items-center text-center outline-none group"
+                          aria-label={
+                            isAuthExpanded ? 'Collapse account menu' : 'Expand account menu'
+                          }
+                          aria-expanded={isAuthExpanded}
                         >
                           <div className="relative mb-4">
                             <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center text-primary-500 font-bold text-2xl uppercase tracking-widest shrink-0 border-2 border-primary-100 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-primary-400">
@@ -371,6 +377,8 @@ export default function MobileMenu() {
                         </Link>
                         <button
                           onClick={(e) => toggleExpand('brands', e)}
+                          aria-label={`${expandedCats['brands'] ? 'Collapse' : 'Expand'} Brands`}
+                          aria-expanded={Boolean(expandedCats['brands'])}
                           className="p-4 text-gray-400 hover:text-gray-900 transition-colors"
                         >
                           <ChevronDown

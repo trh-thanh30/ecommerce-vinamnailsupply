@@ -195,6 +195,7 @@ export default function HeroSection() {
                         ? 'bg-primary-500 w-4'
                         : 'bg-primary-400 hover:bg-primary-500 w-1.5'
                     }`}
+                    aria-label={`Go to slide ${index + 1}`}
                   />
                 ))}
               </div>

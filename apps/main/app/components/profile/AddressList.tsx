@@ -316,6 +316,7 @@ function AddressTable({
                     onClick={() => onEdit(address)}
                     disabled={isLoading}
                     className="rounded-full p-2 text-zinc-400 transition-all hover:bg-zinc-50 hover:text-primary-500 disabled:pointer-events-none disabled:opacity-60"
+                    aria-label="Edit address"
                     title="Edit"
                   >
                     <Edit2 size={16} />
@@ -329,6 +330,7 @@ function AddressTable({
                         type="button"
                         disabled={isLoading}
                         className="rounded-full p-2 text-zinc-400 transition-all hover:bg-zinc-50 hover:text-primary-500 disabled:pointer-events-none disabled:opacity-60"
+                        aria-label="Delete address"
                         title="Delete"
                       >
                         <Trash2 size={16} />

@@ -202,6 +202,7 @@ export default function ProductGallery({
               setActiveIndex(idx);
             }}
             className={`w-16 h-16 border rounded-md overflow-hidden transition-all bg-white p-1 ${activeIndex === idx ? 'border-primary-500 ring-1 ring-primary-500' : 'border-zinc-200 opacity-70 hover:opacity-100 hover:border-zinc-300'}`}
+            aria-label={`View product image ${idx + 1}`}
           >
             <Image
               src={img}
