@@ -148,6 +148,7 @@ export default function HeroSection() {
                   isFirstMobileImageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
                 priority
+                fetchPriority="high"
                 quality={75}
                 sizes="100vw"
                 onLoad={() => setIsFirstMobileImageLoaded(true)}
@@ -173,6 +174,7 @@ export default function HeroSection() {
                           fill
                           className="md:hidden object-cover w-full h-full pointer-events-none"
                           priority={isFirstSlide}
+                          fetchPriority={isFirstSlide ? 'high' : 'auto'}
                           quality={75}
                           sizes="100vw"
                         />
@@ -223,6 +225,7 @@ export default function HeroSection() {
                   isFirstDesktopImageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
                 priority
+                fetchPriority="high"
                 quality={75}
                 sizes="100vw"
                 onLoad={() => setIsFirstDesktopImageLoaded(true)}
@@ -259,6 +262,7 @@ export default function HeroSection() {
                           isTransitioning ? 'scale-102' : 'scale-100'
                         }`}
                         priority={isInitialSlide}
+                        fetchPriority={isInitialSlide ? 'high' : 'auto'}
                         quality={75}
                         sizes="100vw"
                         onLoad={() => handleDesktopImageLoad(slide?.desktopImage)}
