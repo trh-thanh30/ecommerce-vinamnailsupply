@@ -96,9 +96,8 @@ export default function ProductDetailView() {
               setQuantity={setQuantity}
               onSelectedVariantChange={setSelectedVariant}
             />
-            <div className="border-t border-zinc-100 pt-4 lg:pt-8">
-              <AdditionalInfo product={product} />
-            </div>
+            <hr className="my-6 border border-zinc-100" />
+            <AdditionalInfo product={product} />
           </div>
         </div>
       </div>

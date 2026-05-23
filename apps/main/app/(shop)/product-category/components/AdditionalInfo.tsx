@@ -18,7 +18,7 @@ export default function AdditionalInfo({ product }: { product: Product }) {
   ];
 
   return (
-    <section className="border-t border-zinc-100 pt-10 space-y-16">
+    <section className="space-y-16">
       {/* Table Section */}
       <div className="max-w-4xl">
         <h3 className="text-[16px] md:text-[18px] font-semibold uppercase tracking-[0.2em] text-primary-500 mb-8">
