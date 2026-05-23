@@ -8,7 +8,7 @@ import { type Category } from '@repo/shared';
 
 import { useCategoryTree } from '@/app/hooks/useCategory';
 
-const CATEGORY_PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
+const CATEGORY_PLACEHOLDER_IMAGE = '/images/placeholder.svg';
 
 export default function ProductCategoryView() {
   const { data: categories, isLoading } = useCategoryTree();

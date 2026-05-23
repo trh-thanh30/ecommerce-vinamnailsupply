@@ -33,7 +33,7 @@ export function ProductCardItem({
   const { id, images, slug, name, category_name, is_featured } = product;
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
+  const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
 
   // Manage individual image sources with fallback support
   const [imgSrc, setImgSrc] = useState(images?.[0] || PLACEHOLDER_IMAGE);

@@ -4,21 +4,19 @@ const miniHeroes = [
   {
     name: 'OPI Infinite Shine 2',
     description: 'Regular Polish, gel-like shine',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/opi-infinite-shine.jpg',
+    image: '/home/opi-infinite-shine.jpg',
     link: '#',
   },
   {
     name: 'Essential CND Care',
     description: 'Strengthen, Nourish and Revive your nails!',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/cnd-treatment.jpeg',
+    image: '/home/cnd-treatment.jpeg',
     link: '#',
   },
   {
     name: 'Pedicure Chair Sale',
     description: 'Extended sale on all Pedicure Chairs *while stocks last',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/12/sale-pedicre-chair-2-400x400-1.jpg',
+    image: '/home/sale-pedicre-chair-2-400x400-1.jpg',
     link: '#',
   },
 ];

@@ -57,7 +57,7 @@ export default function OrderReview({
               <div className="flex gap-4">
                 <div className="relative w-16 h-16 bg-white border border-zinc-100 overflow-hidden shrink-0 group-hover:border-zinc-200 transition-colors duration-300">
                   <Image
-                    src={item.image || 'https://placehold.co/200x200?text=No+Image'}
+                    src={item.image || '/images/placeholder.svg'}
                     alt={item.name}
                     fill
                     className="object-contain p-2 group-hover:scale-110 transition-transform duration-500"

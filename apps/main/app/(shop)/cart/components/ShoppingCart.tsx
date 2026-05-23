@@ -104,7 +104,7 @@ export default function ShoppingCart() {
                   </div>
                   <div className="relative h-20 w-20 shrink-0 bg-white border border-gray-50 p-1 md:h-28 md:w-28">
                     <Image
-                      src={item.image || 'https://placehold.co/400x400?text=No+Image'}
+                      src={item.image || '/images/placeholder.svg'}
                       alt={item.name}
                       fill
                       className="object-contain p-2"

@@ -20,6 +20,19 @@ const nextConfig = {
     config.resolve.alias['@repo/shared'] = sharedSource;
     return config;
   },
+  async headers() {
+    return [
+      {
+        source: '/:path*\\.(jpg|jpeg|png|webp|avif|svg|ico)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+    ];
+  },
   images: {
     unoptimized: true,
     dangerouslyAllowSVG: true,

@@ -169,10 +169,10 @@ export default function Footer() {
           </p>
           <div className="flex items-center gap-2.5">
             {[
-              { src: 'https://thesvg.org/icons/visa/default.svg', alt: 'Visa' },
-              { src: 'https://thesvg.org/icons/mastercard/default.svg', alt: 'MasterCard' },
-              { src: 'https://thesvg.org/icons/paypal/default.svg', alt: 'PayPal' },
-              { src: 'https://thesvg.org/icons/stripe/default.svg', alt: 'Stripe' },
+              { src: '/icon/visa.svg', alt: 'Visa' },
+              { src: '/icon/master-card.svg', alt: 'MasterCard' },
+              { src: '/icon/paypal.svg', alt: 'PayPal' },
+              { src: '/icon/stripe.svg', alt: 'Stripe' },
             ].map((icon) => (
               <div
                 key={icon.alt}

@@ -39,7 +39,7 @@ export default function MiniCart() {
           >
             <div className="relative h-14 w-14 shrink-0 bg-white border border-gray-100 rounded overflow-hidden">
               <Image
-                src={item.image || 'https://placehold.co/100x100?text=No+Image'}
+                src={item.image || '/images/placeholder.svg'}
                 alt={item.name}
                 fill
                 className="object-contain p-1"

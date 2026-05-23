@@ -9,14 +9,12 @@ const campaigns: CampaignSectionProps[] = [
   {
     title: '',
     description: 'New arrivals',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/left-side-promo33.jpg',
+    image: '/home/left-side-promo33.jpg',
   },
   {
     title: '',
     description: 'New sales',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/right-side-promo-new.jpg',
+    image: '/home/right-side-promo-new.jpg',
   },
 ];
 export default function CampaignSection() {

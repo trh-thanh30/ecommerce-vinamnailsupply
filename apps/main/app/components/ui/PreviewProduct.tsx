@@ -36,7 +36,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
 
   const { data: product, isLoading, error } = useProductBySlug(isOpen ? slug : null);
 
-  const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
+  const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
   const [activeImage, setActiveImage] = useState(PLACEHOLDER_IMAGE);
 
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
