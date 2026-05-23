@@ -461,14 +461,14 @@ export default function ProductInfo({
             ? 'space-y-4 mt-2'
             : isHorizontal
               ? 'bg-white border-2 border-zinc-900 p-6 md:p-8 space-y-6 mt-4 shadow-[8px_8px_0px_0px_rgba(24,24,27,1)]'
-              : 'bg-zinc-50/50 border border-zinc-200 p-6 md:p-8 space-y-6 mt-4'
+              : 'bg-white p-0 space-y-5 mt-6'
         }
       >
         <div
           id="main-add-to-cart"
-          className="flex flex-wrap items-stretch justify-start gap-3 md:gap-4"
+          className="flex flex-col items-stretch justify-start gap-3 sm:flex-row"
         >
-          <div className="shrink-0">
+          <div className="h-12 shrink-0">
             <QuantitySelector
               quantity={quantity}
               setQuantity={setQuantity}
@@ -491,7 +491,7 @@ export default function ProductInfo({
                 ? 'w-full md:w-52 bg-primary-500 hover:bg-primary-600 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
                 : isHorizontal
                   ? 'flex-1 h-12 text-[12px] font-black uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
-                  : 'flex-1 h-12 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-35'
+                  : 'w-full h-12 min-h-12 sm:flex-1 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-35'
             }
           />
         </div>
@@ -525,7 +525,13 @@ export default function ProductInfo({
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4">
+          <div
+            className={
+              isHorizontal
+                ? 'flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4'
+                : 'flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-4'
+            }
+          >
             <div className="flex items-center gap-2 text-sm font-semibold text-zinc-500 uppercase tracking-widest">
               <StarRating rating={product.avg_rating || 0} size={12} className="gap-1" />
               <span className="text-sm text-gray-700">Reviews</span>
