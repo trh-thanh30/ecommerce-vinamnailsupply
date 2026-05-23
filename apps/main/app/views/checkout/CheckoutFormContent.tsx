@@ -26,6 +26,7 @@ import {
   buildPreviewAddressPayload,
   isPreviewAddressComplete,
 } from './checkout-address.utils';
+import CheckoutReloadWarning from './CheckoutReloadWarning';
 import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 const PREVIEW_FIELD_NAMES = [
@@ -417,7 +418,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     handleSubmit,
     watch,
     setValue,
-    formState: { dirtyFields, errors, touchedFields },
+    formState: { dirtyFields, errors, isDirty, touchedFields },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema) as Resolver<CheckoutFormData>,
     mode: 'onTouched',
@@ -435,6 +436,13 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const paymentMethod = watch('payment_method');
   const billingEmail = watch('billing_email');
   const confirmOrder = watch('confirm_order');
+  const hasUnsavedCheckoutData =
+    isDirty ||
+    Boolean(appliedCoupon) ||
+    Boolean(loyaltyPointsInput) ||
+    Boolean(selectedShippingServiceId);
+  const shouldWarnBeforeLeaving = mounted && hasUnsavedCheckoutData && !isSubmitting;
+
   const handleConfirmOrderChange = (checked: boolean | 'indeterminate') => {
     setValue('confirm_order', checked === true, {
       shouldDirty: true,
@@ -843,6 +851,8 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <CheckoutReloadWarning enabled={shouldWarnBeforeLeaving} />
+
       <div className="lg:col-span-7 space-y-8">
         <form
           id="checkout-form"
