@@ -280,7 +280,7 @@ export default function ProfileOrderView() {
                         <button
                           onClick={() => handleOrderClick(order.order_code)}
                           className="w-10 h-10 rounded-full border hover:cursor-pointer border-primary-100 bg-white flex items-center justify-center text-primary-400 hover:bg-primary-50 hover:text-primary-500 hover:border-primary-200 transition-all group-hover:translate-x-1 group-hover:text-primary-500 shrink-0 sm:border-zinc-50 sm:bg-transparent sm:group-hover:border-primary-100"
-                          aria-label={`View order ${order.order_number || order.id}`}
+                          aria-label={`View order ${order.order_code || order.id}`}
                         >
                           <ChevronRight size={20} />
                         </button>
