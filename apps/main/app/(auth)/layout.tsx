@@ -29,7 +29,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           >
             {/* Using standard Next.js Image component */}
             <Image
-              src="/logo_pink.png"
+              src="/logo_pink_280.png"
               alt="Logo"
               width={280}
               height={280}
@@ -66,7 +66,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="lg:hidden mb-8 relative z-10">
           <Link href="/">
             <Image
-              src="/logo_pink.png"
+              src="/logo_pink_160.png"
               alt="Logo"
               width={160}
               height={160}

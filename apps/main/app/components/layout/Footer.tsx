@@ -36,10 +36,10 @@ export default function Footer() {
           <div className="flex flex-col space-y-4">
             <Link href="/" className="inline-block -mt-2">
               <Image
-                src="/logo_pink.png"
+                src="/logo_pink_160.png"
                 alt="Logo"
-                width={200}
-                height={200}
+                width={160}
+                height={160}
                 className="h-28 w-auto object-contain mix-blend-multiply"
               />
             </Link>

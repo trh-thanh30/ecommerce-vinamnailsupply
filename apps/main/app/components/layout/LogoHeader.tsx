@@ -6,16 +6,16 @@ interface LogoHeaderProps {
   logoAlt?: string;
 }
 export default function LogoHeader({ logoUrl, logoAlt }: LogoHeaderProps) {
-  const displayLogoUrl = logoUrl || '/logo_pink.png';
+  const displayLogoUrl = logoUrl || '/logo_pink_160.png';
 
   return (
     <Link href="/" className="shrink-0 hover:opacity-80 transition-opacity">
       {displayLogoUrl ? (
         <Image
-          src={'/logo_pink.png'}
+          src={displayLogoUrl}
           alt={logoAlt || 'Logo'}
-          width={500}
-          height={500}
+          width={160}
+          height={160}
           className="h-16 w-16 sm:h-20 sm:w-20 object-contain mix-blend-multiply"
         />
       ) : (

@@ -162,10 +162,10 @@ export default function MobileMenu() {
                   <div className="relative flex items-center justify-between px-5 py-3 bg-linear-to-r from-primary-50/60 to-white border-b border-primary-100/50">
                     <div className="flex items-center gap-3">
                       <Image
-                        src="/logo_pink.png"
+                        src="/logo_pink_64.png"
                         alt="Moonshine Logo"
-                        width={44}
-                        height={44}
+                        width={64}
+                        height={64}
                         className="object-contain mix-blend-multiply"
                       />
                       <div>
