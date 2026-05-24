@@ -28,6 +28,6 @@ import { RefundOutOfStockUseCase } from './use-cases/refund-out-of-stock.use-cas
       inject: [stripeConfig.KEY],
     },
   ],
-  exports: [OrderRefundService],
+  exports: [OrderRefundService, OrderRefundRepository],
 })
 export class OrderRefundModule {}

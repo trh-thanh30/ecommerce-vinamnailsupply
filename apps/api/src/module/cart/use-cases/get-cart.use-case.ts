@@ -1,8 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, customer_tier } from '@prisma/client';
 import { CartRepository } from '../repository/cart.repository';
-import { attachResolvedPrices } from './cart-business-rules';
-import { CartPromotionService } from './cart-promotion.service';
+import { ResolvedCart, attachResolvedPrices } from './cart-business-rules';
+import {
+  CartPromotionService,
+  CartWithPricing,
+} from './cart-promotion.service';
+
+export type EmptyCart = {
+  id: null;
+  customer_id: null;
+  created_at: null;
+  updated_at: null;
+  items: [];
+  summary: {
+    subtotal: 0;
+    discount_amount: 0;
+    total: 0;
+  };
+};
 
 @Injectable()
 export class GetCartUseCase {
@@ -11,7 +27,22 @@ export class GetCartUseCase {
     private readonly cartPromotionService: CartPromotionService,
   ) {}
 
-  async execute(customerId: string, tx?: Prisma.TransactionClient) {
+  async execute(
+    customerId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<CartWithPricing<ResolvedCart>>;
+  async execute(
+    customerId: undefined,
+    tx?: Prisma.TransactionClient,
+  ): Promise<EmptyCart>;
+  async execute(
+    customerId?: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<CartWithPricing<ResolvedCart> | EmptyCart> {
+    if (!customerId) {
+      return this.buildEmptyCart();
+    }
+
     const client = this.cartRepository.client(tx);
     const customerTier = await this.getCustomerTier(customerId, tx);
 
@@ -26,6 +57,21 @@ export class GetCartUseCase {
       customerTier,
       customerId,
     );
+  }
+
+  private buildEmptyCart(): EmptyCart {
+    return {
+      id: null,
+      customer_id: null,
+      created_at: null,
+      updated_at: null,
+      items: [],
+      summary: {
+        subtotal: 0,
+        discount_amount: 0,
+        total: 0,
+      },
+    };
   }
 
   async getCustomerTier(customerId: string, tx?: Prisma.TransactionClient) {

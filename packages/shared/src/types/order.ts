@@ -95,6 +95,7 @@ export interface OrderRefund {
   reason: string;
   refund_amount: number;
   stripe_refund_id?: string | null;
+  notify_customer?: boolean;
   processed_by?: string | null;
   status: OrderRefundStatus;
   failure_reason?: string | null;

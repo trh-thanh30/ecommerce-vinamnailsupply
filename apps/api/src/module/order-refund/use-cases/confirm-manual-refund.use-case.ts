@@ -129,13 +129,15 @@ export class ConfirmManualRefundUseCase {
         `Type: ${refund.refund_type}, Order: ${refund.order_id}`,
     );
 
-    // Send notification (non-blocking)
-    try {
-      await this.orderNotificationService.sendRefundNotification(refundId);
-    } catch (err) {
-      this.logger.warn(
-        `Refund notification failed for ${refundId}: ${err instanceof Error ? err.message : String(err)}`,
-      );
+    if (refund.notify_customer) {
+      // Send notification (non-blocking)
+      try {
+        await this.orderNotificationService.sendRefundNotification(refundId);
+      } catch (err) {
+        this.logger.warn(
+          `Refund notification failed for ${refundId}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
     }
 
     return { refund_id: refundId, status: order_refund_status.COMPLETED };

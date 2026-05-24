@@ -25,7 +25,11 @@ export class CartService {
     private readonly mergeCartUseCase: MergeCartUseCase,
   ) {}
 
-  getCart(customerId: string, tx?: Prisma.TransactionClient) {
+  getCart(customerId?: string, tx?: Prisma.TransactionClient) {
+    if (!customerId) {
+      return this.getCartUseCase.execute(undefined, tx);
+    }
+
     return this.getCartUseCase.execute(customerId, tx);
   }
 

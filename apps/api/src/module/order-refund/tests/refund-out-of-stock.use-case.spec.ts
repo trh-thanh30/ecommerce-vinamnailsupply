@@ -26,6 +26,8 @@ function makeRepository(overrides: Record<string, jest.Mock> = {}) {
     transaction: jest.fn((handler) => handler(tx)),
     createFullRefund: jest.fn(),
     createPartialRefund: jest.fn(),
+    updateRefundStripeId: jest.fn(),
+    markRefundFailed: jest.fn(),
     markOrderFullyRefunded: jest.fn(),
     markOrderPartiallyRefunded: jest.fn(),
     markOrderItemRefunded: jest.fn(),
@@ -109,7 +111,7 @@ describe('RefundOutOfStockUseCase', () => {
     jest.clearAllMocks();
   });
 
-  it('creates a Stripe full refund and marks the order/items refunded immediately', async () => {
+  it('creates a Stripe full refund record before Stripe and leaves application to webhook', async () => {
     const repository = makeRepository();
     repository.findRefundableOrder.mockResolvedValue(makeOrder());
     repository.createFullRefund.mockResolvedValue({
@@ -143,18 +145,24 @@ describe('RefundOutOfStockUseCase', () => {
         orderRefundCode: 'ORF000123',
         paymentId: 'payment-1',
         processedBy: 'admin-1',
-        stripeRefundId: 're_123',
+        stripeRefundId: null,
+        status: order_refund_status.PROCESSING,
       }),
     );
-    expect(repository.markOrderFullyRefunded).toHaveBeenCalledWith(
+    expect(repository.updateRefundStripeId).toHaveBeenCalledWith(
+      tx,
+      'refund-1',
+      're_123',
+    );
+    expect(repository.markOrderFullyRefunded).not.toHaveBeenCalledWith(
       tx,
       'order-1',
       'Out of stock',
     );
-    expect(repository.markOrderItemRefunded).toHaveBeenCalledTimes(2);
-    expect(repository.returnInventoryForItem).toHaveBeenCalledTimes(2);
-    expect(repository.reverseCoupon).toHaveBeenCalledTimes(1);
-    expect(repository.reverseLoyalty).toHaveBeenCalledTimes(1);
+    expect(repository.markOrderItemRefunded).not.toHaveBeenCalled();
+    expect(repository.returnInventoryForItem).not.toHaveBeenCalled();
+    expect(repository.reverseCoupon).not.toHaveBeenCalled();
+    expect(repository.reverseLoyalty).not.toHaveBeenCalled();
     expect(result).toEqual({
       order_code: 'ORD001',
       refund_id: 'refund-1',
@@ -200,7 +208,7 @@ describe('RefundOutOfStockUseCase', () => {
     expect(result.status).toBe(order_refund_status.MANUAL_REVIEW);
   });
 
-  it('creates a Stripe partial refund and marks the order partially refunded', async () => {
+  it('creates a Stripe partial refund record before Stripe and leaves application to webhook', async () => {
     const repository = makeRepository();
     repository.findRefundableOrder.mockResolvedValue(makeOrder());
     repository.createPartialRefund.mockResolvedValue({
@@ -237,6 +245,8 @@ describe('RefundOutOfStockUseCase', () => {
       tx,
       expect.objectContaining({
         refundAmount: new Prisma.Decimal(30),
+        stripeRefundId: null,
+        status: order_refund_status.PROCESSING,
         items: [
           expect.objectContaining({
             order_item_id: 'item-1',
@@ -248,17 +258,14 @@ describe('RefundOutOfStockUseCase', () => {
         ],
       }),
     );
-    expect(repository.markOrderItemRefunded).toHaveBeenCalledWith(
+    expect(repository.updateRefundStripeId).toHaveBeenCalledWith(
       tx,
-      'item-1',
-      1,
-      new Prisma.Decimal(30),
+      'refund-1',
+      're_123',
     );
-    expect(repository.returnInventoryForItem).toHaveBeenCalledTimes(1);
-    expect(repository.markOrderPartiallyRefunded).toHaveBeenCalledWith(
-      tx,
-      'order-1',
-    );
+    expect(repository.markOrderItemRefunded).not.toHaveBeenCalled();
+    expect(repository.returnInventoryForItem).not.toHaveBeenCalled();
+    expect(repository.markOrderPartiallyRefunded).not.toHaveBeenCalled();
     expect(repository.markOrderFullyRefunded).not.toHaveBeenCalled();
     expect(result.refund_amount).toBe('30.00');
   });
@@ -284,13 +291,9 @@ describe('RefundOutOfStockUseCase', () => {
       ],
     });
 
-    expect(repository.markOrderFullyRefunded).toHaveBeenCalledWith(
-      tx,
-      'order-1',
-      'All unavailable',
-    );
-    expect(repository.reverseCoupon).toHaveBeenCalledTimes(1);
-    expect(repository.reverseLoyalty).toHaveBeenCalledTimes(1);
+    expect(repository.markOrderFullyRefunded).not.toHaveBeenCalled();
+    expect(repository.reverseCoupon).not.toHaveBeenCalled();
+    expect(repository.reverseLoyalty).not.toHaveBeenCalled();
     expect(repository.markOrderPartiallyRefunded).not.toHaveBeenCalled();
   });
 
@@ -305,6 +308,87 @@ describe('RefundOutOfStockUseCase', () => {
         items: [{ order_item_id: 'missing', quantity: 1 }],
       }),
     ).rejects.toThrow('Selected refund item does not belong to this order');
+  });
+
+  it('rejects duplicate partial refund lines for the same order item', async () => {
+    const repository = makeRepository();
+    repository.findRefundableOrder.mockResolvedValue(makeOrder());
+    const { useCase } = makeUseCase(repository);
+
+    await expect(
+      useCase.partialByOrderCode('ORD001', {
+        reason: 'Out of stock',
+        items: [
+          { order_item_id: 'item-1', quantity: 1 },
+          { order_item_id: 'item-1', quantity: 1 },
+        ],
+      }),
+    ).rejects.toThrow('Duplicate refund item lines are not allowed');
+  });
+
+  it('does not create zero quantity refund items during a full refund', async () => {
+    const repository = makeRepository();
+    repository.findRefundableOrder.mockResolvedValue(
+      makeOrder({
+        items: [
+          {
+            id: 'item-1',
+            product_id: 'product-1',
+            variant_id: null,
+            quantity: 2,
+            refunded_qty: 2,
+            refunded_amount: new Prisma.Decimal(60),
+            refund_status: order_item_refund_status.REFUNDED,
+            unit_price: new Prisma.Decimal(30),
+            total_price: new Prisma.Decimal(60),
+          },
+          {
+            id: 'item-2',
+            product_id: 'product-2',
+            variant_id: null,
+            quantity: 1,
+            refunded_qty: 0,
+            refunded_amount: new Prisma.Decimal(0),
+            refund_status: order_item_refund_status.NONE,
+            unit_price: new Prisma.Decimal(40),
+            total_price: new Prisma.Decimal(40),
+          },
+        ],
+        refunds: [
+          {
+            refund_type: order_refund_type.PARTIAL,
+            status: order_refund_status.COMPLETED,
+            refund_amount: new Prisma.Decimal(60),
+          },
+        ],
+      }),
+    );
+    repository.createFullRefund.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.FULL,
+      refund_amount: new Prisma.Decimal(40),
+      stripe_refund_id: 're_123',
+      status: order_refund_status.PROCESSING,
+    });
+    const { useCase } = makeUseCase(repository);
+
+    await useCase.fullByOrderCode('ORD001', {
+      reason: 'Remaining unavailable',
+    });
+
+    expect(repository.createFullRefund).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            order_item_id: 'item-2',
+            quantity: 1,
+            refund_amount: new Prisma.Decimal(40),
+          }),
+        ],
+      }),
+    );
   });
 
   it('rejects restock quantity greater than refunded quantity', async () => {

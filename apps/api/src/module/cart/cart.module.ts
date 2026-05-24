@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
+import { CustomerModule } from 'app/module/customer/customer.module';
 import { CartController } from './cart.controller';
 import { CartRepository } from './repository/cart.repository';
 import { CartService } from './cart.service';
@@ -15,7 +16,7 @@ import { RemoveSelectedItemsUseCase } from './use-cases/remove-selected-items.us
 import { UpdateCartItemUseCase } from './use-cases/update-cart-item.use-case';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, CustomerModule],
   controllers: [CartController],
   providers: [
     CartService,

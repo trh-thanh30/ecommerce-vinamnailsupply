@@ -53,6 +53,19 @@ export function assertRefundableOrder(order: RefundableOrder | null) {
     throw new BadRequestError('Order already has a full refund');
   }
 
+  const activeRefundStatuses: order_refund_status[] = [
+    order_refund_status.PENDING,
+    order_refund_status.PROCESSING,
+    order_refund_status.MANUAL_REVIEW,
+  ];
+  const hasActiveRefund = order.refunds.some((refund) =>
+    activeRefundStatuses.includes(refund.status),
+  );
+
+  if (hasActiveRefund) {
+    throw new BadRequestError('Order has a refund pending completion');
+  }
+
   return payment;
 }
 

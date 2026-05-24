@@ -47,6 +47,7 @@ function makeRefund(overrides: Record<string, unknown> = {}) {
     status: order_refund_status.MANUAL_REVIEW,
     refund_type: order_refund_type.FULL,
     reason: 'Out of stock',
+    notify_customer: true,
     items: [
       {
         order_item_id: 'item-1',
@@ -199,5 +200,23 @@ describe('ConfirmManualRefundUseCase', () => {
       refund_id: 'refund-1',
       status: order_refund_status.COMPLETED,
     });
+  });
+
+  it('does not send notification when notify_customer is false', async () => {
+    const repository = makeRepository();
+    repository.findById.mockResolvedValue(
+      makeRefund({ notify_customer: false }),
+    );
+    tx.order.findUnique.mockResolvedValue({
+      id: 'order-1',
+      coupon_id: 'coupon-1',
+      customer_id: 'customer-1',
+      coupon_usages: [{ id: 'coupon-usage-1' }],
+    });
+    const { useCase, notificationService } = makeUseCase(repository);
+
+    await useCase.execute('refund-1', 'admin-1');
+
+    expect(notificationService.sendRefundNotification).not.toHaveBeenCalled();
   });
 });

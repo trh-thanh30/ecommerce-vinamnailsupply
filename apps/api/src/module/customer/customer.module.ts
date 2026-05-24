@@ -6,6 +6,7 @@ import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CustomerController } from './customer.controller';
 import { CustomerService } from './customer.service';
+import { GuestCustomerCleanupService } from './guest-customer-cleanup.service';
 
 @Module({
   imports: [PrismaModule],
@@ -16,6 +17,7 @@ import { CustomerService } from './customer.service';
     BcryptService,
     AuthTokenService,
     IdentityMiddleware,
+    GuestCustomerCleanupService,
   ],
   exports: [CustomerService],
 })

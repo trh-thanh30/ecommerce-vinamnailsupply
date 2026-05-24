@@ -46,16 +46,25 @@ export class RefundOutOfStockUseCase {
       throw new BadRequestError('Order has no refundable amount left');
     }
 
+    const remainingItems = order!.items
+      .map((item) => ({
+        item,
+        remainingQty: item.quantity - item.refunded_qty,
+        remainingAmount: new Prisma.Decimal(item.total_price).minus(
+          item.refunded_amount ?? 0,
+        ),
+      }))
+      .filter(
+        ({ remainingQty, remainingAmount }) =>
+          remainingQty > 0 && remainingAmount.gt(0),
+      );
+
+    if (remainingItems.length === 0) {
+      throw new BadRequestError('Order has no refundable items left');
+    }
+
     const orderRefundCode =
       await this.generateOrderRefundUseCase.generateOrderRefundCode();
-
-    const stripeRefund = isStripeRefund
-      ? await this.createStripeRefund(
-          payment.transaction_id!,
-          refundAmount,
-          orderRefundCode,
-        )
-      : null;
 
     const result = await this.orderRefundRepository.transaction(async (tx) => {
       const refund = await this.orderRefundRepository.createFullRefund(tx, {
@@ -64,60 +73,36 @@ export class RefundOutOfStockUseCase {
         paymentId: payment.id,
         reason: dto.reason,
         refundAmount,
-        stripeRefundId: stripeRefund?.id ?? null,
+        stripeRefundId: null,
         processedBy,
-        items: order!.items.map((item) => ({
-          order_item_id: item.id,
-          quantity: item.quantity - item.refunded_qty,
-          refund_amount: new Prisma.Decimal(item.total_price).minus(
-            item.refunded_amount ?? 0,
-          ),
-          reason: dto.reason,
-          return_to_inventory: dto.return_to_inventory === true,
-          restock_quantity:
-            dto.return_to_inventory === true
-              ? item.quantity - item.refunded_qty
-              : 0,
-        })),
+        notifyCustomer: dto.notify_customer ?? true,
+        status: isStripeRefund
+          ? order_refund_status.PROCESSING
+          : order_refund_status.MANUAL_REVIEW,
+        items: remainingItems.map(
+          ({ item, remainingQty, remainingAmount }) => ({
+            order_item_id: item.id,
+            quantity: remainingQty,
+            refund_amount: remainingAmount,
+            reason: dto.reason,
+            return_to_inventory: dto.return_to_inventory === true,
+            restock_quantity:
+              dto.return_to_inventory === true ? remainingQty : 0,
+          }),
+        ),
       });
-
-      if (isStripeRefund) {
-        await this.orderRefundRepository.markOrderFullyRefunded(
-          tx,
-          order!.id,
-          dto.reason,
-        );
-
-        for (const item of order!.items) {
-          const remainingQty = item.quantity - item.refunded_qty;
-          if (remainingQty <= 0) continue;
-
-          const remainingItemAmount = new Prisma.Decimal(
-            item.total_price,
-          ).minus(item.refunded_amount ?? 0);
-
-          await this.orderRefundRepository.markOrderItemRefunded(
-            tx,
-            item.id,
-            remainingQty,
-            remainingItemAmount,
-          );
-          if (dto.return_to_inventory === true) {
-            await this.orderRefundRepository.returnInventoryForItem(
-              tx,
-              order!.id,
-              item,
-              remainingQty,
-            );
-          }
-        }
-
-        await this.orderRefundRepository.reverseCoupon(tx, order!);
-        await this.orderRefundRepository.reverseLoyalty(tx, order!);
-      }
 
       return refund;
     });
+
+    if (isStripeRefund) {
+      await this.createStripeRefundForRecord(
+        result.id,
+        payment.transaction_id!,
+        refundAmount,
+        orderRefundCode,
+      );
+    }
 
     return this.toResult(order!.order_code, result);
   }
@@ -133,7 +118,15 @@ export class RefundOutOfStockUseCase {
     const isStripeRefund = assertAutomaticRefundSupported(payment);
 
     const itemById = new Map(order!.items.map((item) => [item.id, item]));
+    const seenItemIds = new Set<string>();
     const selectedItems = dto.items.map((input) => {
+      if (seenItemIds.has(input.order_item_id)) {
+        throw new BadRequestError(
+          'Duplicate refund item lines are not allowed',
+        );
+      }
+      seenItemIds.add(input.order_item_id);
+
       const item = itemById.get(input.order_item_id);
       if (!item) {
         throw new BadRequestError(
@@ -172,16 +165,6 @@ export class RefundOutOfStockUseCase {
       };
     });
 
-    const allRemainingItemsSelected = order!.items.every((item) => {
-      const remainingQty = item.quantity - item.refunded_qty;
-      if (remainingQty <= 0) return true;
-
-      const selected = selectedItems.find(
-        ({ item: selectedItem }) => selectedItem.id === item.id,
-      );
-      return selected && selected.quantity === remainingQty;
-    });
-
     const refundAmount = selectedItems.reduce(
       (sum, selected) => sum.plus(selected.refundAmount),
       new Prisma.Decimal(0),
@@ -191,14 +174,6 @@ export class RefundOutOfStockUseCase {
     const orderRefundCode =
       await this.generateOrderRefundUseCase.generateOrderRefundCode();
 
-    const stripeRefund = isStripeRefund
-      ? await this.createStripeRefund(
-          payment.transaction_id!,
-          refundAmount,
-          orderRefundCode,
-        )
-      : null;
-
     const result = await this.orderRefundRepository.transaction(async (tx) => {
       const refund = await this.orderRefundRepository.createPartialRefund(tx, {
         orderId: order!.id,
@@ -206,8 +181,12 @@ export class RefundOutOfStockUseCase {
         paymentId: payment.id,
         reason: dto.reason,
         refundAmount,
-        stripeRefundId: stripeRefund?.id ?? null,
+        stripeRefundId: null,
         processedBy,
+        notifyCustomer: dto.notify_customer ?? true,
+        status: isStripeRefund
+          ? order_refund_status.PROCESSING
+          : order_refund_status.MANUAL_REVIEW,
         items: selectedItems.map(
           ({
             item,
@@ -226,42 +205,17 @@ export class RefundOutOfStockUseCase {
         ),
       });
 
-      if (isStripeRefund) {
-        for (const selected of selectedItems) {
-          await this.orderRefundRepository.markOrderItemRefunded(
-            tx,
-            selected.item.id,
-            selected.quantity,
-            selected.refundAmount,
-          );
-          if (selected.returnToInventory && selected.restockQuantity > 0) {
-            await this.orderRefundRepository.returnInventoryForItem(
-              tx,
-              order!.id,
-              selected.item,
-              selected.restockQuantity,
-            );
-          }
-        }
-
-        if (allRemainingItemsSelected) {
-          await this.orderRefundRepository.markOrderFullyRefunded(
-            tx,
-            order!.id,
-            dto.reason,
-          );
-          await this.orderRefundRepository.reverseCoupon(tx, order!);
-          await this.orderRefundRepository.reverseLoyalty(tx, order!);
-        } else {
-          await this.orderRefundRepository.markOrderPartiallyRefunded(
-            tx,
-            order!.id,
-          );
-        }
-      }
-
       return refund;
     });
+
+    if (isStripeRefund) {
+      await this.createStripeRefundForRecord(
+        result.id,
+        payment.transaction_id!,
+        refundAmount,
+        orderRefundCode,
+      );
+    }
 
     return this.toResult(order!.order_code, result);
   }
@@ -319,6 +273,35 @@ export class RefundOutOfStockUseCase {
     } catch (error) {
       this.logger.error(`Stripe refund failed for ${paymentIntentId}`, error);
       throw new BadRequestError(`Refund failed: ${error.message || error}`);
+    }
+  }
+
+  private async createStripeRefundForRecord(
+    refundId: string,
+    paymentIntentId: string,
+    amount: Prisma.Decimal,
+    orderRefundCode: string,
+  ) {
+    try {
+      const stripeRefund = await this.createStripeRefund(
+        paymentIntentId,
+        amount,
+        orderRefundCode,
+      );
+
+      await this.orderRefundRepository.transaction((tx) =>
+        this.orderRefundRepository.updateRefundStripeId(
+          tx,
+          refundId,
+          stripeRefund.id,
+        ),
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await this.orderRefundRepository.transaction((tx) =>
+        this.orderRefundRepository.markRefundFailed(tx, refundId, message),
+      );
+      throw error;
     }
   }
 

@@ -1,5 +1,6 @@
 import { Inject, Injectable, NestMiddleware } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
+import { User } from '@prisma/client';
 import * as Sentry from '@sentry/nestjs';
 import { cookieConfig } from 'app/config';
 import { NextFunction, Request, Response } from 'express';
@@ -17,8 +18,11 @@ export class IdentityMiddleware implements NestMiddleware {
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
-    let guestId = req.cookies['guest_id'];
-    let user = (req as any).user;
+    let guestId =
+      typeof req.cookies?.guest_id === 'string'
+        ? req.cookies.guest_id
+        : undefined;
+    let user = req.user;
 
     // 1. Manually resolve user from JWT if not already set (since middleware runs before guards)
     if (!user) {
@@ -27,8 +31,8 @@ export class IdentityMiddleware implements NestMiddleware {
         const token = authHeader.substring(7);
         try {
           const decoded = this.tokenService.verifyAccessToken(token);
-          user = decoded.payload;
-          (req as any).user = user; // Set it for later use in guards/controllers
+          user = decoded.payload as unknown as User;
+          req.user = user; // Set it for later use in guards/controllers
           this.setSentryUser(user);
         } catch {
           // Invalid or expired token, treat as guest
@@ -55,20 +59,25 @@ export class IdentityMiddleware implements NestMiddleware {
         partitioned: this.configCookie.partitioned,
       });
     }
-    // 3. Resolve Customer record
-    try {
-      const customer = await this.customerService.resolveOrCreateCustomer({
-        userId: user?.id,
-        guestId: guestId,
-        email: user?.email,
-        phone: user?.phone,
-        username: user?.username,
-      });
+    const resolvedGuestId = guestId!;
+    req.guestId = resolvedGuestId;
 
-      // 4. Attach identity to request
-      req.guestId = guestId;
-      req.customerId = customer.id;
-      req.customer = customer;
+    // 3. Resolve existing identity only. Guest customer rows are created lazily
+    // by write flows such as cart mutations, wishlist mutations, and checkout.
+    try {
+      const customer = user?.id
+        ? await this.customerService.resolveOrCreateCustomer({
+            userId: user.id,
+            email: user.email,
+            phone: user.phone ?? undefined,
+            username: user.username,
+          })
+        : await this.customerService.findExistingGuestCustomer(resolvedGuestId);
+
+      if (customer) {
+        req.customerId = customer.id;
+        req.customer = customer;
+      }
     } catch {
       // Fallback or ignore if it's a non-critical route
     }
@@ -76,7 +85,7 @@ export class IdentityMiddleware implements NestMiddleware {
     next();
   }
 
-  private setSentryUser(user: any) {
+  private setSentryUser(user?: Pick<User, 'id' | 'email' | 'username'> | null) {
     if (!user?.id) {
       Sentry.setUser(null);
       return;

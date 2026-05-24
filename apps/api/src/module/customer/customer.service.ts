@@ -70,7 +70,11 @@ export class CustomerService {
         if (customer) {
           return this.prisma.customer.update({
             where: { id: customer.id },
-            data: { user_id: userId },
+            data: {
+              user_id: userId,
+              is_guest: false,
+              last_seen_at: new Date(),
+            },
           });
         }
       }
@@ -81,30 +85,59 @@ export class CustomerService {
           email: email || '',
           phone: phone || '',
           username: username || 'User',
+          is_guest: false,
+          last_seen_at: new Date(),
         },
       });
     }
 
     if (guestId) {
-      let customer = await this.prisma.customer.findUnique({
-        where: { id: guestId },
-      });
-
-      if (!customer) {
-        customer = await this.prisma.customer.create({
-          data: {
-            id: guestId,
-            email: '',
-            phone: '',
-            username: 'Guest',
-          },
-        });
-      }
-
-      return customer;
+      return this.resolveOrCreateGuestCustomer(guestId);
     }
 
     throw new ForbiddenError('Unable to resolve identity');
+  }
+
+  findById(id: string): Promise<Customer | null> {
+    return this.prisma.customer.findUnique({ where: { id } });
+  }
+
+  async findExistingGuestCustomer(guestId: string): Promise<Customer | null> {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: guestId },
+    });
+
+    if (!customer || customer.user_id) return null;
+
+    return customer;
+  }
+
+  async resolveOrCreateGuestCustomer(guestId: string): Promise<Customer> {
+    const now = new Date();
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: guestId },
+    });
+
+    if (customer) {
+      return this.prisma.customer.update({
+        where: { id: guestId },
+        data: {
+          is_guest: !customer.user_id,
+          last_seen_at: now,
+        },
+      });
+    }
+
+    return this.prisma.customer.create({
+      data: {
+        id: guestId,
+        email: '',
+        phone: '',
+        username: 'Guest',
+        is_guest: true,
+        last_seen_at: now,
+      },
+    });
   }
 
   async create(dto: CreateCustomerDto) {

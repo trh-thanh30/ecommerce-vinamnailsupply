@@ -13,10 +13,11 @@ export class MergeCartUseCase {
   async execute(guestCustomerId: string, userCustomerId: string) {
     if (!guestCustomerId || guestCustomerId === userCustomerId) return;
 
-    const [guestCart, userCart] = await Promise.all([
-      this.getCartUseCase.execute(guestCustomerId),
-      this.getCartUseCase.execute(userCustomerId),
-    ]);
+    const guestCart =
+      await this.cartRepository.findCartByCustomerId(guestCustomerId);
+    if (!guestCart) return;
+
+    const userCart = await this.getCartUseCase.execute(userCustomerId);
 
     if (guestCart.items.length) {
       for (const guestItem of guestCart.items) {

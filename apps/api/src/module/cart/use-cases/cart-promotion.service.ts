@@ -23,7 +23,7 @@ type CartPricingSummary = {
   total: number;
 };
 
-type CartWithPricing<T extends { items: CartWithItems['items'] }> = Omit<
+export type CartWithPricing<T extends { items: CartWithItems['items'] }> = Omit<
   T,
   'items'
 > & {

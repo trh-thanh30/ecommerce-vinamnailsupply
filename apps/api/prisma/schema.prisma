@@ -61,6 +61,8 @@ model Customer {
   user_id       String?       @unique @db.Uuid
   /// Nhóm giá của khách hàng
   customer_tier customer_tier @default(MEMBER)
+  is_guest      Boolean       @default(false)
+  last_seen_at  DateTime?
   created_at    DateTime      @default(now())
   updated_at    DateTime      @updatedAt
   user          User?         @relation(fields: [user_id], references: [id])
@@ -78,6 +80,7 @@ model Customer {
 
   @@index([email])
   @@index([phone])
+  @@index([is_guest, last_seen_at])
   @@map("customer")
 }
 
@@ -708,6 +711,7 @@ model OrderRefund {
   reason            String
   refund_amount     Decimal             @db.Decimal(12, 2)
   stripe_refund_id  String?
+  notify_customer   Boolean             @default(true)
   processed_by      String?             @db.Uuid
   status            order_refund_status @default(PENDING)
   failure_reason    String?

@@ -12,6 +12,7 @@ import { OrderModule } from 'app/module/order/order.module';
 import { InventoryModule } from 'app/module/inventory/inventory.module';
 import { LoyaltyModule } from 'app/module/loyalty/loyalty.module';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
+import { CustomerModule } from 'app/module/customer/customer.module';
 import { PaymentRepository } from './repository/payment.repository';
 import { CheckoutStateUseCase } from './use-cases/checkout-state.use-case';
 import { CreatePaymentIntentUseCase } from './use-cases/create-payment-intent.use-case';
@@ -29,6 +30,7 @@ import { RefundPaymentUseCase } from './use-cases/refund-payment.use-case';
     InventoryModule,
     LoyaltyModule,
     PrismaModule,
+    CustomerModule,
   ],
   controllers: [PaymentController],
   providers: [

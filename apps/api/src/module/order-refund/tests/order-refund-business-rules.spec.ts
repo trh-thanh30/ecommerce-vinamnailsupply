@@ -86,6 +86,21 @@ describe('order refund business rules', () => {
       ).toThrow('Order already has a full refund');
     });
 
+    it('rejects orders with a refund pending completion', () => {
+      expect(() =>
+        assertRefundableOrder(
+          makeOrder({
+            refunds: [
+              {
+                refund_type: order_refund_type.PARTIAL,
+                status: order_refund_status.MANUAL_REVIEW,
+              },
+            ],
+          }),
+        ),
+      ).toThrow('Order has a refund pending completion');
+    });
+
     it('ignores failed full refunds', () => {
       const payment = assertRefundableOrder(
         makeOrder({

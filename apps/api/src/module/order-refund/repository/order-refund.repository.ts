@@ -31,7 +31,11 @@ export class OrderRefundRepository {
         payments: {
           orderBy: { created_at: 'desc' },
         },
-        refunds: true,
+        refunds: {
+          include: {
+            items: true,
+          },
+        },
       },
     });
   }
@@ -183,6 +187,7 @@ export class OrderRefundRepository {
       refundAmount: Prisma.Decimal;
       stripeRefundId: string | null;
       processedBy?: string;
+      notifyCustomer?: boolean;
       items: Array<{
         order_item_id: string;
         quantity: number;
@@ -191,12 +196,15 @@ export class OrderRefundRepository {
         return_to_inventory?: boolean;
         restock_quantity?: number;
       }>;
+      status?: order_refund_status;
     },
   ) {
     // PROCESSING if Stripe already called (awaiting webhook), MANUAL_REVIEW if offline payment
-    const status = input.stripeRefundId
-      ? order_refund_status.PROCESSING
-      : order_refund_status.MANUAL_REVIEW;
+    const status =
+      input.status ??
+      (input.stripeRefundId
+        ? order_refund_status.PROCESSING
+        : order_refund_status.MANUAL_REVIEW);
 
     return tx.orderRefund.create({
       data: {
@@ -207,6 +215,7 @@ export class OrderRefundRepository {
         reason: input.reason,
         refund_amount: input.refundAmount,
         stripe_refund_id: input.stripeRefundId,
+        notify_customer: input.notifyCustomer ?? true,
         processed_by: input.processedBy,
         status,
         items: { create: input.items },
@@ -224,6 +233,7 @@ export class OrderRefundRepository {
       refundAmount: Prisma.Decimal;
       stripeRefundId: string | null;
       processedBy?: string;
+      notifyCustomer?: boolean;
       items: Array<{
         order_item_id: string;
         quantity: number;
@@ -232,12 +242,15 @@ export class OrderRefundRepository {
         return_to_inventory?: boolean;
         restock_quantity?: number;
       }>;
+      status?: order_refund_status;
     },
   ) {
     // PROCESSING if Stripe already called (awaiting webhook), MANUAL_REVIEW if offline payment
-    const status = input.stripeRefundId
-      ? order_refund_status.PROCESSING
-      : order_refund_status.MANUAL_REVIEW;
+    const status =
+      input.status ??
+      (input.stripeRefundId
+        ? order_refund_status.PROCESSING
+        : order_refund_status.MANUAL_REVIEW);
 
     return tx.orderRefund.create({
       data: {
@@ -248,6 +261,7 @@ export class OrderRefundRepository {
         reason: input.reason,
         refund_amount: input.refundAmount,
         stripe_refund_id: input.stripeRefundId,
+        notify_customer: input.notifyCustomer ?? true,
         processed_by: input.processedBy,
         status,
         items: { create: input.items },
@@ -276,6 +290,34 @@ export class OrderRefundRepository {
       data: {
         status: order_refund_status.COMPLETED,
         ...(confirmedBy ? { processed_by: confirmedBy } : {}),
+      },
+    });
+  }
+
+  updateRefundStripeId(
+    tx: Prisma.TransactionClient,
+    refundId: string,
+    stripeRefundId: string,
+  ) {
+    return tx.orderRefund.update({
+      where: { id: refundId },
+      data: {
+        stripe_refund_id: stripeRefundId,
+        status: order_refund_status.PROCESSING,
+      },
+    });
+  }
+
+  markRefundFailed(
+    tx: Prisma.TransactionClient,
+    refundId: string,
+    failureReason: string,
+  ) {
+    return tx.orderRefund.update({
+      where: { id: refundId },
+      data: {
+        status: order_refund_status.FAILED,
+        failure_reason: failureReason,
       },
     });
   }

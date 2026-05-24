@@ -5,9 +5,11 @@ import {
   order_refund_type,
   order_status,
   payment_status,
+  Prisma,
 } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
+import { OrderRefundRepository } from 'app/module/order-refund/repository/order-refund.repository';
 import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
 import { stripeGatewayData } from './webhook-payment.util';
@@ -27,6 +29,7 @@ export class HandleRefundSucceededUseCase {
     private readonly webhookRepository: WebhookRepository,
     private readonly prisma: PrismaService,
     private readonly orderNotificationService: OrderNotificationService,
+    private readonly orderRefundRepository: OrderRefundRepository,
     private readonly logger: Logger,
   ) {}
 
@@ -52,17 +55,19 @@ export class HandleRefundSucceededUseCase {
         }
 
         // 2. Find the OrderRefund that is in PROCESSING state for this order
-        const stripeRefundId = charge.refunds?.data?.[0]?.id ?? null;
+        const stripeRefundIds =
+          charge.refunds?.data?.map((refund) => refund.id) ?? [];
 
-        const orderRefundByStripeId = stripeRefundId
+        const orderRefundByStripeId = stripeRefundIds.length
           ? await tx.orderRefund.findFirst({
               where: {
-                stripe_refund_id: stripeRefundId,
+                stripe_refund_id: { in: stripeRefundIds },
                 status: order_refund_status.PROCESSING,
               },
               include: {
+                items: { include: { order_item: true } },
                 order: {
-                  select: { id: true, items: true },
+                  include: { items: true, coupon_usages: true },
                 },
               },
             })
@@ -77,41 +82,45 @@ export class HandleRefundSucceededUseCase {
             },
             orderBy: { created_at: 'desc' },
             include: {
+              items: { include: { order_item: true } },
               order: {
-                select: { id: true, items: true },
+                include: { items: true, coupon_usages: true },
               },
             },
           }));
 
         if (!orderRefund) {
-          // Fallback: no matching OrderRefund found (old flow), just update order
+          // Fallback for legacy events without an OrderRefund record: update
+          // payment gateway data only, and avoid guessing order refund state.
           await this.webhookRepository.updatePayment(
             payment.id,
             {
-              status: payment_status.REFUNDED,
+              status:
+                charge.amount_refunded >= charge.amount
+                  ? payment_status.REFUNDED
+                  : payment_status.PARTIALLY_REFUNDED,
               gateway_data: stripeGatewayData(charge),
             },
             tx,
           );
-          await tx.order.update({
-            where: { id: payment.order_id },
-            data: {
-              status: order_status.CANCELLED,
-              refund_status: order_refund_summary_status.REFUNDED,
-            },
-          });
           return;
         }
 
+        await this.applyRefund(tx, orderRefund);
+
         // 4. Move refund status: PROCESSING → COMPLETED
-        await tx.orderRefund.update({
-          where: { id: orderRefund.id },
-          data: { status: order_refund_status.COMPLETED },
-        });
+        await this.orderRefundRepository.completeRefund(tx, orderRefund.id);
         completedRefundId = orderRefund.id;
 
         // 5. Determine new refund summary status
-        const newRefundStatus = this.resolveRefundStatus(orderRefund);
+        const updatedOrder = await tx.order.findUnique({
+          where: { id: payment.order_id },
+          select: { items: true },
+        });
+        const newRefundStatus = this.resolveRefundStatus({
+          refund_type: orderRefund.refund_type,
+          order: updatedOrder,
+        });
         const newPaymentStatus =
           newRefundStatus === order_refund_summary_status.REFUNDED
             ? payment_status.REFUNDED
@@ -143,9 +152,16 @@ export class HandleRefundSucceededUseCase {
 
       if (completedRefundId) {
         try {
-          await this.orderNotificationService.sendRefundNotification(
-            completedRefundId,
-          );
+          const completedRefund = await this.prisma.orderRefund.findUnique({
+            where: { id: completedRefundId },
+            select: { notify_customer: true },
+          });
+
+          if (completedRefund?.notify_customer) {
+            await this.orderNotificationService.sendRefundNotification(
+              completedRefundId,
+            );
+          }
         } catch (error) {
           this.logger.warn(
             `Refund notification failed for ${completedRefundId}: ${
@@ -180,5 +196,65 @@ export class HandleRefundSucceededUseCase {
     return allItemsRefunded
       ? order_refund_summary_status.REFUNDED
       : order_refund_summary_status.PARTIALLY_REFUNDED;
+  }
+
+  private async applyRefund(
+    tx: Prisma.TransactionClient,
+    orderRefund: {
+      id: string;
+      order_id: string;
+      reason: string;
+      refund_type: order_refund_type;
+      payment_id: string | null;
+      notify_customer: boolean;
+      items: Array<{
+        order_item_id: string;
+        quantity: number;
+        refund_amount: { toString(): string };
+        return_to_inventory: boolean;
+        restock_quantity: number;
+        order_item: {
+          id: string;
+          product_id: string | null;
+          variant_id: string | null;
+        } | null;
+      }>;
+      order: {
+        id: string;
+        customer_id: string;
+        coupon_id: string | null;
+        coupon_usages: Array<{ id: string }>;
+      } | null;
+    },
+  ) {
+    for (const refundItem of orderRefund.items) {
+      await this.orderRefundRepository.markOrderItemRefunded(
+        tx,
+        refundItem.order_item_id,
+        refundItem.quantity,
+        new Prisma.Decimal(refundItem.refund_amount.toString()),
+      );
+
+      if (
+        refundItem.return_to_inventory &&
+        refundItem.restock_quantity > 0 &&
+        refundItem.order_item
+      ) {
+        await this.orderRefundRepository.returnInventoryForItem(
+          tx,
+          orderRefund.order_id,
+          refundItem.order_item,
+          refundItem.restock_quantity,
+        );
+      }
+    }
+
+    if (
+      orderRefund.refund_type === order_refund_type.FULL &&
+      orderRefund.order
+    ) {
+      await this.orderRefundRepository.reverseCoupon(tx, orderRefund.order);
+      await this.orderRefundRepository.reverseLoyalty(tx, orderRefund.order);
+    }
   }
 }
