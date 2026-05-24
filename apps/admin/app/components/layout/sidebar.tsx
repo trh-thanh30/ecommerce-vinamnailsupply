@@ -4,18 +4,21 @@ import { cn } from '@/lib/utils';
 import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
 import {
+  BanknoteArrowDown,
+  BanknoteArrowUp,
   Bookmark,
-  BadgePercent,
   Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  History,
+  CirclePile,
+  HandCoins,
   Image as ImageIcon,
   LayoutDashboard,
   MessageSquareText,
   Package,
-  ReceiptText,
+  PackageSearch,
+  Receipt,
   Settings,
   ShoppingCart,
   Tags,
@@ -61,7 +64,6 @@ const sidebarGroups: SidebarGroup[] = [
       { label: 'Products', href: '/products', icon: Package },
       { label: 'Categories', href: '/categories', icon: Tags },
       { label: 'Brands', href: '/brands', icon: Bookmark },
-      { label: 'VAT', href: '/settings/vat', icon: BadgePercent },
       { label: 'Media', href: '/media', icon: ImageIcon },
     ],
   },
@@ -69,12 +71,12 @@ const sidebarGroups: SidebarGroup[] = [
     label: 'Stock Management',
     icon: Warehouse,
     items: [
-      { label: 'Inventory', href: '/inventory', icon: Warehouse },
-      { label: 'Inventory Logs', href: '/inventory-logs', icon: History },
+      { label: 'Inventory', href: '/inventory', icon: CirclePile },
+      { label: 'Inventory Logs', href: '/inventory-logs', icon: PackageSearch },
     ],
   },
   {
-    label: 'Sales',
+    label: 'Commerce',
     icon: ShoppingCart,
     items: [
       {
@@ -87,21 +89,22 @@ const sidebarGroups: SidebarGroup[] = [
         label: 'Coupons',
         href: '/coupons',
         icon: TicketPercent,
-        children: [{ label: 'Create Coupon', href: '/coupons/new' }],
       },
+      { label: 'VAT', href: '/vat', icon: Receipt },
+
       {
         label: 'Shipping',
         href: '/shipping',
         icon: Truck,
       },
-      {
-        label: 'Invoice',
-        icon: ReceiptText,
-        children: [
-          { label: 'Orders', href: '/orders' },
-          { label: 'Order Refunds', href: '/invoice/order-refunds' },
-        ],
-      },
+    ],
+  },
+  {
+    label: 'Orders',
+    icon: HandCoins,
+    items: [
+      { label: 'Orders', href: '/orders', icon: BanknoteArrowUp },
+      { label: 'Order Refunds', href: '/order-refunds', icon: BanknoteArrowDown },
     ],
   },
   {
