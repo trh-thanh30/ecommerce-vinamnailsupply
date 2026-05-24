@@ -61,7 +61,7 @@ export function OrderRefundListView() {
       accessorKey: 'order_refund_code',
       cell: (refund) => (
         <Link
-          href={`/invoice/order-refunds/${refund.order_refund_code}`}
+          href={`/order-refunds/${refund.order_refund_code}`}
           className="font-mono text-sm font-semibold text-primary hover:underline"
         >
           #{refund.order_refund_code}
@@ -123,7 +123,7 @@ export function OrderRefundListView() {
       header: 'Actions',
       className: 'text-right',
       cell: (refund) => (
-        <Link href={`/invoice/order-refunds/${refund.order_refund_code}`}>
+        <Link href={`/order-refunds/${refund.order_refund_code}`}>
           <Button variant="ghost" size="sm" className="h-8 w-8 rounded-full p-0">
             <Eye className="h-4 w-4" />
             <span className="sr-only">Details</span>
@@ -155,7 +155,7 @@ export function OrderRefundListView() {
       </div>
       <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{refund.reason}</p>
       <div className="mt-4 flex justify-end">
-        <Link href={`/invoice/order-refunds/${refund.order_refund_code}`}>
+        <Link href={`/order-refunds/${refund.order_refund_code}`}>
           <Button variant="outline" size="sm">
             <Eye className="mr-2 h-4 w-4" />
             Details
@@ -176,7 +176,7 @@ export function OrderRefundListView() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Link href="/invoice/order-refunds/create">
+            <Link href="/order-refunds/create">
               <Button size="sm" className="h-9 w-full sm:w-auto">
                 <Plus className="mr-2 h-4 w-4" />
                 Create Refund

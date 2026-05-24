@@ -32,7 +32,7 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
       <div className="flex flex-col items-center justify-center gap-4 py-24 text-muted-foreground">
         <AlertCircle className="h-12 w-12 text-destructive/50" />
         <p className="text-lg font-medium">Refund not found.</p>
-        <Link href="/invoice/order-refunds">
+        <Link href="/order-refunds">
           <Button variant="outline">Back to Refunds</Button>
         </Link>
       </div>
@@ -43,7 +43,7 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
-          <Link href="/invoice/order-refunds">
+          <Link href="/order-refunds">
             <Button variant="outline" size="icon" className="shrink-0 rounded-full shadow-sm">
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -254,16 +254,9 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
                     : 'N/A'
                 }
               />
+
               <SummaryRow
-                label="Order Status"
-                value={refund.order?.status?.replaceAll('_', ' ') ?? 'N/A'}
-              />
-              <SummaryRow
-                label="Refund Summary"
-                value={refund.order?.refund_status?.replaceAll('_', ' ') ?? 'N/A'}
-              />
-              <SummaryRow
-                label="Tổng đã hoàn tiền"
+                label="Total amount refunded"
                 value={`£${Number(refund.refund_amount).toFixed(2)}`}
                 valueClassName="text-green-500"
                 isLast

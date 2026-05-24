@@ -6,6 +6,7 @@ import {
   useSendOrderConfirmationEmail,
   useUpdateOrderStatus,
 } from '@/app/features/orders/hooks/useOrders';
+import { mapStockActionToDisplayText } from '@/app/views/orders/utils/mapping-stock-action';
 import {
   formatDate,
   usePrintInvoice,
@@ -30,6 +31,7 @@ import {
   Mail,
   MapPin,
   Package,
+  Package2,
   Phone,
   Printer,
   RotateCcw,
@@ -140,7 +142,9 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const hasCustomerInfo = Boolean(order.receiver_name && order.receiver_phone);
   const hasShippingAddress = Boolean(order.shipping_address && order.zip_code);
   const paymentReady =
-    latestPayment?.status === 'PAID' || latestPayment?.payment_method === 'CASH_ON_DELIVERY';
+    latestPayment?.status === 'PAID' ||
+    latestPayment?.status === 'PARTIALLY_REFUNDED' ||
+    latestPayment?.payment_method === 'CASH_ON_DELIVERY';
   const canMoveToShipping =
     ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
     order.refund_status !== 'REFUNDED' &&
@@ -155,7 +159,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
     !hasOrderItems && 'Order has no items.',
     !hasCustomerInfo && 'Customer name or phone is missing.',
     !hasShippingAddress && 'Shipping address or ZIP code is missing.',
-    !paymentReady && 'Payment is not paid or COD.',
+    !paymentReady && 'Payment is not paid, partially refunded, or COD.',
   ].filter(Boolean) as string[];
   const hasFullRefund = refunds.some(
     (refund) => refund.refund_type === 'FULL' && refund.status !== 'FAILED',
@@ -165,7 +169,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
     (latestPayment?.status === 'PAID' || latestPayment?.status === 'PARTIALLY_REFUNDED') &&
     order.refund_status !== 'REFUNDED' &&
     !hasFullRefund;
-  const createRefundHref = `/invoice/order-refunds/create?order_code=${encodeURIComponent(
+  const createRefundHref = `/order-refunds/create?order_code=${encodeURIComponent(
     order.order_code,
   )}`;
 
@@ -507,7 +511,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                   {refunds.map((refund) => (
                     <Link
                       key={refund.id}
-                      href={`/invoice/order-refunds/${refund.order_refund_code}`}
+                      href={`/order-refunds/${refund.order_refund_code}`}
                       className="block py-4 first:pt-0 last:pb-0 transition-colors hover:bg-muted/20 sm:px-2"
                     >
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -639,6 +643,14 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                     </p>
                   </div>
                 )}
+              </div>
+              <div className="flex items-start gap-3">
+                <Package2 className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-gray-700 leading-relaxed">
+                    {mapStockActionToDisplayText(order.out_of_stock_action)}
+                  </span>
+                </div>
               </div>
             </CardContent>
           </Card>

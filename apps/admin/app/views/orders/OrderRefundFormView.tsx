@@ -209,7 +209,7 @@ export function OrderRefundFormView() {
 
       toastSuccess('Order refund created successfully');
       setIsConfirmOpen(false);
-      router.push('/invoice/order-refunds');
+      router.push('/order-refunds');
     } catch {
       toastError('Failed to create order refund');
     }
@@ -219,7 +219,7 @@ export function OrderRefundFormView() {
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Link href="/invoice/order-refunds">
+          <Link href="/order-refunds">
             <Button variant="ghost" size="sm" className="mb-2 gap-2 pl-0">
               <ArrowLeft className="h-4 w-4" />
               Back to Refunds
@@ -442,7 +442,7 @@ export function OrderRefundFormView() {
           ) : null}
 
           <div className="flex justify-end gap-3">
-            <Link href="/invoice/order-refunds">
+            <Link href="/order-refunds">
               <Button variant="outline">Cancel</Button>
             </Link>
             <Button onClick={handleOpenConfirm} disabled={isSubmitting}>
