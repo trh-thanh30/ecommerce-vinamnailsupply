@@ -11,7 +11,6 @@ import {
   Clock,
   Coins,
   CreditCard,
-  History,
   Package,
   PackageCheck,
   RotateCw,
@@ -178,18 +177,6 @@ export function OrderTableToolbar({
               <div className="flex items-center gap-2 text-destructive">
                 <XCircle className="h-3.5 w-3.5" />
                 <span>Cancelled</span>
-              </div>
-            </SelectItem>
-            <SelectItem value="PARTIALLY_REFUNDED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-fuchsia-600">
-                <History className="h-3.5 w-3.5" />
-                <span>Partially Refunded</span>
-              </div>
-            </SelectItem>
-            <SelectItem value="REFUNDED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-purple-600">
-                <History className="h-3.5 w-3.5" />
-                <span>Refunded</span>
               </div>
             </SelectItem>
           </SelectContent>

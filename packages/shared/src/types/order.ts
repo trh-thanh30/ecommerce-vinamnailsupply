@@ -4,9 +4,7 @@ export type OrderStatus =
   | 'PROCESSING'
   | 'SHIPPING'
   | 'DELIVERED'
-  | 'CANCELLED'
-  | 'PARTIALLY_REFUNDED'
-  | 'REFUNDED';
+  | 'CANCELLED';
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
 
@@ -14,6 +12,15 @@ export type PaymentMethod = 'STRIPE' | 'CASH_ON_DELIVERY';
 export type OrderRefundType = 'FULL' | 'PARTIAL';
 export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'COMPLETED' | 'FAILED';
 export type OrderItemRefundStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
+export type OrderRefundSummaryStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
+export type OrderItemFulfillmentStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'SHIPPABLE'
+  | 'PARTIALLY_CANCELLED'
+  | 'CANCELLED'
+  | 'SHIPPING'
+  | 'DELIVERED';
 export type OutOfStockAction = 'REFUND_AND_SHIP_REMAINDER' | 'CONTACT_CUSTOMER';
 
 export type TaxMode = 'EXCLUDED' | 'INCLUDED';
@@ -49,6 +56,10 @@ export interface OrderItem {
   refund_status?: OrderItemRefundStatus;
   refunded_qty?: number;
   refunded_amount?: number | null;
+  cancelled_qty?: number;
+  shipped_qty?: number;
+  delivered_qty?: number;
+  fulfillment_status?: OrderItemFulfillmentStatus;
   tax_category_id?: string | null;
   tax_category_code?: string | null;
   tax_category_name?: string | null;
@@ -95,6 +106,7 @@ export interface OrderRefund {
     | 'id'
     | 'order_code'
     | 'status'
+    | 'refund_status'
     | 'receiver_name'
     | 'receiver_phone'
     | 'total_amount'
@@ -115,6 +127,7 @@ export interface Order {
   address_id?: string | null;
   coupon_id?: string | null;
   status: OrderStatus;
+  refund_status?: OrderRefundSummaryStatus;
   out_of_stock_action?: OutOfStockAction;
   receiver_name: string;
   email?: string | null;

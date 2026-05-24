@@ -17,5 +17,14 @@ export function RefundStatusBadge({ status }: { status?: OrderRefundStatus }) {
 export function RefundTypeBadge({ type }: { type?: OrderRefundType }) {
   if (!type) return <Badge variant="outline">Unknown</Badge>;
 
-  return <Badge variant={type === 'FULL' ? 'destructive' : 'warning'}>{type}</Badge>;
+  const className =
+    type === 'FULL'
+      ? 'border-rose-100 bg-rose-50 text-rose-700 hover:bg-rose-50'
+      : 'border-amber-100 bg-amber-50 text-amber-700 hover:bg-amber-50';
+
+  return (
+    <Badge variant="outline" className={className}>
+      {type === 'FULL' ? 'Full Refund' : 'Partial Refund'}
+    </Badge>
+  );
 }

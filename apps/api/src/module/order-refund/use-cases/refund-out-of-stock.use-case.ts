@@ -287,8 +287,9 @@ export class RefundOutOfStockUseCase {
     return this.orderRefundRepository.listAll(query);
   }
 
-  async findById(refundId: string) {
-    const refund = await this.orderRefundRepository.findById(refundId);
+  async findByIdOrCode(refundIdOrCode: string) {
+    const refund =
+      await this.orderRefundRepository.findByIdOrCode(refundIdOrCode);
 
     if (!refund) {
       throw new NotFoundError('Refund');

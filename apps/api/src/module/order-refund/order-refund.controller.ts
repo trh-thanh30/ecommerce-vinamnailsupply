@@ -55,10 +55,10 @@ export class OrderRefundController {
     );
   }
 
-  @Get('admin/refunds/:refund_id')
+  @Get('admin/refunds/:refund_ref')
   @Roles([user_role.ADMIN, user_role.STAFF])
-  async findRefundAdmin(@Param('refund_id') refundId: string) {
-    return this.orderRefundService.findById(refundId);
+  async findRefundAdmin(@Param('refund_ref') refundRef: string) {
+    return this.orderRefundService.findByIdOrCode(refundRef);
   }
 
   /**

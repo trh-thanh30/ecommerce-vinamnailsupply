@@ -49,8 +49,8 @@ export class OrderRefundService {
     return this.refundOutOfStockUseCase.listAll(query);
   }
 
-  findById(refundId: string) {
-    return this.refundOutOfStockUseCase.findById(refundId);
+  findByIdOrCode(refundIdOrCode: string) {
+    return this.refundOutOfStockUseCase.findByIdOrCode(refundIdOrCode);
   }
 
   confirmManualRefund(refundId: string, confirmedBy: string) {

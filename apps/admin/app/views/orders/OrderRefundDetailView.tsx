@@ -8,16 +8,9 @@ import {
 import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
+import { cn } from '@repo/ui/lib/utils';
 import { Skeleton } from '@repo/ui/skeleton';
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle,
-  CreditCard,
-  Package,
-  ReceiptText,
-  User,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle, Package, User } from 'lucide-react';
 import Link from 'next/link';
 
 export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
@@ -48,14 +41,34 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link href="/invoice/order-refunds">
-          <Button variant="ghost" size="sm" className="gap-2 pl-0">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Refunds
-          </Button>
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+          <Link href="/invoice/order-refunds">
+            <Button variant="outline" size="icon" className="shrink-0 rounded-full shadow-sm">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          </Link>
+          <div className="min-w-0">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <h1 className="truncate text-2xl font-semibold uppercase tracking-tighter sm:text-3xl">
+                Refund #{refund.order_refund_code}
+              </h1>
+              <RefundTypeBadge type={refund.refund_type} />
+              <RefundStatusBadge status={refund.status} />
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-muted-foreground">
+              <span>Created on {formatDate(refund.created_at, { showTime: true })}</span>
+
+              <span>
+                Processed by {refund.processor?.full_name || refund.processor?.email || 'N/A'}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
+          <p className="text-2xl font-bold text-emerald-600">
+            £{Number(refund.refund_amount).toFixed(2)}
+          </p>
           {refund.status === 'MANUAL_REVIEW' && (
             <Button
               size="sm"
@@ -73,38 +86,10 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
               Confirm Offline Refund
             </Button>
           )}
-          <RefundTypeBadge type={refund.refund_type} />
-          <RefundStatusBadge status={refund.status} />
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ReceiptText className="h-5 w-5" />
-            Refund Details
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-4">
-          <SummaryItem label="Refund Code" value={`#${refund.order_refund_code}`} />
-          <SummaryItem
-            label="Order"
-            value={refund.order?.order_code ? `#${refund.order.order_code}` : refund.order_id}
-            href={refund.order?.order_code ? `/orders/${refund.order.order_code}` : undefined}
-          />
-          <SummaryItem label="Amount" value={`£${Number(refund.refund_amount).toFixed(2)}`} />
-          <SummaryItem label="Created" value={formatDate(refund.created_at, { showTime: true })} />
-          <SummaryItem label="Stripe Refund" value={refund.stripe_refund_id ?? 'N/A'} />
-          <SummaryItem label="Failure Reason" value={refund.failure_reason ?? 'N/A'} />
-          <SummaryItem
-            label="Processed By"
-            value={refund.processor?.full_name || refund.processor?.email || 'N/A'}
-          />
-          <SummaryItem label="Updated" value={formatDate(refund.updated_at, { showTime: true })} />
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="flex flex-col gap-5">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -112,44 +97,133 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
               Refunded Items
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="p-0">
             {refund.items?.length ? (
-              refund.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[minmax(0,1fr)_90px_110px]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">
-                      {item.order_item?.name ?? item.order_item_id}
-                    </p>
-                    {item.order_item?.sku ? (
-                      <p className="mt-1 font-mono text-xs text-muted-foreground">
-                        SKU: {item.order_item.sku}
-                      </p>
-                    ) : null}
-                    {item.reason ? (
-                      <p className="mt-2 text-sm text-muted-foreground">{item.reason}</p>
-                    ) : null}
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                      Qty
-                    </p>
-                    <p className="mt-1 font-semibold">{item.quantity}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                      Amount
-                    </p>
-                    <p className="mt-1 font-semibold text-emerald-600">
-                      £{Number(item.refund_amount).toFixed(2)}
-                    </p>
+              <>
+                <div className="md:hidden">
+                  <div className="divide-y">
+                    {refund.items.map((item) => (
+                      <div key={item.id} className="space-y-3 p-4">
+                        <div className="min-w-0">
+                          <p className="line-clamp-2 text-sm font-semibold">
+                            {item.order_item?.name ?? item.order_item_id}
+                          </p>
+                          {item.order_item?.sku ? (
+                            <p className="mt-1 font-mono text-xs text-muted-foreground">
+                              SKU: {item.order_item.sku}
+                            </p>
+                          ) : null}
+                          {item.reason ? (
+                            <p className="mt-2 text-sm text-muted-foreground">{item.reason}</p>
+                          ) : null}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-xs">
+                          <div className="rounded-lg bg-muted/40 px-3 py-2">
+                            <p className="font-semibold uppercase tracking-widest text-muted-foreground">
+                              Qty
+                            </p>
+                            <p className="mt-1 font-bold">
+                              {item.quantity}
+                              {item.order_item ? ` of ${item.order_item.quantity}` : ''}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-muted/40 px-3 py-2">
+                            <p className="font-semibold uppercase tracking-widest text-muted-foreground">
+                              Amount
+                            </p>
+                            <p className="mt-1 font-bold text-emerald-600">
+                              £{Number(item.refund_amount).toFixed(2)}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-muted/40 px-3 py-2">
+                            <p className="font-semibold uppercase tracking-widest text-muted-foreground">
+                              Inventory
+                            </p>
+                            <p className="mt-1 font-bold">
+                              {item.return_to_inventory
+                                ? `Restock x${item.restock_quantity}`
+                                : 'No restock'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))
+
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-sm">
+                    <thead className="border-b bg-muted/10">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                          Product
+                        </th>
+                        <th className="px-6 py-3 text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                          Qty
+                        </th>
+                        <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                          Amount
+                        </th>
+                        <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                          Inventory
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {refund.items.map((item) => (
+                        <tr key={item.id} className="transition-colors hover:bg-muted/5">
+                          <td className="px-6 py-4">
+                            <div className="min-w-0">
+                              <p className="line-clamp-1 font-semibold">
+                                {item.order_item?.name ?? item.order_item_id}
+                              </p>
+                              {item.order_item?.sku ? (
+                                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                                  SKU: {item.order_item.sku}
+                                </p>
+                              ) : null}
+                              <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-wider">
+                                {item.order_item?.refund_status &&
+                                item.order_item.refund_status !== 'NONE' ? (
+                                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                                    {item.order_item.refund_status.replaceAll('_', ' ')}
+                                  </span>
+                                ) : null}
+                                {item.order_item?.fulfillment_status ? (
+                                  <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-700">
+                                    {item.order_item.fulfillment_status.replaceAll('_', ' ')}
+                                  </span>
+                                ) : null}
+                              </div>
+                              {item.reason ? (
+                                <p className="mt-2 text-xs text-muted-foreground">{item.reason}</p>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-center font-semibold">
+                            {item.quantity}
+                            {item.order_item ? (
+                              <p className="mt-1 text-xs font-medium text-muted-foreground">
+                                of {item.order_item.quantity}
+                              </p>
+                            ) : null}
+                          </td>
+                          <td className="px-6 py-4 text-right font-semibold text-emerald-600">
+                            £{Number(item.refund_amount).toFixed(2)}
+                          </td>
+                          <td className="px-6 py-4 text-right font-semibold">
+                            {item.return_to_inventory
+                              ? `Restock x${item.restock_quantity}`
+                              : 'No restock'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
-              <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+              <p className="m-4 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                 No refund items recorded.
               </p>
             )}
@@ -164,39 +238,35 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
                 Order Customer
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <SummaryItem label="Name" value={refund.order?.receiver_name ?? 'N/A'} compact />
-              <SummaryItem label="Phone" value={refund.order?.receiver_phone ?? 'N/A'} compact />
-              <SummaryItem
+            <CardContent className="text-sm">
+              <SummaryRow
+                label="Order Code"
+                value={refund.order?.order_code ? `#${refund.order.order_code}` : refund.order_id}
+                href={refund.order?.order_code ? `/orders/${refund.order.order_code}` : undefined}
+              />
+              <SummaryRow label="Name" value={refund.order?.receiver_name ?? 'N/A'} />
+              <SummaryRow label="Phone" value={refund.order?.receiver_phone ?? 'N/A'} />
+              <SummaryRow
                 label="Order Total"
                 value={
                   refund.order?.total_amount !== undefined
                     ? `£${Number(refund.order.total_amount).toFixed(2)}`
                     : 'N/A'
                 }
-                compact
               />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                Payment
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <SummaryItem label="Method" value={refund.payment?.payment_method ?? 'N/A'} compact />
-              <SummaryItem label="Status" value={refund.payment?.status ?? 'N/A'} compact />
-              <SummaryItem
-                label="Payment Amount"
-                value={
-                  refund.payment?.amount !== undefined
-                    ? `£${Number(refund.payment.amount).toFixed(2)}`
-                    : 'N/A'
-                }
-                compact
+              <SummaryRow
+                label="Order Status"
+                value={refund.order?.status?.replaceAll('_', ' ') ?? 'N/A'}
+              />
+              <SummaryRow
+                label="Refund Summary"
+                value={refund.order?.refund_status?.replaceAll('_', ' ') ?? 'N/A'}
+              />
+              <SummaryRow
+                label="Tổng đã hoàn tiền"
+                value={`£${Number(refund.refund_amount).toFixed(2)}`}
+                valueClassName="text-green-500"
+                isLast
               />
             </CardContent>
           </Card>
@@ -217,31 +287,38 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
   );
 }
 
-function SummaryItem({
-  compact,
+function SummaryRow({
   href,
+  isLast,
   label,
   value,
+  valueClassName,
 }: {
-  compact?: boolean;
   href?: string;
+  isLast?: boolean;
   label: string;
   value: string;
+  valueClassName?: string;
 }) {
   const content = href ? (
-    <Link href={href} className="font-semibold text-primary hover:underline">
+    <Link href={href} className={cn('font-semibold text-primary hover:underline', valueClassName)}>
       {value}
     </Link>
   ) : (
-    <p className="wrap-break-word font-semibold">{value}</p>
+    <p className={cn('wrap-break-word font-semibold', valueClassName)}>{value}</p>
   );
 
   return (
-    <div className={compact ? 'space-y-1' : 'space-y-1 rounded-lg border bg-muted/20 p-3'}>
+    <div
+      className={cn(
+        'flex items-center justify-between gap-4 py-3',
+        !isLast && 'border-b border-gray-200',
+      )}
+    >
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </p>
-      {content}
+      <div className="text-right">{content}</div>
     </div>
   );
 }

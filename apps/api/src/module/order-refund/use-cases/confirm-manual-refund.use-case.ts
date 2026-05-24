@@ -8,7 +8,7 @@ import { OrderRefundRepository } from '../repository/order-refund.repository';
  * Confirms a MANUAL_REVIEW refund (non-Stripe payments: COD, Bank Transfer).
  * Admin manually verifies the money was returned to the customer, then calls this.
  * Moves refund status: MANUAL_REVIEW → COMPLETED
- * Updates order status: → REFUNDED (full) or PARTIALLY_REFUNDED (partial)
+ * Updates refund summary status separately from order fulfillment status.
  */
 @Injectable()
 export class ConfirmManualRefundUseCase {
@@ -109,11 +109,17 @@ export class ConfirmManualRefundUseCase {
             refund.order_id,
             refund.reason,
           );
-        } else if (refund.payment_id) {
-          await this.orderRefundRepository.markPaymentPartiallyRefunded(tx, {
-            paymentId: refund.payment_id,
-            gatewayRef: refund.order_id,
-          });
+        } else {
+          if (refund.payment_id) {
+            await this.orderRefundRepository.markPaymentPartiallyRefunded(tx, {
+              paymentId: refund.payment_id,
+              gatewayRef: refund.order_id,
+            });
+          }
+          await this.orderRefundRepository.markOrderPartiallyRefunded(
+            tx,
+            refund.order_id,
+          );
         }
       }
     });

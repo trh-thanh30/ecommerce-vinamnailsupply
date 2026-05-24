@@ -23,7 +23,7 @@ export const orderKeys = {
   refundLists: () => [...orderKeys.all, 'refund-list'] as const,
   refundList: (params?: OrderRefundQueryParams) => [...orderKeys.refundLists(), params] as const,
   refundDetails: () => [...orderKeys.all, 'refund-detail'] as const,
-  refundDetail: (refund_id: string) => [...orderKeys.refundDetails(), refund_id] as const,
+  refundDetail: (refund_ref: string) => [...orderKeys.refundDetails(), refund_ref] as const,
 };
 
 export interface FullRefundPayload {
@@ -102,8 +102,8 @@ export const orderApi = {
     return data;
   },
 
-  getRefundById: async (refund_id: string): Promise<OrderRefund> => {
-    const { data } = await http.get<{ data: OrderRefund }>(`/order/admin/refunds/${refund_id}`);
+  getRefundByRef: async (refund_ref: string): Promise<OrderRefund> => {
+    const { data } = await http.get<{ data: OrderRefund }>(`/order/admin/refunds/${refund_ref}`);
     return data.data;
   },
 

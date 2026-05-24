@@ -2,10 +2,13 @@ import { Injectable } from '@nestjs/common';
 import {
   inventory_action,
   loyalty_transaction_type,
+  order_item_fulfillment_status,
   order_item_refund_status,
   order_refund_status,
+  order_refund_summary_status,
   order_refund_type,
   order_status,
+  payment_status,
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
@@ -155,6 +158,21 @@ export class OrderRefundRepository {
     });
   }
 
+  findByIdOrCode(refundIdOrCode: string) {
+    const normalizedCode = refundIdOrCode.replace(/^#/, '');
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        normalizedCode,
+      );
+
+    return this.prisma.orderRefund.findUnique({
+      where: isUuid
+        ? { id: normalizedCode }
+        : { order_refund_code: normalizedCode },
+      include: this.refundInclude(),
+    });
+  }
+
   createFullRefund(
     tx: Prisma.TransactionClient,
     input: {
@@ -240,7 +258,7 @@ export class OrderRefundRepository {
   markOrderPartiallyRefunded(tx: Prisma.TransactionClient, orderId: string) {
     return tx.order.update({
       where: { id: orderId },
-      data: { status: order_status.PARTIALLY_REFUNDED },
+      data: { refund_status: order_refund_summary_status.PARTIALLY_REFUNDED },
     });
   }
 
@@ -292,7 +310,8 @@ export class OrderRefundRepository {
     return tx.order.update({
       where: { id: orderId },
       data: {
-        status: 'REFUNDED',
+        status: order_status.CANCELLED,
+        refund_status: order_refund_summary_status.REFUNDED,
         cancel_reason: reason,
       },
     });
@@ -309,7 +328,7 @@ export class OrderRefundRepository {
     return tx.payment.update({
       where: { id: input.paymentId },
       data: {
-        status: 'REFUNDED',
+        status: payment_status.REFUNDED,
         gateway_ref: input.gatewayRef,
         ...(input.stripeRefund
           ? {
@@ -331,7 +350,7 @@ export class OrderRefundRepository {
     return tx.payment.update({
       where: { id: input.paymentId },
       data: {
-        status: 'PARTIALLY_REFUNDED',
+        status: payment_status.PARTIALLY_REFUNDED,
         gateway_ref: input.gatewayRef,
         ...(input.stripeRefund
           ? {
@@ -370,10 +389,23 @@ export class OrderRefundRepository {
         : updatedItem.refunded_qty > 0
           ? order_item_refund_status.PARTIALLY_REFUNDED
           : order_item_refund_status.NONE;
+    const remainingFulfillableQty =
+      updatedItem.quantity -
+      updatedItem.refunded_qty -
+      updatedItem.cancelled_qty;
+    const fulfillmentStatus =
+      remainingFulfillableQty <= 0
+        ? order_item_fulfillment_status.CANCELLED
+        : updatedItem.refunded_qty > 0 || updatedItem.cancelled_qty > 0
+          ? order_item_fulfillment_status.PARTIALLY_CANCELLED
+          : updatedItem.fulfillment_status;
 
     await tx.orderItem.update({
       where: { id: orderItemId },
-      data: { refund_status: refundStatus },
+      data: {
+        refund_status: refundStatus,
+        fulfillment_status: fulfillmentStatus,
+      },
     });
   }
 
@@ -438,18 +470,18 @@ export class OrderRefundRepository {
 
   async reverseCoupon(
     tx: Prisma.TransactionClient,
-    order: { coupon_id: string | null; coupon_usages: { id: string } | null },
+    order: { coupon_id: string | null; coupon_usages: Array<{ id: string }> },
   ) {
-    if (!order.coupon_id || !order.coupon_usages) {
+    if (!order.coupon_id || order.coupon_usages.length === 0) {
       return;
     }
 
     await tx.coupon.update({
       where: { id: order.coupon_id },
-      data: { usage_count: { decrement: 1 } },
+      data: { usage_count: { decrement: order.coupon_usages.length } },
     });
-    await tx.couponUsage.delete({
-      where: { id: order.coupon_usages.id },
+    await tx.couponUsage.deleteMany({
+      where: { id: { in: order.coupon_usages.map((usage) => usage.id) } },
     });
   }
 
@@ -508,6 +540,7 @@ export class OrderRefundRepository {
           id: true,
           order_code: true,
           status: true,
+          refund_status: true,
           receiver_name: true,
           receiver_phone: true,
           total_amount: true,

@@ -71,11 +71,11 @@ export const useOrderRefundList = (params?: OrderRefundQueryParams) => {
   });
 };
 
-export const useOrderRefundDetail = (refund_id: string) => {
+export const useOrderRefundDetail = (refund_ref: string) => {
   return useQuery({
-    queryKey: orderKeys.refundDetail(refund_id),
-    queryFn: () => orderApi.getRefundById(refund_id),
-    enabled: !!refund_id,
+    queryKey: orderKeys.refundDetail(refund_ref),
+    queryFn: () => orderApi.getRefundByRef(refund_ref),
+    enabled: !!refund_ref,
   });
 };
 

@@ -427,6 +427,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       create_account: false,
       ship_to_different: false,
       confirm_order: false,
+      out_of_stock_action: 'REFUND_AND_SHIP_REMAINDER',
       billing_country: 'GB',
       billing_email: user?.email || '',
     },
@@ -699,6 +700,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           coupon_code: appliedCoupon || undefined,
           loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
           shipping_service_id: selectedShippingServiceId || undefined,
+          out_of_stock_action: data.out_of_stock_action,
           ...addressPayload,
         });
 
@@ -752,6 +754,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           coupon_code: appliedCoupon || undefined,
           loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
           shipping_service_id: selectedShippingServiceId || undefined,
+          out_of_stock_action: data.out_of_stock_action,
           ...addressPayload,
         });
 

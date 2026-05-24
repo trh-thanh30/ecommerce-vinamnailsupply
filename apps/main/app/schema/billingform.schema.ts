@@ -57,6 +57,9 @@ export const checkoutSchema = z
     shipping_phone: z.string().optional(),
 
     note: z.string().optional(),
+    out_of_stock_action: z
+      .enum(['REFUND_AND_SHIP_REMAINDER', 'CONTACT_CUSTOMER'])
+      .default('REFUND_AND_SHIP_REMAINDER'),
 
     // Payment Logic
     payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY'], {

@@ -1,7 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { order_status } from '@prisma/client';
 import { OrderRepository } from '../repository/order.repository';
-import { buildStatusUpdateData } from './order-business-rules';
+import {
+  assertCanUpdateOrderStatus,
+  buildStatusUpdateData,
+} from './order-business-rules';
 import { IncrementSoldCountForCompletedOrderUseCase } from './increment-sold-count-for-completed-order.use-case';
 
 @Injectable()
@@ -17,6 +20,8 @@ export class UpdateOrderStatusUseCase {
     if (!order) {
       throw new NotFoundException(`Order with ID ${id} not found`);
     }
+
+    assertCanUpdateOrderStatus(order, status);
 
     return this.orderRepository.transaction(async (tx) => {
       const updatedOrder = await this.orderRepository.updateById(
@@ -43,6 +48,8 @@ export class UpdateOrderStatusUseCase {
     if (!order) {
       throw new NotFoundException(`Order with code ${orderCode} not found`);
     }
+
+    assertCanUpdateOrderStatus(order, status);
 
     return this.orderRepository.transaction(async (tx) => {
       const updatedOrder = await this.orderRepository.updateByCode(

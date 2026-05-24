@@ -233,6 +233,15 @@ export class OrderRepository {
     });
   }
 
+  groupRefundStats() {
+    return this.prisma.order.groupBy({
+      by: ['refund_status'],
+      _count: {
+        id: true,
+      },
+    });
+  }
+
   findPaidPayment(orderId: string, client: DbClient = this.prisma) {
     return client.payment.findFirst({
       where: { order_id: orderId, status: payment_status.PAID },

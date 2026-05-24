@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   order_refund_status,
+  order_refund_summary_status,
   order_refund_type,
   order_status,
   payment_status,
@@ -18,9 +19,7 @@ import { stripeGatewayData } from './webhook-payment.util';
  *  1. Find the OrderRefund record by stripe_refund_id (set when we called stripe.refunds.create).
  *  2. Move refund status: PROCESSING → COMPLETED.
  *  3. Update payment status → REFUNDED or PARTIALLY_REFUNDED.
- *  4. Update order status:
- *     - FULL refund  → REFUNDED
- *     - PARTIAL refund → check if all items fully refunded → REFUNDED, else PARTIALLY_REFUNDED
+ *  4. Update order refund_status, leaving fulfillment/shipping status intact.
  */
 @Injectable()
 export class HandleRefundSucceededUseCase {
@@ -94,11 +93,13 @@ export class HandleRefundSucceededUseCase {
             },
             tx,
           );
-          await this.webhookRepository.updateOrderStatus(
-            payment.order_id,
-            order_status.REFUNDED,
-            tx,
-          );
+          await tx.order.update({
+            where: { id: payment.order_id },
+            data: {
+              status: order_status.CANCELLED,
+              refund_status: order_refund_summary_status.REFUNDED,
+            },
+          });
           return;
         }
 
@@ -109,10 +110,10 @@ export class HandleRefundSucceededUseCase {
         });
         completedRefundId = orderRefund.id;
 
-        // 5. Determine new order status
-        const newOrderStatus = this.resolveOrderStatus(orderRefund);
+        // 5. Determine new refund summary status
+        const newRefundStatus = this.resolveRefundStatus(orderRefund);
         const newPaymentStatus =
-          newOrderStatus === order_status.REFUNDED
+          newRefundStatus === order_refund_summary_status.REFUNDED
             ? payment_status.REFUNDED
             : payment_status.PARTIALLY_REFUNDED;
 
@@ -125,11 +126,15 @@ export class HandleRefundSucceededUseCase {
           tx,
         );
 
-        await this.webhookRepository.updateOrderStatus(
-          payment.order_id,
-          newOrderStatus,
-          tx,
-        );
+        await tx.order.update({
+          where: { id: payment.order_id },
+          data: {
+            refund_status: newRefundStatus,
+            ...(newRefundStatus === order_refund_summary_status.REFUNDED
+              ? { status: order_status.CANCELLED }
+              : {}),
+          },
+        });
       });
 
       this.logger.log(
@@ -158,12 +163,12 @@ export class HandleRefundSucceededUseCase {
     }
   }
 
-  private resolveOrderStatus(orderRefund: {
+  private resolveRefundStatus(orderRefund: {
     refund_type: order_refund_type;
     order: { items: { quantity: number; refunded_qty: number }[] } | null;
-  }): order_status {
+  }): order_refund_summary_status {
     if (orderRefund.refund_type === order_refund_type.FULL) {
-      return order_status.REFUNDED;
+      return order_refund_summary_status.REFUNDED;
     }
 
     // Partial: check if every item has been fully refunded
@@ -173,7 +178,7 @@ export class HandleRefundSucceededUseCase {
       ) ?? false;
 
     return allItemsRefunded
-      ? order_status.REFUNDED
-      : order_status.PARTIALLY_REFUNDED;
+      ? order_refund_summary_status.REFUNDED
+      : order_refund_summary_status.PARTIALLY_REFUNDED;
   }
 }
