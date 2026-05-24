@@ -5,6 +5,7 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CustomerController } from './customer.controller';
+import { CustomerCleanupTelegramService } from './notifications/customer-cleanup-telegram.service';
 import { CustomerRepository } from './repository/customer.repository';
 import { CustomerService } from './customer.service';
 import { GuestCustomerCleanupService } from './guest-customer-cleanup.service';
@@ -29,6 +30,7 @@ import { UpdateCustomerUseCase } from './use-cases/update-customer.use-case';
     AuthTokenService,
     IdentityMiddleware,
     GuestCustomerCleanupService,
+    CustomerCleanupTelegramService,
     CustomerRepository,
     ResolveCustomerIdentityUseCase,
     CreateCustomerUseCase,

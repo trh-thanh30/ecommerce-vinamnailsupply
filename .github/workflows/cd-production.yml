@@ -208,6 +208,8 @@ jobs:
             ${{ secrets.ENV_FILE_PRODUCTION }}
             MAINTENANCE_MODE_MAIN=${{ vars.MAINTENANCE_MODE_MAIN || 'false' }}
             MAINTENANCE_MODE_ADMIN=${{ vars.MAINTENANCE_MODE_ADMIN || 'false' }}
+            TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
+            TELEGRAM_CHAT_ID=${{ secrets.TELEGRAM_CHAT_ID }}
             ENVEOF
 
             cat > ${{ env.DEPLOY_DIR }}/${{ env.DEPLOY_COMPOSE_FILE }} <<'COMPOSEEOF'

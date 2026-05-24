@@ -24,6 +24,7 @@ import {
   redisConfig,
   storageConfig,
   stripeConfig,
+  telegramConfig,
   validateEnv,
 } from './config';
 
@@ -34,45 +35,45 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { LoggerCoreModule, LoggerModule } from './common/logger';
 
 // modules
+import { MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { OptionalAuthGuard } from 'app/common/guards/optional-auth.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { IdentityMiddleware } from './common/middleware/identity.middleware';
 import { PrismaModule } from './database/prisma/prisma.module';
 import { RedisModule } from './database/redis/redis.module';
+import { AddressModule } from './module/address/address.module';
 import { AssetsModule } from './module/assets/assets.module';
 import { AuthModule } from './module/auth/auth.module';
 import { BrandModule } from './module/brand/brand.module';
+import { CartModule } from './module/cart/cart.module';
+import { CatalogModule } from './module/catalog/catalog.module';
 import { CategoryModule } from './module/category/category.module';
+import { CommonModule } from './module/common/common.module';
+import { CouponModule } from './module/coupon/coupon.module';
+import { CustomerModule } from './module/customer/customer.module';
+import { DashboardModule } from './module/dashboard/dashboard.module';
 import { EmailModule } from './module/email/email.module';
 import { HealthModule } from './module/health/health.module';
 import { InventoryModule } from './module/inventory/inventory.module';
 import { JobsModule } from './module/jobs/jobs.module';
+import { LoyaltyModule } from './module/loyalty/loyalty.module';
+import { NotificationModule } from './module/notification/notification.module';
+import { OrderRefundModule } from './module/order-refund/order-refund.module';
+import { OrderModule } from './module/order/order.module';
+import { PaymentModule } from './module/payment/payment.module';
 import { ProductVariantModule } from './module/product-variant/product-variant.module';
 import { ProductModule } from './module/product/product.module';
-import { TagModule } from './module/tag/tag.module';
-import { CustomerModule } from './module/customer/customer.module';
-import { CartModule } from './module/cart/cart.module';
-import { OrderModule } from './module/order/order.module';
-import { OrderRefundModule } from './module/order-refund/order-refund.module';
-import { PaymentModule } from './module/payment/payment.module';
-import { AddressModule } from './module/address/address.module';
-import { CouponModule } from './module/coupon/coupon.module';
+import { ReviewReportModule } from './module/review-report/review-report.module';
+import { ReviewModule } from './module/review/review.module';
+import { SettingsModule } from './module/settings/settings.module';
 import { ShippingModule } from './module/shipping-fee/shipping-fee.module';
 import { ShippingSettingModule } from './module/shipping-setting/shipping-setting.module';
-import { CommonModule } from './module/common/common.module';
-import { WebhookModule } from './module/webhook/webhook.module';
-import { WishlistModule } from './module/wishlist/wishlist.module';
-import { ReviewModule } from './module/review/review.module';
-import { ReviewReportModule } from './module/review-report/review-report.module';
-import { DashboardModule } from './module/dashboard/dashboard.module';
-import { CatalogModule } from './module/catalog/catalog.module';
-import { NotificationModule } from './module/notification/notification.module';
-import { SettingsModule } from './module/settings/settings.module';
-import { LoyaltyModule } from './module/loyalty/loyalty.module';
-import { WholesaleApplicationModule } from './module/wholesale-application/wholesale-application.module';
+import { TagModule } from './module/tag/tag.module';
 import { TaxCategoryModule } from './module/tax-category/tax-category.module';
-import { OptionalAuthGuard } from 'app/common/guards/optional-auth.guard';
-import { IdentityMiddleware } from './common/middleware/identity.middleware';
-import { NestModule, MiddlewareConsumer } from '@nestjs/common';
+import { WebhookModule } from './module/webhook/webhook.module';
+import { WholesaleApplicationModule } from './module/wholesale-application/wholesale-application.module';
+import { WishlistModule } from './module/wishlist/wishlist.module';
 
 const rootDir = join(__dirname, '..', '..', '..');
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
@@ -102,6 +103,7 @@ const envPath = join(rootDir, envFile);
         stripeConfig,
         cookieConfig,
         clientConfig,
+        telegramConfig,
       ],
     }),
     BullModule.forRootAsync({
