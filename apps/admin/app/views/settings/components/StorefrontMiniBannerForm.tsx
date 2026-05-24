@@ -119,7 +119,7 @@ export function StorefrontMiniBannerForm({
                   onClear={() => updateItem(index, 'image_url', '')}
                 />
 
-                <div className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor={`mini-title-${index}`}>Title</Label>
                     <Input
@@ -141,16 +141,6 @@ export function StorefrontMiniBannerForm({
                       onChange={(event) => updateItem(index, 'href', event.target.value)}
                     />
                   </div>
-                  <label className="flex h-10 items-center gap-2 text-sm font-medium">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4"
-                      disabled={disabled}
-                      checked={banner.is_active}
-                      onChange={(event) => updateItem(index, 'is_active', event.target.checked)}
-                    />
-                    Active
-                  </label>
                 </div>
 
                 <div className="mt-4 space-y-2">

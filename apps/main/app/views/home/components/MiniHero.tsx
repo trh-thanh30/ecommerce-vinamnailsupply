@@ -12,7 +12,7 @@ export default function MiniHero() {
     const savedMiniBanners = storefrontSetting?.mini_banners ?? [];
     const source = savedMiniBanners.length ? savedMiniBanners : DEFAULT_STOREFRONT_MINI_BANNERS;
 
-    return source.slice(0, 3).filter((banner) => banner.is_active && banner.image_url);
+    return source.slice(0, 3).filter((banner) => banner.image_url);
   }, [storefrontSetting]);
 
   if (miniHeroes.length === 0) {

@@ -240,7 +240,7 @@ export class StorefrontSettingService {
         image_url: banner?.image_url?.trim() || defaultBanner.image_url,
         alt_text: banner?.alt_text?.trim() || `Campaign banner ${index + 1}`,
         href: banner?.href?.trim() || '#',
-        is_active: banner?.is_active !== false,
+        is_active: true,
       };
     });
   }
@@ -261,7 +261,7 @@ export class StorefrontSettingService {
         title: banner?.title?.trim() || defaultBanner.title,
         description: banner?.description?.trim() || defaultBanner.description,
         href: banner?.href?.trim() || '#',
-        is_active: banner?.is_active !== false,
+        is_active: true,
       };
     });
   }

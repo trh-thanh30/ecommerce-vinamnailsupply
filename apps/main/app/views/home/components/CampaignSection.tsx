@@ -12,7 +12,7 @@ export default function CampaignSection() {
     const savedCampaigns = storefrontSetting?.campaign_banners ?? [];
     const source = savedCampaigns.length ? savedCampaigns : DEFAULT_STOREFRONT_CAMPAIGN_BANNERS;
 
-    return source.slice(0, 2).filter((campaign) => campaign.is_active && campaign.image_url);
+    return source.slice(0, 2).filter((campaign) => campaign.image_url);
   }, [storefrontSetting]);
 
   if (campaigns.length === 0) {
