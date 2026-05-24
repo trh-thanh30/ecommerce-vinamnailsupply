@@ -125,6 +125,29 @@ export const storefrontSettingSchema = z.object({
       is_active: z.boolean(),
     }),
   ),
+  campaign_banners: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+        image_url: z.string().trim().min(1, 'Image is required').max(1000),
+        alt_text: z.string().trim().min(1, 'Alt text is required').max(160, 'Too long'),
+        href: z.string().trim().min(1, 'Link is required').max(500, 'Too long'),
+        is_active: z.boolean(),
+      }),
+    )
+    .length(2, 'Campaign banners must have exactly 2 items'),
+  mini_banners: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1, 'Required').max(80, 'Too long'),
+        image_url: z.string().trim().min(1, 'Image is required').max(1000),
+        title: z.string().trim().min(1, 'Title is required').max(160, 'Too long'),
+        description: z.string().trim().min(1, 'Description is required').max(300, 'Too long'),
+        href: z.string().trim().min(1, 'Link is required').max(500, 'Too long'),
+        is_active: z.boolean(),
+      }),
+    )
+    .length(3, 'Mini banners must have exactly 3 items'),
   footer_config: z.object({
     brand_description: z.string().trim().min(1, 'Required').max(500, 'Too long'),
     explore_title: z.string().trim().min(1, 'Required').max(80, 'Too long'),

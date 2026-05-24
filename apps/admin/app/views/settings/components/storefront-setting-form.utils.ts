@@ -23,6 +23,12 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
     hero_banners: values.hero_banners?.length
       ? values.hero_banners
       : DEFAULT_STOREFRONT_SETTING_VALUES.hero_banners,
+    campaign_banners: values.campaign_banners?.length
+      ? values.campaign_banners
+      : DEFAULT_STOREFRONT_SETTING_VALUES.campaign_banners,
+    mini_banners: values.mini_banners?.length
+      ? values.mini_banners
+      : DEFAULT_STOREFRONT_SETTING_VALUES.mini_banners,
     footer_config: {
       ...DEFAULT_STOREFRONT_SETTING_VALUES.footer_config,
       ...values.footer_config,
