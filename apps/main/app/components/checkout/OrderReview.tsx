@@ -193,7 +193,7 @@ export default function OrderReview({
 
           {showVat && (
             <div className="flex justify-between text-xs font-medium text-zinc-500">
-              <span>VAT</span>
+              <span className="uppercase tracking-widest">Included VAT</span>
               <span className="text-base font-semibold text-gray-900">£{vatAmount.toFixed(2)}</span>
             </div>
           )}
