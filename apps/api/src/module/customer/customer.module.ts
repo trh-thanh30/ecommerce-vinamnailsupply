@@ -5,8 +5,19 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CustomerController } from './customer.controller';
+import { CustomerRepository } from './repository/customer.repository';
 import { CustomerService } from './customer.service';
 import { GuestCustomerCleanupService } from './guest-customer-cleanup.service';
+import { ChangeCustomerPasswordUseCase } from './use-cases/change-customer-password.use-case';
+import { CreateCustomerUseCase } from './use-cases/create-customer.use-case';
+import { DeleteCustomerUseCase } from './use-cases/delete-customer.use-case';
+import { GetCustomerUseCase } from './use-cases/get-customer.use-case';
+import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-case';
+import { ListCustomersUseCase } from './use-cases/list-customers.use-case';
+import { ListLoyaltyEligibleCustomersUseCase } from './use-cases/list-loyalty-eligible-customers.use-case';
+import { ResolveCustomerIdentityUseCase } from './use-cases/resolve-customer-identity.use-case';
+import { UpdateCustomerLoyaltyUseCase } from './use-cases/update-customer-loyalty.use-case';
+import { UpdateCustomerUseCase } from './use-cases/update-customer.use-case';
 
 @Module({
   imports: [PrismaModule],
@@ -18,6 +29,17 @@ import { GuestCustomerCleanupService } from './guest-customer-cleanup.service';
     AuthTokenService,
     IdentityMiddleware,
     GuestCustomerCleanupService,
+    CustomerRepository,
+    ResolveCustomerIdentityUseCase,
+    CreateCustomerUseCase,
+    ListCustomersUseCase,
+    GetCustomerUseCase,
+    ListLoyaltyEligibleCustomersUseCase,
+    UpdateCustomerLoyaltyUseCase,
+    ListCustomerOrdersUseCase,
+    UpdateCustomerUseCase,
+    ChangeCustomerPasswordUseCase,
+    DeleteCustomerUseCase,
   ],
   exports: [CustomerService],
 })
