@@ -15,6 +15,7 @@ export default function OrderReview({
   appliedCouponDiscount = 0,
   loyaltyDiscount = 0,
   loyaltyPoints = 0,
+  shippingDestinationLabel,
 }: {
   previewData?: {
     subtotal: number;
@@ -34,6 +35,7 @@ export default function OrderReview({
   appliedCouponDiscount?: number;
   loyaltyDiscount?: number;
   loyaltyPoints?: number;
+  shippingDestinationLabel?: string;
 }) {
   const { items, selectedItemIds, getSelectedSubtotalPrice, getSelectedDiscountAmount } = useCart();
 
@@ -181,9 +183,9 @@ export default function OrderReview({
                   Calculated after delivery address
                 </p>
               )}
-              {previewData && (
+              {previewData && shippingDestinationLabel && (
                 <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
-                  to United Kingdom
+                  to {shippingDestinationLabel}
                 </p>
               )}
             </div>
