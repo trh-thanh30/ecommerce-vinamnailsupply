@@ -2,7 +2,6 @@
 
 import { shippingApi } from '@/app/api/shipping.api';
 import { useCart } from '@/app/hooks/useCart';
-import { cn } from '@/lib/utils';
 import { calculateIncludedVat } from '@repo/shared';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
@@ -130,12 +129,7 @@ export default function OrderReview({
         </div>
 
         {/* Summary Totals */}
-        <div
-          className={cn(
-            'space-y-4 pt-6 border-t border-zinc-100',
-            isPreviewLoading && 'animate-pulse opacity-50',
-          )}
-        >
+        <div className="space-y-4 pt-6 border-t border-zinc-100">
           <div className="flex justify-between text-xs font-medium text-zinc-500 uppercase tracking-widest">
             <span>Subtotal</span>
             <span className="text-base font-semibold text-gray-900">£{subtotal.toFixed(2)}</span>
@@ -178,6 +172,10 @@ export default function OrderReview({
                     £{previewData.shippingFee.toFixed(2)}
                   </p>
                 )
+              ) : isPreviewLoading ? (
+                <p className="text-[11px] text-zinc-400 font-medium italic">
+                  Calculating delivery...
+                </p>
               ) : (
                 <p className="text-[11px] text-zinc-400 font-medium italic">
                   Calculated after delivery address
@@ -186,6 +184,11 @@ export default function OrderReview({
               {previewData && shippingDestinationLabel && (
                 <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
                   to {shippingDestinationLabel}
+                </p>
+              )}
+              {previewData && isPreviewLoading && (
+                <p className="text-[10px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
+                  Updating...
                 </p>
               )}
             </div>
