@@ -116,7 +116,10 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
     }));
 
   // Static tail links
-  const trailingLinks: NavLinkItem[] = [{ label: 'BRANDS', href: '/brands', hasMega: true }];
+  const trailingLinks: NavLinkItem[] = [
+    { label: 'BRANDS', href: '/brands', hasMega: true },
+    { label: 'SALE', href: '/sale' },
+  ];
 
   // Combine all links, but limit dynamic ones to prevent overflow
   // High traffic/important ones usually come first
@@ -164,7 +167,7 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
           isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="custom-scrollbar mx-auto flex w-full max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
+        <ul className="custom-scrollbar mx-auto flex w-fit max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
           {allLinks.map((link) => (
             <li
               key={link.label}

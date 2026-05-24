@@ -62,6 +62,7 @@ export function HeaderNavbarPreview({
     { label: 'NEW IN', hasMega: false, category: null },
     ...visibleCategoryLinks,
     { label: 'BRANDS', hasMega: true, category: null },
+    { label: 'SALE', hasMega: false, category: null },
   ];
 
   return (
@@ -186,8 +187,8 @@ function DesktopNavbarPreview({
                 <div key={item} className="h-4 w-24 rounded-full bg-muted" />
               ))}
             </div>
-          ) : previewLinks.length > 2 ? (
-            <div className="custom-scrollbar mx-auto flex w-full max-w-7xl items-center gap-6 overflow-x-auto overflow-y-hidden px-4 py-2.5 sm:px-6 lg:gap-10 lg:px-8">
+          ) : previewLinks.length > 0 ? (
+            <div className="custom-scrollbar mx-auto flex w-full max-w-7xl items-center justify-center gap-6 overflow-x-auto overflow-y-hidden px-4 py-2.5 sm:px-6 lg:gap-10 lg:px-8">
               {previewLinks.map((link) => (
                 <button
                   key={link.label}
@@ -284,6 +285,9 @@ function MobileNavbarPreview({
           )}
           <li className="border-b border-gray-50 px-6 py-4 text-xs font-medium uppercase tracking-wide text-zinc-800">
             Brands
+          </li>
+          <li className="border-b border-gray-50 px-6 py-4 text-xs font-medium uppercase tracking-wide text-zinc-800">
+            Sale
           </li>
         </ul>
       </nav>

@@ -113,6 +113,7 @@ export interface ProductQueryParams {
   brand_name?: string;
   brand_id?: string | null;
   has_brand?: boolean;
+  on_sale?: boolean;
   is_featured?: boolean;
   in_stock_only?: boolean;
   sort_by?: string;
