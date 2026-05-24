@@ -1,0 +1,60 @@
+#!/usr/bin/env sh
+set -eu
+
+COMPOSE_FILE="${DEPLOY_COMPOSE_FILE:-docker-compose.deploy.yml}"
+ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
+HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/health/live}"
+HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-90}"
+
+compose() {
+  DEPLOY_RUNTIME_ENV_FILE="$ENV_FILE" docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
+}
+
+log() {
+  printf '%s\n' "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"
+}
+
+wait_for_health() {
+  deadline=$(( $(date +%s) + HEALTH_TIMEOUT_SECONDS ))
+
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    if command -v curl >/dev/null 2>&1; then
+      if curl -fsS --max-time 3 "$HEALTH_URL" >/dev/null; then
+        return 0
+      fi
+    else
+      if wget -q -T 3 -O /dev/null "$HEALTH_URL"; then
+        return 0
+      fi
+    fi
+
+    sleep 3
+  done
+
+  return 1
+}
+
+log "Preparing persistent directories"
+mkdir -p storage/public storage/private storage/temp prisma-data
+chown -R 1001:1001 storage prisma-data || true
+chmod -R 775 storage prisma-data || true
+
+log "Pulling production images"
+compose pull
+
+log "Running Prisma migrations before recreating application containers"
+compose run --rm backend sh -lc 'DATABASE_URL="postgresql://$DB_USER:$DB_PASSWORD@db:5432/$DB_NAME?schema=${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
+
+log "Starting/recreating services"
+compose up -d --remove-orphans
+
+log "Waiting for backend health: $HEALTH_URL"
+if ! wait_for_health; then
+  log "Backend did not become healthy in ${HEALTH_TIMEOUT_SECONDS}s"
+  compose ps
+  compose logs --tail=120 backend
+  exit 1
+fi
+
+log "Backend is healthy"
+compose ps

@@ -277,8 +277,8 @@ script-health-prod:
 
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-generate deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
-.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-generate prod-migrate prod-seed prod-deploy prod-prune prod-shell prod-status prod-health
-.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-generate vps-migrate vps-migrate-reset vps-seed vps-deploy vps-prune vps-shell vps-status vps-health
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-generate prod-migrate prod-seed prod-deploy prod-deploy-safe prod-prune prod-shell prod-status prod-health
+.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-generate vps-migrate vps-migrate-reset vps-seed vps-deploy vps-deploy-safe vps-prune vps-shell vps-status vps-health
 .PHONY: down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
@@ -323,8 +323,11 @@ deploy-prune:
 
 deploy-pull:
 	$(MAKE) docker-pull-images
-	$(MAKE) deploy-up
 	$(MAKE) deploy-migrate
+	$(MAKE) deploy-up
+
+deploy-safe:
+	DEPLOY_ENV_FILE=$(DEPLOY_ENV_FILE) DEPLOY_COMPOSE_FILE=$(DEPLOY_COMPOSE_FILE) sh ./scripts/vps-deploy-safe.sh
 
 # Short aliases for production Docker Hub deployment flow
 prod-login: docker-login
@@ -350,6 +353,8 @@ prod-migrate: deploy-migrate
 prod-seed: deploy-seed
 
 prod-deploy: deploy-pull
+
+prod-deploy-safe: deploy-safe
 
 prod-prune: deploy-prune
 
@@ -411,8 +416,10 @@ vps-seed:
 	$(MAKE) prod-seed DEPLOY_ENV_FILE=.env
 
 vps-deploy:
-	$(MAKE) vps-prepare-storage
-	$(MAKE) prod-deploy DEPLOY_ENV_FILE=.env
+	$(MAKE) prod-deploy-safe DEPLOY_ENV_FILE=.env
+
+vps-deploy-safe:
+	$(MAKE) prod-deploy-safe DEPLOY_ENV_FILE=.env
 
 vps-prune:
 	$(MAKE) prod-prune DEPLOY_ENV_FILE=.env

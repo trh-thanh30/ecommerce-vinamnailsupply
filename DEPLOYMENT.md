@@ -214,9 +214,13 @@ make vps-shell SERVICE=backend
 
 Y nghia:
 
-1. `make vps-deploy` = `pull + up -d + migrate`
+1. `make vps-deploy` = safe deploy flow: `prepare storage + pull + migrate + up -d + wait /health/live`
 2. `make vps-seed` = seed data vao database dang chay tren VPS
 3. `make vps-health` = xem nhanh logs cua `backend`, `storefront`, `admin`
+
+Safe deploy khong stop stack truoc khi deploy. Migration chay truoc khi recreate app containers de tranh app moi boot tren schema cu. Sau `up -d`, script se poll `http://127.0.0.1:3000/health/live`; neu health fail thi in logs backend va fail deploy.
+
+Luu y: voi Docker Compose single backend, van co the co mot khoang reconnect rat ngan khi container backend bi recreate. De gan nhu zero downtime tuyet doi can blue-green hoac scale nhieu backend replica qua reverse proxy.
 
 ## GitHub Actions production flow
 

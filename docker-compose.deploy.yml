@@ -38,6 +38,8 @@ services:
     image: ${API_IMAGE}:${IMAGE_TAG}
     container_name: ecommerce-api
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     volumes:
@@ -55,6 +57,16 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
     ports:
       - '3000:3000'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(''http'').get(''http://127.0.0.1:3000/health/live'', r => process.exit(r.statusCode === 200 ? 0 : 1)).on(''error'', () => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     labels:
       - traefik.enable=true
       - traefik.http.routers.ecommerce-api.rule=Host(`api.vinamnailsupply.co.uk`)
@@ -71,6 +83,8 @@ services:
     image: ${API_IMAGE}:${IMAGE_TAG}
     container_name: ecommerce-worker
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     command: ['node', 'apps/api/dist/workers/email/worker.main.js']
@@ -96,6 +110,8 @@ services:
     image: ${MAIN_IMAGE}:${IMAGE_TAG}
     container_name: ecommerce-main
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     environment:
@@ -114,12 +130,14 @@ services:
       - traefik.http.services.ecommerce-main.loadbalancer.server.port=3000
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
 
   admin:
     image: ${ADMIN_IMAGE}:${IMAGE_TAG}
     container_name: ecommerce-admin
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     environment:
@@ -137,7 +155,7 @@ services:
       - traefik.http.services.ecommerce-admin.loadbalancer.server.port=3000
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
 
   loki:
     image: grafana/loki:2.9.8

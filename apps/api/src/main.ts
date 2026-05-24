@@ -37,6 +37,7 @@ async function bootstrap() {
       bufferLogs: true,
       rawBody: true,
     });
+    app.enableShutdownHooks();
 
     // Get app config
     const appCfg = app.get<ConfigType<typeof appConfig>>(appConfig.KEY);

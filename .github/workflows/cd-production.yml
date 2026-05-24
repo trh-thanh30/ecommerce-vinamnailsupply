@@ -84,6 +84,8 @@ jobs:
               - 'apps/admin/Dockerfile'
             deploy_config:
               - 'docker-compose.deploy.yml'
+              - 'Makefile'
+              - 'scripts/vps-deploy-safe.sh'
               - '.github/workflows/cd-production.yml'
               - '.github/workflows/docker-build.yml'
 
@@ -186,6 +188,9 @@ jobs:
             echo 'makefile<<MAKEFILE_EOF'
             cat Makefile
             echo 'MAKEFILE_EOF'
+            echo 'vps_deploy_safe_script<<VPS_DEPLOY_SAFE_EOF'
+            cat scripts/vps-deploy-safe.sh
+            echo 'VPS_DEPLOY_SAFE_EOF'
             echo 'observability_archive<<OBSERVABILITY_EOF'
             tar -czf - infra/observability | base64 -w0
             echo
@@ -217,6 +222,12 @@ jobs:
             cat > ${{ env.DEPLOY_DIR }}/Makefile <<'MAKEFILEEOF'
             ${{ steps.deploy_files.outputs.makefile }}
             MAKEFILEEOF
+
+            mkdir -p ${{ env.DEPLOY_DIR }}/scripts
+            cat > ${{ env.DEPLOY_DIR }}/scripts/vps-deploy-safe.sh <<'VPSDEPLOYSAFEEOF'
+            ${{ steps.deploy_files.outputs.vps_deploy_safe_script }}
+            VPSDEPLOYSAFEEOF
+            chmod +x ${{ env.DEPLOY_DIR }}/scripts/vps-deploy-safe.sh
 
             rm -rf ${{ env.DEPLOY_DIR }}/infra/observability
             mkdir -p ${{ env.DEPLOY_DIR }}/infra
