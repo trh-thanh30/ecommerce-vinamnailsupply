@@ -75,6 +75,12 @@ export class OrderRefundController {
     return this.orderRefundService.confirmManualRefund(refundId, user.id);
   }
 
+  @Patch('admin/refunds/:refund_ref/retry-stripe')
+  @Roles([user_role.ADMIN])
+  async retryStripeRefund(@Param('refund_ref') refundRef: string) {
+    return this.orderRefundService.retryStripeRefund(refundRef);
+  }
+
   @Post('admin/:order_code/refund')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async fullRefundOutOfStock(

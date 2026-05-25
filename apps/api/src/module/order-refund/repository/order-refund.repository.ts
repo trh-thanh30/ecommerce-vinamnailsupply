@@ -322,6 +322,16 @@ export class OrderRefundRepository {
     });
   }
 
+  markRefundPending(tx: Prisma.TransactionClient, refundId: string) {
+    return tx.orderRefund.update({
+      where: { id: refundId },
+      data: {
+        status: order_refund_status.PENDING,
+        failure_reason: null,
+      },
+    });
+  }
+
   findRefundByStripeId(stripeRefundId: string) {
     return this.prisma.orderRefund.findFirst({
       where: { stripe_refund_id: stripeRefundId },

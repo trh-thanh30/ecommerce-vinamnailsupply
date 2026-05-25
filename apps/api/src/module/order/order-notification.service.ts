@@ -149,6 +149,19 @@ export class OrderNotificationService {
     });
   }
 
+  async sendOrderCancelledNotification(orderId: string) {
+    const order = await this.findOrderForNotification(orderId);
+
+    if (!order) {
+      this.logger.warn(
+        `Cannot send order cancelled notification. Order ${orderId} not found.`,
+      );
+      return;
+    }
+
+    await this.createOrderCancelledNotifications(order);
+  }
+
   async sendAdminStockAlert(
     orderId: string,
     items: Array<{
@@ -249,6 +262,53 @@ export class OrderNotificationService {
         total_amount: Number(order.total_amount),
         customer_id: order.customer_id,
       },
+    });
+  }
+
+  private async createOrderCancelledNotifications(order: OrderForNotification) {
+    const notificationInput = {
+      title: `Order ${order.order_code} cancelled`,
+      content: `Order ${order.order_code} has been cancelled.`,
+      type: 'ORDER_CANCELLED',
+      metadata: {
+        order_id: order.id,
+        order_code: order.order_code,
+        status: order.status,
+        total_amount: Number(order.total_amount),
+        customer_id: order.customer_id,
+      },
+    };
+
+    const jobs: Promise<unknown>[] = [
+      this.notificationService.createSystem({
+        ...notificationInput,
+        scope: notification_scope.ROLE,
+        target_roles: [user_role.ADMIN, user_role.STAFF],
+      }),
+    ];
+
+    if (order.customer.user_id) {
+      jobs.push(
+        this.notificationService.createSystem({
+          ...notificationInput,
+          scope: notification_scope.USER,
+          target_user_ids: [order.customer.user_id],
+        }),
+      );
+    }
+
+    const results = await Promise.allSettled(jobs);
+
+    results.forEach((result) => {
+      if (result.status === 'rejected') {
+        this.logger.warn(
+          `Cannot create cancelled notification for order ${order.order_code}: ${
+            result.reason instanceof Error
+              ? result.reason.message
+              : String(result.reason)
+          }`,
+        );
+      }
     });
   }
 

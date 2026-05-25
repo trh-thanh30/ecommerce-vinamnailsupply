@@ -32,6 +32,8 @@ export class ConfirmManualRefundUseCase {
       );
     }
 
+    let orderWasCancelled = false;
+
     await this.orderRefundRepository.transaction(async (tx) => {
       // 1. Complete the refund record
       await this.orderRefundRepository.completeRefund(
@@ -76,6 +78,7 @@ export class ConfirmManualRefundUseCase {
           refund.order_id,
           refund.reason,
         );
+        orderWasCancelled = true;
 
         // Reverse coupon & loyalty for full refunds (partial already handled at creation time)
         const order = await tx.order.findUnique({
@@ -109,6 +112,7 @@ export class ConfirmManualRefundUseCase {
             refund.order_id,
             refund.reason,
           );
+          orderWasCancelled = true;
         } else {
           if (refund.payment_id) {
             await this.orderRefundRepository.markPaymentPartiallyRefunded(tx, {
@@ -136,6 +140,18 @@ export class ConfirmManualRefundUseCase {
       } catch (err) {
         this.logger.warn(
           `Refund notification failed for ${refundId}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+
+    if (orderWasCancelled) {
+      try {
+        await this.orderNotificationService.sendOrderCancelledNotification(
+          refund.order_id,
+        );
+      } catch (err) {
+        this.logger.warn(
+          `Order cancelled notification failed for ${refund.order_id}: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     }

@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { ConfigType } from '@nestjs/config';
 import { stripeConfig } from 'app/config';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
+import { RefundHelper } from 'app/module/order-refund/utils/refund-hellper';
 import { OrderModule } from 'app/module/order/order.module';
 import Stripe from 'stripe';
 import { OrderRefundController } from './order-refund.controller';
@@ -10,9 +12,10 @@ import { OrderRefundRepository } from './repository/order-refund.repository';
 import { ConfirmManualRefundUseCase } from './use-cases/confirm-manual-refund.use-case';
 import { GenerateOrderRefundUseCase } from './use-cases/generate-order-refund.usecase';
 import { RefundOutOfStockUseCase } from './use-cases/refund-out-of-stock.use-case';
+import { RetryRefundUseCase } from './use-cases/retry-refund.use-case';
 
 @Module({
-  imports: [PrismaModule, OrderModule],
+  imports: [PrismaModule, OrderModule, ConfigModule.forFeature(stripeConfig)],
   controllers: [OrderRefundController],
   providers: [
     OrderRefundService,
@@ -20,6 +23,8 @@ import { RefundOutOfStockUseCase } from './use-cases/refund-out-of-stock.use-cas
     RefundOutOfStockUseCase,
     ConfirmManualRefundUseCase,
     GenerateOrderRefundUseCase,
+    RetryRefundUseCase,
+    RefundHelper,
     {
       provide: Stripe,
       useFactory: (config: ConfigType<typeof stripeConfig>) => {

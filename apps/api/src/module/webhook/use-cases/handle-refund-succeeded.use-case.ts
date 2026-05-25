@@ -39,6 +39,7 @@ export class HandleRefundSucceededUseCase {
 
     try {
       let completedRefundId: string | null = null;
+      let cancelledOrderId: string | null = null;
 
       await this.webhookRepository.transaction(async (tx) => {
         // 1. Find the payment record
@@ -144,6 +145,10 @@ export class HandleRefundSucceededUseCase {
               : {}),
           },
         });
+
+        if (newRefundStatus === order_refund_summary_status.REFUNDED) {
+          cancelledOrderId = payment.order_id;
+        }
       });
 
       this.logger.log(
@@ -165,6 +170,20 @@ export class HandleRefundSucceededUseCase {
         } catch (error) {
           this.logger.warn(
             `Refund notification failed for ${completedRefundId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
+      }
+
+      if (cancelledOrderId) {
+        try {
+          await this.orderNotificationService.sendOrderCancelledNotification(
+            cancelledOrderId,
+          );
+        } catch (error) {
+          this.logger.warn(
+            `Order cancelled notification failed for ${cancelledOrderId}: ${
               error instanceof Error ? error.message : String(error)
             }`,
           );

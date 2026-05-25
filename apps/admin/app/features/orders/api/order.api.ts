@@ -111,6 +111,10 @@ export const orderApi = {
     await http.patch(`/order/admin/refunds/${refund_id}/confirm`);
   },
 
+  retryStripeRefund: async (refund_ref: string): Promise<void> => {
+    await http.patch(`/order/admin/refunds/${refund_ref}/retry-stripe`);
+  },
+
   /**
    * Get global order statistics
    */

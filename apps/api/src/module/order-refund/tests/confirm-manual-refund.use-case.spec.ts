@@ -27,6 +27,7 @@ function makeRepository(overrides: Record<string, jest.Mock> = {}) {
 function makeUseCase(repository = makeRepository()) {
   const notificationService = {
     sendRefundNotification: jest.fn().mockResolvedValue(undefined),
+    sendOrderCancelledNotification: jest.fn().mockResolvedValue(undefined),
   };
 
   return {
@@ -119,6 +120,9 @@ describe('ConfirmManualRefundUseCase', () => {
     expect(notificationService.sendRefundNotification).toHaveBeenCalledWith(
       'refund-1',
     );
+    expect(
+      notificationService.sendOrderCancelledNotification,
+    ).toHaveBeenCalledWith('order-1');
   });
 
   it('marks payment partially refunded when a partial refund leaves remaining items', async () => {
@@ -158,7 +162,7 @@ describe('ConfirmManualRefundUseCase', () => {
         { id: 'item-2', quantity: 1, refunded_qty: 1 },
       ],
     });
-    const { useCase } = makeUseCase(repository);
+    const { useCase, notificationService } = makeUseCase(repository);
 
     await useCase.execute('refund-1', 'admin-1');
 
@@ -172,6 +176,9 @@ describe('ConfirmManualRefundUseCase', () => {
       'Out of stock',
     );
     expect(repository.markPaymentPartiallyRefunded).not.toHaveBeenCalled();
+    expect(
+      notificationService.sendOrderCancelledNotification,
+    ).toHaveBeenCalledWith('order-1');
   });
 
   it('rejects non-manual refund statuses', async () => {

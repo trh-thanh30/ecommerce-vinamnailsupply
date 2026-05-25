@@ -145,3 +145,16 @@ export const useConfirmManualRefund = () => {
     },
   });
 };
+
+export const useRetryStripeRefund = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (refund_ref: string) => orderApi.retryStripeRefund(refund_ref),
+    onSuccess: (_, refund_ref) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundDetail(refund_ref) });
+    },
+  });
+};

@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { order_refund_status, order_refund_type, Prisma } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import Stripe from 'stripe';
+import { RefundResult } from 'app/module/order-refund/types/result';
+import { RefundHelper } from 'app/module/order-refund/utils/refund-hellper';
 import { FullRefundDto, PartialRefundDto } from '../dto/order-refund.dto';
 import { OrderRefundRepository } from '../repository/order-refund.repository';
 import { GenerateOrderRefundUseCase } from './generate-order-refund.usecase';
@@ -11,16 +12,6 @@ import {
   assertRefundableOrder,
 } from './order-refund-business-rules';
 
-type RefundResult = {
-  order_code: string;
-  refund_id: string;
-  order_refund_code: string;
-  refund_type: 'FULL' | 'PARTIAL';
-  refund_amount: string;
-  stripe_refund_id: string | null;
-  status: order_refund_status;
-};
-
 @Injectable()
 export class RefundOutOfStockUseCase {
   private readonly logger = new Logger(RefundOutOfStockUseCase.name);
@@ -28,7 +19,7 @@ export class RefundOutOfStockUseCase {
   constructor(
     private readonly orderRefundRepository: OrderRefundRepository,
     private readonly generateOrderRefundUseCase: GenerateOrderRefundUseCase,
-    private readonly stripe: Stripe,
+    private readonly refundHelper: RefundHelper,
   ) {}
 
   async fullByOrderCode(
@@ -40,24 +31,29 @@ export class RefundOutOfStockUseCase {
       await this.orderRefundRepository.findRefundableOrder(orderCode);
     const payment = assertRefundableOrder(order);
     const isStripeRefund = assertAutomaticRefundSupported(payment);
-    const refundAmount = this.getRemainingRefundAmount(order!);
+    const refundAmount = this.refundHelper.getRemainingRefundAmount(order!);
 
     if (refundAmount.lte(0)) {
       throw new BadRequestError('Order has no refundable amount left');
     }
 
-    const remainingItems = order!.items
-      .map((item) => ({
+    const remainingItems = order!.items.flatMap((item) => {
+      const remainingQty = item.quantity - item.refunded_qty;
+
+      if (remainingQty <= 0) {
+        return [];
+      }
+
+      const remainingAmount = this.refundHelper.calculateItemRefundAmount(
+        order!,
         item,
-        remainingQty: item.quantity - item.refunded_qty,
-        remainingAmount: new Prisma.Decimal(item.total_price).minus(
-          item.refunded_amount ?? 0,
-        ),
-      }))
-      .filter(
-        ({ remainingQty, remainingAmount }) =>
-          remainingQty > 0 && remainingAmount.gt(0),
+        remainingQty,
       );
+
+      return remainingAmount.gt(0)
+        ? [{ item, remainingQty, remainingAmount }]
+        : [];
+    });
 
     if (remainingItems.length === 0) {
       throw new BadRequestError('Order has no refundable items left');
@@ -66,37 +62,39 @@ export class RefundOutOfStockUseCase {
     const orderRefundCode =
       await this.generateOrderRefundUseCase.generateOrderRefundCode();
 
-    const result = await this.orderRefundRepository.transaction(async (tx) => {
-      const refund = await this.orderRefundRepository.createFullRefund(tx, {
-        orderId: order!.id,
-        orderRefundCode,
-        paymentId: payment.id,
-        reason: dto.reason,
-        refundAmount,
-        stripeRefundId: null,
-        processedBy,
-        notifyCustomer: dto.notify_customer ?? true,
-        status: isStripeRefund
-          ? order_refund_status.PROCESSING
-          : order_refund_status.MANUAL_REVIEW,
-        items: remainingItems.map(
-          ({ item, remainingQty, remainingAmount }) => ({
-            order_item_id: item.id,
-            quantity: remainingQty,
-            refund_amount: remainingAmount,
-            reason: dto.reason,
-            return_to_inventory: dto.return_to_inventory === true,
-            restock_quantity:
-              dto.return_to_inventory === true ? remainingQty : 0,
-          }),
-        ),
-      });
+    let result = await this.refundHelper.createRefundRecord(() =>
+      this.orderRefundRepository.transaction(async (tx) => {
+        const refund = await this.orderRefundRepository.createFullRefund(tx, {
+          orderId: order!.id,
+          orderRefundCode,
+          paymentId: payment.id,
+          reason: dto.reason,
+          refundAmount,
+          stripeRefundId: null,
+          processedBy,
+          notifyCustomer: dto.notify_customer ?? true,
+          status: isStripeRefund
+            ? order_refund_status.PENDING
+            : order_refund_status.MANUAL_REVIEW,
+          items: remainingItems.map(
+            ({ item, remainingQty, remainingAmount }) => ({
+              order_item_id: item.id,
+              quantity: remainingQty,
+              refund_amount: remainingAmount,
+              reason: dto.reason,
+              return_to_inventory: dto.return_to_inventory === true,
+              restock_quantity:
+                dto.return_to_inventory === true ? remainingQty : 0,
+            }),
+          ),
+        });
 
-      return refund;
-    });
+        return refund;
+      }),
+    );
 
     if (isStripeRefund) {
-      await this.createStripeRefundForRecord(
+      result = await this.refundHelper.createStripeRefundForRecord(
         result.id,
         payment.transaction_id!,
         refundAmount,
@@ -104,7 +102,7 @@ export class RefundOutOfStockUseCase {
       );
     }
 
-    return this.toResult(order!.order_code, result);
+    return this.refundHelper.toResult(order!.order_code, result);
   }
 
   async partialByOrderCode(
@@ -152,7 +150,9 @@ export class RefundOutOfStockUseCase {
         );
       }
 
-      const refundAmount = new Prisma.Decimal(item.unit_price).mul(
+      const refundAmount = this.refundHelper.calculateItemRefundAmount(
+        order!,
+        item,
         input.quantity,
       );
 
@@ -174,42 +174,47 @@ export class RefundOutOfStockUseCase {
     const orderRefundCode =
       await this.generateOrderRefundUseCase.generateOrderRefundCode();
 
-    const result = await this.orderRefundRepository.transaction(async (tx) => {
-      const refund = await this.orderRefundRepository.createPartialRefund(tx, {
-        orderId: order!.id,
-        orderRefundCode,
-        paymentId: payment.id,
-        reason: dto.reason,
-        refundAmount,
-        stripeRefundId: null,
-        processedBy,
-        notifyCustomer: dto.notify_customer ?? true,
-        status: isStripeRefund
-          ? order_refund_status.PROCESSING
-          : order_refund_status.MANUAL_REVIEW,
-        items: selectedItems.map(
-          ({
-            item,
-            quantity,
-            refundAmount,
-            returnToInventory,
-            restockQuantity,
-          }) => ({
-            order_item_id: item.id,
-            quantity,
-            refund_amount: refundAmount,
+    let result = await this.refundHelper.createRefundRecord(() =>
+      this.orderRefundRepository.transaction(async (tx) => {
+        const refund = await this.orderRefundRepository.createPartialRefund(
+          tx,
+          {
+            orderId: order!.id,
+            orderRefundCode,
+            paymentId: payment.id,
             reason: dto.reason,
-            return_to_inventory: returnToInventory,
-            restock_quantity: restockQuantity,
-          }),
-        ),
-      });
+            refundAmount,
+            stripeRefundId: null,
+            processedBy,
+            notifyCustomer: dto.notify_customer ?? true,
+            status: isStripeRefund
+              ? order_refund_status.PENDING
+              : order_refund_status.MANUAL_REVIEW,
+            items: selectedItems.map(
+              ({
+                item,
+                quantity,
+                refundAmount,
+                returnToInventory,
+                restockQuantity,
+              }) => ({
+                order_item_id: item.id,
+                quantity,
+                refund_amount: refundAmount,
+                reason: dto.reason,
+                return_to_inventory: returnToInventory,
+                restock_quantity: restockQuantity,
+              }),
+            ),
+          },
+        );
 
-      return refund;
-    });
+        return refund;
+      }),
+    );
 
     if (isStripeRefund) {
-      await this.createStripeRefundForRecord(
+      result = await this.refundHelper.createStripeRefundForRecord(
         result.id,
         payment.transaction_id!,
         refundAmount,
@@ -217,7 +222,7 @@ export class RefundOutOfStockUseCase {
       );
     }
 
-    return this.toResult(order!.order_code, result);
+    return this.refundHelper.toResult(order!.order_code, result);
   }
 
   async listByOrderCode(orderCode: string) {
@@ -250,94 +255,5 @@ export class RefundOutOfStockUseCase {
     }
 
     return refund;
-  }
-
-  private async createStripeRefund(
-    paymentIntentId: string,
-    amount: Prisma.Decimal,
-    orderRefundCode: string,
-  ) {
-    try {
-      return await this.stripe.refunds.create(
-        {
-          payment_intent: paymentIntentId,
-          amount: Math.round(amount.toNumber() * 100),
-          metadata: {
-            order_refund_code: orderRefundCode,
-          },
-        },
-        {
-          idempotencyKey: `order-refund-${orderRefundCode}`,
-        },
-      );
-    } catch (error) {
-      this.logger.error(`Stripe refund failed for ${paymentIntentId}`, error);
-      throw new BadRequestError(`Refund failed: ${error.message || error}`);
-    }
-  }
-
-  private async createStripeRefundForRecord(
-    refundId: string,
-    paymentIntentId: string,
-    amount: Prisma.Decimal,
-    orderRefundCode: string,
-  ) {
-    try {
-      const stripeRefund = await this.createStripeRefund(
-        paymentIntentId,
-        amount,
-        orderRefundCode,
-      );
-
-      await this.orderRefundRepository.transaction((tx) =>
-        this.orderRefundRepository.updateRefundStripeId(
-          tx,
-          refundId,
-          stripeRefund.id,
-        ),
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      await this.orderRefundRepository.transaction((tx) =>
-        this.orderRefundRepository.markRefundFailed(tx, refundId, message),
-      );
-      throw error;
-    }
-  }
-
-  private getRemainingRefundAmount(order: {
-    total_amount: Prisma.Decimal;
-    refunds: { refund_amount: Prisma.Decimal; status: order_refund_status }[];
-  }) {
-    const refundedAmount = order.refunds
-      .filter((refund) => refund.status === order_refund_status.COMPLETED)
-      .reduce(
-        (sum, refund) => sum.plus(refund.refund_amount),
-        new Prisma.Decimal(0),
-      );
-
-    return new Prisma.Decimal(order.total_amount).minus(refundedAmount);
-  }
-
-  private toResult(
-    orderCode: string,
-    refund: {
-      id: string;
-      order_refund_code: string;
-      refund_type: order_refund_type;
-      refund_amount: Prisma.Decimal;
-      stripe_refund_id: string | null;
-      status: order_refund_status;
-    },
-  ): RefundResult {
-    return {
-      order_code: orderCode,
-      refund_id: refund.id,
-      order_refund_code: refund.order_refund_code,
-      refund_type: refund.refund_type,
-      refund_amount: refund.refund_amount.toFixed(2),
-      stripe_refund_id: refund.stripe_refund_id,
-      status: refund.status,
-    };
   }
 }

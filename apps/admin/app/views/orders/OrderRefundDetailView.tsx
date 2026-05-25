@@ -4,18 +4,20 @@ import { RefundStatusBadge, RefundTypeBadge } from '@/app/features/orders/compon
 import {
   useConfirmManualRefund,
   useOrderRefundDetail,
+  useRetryStripeRefund,
 } from '@/app/features/orders/hooks/useOrders';
 import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
 import { Skeleton } from '@repo/ui/skeleton';
-import { AlertCircle, ArrowLeft, CheckCircle, Package, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle, Package, RefreshCw, User } from 'lucide-react';
 import Link from 'next/link';
 
 export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
   const { data: refund, isLoading } = useOrderRefundDetail(refund_id);
   const { mutate: confirmRefund, isPending: isConfirming } = useConfirmManualRefund();
+  const { mutate: retryStripeRefund, isPending: isRetryingStripe } = useRetryStripeRefund();
   const { success, error } = useToast();
   if (isLoading) {
     return (
@@ -38,6 +40,11 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
       </div>
     );
   }
+
+  const canRetryStripeRefund =
+    refund.payment?.payment_method === 'STRIPE' &&
+    !refund.stripe_refund_id &&
+    (refund.status === 'PENDING' || refund.status === 'FAILED');
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
@@ -84,6 +91,23 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
             >
               <CheckCircle className="mr-2 h-4 w-4" />
               Confirm Offline Refund
+            </Button>
+          )}
+          {canRetryStripeRefund && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isRetryingStripe}
+              onClick={() => {
+                retryStripeRefund(refund.order_refund_code, {
+                  onSuccess: () => success('Stripe refund retry queued'),
+                  onError: (err) =>
+                    error(err instanceof Error ? err.message : 'Failed to retry Stripe refund'),
+                });
+              }}
+            >
+              <RefreshCw className={cn('mr-2 h-4 w-4', isRetryingStripe && 'animate-spin')} />
+              Retry Stripe Refund
             </Button>
           )}
         </div>

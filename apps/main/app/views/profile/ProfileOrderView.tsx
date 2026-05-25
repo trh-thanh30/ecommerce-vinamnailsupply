@@ -113,21 +113,16 @@ export default function ProfileOrderView() {
             </p>
           </div>
 
-          {!isLoading && (
-            <div className="relative w-full animate-in fade-in duration-500 lg:max-w-xl">
-              <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
-                size={18}
-              />
-              <input
-                type="text"
-                placeholder="Search orders..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-md border border-zinc-50 bg-white py-2 pr-4 pl-10 text-sm shadow-sm transition-all focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20 focus:outline-none"
-              />
-            </div>
-          )}
+          <div className="relative w-full animate-in fade-in duration-500 lg:max-w-xl">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
+            <input
+              type="text"
+              placeholder="Search orders..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-md border border-zinc-50 bg-white py-2 pr-4 pl-10 text-sm shadow-sm transition-all focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20 focus:outline-none"
+            />
+          </div>
         </div>
 
         {!isLoading && (

@@ -8,6 +8,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { RefundOutOfStockUseCase } from '../use-cases/refund-out-of-stock.use-case';
+import { RetryRefundUseCase } from '../use-cases/retry-refund.use-case';
 
 const tx = {
   order: {
@@ -28,6 +29,7 @@ function makeRepository(overrides: Record<string, jest.Mock> = {}) {
     createPartialRefund: jest.fn(),
     updateRefundStripeId: jest.fn(),
     markRefundFailed: jest.fn(),
+    markRefundPending: jest.fn(),
     markOrderFullyRefunded: jest.fn(),
     markOrderPartiallyRefunded: jest.fn(),
     markOrderItemRefunded: jest.fn(),
@@ -47,15 +49,83 @@ function makeUseCase(repository = makeRepository()) {
       create: jest.fn().mockResolvedValue({ id: 're_123' }),
     },
   };
+  const refundHelper = {
+    createRefundRecord: jest.fn((handler) => handler()),
+    createStripeRefundForRecord: jest.fn(
+      async (refundId, paymentIntentId, amount, refundCode) => {
+        const stripeRefund = await stripe.refunds.create(
+          {
+            payment_intent: paymentIntentId,
+            amount: Math.round(amount.toNumber() * 100),
+            metadata: { order_refund_code: refundCode },
+          },
+          { idempotencyKey: `order-refund-${refundCode}` },
+        );
+
+        return repository.transaction((transaction) =>
+          repository.updateRefundStripeId(
+            transaction,
+            refundId,
+            stripeRefund.id,
+          ),
+        );
+      },
+    ),
+    calculateItemRefundAmount: jest.fn((order, item, quantity) => {
+      const lineTotal = new Prisma.Decimal(item.total_price);
+      const subtotal = new Prisma.Decimal(order.subtotal);
+      const productDiscount = Prisma.Decimal.min(
+        new Prisma.Decimal(order.discount_amount ?? 0),
+        subtotal,
+      );
+      const discountShare = subtotal.gt(0)
+        ? lineTotal.div(subtotal).mul(productDiscount)
+        : new Prisma.Decimal(0);
+      const discountedLineTotal = Prisma.Decimal.max(
+        lineTotal.minus(discountShare),
+        new Prisma.Decimal(0),
+      );
+      const remainingQty = item.quantity - item.refunded_qty;
+      const remainingAmount = discountedLineTotal.minus(
+        item.refunded_amount ?? 0,
+      );
+
+      return remainingAmount.div(remainingQty).mul(quantity).toDecimalPlaces(2);
+    }),
+    getRemainingRefundAmount: jest.fn((order) =>
+      new Prisma.Decimal(order.total_amount).minus(
+        order.refunds
+          .filter((refund) => refund.status === order_refund_status.COMPLETED)
+          .reduce(
+            (sum, refund) => sum.plus(refund.refund_amount),
+            new Prisma.Decimal(0),
+          ),
+      ),
+    ),
+    toResult: jest.fn((orderCode, refund) => ({
+      order_code: orderCode,
+      refund_id: refund.id,
+      order_refund_code: refund.order_refund_code,
+      refund_type: refund.refund_type,
+      refund_amount: refund.refund_amount.toFixed(2),
+      stripe_refund_id: refund.stripe_refund_id,
+      status: refund.status,
+    })),
+  };
 
   return {
     useCase: new RefundOutOfStockUseCase(
       repository as any,
       generateOrderRefundUseCase as any,
-      stripe as any,
+      refundHelper as any,
+    ),
+    retryUseCase: new RetryRefundUseCase(
+      repository as any,
+      refundHelper as any,
     ),
     repository,
     generateOrderRefundUseCase,
+    refundHelper,
     stripe,
   };
 }
@@ -65,6 +135,8 @@ function makeOrder(overrides: Record<string, unknown> = {}) {
     id: 'order-1',
     order_code: 'ORD001',
     status: order_status.CONFIRMED,
+    subtotal: new Prisma.Decimal(100),
+    discount_amount: new Prisma.Decimal(0),
     total_amount: new Prisma.Decimal(100),
     coupon_id: 'coupon-1',
     customer_id: 'customer-1',
@@ -119,6 +191,14 @@ describe('RefundOutOfStockUseCase', () => {
       order_refund_code: 'ORF000123',
       refund_type: order_refund_type.FULL,
       refund_amount: new Prisma.Decimal(100),
+      stripe_refund_id: null,
+      status: order_refund_status.PENDING,
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.FULL,
+      refund_amount: new Prisma.Decimal(100),
       stripe_refund_id: 're_123',
       status: order_refund_status.PROCESSING,
     });
@@ -146,7 +226,7 @@ describe('RefundOutOfStockUseCase', () => {
         paymentId: 'payment-1',
         processedBy: 'admin-1',
         stripeRefundId: null,
-        status: order_refund_status.PROCESSING,
+        status: order_refund_status.PENDING,
       }),
     );
     expect(repository.updateRefundStripeId).toHaveBeenCalledWith(
@@ -216,6 +296,14 @@ describe('RefundOutOfStockUseCase', () => {
       order_refund_code: 'ORF000123',
       refund_type: order_refund_type.PARTIAL,
       refund_amount: new Prisma.Decimal(30),
+      stripe_refund_id: null,
+      status: order_refund_status.PENDING,
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(30),
       stripe_refund_id: 're_123',
       status: order_refund_status.PROCESSING,
     });
@@ -246,7 +334,7 @@ describe('RefundOutOfStockUseCase', () => {
       expect.objectContaining({
         refundAmount: new Prisma.Decimal(30),
         stripeRefundId: null,
-        status: order_refund_status.PROCESSING,
+        status: order_refund_status.PENDING,
         items: [
           expect.objectContaining({
             order_item_id: 'item-1',
@@ -270,10 +358,138 @@ describe('RefundOutOfStockUseCase', () => {
     expect(result.refund_amount).toBe('30.00');
   });
 
+  it('allocates order-level product discount across partial refund items', async () => {
+    const repository = makeRepository();
+    repository.findRefundableOrder.mockResolvedValue(
+      makeOrder({
+        discount_amount: new Prisma.Decimal(10),
+        total_amount: new Prisma.Decimal(90),
+      }),
+    );
+    repository.createPartialRefund.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(27),
+      stripe_refund_id: null,
+      status: order_refund_status.PENDING,
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(27),
+      stripe_refund_id: 're_123',
+      status: order_refund_status.PROCESSING,
+    });
+    const { useCase, stripe } = makeUseCase(repository);
+
+    await useCase.partialByOrderCode('ORD001', {
+      reason: 'Out of stock',
+      items: [{ order_item_id: 'item-1', quantity: 1 }],
+    });
+
+    expect(stripe.refunds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 2700 }),
+      expect.any(Object),
+    );
+    expect(repository.createPartialRefund).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        refundAmount: new Prisma.Decimal(27),
+        items: [
+          expect.objectContaining({
+            order_item_id: 'item-1',
+            refund_amount: new Prisma.Decimal(27),
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('retries a pending Stripe refund without creating a duplicate refund record', async () => {
+    const repository = makeRepository();
+    repository.findByIdOrCode.mockResolvedValue({
+      id: 'refund-1',
+      order_id: 'order-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(27),
+      stripe_refund_id: null,
+      status: order_refund_status.PENDING,
+      order: { order_code: 'ORD001' },
+      payment: {
+        payment_method: payment_method.STRIPE,
+        transaction_id: 'pi_123',
+      },
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(27),
+      stripe_refund_id: 're_123',
+      status: order_refund_status.PROCESSING,
+    });
+    const { retryUseCase, stripe } = makeUseCase(repository);
+
+    await expect(retryUseCase.retryStripeRefund('ORF000123')).resolves.toEqual({
+      order_code: 'ORD001',
+      refund_id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: 'PARTIAL',
+      refund_amount: '27.00',
+      stripe_refund_id: 're_123',
+      status: order_refund_status.PROCESSING,
+    });
+    expect(repository.createPartialRefund).not.toHaveBeenCalled();
+    expect(repository.createFullRefund).not.toHaveBeenCalled();
+    expect(stripe.refunds.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves a failed Stripe refund back to pending before retrying Stripe', async () => {
+    const repository = makeRepository();
+    repository.findByIdOrCode.mockResolvedValue({
+      id: 'refund-1',
+      order_id: 'order-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(27),
+      stripe_refund_id: null,
+      status: order_refund_status.FAILED,
+      order: { order_code: 'ORD001' },
+      payment: {
+        payment_method: payment_method.STRIPE,
+        transaction_id: 'pi_123',
+      },
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(27),
+      stripe_refund_id: 're_123',
+      status: order_refund_status.PROCESSING,
+    });
+    const { retryUseCase } = makeUseCase(repository);
+
+    await retryUseCase.retryStripeRefund('ORF000123');
+
+    expect(repository.markRefundPending).toHaveBeenCalledWith(tx, 'refund-1');
+  });
+
   it('treats partial refund as full when all remaining items are selected', async () => {
     const repository = makeRepository();
     repository.findRefundableOrder.mockResolvedValue(makeOrder());
     repository.createPartialRefund.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.PARTIAL,
+      refund_amount: new Prisma.Decimal(100),
+      stripe_refund_id: null,
+      status: order_refund_status.PENDING,
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
       id: 'refund-1',
       order_refund_code: 'ORF000123',
       refund_type: order_refund_type.PARTIAL,
@@ -364,6 +580,14 @@ describe('RefundOutOfStockUseCase', () => {
       }),
     );
     repository.createFullRefund.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.FULL,
+      refund_amount: new Prisma.Decimal(40),
+      stripe_refund_id: null,
+      status: order_refund_status.PENDING,
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
       id: 'refund-1',
       order_refund_code: 'ORF000123',
       refund_type: order_refund_type.FULL,

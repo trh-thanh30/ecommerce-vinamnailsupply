@@ -7,7 +7,7 @@ export function getNotificationHref(item: InboxNotification | Notification) {
   const orderCode = typeof metadata.order_code === 'string' ? metadata.order_code : undefined;
 
   if (notification.type.includes('ORDER')) {
-    return orderCode ? `/profile/orders?q=${encodeURIComponent(orderCode)}` : '/profile/orders';
+    return orderCode ? `/profile/orders/${encodeURIComponent(orderCode)}` : '/profile/orders';
   }
 
   return '/profile/notifications';
@@ -16,6 +16,7 @@ export function getNotificationHref(item: InboxNotification | Notification) {
 export function getNotificationTypeLabel(type: string) {
   if (type === 'ORDER_CREATED') return 'Order created';
   if (type === 'ADMIN_ORDER_CREATED') return 'New order';
+  if (type === 'ORDER_CANCELLED') return 'Order cancelled';
   if (type.includes('ORDER')) return 'Order update';
 
   return type

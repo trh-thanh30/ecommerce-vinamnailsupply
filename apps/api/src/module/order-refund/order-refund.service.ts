@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { order_refund_status, order_refund_type } from '@prisma/client';
+import { RetryRefundUseCase } from 'app/module/order-refund/use-cases/retry-refund.use-case';
 import { FullRefundDto, PartialRefundDto } from './dto/order-refund.dto';
 import { OrderRefundRepository } from './repository/order-refund.repository';
 import { ConfirmManualRefundUseCase } from './use-cases/confirm-manual-refund.use-case';
@@ -11,6 +12,7 @@ export class OrderRefundService {
     private readonly refundOutOfStockUseCase: RefundOutOfStockUseCase,
     private readonly confirmManualRefundUseCase: ConfirmManualRefundUseCase,
     private readonly orderRefundRepository: OrderRefundRepository,
+    private readonly retryRefundUseCase: RetryRefundUseCase,
   ) {}
 
   fullOutOfStock(orderCode: string, dto: FullRefundDto, processedBy?: string) {
@@ -55,6 +57,10 @@ export class OrderRefundService {
 
   confirmManualRefund(refundId: string, confirmedBy: string) {
     return this.confirmManualRefundUseCase.execute(refundId, confirmedBy);
+  }
+
+  retryStripeRefund(refundIdOrCode: string) {
+    return this.retryRefundUseCase.retryStripeRefund(refundIdOrCode);
   }
 
   listForCustomer(orderId: string, customerId: string) {
