@@ -5,7 +5,10 @@ import {
   canRetryPayment,
   getLatestPayment,
   getPaymentMethodLabel,
+  getRetryPaymentExpiresAt,
+  isRetryPaymentExpired,
   PaymentStatusBadge,
+  RETRY_PAYMENT_WINDOW_HOURS,
 } from '@/app/components/orders/paymentMeta';
 import { useOrder } from '@/app/hooks/useOrders';
 import mapStripeError from '@/lib/constants/stripe-code';
@@ -242,6 +245,7 @@ export default function RetryPaymentView() {
   const orderId = params.orderId as string;
   const { data: order, isLoading } = useOrder(orderId);
   const latestPayment = order ? getLatestPayment(order) : undefined;
+  const retryExpiresAt = order ? getRetryPaymentExpiresAt(order) : null;
 
   if (isLoading) {
     return (
@@ -289,13 +293,31 @@ export default function RetryPaymentView() {
   }
 
   if (!canRetryPayment(order)) {
+    const retryExpired = isRetryPaymentExpired(order);
+
     return (
       <div className="min-h-screen flex flex-col items-center justify-center py-20 space-y-4 px-4 text-center">
-        <CheckCircle2 className="w-12 h-12 text-green-400" />
-        <h2 className="text-lg font-semibold text-zinc-900">Retry Payment Not Required</h2>
+        {retryExpired ? (
+          <AlertCircle className="w-12 h-12 text-amber-400" />
+        ) : (
+          <CheckCircle2 className="w-12 h-12 text-green-400" />
+        )}
+        <h2 className="text-lg font-semibold text-zinc-900">
+          {retryExpired ? 'Payment Window Expired' : 'Retry Payment Not Required'}
+        </h2>
         <p className="max-w-md text-sm text-zinc-500">
-          This order uses <strong>{getPaymentMethodLabel(latestPayment?.payment_method)}</strong>,
-          so it does not need a retry payment flow.
+          {retryExpired ? (
+            <>
+              Retry payment is available for {RETRY_PAYMENT_WINDOW_HOURS} hours after the latest
+              payment attempt. Please place a new order or contact support.
+            </>
+          ) : (
+            <>
+              This order uses{' '}
+              <strong>{getPaymentMethodLabel(latestPayment?.payment_method)}</strong>, so it does
+              not need a retry payment flow.
+            </>
+          )}
         </p>
         <button
           onClick={() => router.push('/profile/orders')}
@@ -340,6 +362,11 @@ export default function RetryPaymentView() {
               <p className="mt-0.5 truncate text-xs font-medium text-zinc-400">
                 Order {order.order_code} • Retry your payment
               </p>
+              {retryExpiresAt && (
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-600">
+                  Available until {retryExpiresAt.toLocaleString('en-GB')}
+                </p>
+              )}
             </div>
           </div>
         </div>

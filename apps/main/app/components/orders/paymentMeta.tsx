@@ -3,13 +3,32 @@
 import { type Order, type PaymentMethod, type PaymentStatus } from '@repo/shared';
 import { cn } from '@/lib/utils';
 
+export const RETRY_PAYMENT_WINDOW_HOURS = 24;
+const RETRY_PAYMENT_WINDOW_MS = RETRY_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000;
+
 export const getLatestPayment = (order: Order) => order.payments?.[0];
+
+export const getRetryPaymentExpiresAt = (order: Order) => {
+  const latestPayment = getLatestPayment(order);
+  const anchor = latestPayment?.created_at ?? order.created_at;
+  const anchorTime = new Date(anchor).getTime();
+
+  if (Number.isNaN(anchorTime)) return null;
+
+  return new Date(anchorTime + RETRY_PAYMENT_WINDOW_MS);
+};
+
+export const isRetryPaymentExpired = (order: Order) => {
+  const expiresAt = getRetryPaymentExpiresAt(order);
+  return expiresAt ? Date.now() > expiresAt.getTime() : true;
+};
 
 export const canRetryPayment = (order: Order) => {
   const latestPayment = getLatestPayment(order);
   return (
     order.status === 'PENDING' &&
-    Boolean(latestPayment && latestPayment.payment_method !== 'CASH_ON_DELIVERY')
+    Boolean(latestPayment && latestPayment.payment_method !== 'CASH_ON_DELIVERY') &&
+    !isRetryPaymentExpired(order)
   );
 };
 

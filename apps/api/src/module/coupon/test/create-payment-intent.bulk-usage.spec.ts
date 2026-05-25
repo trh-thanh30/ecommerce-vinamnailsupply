@@ -1,4 +1,9 @@
-import { payment_method, payment_status, Prisma } from '@prisma/client';
+import {
+  order_status,
+  payment_method,
+  payment_status,
+  Prisma,
+} from '@prisma/client';
 
 jest.mock('stripe', () => jest.fn(), { virtual: true });
 
@@ -35,6 +40,7 @@ function makeUseCase(
       id: 'payment-1',
       status: payment_status.PENDING,
     }),
+    findOrderForRetry: jest.fn(),
     deleteCartItemsByIds: jest.fn().mockResolvedValue(undefined),
   };
   const checkoutStateUseCase = {
@@ -163,5 +169,34 @@ describe('CreatePaymentIntentUseCase bulk coupon usage', () => {
       baseDto.selected_item_ids,
       'tx',
     );
+  });
+
+  it('rejects retry payment when the retry window has expired', async () => {
+    const { useCase, paymentRepository } = makeUseCase([]);
+    const oldDate = new Date(Date.now() - 25 * 60 * 60 * 1000);
+    paymentRepository.findOrderForRetry.mockResolvedValue({
+      id: 'order-1',
+      order_code: 'ORD-1',
+      status: order_status.PENDING,
+      total_amount: new Prisma.Decimal(95),
+      created_at: oldDate,
+      payments: [
+        {
+          payment_method: payment_method.STRIPE,
+          created_at: oldDate,
+        },
+      ],
+    });
+
+    await expect(
+      useCase.execute(
+        {
+          order_id: 'order-1',
+          selected_item_ids: [],
+          payment_method: payment_method.STRIPE,
+        },
+        'customer-1',
+      ),
+    ).rejects.toThrow('Payment retry window has expired');
   });
 });

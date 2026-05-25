@@ -1,61 +1,32 @@
 'use client';
 
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
-import { couponApi } from '@/app/api/coupon.api';
 import { loyaltyApi } from '@/app/api/loyalty.api';
-import { paymentApi, type CheckoutShippingOption } from '@/app/api/payment.api';
+import { paymentApi } from '@/app/api/payment.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
 import CouponLoginToggles, { CustomToggleCard } from '@/app/components/checkout/CouponLoginToggles';
-import { Coins } from 'lucide-react';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
 import ShippingOptions from '@/app/components/checkout/ShippingOptions';
 import { useCart } from '@/app/hooks/useCart';
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 import { CheckoutFormData, checkoutSchema } from '@/app/schema/billingform.schema';
+import { PREVIEW_FIELD_NAMES } from '@/app/views/checkout/types/preview-filed';
 import mapStripeError from '@/lib/constants/stripe-code';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isSilentAuthError, toast } from '@repo/shared';
 import { Checkbox } from '@repo/ui/checkbox';
 import { useElements, useStripe } from '@stripe/react-stripe-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Coins } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
-import {
-  buildCheckoutAddressPayload,
-  buildPreviewAddressPayload,
-  isPreviewAddressComplete,
-} from './checkout-address.utils';
+import { buildCheckoutAddressPayload, isPreviewAddressComplete } from './checkout-address.utils';
 import CheckoutReloadWarning from './CheckoutReloadWarning';
-import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
-
-const PREVIEW_FIELD_NAMES = [
-  'billing_address_id',
-  'billing_email',
-  'billing_company',
-  'billing_first_name',
-  'billing_last_name',
-  'billing_receiver_name',
-  'billing_phone',
-  'billing_address_1',
-  'billing_address_2',
-  'billing_city',
-  'billing_state',
-  'billing_postcode',
-  'billing_country',
-  'ship_to_different',
-  'shipping_company',
-  'shipping_first_name',
-  'shipping_last_name',
-  'shipping_receiver_name',
-  'shipping_phone',
-  'shipping_address_1',
-  'shipping_address_2',
-  'shipping_city',
-  'shipping_state',
-  'shipping_postcode',
-  'shipping_country',
-] as const;
+import { useCheckoutCoupon } from './hooks/useCheckoutCoupon';
+import { useCheckoutLoyalty } from './hooks/useCheckoutLoyalty';
+import { CheckoutPreviewData, useCheckoutPreview } from './hooks/useCheckoutPreview';
 
 interface CheckoutFormContentProps {
   onSetSuccess: (orderCode: string) => void;
@@ -75,36 +46,13 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [mounted, setMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [loyaltyPointsInput, setLoyaltyPointsInput] = useState('');
-  const [isLoyaltyOpen, setIsLoyaltyOpen] = useState(false);
-  const [isCouponApplying, setIsCouponApplying] = useState(false);
-  const [appliedCouponDiscount, setAppliedCouponDiscount] = useState(0);
   const [selectedShippingServiceId, setSelectedShippingServiceId] = useState<string>('');
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const [previewData, setPreviewData] = useState<{
-    subtotal: number;
-    discountAmount: number;
-    bulkDiscountAmount: number;
-    shippingFee: number;
-    vatAmount: number;
-    totalAmount: number;
-    coupon_code: string | null;
-    shippingOptions: CheckoutShippingOption[];
-    selectedShippingServiceId: string | null;
-    loyaltyRedemption: {
-      requested_points: number;
-      usable_points: number;
-      effective_points: number;
-      discount_amount: number;
-      max_discount_amount: number;
-      redemption_mode: string;
-    } | null;
-  } | null>(null);
-  const [appliedCoupon, setAppliedCoupon] = useState<string>('');
+  const [previewData, setPreviewData] = useState<CheckoutPreviewData | null>(null);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, setShowAuthModal } = useAuthStore();
@@ -118,7 +66,6 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     enabled: Boolean(user),
     retry: false,
   });
-  const loyaltyPoints = Number(loyaltyPointsInput) || 0;
   const selectedBulkDiscounts = useMemo(() => {
     const selectedIds = selectedItemIds ?? items.map((item) => item.id);
     const discountByCouponId = new Map<
@@ -143,275 +90,42 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const hasNonStackableBulkCoupon = selectedBulkDiscounts.some(
     (discount) => !discount.allow_coupon_stacking,
   );
+  const {
+    appliedCoupon,
+    appliedCouponDiscount,
+    isCouponApplying,
+    handleApplyCoupon,
+    rejectCoupon,
+  } = useCheckoutCoupon({
+    items,
+    selectedItemIds,
+    selectedBulkDiscounts,
+    hasNonStackableBulkCoupon,
+    getSelectedSubtotalPrice,
+  });
   const hasCouponApplied = Boolean(appliedCoupon) || Boolean(previewData?.coupon_code);
-  const canUseLoyalty =
-    Boolean(user) &&
-    Boolean(loyaltyData?.setting.is_enabled) &&
-    Boolean(loyaltyData?.is_enabled_for_customer) &&
-    (loyaltyData?.balance ?? 0) >=
-      Number(loyaltyData?.setting.min_points_to_redeem ?? Number.POSITIVE_INFINITY) &&
-    (!hasCouponApplied || Boolean(loyaltyData?.setting.allow_coupon_stacking)) &&
-    !hasNonStackableBulkLoyalty;
-  const loyaltyLimit = useMemo(() => {
-    if (!loyaltyData?.setting) {
-      return {
-        maxPointsNeeded: 0,
-        maxAllowedPoints: 0,
-        isCappedByStoreLimit: false,
-        maxDiscount: 0,
-        maxPercent: 0,
-      };
-    }
-
-    const balance = loyaltyData.balance ?? 0;
-
-    // 1. Get base subtotal before loyalty. Before address preview exists, use local cart totals
-    // so loyalty can be estimated immediately.
-    const subtotal = previewData ? previewData.subtotal : getSelectedSubtotalPrice();
-
-    // 2. Discounts already applied before loyalty
-    const appliedDiscount = previewData
-      ? Math.max(
-          0,
-          previewData.discountAmount - (previewData.loyaltyRedemption?.discount_amount ?? 0),
-        )
-      : getSelectedDiscountAmount() + appliedCouponDiscount;
-    const baseSubtotal = Math.max(0, subtotal - appliedDiscount);
-
-    // 3. Determine Base Amount explicitly based on Admin Settings
-    const shippingFee = previewData ? previewData.shippingFee : 0;
-    const redemptionMode = loyaltyData.setting.redemption_mode;
-
-    let baseAmount = baseSubtotal; // Default fallback
-    if (redemptionMode === 'ORDER_DISCOUNT') {
-      baseAmount = baseSubtotal + shippingFee;
-    } else if (redemptionMode === 'PRODUCT_SUBTOTAL') {
-      baseAmount = baseSubtotal;
-    }
-
-    // 4. Max discount amount
-    const maxPercent = loyaltyData.setting.max_redeem_percent ?? 0;
-    const maxDiscount = baseAmount * (maxPercent / 100);
-
-    // 5. Max useful points
-    const pointValue = Number(loyaltyData.setting.point_value) || 0.01;
-    const maxPointsNeeded = pointValue > 0 ? Math.floor(maxDiscount / pointValue) : 0;
-
-    // 6. Cap by total user balance
-    const maxAllowedPoints = Math.min(balance, maxPointsNeeded);
-    const isCappedByStoreLimit = maxPointsNeeded < balance;
-
-    return {
-      maxPointsNeeded,
-      maxAllowedPoints,
-      isCappedByStoreLimit,
-      maxDiscount,
-      maxPercent,
-    };
-  }, [
+  const {
+    loyaltyPointsInput,
+    isLoyaltyOpen,
+    setIsLoyaltyOpen,
+    loyaltyPoints,
+    canUseLoyalty,
+    loyaltyLimit,
+    localLoyaltyDiscount,
+    handleLoyaltyPointsChange,
+    handleUseAllLoyaltyPoints,
+    handleClearLoyaltyPoints,
+    rejectLoyalty,
+  } = useCheckoutLoyalty({
+    user,
     loyaltyData,
     previewData,
+    appliedCouponDiscount,
+    hasCouponApplied,
+    hasNonStackableBulkLoyalty,
     getSelectedSubtotalPrice,
     getSelectedDiscountAmount,
-    appliedCouponDiscount,
-  ]);
-
-  const estimateLoyaltyDiscount = useCallback(
-    (points: number) => {
-      if (!canUseLoyalty || !loyaltyData?.setting || points <= 0) {
-        return 0;
-      }
-
-      if (points < Number(loyaltyData.setting.min_points_to_redeem ?? 0)) {
-        return 0;
-      }
-
-      const pointValue = Number(loyaltyData.setting.point_value) || 0.01;
-      const estimatedDiscount = points * pointValue;
-
-      return Math.round(Math.min(estimatedDiscount, loyaltyLimit.maxDiscount) * 100) / 100;
-    },
-    [canUseLoyalty, loyaltyData?.setting, loyaltyLimit.maxDiscount],
-  );
-
-  const localLoyaltyDiscount = useMemo(
-    () => estimateLoyaltyDiscount(loyaltyPoints),
-    [estimateLoyaltyDiscount, loyaltyPoints],
-  );
-
-  const handleLoyaltyPointsChange = (value: string) => {
-    if (!value) {
-      setLoyaltyPointsInput('');
-      return;
-    }
-
-    const points = Math.max(0, Math.floor(Number(value) || 0));
-    setLoyaltyPointsInput(String(Math.min(points, loyaltyLimit.maxAllowedPoints)));
-  };
-
-  const showLoyaltyAppliedToast = useCallback((points: number, discount: number) => {
-    if (points <= 0 || discount <= 0) {
-      return;
-    }
-
-    prevLoyaltyToastRef.current = `${points}:${discount}`;
-    toast.success(`${points.toLocaleString()} loyalty points applied.`, {
-      description: `Estimated discount: £${discount.toFixed(2)}.`,
-    });
-  }, []);
-
-  const handleUseAllLoyaltyPoints = () => {
-    const points = loyaltyLimit.maxAllowedPoints;
-    const discount = estimateLoyaltyDiscount(points);
-
-    setLoyaltyPointsInput(String(points));
-    showLoyaltyAppliedToast(points, discount);
-  };
-
-  const handleClearLoyaltyPoints = () => {
-    if (!loyaltyPointsInput) {
-      return;
-    }
-
-    setLoyaltyPointsInput('');
-    prevLoyaltyToastRef.current = '';
-    toast.success('Loyalty points removed.');
-  };
-
-  const getApiErrorMessage = (error: unknown, fallback: string) => {
-    const err = error as {
-      response?: { data?: { error?: { message?: string }; message?: string } };
-      message?: string;
-    };
-
-    return (
-      err.response?.data?.error?.message || err.response?.data?.message || err.message || fallback
-    );
-  };
-
-  const calculateValidatedCouponDiscount = (validationData: {
-    coupon?: {
-      type?: string;
-      rule_type?: string;
-      discount_value?: number | string;
-      max_discount?: number | string | null;
-      quantity_tiers?: Array<{
-        min_quantity: number;
-        discount_value: number | string;
-        max_discount?: number | string | null;
-      }>;
-    };
-    applicable_subtotal?: number | string;
-    applicable_quantity?: number;
-  }) => {
-    const coupon = validationData.coupon;
-    if (!coupon) return 0;
-
-    const applicableSubtotal = Number(
-      validationData.applicable_subtotal ?? getSelectedSubtotalPrice(),
-    );
-    let discountValue = Number(coupon.discount_value ?? 0);
-    let maxDiscount = coupon.max_discount != null ? Number(coupon.max_discount) : null;
-
-    if (coupon.rule_type === 'QUANTITY_TIER') {
-      const tier = [...(coupon.quantity_tiers ?? [])]
-        .sort((a, b) => b.min_quantity - a.min_quantity)
-        .find((item) => item.min_quantity === (validationData.applicable_quantity ?? 0));
-
-      if (tier) {
-        discountValue = Number(tier.discount_value);
-        maxDiscount = tier.max_discount != null ? Number(tier.max_discount) : null;
-      }
-    }
-
-    let discount = 0;
-    if (coupon.type === 'PERCENTAGE') {
-      discount = applicableSubtotal * (discountValue / 100);
-      if (maxDiscount != null) {
-        discount = Math.min(discount, maxDiscount);
-      }
-    } else if (coupon.type === 'FIXED') {
-      discount = discountValue;
-    }
-
-    return Math.round(Math.min(discount, applicableSubtotal) * 100) / 100;
-  };
-
-  const handleApplyCoupon = async (code: string) => {
-    const nextCode = code.trim();
-
-    if (!nextCode) {
-      toast.error('Enter a coupon code.');
-      return;
-    }
-
-    if (appliedCoupon && appliedCoupon.toLowerCase() === nextCode.toLowerCase()) {
-      toast.success(`Coupon "${nextCode}" is already applied.`);
-      return;
-    }
-
-    if (hasNonStackableBulkCoupon) {
-      toast.error('Coupon codes cannot be combined with the selected quantity discount.');
-      return;
-    }
-
-    const selectedIds = selectedItemIds ?? items.map((item) => item.id);
-    const selectedItems = items.filter((item) => selectedIds.includes(item.id));
-    const duplicateBulkDiscount = selectedBulkDiscounts.find(
-      (discount) => discount.code.toLowerCase() === nextCode.toLowerCase(),
-    );
-
-    if (duplicateBulkDiscount) {
-      toast.error(`Coupon "${nextCode}" is already applied as a quantity discount.`);
-      return;
-    }
-
-    if (!selectedItems.length) {
-      toast.error('Select at least one item before applying a coupon.');
-      return;
-    }
-
-    setIsCouponApplying(true);
-
-    try {
-      const response = await couponApi.validate({
-        code: nextCode,
-        subtotal: getSelectedSubtotalPrice(),
-        items: selectedItems.map((item) => ({
-          product_id: item.product_id,
-          category_id: item.category_id ?? '',
-          quantity: item.quantity,
-          total_price: item.line_subtotal,
-        })),
-      });
-      const validationData = response.data.data ?? response.data;
-
-      setAppliedCoupon(nextCode);
-      setAppliedCouponDiscount(calculateValidatedCouponDiscount(validationData));
-      toast.success(`Coupon "${nextCode}" applied!`);
-    } catch (error: unknown) {
-      toast.error(getApiErrorMessage(error, 'Could not apply coupon.'));
-      setAppliedCoupon('');
-      setAppliedCouponDiscount(0);
-    } finally {
-      setIsCouponApplying(false);
-    }
-  };
-
-  useEffect(() => {
-    if (hasNonStackableBulkCoupon && appliedCoupon) {
-      setAppliedCoupon('');
-      setAppliedCouponDiscount(0);
-      toast.error('Coupon removed because it cannot be combined with this quantity discount.');
-    }
-
-    if (hasNonStackableBulkLoyalty && loyaltyPointsInput) {
-      setLoyaltyPointsInput('');
-      toast.error(
-        'Loyalty points removed because they cannot be combined with this quantity discount.',
-      );
-    }
-  }, [hasNonStackableBulkCoupon, hasNonStackableBulkLoyalty, appliedCoupon, loyaltyPointsInput]);
+  });
 
   const {
     register,
@@ -493,139 +207,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       : !isAddressReadyForPreview
         ? 'Points can be entered now. Final discount will update after delivery details are complete.'
         : null;
-  const prevCouponRef = useRef<string>('');
-  const prevLoyaltyToastRef = useRef<string>('');
-
-  useEffect(() => {
-    if (!loyaltyPointsInput || localLoyaltyDiscount <= 0 || loyaltyPoints <= 0) {
-      prevLoyaltyToastRef.current = '';
-      return;
-    }
-
-    const toastKey = `${loyaltyPoints}:${localLoyaltyDiscount}`;
-    if (prevLoyaltyToastRef.current === toastKey) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      prevLoyaltyToastRef.current = toastKey;
-      toast.success(`${loyaltyPoints.toLocaleString()} loyalty points applied.`, {
-        description: `Estimated discount: £${localLoyaltyDiscount.toFixed(2)}.`,
-      });
-    }, 600);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [loyaltyPointsInput, loyaltyPoints, localLoyaltyDiscount]);
-
-  useEffect(() => {
-    let isActive = true;
-
-    const fetchPreview = async () => {
-      if (!mounted) return;
-
-      const validSelectedIds = (selectedItemIds || []).filter((id) =>
-        items.some((item) => item.id === id),
-      );
-      const cartItemIds =
-        validSelectedIds.length > 0 ? validSelectedIds : items.map((item) => item.id);
-
-      if (cartItemIds.length === 0) return;
-
-      const previewData = previewFormData as CheckoutFormData;
-
-      if (!isPreviewAddressComplete(previewData)) {
-        setPreviewData(null);
-        setSelectedShippingServiceId('');
-        setIsPreviewLoading(false);
-        return;
-      }
-
-      setIsPreviewLoading(true);
-
-      try {
-        const payload = {
-          selected_item_ids: cartItemIds,
-          coupon_code: appliedCoupon || undefined,
-          loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
-          shipping_service_id: selectedShippingServiceId || undefined,
-          ...buildPreviewAddressPayload(previewData),
-        };
-
-        const response = await paymentApi.previewCheckout(payload);
-        if (isActive && response.data.success) {
-          const nextPreviewData = response.data.data;
-          setPreviewData(nextPreviewData);
-
-          const nextOptions = nextPreviewData.shippingOptions || [];
-          const selectedStillAvailable = nextOptions.some(
-            (option) => option.service.id === selectedShippingServiceId,
-          );
-          if (!selectedShippingServiceId || !selectedStillAvailable) {
-            setSelectedShippingServiceId(nextPreviewData.selectedShippingServiceId || '');
-          }
-
-          prevCouponRef.current = response.data.data.coupon_code ?? prevCouponRef.current;
-        }
-      } catch (error: unknown) {
-        console.error('[Checkout] Preview error:', error);
-
-        if (!isActive) {
-          return;
-        }
-
-        if (isSilentAuthError(error)) {
-          return;
-        }
-
-        if (appliedCoupon && appliedCoupon !== prevCouponRef.current) {
-          interface ApiError {
-            response?: {
-              data?: {
-                message?: string;
-                error?: { message?: string };
-              };
-            };
-            message?: string;
-          }
-
-          const err = error as ApiError;
-          const message =
-            err.response?.data?.error?.message ||
-            err.response?.data?.message ||
-            err.message ||
-            'Could not apply coupon.';
-          toast.error(message);
-          setAppliedCoupon('');
-        }
-
-        if (loyaltyPoints > 0) {
-          const err = error as {
-            response?: { data?: { error?: { message?: string }; message?: string } };
-            message?: string;
-          };
-          const message =
-            err.response?.data?.error?.message ||
-            err.response?.data?.message ||
-            err.message ||
-            'Could not apply loyalty points.';
-          toast.error(message);
-          setLoyaltyPointsInput('');
-        }
-      } finally {
-        if (isActive) {
-          setIsPreviewLoading(false);
-          prevCouponRef.current = appliedCoupon;
-        }
-      }
-    };
-
-    const timeoutId = window.setTimeout(fetchPreview, 700);
-
-    return () => {
-      isActive = false;
-      window.clearTimeout(timeoutId);
-    };
-  }, [
+  useCheckoutPreview({
     mounted,
     selectedItemIds,
     items,
@@ -633,8 +215,13 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     previewFormData,
     canUseLoyalty,
     loyaltyPoints,
+    setPreviewData,
+    setIsPreviewLoading,
     selectedShippingServiceId,
-  ]);
+    setSelectedShippingServiceId,
+    onCouponRejected: rejectCoupon,
+    onLoyaltyRejected: rejectLoyalty,
+  });
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     // 1. Validate loyalty points minimum before proceeding
