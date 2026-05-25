@@ -74,7 +74,7 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
         </div>
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
           <p className="text-2xl font-bold text-emerald-600">
-            £{Number(refund.refund_amount).toFixed(2)}
+            Total Refund: £{Number(refund.refund_amount).toFixed(2)}
           </p>
           {refund.status === 'MANUAL_REVIEW' && (
             <Button
@@ -141,10 +141,10 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
                             <p className="mt-2 text-sm text-muted-foreground">{item.reason}</p>
                           ) : null}
                         </div>
-                        <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                           <div className="rounded-lg bg-muted/40 px-3 py-2">
                             <p className="font-semibold uppercase tracking-widest text-muted-foreground">
-                              Qty
+                              Quantity
                             </p>
                             <p className="mt-1 font-bold">
                               {item.quantity}
@@ -183,7 +183,7 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
                           Product
                         </th>
                         <th className="px-6 py-3 text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                          Qty
+                          Quantity
                         </th>
                         <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                           Amount

@@ -198,6 +198,24 @@ export interface GlobalOrderStats {
   refunded: number;
 }
 
+export interface OrderRefundStats {
+  total: number;
+  total_amount: number;
+  pending: number;
+  processing: number;
+  manual_review: number;
+  completed: number;
+  failed: number;
+  full: number;
+  partial: number;
+  active: number;
+  active_amount: number;
+  completed_amount: number;
+  failed_amount: number;
+  by_status: Record<OrderRefundStatus, { count: number; amount: number }>;
+  by_type: Record<OrderRefundType, { count: number; amount: number }>;
+}
+
 export interface PaginatedOrdersResponse {
   success: boolean;
   data: Order[];

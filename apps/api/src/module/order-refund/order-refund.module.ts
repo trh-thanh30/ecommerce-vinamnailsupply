@@ -11,6 +11,7 @@ import { OrderRefundService } from './order-refund.service';
 import { OrderRefundRepository } from './repository/order-refund.repository';
 import { ConfirmManualRefundUseCase } from './use-cases/confirm-manual-refund.use-case';
 import { GenerateOrderRefundUseCase } from './use-cases/generate-order-refund.usecase';
+import { ListOrderRefundStatsUseCase } from './use-cases/list-order-refund-stats.use-case';
 import { RefundOutOfStockUseCase } from './use-cases/refund-out-of-stock.use-case';
 import { RetryRefundUseCase } from './use-cases/retry-refund.use-case';
 
@@ -23,6 +24,7 @@ import { RetryRefundUseCase } from './use-cases/retry-refund.use-case';
     RefundOutOfStockUseCase,
     ConfirmManualRefundUseCase,
     GenerateOrderRefundUseCase,
+    ListOrderRefundStatsUseCase,
     RetryRefundUseCase,
     RefundHelper,
     {

@@ -4,6 +4,7 @@ import {
   type OrderQueryParams,
   type OrderRefundQueryParams,
   type OrderRefund,
+  type OrderRefundStats,
   type GlobalOrderStats,
   type OrderStatus,
   type PaginatedOrdersResponse,
@@ -22,6 +23,7 @@ export const orderKeys = {
   refunds: (order_code: string) => [...orderKeys.detail(order_code), 'refunds'] as const,
   refundLists: () => [...orderKeys.all, 'refund-list'] as const,
   refundList: (params?: OrderRefundQueryParams) => [...orderKeys.refundLists(), params] as const,
+  refundStats: () => [...orderKeys.all, 'refund-stats'] as const,
   refundDetails: () => [...orderKeys.all, 'refund-detail'] as const,
   refundDetail: (refund_ref: string) => [...orderKeys.refundDetails(), refund_ref] as const,
 };
@@ -104,6 +106,11 @@ export const orderApi = {
 
   getRefundByRef: async (refund_ref: string): Promise<OrderRefund> => {
     const { data } = await http.get<{ data: OrderRefund }>(`/order/admin/refunds/${refund_ref}`);
+    return data.data;
+  },
+
+  getRefundStats: async (): Promise<OrderRefundStats> => {
+    const { data } = await http.get<{ data: OrderRefundStats }>('/order/admin/refunds/stats');
     return data.data;
   },
 

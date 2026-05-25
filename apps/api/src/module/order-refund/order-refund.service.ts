@@ -4,6 +4,7 @@ import { RetryRefundUseCase } from 'app/module/order-refund/use-cases/retry-refu
 import { FullRefundDto, PartialRefundDto } from './dto/order-refund.dto';
 import { OrderRefundRepository } from './repository/order-refund.repository';
 import { ConfirmManualRefundUseCase } from './use-cases/confirm-manual-refund.use-case';
+import { ListOrderRefundStatsUseCase } from './use-cases/list-order-refund-stats.use-case';
 import { RefundOutOfStockUseCase } from './use-cases/refund-out-of-stock.use-case';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class OrderRefundService {
     private readonly confirmManualRefundUseCase: ConfirmManualRefundUseCase,
     private readonly orderRefundRepository: OrderRefundRepository,
     private readonly retryRefundUseCase: RetryRefundUseCase,
+    private readonly listOrderRefundStatsUseCase: ListOrderRefundStatsUseCase,
   ) {}
 
   fullOutOfStock(orderCode: string, dto: FullRefundDto, processedBy?: string) {
@@ -49,6 +51,10 @@ export class OrderRefundService {
     sort?: 'asc' | 'desc';
   }) {
     return this.refundOutOfStockUseCase.listAll(query);
+  }
+
+  getStats() {
+    return this.listOrderRefundStatsUseCase.execute();
   }
 
   findByIdOrCode(refundIdOrCode: string) {

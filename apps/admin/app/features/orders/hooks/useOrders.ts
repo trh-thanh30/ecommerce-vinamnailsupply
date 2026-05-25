@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderApi, orderKeys } from '../api/order.api';
 import { type OrderQueryParams, type OrderRefundQueryParams, type OrderStatus } from '@repo/shared';
+import { useRef } from 'react';
+
+const REFUND_POLL_INTERVAL_MS = 5000;
+const REFUND_POLL_TIMEOUT_MS = 2 * 60 * 1000;
+const ACTIVE_REFUND_STATUSES = new Set(['PENDING', 'PROCESSING']);
+
+const isActiveRefundStatus = (status?: string | null) =>
+  Boolean(status && ACTIVE_REFUND_STATUSES.has(status));
+
+const isRefundPollingTimedOut = (startedAt: number | null) =>
+  startedAt !== null && Date.now() - startedAt >= REFUND_POLL_TIMEOUT_MS;
 
 /**
  * Hook to manage orders list with filters and pagination
@@ -65,17 +76,60 @@ export const useOrderRefunds = (order_code: string) => {
 };
 
 export const useOrderRefundList = (params?: OrderRefundQueryParams) => {
+  const pollingStartedAtRef = useRef<number | null>(null);
+
   return useQuery({
     queryKey: orderKeys.refundList(params),
     queryFn: () => orderApi.getAllRefunds(params),
+    refetchInterval: (query) => {
+      const hasActiveRefund = query.state.data?.data?.some((refund) =>
+        isActiveRefundStatus(refund.status),
+      );
+
+      if (!hasActiveRefund) {
+        pollingStartedAtRef.current = null;
+        return false;
+      }
+
+      pollingStartedAtRef.current ??= Date.now();
+
+      if (isRefundPollingTimedOut(pollingStartedAtRef.current)) {
+        return false;
+      }
+
+      return REFUND_POLL_INTERVAL_MS;
+    },
+  });
+};
+
+export const useOrderRefundStats = () => {
+  return useQuery({
+    queryKey: orderKeys.refundStats(),
+    queryFn: () => orderApi.getRefundStats(),
   });
 };
 
 export const useOrderRefundDetail = (refund_ref: string) => {
+  const pollingStartedAtRef = useRef<number | null>(null);
+
   return useQuery({
     queryKey: orderKeys.refundDetail(refund_ref),
     queryFn: () => orderApi.getRefundByRef(refund_ref),
     enabled: !!refund_ref,
+    refetchInterval: (query) => {
+      if (!isActiveRefundStatus(query.state.data?.status)) {
+        pollingStartedAtRef.current = null;
+        return false;
+      }
+
+      pollingStartedAtRef.current ??= Date.now();
+
+      if (isRefundPollingTimedOut(pollingStartedAtRef.current)) {
+        return false;
+      }
+
+      return REFUND_POLL_INTERVAL_MS;
+    },
   });
 };
 
@@ -100,6 +154,7 @@ export const useFullRefundOutOfStock = () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
       queryClient.invalidateQueries({ queryKey: orderKeys.refunds(order_code) });
       queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
     },
   });
 };
@@ -129,6 +184,7 @@ export const usePartialRefundOutOfStock = () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
       queryClient.invalidateQueries({ queryKey: orderKeys.refunds(order_code) });
       queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
     },
   });
 };
@@ -141,6 +197,7 @@ export const useConfirmManualRefund = () => {
     onSuccess: (_, refund_id) => {
       queryClient.invalidateQueries({ queryKey: orderKeys.all });
       queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
       queryClient.invalidateQueries({ queryKey: orderKeys.refundDetail(refund_id) });
     },
   });
@@ -154,6 +211,7 @@ export const useRetryStripeRefund = () => {
     onSuccess: (_, refund_ref) => {
       queryClient.invalidateQueries({ queryKey: orderKeys.all });
       queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
       queryClient.invalidateQueries({ queryKey: orderKeys.refundDetail(refund_ref) });
     },
   });

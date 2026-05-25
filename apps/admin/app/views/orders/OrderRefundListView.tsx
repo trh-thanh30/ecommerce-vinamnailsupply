@@ -4,6 +4,7 @@ import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
 import { RefundStatusBadge, RefundTypeBadge } from '@/app/features/orders/components/RefundBadges';
+import { OrderRefundStats } from '@/app/features/orders/components/OrderRefundStats';
 import { useOrderRefundList } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
@@ -197,6 +198,8 @@ export function OrderRefundListView() {
             </Button>
           </div>
         </div>
+
+        <OrderRefundStats />
 
         <DataTableCard
           searchQuery={searchQuery ?? undefined}

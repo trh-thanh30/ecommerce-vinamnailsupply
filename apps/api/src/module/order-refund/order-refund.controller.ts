@@ -55,6 +55,12 @@ export class OrderRefundController {
     );
   }
 
+  @Get('admin/refunds/stats')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async getRefundStatsAdmin() {
+    return this.orderRefundService.getStats();
+  }
+
   @Get('admin/refunds/:refund_ref')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async findRefundAdmin(@Param('refund_ref') refundRef: string) {
