@@ -162,6 +162,7 @@ main() {
   load_config
   mkdir -p "$BACKUP_DIR"
   touch "$LOG_FILE"
+  exec > >(tee -a "$LOG_FILE") 2>&1
 
   if backup_database; then
     cleanup_old_backups
@@ -173,4 +174,4 @@ main() {
   fi
 }
 
-main "$@" 2>&1 | tee -a "$LOG_FILE"
+main "$@"
