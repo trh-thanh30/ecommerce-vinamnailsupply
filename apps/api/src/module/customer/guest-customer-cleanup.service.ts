@@ -14,7 +14,10 @@ export class GuestCustomerCleanupService {
     private readonly telegramService: CustomerCleanupTelegramService,
   ) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  @Cron(CronExpression.EVERY_DAY_AT_3AM, {
+    name: 'cleanupInactiveGuests',
+    timeZone: process.env.TZ || 'Europe/London',
+  })
   async cleanupInactiveGuests() {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - GUEST_CUSTOMER_TTL_DAYS);
