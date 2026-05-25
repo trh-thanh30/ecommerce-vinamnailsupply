@@ -15,6 +15,7 @@ import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
+import { useWishlist } from '@/app/hooks/useWishlist';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -32,6 +33,7 @@ export function ProductCardItem({
   className = '',
 }: ProductCardItemProps) {
   const { id, images, slug, name, category_name, is_featured } = product;
+  const { items: wishlistItems, isInWishlist } = useWishlist();
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
@@ -69,6 +71,16 @@ export function ProductCardItem({
   const showVatLabel = hasProductVat(product);
   const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
   const badgeText = hasDiscount ? 'SALE' : isNew ? 'NEW' : null;
+  const isWishlisted =
+    product.is_wishlist ||
+    isInWishlist(id, variantId) ||
+    wishlistItems.some((item) => item.product_id === id);
+  const wishlistButtonClass = cn(
+    'absolute top-3 right-3 z-10 opacity-100 transition-all duration-300',
+    isWishlisted
+      ? 'md:opacity-100 md:scale-100'
+      : 'md:opacity-0 md:group-hover:opacity-100 md:scale-90 md:group-hover:scale-100',
+  );
 
   if (variant === 'list') {
     return (
@@ -111,8 +123,8 @@ export function ProductCardItem({
       >
         {badgeText && <SaleBtn text={badgeText} />}
 
-        {/* Wishlist Button - Visible on mobile, hover on desktop */}
-        <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:scale-90 md:group-hover:scale-100">
+        {/* Wishlist Button - always visible when already wishlisted */}
+        <div className={wishlistButtonClass}>
           <AddToWishlistButton
             product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
             variant="minimal"
@@ -226,7 +238,7 @@ export function ProductCardItem({
           )}
 
           {variant !== 'simple' && (
-            <div className="absolute top-3 right-3 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 md:scale-90 md:group-hover:scale-100">
+            <div className={wishlistButtonClass}>
               <AddToWishlistButton
                 product={{
                   id,

@@ -67,6 +67,7 @@ export interface Product {
   tags: { name: string }[];
   status: ProductStatus;
   is_featured: boolean;
+  is_wishlist?: boolean;
   view_count: number;
   sold_count: number;
   category_id: string;
