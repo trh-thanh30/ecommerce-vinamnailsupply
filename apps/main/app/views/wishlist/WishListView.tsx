@@ -243,6 +243,8 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
                       brand_name: item.product?.brand_name,
                       base_price: item.price,
                       sale_price: item.price,
+                      quantity: item.product?.quantity ?? 0,
+                      variants: [],
                     } as unknown as Product
                   }
                 />
