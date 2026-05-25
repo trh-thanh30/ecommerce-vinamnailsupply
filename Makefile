@@ -276,9 +276,9 @@ script-health-prod:
 	./scripts/health-check-prod.sh
 
 # Docker Hub deployment commands
-.PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-generate deploy-migrate deploy-seed deploy-prune docker-login docker-pull-images
-.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-generate prod-migrate prod-seed prod-deploy prod-deploy-safe prod-prune prod-shell prod-status prod-health
-.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-generate vps-migrate vps-migrate-reset vps-seed vps-deploy vps-deploy-safe vps-prune vps-shell vps-status vps-health
+.PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-generate deploy-migrate deploy-seed deploy-backup deploy-prune docker-login docker-pull-images
+.PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-generate prod-migrate prod-seed prod-deploy prod-deploy-safe prod-backup prod-prune prod-shell prod-status prod-health
+.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-generate vps-migrate vps-migrate-reset vps-seed vps-deploy vps-deploy-safe vps-backup vps-prune vps-shell vps-status vps-health
 .PHONY: down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
@@ -329,6 +329,9 @@ deploy-pull:
 deploy-safe:
 	DEPLOY_ENV_FILE=$(DEPLOY_ENV_FILE) DEPLOY_COMPOSE_FILE=$(DEPLOY_COMPOSE_FILE) sh ./scripts/vps-deploy-safe.sh
 
+deploy-backup:
+	ENV_FILE=$(DEPLOY_ENV_FILE) COMPOSE_FILE=$(DEPLOY_COMPOSE_FILE) BACKUP_LABEL=$${BACKUP_LABEL:-manual} bash ./scripts/backup-production.sh
+
 # Short aliases for production Docker Hub deployment flow
 prod-login: docker-login
 
@@ -355,6 +358,8 @@ prod-seed: deploy-seed
 prod-deploy: deploy-pull
 
 prod-deploy-safe: deploy-safe
+
+prod-backup: deploy-backup
 
 prod-prune: deploy-prune
 
@@ -420,6 +425,9 @@ vps-deploy:
 
 vps-deploy-safe:
 	$(MAKE) prod-deploy-safe DEPLOY_ENV_FILE=.env
+
+vps-backup:
+	$(MAKE) prod-backup DEPLOY_ENV_FILE=.env
 
 vps-prune:
 	$(MAKE) prod-prune DEPLOY_ENV_FILE=.env
