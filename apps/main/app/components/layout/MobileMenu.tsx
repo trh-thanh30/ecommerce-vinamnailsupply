@@ -444,8 +444,8 @@ export default function MobileMenu() {
                 </nav>
 
                 <div className="p-6 border-t border-gray-100 bg-zinc-50 mt-auto">
-                  <p className="text-xs text-primary-400 text-center uppercase tracking-[0.2em] font-semibold">
-                    Ecommerce Base
+                  <p className="text-xs text-primary-400 text-center uppercase tracking-[0.4em] font-semibold">
+                    Vinamnailsupply
                   </p>
                 </div>
               </div>
