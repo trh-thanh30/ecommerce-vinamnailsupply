@@ -92,7 +92,13 @@ export class ProductController {
       allowGetBetweenDate: true,
       defaultSortBy: 'created_at',
       defaultSort: 'desc',
-      allowedSortBy: ['created_at', 'name', 'base_price', 'view_count'],
+      allowedSortBy: [
+        'created_at',
+        'name',
+        'base_price',
+        'sale_price',
+        'view_count',
+      ],
       searchBy: ['name', 'description', 'sku', 'category_name', 'brand_name'],
       searchKey: 'q',
       rangeFields: ['base_price'],
@@ -120,6 +126,7 @@ export class ProductController {
         has_brand: z
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
+        on_sale: z.preprocess((val) => val === 'true', z.boolean()).optional(),
       }),
     })
     query: FilterParseResult<any>,

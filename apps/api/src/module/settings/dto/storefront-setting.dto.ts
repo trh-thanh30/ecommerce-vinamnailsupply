@@ -1,9 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
+  ArrayMaxSize,
+  ArrayMinSize,
   IsBoolean,
   IsIn,
   IsInt,
+  MinLength,
   IsOptional,
   IsString,
   Max,
@@ -111,6 +114,56 @@ class StorefrontHeroBannerDto {
   is_active?: boolean;
 }
 
+class StorefrontCampaignBannerDto {
+  @IsString()
+  @MaxLength(80)
+  id: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  image_url: string;
+
+  @IsString()
+  @MaxLength(160)
+  alt_text: string;
+
+  @IsString()
+  @MaxLength(500)
+  href: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+}
+
+class StorefrontMiniBannerDto {
+  @IsString()
+  @MaxLength(80)
+  id: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  image_url: string;
+
+  @IsString()
+  @MaxLength(160)
+  title: string;
+
+  @IsString()
+  @MaxLength(300)
+  description: string;
+
+  @IsString()
+  @MaxLength(500)
+  href: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+}
+
 export class UpdateStorefrontSettingDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 60 })
   @IsInt()
@@ -138,6 +191,24 @@ export class UpdateStorefrontSettingDto {
   @Type(() => StorefrontHeroBannerDto)
   @IsOptional()
   hero_banners?: StorefrontHeroBannerDto[];
+
+  @ApiPropertyOptional({ type: [StorefrontCampaignBannerDto] })
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(2)
+  @ValidateNested({ each: true })
+  @Type(() => StorefrontCampaignBannerDto)
+  @IsOptional()
+  campaign_banners?: StorefrontCampaignBannerDto[];
+
+  @ApiPropertyOptional({ type: [StorefrontMiniBannerDto] })
+  @IsArray()
+  @ArrayMinSize(3)
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => StorefrontMiniBannerDto)
+  @IsOptional()
+  mini_banners?: StorefrontMiniBannerDto[];
 
   @ApiPropertyOptional()
   @ValidateNested()

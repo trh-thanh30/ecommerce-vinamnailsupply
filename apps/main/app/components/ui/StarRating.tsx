@@ -39,6 +39,9 @@ export default function StarRating({
         key={i}
         type="button"
         disabled={!interactive}
+        aria-label={
+          interactive ? `Rate ${starValue} out of ${max}` : `${starValue} out of ${max} stars`
+        }
         className={cn(
           'p-0.5 transition-all duration-200',
           interactive && 'hover:scale-150 hover:brightness-110 cursor-pointer',

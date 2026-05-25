@@ -2,7 +2,6 @@
 
 import { shippingApi } from '@/app/api/shipping.api';
 import { useCart } from '@/app/hooks/useCart';
-import { cn } from '@/lib/utils';
 import { calculateIncludedVat } from '@repo/shared';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
@@ -15,6 +14,7 @@ export default function OrderReview({
   appliedCouponDiscount = 0,
   loyaltyDiscount = 0,
   loyaltyPoints = 0,
+  shippingDestinationLabel,
 }: {
   previewData?: {
     subtotal: number;
@@ -34,6 +34,7 @@ export default function OrderReview({
   appliedCouponDiscount?: number;
   loyaltyDiscount?: number;
   loyaltyPoints?: number;
+  shippingDestinationLabel?: string;
 }) {
   const { items, selectedItemIds, getSelectedSubtotalPrice, getSelectedDiscountAmount } = useCart();
 
@@ -86,7 +87,7 @@ export default function OrderReview({
               <div className="flex gap-4">
                 <div className="relative w-16 h-16 bg-white border border-zinc-100 overflow-hidden shrink-0 group-hover:border-zinc-200 transition-colors duration-300">
                   <Image
-                    src={item.image || 'https://placehold.co/200x200?text=No+Image'}
+                    src={item.image || '/images/placeholder.svg'}
                     alt={item.name}
                     fill
                     className="object-contain p-2 group-hover:scale-110 transition-transform duration-500"
@@ -128,12 +129,7 @@ export default function OrderReview({
         </div>
 
         {/* Summary Totals */}
-        <div
-          className={cn(
-            'space-y-4 pt-6 border-t border-zinc-100',
-            isPreviewLoading && 'animate-pulse opacity-50',
-          )}
-        >
+        <div className="space-y-4 pt-6 border-t border-zinc-100">
           <div className="flex justify-between text-xs font-medium text-zinc-500 uppercase tracking-widest">
             <span>Subtotal</span>
             <span className="text-base font-semibold text-gray-900">£{subtotal.toFixed(2)}</span>
@@ -176,14 +172,23 @@ export default function OrderReview({
                     £{previewData.shippingFee.toFixed(2)}
                   </p>
                 )
+              ) : isPreviewLoading ? (
+                <p className="text-[11px] text-zinc-400 font-medium italic">
+                  Calculating delivery...
+                </p>
               ) : (
                 <p className="text-[11px] text-zinc-400 font-medium italic">
                   Calculated after delivery address
                 </p>
               )}
-              {previewData && (
+              {previewData && shippingDestinationLabel && (
                 <p className="text-[11px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
-                  to United Kingdom
+                  to {shippingDestinationLabel}
+                </p>
+              )}
+              {previewData && isPreviewLoading && (
+                <p className="text-[10px] text-zinc-400 font-medium mt-1 uppercase tracking-tight">
+                  Updating...
                 </p>
               )}
             </div>
@@ -191,7 +196,7 @@ export default function OrderReview({
 
           {showVat && (
             <div className="flex justify-between text-xs font-medium text-zinc-500">
-              <span>VAT</span>
+              <span className="uppercase tracking-widest">Included VAT</span>
               <span className="text-base font-semibold text-gray-900">£{vatAmount.toFixed(2)}</span>
             </div>
           )}

@@ -186,6 +186,8 @@ export interface StorefrontSetting {
   home_latest_products_limit: number;
   header_category_ids: string[];
   hero_banners: StorefrontHeroBanner[];
+  campaign_banners: StorefrontCampaignBanner[];
+  mini_banners: StorefrontMiniBanner[];
   footer_config: StorefrontFooterConfig;
   created_at: Date | string;
   updated_at: Date | string;
@@ -196,6 +198,23 @@ export interface StorefrontHeroBanner {
   desktop_image_url: string;
   mobile_image_url: string;
   alt_text: string;
+  is_active: boolean;
+}
+
+export interface StorefrontCampaignBanner {
+  id: string;
+  image_url: string;
+  alt_text: string;
+  href: string;
+  is_active: boolean;
+}
+
+export interface StorefrontMiniBanner {
+  id: string;
+  image_url: string;
+  title: string;
+  description: string;
+  href: string;
   is_active: boolean;
 }
 
@@ -219,6 +238,50 @@ export const DEFAULT_STOREFRONT_HERO_BANNERS: StorefrontHeroBanner[] = [
     desktop_image_url: '/banner_2.jpg',
     mobile_image_url: '/mobile_banner_3.jpg',
     alt_text: 'Storefront banner 3',
+    is_active: true,
+  },
+];
+
+export const DEFAULT_STOREFRONT_CAMPAIGN_BANNERS: StorefrontCampaignBanner[] = [
+  {
+    id: 'default_campaign_1',
+    image_url: '/home/left-side-promo33.jpg',
+    alt_text: 'New arrivals',
+    href: '/new-product',
+    is_active: true,
+  },
+  {
+    id: 'default_campaign_2',
+    image_url: '/home/right-side-promo-new.jpg',
+    alt_text: 'New sales',
+    href: '/sale',
+    is_active: true,
+  },
+];
+
+export const DEFAULT_STOREFRONT_MINI_BANNERS: StorefrontMiniBanner[] = [
+  {
+    id: 'default_mini_1',
+    image_url: '/home/opi-infinite-shine.jpg',
+    title: 'OPI Infinite Shine 2',
+    description: 'Regular Polish, gel-like shine',
+    href: '#',
+    is_active: true,
+  },
+  {
+    id: 'default_mini_2',
+    image_url: '/home/cnd-treatment.jpeg',
+    title: 'Essential CND Care',
+    description: 'Strengthen, Nourish and Revive your nails!',
+    href: '#',
+    is_active: true,
+  },
+  {
+    id: 'default_mini_3',
+    image_url: '/home/sale-pedicre-chair-2-400x400-1.jpg',
+    title: 'Pedicure Chair Sale',
+    description: 'Extended sale on all Pedicure Chairs *while stocks last',
+    href: '#',
     is_active: true,
   },
 ];
@@ -257,10 +320,11 @@ export const DEFAULT_STOREFRONT_SETTING_VALUES = {
   home_latest_products_limit: 20,
   header_category_ids: [],
   hero_banners: DEFAULT_STOREFRONT_HERO_BANNERS,
+  campaign_banners: DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
+  mini_banners: DEFAULT_STOREFRONT_MINI_BANNERS,
   footer_config: DEFAULT_STOREFRONT_FOOTER_CONFIG,
 } satisfies Omit<StorefrontSetting, 'id' | 'created_at' | 'updated_at'>;
 
-export type UpdateStorefrontSettingPayload = Omit<
-  StorefrontSetting,
-  'id' | 'created_at' | 'updated_at'
+export type UpdateStorefrontSettingPayload = Partial<
+  Omit<StorefrontSetting, 'id' | 'created_at' | 'updated_at'>
 >;

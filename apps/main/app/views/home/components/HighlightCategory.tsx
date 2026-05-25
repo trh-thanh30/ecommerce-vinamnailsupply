@@ -15,19 +15,19 @@ const CATEGORIES: HighlightItem[] = [
   {
     name: 'Signature Gels',
     subtitle: 'SHOP THE CORE',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/cat-gel-polish.jpg',
+    image: '/home/cat-gel-polish.jpg',
     href: '/product-category/gel-polish',
   },
   {
     name: 'Artistry Tools',
     subtitle: 'WHETTING THE CRAFT',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/brush.jpg',
+    image: '/home/brush.jpg',
     href: '/product-category/nail-brushes',
   },
   {
     name: 'Care & Rituals',
     subtitle: 'SOOTHE THE SENSES',
-    image: 'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/hand-lotions.jpg',
+    image: '/home/hand-lotions.jpg',
     href: '/product-category/hand-body-lotions',
   },
 ];

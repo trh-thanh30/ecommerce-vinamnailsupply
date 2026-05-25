@@ -66,7 +66,11 @@ export default function ProductSidebar() {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full py-3 px-4 text-[11px] font-bold text-zinc-900 focus:outline-none placeholder:text-zinc-400 bg-transparent"
           />
-          <button className="bg-zinc-900 hover:bg-black p-3.5 text-white transition-colors duration-300 shrink-0">
+          <button
+            type="button"
+            className="bg-zinc-900 hover:bg-black p-3.5 text-white transition-colors duration-300 shrink-0"
+            aria-label="Search categories"
+          >
             <Search size={14} />
           </button>
         </div>

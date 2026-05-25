@@ -49,6 +49,7 @@ export function AddressCard({
               onClick={() => onEdit(address)}
               disabled={isLoading}
               className="p-2 text-zinc-400 cursor-pointer hover:text-primary-500 hover:bg-zinc-50 transition-all rounded-full"
+              aria-label="Edit address"
               title="Edit"
             >
               <Edit2 size={16} />
@@ -61,6 +62,7 @@ export function AddressCard({
                 <button
                   disabled={isLoading}
                   className="p-2 text-zinc-400 cursor-pointer hover:text-primary-500 hover:bg-zinc-50 transition-all rounded-full"
+                  aria-label="Delete address"
                   title="Delete"
                 >
                   <Trash2 size={16} />

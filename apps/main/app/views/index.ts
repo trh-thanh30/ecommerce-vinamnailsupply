@@ -6,6 +6,7 @@ export { default as CartView } from './cart/CartView';
 export { default as CheckOutView } from './checkout/CheckOutView';
 export { default as OrderSuccessView } from './order/OrderSuccessView';
 export { default as NewProductView } from './new-product/NewProductView';
+export { default as SaleProductView } from './sale/SaleProductView';
 export { default as ProductDetailView } from './product/ProductDetailView';
 export { default as ProductCategoryView } from './product-category/ProductCategoryView';
 export { default as CategoryView } from './product-category/CategoryView';

@@ -15,6 +15,10 @@ export default function OrderSuccessView() {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [orderCode, setOrderCode] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
+  const orderStatusHref =
+    orderCode && orderCode !== 'SUCCESSFUL'
+      ? `/profile/orders/${encodeURIComponent(orderCode)}`
+      : '/profile/orders';
 
   useEffect(() => {
     // Check for Stripe success or local session success
@@ -127,7 +131,7 @@ export default function OrderSuccessView() {
 
           <div className="space-y-4">
             <Link
-              href="/profile/orders"
+              href={orderStatusHref}
               onClick={handleManualNavigate}
               className="group flex items-center justify-between p-4 border border-zinc-100 hover:border-zinc-100 transition-all duration-300"
             >

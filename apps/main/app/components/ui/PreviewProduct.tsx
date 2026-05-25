@@ -36,7 +36,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
 
   const { data: product, isLoading, error } = useProductBySlug(isOpen ? slug : null);
 
-  const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
+  const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
   const [activeImage, setActiveImage] = useState(PLACEHOLDER_IMAGE);
 
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
@@ -184,6 +184,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
           type="button"
           onClick={onClose}
           className="absolute right-4 top-4 z-50 p-1.5 bg-white rounded-full text-zinc-900 hover:bg-zinc-100 transition-all active:scale-95 border border-zinc-200 shadow-md"
+          aria-label="Close product preview"
         >
           <X size={16} strokeWidth={3} />
         </button>
@@ -312,6 +313,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     {/* Visible Arrows */}
                     <button
                       type="button"
+                      aria-label="Previous product image"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -327,6 +329,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     </button>
                     <button
                       type="button"
+                      aria-label="Next product image"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();

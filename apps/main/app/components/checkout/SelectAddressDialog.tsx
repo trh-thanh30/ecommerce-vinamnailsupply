@@ -44,6 +44,7 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
           <button
             onClick={() => setOpen(false)}
             className="p-2 -mr-2 transition-all uppercase text-[10px] sm:text-xs font-bold tracking-widest flex items-center gap-2 group/close active:scale-90"
+            aria-label="Close saved addresses"
           >
             <span className="hidden sm:inline opacity-0 group-hover/close:opacity-100 transition-opacity text-zinc-400 group-hover/close:text-primary-500">
               Close

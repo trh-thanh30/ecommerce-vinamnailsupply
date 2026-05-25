@@ -67,6 +67,7 @@ export interface Product {
   tags: { name: string }[];
   status: ProductStatus;
   is_featured: boolean;
+  is_wishlist?: boolean;
   view_count: number;
   sold_count: number;
   category_id: string;
@@ -113,6 +114,7 @@ export interface ProductQueryParams {
   brand_name?: string;
   brand_id?: string | null;
   has_brand?: boolean;
+  on_sale?: boolean;
   is_featured?: boolean;
   in_stock_only?: boolean;
   sort_by?: string;

@@ -68,6 +68,10 @@ const AddToWishlistButton = ({
       <button
         onClick={toggleWishlist}
         disabled={isRefreshing}
+        aria-label={
+          isFavorite ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`
+        }
+        title={isFavorite ? 'Remove from wishlist' : 'Add to wishlist'}
         className={cn(
           'w-9 h-9 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-md shadow-xs  transition-all duration-300 hover:scale-110 active:scale-90 group/heart',
           isFavorite ? 'text-primary-400' : 'text-zinc-400 hover:text-primary-400',
@@ -96,6 +100,9 @@ const AddToWishlistButton = ({
   return (
     <button
       onClick={toggleWishlist}
+      aria-label={
+        isFavorite ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`
+      }
       className={cn(
         'w-full h-11 transition-all duration-500 text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-2',
         isFavorite

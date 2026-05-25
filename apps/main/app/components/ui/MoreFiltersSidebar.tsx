@@ -154,6 +154,7 @@ export default function MoreFiltersSidebar({
             onClick={onClose}
             disabled={isApplying || isLoading}
             className="p-2 -mr-2 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 rounded-full transition-colors"
+            aria-label="Close filters"
           >
             <X size={20} />
           </button>

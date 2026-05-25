@@ -28,9 +28,7 @@ export default function MiniWishlist() {
             <div className="relative h-14 w-14 shrink-0 bg-white border border-gray-100 rounded overflow-hidden">
               <Image
                 src={
-                  item.variant?.image_url ||
-                  item.product?.images?.[0] ||
-                  'https://placehold.co/100x100?text=No+Image'
+                  item.variant?.image_url || item.product?.images?.[0] || '/images/placeholder.svg'
                 }
                 alt={item.product_name}
                 fill

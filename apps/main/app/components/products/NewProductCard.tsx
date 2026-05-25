@@ -26,7 +26,7 @@ export default function NewProductCard({
   isNew = true,
   showVatLabel = false,
 }: NewProductProps) {
-  const PLACEHOLDER_IMAGE = 'https://placehold.co/600x600/fcfaf8/eaddcf?text=No+Image';
+  const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
 
   const [imgSrc, setImgSrc] = useState(mainImage || PLACEHOLDER_IMAGE);
   const [imgSrcHover, setImgSrcHover] = useState(hoverImage || null);

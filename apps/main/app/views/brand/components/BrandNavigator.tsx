@@ -19,6 +19,7 @@ interface BrandNavigatorProps {
 export default function BrandNavigator({ brands, currentSlug = '' }: BrandNavigatorProps) {
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const animationFrameRef = useRef<number | null>(null);
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
   const { getVisibleItemCount, scrollByItems } = useHorizontalScroll();
@@ -31,6 +32,15 @@ export default function BrandNavigator({ brands, currentSlug = '' }: BrandNaviga
     setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 5);
   }, []);
 
+  const scheduleCheckScroll = useCallback(() => {
+    if (animationFrameRef.current !== null) return;
+
+    animationFrameRef.current = window.requestAnimationFrame(() => {
+      animationFrameRef.current = null;
+      checkScroll();
+    });
+  }, [checkScroll]);
+
   useEffect(() => {
     if (brands.length <= 8) return;
 
@@ -38,14 +48,17 @@ export default function BrandNavigator({ brands, currentSlug = '' }: BrandNaviga
     const el = scrollRef.current;
     if (!el) return;
 
-    el.addEventListener('scroll', checkScroll);
-    window.addEventListener('resize', checkScroll);
+    el.addEventListener('scroll', scheduleCheckScroll, { passive: true });
+    window.addEventListener('resize', scheduleCheckScroll);
 
     return () => {
-      el.removeEventListener('scroll', checkScroll);
-      window.removeEventListener('resize', checkScroll);
+      el.removeEventListener('scroll', scheduleCheckScroll);
+      window.removeEventListener('resize', scheduleCheckScroll);
+      if (animationFrameRef.current !== null) {
+        window.cancelAnimationFrame(animationFrameRef.current);
+      }
     };
-  }, [brands.length, checkScroll]);
+  }, [brands.length, checkScroll, scheduleCheckScroll]);
 
   const scroll = (direction: 'left' | 'right') => {
     const container = scrollRef.current;

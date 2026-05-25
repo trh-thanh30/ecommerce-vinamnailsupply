@@ -156,6 +156,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
               type="button"
               onClick={closeMobileSearch}
               className="pl-4 pr-2 text-gray-400 hover:text-gray-600 transition-colors shrink-0"
+              aria-label="Close search"
             >
               <ArrowLeft size={18} />
             </button>
@@ -198,6 +199,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                   inputRef.current?.focus();
                 }}
                 className="p-1.5 text-primary-400 hover:bg-primary-400/5 rounded-full transition-colors mr-1"
+                aria-label="Clear search"
               >
                 <X size={16} />
               </button>
@@ -208,6 +210,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                 type="submit"
                 disabled={isSearching}
                 className="p-1.5 text-white bg-primary-400 rounded-full hover:bg-primary-400/20 transition-colors mr-1 disabled:opacity-50"
+                aria-label="Search"
               >
                 {isSearching ? (
                   <Loader2 size={16} className="animate-spin" />
@@ -265,6 +268,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                         type="button"
                         onClick={() => removeFromHistory(term)}
                         className="p-1 text-primary-400 hover:bg-primary-400/10 rounded-full"
+                        aria-label={`Remove ${term} from recent searches`}
                       >
                         <X size={14} />
                       </button>
@@ -484,6 +488,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                 inputRef.current?.focus();
               }}
               className="p-1.5 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors mr-1"
+              aria-label="Clear search"
             >
               <X size={16} />
             </button>
@@ -540,6 +545,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                                 removeFromHistory(h);
                               }}
                               className="text-primary-400 hover:bg-primary-400/10 rounded-full p-0.5 transition-colors ml-1"
+                              aria-label={`Remove ${h} from recent searches`}
                             >
                               <X size={12} />
                             </button>

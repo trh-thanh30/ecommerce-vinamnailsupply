@@ -1,17 +1,27 @@
 'use client';
 import NavigationArrow from '@/app/components/ui/NavigationArrow';
-import useSlider from '@/app/hooks/useSlider';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
+import useSlider from '@/app/hooks/useSlider';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { DEFAULT_STOREFRONT_HERO_BANNERS } from '@repo/shared';
-import { Skeleton } from '@repo/ui/skeleton';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import useLoadedImages from './useLoadedImages';
 
+function HeroBannerLoading() {
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-zinc-100">
+      <div className="absolute inset-0 animate-pulse bg-linear-to-r from-zinc-100 via-white to-zinc-100" />
+      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-zinc-200/70 to-transparent" />
+    </div>
+  );
+}
+
 export default function HeroSection() {
   const { data: storefrontSetting, isLoading } = useStorefrontSetting();
   const [isCarouselReady, setIsCarouselReady] = useState(false);
+  const [isFirstDesktopImageLoaded, setIsFirstDesktopImageLoaded] = useState(false);
+  const [isFirstMobileImageLoaded, setIsFirstMobileImageLoaded] = useState(false);
 
   const heroBanners = useMemo(() => {
     const savedBanners = storefrontSetting?.hero_banners ?? [];
@@ -38,7 +48,11 @@ export default function HeroSection() {
       }));
   }, [heroBanners]);
 
-  // Clone slides for infinite loop (used by desktop JS slider)
+  const firstDesktopSlide = desktopSlides[0];
+  const firstMobileSlide = mobileSlides[0];
+  const canMountDesktopCarousel = isCarouselReady && isFirstDesktopImageLoaded;
+  const canMountMobileCarousel = isCarouselReady && isFirstMobileImageLoaded;
+
   const slides = useMemo(() => {
     if (desktopSlides.length === 0) return [];
     return [desktopSlides[desktopSlides.length - 1], ...desktopSlides, desktopSlides[0]];
@@ -51,7 +65,6 @@ export default function HeroSection() {
   const { isLoaded: isDesktopCarouselLoaded, handleImageLoad: handleDesktopImageLoad } =
     useLoadedImages(desktopImageUrls);
 
-  // Desktop JS Slider State
   const {
     activeIndex,
     displayIndex,
@@ -66,10 +79,9 @@ export default function HeroSection() {
   } = useSlider({
     totalSlides: Math.max(desktopSlides.length, 1),
     autoplayInterval: 5000,
-    enabled: isCarouselReady && isDesktopCarouselLoaded,
+    enabled: canMountDesktopCarousel && isDesktopCarouselLoaded,
   });
 
-  // Mobile CSS Slider State
   const [mobileActiveIndex, setMobileActiveIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { getNearestIndex, scrollToIndex } = useHorizontalScroll();
@@ -82,51 +94,60 @@ export default function HeroSection() {
   };
 
   const scrollToMobileSlide = (index: number) => {
+    if (!canMountMobileCarousel) return;
     scrollToIndex(scrollContainerRef.current, index);
   };
 
   useEffect(() => {
     const scheduleCarousel = () => setIsCarouselReady(true);
 
-    if (typeof window.requestIdleCallback === 'function') {
+    if ('requestIdleCallback' in window) {
       const idleId = window.requestIdleCallback(scheduleCarousel, { timeout: 1500 });
       return () => window.cancelIdleCallback(idleId);
     }
 
-    const timeoutId = setTimeout(scheduleCarousel, 800);
-    return () => clearTimeout(timeoutId);
+    const timeoutId = (window as Window).setTimeout(scheduleCarousel, 800);
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
-  if (isLoading) {
-    return <Skeleton className="h-100 w-full" />;
-  }
+  useEffect(() => {
+    setIsFirstDesktopImageLoaded(false);
+  }, [firstDesktopSlide?.desktopImage]);
 
-  if (desktopSlides.length === 0 && mobileSlides.length === 0) {
+  useEffect(() => {
+    setIsFirstMobileImageLoaded(false);
+  }, [firstMobileSlide?.mobileImage]);
+
+  if (!isLoading && desktopSlides.length === 0 && mobileSlides.length === 0) {
     return null;
   }
 
   return (
     <section
-      className={`relative h-[50vh] w-full overflow-hidden group select-none md:h-[60vh] lg:h-[calc(100vh-150px)] ${
+      className={`relative h-[50vh] w-full overflow-hidden bg-zinc-100 group select-none md:h-[60vh] lg:h-[calc(100vh-150px)] ${
         desktopSlides.length === 0 ? 'md:hidden' : ''
       } ${mobileSlides.length === 0 ? 'hidden md:block' : ''}`}
     >
-      {/* =========================================
-          MOBILE VIEW: Native CSS Scroll Snapping
-          ========================================= */}
-      {mobileSlides.length > 0 && (
+      {isLoading && <HeroBannerLoading />}
+
+      {firstMobileSlide && (
         <div className="md:hidden h-full w-full relative">
-          {!isCarouselReady ? (
+          {!canMountMobileCarousel ? (
             <div className="absolute inset-0">
               <Image
-                src={mobileSlides[0]?.mobileImage ?? ''}
-                alt={mobileSlides[0]?.altText ?? 'Storefront banner'}
+                src={firstMobileSlide.mobileImage}
+                alt={firstMobileSlide.altText}
                 fill
-                className="object-cover pointer-events-none"
+                className={`object-cover pointer-events-none transition-opacity duration-500 ${
+                  isFirstMobileImageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
                 priority
+                fetchPriority="high"
                 quality={75}
                 sizes="100vw"
+                onLoad={() => setIsFirstMobileImageLoaded(true)}
               />
+              {!isFirstMobileImageLoaded && <HeroBannerLoading />}
               <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20" />
             </div>
           ) : (
@@ -147,6 +168,7 @@ export default function HeroSection() {
                           fill
                           className="md:hidden object-cover w-full h-full pointer-events-none"
                           priority={isFirstSlide}
+                          fetchPriority={isFirstSlide ? 'high' : 'auto'}
                           quality={75}
                           sizes="100vw"
                         />
@@ -157,7 +179,6 @@ export default function HeroSection() {
                 })}
               </div>
 
-              {/* Mobile Dots */}
               <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2 z-10 bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
                 {mobileSlides.map((_, index) => (
                   <button
@@ -168,6 +189,7 @@ export default function HeroSection() {
                         ? 'bg-primary-500 w-4'
                         : 'bg-primary-400 hover:bg-primary-500 w-1.5'
                     }`}
+                    aria-label={`Go to slide ${index + 1}`}
                   />
                 ))}
               </div>
@@ -176,40 +198,47 @@ export default function HeroSection() {
         </div>
       )}
 
-      {/* =========================================
-          DESKTOP VIEW: Infinite JS Slider
-          ========================================= */}
-      {desktopSlides.length > 0 && (
+      {firstDesktopSlide && (
         <div
           {...dragHandlers}
           className={`hidden md:block h-full w-full relative touch-pan-y ${
-            isDesktopCarouselLoaded ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
+            canMountDesktopCarousel && isDesktopCarouselLoaded
+              ? 'cursor-grab active:cursor-grabbing'
+              : 'cursor-default'
           }`}
         >
-          {!isCarouselReady ? (
+          {!canMountDesktopCarousel ? (
             <div className="absolute inset-0 overflow-hidden">
               <Image
-                src={desktopSlides[0]?.desktopImage ?? ''}
-                alt={desktopSlides[0]?.altText ?? 'Storefront banner'}
+                src={firstDesktopSlide.desktopImage}
+                alt={firstDesktopSlide.altText}
                 fill
-                className="object-cover pointer-events-none"
+                className={`object-cover pointer-events-none transition-opacity duration-500 ${
+                  isFirstDesktopImageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
                 priority
+                fetchPriority="high"
                 quality={75}
                 sizes="100vw"
+                onLoad={() => setIsFirstDesktopImageLoaded(true)}
               />
+              {!isFirstDesktopImageLoaded && <HeroBannerLoading />}
               <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/10" />
             </div>
           ) : (
             <>
               <div
                 onTransitionEnd={onTransitionEnd}
-                className={`flex h-full will-change-transform ${isTransitioning && !isDragging ? 'transition-transform duration-500 ease-in-out' : ''}`}
+                className={`flex h-full will-change-transform ${
+                  isTransitioning && !isDragging
+                    ? 'transition-transform duration-500 ease-in-out'
+                    : ''
+                }`}
                 style={{
                   transform: `translateX(calc(-${displayIndex * 100}% + ${dragOffset}px))`,
                 }}
               >
                 {slides.map((slide, index) => {
-                  // displayIndex 1 is originalSlides[0]. Slides array is [last, 0, 1, ..., last, 0]
                   const isInitialSlide = index === 1;
                   return (
                     <div
@@ -224,6 +253,7 @@ export default function HeroSection() {
                           isTransitioning ? 'scale-102' : 'scale-100'
                         }`}
                         priority={isInitialSlide}
+                        fetchPriority={isInitialSlide ? 'high' : 'auto'}
                         quality={75}
                         sizes="100vw"
                         onLoad={() => handleDesktopImageLoad(slide?.desktopImage)}
@@ -234,38 +264,36 @@ export default function HeroSection() {
                 })}
               </div>
 
-              {/* Desktop Dots */}
               {isDesktopCarouselLoaded && (
-                <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-3 z-10 bg-white/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/30 shadow-sm">
-                  {desktopSlides.map((_, index) => (
-                    <button
-                      key={index}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        goToSlide(index);
-                      }}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                        index === activeIndex
-                          ? 'bg-primary-500 w-6'
-                          : 'bg-primary-400 hover:bg-primary-500'
-                      }`}
-                      aria-label={`Go to slide ${index + 1}`}
-                    />
-                  ))}
-                </div>
-              )}
+                <>
+                  <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-3 z-10 bg-white/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/30 shadow-sm">
+                    {desktopSlides.map((_, index) => (
+                      <button
+                        key={index}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          goToSlide(index);
+                        }}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                          index === activeIndex
+                            ? 'bg-primary-500 w-6'
+                            : 'bg-primary-400 hover:bg-primary-500'
+                        }`}
+                        aria-label={`Go to slide ${index + 1}`}
+                      />
+                    ))}
+                  </div>
 
-              {/* Navigation Arrows */}
-              {isDesktopCarouselLoaded && (
-                <div
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onMouseMove={(e) => e.stopPropagation()}
-                  onMouseUp={(e) => e.stopPropagation()}
-                >
-                  <NavigationArrow direction="left" onClick={prevSlide} />
-                  <NavigationArrow direction="right" onClick={nextSlide} />
-                </div>
+                  <div
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onMouseMove={(e) => e.stopPropagation()}
+                    onMouseUp={(e) => e.stopPropagation()}
+                  >
+                    <NavigationArrow direction="left" onClick={prevSlide} />
+                    <NavigationArrow direction="right" onClick={nextSlide} />
+                  </div>
+                </>
               )}
             </>
           )}

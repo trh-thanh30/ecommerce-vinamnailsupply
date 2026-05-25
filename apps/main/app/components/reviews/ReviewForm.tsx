@@ -232,6 +232,7 @@ export default function ReviewForm({
                       type="button"
                       onClick={() => removeExistingImage(image.id)}
                       className="absolute -top-2 -right-2 bg-white text-zinc-400 hover:text-red-500 rounded-full p-1 shadow-md border border-zinc-100 transition-colors cursor-pointer"
+                      aria-label="Remove existing review image"
                     >
                       <X size={12} />
                     </button>
@@ -249,6 +250,7 @@ export default function ReviewForm({
                       type="button"
                       onClick={() => removeImage(index)}
                       className="absolute -top-2 -right-2 bg-white text-zinc-400 hover:text-red-500 rounded-full p-1 shadow-md border border-zinc-100 transition-colors cursor-pointer"
+                      aria-label="Remove selected review image"
                     >
                       <X size={12} />
                     </button>

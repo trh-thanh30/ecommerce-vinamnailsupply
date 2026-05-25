@@ -1,47 +1,50 @@
-import Image from 'next/image';
+'use client';
 
-interface CampaignSectionProps {
-  title?: string;
-  description?: string;
-  image: string;
-}
-const campaigns: CampaignSectionProps[] = [
-  {
-    title: '',
-    description: 'New arrivals',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/left-side-promo33.jpg',
-  },
-  {
-    title: '',
-    description: 'New sales',
-    image:
-      'https://www.hollywoodnailssupply.co.uk/wp-content/uploads/2025/01/right-side-promo-new.jpg',
-  },
-];
+import Image from 'next/image';
+import Link from 'next/link';
+import { useMemo } from 'react';
+import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
+import { DEFAULT_STOREFRONT_CAMPAIGN_BANNERS } from '@repo/shared';
+
 export default function CampaignSection() {
+  const { data: storefrontSetting } = useStorefrontSetting();
+  const campaigns = useMemo(() => {
+    const savedCampaigns = storefrontSetting?.campaign_banners ?? [];
+    const source = savedCampaigns.length ? savedCampaigns : DEFAULT_STOREFRONT_CAMPAIGN_BANNERS;
+
+    return source.slice(0, 2).filter((campaign) => campaign.image_url);
+  }, [storefrontSetting]);
+
+  if (campaigns.length === 0) {
+    return null;
+  }
+
   return (
     <div>
       <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row gap-0">
-          {campaigns.map((campaign, index) => (
-            <div key={index} className="relative flex-1 overflow-hidden cursor-pointer group">
+          {campaigns.map((campaign) => (
+            <Link
+              key={campaign.id}
+              href={campaign.href || '#'}
+              className="relative flex-1 overflow-hidden cursor-pointer group"
+            >
               <div className="aspect-21/9 md:aspect-16/7 overflow-hidden relative">
                 <Image
-                  src={campaign.image}
-                  alt={campaign.description || 'Campaign image'}
+                  src={campaign.image_url}
+                  alt={campaign.alt_text || 'Campaign image'}
                   fill
                   className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-105"
                 />
               </div>
-              {campaign.description && (
+              {campaign.alt_text && (
                 <div className="absolute inset-0 bg-black/5 group-hover:bg-black/30 transition-colors duration-500 flex items-center justify-center">
                   <p className="text-white text-lg md:text-xl font-bold tracking-widest uppercase opacity-0 group-hover:opacity-100 transition-opacity duration-500 transform translate-y-2 group-hover:translate-y-0">
-                    {campaign.description}
+                    {campaign.alt_text}
                   </p>
                 </div>
               )}
-            </div>
+            </Link>
           ))}
         </div>
       </div>

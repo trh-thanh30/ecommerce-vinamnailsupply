@@ -106,6 +106,8 @@ export default function MobileMenu() {
           {hasChildren && (
             <button
               onClick={(e) => toggleExpand(cat.id, e)}
+              aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${cat.name}`}
+              aria-expanded={isExpanded}
               className="p-4 text-gray-400 hover:text-gray-900 transition-colors"
             >
               <ChevronDown
@@ -162,10 +164,10 @@ export default function MobileMenu() {
                   <div className="relative flex items-center justify-between px-5 py-3 bg-linear-to-r from-primary-50/60 to-white border-b border-primary-100/50">
                     <div className="flex items-center gap-3">
                       <Image
-                        src="/logo_pink.png"
+                        src="/logo_pink_64.png"
                         alt="Moonshine Logo"
-                        width={44}
-                        height={44}
+                        width={64}
+                        height={64}
                         className="object-contain mix-blend-multiply"
                       />
                       <div>
@@ -203,6 +205,10 @@ export default function MobileMenu() {
                         <button
                           onClick={() => setIsAuthExpanded(!isAuthExpanded)}
                           className="w-full flex flex-col items-center text-center outline-none group"
+                          aria-label={
+                            isAuthExpanded ? 'Collapse account menu' : 'Expand account menu'
+                          }
+                          aria-expanded={isAuthExpanded}
                         >
                           <div className="relative mb-4">
                             <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center text-primary-500 font-bold text-2xl uppercase tracking-widest shrink-0 border-2 border-primary-100 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-primary-400">
@@ -371,6 +377,8 @@ export default function MobileMenu() {
                         </Link>
                         <button
                           onClick={(e) => toggleExpand('brands', e)}
+                          aria-label={`${expandedCats['brands'] ? 'Collapse' : 'Expand'} Brands`}
+                          aria-expanded={Boolean(expandedCats['brands'])}
                           className="p-4 text-gray-400 hover:text-gray-900 transition-colors"
                         >
                           <ChevronDown
@@ -436,8 +444,8 @@ export default function MobileMenu() {
                 </nav>
 
                 <div className="p-6 border-t border-gray-100 bg-zinc-50 mt-auto">
-                  <p className="text-xs text-primary-400 text-center uppercase tracking-[0.2em] font-semibold">
-                    Ecommerce Base
+                  <p className="text-xs text-primary-400 text-center uppercase tracking-[0.4em] font-semibold">
+                    Vinamnailsupply
                   </p>
                 </div>
               </div>

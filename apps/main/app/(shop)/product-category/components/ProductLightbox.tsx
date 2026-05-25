@@ -251,6 +251,7 @@ export default function ProductLightbox({
           >
             <button
               type="button"
+              aria-label="Previous product image"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -263,6 +264,7 @@ export default function ProductLightbox({
             </button>
             <button
               type="button"
+              aria-label="Next product image"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();

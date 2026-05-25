@@ -22,7 +22,9 @@ export default function ProductGallery({
 
   const isManualScroll = useRef(false);
   const scrollTimeout = useRef<NodeJS.Timeout>(null);
-  const { getNearestIndex, scrollToIndex } = useHorizontalScroll();
+  const animationFrameRef = useRef<number | null>(null);
+  const containerWidthRef = useRef(0);
+  const { getContainerWidth, scrollToIndex } = useHorizontalScroll();
 
   useEffect(() => {
     setIsMounted(true);
@@ -51,13 +53,49 @@ export default function ProductGallery({
     scrollToIndex(containerRef.current, activeIndex);
   }, [activeIndex, scrollToIndex]);
 
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const updateWidth = () => {
+      containerWidthRef.current = getContainerWidth(container);
+    };
+
+    updateWidth();
+    const resizeObserver = new ResizeObserver(updateWidth);
+    resizeObserver.observe(container);
+
+    return () => resizeObserver.disconnect();
+  }, [getContainerWidth]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimeout.current) {
+        clearTimeout(scrollTimeout.current);
+      }
+
+      if (animationFrameRef.current !== null) {
+        window.cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, []);
+
   // Handle manual scroll to update activeIndex
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     isManualScroll.current = true;
-    const newIndex = getNearestIndex(e.currentTarget);
+    const container = e.currentTarget;
 
-    if (newIndex !== activeIndex && newIndex >= 0 && newIndex < images.length) {
-      setActiveIndex(newIndex);
+    if (animationFrameRef.current === null) {
+      animationFrameRef.current = window.requestAnimationFrame(() => {
+        animationFrameRef.current = null;
+        const width = containerWidthRef.current;
+        if (width === 0) return;
+
+        const newIndex = Math.round(container.scrollLeft / width);
+        if (newIndex >= 0 && newIndex < images.length) {
+          setActiveIndex((currentIndex) => (newIndex === currentIndex ? currentIndex : newIndex));
+        }
+      });
     }
 
     // Reset manual scroll flag after a short delay
@@ -164,6 +202,7 @@ export default function ProductGallery({
               setActiveIndex(idx);
             }}
             className={`w-16 h-16 border rounded-md overflow-hidden transition-all bg-white p-1 ${activeIndex === idx ? 'border-primary-500 ring-1 ring-primary-500' : 'border-zinc-200 opacity-70 hover:opacity-100 hover:border-zinc-300'}`}
+            aria-label={`View product image ${idx + 1}`}
           >
             <Image
               src={img}

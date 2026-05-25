@@ -30,7 +30,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
                 : 'scale-100 origin-center xl:origin-left'
             }`}
           >
-            <LogoHeader logoUrl="./logo_pink.png" />
+            <LogoHeader />
           </div>
 
           {/* Desktop Search Bar (Visible from xl) */}

@@ -3,14 +3,23 @@
 import {
   useStorefrontSetting,
   useUpdateStorefrontHeroBanners,
+  useUpdateStorefrontSetting,
 } from '@/app/features/settings/hooks/use-settings';
-import { type StorefrontHeroBanner, useToast } from '@repo/shared';
+import {
+  type StorefrontCampaignBanner,
+  type StorefrontHeroBanner,
+  type StorefrontMiniBanner,
+  useToast,
+} from '@repo/shared';
 import { SettingsPageHeader } from './components/SettingsPageHeader';
 import { StorefrontBannerForm } from './components/StorefrontBannerForm';
+import { StorefrontCampaignBannerForm } from './components/StorefrontCampaignBannerForm';
+import { StorefrontMiniBannerForm } from './components/StorefrontMiniBannerForm';
 
 export function BannerSettingsView() {
   const { data: storefrontSetting, isLoading } = useStorefrontSetting();
   const updateStorefrontHeroBanners = useUpdateStorefrontHeroBanners();
+  const updateStorefrontSetting = useUpdateStorefrontSetting();
   const toast = useToast();
 
   const handleBannerSubmit = async (heroBanners: StorefrontHeroBanner[]) => {
@@ -20,6 +29,26 @@ export function BannerSettingsView() {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to update storefront banners';
+      toast.error(message);
+    }
+  };
+
+  const handleCampaignSubmit = async (campaignBanners: StorefrontCampaignBanner[]) => {
+    try {
+      await updateStorefrontSetting.mutateAsync({ campaign_banners: campaignBanners });
+      toast.success('Campaign banners updated successfully');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update campaign banners';
+      toast.error(message);
+    }
+  };
+
+  const handleMiniBannerSubmit = async (miniBanners: StorefrontMiniBanner[]) => {
+    try {
+      await updateStorefrontSetting.mutateAsync({ mini_banners: miniBanners });
+      toast.success('Mini banners updated successfully');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update mini banners';
       toast.error(message);
     }
   };
@@ -36,6 +65,20 @@ export function BannerSettingsView() {
         isLoading={isLoading}
         isPending={updateStorefrontHeroBanners.isPending}
         onSubmit={handleBannerSubmit}
+      />
+
+      <StorefrontCampaignBannerForm
+        banners={storefrontSetting?.campaign_banners}
+        isLoading={isLoading}
+        isPending={updateStorefrontSetting.isPending}
+        onSubmit={handleCampaignSubmit}
+      />
+
+      <StorefrontMiniBannerForm
+        banners={storefrontSetting?.mini_banners}
+        isLoading={isLoading}
+        isPending={updateStorefrontSetting.isPending}
+        onSubmit={handleMiniBannerSubmit}
       />
     </div>
   );

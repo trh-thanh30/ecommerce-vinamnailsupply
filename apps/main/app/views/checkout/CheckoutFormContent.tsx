@@ -57,6 +57,16 @@ const PREVIEW_FIELD_NAMES = [
   'shipping_country',
 ] as const;
 
+function buildShippingDestinationLabel(data: Partial<CheckoutFormData>) {
+  const city = data.ship_to_different ? data.shipping_city : data.billing_city;
+  const postcode = data.ship_to_different ? data.shipping_postcode : data.billing_postcode;
+
+  return [city, postcode]
+    .map((value) => value?.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
 interface CheckoutFormContentProps {
   onSetSuccess: (orderCode: string) => void;
 }
@@ -479,6 +489,10 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     [previewFieldSignature],
   );
   const isAddressReadyForPreview = isPreviewAddressComplete(previewFormData as CheckoutFormData);
+  const shippingDestinationLabel = useMemo(
+    () => buildShippingDestinationLabel(previewFormData),
+    [previewFormData],
+  );
   const loyaltyNoticeType =
     hasNonStackableBulkLoyalty || (hasCouponApplied && !loyaltyData?.setting.allow_coupon_stacking)
       ? 'error'
@@ -1087,6 +1101,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
               appliedCouponDiscount={appliedCouponDiscount}
               loyaltyDiscount={previewData ? 0 : localLoyaltyDiscount}
               loyaltyPoints={previewData ? 0 : loyaltyPoints}
+              shippingDestinationLabel={shippingDestinationLabel}
             />
           </div>
 

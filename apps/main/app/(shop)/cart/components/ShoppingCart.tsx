@@ -4,8 +4,8 @@ import { useCart } from '@/app/hooks/useCart';
 import { cn, formatPrice } from '@/lib/utils';
 import { Checkbox } from '@repo/ui/checkbox';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { useToast } from '@repo/shared';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
+import { useToast } from '@repo/shared';
 import { Minus, Plus, Tag, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -87,9 +87,7 @@ export default function ShoppingCart() {
       const nextDiscount = item.applied_discount;
       const nextDiscountKey = nextSnapshot.get(item.id) ?? null;
 
-      if (previousDiscountKey === nextDiscountKey) {
-        return;
-      }
+      if (previousDiscountKey === nextDiscountKey) return;
 
       if (!previousDiscountKey && nextDiscount) {
         toast.success(`${nextDiscount.discount_value}% bulk discount applied`, {
@@ -113,7 +111,6 @@ export default function ShoppingCart() {
     setDiscountConfirm(null);
   };
 
-  // Filter selectedItemIds to only include items currently in the cart
   const validSelectedItemIds = (selectedItemIds || []).filter((id) =>
     items.some((item) => item.id === id),
   );
@@ -122,8 +119,7 @@ export default function ShoppingCart() {
     items.length > 0 && (selectedItemIds === null || validSelectedItemIds.length === items.length);
 
   const handleSelectAll = (checked: boolean | 'indeterminate') => {
-    const isChecked = checked === true;
-    if (isChecked) {
+    if (checked === true) {
       setSelectedItems(items.map((item) => item.id));
     } else {
       setSelectedItems([]);
@@ -196,7 +192,7 @@ export default function ShoppingCart() {
                     </div>
                     <div className="relative h-20 w-20 shrink-0 border border-gray-50 bg-white p-1 md:h-28 md:w-28">
                       <Image
-                        src={item.image || 'https://placehold.co/400x400?text=No+Image'}
+                        src={item.image || '/images/placeholder.svg'}
                         alt={item.name}
                         fill
                         className="object-contain p-2"
@@ -252,6 +248,8 @@ export default function ShoppingCart() {
                         removeItem(item.id);
                       }}
                       className="absolute right-0 top-0 p-1 text-zinc-300 transition-colors hover:text-red-500 lg:hidden"
+                      aria-label={`Remove ${item.name} from cart`}
+                      title="Remove item"
                     >
                       <X size={18} strokeWidth={2.5} />
                     </button>
@@ -297,6 +295,7 @@ export default function ShoppingCart() {
                         removeItem(item.id);
                       }}
                       className="text-zinc-400 transition-colors hover:text-red-500"
+                      aria-label={`Remove ${item.name} from cart`}
                       title="Remove item"
                     >
                       <X size={16} strokeWidth={2.5} />
@@ -308,6 +307,7 @@ export default function ShoppingCart() {
           </div>
         </div>
       </div>
+
       <ConfirmDialog
         open={discountConfirm?.open ?? false}
         onOpenChange={(open) => {
@@ -403,6 +403,8 @@ function QuantityControl({
       <button
         onClick={() => updateQuantity(itemId, quantity - 1)}
         className="flex h-full w-8 items-center justify-center border-r border-zinc-100 text-zinc-400 transition-colors hover:bg-zinc-50"
+        aria-label={`Decrease quantity for ${itemName}`}
+        title="Decrease quantity"
       >
         <Minus size={10} strokeWidth={3} />
       </button>
@@ -420,6 +422,7 @@ function QuantityControl({
         onClick={() => updateQuantity(itemId, quantity + 1)}
         disabled={!canIncrease}
         className="flex h-full w-8 items-center justify-center border-l border-zinc-100 text-zinc-400 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40"
+        aria-label={`Increase quantity for ${itemName}`}
         title={!canIncrease ? 'Stock limit reached' : 'Increase quantity'}
       >
         <Plus size={10} strokeWidth={3} />

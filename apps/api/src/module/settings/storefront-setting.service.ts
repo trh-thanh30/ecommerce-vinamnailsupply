@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { asset_type, Prisma, type User } from '@prisma/client';
 import {
+  DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
   DEFAULT_STOREFRONT_FOOTER_CONFIG,
   DEFAULT_STOREFRONT_HERO_BANNERS,
+  DEFAULT_STOREFRONT_MINI_BANNERS,
   DEFAULT_STOREFRONT_SETTING_VALUES,
+  type StorefrontCampaignBanner,
   type StorefrontFooterConfig,
   type StorefrontHeroBanner,
+  type StorefrontMiniBanner,
 } from '@repo/shared';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AssetsService } from 'app/module/assets/assets.service';
@@ -17,12 +21,18 @@ import {
 
 export const DEFAULT_STOREFRONT_SETTING_ID = 'default';
 const STOREFRONT_BANNER_FOLDER = 'storefront-banners';
+const CAMPAIGN_BANNER_COUNT = 2;
+const MINI_BANNER_COUNT = 3;
 
 export const DEFAULT_STOREFRONT_SETTING = {
   id: DEFAULT_STOREFRONT_SETTING_ID,
   ...DEFAULT_STOREFRONT_SETTING_VALUES,
   hero_banners:
     DEFAULT_STOREFRONT_HERO_BANNERS as unknown as Prisma.InputJsonValue,
+  campaign_banners:
+    DEFAULT_STOREFRONT_CAMPAIGN_BANNERS as unknown as Prisma.InputJsonValue,
+  mini_banners:
+    DEFAULT_STOREFRONT_MINI_BANNERS as unknown as Prisma.InputJsonValue,
   footer_config:
     DEFAULT_STOREFRONT_FOOTER_CONFIG as unknown as Prisma.InputJsonValue,
 };
@@ -32,6 +42,8 @@ type StorefrontSettingPayload = {
   home_latest_products_limit?: number;
   header_category_ids?: string[];
   hero_banners?: Prisma.InputJsonValue;
+  campaign_banners?: Prisma.InputJsonValue;
+  mini_banners?: Prisma.InputJsonValue;
   footer_config?: Prisma.InputJsonValue;
 };
 
@@ -49,21 +61,46 @@ export class StorefrontSettingService {
       create: DEFAULT_STOREFRONT_SETTING,
     });
 
-    if (this.hasHeroBanners(setting.hero_banners)) {
+    const hasHeroBanners = this.hasHeroBanners(setting.hero_banners);
+    const hasCampaignBanners = this.hasCampaignBanners(
+      setting.campaign_banners,
+    );
+    const hasMiniBanners = this.hasMiniBanners(setting.mini_banners);
+
+    if (hasHeroBanners && hasCampaignBanners && hasMiniBanners) {
       return setting;
     }
 
     return this.prisma.storefrontSetting.update({
       where: { id: DEFAULT_STOREFRONT_SETTING_ID },
       data: {
-        hero_banners:
-          DEFAULT_STOREFRONT_HERO_BANNERS as unknown as Prisma.InputJsonValue,
+        ...(hasHeroBanners
+          ? {}
+          : {
+              hero_banners:
+                DEFAULT_STOREFRONT_HERO_BANNERS as unknown as Prisma.InputJsonValue,
+            }),
+        ...(hasCampaignBanners
+          ? {}
+          : {
+              campaign_banners:
+                DEFAULT_STOREFRONT_CAMPAIGN_BANNERS as unknown as Prisma.InputJsonValue,
+            }),
+        ...(hasMiniBanners
+          ? {}
+          : {
+              mini_banners:
+                DEFAULT_STOREFRONT_MINI_BANNERS as unknown as Prisma.InputJsonValue,
+            }),
       },
     });
   }
 
   async updateSetting(dto: UpdateStorefrontSettingDto) {
-    const current = dto.hero_banners ? await this.getSetting() : null;
+    const current =
+      dto.hero_banners || dto.campaign_banners || dto.mini_banners
+        ? await this.getSetting()
+        : null;
     const payload = this.normalizePayload(dto);
 
     const setting = await this.prisma.storefrontSetting.upsert({
@@ -79,6 +116,20 @@ export class StorefrontSettingService {
       await this.deleteRemovedBannerAssets(
         current.hero_banners,
         payload.hero_banners,
+      );
+    }
+
+    if (current && payload.campaign_banners) {
+      await this.deleteRemovedBannerAssets(
+        current.campaign_banners,
+        payload.campaign_banners,
+      );
+    }
+
+    if (current && payload.mini_banners) {
+      await this.deleteRemovedBannerAssets(
+        current.mini_banners,
+        payload.mini_banners,
       );
     }
 
@@ -137,6 +188,18 @@ export class StorefrontSettingService {
       );
     }
 
+    if (dto.campaign_banners) {
+      payload.campaign_banners = this.normalizeCampaignBanners(
+        dto.campaign_banners as StorefrontCampaignBanner[],
+      );
+    }
+
+    if (dto.mini_banners) {
+      payload.mini_banners = this.normalizeMiniBanners(
+        dto.mini_banners as StorefrontMiniBanner[],
+      );
+    }
+
     if (dto.footer_config) {
       payload.footer_config = this.normalizeFooterConfig(
         dto.footer_config as StorefrontFooterConfig,
@@ -160,6 +223,47 @@ export class StorefrontSettingService {
         is_active: banner.is_active !== false,
       }))
       .filter((banner) => banner.desktop_image_url || banner.mobile_image_url);
+  }
+
+  private normalizeCampaignBanners(
+    banners: Array<
+      Omit<StorefrontCampaignBanner, 'is_active'> & { is_active?: boolean }
+    >,
+  ): Prisma.InputJsonValue {
+    return Array.from({ length: CAMPAIGN_BANNER_COUNT }, (_, index) => {
+      const banner = banners[index];
+      const defaultBanner = DEFAULT_STOREFRONT_CAMPAIGN_BANNERS[index];
+
+      return {
+        ...defaultBanner,
+        id: banner?.id?.trim() || `campaign_${index + 1}`,
+        image_url: banner?.image_url?.trim() || defaultBanner.image_url,
+        alt_text: banner?.alt_text?.trim() || `Campaign banner ${index + 1}`,
+        href: banner?.href?.trim() || '#',
+        is_active: true,
+      };
+    });
+  }
+
+  private normalizeMiniBanners(
+    banners: Array<
+      Omit<StorefrontMiniBanner, 'is_active'> & { is_active?: boolean }
+    >,
+  ): Prisma.InputJsonValue {
+    return Array.from({ length: MINI_BANNER_COUNT }, (_, index) => {
+      const banner = banners[index];
+      const defaultBanner = DEFAULT_STOREFRONT_MINI_BANNERS[index];
+
+      return {
+        ...defaultBanner,
+        id: banner?.id?.trim() || `mini_${index + 1}`,
+        image_url: banner?.image_url?.trim() || defaultBanner.image_url,
+        title: banner?.title?.trim() || defaultBanner.title,
+        description: banner?.description?.trim() || defaultBanner.description,
+        href: banner?.href?.trim() || '#',
+        is_active: true,
+      };
+    });
   }
 
   private normalizeFooterConfig(
@@ -229,8 +333,9 @@ export class StorefrontSettingService {
         .desktop_image_url;
       const mobileUrl = (banner as { mobile_image_url?: unknown })
         .mobile_image_url;
+      const campaignUrl = (banner as { image_url?: unknown }).image_url;
 
-      return [desktopUrl, mobileUrl].filter(
+      return [desktopUrl, mobileUrl, campaignUrl].filter(
         (url): url is string =>
           typeof url === 'string' && url.trim().length > 0,
       );
@@ -256,5 +361,21 @@ export class StorefrontSettingService {
         (url) => typeof url === 'string' && url.trim().length > 0,
       );
     });
+  }
+
+  private hasCampaignBanners(banners: unknown): boolean {
+    if (!Array.isArray(banners)) {
+      return false;
+    }
+
+    return banners.length === CAMPAIGN_BANNER_COUNT;
+  }
+
+  private hasMiniBanners(banners: unknown): boolean {
+    if (!Array.isArray(banners)) {
+      return false;
+    }
+
+    return banners.length === MINI_BANNER_COUNT;
   }
 }
