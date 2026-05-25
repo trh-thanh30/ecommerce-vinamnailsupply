@@ -5,6 +5,7 @@ import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { InventoryModule } from 'app/module/inventory/inventory.module';
 import { LoyaltyModule } from 'app/module/loyalty/loyalty.module';
 import { OrderModule } from 'app/module/order/order.module';
+import { OrderRefundModule } from 'app/module/order-refund/order-refund.module';
 import Stripe from 'stripe';
 import { WebhookRepository } from './repository/webhook.repository';
 import { FulfillWebhookPaidOrderUseCase } from './use-cases/fulfill-webhook-paid-order.use-case';
@@ -38,6 +39,7 @@ import { WebhookService } from './webhook.service';
     InventoryModule,
     LoyaltyModule,
     OrderModule,
+    OrderRefundModule,
   ],
 })
 export class WebhookModule {}

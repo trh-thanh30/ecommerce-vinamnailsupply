@@ -19,6 +19,8 @@ import { FulfillPaidOrderUseCase } from './fulfill-paid-order.use-case';
 
 @Injectable()
 export class CreatePaymentIntentUseCase {
+  private static readonly RETRY_PAYMENT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
   constructor(
     private readonly paymentRepository: PaymentRepository,
     private readonly checkoutStateUseCase: CheckoutStateUseCase,
@@ -68,6 +70,16 @@ export class CreatePaymentIntentUseCase {
       ) {
         throw new BadRequestError(
           'Cash on Delivery orders do not require retry payment',
+        );
+      }
+      const retryAnchor = order.payments[0]?.created_at ?? order.created_at;
+      const retryExpiresAt =
+        retryAnchor.getTime() +
+        CreatePaymentIntentUseCase.RETRY_PAYMENT_WINDOW_MS;
+
+      if (Date.now() > retryExpiresAt) {
+        throw new BadRequestError(
+          'Payment retry window has expired. Please place a new order or contact support.',
         );
       }
       totalAmount = Number(order.total_amount);
@@ -125,6 +137,7 @@ export class CreatePaymentIntentUseCase {
           itemTaxSnapshots,
           dto.note,
           tx,
+          dto.out_of_stock_action,
         );
 
         if (coupon) {

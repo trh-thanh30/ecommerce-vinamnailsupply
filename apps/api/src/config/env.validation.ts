@@ -40,6 +40,24 @@ export const envSchema = z.object({
   // Jobs
   TZ: z.string().default('Asia/Ho_Chi_Minh'),
   EXAMPLE_CRON: z.string().default('0 2 * * *'), // every day at 2:00 AM
+  GUEST_CUSTOMER_CLEANUP_ENABLED: z.coerce.boolean().default(true),
+  GUEST_CUSTOMER_CLEANUP_CRON: z.string().default('0 3 * * *'),
+  GUEST_CUSTOMER_CLEANUP_TTL_DAYS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(7),
+  GUEST_CUSTOMER_CLEANUP_BATCH_SIZE: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(5000)
+    .default(500),
+  GUEST_CUSTOMER_CLEANUP_LOCK_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(3600),
 
   // Health Check Configuration
   HEALTH_ENDPOINTS_ENABLED: z.coerce.boolean().default(false),
@@ -91,6 +109,8 @@ export const envSchema = z.object({
   // Monitoring
   PROMETHEUS_ENABLED: z.coerce.boolean().default(false),
   METRICS_PORT: z.coerce.number().int().min(1).max(65535).default(9090),
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_CHAT_ID: z.string().optional(),
 
   // Storage Configuration
   STORAGE_DRIVER: z.enum(['local']).default('local'),

@@ -1,0 +1,41 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>Your order {{orderCode}} has been refunded</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text color="#111111" font-size="14px" line-height="1.6" />
+      <mj-section padding="0" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f5f5f5" width="600px">
+    <mj-section background-color="#ffffff" padding="24px 24px 14px">
+      <mj-column>
+        <mj-text align="center" color="#fb2f9a" font-size="22px" font-weight="800" padding="0">Moonshie Gel &amp; Polish</mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="8px 0 0">Order number<br /><strong style="font-size:15px;color:#111111;">#{{orderCode}}</strong></mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#fb2f9a" padding="8px 0"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
+    <mj-section background-color="#fff0f8" padding="34px 24px 24px">
+      <mj-column>
+        <mj-text align="center" color="#111111" font-size="26px" font-weight="700" padding="0 0 14px">Your order has been refunded</mj-text>
+        <mj-text align="center" padding="0">We could not fulfill this order because item(s) are out of stock.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="28px 24px">
+      <mj-column>
+        <mj-text padding="0 0 10px"><strong>Refund amount:</strong> &pound;{{refundAmount}}</mj-text>
+        <mj-text padding="0 0 10px"><strong>Reason:</strong> {{refundReason}}</mj-text>
+        <mj-text padding="0 0 10px"><strong>Processed:</strong> {{refundDate}}</mj-text>
+        <mj-text padding="0">Refunds can take 3-5 working days to appear on your statement, depending on your bank or card provider.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#f7f7f7" border-top="1px solid #dddddd" padding="30px 24px">
+      <mj-column>
+        <mj-text align="center" color="#fb2f9a" font-size="20px" font-weight="700" letter-spacing="2px" padding="0 0 14px">Moonshie Gel &amp; Polish</mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="0">Sent by Vilatek Ltd- Vinam Liverpool Nail Supply<br />Email: <a href="mailto:admin@vinamnailsupply.co.uk" style="color:#8a8a8a;text-decoration:none;">admin@vinamnailsupply.co.uk</a><br />Add: EWM House, Regent Street, Liverpool, England</mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="16px 0 0">&copy; {{year}} Moonshie Gel &amp; Polish. All rights reserved.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

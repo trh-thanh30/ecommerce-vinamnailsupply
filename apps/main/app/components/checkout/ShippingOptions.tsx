@@ -117,16 +117,19 @@ export default function ShippingOptions({
           </p>
           <div className="space-y-4">
             {[
-              { id: 'refund', label: 'Refund out of stock item and dispatch remainder' },
-              { id: 'contact', label: 'Wait for us to contact you' },
+              {
+                value: 'REFUND_AND_SHIP_REMAINDER',
+                label: 'Refund out of stock item and dispatch remainder',
+              },
+              { value: 'CONTACT_CUSTOMER', label: 'Wait for us to contact you' },
             ].map((opt) => (
-              <label key={opt.id} className="flex items-center gap-3 cursor-pointer group">
+              <label key={opt.value} className="flex items-center gap-3 cursor-pointer group">
                 <div className="relative flex items-center justify-center">
                   <input
                     type="radio"
-                    name="stock_pref"
+                    value={opt.value}
+                    {...register('out_of_stock_action')}
                     className="peer sr-only"
-                    defaultChecked={opt.id === 'refund'}
                   />
                   <div className="h-4 w-4 border border-zinc-300 rounded-full bg-white transition-all duration-200 peer-checked:border-primary-400" />
                   <div className="absolute h-2 w-2 rounded-full bg-primary-400 scale-0 peer-checked:scale-100 transition-transform duration-200" />

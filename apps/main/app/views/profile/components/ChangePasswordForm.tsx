@@ -49,12 +49,12 @@ export function ChangePasswordForm({
   return (
     <div
       className={cn(
-        'space-y-6 rounded-3xl border border-zinc-100 bg-white p-8 shadow-sm',
+        'space-y-6 rounded-3xl border border-zinc-100 bg-white md:p-6 p-4 shadow-sm',
         className,
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-primary-400">
+        <h3 className="flex items-center gap-2 md:text-sm text-xs font-semibold text-primary-400">
           <LockKeyhole size={20} className="text-primary-400" />
           Change Password
         </h3>

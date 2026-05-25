@@ -1,4 +1,5 @@
 import { http } from '@repo/shared';
+import type { OutOfStockAction } from '@repo/shared';
 
 export interface CreatePaymentIntentDto {
   selected_item_ids: string[];
@@ -21,6 +22,7 @@ export interface CreatePaymentIntentDto {
   order_id?: string;
   company?: string;
   shipping_service_id?: string;
+  out_of_stock_action?: OutOfStockAction;
 }
 
 export interface CheckoutShippingOption {

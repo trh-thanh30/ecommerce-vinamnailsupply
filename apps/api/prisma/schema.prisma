@@ -43,6 +43,7 @@ model User {
   reported_review_reports         ReviewReport[]          @relation("ReviewReportReporter")
   resolved_review_reports         ReviewReport[]          @relation("ReviewReportResolver")
   reviewed_wholesale_applications WholesaleApplication[]  @relation("WholesaleApplicationReviewer")
+  processed_order_refunds         OrderRefund[]           @relation("OrderRefundProcessor")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -60,6 +61,8 @@ model Customer {
   user_id       String?       @unique @db.Uuid
   /// Nhóm giá của khách hàng
   customer_tier customer_tier @default(MEMBER)
+  is_guest      Boolean       @default(false)
+  last_seen_at  DateTime?
   created_at    DateTime      @default(now())
   updated_at    DateTime      @updatedAt
   user          User?         @relation(fields: [user_id], references: [id])
@@ -77,6 +80,7 @@ model Customer {
 
   @@index([email])
   @@index([phone])
+  @@index([is_guest, last_seen_at])
   @@map("customer")
 }
 
@@ -590,50 +594,55 @@ model Order {
   coupon_id String? @db.Uuid
   /// Trạng thái đơn hàng
 
-  status           order_status    @default(PENDING)
+  status              order_status @default(PENDING)
+  /// Trạng thái refund tổng quan, tách khỏi trạng thái xử lý/giao hàng
+  refund_status       order_refund_summary_status @default(NONE)
   /// Tên người nhận
-  receiver_name    String
+  receiver_name       String
   /// Email dùng tại thời điểm checkout
-  email            String?
+  email               String?
   /// Số điện thoại người nhận
-  receiver_phone   String
+  receiver_phone      String
   /// Địa chỉ giao hàng đầy đủ (text)
-  shipping_address String
+  shipping_address    String
   /// Mã bưu chính
-  zip_code         String
+  zip_code            String
   /// Tổng giá hàng trước giảm giá
-  subtotal         Decimal         @db.Decimal(12, 2)
+  subtotal            Decimal     @db.Decimal(12, 2)
   /// Số tiền được giảm (coupon)
-  discount_amount  Decimal         @default(0) @db.Decimal(12, 2)
+  discount_amount     Decimal     @default(0) @db.Decimal(12, 2)
   /// Phí vận chuyển
-  shipping_fee     Decimal         @default(0) @db.Decimal(12, 2)
+  shipping_fee        Decimal     @default(0) @db.Decimal(12, 2)
   /// VAT snapshot extracted from VAT-included order totals
-  vat_amount       Decimal         @default(0) @db.Decimal(12, 2)
-  vat_rate         Decimal         @default(0) @db.Decimal(5, 2)
-  vat_enabled      Boolean         @default(false)
-  vat_label        String          @default("VAT")
-  tax_mode         tax_mode        @default(INCLUDED)
+  vat_amount          Decimal     @default(0) @db.Decimal(12, 2)
+  vat_rate            Decimal     @default(0) @db.Decimal(5, 2)
+  vat_enabled         Boolean     @default(false)
+  vat_label           String      @default("VAT")
+  tax_mode            tax_mode    @default(INCLUDED)
   /// Tổng tiền phải trả, đã bao gồm VAT nếu bật VAT
-  total_amount     Decimal         @db.Decimal(12, 2)
+  total_amount        Decimal     @db.Decimal(12, 2)
   /// Ghi chú của khách hàng
-  note             String?
+  note                String?
   /// Lý do hủy đơn (nếu bị hủy)
-  cancel_reason    String?
+  cancel_reason       String?
+  /// Hành động khi có sản phẩm hết hàng: tự động refund hoặc chờ liên hệ
+  out_of_stock_action out_of_stock_action @default(CONTACT_CUSTOMER)
   /// Thời gian xác nhận đơn
-  confirmed_at     DateTime?
+  confirmed_at        DateTime?
   /// Thời gian bắt đầu giao hàng
-  shipped_at       DateTime?
+  shipped_at          DateTime?
   /// Thời gian giao hàng thành công
-  delivered_at     DateTime?
-  created_at       DateTime        @default(now())
-  updated_at       DateTime        @updatedAt
-  coupon_usages    CouponUsage[]
-  address          Address?        @relation(fields: [address_id], references: [id])
-  coupon           Coupon?         @relation(fields: [coupon_id], references: [id])
-  customer         Customer        @relation(fields: [customer_id], references: [id])
-  items            OrderItem[]
-  payments         Payment[]
-  loyalty_ledgers  LoyaltyLedger[]
+  delivered_at        DateTime?
+  created_at          DateTime    @default(now())
+  updated_at          DateTime    @updatedAt
+  coupon_usages       CouponUsage[]
+  address             Address?    @relation(fields: [address_id], references: [id])
+  coupon              Coupon?     @relation(fields: [coupon_id], references: [id])
+  customer            Customer    @relation(fields: [customer_id], references: [id])
+  items               OrderItem[]
+  payments            Payment[]
+  loyalty_ledgers     LoyaltyLedger[]
+  refunds             OrderRefund[]
 
   @@index([customer_id])
   @@index([status])
@@ -644,45 +653,99 @@ model Order {
 
 /// Từng dòng sản phẩm trong đơn hàng
 model OrderItem {
-  id          String          @id @default(uuid()) @db.Uuid
+  id              String                   @id @default(uuid()) @db.Uuid
   /// ID đơn hàng chứa item này
-  order_id    String          @db.Uuid
+  order_id        String                   @db.Uuid
   /// ID sản phẩm (null nếu là combo)
-  product_id  String?         @db.Uuid
+  product_id      String?                  @db.Uuid
   /// ID biến thể (null nếu không có variant hoặc là combo)
-  variant_id  String?         @db.Uuid
+  variant_id      String?                  @db.Uuid
   /// ID combo (null nếu là sản phẩm thường)
-  combo_id    String?         @db.Uuid
+  combo_id        String?                  @db.Uuid
   /// Tên sản phẩm / combo tại thời điểm mua
-  name        String
+  name            String
   /// SKU tại thời điểm mua
-  sku         String?
+  sku             String?
   /// Thuộc tính biến thể: {"color":"Đỏ","size":"L"}
-  attributes  Json?
+  attributes      Json?
   /// Ảnh sản phẩm tại thời điểm mua
-  image_url   String?
+  image_url       String?
   /// Đơn giá tại thời điểm mua
-  unit_price  Decimal         @db.Decimal(12, 2)
+  unit_price      Decimal                  @db.Decimal(12, 2)
   /// Số lượng mua
-  quantity    Int
+  quantity        Int
   /// Thành tiền = unit_price × quantity
-  total_price Decimal         @db.Decimal(12, 2)
+  total_price     Decimal                  @db.Decimal(12, 2)
+  refund_status   order_item_refund_status @default(NONE)
+  refunded_qty    Int                      @default(0)
+  refunded_amount Decimal?                 @db.Decimal(12, 2)
+  cancelled_qty   Int                      @default(0)
+  shipped_qty     Int                      @default(0)
+  delivered_qty   Int                      @default(0)
+  fulfillment_status order_item_fulfillment_status @default(PENDING)
   /// Tax snapshot extracted from this VAT-included order item line
-  tax_category_id String?     @db.Uuid
+  tax_category_id   String?                @db.Uuid
   tax_category_code String?
   tax_category_name String?
-  tax_rate Decimal            @default(0) @db.Decimal(5, 2)
-  tax_amount Decimal          @default(0) @db.Decimal(12, 2)
-  tax_label String            @default("VAT")
-  combo       Combo?          @relation(fields: [combo_id], references: [id])
-  order       Order           @relation(fields: [order_id], references: [id], onDelete: Cascade)
-  product     Product?        @relation(fields: [product_id], references: [id])
-  variant     ProductVariant? @relation(fields: [variant_id], references: [id])
-  review      Review?
+  tax_rate          Decimal                @default(0) @db.Decimal(5, 2)
+  tax_amount        Decimal                @default(0) @db.Decimal(12, 2)
+  tax_label         String                 @default("VAT")
+  combo             Combo?                 @relation(fields: [combo_id], references: [id])
+  order             Order                  @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product           Product?               @relation(fields: [product_id], references: [id])
+  variant           ProductVariant?        @relation(fields: [variant_id], references: [id])
+  review            Review?
+  refund_items      OrderRefundItem[]
 
   @@index([order_id])
   @@index([product_id])
   @@map("order_item")
+}
+
+model OrderRefund {
+  id                String              @id @default(uuid()) @db.Uuid
+  order_refund_code String              @unique
+  order_id          String              @db.Uuid
+  payment_id        String?             @db.Uuid
+  refund_type       order_refund_type
+  reason            String
+  refund_amount     Decimal             @db.Decimal(12, 2)
+  stripe_refund_id  String?
+  notify_customer   Boolean             @default(true)
+  processed_by      String?             @db.Uuid
+  status            order_refund_status @default(PENDING)
+  failure_reason    String?
+  created_at        DateTime            @default(now())
+  updated_at        DateTime            @updatedAt
+  order             Order               @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  payment           Payment?            @relation(fields: [payment_id], references: [id], onDelete: SetNull)
+  processor         User?               @relation("OrderRefundProcessor", fields: [processed_by], references: [id], onDelete: SetNull)
+  items             OrderRefundItem[]
+
+  @@index([order_id])
+  @@index([payment_id])
+  @@index([refund_type])
+  @@index([status])
+  @@index([created_at])
+  @@map("order_refund")
+}
+
+model OrderRefundItem {
+  id                  String      @id @default(uuid()) @db.Uuid
+  order_refund_id     String      @db.Uuid
+  order_item_id       String      @db.Uuid
+  quantity            Int
+  refund_amount       Decimal     @db.Decimal(12, 2)
+  reason              String?
+  return_to_inventory Boolean     @default(false)
+  restock_quantity    Int         @default(0)
+  created_at          DateTime    @default(now())
+  order_refund        OrderRefund @relation(fields: [order_refund_id], references: [id], onDelete: Cascade)
+  order_item          OrderItem   @relation(fields: [order_item_id], references: [id], onDelete: Cascade)
+
+  @@index([order_refund_id])
+  @@index([order_item_id])
+  @@map("order_refund_item")
 }
 
 /// Thông tin thanh toán của đơn hàng
@@ -701,6 +764,7 @@ model Payment {
   created_at        DateTime       @default(now())
   updated_at        DateTime       @updatedAt
   order             Order          @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  refunds           OrderRefund[]
 
   @@index([status])
   @@index([payment_intent_id])
@@ -1190,6 +1254,7 @@ enum order_status {
   SHIPPING
   DELIVERED
   CANCELLED
+  PARTIALLY_REFUNDED
   REFUNDED
 }
 
@@ -1202,7 +1267,56 @@ enum payment_status {
   PENDING
   PAID
   FAILED
+  PARTIALLY_REFUNDED
   REFUNDED
+}
+
+enum order_refund_type {
+  FULL
+  PARTIAL
+}
+
+enum order_refund_status {
+  /// Mới tạo, chưa xử lý
+  PENDING
+  /// Đã gửi lên Stripe, đang chờ webhook xác nhận
+  PROCESSING
+  /// Hoàn thành (webhook confirm hoặc admin confirm thủ công)
+  COMPLETED
+  /// Thất bại (Stripe error hoặc admin từ chối)
+  FAILED
+  /// Non-Stripe payment: chờ admin xử lý offline
+  MANUAL_REVIEW
+}
+
+/// Hành động khi có sản phẩm hết hàng trong đơn
+enum out_of_stock_action {
+  /// Tự động refund item OOS và ship phần còn lại
+  REFUND_AND_SHIP_REMAINDER
+  /// Chờ admin liên hệ khách hàng để quyết định
+  CONTACT_CUSTOMER
+}
+
+enum order_item_refund_status {
+  NONE
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum order_refund_summary_status {
+  NONE
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum order_item_fulfillment_status {
+  PENDING
+  PROCESSING
+  SHIPPABLE
+  PARTIALLY_CANCELLED
+  CANCELLED
+  SHIPPING
+  DELIVERED
 }
 
 enum coupon_type {

@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, Post } from '@nestjs/common';
 import { ApiSuccess } from 'app/common/decorators';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
+import { ForbiddenError } from 'app/common/response';
+import { CustomerService } from 'app/module/customer/customer.service';
 import { Public } from 'app/common/decorators/public.decorator';
 import { GuestId } from 'app/common/decorators/guest.decorator';
 import { AddWishListDto } from 'app/module/wishlist/dto/add-wishlist.dto';
@@ -8,7 +10,10 @@ import { WishlistService } from './wishlist.service';
 
 @Controller('wishlist')
 export class WishlistController {
-  constructor(private readonly wishlistService: WishlistService) {}
+  constructor(
+    private readonly wishlistService: WishlistService,
+    private readonly customerService: CustomerService,
+  ) {}
 
   @Public()
   @Post()
@@ -16,10 +21,15 @@ export class WishlistController {
   async addItem(
     @Body() dto: AddWishListDto,
     @CurrentCustomerId() customerId: string,
+    @GuestId() guestId: string,
   ) {
+    const resolvedCustomerId = await this.resolveWritableCustomerId(
+      customerId,
+      guestId,
+    );
     const { wishItem, action } = await this.wishlistService.addItem(
       dto,
-      customerId,
+      resolvedCustomerId,
     );
 
     return { action, wishItem };
@@ -47,5 +57,17 @@ export class WishlistController {
   ) {
     await this.wishlistService.mergeWishlist(guestId, userCustomerId);
     return { success: true };
+  }
+
+  private async resolveWritableCustomerId(
+    customerId?: string,
+    guestId?: string,
+  ) {
+    if (customerId) return customerId;
+    if (!guestId) throw new ForbiddenError('Unable to resolve guest identity');
+
+    const customer =
+      await this.customerService.resolveOrCreateGuestCustomer(guestId);
+    return customer.id;
   }
 }

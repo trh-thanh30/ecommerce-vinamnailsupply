@@ -23,6 +23,23 @@ type OrderForNotification = Prisma.OrderGetPayload<{
   };
 }>;
 
+type RefundForNotification = Prisma.OrderRefundGetPayload<{
+  include: {
+    order: {
+      include: {
+        customer: true;
+        address: true;
+      };
+    };
+    payment: true;
+    items: {
+      include: {
+        order_item: true;
+      };
+    };
+  };
+}>;
+
 @Injectable()
 export class OrderNotificationService {
   private readonly logger = new Logger(OrderNotificationService.name);
@@ -91,6 +108,103 @@ export class OrderNotificationService {
     });
   }
 
+  async sendRefundNotification(refundId: string) {
+    const refund =
+      await this.orderRepository.findRefundForNotification(refundId);
+
+    if (!refund) {
+      this.logger.warn(
+        `Cannot send refund notification. Refund ${refundId} not found.`,
+      );
+      return;
+    }
+
+    await this.createRefundNotifications(refund);
+
+    const recipientEmail =
+      refund.order.email ||
+      refund.order.customer.email ||
+      refund.order.address?.email;
+    if (!recipientEmail) {
+      this.logger.warn(
+        `Cannot send refund email for order ${refund.order.order_code}: missing recipient email.`,
+      );
+      return;
+    }
+
+    await this.emailService.sendJob({
+      to: recipientEmail,
+      template:
+        refund.refund_type === 'FULL'
+          ? 'order-refund-full'
+          : 'order-refund-partial',
+      context: {
+        ...this.buildRefundEmailContext(refund),
+        subject:
+          refund.refund_type === 'FULL'
+            ? `Order ${refund.order.order_code} refunded`
+            : `Order ${refund.order.order_code} partially refunded`,
+      },
+      idempotencyKey: `order-refund:${refund.id}`,
+    });
+  }
+
+  async sendOrderCancelledNotification(orderId: string) {
+    const order = await this.findOrderForNotification(orderId);
+
+    if (!order) {
+      this.logger.warn(
+        `Cannot send order cancelled notification. Order ${orderId} not found.`,
+      );
+      return;
+    }
+
+    await this.createOrderCancelledNotifications(order);
+  }
+
+  async sendAdminStockAlert(
+    orderId: string,
+    items: Array<{
+      name: string;
+      requestedQty: number;
+      availableQty: number;
+    }>,
+  ) {
+    const order = await this.findOrderForNotification(orderId);
+    if (!order || items.length === 0) {
+      return;
+    }
+
+    await this.notificationService.createSystem({
+      title: `Stock issue for order ${order.order_code}`,
+      content: `Order ${order.order_code} has item(s) with insufficient stock and needs admin review.`,
+      type: 'ADMIN_STOCK_ALERT',
+      scope: notification_scope.ROLE,
+      target_roles: [user_role.ADMIN, user_role.STAFF],
+      metadata: {
+        order_id: order.id,
+        order_code: order.order_code,
+        items,
+      },
+    });
+
+    const admins = await this.orderRepository.findActiveAdminEmails();
+    await Promise.allSettled(
+      admins.map((admin) =>
+        this.emailService.sendJob({
+          to: admin.email,
+          template: 'admin-stock-alert',
+          context: {
+            subject: `Stock issue for order ${order.order_code}`,
+            orderCode: order.order_code,
+            items,
+          },
+          idempotencyKey: `admin-stock-alert:${order.id}:${admin.email}`,
+        }),
+      ),
+    );
+  }
+
   private async createOrderNotifications(order: OrderForNotification) {
     const results = await Promise.allSettled([
       this.createCustomerOrderNotification(order),
@@ -148,6 +262,110 @@ export class OrderNotificationService {
         total_amount: Number(order.total_amount),
         customer_id: order.customer_id,
       },
+    });
+  }
+
+  private async createOrderCancelledNotifications(order: OrderForNotification) {
+    const notificationInput = {
+      title: `Order ${order.order_code} cancelled`,
+      content: `Order ${order.order_code} has been cancelled.`,
+      type: 'ORDER_CANCELLED',
+      metadata: {
+        order_id: order.id,
+        order_code: order.order_code,
+        status: order.status,
+        total_amount: Number(order.total_amount),
+        customer_id: order.customer_id,
+      },
+    };
+
+    const jobs: Promise<unknown>[] = [
+      this.notificationService.createSystem({
+        ...notificationInput,
+        scope: notification_scope.ROLE,
+        target_roles: [user_role.ADMIN, user_role.STAFF],
+      }),
+    ];
+
+    if (order.customer.user_id) {
+      jobs.push(
+        this.notificationService.createSystem({
+          ...notificationInput,
+          scope: notification_scope.USER,
+          target_user_ids: [order.customer.user_id],
+        }),
+      );
+    }
+
+    const results = await Promise.allSettled(jobs);
+
+    results.forEach((result) => {
+      if (result.status === 'rejected') {
+        this.logger.warn(
+          `Cannot create cancelled notification for order ${order.order_code}: ${
+            result.reason instanceof Error
+              ? result.reason.message
+              : String(result.reason)
+          }`,
+        );
+      }
+    });
+  }
+
+  private async createRefundNotifications(refund: RefundForNotification) {
+    const notificationInput = {
+      title:
+        refund.refund_type === 'FULL'
+          ? `Order ${refund.order.order_code} refunded`
+          : `Order ${refund.order.order_code} partially refunded`,
+      content:
+        refund.refund_type === 'FULL'
+          ? `Order ${refund.order.order_code} has been fully refunded.`
+          : `Order ${refund.order.order_code} has a partial refund of £${Number(
+              refund.refund_amount,
+            ).toFixed(2)}.`,
+      type:
+        refund.refund_type === 'FULL'
+          ? 'ORDER_REFUNDED'
+          : 'ORDER_PARTIAL_REFUND',
+      metadata: {
+        order_id: refund.order_id,
+        order_code: refund.order.order_code,
+        refund_id: refund.id,
+        refund_type: refund.refund_type,
+        refund_amount: Number(refund.refund_amount),
+      },
+    };
+
+    const jobs: Promise<unknown>[] = [
+      this.notificationService.createSystem({
+        ...notificationInput,
+        scope: notification_scope.ROLE,
+        target_roles: [user_role.ADMIN, user_role.STAFF],
+      }),
+    ];
+
+    if (refund.order.customer.user_id) {
+      jobs.push(
+        this.notificationService.createSystem({
+          ...notificationInput,
+          scope: notification_scope.USER,
+          target_user_ids: [refund.order.customer.user_id],
+        }),
+      );
+    }
+
+    const results = await Promise.allSettled(jobs);
+    results.forEach((result) => {
+      if (result.status === 'rejected') {
+        this.logger.warn(
+          `Cannot create refund notification for ${refund.id}: ${
+            result.reason instanceof Error
+              ? result.reason.message
+              : String(result.reason)
+          }`,
+        );
+      }
     });
   }
 
@@ -223,6 +441,26 @@ export class OrderNotificationService {
         unitPrice: Number(item.unit_price).toFixed(2),
         totalPrice: Number(item.total_price).toFixed(2),
       })),
+    };
+  }
+
+  private buildRefundEmailContext(refund: RefundForNotification) {
+    return {
+      orderCode: refund.order.order_code,
+      refundType: refund.refund_type,
+      refundReason: refund.reason,
+      refundAmount: Number(refund.refund_amount).toFixed(2),
+      refundDate: refund.created_at.toLocaleString('en-GB', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+      paymentMethod: this.formatPaymentMethod(refund.payment?.payment_method),
+      items: refund.items.map((item) => ({
+        name: item.order_item.name,
+        quantity: item.quantity,
+        refundAmount: Number(item.refund_amount).toFixed(2),
+      })),
+      year: new Date().getFullYear(),
     };
   }
 

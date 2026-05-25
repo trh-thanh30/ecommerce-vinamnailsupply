@@ -5,6 +5,7 @@ import {
   Prisma,
   customer_tier,
   order_status,
+  out_of_stock_action,
   tax_mode,
 } from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
@@ -50,6 +51,7 @@ export class CreateOrderUseCase {
     }> = [],
     note?: string,
     tx?: Prisma.TransactionClient,
+    outOfStockAction?: out_of_stock_action,
   ) {
     const customerTier = await this.getCustomerTier(customerId, tx);
     const itemTaxByCartItemId = new Map(
@@ -79,6 +81,8 @@ export class CreateOrderUseCase {
         tax_mode: vatSnapshot?.tax_mode ?? tax_mode.INCLUDED,
         total_amount: new Prisma.Decimal(totalAmount),
         note: note ?? null,
+        out_of_stock_action:
+          outOfStockAction ?? out_of_stock_action.CONTACT_CUSTOMER,
         items: {
           create: selectedItems.map((item) => {
             const unitPrice = resolveEffectivePrice({

@@ -50,7 +50,7 @@ export function SettingsView() {
   };
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 ">
       <div className="w-full space-y-10 border-b border-zinc-100 pb-10">
         <div className="w-full space-y-2">
           <div className="flex items-center gap-3">

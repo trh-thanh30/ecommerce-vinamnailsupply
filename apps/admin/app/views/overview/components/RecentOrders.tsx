@@ -22,6 +22,7 @@ const statusMap: Record<
   SHIPPING: { label: 'Shipping', variant: 'info' },
   DELIVERED: { label: 'Delivered', variant: 'success' },
   CANCELLED: { label: 'Cancelled', variant: 'error' },
+  PARTIALLY_REFUNDED: { label: 'Partially Refunded', variant: 'secondary' },
   REFUNDED: { label: 'Refunded', variant: 'secondary' },
 };
 

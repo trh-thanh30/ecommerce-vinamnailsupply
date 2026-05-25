@@ -1,4 +1,9 @@
-import { Address, order_status } from '@prisma/client';
+import {
+  Address,
+  order_refund_summary_status,
+  order_status,
+} from '@prisma/client';
+import { BadRequestError } from 'app/common/response';
 
 type ShippingAddressInput = Pick<
   Address,
@@ -54,6 +59,23 @@ export function buildStatusUpdateData(status: order_status) {
       };
     default:
       return { status };
+  }
+}
+
+export function assertCanUpdateOrderStatus(
+  order: {
+    status: order_status;
+    refund_status?: order_refund_summary_status | null;
+  },
+  nextStatus: order_status,
+) {
+  if (
+    order.refund_status === order_refund_summary_status.REFUNDED &&
+    nextStatus !== order.status
+  ) {
+    throw new BadRequestError(
+      'Fully refunded orders cannot change fulfillment status',
+    );
   }
 }
 

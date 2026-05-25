@@ -3,13 +3,32 @@
 import { type Order, type PaymentMethod, type PaymentStatus } from '@repo/shared';
 import { cn } from '@/lib/utils';
 
+export const RETRY_PAYMENT_WINDOW_HOURS = 24;
+const RETRY_PAYMENT_WINDOW_MS = RETRY_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000;
+
 export const getLatestPayment = (order: Order) => order.payments?.[0];
+
+export const getRetryPaymentExpiresAt = (order: Order) => {
+  const latestPayment = getLatestPayment(order);
+  const anchor = latestPayment?.created_at ?? order.created_at;
+  const anchorTime = new Date(anchor).getTime();
+
+  if (Number.isNaN(anchorTime)) return null;
+
+  return new Date(anchorTime + RETRY_PAYMENT_WINDOW_MS);
+};
+
+export const isRetryPaymentExpired = (order: Order) => {
+  const expiresAt = getRetryPaymentExpiresAt(order);
+  return expiresAt ? Date.now() > expiresAt.getTime() : true;
+};
 
 export const canRetryPayment = (order: Order) => {
   const latestPayment = getLatestPayment(order);
   return (
     order.status === 'PENDING' &&
-    Boolean(latestPayment && latestPayment.payment_method !== 'CASH_ON_DELIVERY')
+    Boolean(latestPayment && latestPayment.payment_method !== 'CASH_ON_DELIVERY') &&
+    !isRetryPaymentExpired(order)
   );
 };
 
@@ -32,6 +51,8 @@ export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
       return 'Pending';
     case 'FAILED':
       return 'Failed';
+    case 'PARTIALLY_REFUNDED':
+      return 'Partially Refunded';
     case 'REFUNDED':
       return 'Refunded';
     default:
@@ -47,6 +68,8 @@ export const getPaymentStatusClassName = (status?: PaymentStatus | null) => {
       return 'bg-amber-50 text-amber-600';
     case 'FAILED':
       return 'bg-red-50 text-red-600';
+    case 'PARTIALLY_REFUNDED':
+      return 'bg-zinc-100 text-zinc-600';
     case 'REFUNDED':
       return 'bg-zinc-100 text-zinc-600';
     default:
@@ -58,7 +81,7 @@ export function PaymentStatusBadge({ status }: { status?: PaymentStatus | null }
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider',
+        'inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider',
         getPaymentStatusClassName(status),
       )}
     >

@@ -1,14 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { order_status } from '@prisma/client';
+import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
-import { buildStatusUpdateData } from './order-business-rules';
+import {
+  assertCanUpdateOrderStatus,
+  buildStatusUpdateData,
+} from './order-business-rules';
 import { IncrementSoldCountForCompletedOrderUseCase } from './increment-sold-count-for-completed-order.use-case';
 
 @Injectable()
 export class UpdateOrderStatusUseCase {
+  private readonly logger = new Logger(UpdateOrderStatusUseCase.name);
+
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly incrementSoldCountUseCase: IncrementSoldCountForCompletedOrderUseCase,
+    private readonly orderNotificationService: OrderNotificationService,
   ) {}
 
   async byId(id: string, status: order_status) {
@@ -18,7 +25,9 @@ export class UpdateOrderStatusUseCase {
       throw new NotFoundException(`Order with ID ${id} not found`);
     }
 
-    return this.orderRepository.transaction(async (tx) => {
+    assertCanUpdateOrderStatus(order, status);
+
+    const updatedOrder = await this.orderRepository.transaction(async (tx) => {
       const updatedOrder = await this.orderRepository.updateById(
         id,
         buildStatusUpdateData(status),
@@ -35,6 +44,14 @@ export class UpdateOrderStatusUseCase {
 
       return updatedOrder;
     });
+
+    await this.sendCancelledNotificationIfNeeded(
+      updatedOrder.id,
+      order.status,
+      status,
+    );
+
+    return updatedOrder;
   }
 
   async byCode(orderCode: string, status: order_status) {
@@ -44,7 +61,9 @@ export class UpdateOrderStatusUseCase {
       throw new NotFoundException(`Order with code ${orderCode} not found`);
     }
 
-    return this.orderRepository.transaction(async (tx) => {
+    assertCanUpdateOrderStatus(order, status);
+
+    const updatedOrder = await this.orderRepository.transaction(async (tx) => {
       const updatedOrder = await this.orderRepository.updateByCode(
         orderCode,
         buildStatusUpdateData(status),
@@ -61,5 +80,38 @@ export class UpdateOrderStatusUseCase {
 
       return updatedOrder;
     });
+
+    await this.sendCancelledNotificationIfNeeded(
+      updatedOrder.id,
+      order.status,
+      status,
+    );
+
+    return updatedOrder;
+  }
+
+  private async sendCancelledNotificationIfNeeded(
+    orderId: string,
+    previousStatus: order_status,
+    nextStatus: order_status,
+  ) {
+    if (
+      previousStatus === nextStatus ||
+      nextStatus !== order_status.CANCELLED
+    ) {
+      return;
+    }
+
+    try {
+      await this.orderNotificationService.sendOrderCancelledNotification(
+        orderId,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Order cancelled notification failed for ${orderId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 }

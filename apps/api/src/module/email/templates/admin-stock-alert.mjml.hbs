@@ -1,0 +1,38 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>Order {{orderCode}} has item(s) with insufficient stock</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text color="#27272a" font-size="14px" line-height="1.6" />
+      <mj-section padding="0" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f4f4f5" width="640px">
+    <mj-section background-color="#18181b" padding="30px 28px">
+      <mj-column>
+        <mj-text align="center" color="#ffffff" font-size="24px" font-weight="700" padding="0">Stock Alert</mj-text>
+        <mj-text align="center" color="#d4d4d8" padding="8px 0 0">Order <strong>{{orderCode}}</strong> needs admin review</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="26px 28px">
+      <mj-column>
+        <mj-text padding="0 0 16px">The system detected insufficient stock during fulfillment. No stock export was created for the item(s) below.</mj-text>
+        <mj-table cellpadding="0" cellspacing="0" padding="0">
+          <tr style="background:#e4e4e7;">
+            <th align="left" style="padding:10px;border-bottom:1px solid #d4d4d8;">Item</th>
+            <th align="right" style="padding:10px;border-bottom:1px solid #d4d4d8;">Requested</th>
+            <th align="right" style="padding:10px;border-bottom:1px solid #d4d4d8;">Available</th>
+          </tr>
+          {{#each items}}
+            <tr>
+              <td style="padding:10px;border-bottom:1px solid #f4f4f5;">{{name}}</td>
+              <td align="right" style="padding:10px;border-bottom:1px solid #f4f4f5;">{{requestedQty}}</td>
+              <td align="right" style="padding:10px;border-bottom:1px solid #f4f4f5;">{{availableQty}}</td>
+            </tr>
+          {{/each}}
+        </mj-table>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

@@ -21,11 +21,15 @@ export class WishlistService {
     return this.addWishlistItemUseCase.execute(dto, customerId);
   }
 
-  findAll(customerId: string) {
+  findAll(customerId?: string) {
+    if (!customerId) return { items: [] };
+
     return this.listWishlistUseCase.execute(customerId);
   }
 
-  removeAll(customerId: string) {
+  removeAll(customerId?: string) {
+    if (!customerId) return true;
+
     return this.removeAllWishlistUseCase.execute(customerId);
   }
 

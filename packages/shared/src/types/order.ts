@@ -4,12 +4,24 @@ export type OrderStatus =
   | 'PROCESSING'
   | 'SHIPPING'
   | 'DELIVERED'
-  | 'CANCELLED'
-  | 'REFUNDED';
+  | 'CANCELLED';
 
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
 
 export type PaymentMethod = 'STRIPE' | 'CASH_ON_DELIVERY';
+export type OrderRefundType = 'FULL' | 'PARTIAL';
+export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'COMPLETED' | 'FAILED';
+export type OrderItemRefundStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
+export type OrderRefundSummaryStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
+export type OrderItemFulfillmentStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'SHIPPABLE'
+  | 'PARTIALLY_CANCELLED'
+  | 'CANCELLED'
+  | 'SHIPPING'
+  | 'DELIVERED';
+export type OutOfStockAction = 'REFUND_AND_SHIP_REMAINDER' | 'CONTACT_CUSTOMER';
 
 export type TaxMode = 'EXCLUDED' | 'INCLUDED';
 
@@ -41,6 +53,13 @@ export interface OrderItem {
   unit_price: number;
   quantity: number;
   total_price: number;
+  refund_status?: OrderItemRefundStatus;
+  refunded_qty?: number;
+  refunded_amount?: number | null;
+  cancelled_qty?: number;
+  shipped_qty?: number;
+  delivered_qty?: number;
+  fulfillment_status?: OrderItemFulfillmentStatus;
   tax_category_id?: string | null;
   tax_category_code?: string | null;
   tax_category_name?: string | null;
@@ -54,6 +73,54 @@ export interface OrderItem {
   } | null;
 }
 
+export interface OrderRefundItem {
+  id: string;
+  order_refund_id: string;
+  order_item_id: string;
+  quantity: number;
+  refund_amount: number;
+  reason?: string | null;
+  return_to_inventory?: boolean;
+  restock_quantity?: number;
+  created_at?: Date | string;
+  order_item?: OrderItem;
+}
+
+export interface OrderRefund {
+  id: string;
+  order_refund_code: string;
+  order_id: string;
+  payment_id?: string | null;
+  refund_type: OrderRefundType;
+  reason: string;
+  refund_amount: number;
+  stripe_refund_id?: string | null;
+  notify_customer?: boolean;
+  processed_by?: string | null;
+  status: OrderRefundStatus;
+  failure_reason?: string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
+  items?: OrderRefundItem[];
+  order?: Pick<
+    Order,
+    | 'id'
+    | 'order_code'
+    | 'status'
+    | 'refund_status'
+    | 'receiver_name'
+    | 'receiver_phone'
+    | 'total_amount'
+    | 'created_at'
+  >;
+  payment?: Payment | null;
+  processor?: {
+    id: string;
+    email: string;
+    full_name?: string | null;
+  } | null;
+}
+
 export interface Order {
   id: string;
   order_code: string;
@@ -61,6 +128,8 @@ export interface Order {
   address_id?: string | null;
   coupon_id?: string | null;
   status: OrderStatus;
+  refund_status?: OrderRefundSummaryStatus;
+  out_of_stock_action?: OutOfStockAction;
   receiver_name: string;
   email?: string | null;
   receiver_phone: string;
@@ -84,6 +153,7 @@ export interface Order {
   updated_at: Date | string;
   items?: OrderItem[];
   payments?: Payment[];
+  refunds?: OrderRefund[];
   user?: {
     id: string;
     email: string;
@@ -128,9 +198,52 @@ export interface GlobalOrderStats {
   refunded: number;
 }
 
+export interface OrderRefundStats {
+  total: number;
+  total_amount: number;
+  pending: number;
+  processing: number;
+  manual_review: number;
+  completed: number;
+  failed: number;
+  full: number;
+  partial: number;
+  active: number;
+  active_amount: number;
+  completed_amount: number;
+  failed_amount: number;
+  by_status: Record<OrderRefundStatus, { count: number; amount: number }>;
+  by_type: Record<OrderRefundType, { count: number; amount: number }>;
+}
+
 export interface PaginatedOrdersResponse {
   success: boolean;
   data: Order[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+  meta: {
+    timestamp: string;
+    version: string;
+  };
+}
+
+export interface OrderRefundQueryParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+  status?: OrderRefundStatus;
+  refund_type?: OrderRefundType;
+  sort_by?: string;
+  sort?: 'asc' | 'desc';
+}
+
+export interface PaginatedOrderRefundsResponse {
+  success: boolean;
+  data: OrderRefund[];
   pagination: {
     total: number;
     page: number;

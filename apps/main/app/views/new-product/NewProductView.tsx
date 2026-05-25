@@ -1,19 +1,19 @@
 'use client';
-import React, { useCallback, useEffect, useState } from 'react';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
-import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import EmptyState from '@/app/components/ui/EmptyState';
+import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import { useCallback, useEffect, useState } from 'react';
 
-import SectionDivider from '@/app/components/ui/SectionDivider';
 import LoadMoreSection from '@/app/components/ui/LoadMoreSection';
-import { ShoppingBag } from 'lucide-react';
-import { cn, getGridClasses } from '@/lib/utils';
-import { useProducts } from '@/app/hooks/useProduct';
+import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useBrands } from '@/app/hooks/useBrand';
 import { useCategories } from '@/app/hooks/useCategory';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
+import { useProducts } from '@/app/hooks/useProduct';
+import { cn, getGridClasses } from '@/lib/utils';
+import { ShoppingBag } from 'lucide-react';
 
 export default function NewProductView() {
   const [itemsPerPage, setItemsPerPage] = useState(15);
@@ -120,10 +120,10 @@ export default function NewProductView() {
   }, []);
 
   return (
-    <div className="relative min-h-screen pb-16 bg-white">
+    <div className="relative min-h-screen pb-10 bg-white">
       {/* Header Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
-        <h1 className="text-2xl md:text-3xl font-semibold uppercase tracking-widest text-primary-500 mb-4 flex items-center gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 ">
+        <h1 className="text-2xl md:text-3xl font-semibold uppercase  text-primary-500 mb-4 flex items-center gap-3">
           NEW NAIL PRODUCTS
         </h1>
       </div>

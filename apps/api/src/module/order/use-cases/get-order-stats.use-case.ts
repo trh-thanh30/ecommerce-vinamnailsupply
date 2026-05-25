@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { order_refund_summary_status, order_status } from '@prisma/client';
 import { OrderRepository } from '../repository/order.repository';
 import { emptyOrderStats } from './order-business-rules';
 
@@ -7,7 +8,10 @@ export class GetOrderStatsUseCase {
   constructor(private readonly orderRepository: OrderRepository) {}
 
   async execute() {
-    const stats = await this.orderRepository.groupStats();
+    const [stats, refundStats] = await Promise.all([
+      this.orderRepository.groupStats(),
+      this.orderRepository.groupRefundStats(),
+    ]);
     const formattedStats = emptyOrderStats();
 
     stats.forEach((stat) => {
@@ -18,27 +22,30 @@ export class GetOrderStatsUseCase {
       formattedStats.total_revenue += amount;
 
       switch (stat.status) {
-        case 'PENDING':
+        case order_status.PENDING:
           formattedStats.pending = count;
           break;
-        case 'CONFIRMED':
+        case order_status.CONFIRMED:
           formattedStats.confirmed = count;
           break;
-        case 'PROCESSING':
+        case order_status.PROCESSING:
           formattedStats.processing = count;
           break;
-        case 'SHIPPING':
+        case order_status.SHIPPING:
           formattedStats.shipping = count;
           break;
-        case 'DELIVERED':
+        case order_status.DELIVERED:
           formattedStats.delivered = count;
           break;
-        case 'CANCELLED':
+        case order_status.CANCELLED:
           formattedStats.cancelled = count;
           break;
-        case 'REFUNDED':
-          formattedStats.refunded = count;
-          break;
+      }
+    });
+
+    refundStats.forEach((stat) => {
+      if (stat.refund_status === order_refund_summary_status.REFUNDED) {
+        formattedStats.refunded = stat._count.id;
       }
     });
 

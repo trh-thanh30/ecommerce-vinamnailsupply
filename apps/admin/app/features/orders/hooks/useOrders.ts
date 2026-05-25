@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderApi, orderKeys } from '../api/order.api';
-import { type OrderQueryParams, type OrderStatus } from '@repo/shared';
+import { type OrderQueryParams, type OrderRefundQueryParams, type OrderStatus } from '@repo/shared';
+import { useRef } from 'react';
+
+const REFUND_POLL_INTERVAL_MS = 5000;
+const REFUND_POLL_TIMEOUT_MS = 2 * 60 * 1000;
+const ACTIVE_REFUND_STATUSES = new Set(['PENDING', 'PROCESSING']);
+
+const isActiveRefundStatus = (status?: string | null) =>
+  Boolean(status && ACTIVE_REFUND_STATUSES.has(status));
+
+const isRefundPollingTimedOut = (startedAt: number | null) =>
+  startedAt !== null && Date.now() - startedAt >= REFUND_POLL_TIMEOUT_MS;
 
 /**
  * Hook to manage orders list with filters and pagination
@@ -53,5 +64,155 @@ export const useUpdateOrderStatus = () => {
 export const useSendOrderConfirmationEmail = () => {
   return useMutation({
     mutationFn: (order_code: string) => orderApi.sendConfirmationEmail(order_code),
+  });
+};
+
+export const useOrderRefunds = (order_code: string) => {
+  return useQuery({
+    queryKey: orderKeys.refunds(order_code),
+    queryFn: () => orderApi.getRefunds(order_code),
+    enabled: !!order_code,
+  });
+};
+
+export const useOrderRefundList = (params?: OrderRefundQueryParams) => {
+  const pollingStartedAtRef = useRef<number | null>(null);
+
+  return useQuery({
+    queryKey: orderKeys.refundList(params),
+    queryFn: () => orderApi.getAllRefunds(params),
+    refetchInterval: (query) => {
+      const hasActiveRefund = query.state.data?.data?.some((refund) =>
+        isActiveRefundStatus(refund.status),
+      );
+
+      if (!hasActiveRefund) {
+        pollingStartedAtRef.current = null;
+        return false;
+      }
+
+      pollingStartedAtRef.current ??= Date.now();
+
+      if (isRefundPollingTimedOut(pollingStartedAtRef.current)) {
+        return false;
+      }
+
+      return REFUND_POLL_INTERVAL_MS;
+    },
+  });
+};
+
+export const useOrderRefundStats = () => {
+  return useQuery({
+    queryKey: orderKeys.refundStats(),
+    queryFn: () => orderApi.getRefundStats(),
+  });
+};
+
+export const useOrderRefundDetail = (refund_ref: string) => {
+  const pollingStartedAtRef = useRef<number | null>(null);
+
+  return useQuery({
+    queryKey: orderKeys.refundDetail(refund_ref),
+    queryFn: () => orderApi.getRefundByRef(refund_ref),
+    enabled: !!refund_ref,
+    refetchInterval: (query) => {
+      if (!isActiveRefundStatus(query.state.data?.status)) {
+        pollingStartedAtRef.current = null;
+        return false;
+      }
+
+      pollingStartedAtRef.current ??= Date.now();
+
+      if (isRefundPollingTimedOut(pollingStartedAtRef.current)) {
+        return false;
+      }
+
+      return REFUND_POLL_INTERVAL_MS;
+    },
+  });
+};
+
+export const useFullRefundOutOfStock = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      order_code,
+      reason,
+      notify_customer = true,
+      return_to_inventory = false,
+    }: {
+      order_code: string;
+      reason: string;
+      notify_customer?: boolean;
+      return_to_inventory?: boolean;
+    }) =>
+      orderApi.fullRefundOutOfStock(order_code, { reason, notify_customer, return_to_inventory }),
+    onSuccess: (_, { order_code }) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refunds(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
+    },
+  });
+};
+
+export const usePartialRefundOutOfStock = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      order_code,
+      reason,
+      items,
+      notify_customer = true,
+    }: {
+      order_code: string;
+      reason: string;
+      items: Array<{
+        order_item_id: string;
+        quantity: number;
+        return_to_inventory?: boolean;
+        restock_quantity?: number;
+      }>;
+      notify_customer?: boolean;
+    }) => orderApi.partialRefundOutOfStock(order_code, { reason, items, notify_customer }),
+    onSuccess: (_, { order_code }) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refunds(order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
+    },
+  });
+};
+
+export const useConfirmManualRefund = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (refund_id: string) => orderApi.confirmManualRefund(refund_id),
+    onSuccess: (_, refund_id) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundDetail(refund_id) });
+    },
+  });
+};
+
+export const useRetryStripeRefund = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (refund_ref: string) => orderApi.retryStripeRefund(refund_ref),
+    onSuccess: (_, refund_ref) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundLists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundStats() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.refundDetail(refund_ref) });
+    },
   });
 };

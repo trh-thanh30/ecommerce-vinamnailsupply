@@ -8,32 +8,25 @@ import {
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
 import { useOrderByCode } from '@/app/hooks/useOrders';
+import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
-import {
-  getVatLabel,
-  OrderItem,
-  OrderStatus,
-  usePrintInvoice,
-  type CanReviewResponse,
-} from '@repo/shared';
+import { getVatLabel, OrderItem, usePrintInvoice, type CanReviewResponse } from '@repo/shared';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
-  AlertCircle,
   ArrowLeft,
   Calendar,
-  CheckCircle2,
-  Clock,
   CreditCard,
   Loader2,
   Mail,
   MapPin,
   MessageSquarePlus,
   Package,
+  Phone,
   Printer,
   RefreshCw,
-  Truck,
-  XCircle,
+  RotateCcw,
+  User,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -46,67 +39,6 @@ interface OrderDetailViewProps {
   onReview?: (item: OrderItem, eligibility?: CanReviewResponse) => void;
 }
 
-const getStatusConfig = (status: OrderStatus) => {
-  switch (status) {
-    case 'DELIVERED':
-      return {
-        color: 'text-green-500',
-        bgColor: 'bg-green-50',
-        borderColor: 'border-green-500',
-        icon: CheckCircle2,
-        label: 'Delivered',
-      };
-    case 'CONFIRMED':
-      return {
-        color: 'text-sky-500',
-        bgColor: 'bg-sky-50',
-        borderColor: 'border-sky-500',
-        icon: CheckCircle2,
-        label: 'Confirmed',
-      };
-    case 'SHIPPING':
-      return {
-        color: 'text-blue-500',
-        bgColor: 'bg-blue-50',
-        borderColor: 'border-blue-500',
-        icon: Truck,
-        label: 'In Transit',
-      };
-    case 'PROCESSING':
-      return {
-        color: 'text-orange-500',
-        bgColor: 'bg-orange-50',
-        borderColor: 'border-orange-500',
-        icon: Clock,
-        label: 'Processing',
-      };
-    case 'PENDING':
-      return {
-        color: 'text-primary-400',
-        bgColor: 'bg-primary-50',
-        borderColor: 'border-primary-400',
-        icon: Clock,
-        label: 'Pending',
-      };
-    case 'CANCELLED':
-      return {
-        color: 'text-red-500',
-        bgColor: 'bg-red-50',
-        borderColor: 'border-red-500',
-        icon: XCircle,
-        label: 'Cancelled',
-      };
-    default:
-      return {
-        color: 'text-zinc-500',
-        bgColor: 'bg-zinc-50',
-        borderColor: 'border-zinc-500',
-        icon: AlertCircle,
-        label: status,
-      };
-  }
-};
-
 export function OrderDetailView({
   orderCode,
   backHref = '/profile/orders',
@@ -117,6 +49,14 @@ export function OrderDetailView({
   const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
+  const refunds = order?.refunds ?? [];
+  const completedRefunds = refunds.filter((refund) => refund.status === 'COMPLETED');
+  const refundTotal = completedRefunds.reduce(
+    (sum, refund) => sum + Number(refund.refund_amount),
+    0,
+  );
+  const hasFullRefund = completedRefunds.some((refund) => refund.refund_type === 'FULL');
+  const hasPartialRefund = completedRefunds.some((refund) => refund.refund_type === 'PARTIAL');
   const reviewableProducts = useMemo(
     () =>
       order?.status === 'DELIVERED' ? (order.items || []).filter((item) => !!item.product_id) : [],
@@ -162,7 +102,7 @@ export function OrderDetailView({
   };
 
   return (
-    <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 ">
       <Link
         href={backHref}
         className="inline-flex items-center gap-2 rounded-lg border border-zinc-100 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wider text-primary-400 shadow-sm transition-all hover:border-primary-100 hover:bg-primary-50 hover:text-primary-500"
@@ -215,7 +155,7 @@ export function OrderDetailView({
             </p>
           </div>
         ) : order ? (
-          <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 flex-1 min-w-0 w-full overflow-x-hidden overflow-y-auto">
+          <div className="p-2 sm:p-6 space-y-4 sm:space-y-6 flex-1 min-w-0 w-full overflow-x-hidden overflow-y-auto">
             {/* Status Summary */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div
@@ -234,10 +174,12 @@ export function OrderDetailView({
                   {React.createElement(getStatusConfig(order.status).icon, { size: 20 })}
                 </div>
                 <div>
-                  <div className="text-xs uppercase font-semibold tracking-widest text-primary-400 mb-0.5">
+                  <div
+                    className={`text-xs uppercase font-semibold tracking-widest ${getStatusConfig(order.status).color} mb-0.5`}
+                  >
                     Order Status
                   </div>
-                  <div className="text-sm font-medium text-zinc-900">
+                  <div className={`text-sm font-medium ${getStatusConfig(order.status).color}`}>
                     {getStatusConfig(order.status).label}
                   </div>
                 </div>
@@ -273,6 +215,26 @@ export function OrderDetailView({
               </div>
             </div>
 
+            {(hasFullRefund || hasPartialRefund) && (
+              <div className="rounded-2xl border border-red-100 bg-red-50/70 p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-500">
+                    <RotateCcw size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold uppercase tracking-widest text-red-500">
+                      {hasFullRefund ? 'Refunded' : 'Partial Refund'}
+                    </div>
+                    <p className="mt-1 text-xs font-medium leading-relaxed text-red-500">
+                      {hasFullRefund
+                        ? `This order was refunded due to out of stock items. Refund amount: £${formatPrice(refundTotal)}.`
+                        : `Some out of stock items were refunded. Refund amount: £${formatPrice(refundTotal)}. The remaining items will continue to dispatch.`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Items */}
             <div className="bg-white rounded-2xl border border-zinc-100 overflow-hidden">
               <div className="px-5 py-4 border-b border-zinc-50 bg-zinc-50/30">
@@ -282,8 +244,11 @@ export function OrderDetailView({
               </div>
               <div className="divide-y divide-zinc-50">
                 {order.items?.map((item, idx) => (
-                  <div key={idx} className="p-4 flex items-center gap-4 group">
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-zinc-50 border border-zinc-100 shrink-0">
+                  <div
+                    key={idx}
+                    className="group grid grid-cols-[4rem_minmax(0,1fr)] gap-3 p-3 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:p-4"
+                  >
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50">
                       {item.image_url ? (
                         <Image
                           src={item.image_url}
@@ -297,48 +262,64 @@ export function OrderDetailView({
                         </div>
                       )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="min-w-0">
                         {item.product?.slug ? (
                           <Link
                             href={`/product/${item.product.slug}`}
-                            className="text-sm font-semibold text-zinc-900 truncate hover:text-primary-400 transition-colors"
+                            className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-900 transition-colors hover:text-primary-400 sm:truncate"
                           >
                             {item.name}
                           </Link>
                         ) : (
-                          <div className="text-sm font-bold text-zinc-900 truncate">
+                          <div className="line-clamp-2 text-sm font-bold leading-snug text-zinc-900 sm:truncate">
                             {item.name}
                           </div>
                         )}
-                        {order.status === 'DELIVERED' && getReviewState(item.id) === 'eligible' && (
-                          <button
-                            onClick={() => onReview?.(item, getReviewEligibility(item.id))}
-                            className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-400 transition-colors hover:bg-primary-400 hover:text-white cursor-pointer"
-                          >
-                            {getReviewEligibility(item.id)?.mode === 'edit'
-                              ? 'Edit Review'
-                              : 'Review'}
-                          </button>
-                        )}
                       </div>
-                      <div className="text-[11px] text-zinc-400 font-medium">
+                      <div className="text-[11px] font-medium text-zinc-400">
                         SKU: {item.sku || 'N/A'} • Qty: {item.quantity}
                       </div>
+                      {(item.refund_status === 'REFUNDED' ||
+                        (order.status === 'DELIVERED' &&
+                          getReviewState(item.id) === 'eligible')) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {item.refund_status === 'REFUNDED' && (
+                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                              Refunded
+                            </span>
+                          )}
+                          {order.status === 'DELIVERED' &&
+                            getReviewState(item.id) === 'eligible' && (
+                              <button
+                                onClick={() => onReview?.(item, getReviewEligibility(item.id))}
+                                className="rounded-full bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-400 transition-colors hover:bg-primary-400 hover:text-white cursor-pointer"
+                              >
+                                {getReviewEligibility(item.id)?.mode === 'edit'
+                                  ? 'Edit Review'
+                                  : 'Review'}
+                              </button>
+                            )}
+                        </div>
+                      )}
                     </div>
-                    <div className="text-right">
-                      <div className="text-sm font-semibold text-zinc-900">
-                        £{formatPrice(Number(item.total_price))}
-                      </div>
-                      <div className="text-[10px] text-zinc-400 font-medium">
-                        £{formatPrice(Number(item.unit_price))} ea
+                    <div className="col-start-2 flex items-baseline justify-between gap-3 text-right sm:col-start-auto sm:block">
+                      <span className="text-xs font-medium text-zinc-400 sm:hidden">
+                        Item total
+                      </span>
+                      <div>
+                        <div className="text-sm font-semibold text-zinc-900">
+                          £{formatPrice(Number(item.total_price))}
+                        </div>
+                        <div className="text-xs text-zinc-500 font-medium">
+                          £{formatPrice(Number(item.unit_price))} ea
+                        </div>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
-
             {/* Retry Payment CTA for PENDING orders */}
             {canRetryPayment(order) && (
               <div className="bg-amber-50/70 rounded-2xl border border-amber-200 p-5 space-y-3">
@@ -373,7 +354,7 @@ export function OrderDetailView({
             )}
 
             {order.status !== 'DELIVERED' && order.status !== 'PENDING' && (
-              <div className="bg-amber-50/70 rounded-2xl border border-amber-100 p-5">
+              <div className="bg-amber-50/70 rounded-2xl border border-amber-100 md:p-5 p-3">
                 <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-700 mb-2">
                   Review Availability
                 </h3>
@@ -391,21 +372,29 @@ export function OrderDetailView({
                 <h3 className="text-xs font-semibold uppercase tracking-widest text-primary-400 flex items-center gap-2 mb-4">
                   <MapPin size={14} /> Shipping Information
                 </h3>
-                <div className="space-y-1.5">
-                  <div className="text-sm font-semibold text-zinc-900">{order.receiver_name}</div>
+                <div className="space-y-3">
+                  <div className="flex min-w-0 items-center gap-2.5 text-xs font-medium text-zinc-500">
+                    <User size={14} className="shrink-0 text-primary-300" />
+                    <h4 className="text-sm font-semibold text-zinc-900">{order.receiver_name}</h4>
+                  </div>
+
                   {shippingEmail && (
-                    <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-zinc-500">
-                      <Mail size={12} className="shrink-0 text-primary-300" />
+                    <div className="flex min-w-0 items-center gap-2.5 text-xs font-medium text-zinc-500">
+                      <Mail size={14} className="shrink-0 text-primary-300" />
                       <span className="truncate">{shippingEmail}</span>
                     </div>
                   )}
-                  <div className="text-xs text-zinc-500 leading-relaxed font-medium">
-                    {order.shipping_address}
-                    <br />
-                    {order.zip_code}
+                  <div className="flex min-w-0  gap-2.5 items-center">
+                    <MapPin size={14} className="shrink-0 text-primary-300" />
+                    <div className="text-xs text-zinc-500 leading-relaxed font-medium">
+                      {order.shipping_address}, {order.zip_code}
+                    </div>
                   </div>
-                  <div className="text-xs text-zinc-500 font-medium pt-1">
-                    {order.receiver_phone}
+                  <div className="flex min-w-0  gap-2.5 items-center">
+                    <Phone size={12} className="shrink-0 text-primary-300" />
+                    <div className="text-xs text-zinc-500 leading-relaxed font-medium">
+                      {order.receiver_phone}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -436,6 +425,12 @@ export function OrderDetailView({
                     <div className="flex justify-between items-center text-xs font-medium text-green-600">
                       <span>Discount</span>
                       <span>-£{formatPrice(Number(order.discount_amount))}</span>
+                    </div>
+                  )}
+                  {refundTotal > 0 && (
+                    <div className="flex justify-between items-center text-xs font-medium text-emerald-600">
+                      <span>Refunded</span>
+                      <span>-£{formatPrice(refundTotal)}</span>
                     </div>
                   )}
                   {showVat && (
