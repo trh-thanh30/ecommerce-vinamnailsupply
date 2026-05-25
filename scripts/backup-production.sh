@@ -3,30 +3,73 @@ set -euo pipefail
 
 ENV_FILE="${ENV_FILE:-.env}"
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.deploy.yml}"
-BACKUP_DIR="${BACKUP_DIR:-./backups}"
-BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
-BACKUP_LABEL="${BACKUP_LABEL:-daily}"
-BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-true}"
+BACKUP_DIR="${BACKUP_DIR:-}"
+BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-}"
+BACKUP_LABEL="${BACKUP_LABEL:-}"
+BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-}"
+TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
+TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-}"
+APP_NAME="${APP_NAME:-}"
+NODE_ENV="${NODE_ENV:-}"
 
-DB_BACKUP_DIR="$BACKUP_DIR/db"
-LOG_FILE="$BACKUP_DIR/backup.log"
+DB_BACKUP_DIR=""
+LOG_FILE=""
 TIMESTAMP="$(date -u +%Y%m%d_%H%M%S)"
-BACKUP_FILE="$DB_BACKUP_DIR/${BACKUP_LABEL}_${TIMESTAMP}.dump"
+BACKUP_FILE=""
 
 log() {
   printf '%s\n' "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"
 }
 
-load_env() {
+read_env_value() {
+  key="$1"
+  awk -v key="$key" '
+    BEGIN { FS = "=" }
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+    {
+      line = $0
+      sub(/^[[:space:]]*export[[:space:]]+/, "", line)
+      eq = index(line, "=")
+      if (eq == 0) next
+      name = substr(line, 1, eq - 1)
+      value = substr(line, eq + 1)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", name)
+      if (name != key) next
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+      if ((substr(value, 1, 1) == "\"" && substr(value, length(value), 1) == "\"") ||
+          (substr(value, 1, 1) == "'\''" && substr(value, length(value), 1) == "'\''")) {
+        value = substr(value, 2, length(value) - 2)
+      }
+      print value
+      exit
+    }
+  ' "$ENV_FILE"
+}
+
+load_config() {
   if [ ! -f "$ENV_FILE" ]; then
     log "ERROR: env file not found: $ENV_FILE"
     exit 1
   fi
 
-  set -a
-  # shellcheck disable=SC1090
-  . "$ENV_FILE"
-  set +a
+  BACKUP_DIR="${BACKUP_DIR:-$(read_env_value BACKUP_DIR)}"
+  BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-$(read_env_value BACKUP_RETENTION_DAYS)}"
+  BACKUP_LABEL="${BACKUP_LABEL:-daily}"
+  BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-$(read_env_value BACKUP_TELEGRAM_ENABLED)}"
+  TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-$(read_env_value TELEGRAM_BOT_TOKEN)}"
+  TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-$(read_env_value TELEGRAM_CHAT_ID)}"
+  APP_NAME="${APP_NAME:-$(read_env_value APP_NAME)}"
+  NODE_ENV="${NODE_ENV:-$(read_env_value NODE_ENV)}"
+
+  BACKUP_DIR="${BACKUP_DIR:-./backups}"
+  BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
+  BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-true}"
+  APP_NAME="${APP_NAME:-Ecommerce API}"
+  NODE_ENV="${NODE_ENV:-production}"
+
+  DB_BACKUP_DIR="$BACKUP_DIR/db"
+  LOG_FILE="$BACKUP_DIR/backup.log"
+  BACKUP_FILE="$DB_BACKUP_DIR/${BACKUP_LABEL}_${TIMESTAMP}.dump"
 }
 
 html_escape() {
@@ -116,9 +159,9 @@ cleanup_old_backups() {
 }
 
 main() {
+  load_config
   mkdir -p "$BACKUP_DIR"
   touch "$LOG_FILE"
-  load_env
 
   if backup_database; then
     cleanup_old_backups
