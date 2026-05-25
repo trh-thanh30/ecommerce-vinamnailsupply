@@ -60,7 +60,7 @@ export default function NotificationsView() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ">
       <div className="flex w-full flex-col justify-between gap-6 border-b border-zinc-100 pb-8 lg:flex-row lg:items-end">
         <div className="space-y-2">
           <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-primary-400">

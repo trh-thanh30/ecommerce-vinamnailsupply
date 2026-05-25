@@ -1,5 +1,6 @@
 'use client';
 
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 import { useToast } from '@repo/shared';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
@@ -11,7 +12,6 @@ import { AddressFormData } from '../../schema/address.schema';
 import { AddressCard } from './AddressCard';
 import { AddressFormDialog } from './AddressFormDialog';
 import { ProfileViewType, ViewTypeToggle } from './ViewTypeToggle';
-import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 export function AddressList() {
   const pageTopRef = useRef<HTMLDivElement>(null);
@@ -115,7 +115,7 @@ export function AddressList() {
   return (
     <div
       ref={pageTopRef}
-      className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20"
+      className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700"
     >
       {/* Header with Call to Action - matched style */}
       <div className="space-y-10 pb-10 border-b border-zinc-100 w-full">

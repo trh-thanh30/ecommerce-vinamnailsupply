@@ -116,7 +116,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
             </div>
           </aside>
 
-          <div className="flex-1 space-y-6 pb-24 lg:pb-0">{children}</div>
+          <div className="flex-1 space-y-6 ">{children}</div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { type User as AuthUser, useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { useAuthStore, type User as AuthUser } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
 import { changePasswordSchema, type ChangePasswordInput } from '@/app/schema/auth.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -151,7 +151,7 @@ export function ProfileView() {
   };
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 ">
       <div className="w-full space-y-10 border-b border-zinc-100 pb-10">
         <div className="w-full space-y-2">
           <div className="flex items-center gap-3">
@@ -200,10 +200,13 @@ export function ProfileView() {
             />
           </div>
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 md:text-3xl">
-                {displayName}
-              </h2>
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h2 className="min-w-0 max-w-full wrap-break-word md:text-2xl text-base font-semibold tracking-tight line-clamp-2 text-zinc-900">
+                  {displayName}
+                </h2>
+              </div>
+
               <Badge className="rounded-full hover:bg-primary-50 border-primary-100 bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary-500 shadow-none">
                 {customerTierLabels[user?.customer_tier ?? 'MEMBER']}
               </Badge>
@@ -216,7 +219,7 @@ export function ProfileView() {
               <span>{(user?.loyalty_points_balance ?? 0).toLocaleString()} loyalty points</span>
             </div>
             {avatarFile && (
-              <p className="max-w-[260px] truncate text-xs font-medium text-primary-500">
+              <p className="max-w-65 truncate text-xs font-medium text-primary-500">
                 {avatarFile.name}
               </p>
             )}
@@ -225,9 +228,9 @@ export function ProfileView() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-6 rounded-3xl border border-zinc-100 bg-white p-8 shadow-sm">
+        <div className="space-y-6 rounded-3xl border border-zinc-100 bg-white md:p-8 p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-primary-400">
+            <h3 className="flex items-center gap-2 text-sm  font-semibold text-primary-400">
               <User size={20} className="text-primary-400" />
               Personal Information
             </h3>

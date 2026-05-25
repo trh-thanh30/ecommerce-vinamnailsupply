@@ -62,7 +62,7 @@ export function PaymentStatusBadge({ status }: { status?: PaymentStatus | null }
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider',
+        'inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider',
         getPaymentStatusClassName(status),
       )}
     >

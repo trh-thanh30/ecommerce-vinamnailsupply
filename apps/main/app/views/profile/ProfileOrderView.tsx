@@ -10,26 +10,15 @@ import {
 import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
 import ReviewForm from '@/app/components/reviews/ReviewForm';
 import { useInfiniteOrders } from '@/app/hooks/useOrders';
+import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
-import { OrderItem, OrderStatus, type CanReviewResponse, type Review } from '@repo/shared';
+import { OrderItem, type CanReviewResponse, type Review } from '@repo/shared';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import {
-  AlertCircle,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Loader2,
-  Package,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  Truck,
-  XCircle,
-} from 'lucide-react';
+import { ChevronRight, Loader2, Package, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import React, { useMemo, useState } from 'react';
@@ -49,25 +38,6 @@ const statusFilters = [
   { label: 'Delivered', value: 'DELIVERED' },
   { label: 'Cancelled', value: 'CANCELLED' },
 ];
-
-const getStatusConfig = (status: OrderStatus) => {
-  switch (status) {
-    case 'DELIVERED':
-      return { color: 'text-green-500 bg-green-50', icon: CheckCircle2, label: 'Delivered' };
-    case 'CONFIRMED':
-      return { color: 'text-sky-500 bg-sky-50', icon: CheckCircle2, label: 'Confirmed' };
-    case 'SHIPPING':
-      return { color: 'text-blue-500 bg-blue-50', icon: Truck, label: 'In Transit' };
-    case 'PROCESSING':
-      return { color: 'text-orange-500 bg-orange-50', icon: Clock, label: 'Processing' };
-    case 'PENDING':
-      return { color: 'text-zinc-500 bg-zinc-50', icon: Clock, label: 'Pending' };
-    case 'CANCELLED':
-      return { color: 'text-red-500 bg-red-50', icon: XCircle, label: 'Cancelled' };
-    default:
-      return { color: 'text-zinc-500 bg-zinc-50', icon: AlertCircle, label: status };
-  }
-};
 
 export default function ProfileOrderView() {
   const [activeFilter, setActiveFilter] = useState('');
@@ -130,9 +100,9 @@ export default function ProfileOrderView() {
   };
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-      <div className="flex w-full flex-col justify-between gap-6 border-b border-zinc-100 pb-10 lg:flex-row lg:items-end">
-        <div className="flex flex-1 flex-col gap-6">
+    <div className="space-y-6 md:space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex w-full flex-col justify-between   lg:flex-row lg:items-end">
+        <div className="flex flex-1 flex-col gap-3">
           <div className="space-y-2">
             <h1 className="text-2xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
               <Package className="text-primary-400 shrink-0" size={32} />
@@ -164,15 +134,16 @@ export default function ProfileOrderView() {
           <ViewTypeToggle
             viewType={viewType}
             onViewTypeChange={setViewType}
-            className="w-full animate-in fade-in duration-500 lg:w-auto"
+            className="w-fit animate-in fade-in duration-500 lg:w-auto"
           />
         )}
       </div>
+      <hr className="border-t border-t-white border-b border-gray-200 " />
 
       {!isLoading && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-500 space-y-4">
           {/* Filters */}
-          <div className="hidden sm:flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          <div className="hidden sm:flex items-center gap-2 flex-wrap overflow-x-auto pb-2 scrollbar-hide">
             {statusFilters.map((filter) => (
               <button
                 key={filter.label}
@@ -217,7 +188,7 @@ export default function ProfileOrderView() {
         </div>
       ) : orders.length > 0 ? (
         viewType === 'card' ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {orders.map((order) => {
               const config = getStatusConfig(order.status);
               const latestPayment = getLatestPayment(order);
@@ -234,10 +205,10 @@ export default function ProfileOrderView() {
                   key={order.id}
                   className="group bg-white border border-zinc-100 rounded-3xl overflow-hidden hover:shadow-xl hover:shadow-zinc-200/50 transition-all duration-500"
                 >
-                  <div className="p-4 sm:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-zinc-50">
-                      <div className="flex items-center justify-between sm:justify-start gap-4">
-                        <div className="flex items-center gap-4">
+                  <div className="p-4 sm:p-6 ">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0 w-full">
                           <div
                             className={cn(
                               'w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0',
@@ -247,43 +218,30 @@ export default function ProfileOrderView() {
                             <config.icon size={20} className="sm:hidden" />
                             <config.icon size={22} className="hidden sm:block" />
                           </div>
-                          <div>
-                            <div className="text-sm sm:text-base font-semibold text-zinc-900">
-                              {order.order_code}
+                          <div className="min-w-0 flex-1  space-y-1.5">
+                            <div className="flex items-center justify-between sm:justify-start gap-6 flex-wrap w-full">
+                              <span className="text-sm sm:text-base font-semibold text-zinc-900 truncate">
+                                {order.order_code}
+                              </span>
+                              <span
+                                className={cn(
+                                  'shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider',
+                                  config.color,
+                                  config.bgColor,
+                                )}
+                              >
+                                {config.label}
+                              </span>
                             </div>
-                            {(hasFullRefund || hasPartialRefund) && (
-                              <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                                <RotateCcw size={10} />
-                                {hasFullRefund ? 'Refunded' : 'Partial Refund'}
-                              </div>
-                            )}
-                            <div className="text-[10px] sm:text-xs text-zinc-400 font-medium">
+
+                            <div className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate ">
                               {format(new Date(order.created_at), 'MMM dd, yyyy')}
                             </div>
                           </div>
                         </div>
-                        <span
-                          className={cn(
-                            'sm:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wider',
-                            config.color,
-                          )}
-                        >
-                          {config.label}
-                        </span>
                       </div>
 
-                      <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100/60 bg-primary-50/45 p-3 sm:w-auto sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 md:gap-6">
-                        <div className="hidden md:flex flex-col items-start">
-                          <div className="text-[10px] text-zinc-400 uppercase font-semibold tracking-widest mb-1">
-                            Payment
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <PaymentStatusBadge status={latestPayment?.status} />
-                            <span className="text-xs font-semibold text-zinc-600">
-                              {getPaymentMethodLabel(latestPayment?.payment_method)}
-                            </span>
-                          </div>
-                        </div>
+                      <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100/60 bg-primary-50/45 p-3 sm:w-auto sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 md:gap-6 sm:shrink-0">
                         <div className="min-w-0 text-left sm:text-right">
                           <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-400 transition-colors group-hover:text-primary-500 sm:text-xs sm:tracking-widest">
                             Total Amount
@@ -300,20 +258,34 @@ export default function ProfileOrderView() {
                         </button>
                       </div>
                     </div>
-
+                    <hr className="border-t border-t-white border-b border-gray-100 my-6" />
                     {/* Items Preview */}
                     <div className="flex flex-col gap-4">
-                      <div className="flex md:hidden items-center gap-2">
-                        <PaymentStatusBadge status={latestPayment?.status} />
-                        <span className="text-xs font-semibold text-zinc-600">
-                          {getPaymentMethodLabel(latestPayment?.payment_method)}
-                        </span>
+                      <div className=" flex flex-col items-start">
+                        <div className="text-[10px] text-zinc-500 uppercase font-semibold tracking-widest mb-1">
+                          Payment
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+                          <div className="flex items-center gap-2">
+                            <PaymentStatusBadge status={latestPayment?.status} />
+                            <span className="text-xs font-semibold text-zinc-600">
+                              {getPaymentMethodLabel(latestPayment?.payment_method)}
+                            </span>
+                          </div>
+                          {(hasFullRefund || hasPartialRefund) && (
+                            <div className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-full bg-emerald-50 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-600">
+                              <RotateCcw size={10} className="shrink-0 sm:w-3 sm:h-3" />
+                              {hasFullRefund ? 'Refunded' : 'Partial Refund'}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap gap-4">
+                      <hr className="border-t border-t-white border-b border-gray-100" />
+                      <div className="flex flex-wrap gap-3 md:gap-6">
                         {order.items?.map((item, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center gap-3 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50 w-full md:w-auto md:min-w-[300px]"
+                            className="flex flex-col md:flex-row  items-center gap-3 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50 w-full md:w-auto md:min-w-75"
                           >
                             <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white border border-zinc-100 shrink-0">
                               {item.image_url ? (
@@ -329,29 +301,31 @@ export default function ProfileOrderView() {
                                 </div>
                               )}
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="text-xs font-semibold text-zinc-900 truncate">
+                            <div className="flex-1 min-w-0 ">
+                              <div className="flex md:flex-row flex-col items-center justify-between gap-1 md:gap-3">
+                                <p className="text-xs md:text-sm font-semibold text-zinc-900  line-clamp-2 text-center md:text-left">
                                   {item.name}
-                                </div>
-                                {item.refund_status === 'REFUNDED' && (
-                                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
-                                    Refunded
-                                  </span>
-                                )}
-                                {order.status === 'DELIVERED' &&
-                                  getReviewEligibility(item.id)?.canReview && (
-                                    <button
-                                      onClick={(e) => handleReviewClick(e, item)}
-                                      className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
-                                    >
-                                      {getReviewEligibility(item.id)?.mode === 'edit'
-                                        ? 'Edit Review'
-                                        : 'Review'}
-                                    </button>
+                                </p>
+                                <div className="flex items-center gap-3">
+                                  {item.refund_status === 'REFUNDED' && (
+                                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-600">
+                                      Refunded
+                                    </span>
                                   )}
+                                  {order.status === 'DELIVERED' &&
+                                    getReviewEligibility(item.id)?.canReview && (
+                                      <button
+                                        onClick={(e) => handleReviewClick(e, item)}
+                                        className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
+                                      >
+                                        {getReviewEligibility(item.id)?.mode === 'edit'
+                                          ? 'Edit Review'
+                                          : 'Review'}
+                                      </button>
+                                    )}
+                                </div>
                               </div>
-                              <div className="text-[10px] text-zinc-400 font-medium">
+                              <div className="text-xs md:mt-0 mt-1 text-gray-500 font-medium flex items-center justify-center  md:items-start md:justify-normal">
                                 Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
                               </div>
                             </div>
@@ -439,8 +413,8 @@ export default function ProfileOrderView() {
                         <div className="space-y-1">
                           <div>{order.order_code}</div>
                           {(hasFullRefund || hasPartialRefund) && (
-                            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
-                              <RotateCcw size={10} />
+                            <div className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                              <RotateCcw size={10} className="shrink-0" />
                               {hasFullRefund ? 'Refunded' : 'Partial Refund'}
                             </div>
                           )}
@@ -525,7 +499,7 @@ export default function ProfileOrderView() {
       )}
 
       <Dialog open={!!reviewingItem} onOpenChange={(open) => !open && setReviewingItem(null)}>
-        <DialogContent className="h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-x-hidden overflow-y-auto rounded-none border-none p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-3xl">
+        <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-x-hidden overflow-y-auto rounded-none border-none p-0 sm:h-auto sm:max-h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:rounded-3xl">
           <DialogHeader className="hidden">
             <DialogTitle>Review {reviewingItem?.productName}</DialogTitle>
           </DialogHeader>

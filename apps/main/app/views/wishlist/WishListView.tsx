@@ -1,15 +1,15 @@
 'use client';
-import React, { useEffect, useState, useMemo } from 'react';
-import { useWishlist } from '@/app/hooks/useWishlist';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
-import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import ListPagination from '@/app/components/ui/ListPagination';
+import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import { useWishlist } from '@/app/hooks/useWishlist';
 import { cn, getGridClasses } from '@/lib/utils';
 import { useToast, type Product } from '@repo/shared';
+import { useEffect, useMemo, useState } from 'react';
 
-import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { EmptyWishlist } from '@/app/components/wishlist/EmptyWishlist';
+import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { WishlistSkeleton } from '@/app/components/wishlist/WishlistSkeleton';
 import { DEFAULT_PRICE_RANGE } from '@/lib/constants/filters';
 
@@ -154,7 +154,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
     <div
       className={cn(
         'animate-in fade-in slide-in-from-bottom-4 duration-700',
-        isProfileView ? 'space-y-10 pb-20 w-full' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12',
+        isProfileView ? 'space-y-10  w-full' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12',
       )}
     >
       <WishlistHeader
