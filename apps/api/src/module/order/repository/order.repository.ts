@@ -137,6 +137,14 @@ export class OrderRepository {
             created_at: 'desc',
           },
         },
+        refunds: {
+          orderBy: {
+            created_at: 'desc',
+          },
+          include: {
+            items: true,
+          },
+        },
       },
     });
   }

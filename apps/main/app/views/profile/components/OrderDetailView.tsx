@@ -174,7 +174,9 @@ export function OrderDetailView({
                   {React.createElement(getStatusConfig(order.status).icon, { size: 20 })}
                 </div>
                 <div>
-                  <div className="text-xs uppercase font-semibold tracking-widest text-primary-400 mb-0.5">
+                  <div
+                    className={`text-xs uppercase font-semibold tracking-widest ${getStatusConfig(order.status).color} mb-0.5`}
+                  >
                     Order Status
                   </div>
                   <div className={`text-sm font-medium ${getStatusConfig(order.status).color}`}>
@@ -214,16 +216,16 @@ export function OrderDetailView({
             </div>
 
             {(hasFullRefund || hasPartialRefund) && (
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5">
+              <div className="rounded-2xl border border-red-100 bg-red-50/70 p-5">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-500">
                     <RotateCcw size={18} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold uppercase tracking-widest text-emerald-600">
+                    <div className="text-xs font-bold uppercase tracking-widest text-red-500">
                       {hasFullRefund ? 'Refunded' : 'Partial Refund'}
                     </div>
-                    <p className="mt-1 text-xs font-medium leading-relaxed text-emerald-600">
+                    <p className="mt-1 text-xs font-medium leading-relaxed text-red-500">
                       {hasFullRefund
                         ? `This order was refunded due to out of stock items. Refund amount: £${formatPrice(refundTotal)}.`
                         : `Some out of stock items were refunded. Refund amount: £${formatPrice(refundTotal)}. The remaining items will continue to dispatch.`}
