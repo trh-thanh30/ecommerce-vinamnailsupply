@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { IdentityMiddleware } from 'app/common/middleware/identity.middleware';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { RedisModule } from 'app/database/redis/redis.module';
 import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CustomerController } from './customer.controller';
@@ -21,7 +22,7 @@ import { UpdateCustomerLoyaltyUseCase } from './use-cases/update-customer-loyalt
 import { UpdateCustomerUseCase } from './use-cases/update-customer.use-case';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, RedisModule],
   controllers: [CustomerController],
   providers: [
     CustomerService,
