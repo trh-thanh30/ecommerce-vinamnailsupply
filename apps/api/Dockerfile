@@ -1,9 +1,5 @@
 # Optimized Dockerfile for NestJS Monorepo
 
-# Stage 1: FFmpeg source (shared)
-FROM mwader/static-ffmpeg:7.1 AS ffmpeg-source
-
-# Stage 2: Base image for all stages
 FROM node:22-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
@@ -55,10 +51,6 @@ RUN set -eux; \
 # Stage 5: Runner - Final production image
 FROM base AS runner
 WORKDIR /app
-
-# Copy FFmpeg and FFprobe binaries
-COPY --from=ffmpeg-source /ffmpeg /usr/local/bin/
-COPY --from=ffmpeg-source /ffprobe /usr/local/bin/
 
 # Chromium is required by puppeteer-core for HTML invoice PDF rendering.
 RUN apk add --no-cache \
