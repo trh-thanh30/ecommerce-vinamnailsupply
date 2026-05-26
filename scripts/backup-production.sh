@@ -7,8 +7,8 @@ BACKUP_DIR="${BACKUP_DIR:-}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-}"
 BACKUP_LABEL="${BACKUP_LABEL:-}"
 BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-}"
-TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
-TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-}"
+OPS_TELEGRAM_BOT_TOKEN="${OPS_TELEGRAM_BOT_TOKEN:-}"
+OPS_TELEGRAM_CHAT_ID="${OPS_TELEGRAM_CHAT_ID:-}"
 APP_NAME="${APP_NAME:-}"
 NODE_ENV="${NODE_ENV:-}"
 
@@ -56,8 +56,8 @@ load_config() {
   BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-$(read_env_value BACKUP_RETENTION_DAYS)}"
   BACKUP_LABEL="${BACKUP_LABEL:-daily}"
   BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-$(read_env_value BACKUP_TELEGRAM_ENABLED)}"
-  TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-$(read_env_value TELEGRAM_BOT_TOKEN)}"
-  TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-$(read_env_value TELEGRAM_CHAT_ID)}"
+  OPS_TELEGRAM_BOT_TOKEN="${OPS_TELEGRAM_BOT_TOKEN:-$(read_env_value OPS_TELEGRAM_BOT_TOKEN)}"
+  OPS_TELEGRAM_CHAT_ID="${OPS_TELEGRAM_CHAT_ID:-$(read_env_value OPS_TELEGRAM_CHAT_ID)}"
   APP_NAME="${APP_NAME:-$(read_env_value APP_NAME)}"
   NODE_ENV="${NODE_ENV:-$(read_env_value NODE_ENV)}"
 
@@ -85,8 +85,8 @@ send_telegram() {
     return 0
   fi
 
-  if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
-    log "Telegram notification skipped: missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID"
+  if [ -z "${OPS_TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${OPS_TELEGRAM_CHAT_ID:-}" ]; then
+    log "Telegram notification skipped: missing OPS_TELEGRAM_BOT_TOKEN or OPS_TELEGRAM_CHAT_ID"
     return 0
   fi
 
@@ -102,8 +102,8 @@ send_telegram() {
 <b>Result:</b> <code>${escaped_message}</code>"
 
   if command -v curl >/dev/null 2>&1; then
-    curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-      -d "chat_id=${TELEGRAM_CHAT_ID}" \
+    curl -fsS -X POST "https://api.telegram.org/bot${OPS_TELEGRAM_BOT_TOKEN}/sendMessage" \
+      -d "chat_id=${OPS_TELEGRAM_CHAT_ID}" \
       -d "parse_mode=HTML" \
       -d "disable_web_page_preview=true" \
       --data-urlencode "text=${text}" >/dev/null || log "WARNING: Telegram notification failed"
@@ -112,8 +112,8 @@ send_telegram() {
 
   if command -v wget >/dev/null 2>&1; then
     wget -q -O /dev/null \
-      --post-data="chat_id=${TELEGRAM_CHAT_ID}&parse_mode=HTML&disable_web_page_preview=true&text=${text}" \
-      "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" || log "WARNING: Telegram notification failed"
+      --post-data="chat_id=${OPS_TELEGRAM_CHAT_ID}&parse_mode=HTML&disable_web_page_preview=true&text=${text}" \
+      "https://api.telegram.org/bot${OPS_TELEGRAM_BOT_TOKEN}/sendMessage" || log "WARNING: Telegram notification failed"
     return 0
   fi
 
