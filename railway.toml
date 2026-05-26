@@ -1,8 +1,0 @@
-[build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
-
-[deploy]
-startCommand = "sh scripts/railway-run.sh"
-restartPolicy = "on-failure"
-restartPolicyMaxRetries = 10

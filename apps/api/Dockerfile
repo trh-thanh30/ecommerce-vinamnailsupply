@@ -37,6 +37,21 @@ COPY --from=pruner /app/out/full/ .
 # Build the application
 RUN pnpm run build --filter=@repo/api...
 
+# Create a production-only deployable package for the API workspace.
+RUN pnpm --filter @repo/api deploy --prod /prod/api
+
+# The root workspace still has older API dependencies, so pnpm deploy can leave
+# @prisma/client linked to the root version. Force the deployed API package to
+# use the version declared by apps/api/package.json.
+RUN set -eux; \
+    prisma_client_version="$(node -p "require('/prod/api/package.json').dependencies['@prisma/client'].replace(/^[~^]/, '')")"; \
+    prisma_client_dir="$(find /prod/api/node_modules/.pnpm -maxdepth 1 -type d -name "@prisma+client@${prisma_client_version}*" | head -n 1)"; \
+    test -n "$prisma_client_dir"; \
+    rm -f /prod/api/node_modules/@prisma/client; \
+    ln -s "../.pnpm/$(basename "$prisma_client_dir")/node_modules/@prisma/client" /prod/api/node_modules/@prisma/client; \
+    cd /prod/api; \
+    pnpm exec prisma generate
+
 # Stage 5: Runner - Final production image
 FROM base AS runner
 WORKDIR /app
@@ -60,21 +75,9 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 # Security: Don't run as root
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 
-# Copy workspace dependencies from the builder stage. This keeps runtime
-# operational commands such as Prisma migrate/seed working inside the image.
-COPY --from=builder --chown=nestjs:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/node_modules ./apps/api/node_modules
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/package.json
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
-COPY --from=builder --chown=nestjs:nodejs /app/package.json ./package.json
-
-# Copy required workspace packages
-COPY --from=builder --chown=nestjs:nodejs /app/packages ./packages
-
-# Copy runtime assets
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma ./apps/api/prisma
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/public ./apps/api/public
+# Copy only the production deploy output instead of the full monorepo
+# node_modules tree with build/test tooling.
+COPY --from=builder --chown=nestjs:nodejs /prod/api ./apps/api
 
 # Prepare persistent directories
 RUN mkdir -p logs storage && chown -R nestjs:nodejs logs storage

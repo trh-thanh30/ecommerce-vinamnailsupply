@@ -124,11 +124,11 @@ docker-prod-down:
 
 docker-build:
 	@echo "🔨 Building production Docker image..."
-	docker build -t pos-system:latest .
+	docker build -f apps/api/Dockerfile --target runner -t ecommerce-api:latest .
 
 docker-build-no-cache:
 	@echo "🔨 Building production Docker image (no cache)..."
-	docker build --no-cache -t pos-system:latest .
+	docker build --no-cache -f apps/api/Dockerfile --target runner -t ecommerce-api:latest .
 
 docker-logs:
 	docker-compose --env-file .env.production logs -f
