@@ -50,7 +50,7 @@ RUN set -eux; \
     rm -f /prod/api/node_modules/@prisma/client; \
     ln -s "../.pnpm/$(basename "$prisma_client_dir")/node_modules/@prisma/client" /prod/api/node_modules/@prisma/client; \
     cd /prod/api; \
-    pnpm exec prisma generate
+    node node_modules/prisma/build/index.js generate
 
 # Stage 5: Runner - Final production image
 FROM base AS runner
