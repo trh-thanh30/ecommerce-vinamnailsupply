@@ -29,8 +29,8 @@ jobs:
       - name: Send CD start notification
         uses: ./.github/actions/telegram-notify
         with:
-          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
           status: started
           title: CD Production
           details: |
@@ -213,8 +213,8 @@ jobs:
             ${{ secrets.ENV_FILE_PRODUCTION }}
             MAINTENANCE_MODE_MAIN=${{ vars.MAINTENANCE_MODE_MAIN || 'false' }}
             MAINTENANCE_MODE_ADMIN=${{ vars.MAINTENANCE_MODE_ADMIN || 'false' }}
-            TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
-            TELEGRAM_CHAT_ID=${{ secrets.TELEGRAM_CHAT_ID }}
+            OPS_TELEGRAM_BOT_TOKEN=${{ secrets.OPS_TELEGRAM_BOT_TOKEN }}
+            OPS_TELEGRAM_CHAT_ID=${{ secrets.OPS_TELEGRAM_CHAT_ID }}
             ENVEOF
 
             cat > ${{ env.DEPLOY_DIR }}/${{ env.DEPLOY_COMPOSE_FILE }} <<'COMPOSEEOF'
@@ -284,8 +284,8 @@ jobs:
       - name: Send CD result notification
         uses: ./.github/actions/telegram-notify
         with:
-          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
           status: ${{ steps.status.outputs.value }}
           title: CD Production
           details: |

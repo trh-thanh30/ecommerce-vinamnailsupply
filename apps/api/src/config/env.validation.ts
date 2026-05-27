@@ -109,8 +109,8 @@ export const envSchema = z.object({
   // Monitoring
   PROMETHEUS_ENABLED: z.coerce.boolean().default(false),
   METRICS_PORT: z.coerce.number().int().min(1).max(65535).default(9090),
-  TELEGRAM_BOT_TOKEN: z.string().optional(),
-  TELEGRAM_CHAT_ID: z.string().optional(),
+  OPS_TELEGRAM_BOT_TOKEN: z.string().optional(),
+  OPS_TELEGRAM_CHAT_ID: z.string().optional(),
 
   // Storage Configuration
   STORAGE_DRIVER: z.enum(['local']).default('local'),

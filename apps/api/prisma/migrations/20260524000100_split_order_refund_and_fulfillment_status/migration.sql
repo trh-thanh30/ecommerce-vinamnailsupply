@@ -42,5 +42,5 @@ SET "fulfillment_status" = CASE
 END;
 
 -- Indexes
-CREATE INDEX "order_refund_status_idx" ON "order"("refund_status");
+CREATE INDEX "order_refund_summary_status_idx" ON "order"("refund_status");
 CREATE INDEX "order_item_fulfillment_status_idx" ON "order_item"("fulfillment_status");

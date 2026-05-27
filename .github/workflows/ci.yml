@@ -31,8 +31,8 @@ jobs:
       - name: Send CI start notification
         uses: ./.github/actions/telegram-notify
         with:
-          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
           status: started
           title: CI Pipeline
           details: |
@@ -213,8 +213,8 @@ jobs:
       - name: Send CI result notification
         uses: ./.github/actions/telegram-notify
         with:
-          bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
           status: ${{ steps.status.outputs.value }}
           title: CI Pipeline
           details: |

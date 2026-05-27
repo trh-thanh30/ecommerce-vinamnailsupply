@@ -28,7 +28,7 @@ export class CustomerCleanupTelegramService {
 
     if (!botToken || !chatId) {
       this.logger.debug(
-        'Telegram guest cleanup notification skipped: missing bot token or chat id',
+        'Telegram guest cleanup notification skipped: missing OPS_TELEGRAM_BOT_TOKEN or OPS_TELEGRAM_CHAT_ID',
       );
       return;
     }

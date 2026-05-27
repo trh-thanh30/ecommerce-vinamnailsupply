@@ -77,8 +77,10 @@ No se:
 4. `PROD_SSH_PRIVATE_KEY`
 5. `PROD_SSH_PORT`
 6. `ENV_FILE_PRODUCTION`
-7. `TELEGRAM_BOT_TOKEN`
-8. `TELEGRAM_CHAT_ID`
+7. `CI_TELEGRAM_BOT_TOKEN`
+8. `CI_TELEGRAM_CHAT_ID`
+9. `OPS_TELEGRAM_BOT_TOKEN`
+10. `OPS_TELEGRAM_CHAT_ID`
 
 ## Telegram notifications
 
@@ -86,9 +88,9 @@ Telegram notifications are sent by `.github/actions/telegram-notify`.
 
 Required setup in GitHub repository settings:
 
-1. Add `TELEGRAM_BOT_TOKEN` to Actions secrets.
-2. Add `TELEGRAM_CHAT_ID` to Actions secrets.
-3. Make sure the bot has been started by the user or added to the target group/channel.
+1. Add `CI_TELEGRAM_BOT_TOKEN` and `CI_TELEGRAM_CHAT_ID` to Actions secrets for CI/CD workflow messages.
+2. Add `OPS_TELEGRAM_BOT_TOKEN` and `OPS_TELEGRAM_CHAT_ID` to Actions secrets for backup DB and cron job messages on the VPS.
+3. Make sure both bots have been started by the user or added to the target groups/channels.
 
 Each message includes:
 

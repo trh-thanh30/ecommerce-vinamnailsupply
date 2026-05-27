@@ -10,6 +10,10 @@ import {
 import { CreateCustomerDto } from '../dto/create-customer.dto';
 import { UpdateCustomerDto } from '../dto/update-customer.dto';
 
+type CustomerListItem = Prisma.CustomerGetPayload<{
+  include: { user: { select: typeof customerUserSelect } };
+}>;
+
 @Injectable()
 export class CustomerRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -193,30 +197,72 @@ export class CustomerRepository {
         return item;
       });
 
-    const prioritizedOrderBy: Prisma.CustomerOrderByWithRelationInput[] = [
+    const guestHasProfileInfoWhere: Prisma.CustomerWhereInput = {
+      OR: [
+        { email: { not: '' } },
+        { phone: { not: '' } },
+        { username: { not: 'Guest' } },
+      ],
+    };
+
+    const priorityBuckets: Prisma.CustomerWhereInput[] = [
       {
-        user_id: {
-          sort: 'asc',
-          nulls: 'last',
-        },
+        AND: [finalWhere, { user: { is_verified: true } }],
       },
-      ...normalizedOrderBy,
+      {
+        AND: [
+          finalWhere,
+          { user_id: { not: null } },
+          { user: { is_verified: false } },
+        ],
+      },
+      {
+        AND: [finalWhere, { user_id: null }, guestHasProfileInfoWhere],
+      },
+      {
+        AND: [finalWhere, { user_id: null }, { NOT: guestHasProfileInfoWhere }],
+      },
     ];
 
-    const [data, total] = await Promise.all([
-      this.prisma.customer.findMany({
-        where: finalWhere,
-        skip,
-        take,
-        orderBy: prioritizedOrderBy,
+    const bucketCounts = await Promise.all(
+      priorityBuckets.map((bucketWhere) =>
+        this.prisma.customer.count({ where: bucketWhere }),
+      ),
+    );
+    const total = bucketCounts.reduce((sum, count) => sum + count, 0);
+    const data: CustomerListItem[] = [];
+    let remainingSkip = skip;
+    let remainingTake = take;
+
+    for (const [index, bucketWhere] of priorityBuckets.entries()) {
+      const bucketCount = bucketCounts[index] ?? 0;
+
+      if (remainingTake <= 0) {
+        break;
+      }
+
+      if (remainingSkip >= bucketCount) {
+        remainingSkip -= bucketCount;
+        continue;
+      }
+
+      const bucketTake = Math.min(remainingTake, bucketCount - remainingSkip);
+      const bucketData = await this.prisma.customer.findMany({
+        where: bucketWhere,
+        skip: remainingSkip,
+        take: bucketTake,
+        orderBy: normalizedOrderBy,
         include: {
           user: {
             select: customerUserSelect,
           },
         },
-      }),
-      this.prisma.customer.count({ where: finalWhere }),
-    ]);
+      });
+
+      data.push(...bucketData);
+      remainingTake -= bucketData.length;
+      remainingSkip = 0;
+    }
 
     return {
       data,
