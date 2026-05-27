@@ -208,12 +208,14 @@ export function ProductImportItemDialog({
                         .map((url, index) => (
                           <div
                             key={`${url}-${index}`}
-                            className="aspect-square overflow-hidden rounded-lg border bg-muted"
+                            className="relative aspect-square overflow-hidden rounded-lg border bg-muted"
                           >
                             <Image
                               src={url}
                               alt={`Import product ${index + 1}`}
-                              className="h-full w-full object-contain"
+                              fill
+                              className="object-contain"
+                              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                             />
                           </div>
                         ))}
