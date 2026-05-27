@@ -30,6 +30,7 @@ import {
   Plus,
   RefreshCw,
   Trash2,
+  Upload,
   X,
   XCircle,
 } from 'lucide-react';
@@ -157,7 +158,7 @@ export function ProductListView() {
   const sortSelect = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value={status} onValueChange={setStatus}>
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[160px] [&>span]:truncate">
+        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-40 [&>span]:truncate">
           <SelectValue placeholder="Status" />
         </SelectTrigger>
         <SelectContent>
@@ -190,7 +191,7 @@ export function ProductListView() {
           }
         }}
       >
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[200px] [&>span]:truncate">
+        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-50 [&>span]:truncate">
           <div className="flex min-w-0 items-center gap-2">
             <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <SelectValue placeholder="Sort by created" />
@@ -678,6 +679,14 @@ export function ProductListView() {
             <Link href="/products/create">
               <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
                 <Plus className="h-4 w-4" /> Add Product
+              </Button>
+            </Link>
+            <Link href="/products/import">
+              <Button
+                variant="outline"
+                className="flex w-full items-center justify-center gap-2 sm:w-auto"
+              >
+                <Upload className="h-4 w-4" /> Import
               </Button>
             </Link>
           </div>

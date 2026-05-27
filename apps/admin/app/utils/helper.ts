@@ -139,7 +139,39 @@ function getNotificationDeliveryStatusLabel(status: Notification['delivery_statu
   return labels[status];
 }
 
+function splitList(value: string) {
+  return value
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function splitLines(value: string) {
+  return value
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function attributesToText(attributes: Record<string, string>) {
+  return Object.entries(attributes)
+    .map(([name, value]) => `${name}: ${value}`)
+    .join('\n');
+}
+
+function textToAttributes(value: string) {
+  return Object.fromEntries(
+    splitLines(value)
+      .map((line) => {
+        const [name, ...valueParts] = line.split(':');
+        return [name?.trim(), valueParts.join(':').trim()];
+      })
+      .filter(([name, optionValue]) => name && optionValue),
+  );
+}
+
 export {
+  attributesToText,
   getNotificationCategory,
   getNotificationCategoryLabel,
   getNotificationContentText,
@@ -149,4 +181,7 @@ export {
   getNotificationSourceLabel,
   getNotificationTimeLabel,
   getNotificationTypeLabel,
+  splitLines,
+  splitList,
+  textToAttributes,
 };

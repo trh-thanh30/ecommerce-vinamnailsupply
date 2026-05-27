@@ -38,16 +38,20 @@ export function validateProductPrices(
 }
 
 export function validatePhysicalShippingFields(input: {
-  is_physical?: boolean;
+  is_physical?: boolean | string;
   weight?: number;
   length?: number;
   width?: number;
   height?: number;
   parcel_type?: string;
-  is_liquid?: boolean;
-  is_big_size?: boolean;
-  is_flammable?: boolean;
+  is_liquid?: boolean | string;
+  is_big_size?: boolean | string;
+  is_flammable?: boolean | string;
 }) {
+  const isEnabled = (value: boolean | string | undefined) =>
+    value === true || value === 'true';
+  const isDisabled = (value: boolean | string | undefined) =>
+    value === false || value === 'false';
   const numericFields: Array<
     keyof Pick<typeof input, 'weight' | 'length' | 'width' | 'height'>
   > = ['weight', 'length', 'width', 'height'];
@@ -70,8 +74,10 @@ export function validatePhysicalShippingFields(input: {
   }
 
   if (
-    input.is_physical !== false &&
-    (input.is_liquid || input.is_big_size || input.is_flammable)
+    !isDisabled(input.is_physical) &&
+    (isEnabled(input.is_liquid) ||
+      isEnabled(input.is_big_size) ||
+      isEnabled(input.is_flammable))
   ) {
     const hasWeight = Number(input.weight ?? 0) > 0;
     const hasDimensions =

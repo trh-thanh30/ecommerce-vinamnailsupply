@@ -1,0 +1,469 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Category, Prisma, brand_status, product_status } from '@prisma/client';
+import { PrismaService } from 'app/database/prisma/prisma.service';
+import { toSlug } from 'common/helpers/string.util';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { ProductImportSession } from '../types/product-import.types';
+
+@Injectable()
+export class ProductImportSessionRepository {
+  private readonly importsRoot: string;
+
+  constructor(
+    private readonly config: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {
+    const storageRoot =
+      this.config.get<string>('storage.rootDir') ?? '/app/storage';
+    this.importsRoot = join(storageRoot, 'imports');
+  }
+
+  createSessionId() {
+    return `import_${randomUUID()}`;
+  }
+
+  async saveRawFile(sessionId: string, fileName: string, buffer: Buffer) {
+    const dir = this.sessionDir(sessionId);
+    await mkdir(dir, { recursive: true });
+    const storedFileName = `raw-${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    await writeFile(join(dir, storedFileName), buffer);
+    return storedFileName;
+  }
+
+  async readRawFile(sessionId: string, rawFileName: string) {
+    return readFile(join(this.sessionDir(sessionId), rawFileName));
+  }
+
+  async saveSession(session: ProductImportSession) {
+    const dir = this.sessionDir(session.id);
+    await mkdir(dir, { recursive: true });
+    await writeFile(
+      join(dir, 'session.json'),
+      JSON.stringify(
+        { ...session, updated_at: new Date().toISOString() },
+        null,
+        2,
+      ),
+      'utf8',
+    );
+  }
+
+  async getSession(sessionId: string): Promise<ProductImportSession> {
+    try {
+      const content = await readFile(
+        join(this.sessionDir(sessionId), 'session.json'),
+        'utf8',
+      );
+      return JSON.parse(content) as ProductImportSession;
+    } catch {
+      throw new NotFoundException('Product import session not found');
+    }
+  }
+
+  async deleteSession(sessionId: string) {
+    await rm(this.sessionDir(sessionId), { recursive: true, force: true });
+  }
+
+  async findExistingProductSkus(skus: string[]) {
+    if (!skus.length) return new Set<string>();
+    const products = await this.prisma.product.findMany({
+      where: { sku: { in: skus }, is_deleted: false },
+      select: { sku: true },
+    });
+    return new Set(
+      products.map((product) => product.sku).filter(Boolean) as string[],
+    );
+  }
+
+  async findExistingVariantSkus(skus: string[]) {
+    if (!skus.length) return new Set<string>();
+    const variants = await this.prisma.productVariant.findMany({
+      where: { sku: { in: skus }, is_deleted: false },
+      select: { sku: true },
+    });
+    return new Set(variants.map((variant) => variant.sku));
+  }
+
+  async findBrandByName(
+    name: string,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    return client.brand.findFirst({
+      where: { name: { equals: name, mode: 'insensitive' } },
+    });
+  }
+
+  async findOrCreateBrand(
+    name: string | undefined,
+    createMissing: boolean,
+    client: Prisma.TransactionClient,
+  ) {
+    if (!name) return null;
+    const existing = await this.findBrandByName(name, client);
+    if (existing) return existing;
+    if (!createMissing) return null;
+
+    return client.brand.create({
+      data: {
+        name,
+        slug: await this.uniqueBrandSlug(name, client),
+        status: brand_status.ACTIVE,
+      },
+    });
+  }
+
+  async findCategoryByPath(
+    path: string | undefined,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    if (!path) return null;
+    const names = this.splitPath(path);
+    if (!names.length) return null;
+    return client.category.findFirst({
+      where: {
+        name: { equals: names[names.length - 1], mode: 'insensitive' },
+        is_deleted: false,
+      },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  async findOrCreateCategoryPath(
+    path: string | undefined,
+    createMissing: boolean,
+    client: Prisma.TransactionClient,
+  ) {
+    if (!path) return null;
+    const names = this.splitPath(path);
+    if (!names.length) return null;
+
+    let parentId: string | null = null;
+    let category: Category | null = null;
+
+    for (const name of names) {
+      category = await client.category.findFirst({
+        where: {
+          name: { equals: name, mode: 'insensitive' },
+          parent_id: parentId,
+          is_deleted: false,
+        },
+      });
+
+      if (!category) {
+        if (!createMissing) return null;
+        category = await client.category.create({
+          data: {
+            name,
+            slug: await this.uniqueCategorySlug(name, client),
+            parent_id: parentId,
+            is_active: true,
+          },
+        });
+      }
+
+      parentId = category.id;
+    }
+
+    return category;
+  }
+
+  async getDefaultTaxCategory(
+    defaultTaxCategoryId?: string,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    if (defaultTaxCategoryId) {
+      return client.taxCategory.findFirst({
+        where: { id: defaultTaxCategoryId, is_active: true },
+      });
+    }
+
+    return client.taxCategory.findFirst({
+      where: { is_default: true, is_active: true },
+    });
+  }
+
+  transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.prisma.$transaction(fn);
+  }
+
+  async createProductWithVariants(params: {
+    item: ProductImportSession['items'][number];
+    categoryId: string;
+    categoryName?: string;
+    taxCategoryId: string;
+    brandId?: string;
+    brandName?: string;
+    mode: 'create_only' | 'upsert' | 'skip_existing';
+    client: Prisma.TransactionClient;
+  }) {
+    const { item, client } = params;
+    const productSku = this.cleanUniqueValue(item.product.sku);
+    const productBarcode = this.cleanUniqueValue(item.product.barcode);
+    const productSlug = this.cleanUniqueValue(item.product.slug);
+    const existing = await client.product.findFirst({
+      where: {
+        OR: [
+          { name: item.product.name },
+          ...(productSku ? [{ sku: productSku }] : []),
+          ...(productSlug ? [{ slug: productSlug }] : []),
+          ...(productBarcode ? [{ barcode: productBarcode }] : []),
+        ],
+      },
+    });
+
+    if (existing && params.mode === 'skip_existing')
+      return { action: 'skipped' as const };
+    if (existing && (params.mode === 'create_only' || existing.is_deleted)) {
+      return {
+        action: 'failed' as const,
+        field: this.productConflictField(item, existing),
+        message: `Product "${item.product.name}" conflicts with an existing product`,
+      };
+    }
+
+    const variantConflict = await this.findVariantUniqueConflict(
+      item.variants,
+      client,
+    );
+    if (
+      variantConflict &&
+      (params.mode !== 'upsert' || variantConflict.field === 'variant_barcode')
+    ) {
+      return {
+        action: 'failed' as const,
+        field: variantConflict.field,
+        message: `Variant "${variantConflict.name}" conflicts with an existing ${variantConflict.field}`,
+      };
+    }
+
+    const productData = {
+      name: item.product.name,
+      slug:
+        existing?.slug ??
+        (item.product.slug ||
+          (await this.uniqueProductSlug(item.product.name, client))),
+      sku: productSku,
+      barcode: productBarcode,
+      description: item.product.description,
+      short_desc: item.product.short_desc,
+      base_price: item.product.base_price ?? 0,
+      sale_price: item.product.sale_price,
+      wholesale_price: item.product.wholesale_price,
+      cost_price: item.product.cost_price,
+      images: item.product.images,
+      weight: item.product.weight,
+      is_physical: item.product.is_physical ?? true,
+      length: item.product.length,
+      width: item.product.width,
+      height: item.product.height,
+      parcel_type: item.product.parcel_type,
+      is_liquid: item.product.is_liquid ?? false,
+      is_big_size: item.product.is_big_size ?? false,
+      is_flammable: item.product.is_flammable ?? false,
+      no_free_shipping: item.product.no_free_shipping ?? false,
+      quantity: item.product.quantity ?? 0,
+      brand_id: params.brandId,
+      brand_name: params.brandName,
+      category_id: params.categoryId,
+      category_name: params.categoryName ?? item.product.category_path,
+      tax_category_id: params.taxCategoryId,
+      status: item.product.status ?? product_status.ACTIVE,
+      is_featured: item.product.is_featured ?? false,
+    };
+
+    const product = existing
+      ? await client.product.update({
+          where: { id: existing.id },
+          data: productData,
+        })
+      : await client.product.create({ data: productData });
+
+    await client.inventory.upsert({
+      where: { product_id: product.id },
+      create: {
+        product_id: product.id,
+        product_name: product.name,
+        quantity: item.product.quantity ?? 0,
+        is_tracking: item.product.is_tracking ?? true,
+        min_quantity: item.product.min_quantity ?? 0,
+      },
+      update: {
+        product_name: product.name,
+        quantity: item.product.quantity ?? 0,
+        is_tracking: item.product.is_tracking ?? true,
+        min_quantity: item.product.min_quantity ?? 0,
+      },
+    });
+
+    for (const variant of item.variants) {
+      if (!variant.sku) continue;
+      const variantData = {
+        product_id: product.id,
+        name: variant.name,
+        sku: variant.sku,
+        barcode: this.cleanUniqueValue(variant.barcode),
+        price: variant.price ?? item.product.base_price ?? 0,
+        wholesale_price: variant.wholesale_price,
+        cost_price: variant.cost_price,
+        weight: variant.weight,
+        length: variant.length,
+        width: variant.width,
+        height: variant.height,
+        attributes: variant.attributes,
+        image_url: variant.image_url,
+        quantity: variant.quantity ?? 0,
+        is_active: variant.is_active,
+      };
+      const savedVariant = await client.productVariant.upsert({
+        where: { sku: variant.sku },
+        create: variantData,
+        update: variantData,
+      });
+
+      await client.inventory.upsert({
+        where: { variant_id: savedVariant.id },
+        create: {
+          variant_id: savedVariant.id,
+          product_name: product.name,
+          variant_name: savedVariant.name,
+          quantity: variant.quantity ?? 0,
+          is_tracking: variant.is_tracking ?? true,
+          min_quantity: variant.min_quantity ?? 0,
+        },
+        update: {
+          product_name: product.name,
+          variant_name: savedVariant.name,
+          quantity: variant.quantity ?? 0,
+          is_tracking: variant.is_tracking ?? true,
+          min_quantity: variant.min_quantity ?? 0,
+        },
+      });
+    }
+
+    return { action: existing ? ('updated' as const) : ('created' as const) };
+  }
+
+  private cleanUniqueValue(value?: string | null) {
+    const normalized = value?.trim();
+    return normalized ? normalized : null;
+  }
+
+  private productConflictField(
+    item: ProductImportSession['items'][number],
+    existing: {
+      name: string;
+      sku: string | null;
+      slug: string;
+      barcode: string | null;
+    },
+  ) {
+    if (item.product.sku && existing.sku === item.product.sku) return 'sku';
+    if (item.product.slug && existing.slug === item.product.slug) return 'slug';
+    if (item.product.barcode && existing.barcode === item.product.barcode) {
+      return 'barcode';
+    }
+    return 'name';
+  }
+
+  private async findVariantUniqueConflict(
+    variants: ProductImportSession['items'][number]['variants'],
+    client: Prisma.TransactionClient,
+  ) {
+    const uniqueValues = variants.flatMap((variant) => {
+      const sku = this.cleanUniqueValue(variant.sku);
+      const barcode = this.cleanUniqueValue(variant.barcode);
+      return [
+        ...(sku
+          ? [{ field: 'variant_sku' as const, value: sku, name: variant.name }]
+          : []),
+        ...(barcode
+          ? [
+              {
+                field: 'variant_barcode' as const,
+                value: barcode,
+                name: variant.name,
+              },
+            ]
+          : []),
+      ];
+    });
+    if (!uniqueValues.length) return null;
+
+    const existingVariants = await client.productVariant.findMany({
+      where: {
+        OR: uniqueValues.map((uniqueValue) =>
+          uniqueValue.field === 'variant_sku'
+            ? { sku: uniqueValue.value }
+            : { barcode: uniqueValue.value },
+        ),
+      },
+      select: { sku: true, barcode: true },
+    });
+
+    for (const uniqueValue of uniqueValues) {
+      const exists = existingVariants.some((variant) =>
+        uniqueValue.field === 'variant_sku'
+          ? variant.sku === uniqueValue.value
+          : variant.barcode === uniqueValue.value,
+      );
+      if (exists) return uniqueValue;
+    }
+
+    return null;
+  }
+
+  private sessionDir(sessionId: string) {
+    return join(this.importsRoot, sessionId);
+  }
+
+  private splitPath(path: string) {
+    return path
+      .split(/>|\/|,|\|/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+
+  private async uniqueBrandSlug(
+    name: string,
+    client: Prisma.TransactionClient,
+  ) {
+    return this.uniqueSlug(name, (slug) =>
+      client.brand.findUnique({ where: { slug } }),
+    );
+  }
+
+  private async uniqueCategorySlug(
+    name: string,
+    client: Prisma.TransactionClient,
+  ) {
+    return this.uniqueSlug(name, (slug) =>
+      client.category.findUnique({ where: { slug } }),
+    );
+  }
+
+  private async uniqueProductSlug(
+    name: string,
+    client: Prisma.TransactionClient,
+  ) {
+    return this.uniqueSlug(name, (slug) =>
+      client.product.findUnique({ where: { slug } }),
+    );
+  }
+
+  private async uniqueSlug<T>(
+    name: string,
+    finder: (slug: string) => Promise<T | null>,
+  ) {
+    const base = toSlug(name);
+    let slug = base;
+    let index = 2;
+    while (await finder(slug)) {
+      slug = `${base}-${index}`;
+      index += 1;
+    }
+    return slug;
+  }
+}

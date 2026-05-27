@@ -63,6 +63,7 @@ import { OrderRefundModule } from './module/order-refund/order-refund.module';
 import { OrderModule } from './module/order/order.module';
 import { PaymentModule } from './module/payment/payment.module';
 import { ProductVariantModule } from './module/product-variant/product-variant.module';
+import { ProductImportModule } from './module/product-import/product-import.module';
 import { ProductModule } from './module/product/product.module';
 import { ReviewReportModule } from './module/review-report/review-report.module';
 import { ReviewModule } from './module/review/review.module';
@@ -160,6 +161,7 @@ const envPath = join(rootDir, envFile);
     CategoryModule,
     BrandModule,
     ProductModule,
+    ProductImportModule,
     ProductVariantModule,
     InventoryModule,
     TagModule,

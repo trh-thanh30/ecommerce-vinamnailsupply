@@ -115,4 +115,9 @@ export class UploadAssetService {
     // For private files, return API direct link if ID is provided
     return id ? `/api/v1/assets/private/${id}/stream` : filePath;
   }
+
+  public isPublicCdnUrl(url: string): boolean {
+    const normalized = url.trim();
+    return Boolean(normalized) && normalized.startsWith(`${this.cdnUrl}/`);
+  }
 }
