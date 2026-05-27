@@ -9,6 +9,7 @@ import {
 } from '@/app/components/orders/paymentMeta';
 import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTypeToggle';
 import ReviewForm from '@/app/components/reviews/ReviewForm';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useInfiniteOrders } from '@/app/hooks/useOrders';
 import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
@@ -19,7 +20,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ChevronRight, Loader2, Package, RefreshCw, RotateCcw, Search } from 'lucide-react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import React, { useMemo, useState } from 'react';
 
@@ -284,18 +284,13 @@ export default function ProfileOrderView() {
                             className="flex flex-col md:flex-row  items-center gap-3 bg-zinc-50/50 p-3 rounded-2xl border border-zinc-100/50 w-full md:w-auto md:min-w-75"
                           >
                             <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white border border-zinc-100 shrink-0">
-                              {item.image_url ? (
-                                <Image
-                                  src={item.image_url}
-                                  alt={item.name}
-                                  fill
-                                  className="object-cover p-1"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-zinc-50">
-                                  <Package size={16} className="text-primary-400" />
-                                </div>
-                              )}
+                              <FallbackImage
+                                src={item.image_url}
+                                alt={item.name}
+                                fill
+                                fallbackVariant="thumbnail"
+                                className="object-cover p-1"
+                              />
                             </div>
                             <div className="flex-1 min-w-0 ">
                               <div className="flex md:flex-row flex-col items-center justify-between gap-1 md:gap-3">

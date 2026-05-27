@@ -8,7 +8,7 @@ import { type Category } from '@repo/shared';
 
 import { useCategoryTree } from '@/app/hooks/useCategory';
 
-const CATEGORY_PLACEHOLDER_IMAGE = '/images/placeholder.svg';
+const CATEGORY_PLACEHOLDER_IMAGE = '/images/vinam-no-image-card.svg';
 
 export default function ProductCategoryView() {
   const { data: categories, isLoading } = useCategoryTree();

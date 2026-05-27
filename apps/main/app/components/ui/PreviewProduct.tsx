@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@repo/ui/dialog';
-import Image from 'next/image';
 import Link from 'next/link';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import AddToWishlistButton from '@/app/components/products/AddToWishlistButton';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
+import FallbackImage, { DEFAULT_IMAGE_FALLBACK, getImageListSrc } from './FallbackImage';
 import {
   Star,
   Truck,
@@ -36,8 +36,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
 
   const { data: product, isLoading, error } = useProductBySlug(isOpen ? slug : null);
 
-  const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
-  const [activeImage, setActiveImage] = useState(PLACEHOLDER_IMAGE);
+  const [activeImage, setActiveImage] = useState(DEFAULT_IMAGE_FALLBACK);
 
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
   const activeVariants = useMemo(
@@ -115,7 +114,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
   useEffect(() => {
     if (!isOpen) {
       setQuantity(1);
-      setActiveImage(PLACEHOLDER_IMAGE);
+      setActiveImage(DEFAULT_IMAGE_FALLBACK);
       setSelectedAttributes({});
     }
   }, [isOpen]);
@@ -160,7 +159,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     }));
   };
 
-  const images = product?.images || [PLACEHOLDER_IMAGE];
+  const images = getImageListSrc(product?.images);
   const activeIndex = images.indexOf(activeImage);
 
   const handleNext = () => {
@@ -242,10 +241,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
             <div className="w-full lg:w-[50%] bg-zinc-50/30 relative flex flex-col md:flex-row p-4 md:p-8 gap-4 md:gap-6 shrink-0 h-100 md:h-125 lg:h-auto overflow-hidden">
               {/* Vertical Thumbnails */}
               <div className="flex flex-row md:flex-col gap-3 md:gap-4 overflow-x-auto md:overflow-y-auto max-w-full md:max-h-full pb-2 md:pb-4 scrollbar-hide shrink-0 z-10">
-                {(product.images && product.images.length > 0
-                  ? product.images
-                  : [PLACEHOLDER_IMAGE]
-                ).map((imgUrl, i) => (
+                {images.map((imgUrl, i) => (
                   <motion.div
                     key={i}
                     whileHover={{ scale: 1.05 }}
@@ -258,7 +254,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         : 'border-white hover:border-gray-400 hover:shadow-md',
                     )}
                   >
-                    <Image
+                    <FallbackImage
                       src={imgUrl}
                       alt={`thumbnail-${i}`}
                       fill
@@ -282,7 +278,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
                     className="relative w-full h-full p-8"
                   >
-                    <Image
+                    <FallbackImage
                       src={activeImage}
                       alt={product.name}
                       fill
@@ -526,7 +522,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         variant_id: priceVariant?.id,
                         name: product.name || '',
                         price: priceNow,
-                        image: product.images?.[0] || PLACEHOLDER_IMAGE,
+                        image: product.images?.[0] || DEFAULT_IMAGE_FALLBACK,
                       }}
                       quantity={quantity}
                       variant="default"
@@ -539,7 +535,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         variant_id: priceVariant?.id,
                         name: product.name || '',
                         price: priceNow,
-                        image: product.images?.[0] || PLACEHOLDER_IMAGE,
+                        image: product.images?.[0] || DEFAULT_IMAGE_FALLBACK,
                       }}
                       variant="minimal"
                       className="h-12 w-12 rounded-full  hover:border-primary-400 transition-all flex items-center justify-center bg-white"

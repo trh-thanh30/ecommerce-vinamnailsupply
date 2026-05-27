@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import Link from 'next/link';
 import { formatPrice } from '@/lib/utils';
 import { useWishlist } from '@/app/hooks/useWishlist';
@@ -26,12 +26,11 @@ export default function MiniWishlist() {
             className="group/item group flex gap-3 p-3 border-b border-gray-100 last:border-0 hover:bg-primary-50 cursor-pointer transition-colors relative duration-200"
           >
             <div className="relative h-14 w-14 shrink-0 bg-white border border-gray-100 rounded overflow-hidden">
-              <Image
-                src={
-                  item.variant?.image_url || item.product?.images?.[0] || '/images/placeholder.svg'
-                }
+              <FallbackImage
+                src={item.variant?.image_url || item.product?.images?.[0]}
                 alt={item.product_name}
                 fill
+                fallbackVariant="thumbnail"
                 className="object-contain p-1"
               />
             </div>
