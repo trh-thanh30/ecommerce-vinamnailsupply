@@ -6,5 +6,6 @@ export const isValidEmail = (email: string): boolean => {
   return re.test(email);
 };
 export * from './date';
+export * from './currency';
 export * from './numeric';
 export * from './tax';

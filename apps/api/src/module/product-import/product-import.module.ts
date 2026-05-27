@@ -20,6 +20,7 @@ import { ProcessProductImportSessionUseCase } from './use-cases/process-product-
 import { QueueProductImportCommitUseCase } from './use-cases/queue-product-import-commit.use-case';
 import { UpdateProductImportItemUseCase } from './use-cases/update-product-import-item.use-case';
 import { UpdateProductImportMappingUseCase } from './use-cases/update-product-import-mapping.use-case';
+import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-import-selection.use-case';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { UpdateProductImportMappingUseCase } from './use-cases/update-product-im
     GetProductImportSessionUseCase,
     UpdateProductImportMappingUseCase,
     UpdateProductImportItemUseCase,
+    UpdateProductImportSelectionUseCase,
     CommitProductImportUseCase,
     DeleteProductImportSessionUseCase,
   ],

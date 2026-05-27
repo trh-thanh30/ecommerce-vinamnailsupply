@@ -4,6 +4,7 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { RotateCcw } from 'lucide-react';
 
 export function MappingPanel({
   headers,
@@ -49,9 +50,20 @@ export function MappingPanel({
             </div>
           ))}
         </div>
-        <Button onClick={onApply} disabled={isPending}>
-          Apply mapping
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button onClick={onApply} disabled={isPending}>
+            Apply mapping
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onChange({})}
+            disabled={isPending || Object.keys(mapping).length === 0}
+          >
+            <RotateCcw className="mr-2 h-4 w-4" />
+            Clear mapping
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

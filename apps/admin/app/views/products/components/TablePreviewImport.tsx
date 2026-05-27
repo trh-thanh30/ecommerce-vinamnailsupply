@@ -9,7 +9,7 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import { IssueList } from '@/app/views/products/components/IssueList';
 import { MappingPanel } from '@/app/views/products/components/MappingPanel';
 import { statusVariant } from '@/app/views/products/utils';
-import { ApiError } from '@repo/shared';
+import { ApiError, formatGBP, useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
@@ -22,21 +22,28 @@ import {
 } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { UseMutationResult } from '@tanstack/react-query';
-import { Pencil } from 'lucide-react';
+import { CheckSquare, Pencil, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+
+function formatImportPrice(value?: number) {
+  return value === undefined ? '-' : formatGBP(value);
+}
 
 export function PreviewTable({
   session,
   isUpdating,
+  isUpdatingSelection,
   mappingDraft,
   updateMapping,
   setMappingDraft,
   applyMapping,
   onEdit,
   onSelect,
+  onBulkSelect,
 }: {
   session: ProductImportSession;
   isUpdating: boolean;
+  isUpdatingSelection: boolean;
   mappingDraft: ProductImportSession['mapping'];
   updateMapping: UseMutationResult<
     ProductImportSession,
@@ -48,7 +55,9 @@ export function PreviewTable({
   applyMapping: () => void;
   onEdit: (item: ProductImportDraftItem) => void;
   onSelect: (itemKey: string, selected: boolean) => void;
+  onBulkSelect: (itemKeys: string[], selected: boolean, affectedCount: number) => void;
 }) {
+  const toast = useToast();
   const [isOpenMapping, setIsOpenMapping] = useState(false);
   const {
     currentPage,
@@ -83,8 +92,19 @@ export function PreviewTable({
   }, [searchQuery, session.items, status]);
 
   const totalItems = filteredItems.length;
+  const selectableFilteredItems = filteredItems.filter((item) => item.status !== 'error');
+  const selectableFilteredKeys = selectableFilteredItems.map((item) => item.key);
+  const selectedFilteredCount = selectableFilteredItems.filter((item) => item.selected).length;
+  const unselectedFilteredCount = selectableFilteredItems.length - selectedFilteredCount;
+  const hasSelectableFilteredItems = selectableFilteredItems.length > 0;
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
   const pageItems = filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  function handleStatusChange(nextStatus: string) {
+    setStatus(nextStatus);
+    const label = nextStatus === 'ALL' ? 'all statuses' : nextStatus;
+    toast.success(`Showing ${label} products`);
+  }
 
   useEffect(() => {
     if (totalPages > 0 && currentPage > totalPages) {
@@ -128,10 +148,7 @@ export function PreviewTable({
       },
       {
         header: 'Price',
-        cell: (item) =>
-          item.product.base_price === undefined
-            ? '-'
-            : `£${Number(item.product.base_price).toFixed(2)}`,
+        cell: (item) => formatImportPrice(item.product.base_price),
       },
       {
         header: 'Variants',
@@ -178,17 +195,104 @@ export function PreviewTable({
         onPageChange={setCurrentPage}
         onPageSizeChange={setPageSize}
         isFetching={isUpdating}
+        renderMobileCard={(item) => (
+          <div className="rounded-md border bg-background p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-3">
+                <Checkbox
+                  checked={item.selected}
+                  disabled={item.status === 'error' || isUpdating}
+                  onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
+                  className="mt-1"
+                />
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
+                    <span className="text-xs text-muted-foreground">{item.product.sku || '-'}</span>
+                  </div>
+                  <div className="break-words text-sm font-medium">
+                    {item.product.name || 'Unnamed'}
+                  </div>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => onEdit(item)}
+                title="Edit product draft"
+                className="shrink-0"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <div className="text-muted-foreground">Brand</div>
+                <div className="truncate font-medium">{item.product.brand_name || '-'}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Category</div>
+                <div className="truncate font-medium">{item.product.category_path || '-'}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Price</div>
+                <div className="font-medium">{formatImportPrice(item.product.base_price)}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Variants</div>
+                <div className="font-medium">{item.variants.length}</div>
+              </div>
+            </div>
+
+            <div className="mt-3 border-t pt-3">
+              <IssueList item={item} />
+            </div>
+          </div>
+        )}
         sortSelect={
-          <div className="flex items-center gap-4">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto"
+                disabled={
+                  !hasSelectableFilteredItems ||
+                  isUpdatingSelection ||
+                  selectedFilteredCount === selectableFilteredItems.length
+                }
+                onClick={() => onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount)}
+                title="Select all filtered products"
+              >
+                <CheckSquare className="mr-2 h-4 w-4" />
+                Select all
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto"
+                disabled={!selectedFilteredCount || isUpdatingSelection}
+                onClick={() => onBulkSelect(selectableFilteredKeys, false, selectedFilteredCount)}
+                title="Unselect all filtered products"
+              >
+                <Square className="mr-2 h-4 w-4" />
+                Unselect all
+              </Button>
+            </div>
             <Button
               type="button"
               variant="outline"
               size="lg"
+              className="w-full sm:w-auto"
               onClick={() => setIsOpenMapping(true)}
             >
               Open setting mapping
             </Button>
-            <Select value={status} onValueChange={setStatus}>
+            <Select value={status} onValueChange={handleStatusChange}>
               <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
                 <SelectValue />
               </SelectTrigger>

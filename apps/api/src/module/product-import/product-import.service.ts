@@ -3,6 +3,7 @@ import {
   CommitProductImportDto,
   UpdateProductImportItemDto,
   UpdateProductImportMappingDto,
+  UpdateProductImportSelectionDto,
 } from './dto/product-import.dto';
 import { CommitProductImportUseCase } from './use-cases/commit-product-import.use-case';
 import { CreateProductImportSessionUseCase } from './use-cases/create-product-import-session.use-case';
@@ -12,6 +13,7 @@ import { ProcessProductImportSessionUseCase } from './use-cases/process-product-
 import { QueueProductImportCommitUseCase } from './use-cases/queue-product-import-commit.use-case';
 import { UpdateProductImportItemUseCase } from './use-cases/update-product-import-item.use-case';
 import { UpdateProductImportMappingUseCase } from './use-cases/update-product-import-mapping.use-case';
+import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-import-selection.use-case';
 import { ProductImportSessionRepository } from './repository/product-import-session.repository';
 
 @Injectable()
@@ -22,6 +24,7 @@ export class ProductImportService {
     private readonly getSessionUseCase: GetProductImportSessionUseCase,
     private readonly updateMappingUseCase: UpdateProductImportMappingUseCase,
     private readonly updateItemUseCase: UpdateProductImportItemUseCase,
+    private readonly updateSelectionUseCase: UpdateProductImportSelectionUseCase,
     private readonly queueCommitUseCase: QueueProductImportCommitUseCase,
     private readonly commitUseCase: CommitProductImportUseCase,
     private readonly deleteSessionUseCase: DeleteProductImportSessionUseCase,
@@ -50,6 +53,10 @@ export class ProductImportService {
     dto: UpdateProductImportItemDto,
   ) {
     return this.updateItemUseCase.execute(sessionId, itemKey, dto);
+  }
+
+  updateSelection(sessionId: string, dto: UpdateProductImportSelectionDto) {
+    return this.updateSelectionUseCase.execute(sessionId, dto);
   }
 
   commit(sessionId: string, dto: CommitProductImportDto) {

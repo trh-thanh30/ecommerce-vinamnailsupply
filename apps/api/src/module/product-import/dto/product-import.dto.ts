@@ -38,6 +38,22 @@ export class UpdateProductImportItemDto {
   variants?: ProductImportVariantDraft[];
 }
 
+export class UpdateProductImportSelectionDto {
+  @ApiProperty({ description: 'Whether matching draft items are selected' })
+  @IsBoolean()
+  selected: boolean;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Draft item keys to update. Omit to update every non-error item.',
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  item_keys?: string[];
+}
+
 export class CommitProductImportDto {
   @ApiProperty({ type: [String] })
   @IsArray()

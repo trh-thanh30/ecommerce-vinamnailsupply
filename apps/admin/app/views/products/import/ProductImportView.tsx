@@ -11,6 +11,7 @@ import {
   useProductImportSession,
   useUpdateProductImportItem,
   useUpdateProductImportMapping,
+  useUpdateProductImportSelection,
 } from '@/app/features/product-import/hooks/use-product-import';
 import { useTaxCategories } from '@/app/features/tax-categories/hooks/use-tax-categories';
 import { useOffsetScrollY } from '@/app/hooks/use-offset-scroll-y';
@@ -48,6 +49,7 @@ export function ProductImportView() {
   const { data: session } = useProductImportSession(sessionId);
   const updateMapping = useUpdateProductImportMapping(sessionId ?? '');
   const updateItem = useUpdateProductImportItem(sessionId ?? '');
+  const updateSelection = useUpdateProductImportSelection(sessionId ?? '');
   const commitImport = useCommitProductImport(sessionId ?? '');
   const { data: taxCategories = [] } = useTaxCategories();
   const isSessionProcessing = session?.status === 'queued' || session?.status === 'processing';
@@ -278,6 +280,7 @@ export function ProductImportView() {
                 <PreviewTable
                   session={session}
                   isUpdating={updateItem.isPending}
+                  isUpdatingSelection={updateSelection.isPending}
                   onEdit={setEditingItem}
                   mappingDraft={mappingDraft}
                   updateMapping={updateMapping}
@@ -286,6 +289,24 @@ export function ProductImportView() {
                   onSelect={(itemKey, selected) => {
                     if (!sessionId) return;
                     updateItem.mutate({ itemKey, selected });
+                  }}
+                  onBulkSelect={(itemKeys, selected, affectedCount) => {
+                    if (!sessionId) return;
+                    updateSelection.mutate(
+                      { item_keys: itemKeys, selected },
+                      {
+                        onSuccess: () => {
+                          toast.success(
+                            selected
+                              ? `Selected ${affectedCount} products`
+                              : `Unselected ${affectedCount} products`,
+                          );
+                        },
+                        onError: (error) => {
+                          toast.error(getErrorMessage(error, 'Could not update product selection'));
+                        },
+                      },
+                    );
                   }}
                 />
               </div>

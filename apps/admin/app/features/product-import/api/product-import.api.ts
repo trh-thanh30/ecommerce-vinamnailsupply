@@ -119,6 +119,11 @@ export type ProductImportUpdateItemPayload = {
   variants?: ProductImportVariantDraft[];
 };
 
+export type ProductImportUpdateSelectionPayload = {
+  selected: boolean;
+  item_keys?: string[];
+};
+
 export const productImportKeys = {
   all: ['product-import'] as const,
   session: (id: string) => [...productImportKeys.all, id] as const,
@@ -161,6 +166,17 @@ export const productImportApi = {
   ): Promise<ProductImportSession> => {
     const { data } = await http.patch<{ data: ProductImportSession }>(
       `/product-import/sessions/${id}/items/${itemKey}`,
+      payload,
+    );
+    return data.data;
+  },
+
+  updateSelection: async (
+    id: string,
+    payload: ProductImportUpdateSelectionPayload,
+  ): Promise<ProductImportSession> => {
+    const { data } = await http.patch<{ data: ProductImportSession }>(
+      `/product-import/sessions/${id}/items-selection`,
       payload,
     );
     return data.data;

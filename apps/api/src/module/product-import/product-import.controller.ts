@@ -19,6 +19,7 @@ import {
   CommitProductImportDto,
   UpdateProductImportItemDto,
   UpdateProductImportMappingDto,
+  UpdateProductImportSelectionDto,
 } from './dto/product-import.dto';
 import { ProductImportService } from './product-import.service';
 
@@ -62,6 +63,15 @@ export class ProductImportController {
     @Body() dto: UpdateProductImportItemDto,
   ) {
     return this.productImportService.updateItem(id, itemKey, dto);
+  }
+
+  @Patch('sessions/:id/items-selection')
+  @ApiOperation({ summary: 'Update draft item selection in bulk' })
+  updateSelection(
+    @Param('id') id: string,
+    @Body() dto: UpdateProductImportSelectionDto,
+  ) {
+    return this.productImportService.updateSelection(id, dto);
   }
 
   @Post('sessions/:id/commit')
