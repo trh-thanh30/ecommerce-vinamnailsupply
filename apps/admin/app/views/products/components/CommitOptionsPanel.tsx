@@ -29,7 +29,7 @@ export function CommitOptionsPanel({
       <CardHeader>
         <CardTitle className="text-base">Commit options</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-4 md:grid-cols-4">
+      <CardContent className="grid gap-4 lg:grid-cols-[minmax(0,23rem)_minmax(0,23rem)_1fr] lg:items-end">
         <div className="space-y-1.5">
           <Label className="text-xs">Duplicate handling</Label>
           <Select value={mode} onValueChange={onModeChange}>
@@ -58,20 +58,22 @@ export function CommitOptionsPanel({
             </SelectContent>
           </Select>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={createMissingBrand}
-            onCheckedChange={(checked) => onCreateMissingBrandChange(Boolean(checked))}
-          />
-          Create missing brands
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={createMissingCategory}
-            onCheckedChange={(checked) => onCreateMissingCategoryChange(Boolean(checked))}
-          />
-          Create missing categories
-        </label>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:pb-2">
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={createMissingBrand}
+              onCheckedChange={(checked) => onCreateMissingBrandChange(Boolean(checked))}
+            />
+            Create missing brands
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={createMissingCategory}
+              onCheckedChange={(checked) => onCreateMissingCategoryChange(Boolean(checked))}
+            />
+            Create missing categories
+          </label>
+        </div>
       </CardContent>
     </Card>
   );

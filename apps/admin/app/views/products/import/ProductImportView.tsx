@@ -22,7 +22,7 @@ import { PreviewTable } from '@/app/views/products/components/TablePreviewImport
 import { getErrorMessage } from '@/app/views/products/utils';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, DatabaseZap, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -59,6 +59,12 @@ export function ProductImportView() {
   const sessionProgress = Math.max(0, Math.min(100, Math.round(session?.progress ?? 0)));
   const visibleProgress =
     isSessionWorking || isSessionComplete ? displayedProgress : sessionProgress;
+  const commitActionLabel =
+    commitMode === 'upsert'
+      ? 'Create/update products'
+      : commitMode === 'skip_existing'
+        ? 'Create new products'
+        : 'Create products';
 
   const selectedKeys = useMemo(
     () =>
@@ -114,7 +120,14 @@ export function ProductImportView() {
     if (session.status === 'ready' && completedToastSessionIdRef.current !== session.id) {
       completedToastSessionIdRef.current = session.id;
       toast.success('File processed. Review products before importing.');
-      window.setTimeout(() => scrollToOffsetY(previewSectionRef.current), 120);
+      const scrollToPreview = () => {
+        window.requestAnimationFrame(() => {
+          scrollToOffsetY(previewSectionRef.current);
+        });
+      };
+
+      window.setTimeout(scrollToPreview, 300);
+      window.setTimeout(scrollToPreview, 700);
     }
 
     if (session.status === 'committed' && committedToastSessionIdRef.current !== session.id) {
@@ -237,6 +250,8 @@ export function ProductImportView() {
 
         <Button
           onClick={commitSelected}
+          size="lg"
+          className="min-w-45 justify-center"
           disabled={
             !selectedKeys.length ||
             commitImport.isPending ||
@@ -247,9 +262,9 @@ export function ProductImportView() {
           {commitImport.isPending || isSessionCommitting ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
-            <CheckCircle2 className="mr-2 h-4 w-4" />
+            <DatabaseZap className="mr-2 h-4 w-4" />
           )}
-          {isSessionCommitting ? `Importing... ${visibleProgress}%` : 'Import selected'}
+          {isSessionCommitting ? `Saving... ${visibleProgress}%` : commitActionLabel}
         </Button>
       </div>
 

@@ -106,6 +106,18 @@ export function PreviewTable({
     toast.success(`Showing ${label} products`);
   }
 
+  function openMappingDialog() {
+    setMappingDraft(session.mapping);
+    setIsOpenMapping(true);
+  }
+
+  function handleMappingOpenChange(open: boolean) {
+    if (open) {
+      setMappingDraft(session.mapping);
+    }
+    setIsOpenMapping(open);
+  }
+
   useEffect(() => {
     if (totalPages > 0 && currentPage > totalPages) {
       setCurrentPage(totalPages);
@@ -197,34 +209,22 @@ export function PreviewTable({
         isFetching={isUpdating}
         renderMobileCard={(item) => (
           <div className="rounded-md border bg-background p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3">
-                <Checkbox
-                  checked={item.selected}
-                  disabled={item.status === 'error' || isUpdating}
-                  onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
-                  className="mt-1"
-                />
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
-                    <span className="text-xs text-muted-foreground">{item.product.sku || '-'}</span>
-                  </div>
-                  <div className="break-words text-sm font-medium">
-                    {item.product.name || 'Unnamed'}
-                  </div>
+            <div className="flex min-w-0 items-start gap-3">
+              <Checkbox
+                checked={item.selected}
+                disabled={item.status === 'error' || isUpdating}
+                onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
+                className="mt-1"
+              />
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
+                  <span className="text-xs text-muted-foreground">{item.product.sku || '-'}</span>
+                </div>
+                <div className="break-words text-sm font-medium">
+                  {item.product.name || 'Unnamed'}
                 </div>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => onEdit(item)}
-                title="Edit product draft"
-                className="shrink-0"
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
@@ -248,6 +248,20 @@ export function PreviewTable({
 
             <div className="mt-3 border-t pt-3">
               <IssueList item={item} />
+            </div>
+
+            <div className="mt-3 flex justify-end border-t pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onEdit(item)}
+                title="Edit product draft"
+                className="w-full sm:w-auto"
+              >
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit draft
+              </Button>
             </div>
           </div>
         )}
@@ -288,7 +302,7 @@ export function PreviewTable({
               variant="outline"
               size="lg"
               className="w-full sm:w-auto"
-              onClick={() => setIsOpenMapping(true)}
+              onClick={openMappingDialog}
             >
               Open setting mapping
             </Button>
@@ -306,10 +320,10 @@ export function PreviewTable({
           </div>
         }
       />
-      <Dialog open={isOpenMapping} onOpenChange={setIsOpenMapping}>
+      <Dialog open={isOpenMapping} onOpenChange={handleMappingOpenChange}>
         <DialogContent className="sm:max-w-5xl max-w-full">
           <DialogHeader>
-            <DialogTitle>Update admin credentials</DialogTitle>
+            <DialogTitle>Update import mapping</DialogTitle>
             <DialogDescription>
               <MappingPanel
                 headers={session.headers}
