@@ -171,10 +171,7 @@ export function VatCategoryListView() {
       accessorKey: 'name',
       cell: (item) => (
         <div className="min-w-0">
-          <Link
-            href={`/settings/vat/${item.id}`}
-            className="font-medium text-primary hover:underline"
-          >
+          <Link href={`/vat/${item.id}`} className="font-medium text-primary hover:underline">
             {item.name}
           </Link>
           <p className="mt-1 font-mono text-xs text-muted-foreground">{item.code}</p>
@@ -226,7 +223,7 @@ export function VatCategoryListView() {
       header: 'Actions',
       className: 'text-left',
       cell: (item) => (
-        <Link href={`/settings/vat/${item.id}`}>
+        <Link href={`/vat/${item.id}`}>
           <Button variant="ghost" size="icon" title="Edit VAT category">
             <Edit className="h-4 w-4" />
           </Button>
@@ -240,7 +237,7 @@ export function VatCategoryListView() {
       <div className="flex items-start justify-between gap-3 p-4">
         <div className="min-w-0">
           <Link
-            href={`/settings/vat/${item.id}`}
+            href={`/vat/${item.id}`}
             className="block truncate text-sm font-semibold text-primary hover:underline"
           >
             {item.name}
@@ -264,7 +261,7 @@ export function VatCategoryListView() {
             </span>
           )}
         </div>
-        <Link href={`/settings/vat/${item.id}`}>
+        <Link href={`/vat/${item.id}`}>
           <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
             <Edit className="mr-1 h-3.5 w-3.5" />
             Edit
@@ -299,7 +296,7 @@ export function VatCategoryListView() {
               />
               {isFetching || isAuditFetching ? 'Refreshing...' : 'Refresh'}
             </Button>
-            <Link href="/settings/vat/new" className="w-full sm:w-auto">
+            <Link href="/vat/new" className="w-full sm:w-auto">
               <Button className="flex w-full items-center justify-center gap-2 sm:w-auto">
                 <Plus className="h-4 w-4" />
                 Create VAT
