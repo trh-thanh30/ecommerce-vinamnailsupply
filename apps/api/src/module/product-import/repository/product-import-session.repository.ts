@@ -96,6 +96,14 @@ export class ProductImportSessionRepository {
     });
   }
 
+  async findBrandById(
+    id: string | undefined,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    if (!id) return null;
+    return client.brand.findFirst({ where: { id } });
+  }
+
   async findOrCreateBrand(
     name: string | undefined,
     createMissing: boolean,
@@ -128,6 +136,16 @@ export class ProductImportSessionRepository {
         is_deleted: false,
       },
       orderBy: { created_at: 'desc' },
+    });
+  }
+
+  async findCategoryById(
+    id: string | undefined,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    if (!id) return null;
+    return client.category.findFirst({
+      where: { id, is_deleted: false },
     });
   }
 
@@ -203,6 +221,11 @@ export class ProductImportSessionRepository {
     const productSku = this.cleanUniqueValue(item.product.sku);
     const productBarcode = this.cleanUniqueValue(item.product.barcode);
     const productSlug = this.cleanUniqueValue(item.product.slug);
+    const connectedTags = await this.resolveProductTags(
+      item.product.tags,
+      item.product.tag_ids,
+      client,
+    );
     const existing = await client.product.findFirst({
       where: {
         OR: [
@@ -281,6 +304,18 @@ export class ProductImportSessionRepository {
         })
       : await client.product.create({ data: productData });
 
+    if ((item.product.tags?.length ?? 0) > 0 || item.product.tag_ids?.length) {
+      await client.product.update({
+        where: { id: product.id },
+        data: {
+          tags: {
+            set: [],
+            connect: connectedTags,
+          },
+        },
+      });
+    }
+
     await client.inventory.upsert({
       where: { product_id: product.id },
       create: {
@@ -349,6 +384,59 @@ export class ProductImportSessionRepository {
   private cleanUniqueValue(value?: string | null) {
     const normalized = value?.trim();
     return normalized ? normalized : null;
+  }
+
+  private async resolveProductTags(
+    names: string[] | undefined,
+    ids: string[] | undefined,
+    client: Prisma.TransactionClient,
+  ) {
+    const tagIds = new Set((ids ?? []).filter(Boolean));
+    const tagNames = Array.from(
+      new Set(
+        (names ?? [])
+          .map((name) => name.trim())
+          .filter(Boolean)
+          .map((name) => name.toLowerCase()),
+      ),
+    );
+
+    if (tagIds.size) {
+      const existingById = await client.tag.findMany({
+        where: { id: { in: Array.from(tagIds) } },
+        select: { id: true },
+      });
+      tagIds.clear();
+      for (const tag of existingById) {
+        tagIds.add(tag.id);
+      }
+    }
+
+    for (const normalizedName of tagNames) {
+      const existing = await client.tag.findFirst({
+        where: { name: { equals: normalizedName, mode: 'insensitive' } },
+      });
+      if (existing) {
+        tagIds.add(existing.id);
+        continue;
+      }
+
+      const name = names?.find(
+        (tagName) => tagName.trim().toLowerCase() === normalizedName,
+      );
+      if (!name) continue;
+
+      const created = await client.tag.create({
+        data: {
+          name,
+          slug: await this.uniqueTagSlug(name, client),
+        },
+        select: { id: true },
+      });
+      tagIds.add(created.id);
+    }
+
+    return Array.from(tagIds, (id) => ({ id }));
   }
 
   private productConflictField(
@@ -450,6 +538,12 @@ export class ProductImportSessionRepository {
   ) {
     return this.uniqueSlug(name, (slug) =>
       client.product.findUnique({ where: { slug } }),
+    );
+  }
+
+  private async uniqueTagSlug(name: string, client: Prisma.TransactionClient) {
+    return this.uniqueSlug(name, (slug) =>
+      client.tag.findUnique({ where: { slug } }),
     );
   }
 

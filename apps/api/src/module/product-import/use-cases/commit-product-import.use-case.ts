@@ -61,16 +61,23 @@ export class CommitProductImportUseCase {
         result.issues.push(...imageResult.issues);
 
         await this.repository.transaction(async (tx) => {
-          const brand = await this.repository.findOrCreateBrand(
-            item.product.brand_name,
-            dto.create_missing_brand ?? false,
-            tx,
-          );
-          const category = await this.repository.findOrCreateCategoryPath(
-            item.product.category_path,
-            dto.create_missing_category ?? false,
-            tx,
-          );
+          const brand = item.product.brand_id
+            ? await this.repository.findBrandById(item.product.brand_id, tx)
+            : await this.repository.findOrCreateBrand(
+                item.product.brand_name,
+                dto.create_missing_brand ?? false,
+                tx,
+              );
+          const category = item.product.category_id
+            ? await this.repository.findCategoryById(
+                item.product.category_id,
+                tx,
+              )
+            : await this.repository.findOrCreateCategoryPath(
+                item.product.category_path,
+                dto.create_missing_category ?? false,
+                tx,
+              );
 
           if (!category) {
             result.failed += 1;

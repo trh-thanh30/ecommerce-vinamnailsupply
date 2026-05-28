@@ -36,7 +36,9 @@ export type ProductImportProductDraft = {
   slug?: string;
   sku?: string;
   barcode?: string;
+  brand_id?: string;
   brand_name?: string;
+  category_id?: string;
   category_path?: string;
   description?: string;
   short_desc?: string;
@@ -60,6 +62,7 @@ export type ProductImportProductDraft = {
   is_tracking?: boolean;
   min_quantity?: number;
   images: string[];
+  tag_ids?: string[];
   tags: string[];
 };
 
