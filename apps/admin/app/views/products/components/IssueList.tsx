@@ -5,9 +5,12 @@ export function IssueList({ item }: { item: ProductImportDraftItem }) {
   const issues = [...item.errors, ...item.warnings];
   if (!issues.length) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
+      <span
+        className="inline-flex items-center gap-1 text-xs text-emerald-700"
+        title="This product has no import issues and can be committed."
+      >
         <CheckCircle2 className="h-3.5 w-3.5" />
-        Ready
+        Ready to import
       </span>
     );
   }

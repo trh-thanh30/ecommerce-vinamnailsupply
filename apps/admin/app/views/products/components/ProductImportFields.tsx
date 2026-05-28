@@ -32,22 +32,29 @@ export function NumberField({
   label,
   value,
   allowDecimals = true,
+  suffix,
+  error,
   onChange,
 }: {
   label: string;
   value?: number;
   allowDecimals?: boolean;
+  suffix?: string;
+  error?: string;
   onChange: (value: number | undefined) => void;
 }) {
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <Label data-invalid={!!error || undefined}>{label}</Label>
       <NumericInput
         value={value}
         allowDecimals={allowDecimals}
         useGrouping={false}
+        suffix={suffix}
+        aria-invalid={!!error || undefined}
         onValueChange={onChange}
       />
+      {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   );
 }
