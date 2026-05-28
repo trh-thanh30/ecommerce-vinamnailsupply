@@ -98,6 +98,49 @@ describe('ProductImportMapper', () => {
     ]);
   });
 
+  it('decodes HTML entities in imported text fields', () => {
+    const items = mapper.mapRows(
+      [
+        {
+          row_number: 2,
+          values: {
+            handle: 'fall-25-display',
+            title: 'Fall &apos;25 Nail Lacquer 36PC Acrylic Display',
+            brand: 'OPI &amp; Friends',
+            category: 'Nails &gt; Polish',
+            description: 'A teal blue that&apos;s bold &amp; bright.',
+            tags: 'New &amp; Hot | Fall &apos;25',
+            option1_name: 'Finish',
+            option1_value: '&quot;Gloss&quot;',
+            price: '12.50',
+          },
+        },
+      ],
+      {
+        product_key: 'handle',
+        name: 'title',
+        brand_name: 'brand',
+        category_path: 'category',
+        description: 'description',
+        tags: 'tags',
+        option1_name: 'option1_name',
+        option1_value: 'option1_value',
+        base_price: 'price',
+      },
+    );
+
+    expect(items[0].product).toMatchObject({
+      name: "Fall '25 Nail Lacquer 36PC Acrylic Display",
+      brand_name: 'OPI & Friends',
+      category_path: 'Nails > Polish',
+      description: "A teal blue that's bold & bright.",
+      tags: ['New & Hot', "Fall '25"],
+    });
+    expect(items[0].variants[0]).toMatchObject({
+      attributes: { Finish: '"Gloss"' },
+    });
+  });
+
   it('summarizes draft status counts', () => {
     const summary = mapper.summarize({
       rows: [{ row_number: 1, values: {} }],

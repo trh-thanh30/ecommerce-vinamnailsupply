@@ -68,13 +68,19 @@ export class ProductImportMapper {
       const key = this.safeKey(productKey);
       const existing = grouped.get(key);
       const product = {
-        name: this.read(row, mapping.name),
+        name: this.readText(row, mapping.name),
         slug: this.read(row, mapping.slug) || undefined,
         sku: this.read(row, mapping.sku) || undefined,
-        brand_name: this.read(row, mapping.brand_name) || undefined,
-        category_path: this.read(row, mapping.category_path) || undefined,
-        description: this.read(row, mapping.description) || undefined,
-        short_desc: this.read(row, mapping.short_desc) || undefined,
+        brand_name: this.readText(row, mapping.brand_name) || undefined,
+        category_path: this.readText(row, mapping.category_path) || undefined,
+        description:
+          this.readText(row, mapping.description, {
+            allowAngleBrackets: false,
+          }) || undefined,
+        short_desc:
+          this.readText(row, mapping.short_desc, {
+            allowAngleBrackets: false,
+          }) || undefined,
         base_price: this.toNumber(this.read(row, mapping.base_price)),
         sale_price: this.toNumber(this.read(row, mapping.sale_price)),
         wholesale_price: this.toNumber(this.read(row, mapping.wholesale_price)),
@@ -84,7 +90,7 @@ export class ProductImportMapper {
           this.read(row, mapping.main_image),
           this.read(row, mapping.gallery_images),
         ),
-        tags: this.list(this.read(row, mapping.tags)),
+        tags: this.textList(this.read(row, mapping.tags)),
       };
 
       const item: ProductImportDraftItem = existing ?? {
@@ -140,7 +146,7 @@ export class ProductImportMapper {
     mapping: ProductImportColumnMapping,
   ) {
     const variantKey = this.read(row, mapping.variant_key);
-    const variantName = this.read(row, mapping.variant_name);
+    const variantName = this.readText(row, mapping.variant_name);
     const options = this.variantOptions(row, mapping);
     const variantSku = this.read(row, mapping.variant_sku);
     const hasVariant = Boolean(
@@ -154,7 +160,7 @@ export class ProductImportMapper {
       name:
         variantName ||
         Object.values(options).join(' - ') ||
-        this.read(row, mapping.name),
+        this.readText(row, mapping.name),
       sku: variantSku || this.read(row, mapping.sku) || undefined,
       price:
         this.toNumber(this.read(row, mapping.variant_price)) ??
@@ -173,18 +179,18 @@ export class ProductImportMapper {
     const options: Record<string, string> = {};
     this.addOption(
       options,
-      this.read(row, mapping.option1_name) || 'Option 1',
-      this.read(row, mapping.option1_value),
+      this.readText(row, mapping.option1_name) || 'Option 1',
+      this.readText(row, mapping.option1_value),
     );
     this.addOption(
       options,
-      this.read(row, mapping.option2_name) || 'Option 2',
-      this.read(row, mapping.option2_value),
+      this.readText(row, mapping.option2_name) || 'Option 2',
+      this.readText(row, mapping.option2_value),
     );
     this.addOption(
       options,
-      this.read(row, mapping.option3_name) || 'Option 3',
-      this.read(row, mapping.option3_value),
+      this.readText(row, mapping.option3_name) || 'Option 3',
+      this.readText(row, mapping.option3_value),
     );
     return options;
   }
@@ -201,6 +207,62 @@ export class ProductImportMapper {
   private read(row: ProductImportRawRow, column?: string) {
     if (!column) return '';
     return row.values[column]?.trim() ?? '';
+  }
+
+  private readText(
+    row: ProductImportRawRow,
+    column?: string,
+    options?: { allowAngleBrackets?: boolean },
+  ) {
+    return this.decodeHtmlEntities(this.read(row, column), options);
+  }
+
+  private decodeHtmlEntities(
+    value: string,
+    options: { allowAngleBrackets?: boolean } = {},
+  ) {
+    if (!value.includes('&')) return value;
+    const allowAngleBrackets = options.allowAngleBrackets ?? true;
+
+    let decoded = value;
+    for (let index = 0; index < 5; index += 1) {
+      const next = decoded
+        .replace(/&#(\d+);/g, (_match, code: string) =>
+          this.decodeCodePoint(Number(code), _match, allowAngleBrackets),
+        )
+        .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) =>
+          this.decodeCodePoint(parseInt(code, 16), _match, allowAngleBrackets),
+        )
+        .replace(/&apos;/g, "'")
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, allowAngleBrackets ? '<' : '&lt;')
+        .replace(/&gt;/g, allowAngleBrackets ? '>' : '&gt;');
+
+      if (next === decoded) break;
+      decoded = next;
+    }
+
+    return decoded;
+  }
+
+  private decodeCodePoint(
+    codePoint: number,
+    fallback: string,
+    allowAngleBrackets: boolean,
+  ) {
+    if (!Number.isInteger(codePoint) || codePoint < 0 || codePoint > 0x10ffff) {
+      return fallback;
+    }
+    if (!allowAngleBrackets && (codePoint === 60 || codePoint === 62)) {
+      return fallback;
+    }
+
+    try {
+      return String.fromCodePoint(codePoint);
+    } catch {
+      return fallback;
+    }
   }
 
   private safeKey(value: string) {
@@ -232,6 +294,10 @@ export class ProductImportMapper {
           .map((item) => item.trim())
           .filter(Boolean)
       : [];
+  }
+
+  private textList(value: string) {
+    return this.list(this.decodeHtmlEntities(value));
   }
 
   private imageList(mainImage: string, galleryImages: string) {
