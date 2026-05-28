@@ -30,6 +30,8 @@
     "format:all": "prettier --write \"**/*.{ts,tsx,json,md}\"",
     "------ Test (BE) ------": "---",
     "test:be": "pnpm --filter @repo/api run test",
+    "test:api:dev": "pnpm --filter @repo/api run test:dev",
+    "test:api:prod": "pnpm --filter @repo/api run test:prod",
     "test:be:watch": "pnpm --filter @repo/api run test:watch",
     "test:be:cov": "pnpm --filter @repo/api run test:cov",
     "test:be:e2e": "pnpm --filter @repo/api run test:e2e",
