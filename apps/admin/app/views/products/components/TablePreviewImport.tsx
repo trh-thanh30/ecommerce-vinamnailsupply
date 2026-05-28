@@ -22,7 +22,7 @@ import {
 } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { UseMutationResult } from '@tanstack/react-query';
-import { CheckSquare, Pencil, Square } from 'lucide-react';
+import { CheckSquare, Pencil, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 function formatImportPrice(value?: number) {
@@ -321,19 +321,32 @@ export function PreviewTable({
         }
       />
       <Dialog open={isOpenMapping} onOpenChange={handleMappingOpenChange}>
-        <DialogContent className="sm:max-w-5xl max-w-full">
-          <DialogHeader>
+        <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-5xl sm:rounded-lg">
+          <DialogHeader className="shrink-0 border-b px-5 pb-4 pt-6 pr-12 text-left">
             <DialogTitle>Update import mapping</DialogTitle>
-            <DialogDescription>
-              <MappingPanel
-                headers={session.headers}
-                mapping={mappingDraft}
-                isPending={updateMapping.isPending}
-                onChange={setMappingDraft}
-                onApply={applyMapping}
-              />
-            </DialogDescription>
+            <DialogDescription>Map spreadsheet columns to product import fields.</DialogDescription>
           </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+            <MappingPanel
+              headers={session.headers}
+              mapping={mappingDraft}
+              onChange={setMappingDraft}
+            />
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-5 py-4 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setMappingDraft({})}
+              disabled={updateMapping.isPending || Object.keys(mappingDraft).length === 0}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Clear mapping
+            </Button>
+            <Button onClick={applyMapping} disabled={updateMapping.isPending}>
+              Apply mapping
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
