@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Cookie Policy',
@@ -83,11 +84,20 @@ export default function CookiePolicyPage() {
           <section>
             <h2 className="text-xl font-semibold text-zinc-950">1. Introduction</h2>
             <p className="mt-3">
-              Our website, https://hn-supply.com, uses cookies and similar technologies. For
-              convenience, this policy refers to cookies, local storage, scripts, pixels, and
-              similar browser technologies together as cookies. Some cookies are placed by us and
-              some may be placed by third-party services we use to operate the store, process
-              payments, measure performance, or support future advertising.
+              Our website,{' '}
+              <Link
+                href="https://vinamnailsupply.co.uk/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-400 underline underline-offset-4"
+              >
+                https://vinamnailsupply.co.uk/
+              </Link>
+              , uses cookies and similar technologies. For convenience, this policy refers to
+              cookies, local storage, scripts, pixels, and similar browser technologies together as
+              cookies. Some cookies are placed by us and some may be placed by third-party services
+              we use to operate the store, process payments, measure performance, or support future
+              advertising.
             </p>
           </section>
 
@@ -217,7 +227,17 @@ export default function CookiePolicyPage() {
             <div className="mt-3 rounded-lg border border-zinc-200 p-5">
               <p className="font-semibold text-zinc-950">MoonShine - Gel & Nails</p>
               <p>Regent Street, Liverpool, United Kingdom, L3 7BN</p>
-              <p>Website: https://hn-supply.com</p>
+              <p>
+                Website:{' '}
+                <Link
+                  href="https://vinamnailsupply.co.uk/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary-400 underline underline-offset-4"
+                >
+                  https://vinamnailsupply.co.uk/
+                </Link>
+              </p>
               <p>Email: vinamsupply@gmail.com</p>
               <p>Phone: +44 7727 630150</p>
             </div>
