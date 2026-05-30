@@ -658,7 +658,7 @@ export function InventoryStockView() {
 
     return (
       <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-        <div className="flex items-start gap-3 p-4">
+        <div className="flex items-start gap-3 px-4 pt-4">
           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
             <Image
               src={imageUrl}
@@ -670,17 +670,17 @@ export function InventoryStockView() {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 {product?.slug ? (
                   <Link
                     href={`/products/details/${product.slug}`}
-                    className="block truncate text-sm font-semibold text-primary hover:underline"
+                    className="block truncate text-sm font-semibold leading-5 text-primary hover:underline"
                   >
                     {item.variant_name || item.product_name || '—'}
                   </Link>
                 ) : (
-                  <p className="truncate text-sm font-semibold">
+                  <p className="truncate text-sm font-semibold leading-5">
                     {item.variant_name || item.product_name || '—'}
                   </p>
                 )}
@@ -695,26 +695,28 @@ export function InventoryStockView() {
                   </p>
                 )}
               </div>
-              <div className="shrink-0 flex items-center gap-2">
-                <StockStatusBadge item={item} />
-                <InventoryActionMenu item={item} />
-              </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2">
-              {item.product?.category?.name ? (
-                <span className="rounded-md bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  {item.product.category.name}
-                </span>
-              ) : null}
-              {item.product?.brand?.name ? (
-                <span className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
-                  {item.product.brand.name}
-                </span>
-              ) : null}
+            <div className="mt-3">
+              <StockStatusBadge item={item} />
             </div>
           </div>
         </div>
+
+        {(item.product?.category?.name || item.product?.brand?.name) && (
+          <div className="grid gap-2 px-4 pb-4 pt-3">
+            {item.product?.category?.name ? (
+              <span className="block w-full rounded-md bg-gray-100 px-3 py-2 text-[10px] font-semibold uppercase leading-4 tracking-wider text-muted-foreground">
+                {item.product.category.name}
+              </span>
+            ) : null}
+            {item.product?.brand?.name ? (
+              <span className="w-fit rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
+                {item.product.brand.name}
+              </span>
+            ) : null}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
           <div className="rounded-lg bg-muted/40 px-3 py-2">
@@ -754,10 +756,13 @@ export function InventoryStockView() {
           </div>
         </div>
 
-        <div className="border-t px-4 py-3">
-          <p className="truncate text-xs text-muted-foreground">
+        <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
+          <p className="min-w-0 truncate text-xs text-muted-foreground">
             Updated {formatDate(item.updated_at, { showTime: true })}
           </p>
+          <div className="shrink-0">
+            <InventoryActionMenu item={item} />
+          </div>
         </div>
       </div>
     );
