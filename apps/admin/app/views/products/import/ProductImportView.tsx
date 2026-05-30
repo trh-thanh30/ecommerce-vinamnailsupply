@@ -489,6 +489,34 @@ export function ProductImportView() {
                       },
                     );
                   }}
+                  onSelectValidOnly={async () => {
+                    if (!sessionId) return;
+                    try {
+                      await updateSelection.mutateAsync({ selected: false });
+                      const validKeys =
+                        session?.items
+                          .filter((item) => item.status === 'valid')
+                          .map((item) => item.key) ?? [];
+                      if (validKeys.length > 0) {
+                        await updateSelection.mutateAsync({ item_keys: validKeys, selected: true });
+                      }
+                      toast.success(`Selected only valid products (${validKeys.length})`);
+                    } catch (error) {
+                      toast.error(getErrorMessage(error, 'Could not update product selection'));
+                    }
+                  }}
+                  onSelectOnly={async (itemKeys, count) => {
+                    if (!sessionId) return;
+                    try {
+                      await updateSelection.mutateAsync({ selected: false });
+                      if (itemKeys.length > 0) {
+                        await updateSelection.mutateAsync({ item_keys: itemKeys, selected: true });
+                      }
+                      toast.success(`Selected only the filtered products (${count})`);
+                    } catch (error) {
+                      toast.error(getErrorMessage(error, 'Could not update product selection'));
+                    }
+                  }}
                 />
               </div>
               <ProductImportItemDialog

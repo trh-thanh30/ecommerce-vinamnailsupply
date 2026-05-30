@@ -43,6 +43,8 @@ export function PreviewTable({
   onEdit,
   onSelect,
   onBulkSelect,
+  onSelectValidOnly,
+  onSelectOnly,
 }: {
   session: ProductImportSession;
   isUpdating: boolean;
@@ -61,6 +63,8 @@ export function PreviewTable({
   onEdit: (item: ProductImportDraftItem) => void;
   onSelect: (itemKey: string, selected: boolean) => void;
   onBulkSelect: (itemKeys: string[], selected: boolean, affectedCount: number) => void;
+  onSelectValidOnly?: () => void;
+  onSelectOnly?: (itemKeys: string[], count: number) => void;
 }) {
   const toast = useToast();
   const [isOpenMapping, setIsOpenMapping] = useState(false);
@@ -105,14 +109,6 @@ export function PreviewTable({
   const validFilteredItems = useMemo(
     () => filteredItems.filter((item) => item.status === 'valid'),
     [filteredItems],
-  );
-  const validFilteredKeys = useMemo(
-    () => validFilteredItems.map((item) => item.key),
-    [validFilteredItems],
-  );
-  const unselectedValidFilteredCount = useMemo(
-    () => validFilteredItems.filter((item) => !item.selected).length,
-    [validFilteredItems],
   );
   const hasSelectableFilteredItems = selectableFilteredItems.length > 0;
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
@@ -330,7 +326,11 @@ export function PreviewTable({
                   className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
                   disabled={selectedFilteredCount === selectableFilteredItems.length}
                   onClick={() => {
-                    onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount);
+                    if (status !== 'ALL') {
+                      onSelectOnly?.(selectableFilteredKeys, selectableFilteredItems.length);
+                    } else {
+                      onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount);
+                    }
                     close();
                   }}
                 >
@@ -342,14 +342,14 @@ export function PreviewTable({
                     variant="ghost"
                     size="sm"
                     className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
-                    disabled={unselectedValidFilteredCount === 0}
+                    disabled={validFilteredItems.length === 0}
                     onClick={() => {
-                      onBulkSelect(validFilteredKeys, true, unselectedValidFilteredCount);
+                      onSelectValidOnly?.();
                       close();
                     }}
                   >
                     <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
-                    Select valid ({validFilteredItems.length})
+                    Select valid only ({validFilteredItems.length})
                   </Button>
                 )}
                 <Button
