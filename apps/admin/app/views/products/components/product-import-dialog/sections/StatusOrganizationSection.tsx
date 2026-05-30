@@ -119,7 +119,7 @@ export function StatusOrganizationSection({
                 const useExistingCategory = value === 'existing';
                 onShowCategoryPickerChange(useExistingCategory);
                 if (!useExistingCategory) {
-                  onProductChange('category_id', undefined);
+                  onProductChange('category_id', '');
                 }
               }}
             >
@@ -141,8 +141,8 @@ export function StatusOrganizationSection({
                 query={categoryQuery}
                 onQueryChange={onCategoryQueryChange}
                 onChange={(category) => {
-                  onProductChange('category_id', category?.id);
-                  onProductChange('category_path', category?.path);
+                  onProductChange('category_id', category?.id ?? '');
+                  onProductChange('category_path', category?.path ?? '');
                 }}
               />
             </div>
@@ -152,9 +152,9 @@ export function StatusOrganizationSection({
             value={product.category_path ?? ''}
             placeholder="Parent > Child"
             onChange={(value) => {
-              onProductChange('category_id', undefined);
+              onProductChange('category_id', '');
               onShowCategoryPickerChange(false);
-              onProductChange('category_path', value || undefined);
+              onProductChange('category_path', value);
             }}
           />
           <div className="space-y-2">
@@ -165,7 +165,7 @@ export function StatusOrganizationSection({
                 const useExistingBrand = value === 'existing';
                 onShowBrandPickerChange(useExistingBrand);
                 if (!useExistingBrand) {
-                  onProductChange('brand_id', undefined);
+                  onProductChange('brand_id', '');
                 }
               }}
             >
@@ -212,13 +212,13 @@ export function StatusOrganizationSection({
                 onValueChange={(value) => {
                   if (value === '__custom__') return;
                   if (value === '__none__') {
-                    onProductChange('brand_id', undefined);
-                    onProductChange('brand_name', undefined);
+                    onProductChange('brand_id', '');
+                    onProductChange('brand_name', '');
                     return;
                   }
                   const brand = brands.find((item) => item.name === value);
-                  onProductChange('brand_id', brand?.id);
-                  onProductChange('brand_name', brand?.name);
+                  onProductChange('brand_id', brand?.id ?? '');
+                  onProductChange('brand_name', brand?.name ?? '');
                 }}
               >
                 <SelectTrigger>
@@ -243,9 +243,9 @@ export function StatusOrganizationSection({
             label="Brand"
             value={product.brand_name ?? ''}
             onChange={(value) => {
-              onProductChange('brand_id', undefined);
+              onProductChange('brand_id', '');
               onShowBrandPickerChange(false);
-              onProductChange('brand_name', value || undefined);
+              onProductChange('brand_name', value);
             }}
           />
           <div className="space-y-2">
@@ -256,7 +256,7 @@ export function StatusOrganizationSection({
                 const useExistingTags = value === 'existing';
                 onShowTagPickerChange(useExistingTags);
                 if (!useExistingTags) {
-                  onProductChange('tag_ids', undefined);
+                  onProductChange('tag_ids', []);
                 }
               }}
             >
@@ -275,7 +275,7 @@ export function StatusOrganizationSection({
             rows={4}
             placeholder="Comma separated tags"
             onChange={(value) => {
-              onProductChange('tag_ids', undefined);
+              onProductChange('tag_ids', []);
               onShowTagPickerChange(false);
               onTagsTextChange(value);
             }}

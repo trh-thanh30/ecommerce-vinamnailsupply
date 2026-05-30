@@ -39,24 +39,24 @@ export function GeneralInformationSection({
             label="SKU"
             value={product.sku ?? ''}
             placeholder="Auto-generated if empty"
-            onChange={(value) => onProductChange('sku', value || undefined)}
+            onChange={(value) => onProductChange('sku', value)}
           />
           <TextInput
             label="Barcode (GTIN/EAN/UPC)"
             value={product.barcode ?? ''}
-            onChange={(value) => onProductChange('barcode', value || undefined)}
+            onChange={(value) => onProductChange('barcode', value)}
           />
           <TextInput
             label="Slug"
             value={product.slug ?? ''}
-            onChange={(value) => onProductChange('slug', value || undefined)}
+            onChange={(value) => onProductChange('slug', value)}
           />
         </div>
         <div className="space-y-2">
           <Label>Short Description</Label>
           <RichTextEditor
             value={product.short_desc ?? ''}
-            onChange={(value) => onProductChange('short_desc', value || undefined)}
+            onChange={(value) => onProductChange('short_desc', value)}
             placeholder="A brief summary of the product..."
             minHeight={120}
           />
@@ -65,7 +65,7 @@ export function GeneralInformationSection({
           <Label>Full Description</Label>
           <RichTextEditor
             value={product.description ?? ''}
-            onChange={(value) => onProductChange('description', value || undefined)}
+            onChange={(value) => onProductChange('description', value)}
             placeholder="Describe your product in detail..."
             minHeight={300}
           />
