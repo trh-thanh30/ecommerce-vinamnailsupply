@@ -56,7 +56,7 @@ export function ProductImportView() {
   const [uploadPanelKey, setUploadPanelKey] = useState(0);
 
   const createSession = useCreateProductImportSession();
-  const { data: session } = useProductImportSession(sessionId);
+  const { data: session, refetch: refetchSession } = useProductImportSession(sessionId);
   const updateMapping = useUpdateProductImportMapping(sessionId ?? '');
   const updateItem = useUpdateProductImportItem(sessionId ?? '');
   const updateSelection = useUpdateProductImportSelection(sessionId ?? '');
@@ -66,6 +66,7 @@ export function ProductImportView() {
   const isSessionProcessing = session?.status === 'queued' || session?.status === 'processing';
   const isSessionCommitting = session?.status === 'committing';
   const isSessionWorking = isSessionProcessing || isSessionCommitting;
+  const isSavingSelection = updateItem.isPending || updateSelection.isPending;
   const isSessionComplete = session?.status === 'ready' || session?.status === 'committed';
   const canReviewImport = session?.status === 'ready' || session?.status === 'committed';
   const canShowPreview =
@@ -290,15 +291,29 @@ export function ProductImportView() {
       toast.success('Mapping applied');
     } catch (error) {
       toast.error(getErrorMessage(error, 'Could not apply mapping'));
+      throw error;
     }
   }
 
   async function commitSelected() {
     if (!sessionId || !selectedKeys.length) return;
+    if (isSavingSelection) {
+      toast.error('Please wait for product selection to finish saving');
+      return;
+    }
+
     try {
+      const latestSession = (await refetchSession()).data ?? session;
+      const latestSelectedKeys =
+        latestSession?.items
+          .filter((item) => item.selected && item.status !== 'error')
+          .map((item) => item.key) ?? [];
+
+      if (!latestSelectedKeys.length) return;
+
       setDisplayedProgress(0);
       await commitImport.mutateAsync({
-        selected_item_keys: selectedKeys,
+        selected_item_keys: latestSelectedKeys,
         mode: commitMode,
         create_missing_brand: createMissingBrand,
         create_missing_category: createMissingCategory,
@@ -351,6 +366,7 @@ export function ProductImportView() {
             className=" justify-center"
             disabled={
               !selectedKeys.length ||
+              isSavingSelection ||
               commitImport.isPending ||
               isSessionProcessing ||
               isSessionCommitting
@@ -361,7 +377,11 @@ export function ProductImportView() {
             ) : (
               <DatabaseZap className="mr-2 h-4 w-4" />
             )}
-            {isSessionCommitting ? `Saving... ${visibleProgress}%` : commitActionLabel}
+            {isSavingSelection
+              ? 'Saving selection...'
+              : isSessionCommitting
+                ? `Saving... ${visibleProgress}%`
+                : commitActionLabel}
           </Button>
           {isSessionCommitting ? (
             <Button
@@ -431,6 +451,7 @@ export function ProductImportView() {
                   mappingDraft={mappingDraft}
                   updateMapping={updateMapping}
                   applyMapping={applyMapping}
+                  onMappingApplied={() => scrollToOffsetY(previewSectionRef.current)}
                   setMappingDraft={setMappingDraft}
                   onSelect={(itemKey, selected) => {
                     if (!sessionId) return;

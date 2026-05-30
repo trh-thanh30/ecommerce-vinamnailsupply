@@ -91,8 +91,8 @@ export function UploadPanel({
           ) : null}
           <div className="mt-2 text-xs text-muted-foreground">Supports .xlsx and .xls files</div>
           {acceptedFiles[0] && (
-            <Badge variant="secondary" className="mt-3">
-              {acceptedFiles[0].name}
+            <Badge variant="secondary" className="mt-3 max-w-full">
+              <span className="block min-w-0 max-w-full truncate">{acceptedFiles[0].name}</span>
             </Badge>
           )}
         </div>
