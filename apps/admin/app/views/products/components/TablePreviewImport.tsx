@@ -319,11 +319,11 @@ export function PreviewTable({
                   title="Selection options"
                 >
                   <CheckSquare className="mr-2 h-4 w-4" />
-                  Select options
+                  Select options ({selectedFilteredCount}/{selectableFilteredItems.length})
                   <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-56 p-2 flex flex-col gap-1 z-50">
+              <PopoverContent align="start" className="w-64 p-2 flex flex-col gap-1 z-50">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -335,21 +335,23 @@ export function PreviewTable({
                   }}
                 >
                   <CheckSquare className="mr-2 h-4 w-4 text-muted-foreground" />
-                  Select all
+                  Select all ({selectableFilteredItems.length})
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
-                  disabled={unselectedValidFilteredCount === 0}
-                  onClick={() => {
-                    onBulkSelect(validFilteredKeys, true, unselectedValidFilteredCount);
-                    close();
-                  }}
-                >
-                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
-                  Select valid
-                </Button>
+                {status === 'ALL' && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                    disabled={unselectedValidFilteredCount === 0}
+                    onClick={() => {
+                      onBulkSelect(validFilteredKeys, true, unselectedValidFilteredCount);
+                      close();
+                    }}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
+                    Select valid ({validFilteredItems.length})
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -361,7 +363,7 @@ export function PreviewTable({
                   }}
                 >
                   <Square className="mr-2 h-4 w-4 text-muted-foreground" />
-                  Unselect all
+                  Unselect all ({selectedFilteredCount})
                 </Button>
               </PopoverContent>
             </Popover>
@@ -380,10 +382,12 @@ export function PreviewTable({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All statuses</SelectItem>
-                <SelectItem value="valid">Valid</SelectItem>
-                <SelectItem value="warning">Warning</SelectItem>
-                <SelectItem value="error">Error</SelectItem>
+                <SelectItem value="ALL">All statuses ({session.items.length})</SelectItem>
+                <SelectItem value="valid">Valid ({session.summary.valid_products})</SelectItem>
+                <SelectItem value="warning">
+                  Warning ({session.summary.warning_products})
+                </SelectItem>
+                <SelectItem value="error">Error ({session.summary.error_products})</SelectItem>
               </SelectContent>
             </Select>
           </div>
