@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AddToBasketButton from './AddToBasketButton';
 import SaleBtn from '@/app/components/ui/SaleBtn';
+import FallbackImage, { getImageSrc } from '@/app/components/ui/FallbackImage';
 import Image from 'next/image';
 
 interface NewProductProps {
@@ -26,19 +27,12 @@ export default function NewProductCard({
   isNew = true,
   showVatLabel = false,
 }: NewProductProps) {
-  const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
-
-  const [imgSrc, setImgSrc] = useState(mainImage || PLACEHOLDER_IMAGE);
+  const imgSrc = getImageSrc(mainImage);
   const [imgSrcHover, setImgSrcHover] = useState(hoverImage || null);
 
   useEffect(() => {
-    setImgSrc(mainImage || PLACEHOLDER_IMAGE);
     setImgSrcHover(hoverImage || null);
   }, [mainImage, hoverImage]);
-
-  const handleImageError = () => {
-    setImgSrc(PLACEHOLDER_IMAGE);
-  };
 
   const handleHoverImageError = () => {
     setImgSrcHover(null);
@@ -51,12 +45,11 @@ export default function NewProductCard({
       {/* Image Section */}
       <div className="relative block overflow-hidden aspect-square bg-zinc-50">
         <a href={link} className="block w-full h-full relative group">
-          <Image
+          <FallbackImage
             src={imgSrc}
             alt={name}
             fill
             className="object-cover transition-opacity duration-500 group-hover:opacity-0 group-hover:scale-105"
-            onError={handleImageError}
           />
           {imgSrcHover && (
             <Image

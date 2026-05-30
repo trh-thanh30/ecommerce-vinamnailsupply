@@ -10,6 +10,7 @@ import {
   PaymentStatusBadge,
   RETRY_PAYMENT_WINDOW_HOURS,
 } from '@/app/components/orders/paymentMeta';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useOrder } from '@/app/hooks/useOrders';
 import mapStripeError from '@/lib/constants/stripe-code';
 import { cn, formatPrice } from '@/lib/utils';
@@ -26,7 +27,6 @@ import {
   RefreshCw,
   Shield,
 } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -382,13 +382,13 @@ export default function RetryPaymentView() {
             {order.items?.map((item, idx) => (
               <div key={idx} className="flex min-w-0 items-center gap-3">
                 <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-zinc-50 border border-zinc-100 shrink-0">
-                  {item.image_url ? (
-                    <Image src={item.image_url} alt={item.name} fill className="object-cover p-1" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Package size={16} className="text-zinc-200" />
-                    </div>
-                  )}
+                  <FallbackImage
+                    src={item.image_url}
+                    alt={item.name}
+                    fill
+                    fallbackVariant="thumbnail"
+                    className="object-cover p-1"
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <Link

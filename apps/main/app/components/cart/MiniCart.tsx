@@ -1,9 +1,9 @@
 'use client';
 
 import { useCart } from '@/app/hooks/useCart';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { formatPrice } from '@/lib/utils';
 import { X } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -44,10 +44,11 @@ export default function MiniCart() {
             className="group/item group relative flex cursor-pointer gap-3 border-b border-gray-100 p-3 transition-colors duration-200 last:border-0 hover:bg-primary-50"
           >
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded border border-gray-100 bg-white">
-              <Image
-                src={item.image || '/images/placeholder.svg'}
+              <FallbackImage
+                src={item.image}
                 alt={item.name}
                 fill
+                fallbackVariant="thumbnail"
                 className="object-contain p-1"
               />
             </div>

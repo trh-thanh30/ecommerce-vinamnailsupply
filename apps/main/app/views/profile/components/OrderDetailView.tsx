@@ -7,6 +7,7 @@ import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/components/orders/paymentMeta';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useOrderByCode } from '@/app/hooks/useOrders';
 import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
@@ -28,7 +29,6 @@ import {
   RotateCcw,
   User,
 } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useMemo } from 'react';
@@ -249,18 +249,13 @@ export function OrderDetailView({
                     className="group grid grid-cols-[4rem_minmax(0,1fr)] gap-3 p-3 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:p-4"
                   >
                     <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50">
-                      {item.image_url ? (
-                        <Image
-                          src={item.image_url}
-                          alt={item.name}
-                          fill
-                          className="object-cover p-1 group-hover:scale-110 transition-transform duration-500"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Package size={20} className="text-zinc-200" />
-                        </div>
-                      )}
+                      <FallbackImage
+                        src={item.image_url}
+                        alt={item.name}
+                        fill
+                        fallbackVariant="thumbnail"
+                        className="object-cover p-1 group-hover:scale-110 transition-transform duration-500"
+                      />
                     </div>
                     <div className="min-w-0 space-y-1.5">
                       <div className="min-w-0">
@@ -469,18 +464,13 @@ export function OrderDetailView({
                       >
                         <div className="contents">
                           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50">
-                            {item.image_url ? (
-                              <Image
-                                src={item.image_url}
-                                alt={item.name}
-                                fill
-                                className="object-cover p-1"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center">
-                                <Package size={18} className="text-primary-300" />
-                              </div>
-                            )}
+                            <FallbackImage
+                              src={item.image_url}
+                              alt={item.name}
+                              fill
+                              fallbackVariant="thumbnail"
+                              className="object-cover p-1"
+                            />
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-zinc-900">

@@ -1,5 +1,6 @@
 'use client';
 
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useCart } from '@/app/hooks/useCart';
 import { cn, formatPrice } from '@/lib/utils';
 import { Checkbox } from '@repo/ui/checkbox';
@@ -7,7 +8,6 @@ import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
 import { useToast } from '@repo/shared';
 import { Minus, Plus, Tag, X } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
@@ -191,10 +191,11 @@ export default function ShoppingCart() {
                       />
                     </div>
                     <div className="relative h-20 w-20 shrink-0 border border-gray-50 bg-white p-1 md:h-28 md:w-28">
-                      <Image
-                        src={item.image || '/images/placeholder.svg'}
+                      <FallbackImage
+                        src={item.image}
                         alt={item.name}
                         fill
+                        fallbackVariant="thumbnail"
                         className="object-contain p-2"
                       />
                     </div>

@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import Image from 'next/image';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import FallbackImage, { getImageListSrc } from '@/app/components/ui/FallbackImage';
 
 interface ProductLightboxProps {
   images: string[];
@@ -19,6 +19,7 @@ export default function ProductLightbox({
   isOpen,
   onClose,
 }: ProductLightboxProps) {
+  const lightboxImages = useMemo(() => getImageListSrc(images), [images]);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
@@ -34,14 +35,14 @@ export default function ProductLightbox({
   // Reset states when opening or changing image
   useEffect(() => {
     if (isOpen) {
-      setCurrentIndex(initialIndex);
+      setCurrentIndex(Math.min(initialIndex, Math.max(0, lightboxImages.length - 1)));
       document.body.style.overflow = 'hidden';
       setScale(1);
       setPosition({ x: 0, y: 0 });
     } else {
       document.body.style.overflow = 'unset';
     }
-  }, [isOpen, initialIndex]);
+  }, [isOpen, initialIndex, lightboxImages.length]);
 
   useEffect(() => {
     setScale(1);
@@ -50,11 +51,11 @@ export default function ProductLightbox({
 
   const handleNext = useCallback(
     (force = false) => {
-      if (currentIndex < images.length - 1 && (force || scale <= 1.1)) {
+      if (currentIndex < lightboxImages.length - 1 && (force || scale <= 1.1)) {
         setCurrentIndex((prev) => prev + 1);
       }
     },
-    [currentIndex, images.length, scale],
+    [currentIndex, lightboxImages.length, scale],
   );
 
   const handlePrev = useCallback(
@@ -125,7 +126,7 @@ export default function ProductLightbox({
     setIsDragging(false);
     if (scale <= 1.1) {
       const threshold = 60;
-      if (dragOffset < -threshold && currentIndex < images.length - 1) {
+      if (dragOffset < -threshold && currentIndex < lightboxImages.length - 1) {
         handleNext();
       } else if (dragOffset > threshold && currentIndex > 0) {
         handlePrev();
@@ -209,7 +210,7 @@ export default function ProductLightbox({
       >
         <div className="bg-white/10 backdrop-blur-xl px-4 py-1.5 rounded-full border border-white/10 shadow-xl">
           <span className="text-white text-[10px] font-black tracking-[0.3em] uppercase">
-            {currentIndex + 1} <span className="text-white/40">/</span> {images.length}
+            {currentIndex + 1} <span className="text-white/40">/</span> {lightboxImages.length}
           </span>
         </div>
       </div>
@@ -223,7 +224,7 @@ export default function ProductLightbox({
         onPointerLeave={onPointerUp}
       >
         {/* Navigation Hit Areas (Desktop/Tablet) */}
-        {scale <= 1.05 && images.length > 1 && (
+        {scale <= 1.05 && lightboxImages.length > 1 && (
           <>
             <div
               className="absolute left-0 top-0 bottom-0 w-1/4 z-40 cursor-pointer"
@@ -245,7 +246,7 @@ export default function ProductLightbox({
         )}
 
         {/* Visible Desktop Arrows */}
-        {images.length > 1 && (
+        {lightboxImages.length > 1 && (
           <div
             className={`transition-opacity duration-300 hidden md:block ${scale > 1.2 ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           >
@@ -270,8 +271,8 @@ export default function ProductLightbox({
                 e.stopPropagation();
                 handleNext(true);
               }}
-              disabled={currentIndex === images.length - 1}
-              className={`absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-50 p-3 md:p-4 bg-primary-400 hover:bg-primary-500 backdrop-blur-md rounded-full text-white border border-primary-500 active:scale-90 transition-all ${currentIndex === images.length - 1 ? 'opacity-20 cursor-not-allowed' : 'opacity-100'}`}
+              disabled={currentIndex === lightboxImages.length - 1}
+              className={`absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-50 p-3 md:p-4 bg-primary-400 hover:bg-primary-500 backdrop-blur-md rounded-full text-white border border-primary-500 active:scale-90 transition-all ${currentIndex === lightboxImages.length - 1 ? 'opacity-20 cursor-not-allowed' : 'opacity-100'}`}
             >
               <ChevronRight size={24} strokeWidth={2.5} className="md:w-8 md:h-8" />
             </button>
@@ -286,7 +287,7 @@ export default function ProductLightbox({
             transform: `translateX(calc(-${currentIndex * 100}% + ${dragOffset}px))`,
           }}
         >
-          {images.map((img, idx) => (
+          {lightboxImages.map((img, idx) => (
             <div
               key={idx}
               className="min-w-full h-full relative flex items-center justify-center overflow-hidden"
@@ -297,7 +298,7 @@ export default function ProductLightbox({
                   if (scale > 1.05) resetZoom();
                 }}
               >
-                <Image
+                <FallbackImage
                   src={img}
                   alt=""
                   width={1200}
@@ -321,7 +322,7 @@ export default function ProductLightbox({
       <div
         className={`p-6 flex justify-center gap-3 overflow-x-auto scrollbar-hide transition-all duration-500 ${scale > 1.2 ? 'opacity-0 translate-y-20' : 'opacity-100 translate-y-0'}`}
       >
-        {images.map((img, idx) => (
+        {lightboxImages.map((img, idx) => (
           <button
             type="button"
             key={idx}
@@ -333,7 +334,13 @@ export default function ProductLightbox({
             }}
             className={`w-12 h-12 rounded-xl border-2 overflow-hidden shrink-0 transition-all ${currentIndex === idx ? 'border-primary-400 scale-110 shadow-lg shadow-primary-400/20' : 'border-white/10 opacity-40'}`}
           >
-            <Image src={img} alt="" width={64} height={64} className="w-full h-full object-cover" />
+            <FallbackImage
+              src={img}
+              alt=""
+              width={64}
+              height={64}
+              className="w-full h-full object-cover"
+            />
           </button>
         ))}
       </div>

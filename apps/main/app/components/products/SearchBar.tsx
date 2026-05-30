@@ -1,7 +1,7 @@
 'use client';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import useSearch from '@/app/hooks/useSearch';
 import { ArrowLeft, Clock, Loader2, Package, Search, TrendingUp, X } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -342,10 +342,11 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                             className="flex flex-col group bg-white p-3 rounded-2xl border border-gray-100 shadow-sm hover:border-primary-200 hover:shadow-md transition-all"
                           >
                             <div className="w-full aspect-square rounded-xl overflow-hidden bg-gray-50 shrink-0 relative mb-3">
-                              <Image
-                                src={product.images?.[0] ?? '/placeholder.png'}
+                              <FallbackImage
+                                src={product.images?.[0]}
                                 alt={product.name}
                                 fill
+                                fallbackVariant="thumbnail"
                                 className="object-cover group-hover:scale-105 transition-transform duration-500"
                               />
                             </div>
@@ -616,10 +617,11 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                               className="flex items-start gap-3 p-3 bg-white border border-gray-100 hover:border-primary-200 hover:shadow-md rounded-2xl transition-all group"
                             >
                               <div className="w-20 h-20 relative bg-gray-50 rounded-xl overflow-hidden shrink-0 border border-gray-100/50">
-                                <Image
-                                  src={p.images?.[0] ?? '/placeholder.png'}
+                                <FallbackImage
+                                  src={p.images?.[0]}
                                   alt={p.name}
                                   fill
+                                  fallbackVariant="thumbnail"
                                   className="object-cover group-hover:scale-110 transition-transform duration-500"
                                 />
                               </div>

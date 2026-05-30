@@ -1,7 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" role="img" aria-label="No image">
-  <rect width="600" height="600" fill="#fcfaf8"/>
-  <rect x="165" y="165" width="270" height="270" rx="24" fill="#f4ede7"/>
-  <path d="M210 386l64-78 48 54 36-42 52 66H210z" fill="#dfcfc2"/>
-  <circle cx="372" cy="232" r="30" fill="#dfcfc2"/>
-  <text x="300" y="462" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#b9a79a">No Image</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" role="img" aria-label="Image coming soon">
+  <rect width="600" height="600" fill="#fff8fc"/>
+  <rect x="18" y="18" width="564" height="564" rx="20" fill="#fffafd" stroke="#ffd1e5" stroke-width="4"/>
+  <rect x="52" y="52" width="496" height="496" rx="24" fill="#fffafd" stroke="#ffc3de" stroke-width="4"/>
+  <circle cx="300" cy="238" r="116" fill="none" stroke="#ff9dcc" stroke-width="4" stroke-dasharray="9 10"/>
+  <path d="M260 152h80v70h-80z" fill="#fff8fc" stroke="#ff65ad" stroke-width="6"/>
+  <path d="M274 82h52v70h-52z" fill="#fff8fc" stroke="#ff65ad" stroke-width="6"/>
+  <path d="M274 118h52" stroke="#ff65ad" stroke-width="5"/>
+  <path d="M224 222h152l-20 145c-5 39-27 63-56 63s-51-24-56-63l-20-145z" fill="#fff3f9" stroke="#ff65ad" stroke-width="6"/>
+  <path d="M262 308c17-17 35-17 52 0 13 12 27 12 41 0" fill="none" stroke="#ff65ad" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="300" cy="372" r="8" fill="#ff65ad"/>
+  <circle cx="328" cy="354" r="7" fill="#ff65ad"/>
+  <path d="M418 168l14 32 32 14-32 14-14 32-14-32-32-14 32-14z" fill="#ff65ad"/>
+  <text x="300" y="492" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" letter-spacing="3" fill="#d82d82">VINAM NAIL SUPPLY</text>
+  <text x="300" y="532" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" letter-spacing="3" fill="#d82d82">IMAGE COMING SOON</text>
 </svg>

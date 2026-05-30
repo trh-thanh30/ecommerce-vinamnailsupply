@@ -1,10 +1,7 @@
 import { GenerateProductSkuUseCase } from '../use-cases/generate-sku.use-case';
 
-function buildUseCase(
-  productSkus: Array<string | null>,
-  variantSkus: string[],
-) {
-  const prisma = {
+function makePrisma(productSkus: Array<string | null>, variantSkus: string[]) {
+  return {
     product: {
       findMany: jest
         .fn()
@@ -15,17 +12,27 @@ function buildUseCase(
         .fn()
         .mockResolvedValue(variantSkus.map((sku) => ({ sku }))),
     },
-  };
+  } as any;
+}
+
+function buildUseCase(
+  productSkus: Array<string | null>,
+  variantSkus: string[],
+) {
+  const prisma = makePrisma(productSkus, variantSkus);
 
   return {
-    useCase: new GenerateProductSkuUseCase(prisma as any),
+    useCase: new GenerateProductSkuUseCase(prisma),
     prisma,
   };
 }
 
 describe('GenerateProductSkuUseCase', () => {
   it('generates the next SKU after existing product and variant SKUs', async () => {
-    const { useCase } = buildUseCase(['SKU000002', 'SKU000010'], ['SKU000005']);
+    const { useCase } = buildUseCase(
+      ['SKU000002', 'SKU000010', null],
+      ['SKU000007'],
+    );
 
     await expect(useCase.generateSku()).resolves.toBe('SKU000011');
   });
@@ -41,17 +48,10 @@ describe('GenerateProductSkuUseCase', () => {
   });
 
   it('uses transaction client when generating inside a transaction', async () => {
-    const tx = {
-      product: {
-        findMany: jest.fn().mockResolvedValue([{ sku: 'SKU000020' }]),
-      },
-      productVariant: {
-        findMany: jest.fn().mockResolvedValue([{ sku: 'SKU000021' }]),
-      },
-    };
+    const tx = makePrisma(['SKU000020'], ['SKU000021']);
     const { useCase } = buildUseCase([], []);
 
-    await expect(useCase.generateSkuWithTransaction(tx as any)).resolves.toBe(
+    await expect(useCase.generateSkuWithTransaction(tx)).resolves.toBe(
       'SKU000022',
     );
   });

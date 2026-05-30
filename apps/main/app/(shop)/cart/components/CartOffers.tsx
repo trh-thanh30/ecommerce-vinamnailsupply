@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { Plus } from 'lucide-react';
 import { useCart } from '@/app/hooks/useCart';
 
@@ -44,7 +44,13 @@ export default function CartOffers() {
               className="bg-white p-4 rounded-2xl flex items-center gap-5 border border-zinc-100 shadow-sm hover:shadow-md transition-all group"
             >
               <div className="relative h-20 w-20 shrink-0 bg-zinc-50 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-500">
-                <Image src={product.image} alt={product.name} fill className="object-contain p-2" />
+                <FallbackImage
+                  src={product.image}
+                  alt={product.name}
+                  fill
+                  fallbackVariant="thumbnail"
+                  className="object-contain p-2"
+                />
               </div>
               <div className="flex-1">
                 <h4 className="text-xs uppercase tracking-tight text-gray-900 font-bold line-clamp-2">

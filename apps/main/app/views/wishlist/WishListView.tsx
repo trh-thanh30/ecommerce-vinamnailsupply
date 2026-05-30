@@ -236,7 +236,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
                         ? [item.variant.image_url]
                         : item.product?.images && item.product.images.length > 0
                           ? item.product.images
-                          : ['/images/placeholder.png'],
+                          : [],
                       slug: item.product?.slug || item.product_id,
                       name: item.product_name || item.variant_name || 'Unnamed Product',
                       category_name: item.product?.category_name || 'Wishlist Item',

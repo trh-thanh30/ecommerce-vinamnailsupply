@@ -1,12 +1,12 @@
 'use client';
 
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { getLowestPricedVariant, getVariantPrice } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
-import Image from 'next/image';
 import React, { useEffect } from 'react';
 import QuantitySelector from './QuantitySelector';
 
@@ -91,11 +91,15 @@ export default function StickyAddToBasket({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 md:gap-6">
         {/* Left/Top: Product Info */}
         <div className="flex items-center gap-3 w-full md:w-auto md:flex-1 min-w-0">
-          {product.images?.[0] && (
-            <div className="relative w-10 h-10 md:w-16 md:h-16 bg-zinc-50 border border-zinc-100 overflow-hidden shrink-0 shadow-sm">
-              <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
-            </div>
-          )}
+          <div className="relative w-10 h-10 md:w-16 md:h-16 bg-zinc-50 border border-zinc-100 overflow-hidden shrink-0 shadow-sm">
+            <FallbackImage
+              src={product.images?.[0]}
+              alt={product.name}
+              fill
+              fallbackVariant="thumbnail"
+              className="object-cover"
+            />
+          </div>
           <div className="flex flex-col flex-1 min-w-0 justify-center">
             <h4 className="text-[12px] md:text-[16px] font-semibold text-zinc-900 line-clamp-1 tracking-tight leading-tight uppercase">
               {product.name}

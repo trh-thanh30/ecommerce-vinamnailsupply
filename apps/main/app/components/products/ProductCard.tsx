@@ -2,6 +2,7 @@
 
 import PreviewProduct from '@/app/components/ui/PreviewProduct';
 import SaleBtn from '@/app/components/ui/SaleBtn';
+import FallbackImage, { getImageSrc } from '@/app/components/ui/FallbackImage';
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
 import Image from 'next/image';
@@ -36,27 +37,18 @@ export function ProductCardItem({
   const { items: wishlistItems, isInWishlist } = useWishlist();
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
 
-  // Manage individual image sources with fallback support
-  const [imgSrc, setImgSrc] = useState(images?.[0] || PLACEHOLDER_IMAGE);
+  const img = getImageSrc(images?.[0]);
   const [imgSrcHover, setImgSrcHover] = useState(images?.[1] || null);
 
-  // Reset image sources if product changes
   useEffect(() => {
-    setImgSrc(images?.[0] || PLACEHOLDER_IMAGE);
     setImgSrcHover(images?.[1] || null);
   }, [images]);
-
-  const handleImageError = () => {
-    setImgSrc(PLACEHOLDER_IMAGE);
-  };
 
   const handleHoverImageError = () => {
     setImgSrcHover(null);
   };
 
-  const img = imgSrc; // Keep naming consistent with existing code
   const link = `/product/${slug}`;
   const {
     price: priceNow,
@@ -92,12 +84,11 @@ export function ProductCardItem({
       >
         <div className="relative w-full md:w-80 lg:w-96 aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-zinc-100 mx-auto md:mx-0">
           <Link href={link} className="block w-full h-full">
-            <Image
+            <FallbackImage
               src={img}
               alt={name}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
-              onError={handleImageError}
             />
           </Link>
           {badgeText && <SaleBtn text={badgeText} className="relative! top-0! left-0!" />}
@@ -134,12 +125,11 @@ export function ProductCardItem({
 
         <div className="relative block overflow-hidden aspect-square bg-zinc-50">
           <Link href={link} className="block w-full h-full relative group">
-            <Image
+            <FallbackImage
               src={img}
               alt={name}
               fill
               className="object-cover transition-all duration-500 group-hover:scale-105"
-              onError={handleImageError}
             />
             {imgSrcHover && (
               <Image
@@ -205,12 +195,11 @@ export function ProductCardItem({
 
         <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-gray-200 mb-6 md:mb-0 mx-auto">
           <Link href={link} className="block w-full h-full relative">
-            <Image
+            <FallbackImage
               src={img}
               alt={name}
               fill
               className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105"
-              onError={handleImageError}
             />
             {imgSrcHover && (
               <Image

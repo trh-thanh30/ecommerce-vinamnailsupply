@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import Image from 'next/image';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import SaleBadge from './SaleBadge';
 import { useImageZoom } from '@/app/(shop)/product-category/hooks/useImageZoom';
 import ProductLightbox from './ProductLightbox';
 import { cn } from '@/lib/utils';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
+import FallbackImage, { getImageListSrc } from '@/app/components/ui/FallbackImage';
 
 export default function ProductGallery({
   images,
@@ -16,6 +16,7 @@ export default function ProductGallery({
   discount?: number;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const galleryImages = useMemo(() => getImageListSrc(images), [images]);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -30,14 +31,18 @@ export default function ProductGallery({
     setIsMounted(true);
   }, []);
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [images]);
+
   const { handleMouseMove, handleMouseEnter, handleMouseLeave, zoomStyles } = useImageZoom();
 
   const handleNext = useCallback(() => {
-    if (activeIndex < images.length - 1) {
+    if (activeIndex < galleryImages.length - 1) {
       isManualScroll.current = false;
       setActiveIndex((prev) => prev + 1);
     }
-  }, [activeIndex, images.length]);
+  }, [activeIndex, galleryImages.length]);
 
   const handlePrev = useCallback(() => {
     if (activeIndex > 0) {
@@ -92,7 +97,7 @@ export default function ProductGallery({
         if (width === 0) return;
 
         const newIndex = Math.round(container.scrollLeft / width);
-        if (newIndex >= 0 && newIndex < images.length) {
+        if (newIndex >= 0 && newIndex < galleryImages.length) {
           setActiveIndex((currentIndex) => (newIndex === currentIndex ? currentIndex : newIndex));
         }
       });
@@ -122,7 +127,7 @@ export default function ProductGallery({
           onScroll={handleScroll}
           className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
         >
-          {images.map((img, idx) => (
+          {galleryImages.map((img, idx) => (
             <div
               key={idx}
               className="min-w-full h-full flex items-center justify-center snap-center snap-always shrink-0 relative p-4"
@@ -138,7 +143,7 @@ export default function ProductGallery({
                     : undefined
                 }
               >
-                <Image
+                <FallbackImage
                   src={img}
                   alt={`Product detail ${idx}`}
                   fill
@@ -152,7 +157,7 @@ export default function ProductGallery({
         </div>
 
         {/* Navigation Arrows (Desktop Only) */}
-        {images.length > 1 && (
+        {galleryImages.length > 1 && (
           <div className="hidden md:block">
             {/* Hit Areas */}
             <div
@@ -173,9 +178,9 @@ export default function ProductGallery({
         )}
 
         {/* Indicator (Mobile Only) */}
-        {images.length > 1 && (
+        {galleryImages.length > 1 && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 md:hidden">
-            {images.map((_, i) => (
+            {galleryImages.map((_, i) => (
               <div
                 key={i}
                 className={cn(
@@ -190,9 +195,9 @@ export default function ProductGallery({
 
       {/* Thumbnails */}
       <div
-        className={`flex flex-wrap gap-2 ${images.length > 4 ? 'justify-start' : 'justify-center'}`}
+        className={`flex flex-wrap gap-2 ${galleryImages.length > 4 ? 'justify-start' : 'justify-center'}`}
       >
-        {images.map((img, idx) => (
+        {galleryImages.map((img, idx) => (
           <button
             type="button"
             key={idx}
@@ -204,7 +209,7 @@ export default function ProductGallery({
             className={`w-16 h-16 border rounded-md overflow-hidden transition-all bg-white p-1 ${activeIndex === idx ? 'border-primary-500 ring-1 ring-primary-500' : 'border-zinc-200 opacity-70 hover:opacity-100 hover:border-zinc-300'}`}
             aria-label={`View product image ${idx + 1}`}
           >
-            <Image
+            <FallbackImage
               src={img}
               alt={`Thumbnail ${idx}`}
               width={64}
@@ -216,7 +221,7 @@ export default function ProductGallery({
       </div>
 
       <ProductLightbox
-        images={images}
+        images={galleryImages}
         initialIndex={activeIndex}
         isOpen={isLightboxOpen}
         onClose={() => setIsLightboxOpen(false)}

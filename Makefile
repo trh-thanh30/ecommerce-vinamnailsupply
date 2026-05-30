@@ -1,5 +1,5 @@
 # Application commands
-.PHONY: dev debug prod dev-full dev-be test test-watch test-cov test-e2e test-users-dev test-users-test test-users-prod benchmark-smoke benchmark-load benchmark-load-100 benchmark-load-500 benchmark-load-1000 benchmark-stress benchmark-spike format lint build
+.PHONY: dev debug prod dev-full dev-be test test-api-dev test-api-prod test-watch test-cov test-e2e test-users-dev test-users-test test-users-prod benchmark-smoke benchmark-load benchmark-load-100 benchmark-load-500 benchmark-load-1000 benchmark-stress benchmark-spike format lint build
 
 dev:
 	npm run start:dev
@@ -27,6 +27,12 @@ build:
 
 test:
 	npm run test
+
+test-api-dev:
+	pnpm run test:api:dev
+
+test-api-prod:
+	pnpm run test:api:prod
 
 test-watch:
 	npm run test:watch
@@ -278,12 +284,15 @@ script-health-prod:
 # Docker Hub deployment commands
 .PHONY: deploy-pull deploy-up deploy-down deploy-restart deploy-logs deploy-ps deploy-generate deploy-migrate deploy-seed deploy-backup deploy-prune docker-login docker-pull-images
 .PHONY: prod-login prod-pull prod-up prod-down prod-restart prod-logs prod-ps prod-generate prod-migrate prod-seed prod-deploy prod-deploy-safe prod-backup prod-prune prod-shell prod-status prod-health
-.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-generate vps-migrate vps-migrate-reset vps-seed vps-deploy vps-deploy-safe vps-backup vps-prune vps-shell vps-status vps-health
+.PHONY: vps-pull vps-up vps-down vps-restart vps-logs vps-ps vps-prepare-storage vps-generate vps-migrate vps-migrate-reset vps-seed vps-deploy vps-deploy-safe vps-backup vps-prune vps-shell vps-status vps-health vps-test-api-dev vps-test-api-prod ssh-vps-test-api-dev ssh-vps-test-api-prod
 .PHONY: down api-logs
 
 DEPLOY_ENV_FILE ?= .env.production
 DEPLOY_COMPOSE_FILE ?= docker-compose.deploy.yml
 SERVICE ?=
+VPS_HOST ?=
+VPS_PORT ?= 22
+VPS_DIR ?= ~/ecommerce-production
 
 docker-login:
 	@test -n "$(DOCKER_USERNAME)" || (echo "DOCKER_USERNAME is required" && exit 1)
@@ -440,6 +449,20 @@ vps-status:
 
 vps-health:
 	$(MAKE) prod-health DEPLOY_ENV_FILE=.env
+
+vps-test-api-dev:
+	pnpm run test:api:dev
+
+vps-test-api-prod:
+	pnpm run test:api:prod
+
+ssh-vps-test-api-dev:
+	@test -n "$(VPS_HOST)" || (echo "VPS_HOST is required, e.g. make ssh-vps-test-api-dev VPS_HOST=user@1.2.3.4 VPS_DIR=~/ecommerce-production" && exit 1)
+	ssh -p $(VPS_PORT) $(VPS_HOST) 'cd $(VPS_DIR) && pnpm run test:api:dev'
+
+ssh-vps-test-api-prod:
+	@test -n "$(VPS_HOST)" || (echo "VPS_HOST is required, e.g. make ssh-vps-test-api-prod VPS_HOST=user@1.2.3.4 VPS_DIR=~/ecommerce-production" && exit 1)
+	ssh -p $(VPS_PORT) $(VPS_HOST) 'cd $(VPS_DIR) && pnpm run test:api:prod'
 
 down: prod-down
 

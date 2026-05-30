@@ -1,10 +1,10 @@
 'use client';
 
 import { shippingApi } from '@/app/api/shipping.api';
+import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useCart } from '@/app/hooks/useCart';
 import { calculateIncludedVat } from '@repo/shared';
 import { useQuery } from '@tanstack/react-query';
-import Image from 'next/image';
 import { ShippingPolicyDialog } from './ShippingPolicyDialog';
 
 export default function OrderReview({
@@ -86,10 +86,11 @@ export default function OrderReview({
             <div key={item.id} className="flex justify-between items-start gap-4 py-2 group">
               <div className="flex gap-4">
                 <div className="relative w-16 h-16 bg-white border border-zinc-100 overflow-hidden shrink-0 group-hover:border-zinc-200 transition-colors duration-300">
-                  <Image
-                    src={item.image || '/images/placeholder.svg'}
+                  <FallbackImage
+                    src={item.image}
                     alt={item.name}
                     fill
+                    fallbackVariant="thumbnail"
                     className="object-contain p-2 group-hover:scale-110 transition-transform duration-500"
                   />
                   <div className="absolute top-0 right-0 bg-primary-500 text-white text-[10px] font-bold px-1.5 py-0.5">
