@@ -96,7 +96,7 @@ export class ProductImportMapper {
       const item: ProductImportDraftItem = existing ?? {
         key,
         row_numbers: [],
-        selected: true,
+        selected: false,
         status: 'valid',
         product,
         variants: [],
