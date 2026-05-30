@@ -22,8 +22,8 @@ describe('product business rules', () => {
   });
 
   describe('validateProductPrices', () => {
-    it('accepts valid public, sale, wholesale, and cost prices', () => {
-      expect(() => validateProductPrices(100, 80, 70, 60)).not.toThrow();
+    it('allows valid pricing tiers', () => {
+      expect(() => validateProductPrices(100, 80, 70, 50)).not.toThrow();
     });
 
     it('rejects a negative base price', () => {
@@ -32,16 +32,13 @@ describe('product business rules', () => {
       );
     });
 
-    it('requires sale and wholesale prices to be lower than base price', () => {
+    it('rejects sale, wholesale, and cost prices that violate base price', () => {
       expect(() => validateProductPrices(100, 100)).toThrow(
         'Sale price must be lower than base price',
       );
       expect(() => validateProductPrices(100, undefined, 100)).toThrow(
         'Wholesale price must be lower than base price',
       );
-    });
-
-    it('rejects cost price higher than base price', () => {
       expect(() =>
         validateProductPrices(100, undefined, undefined, 101),
       ).toThrow('Cost price cannot be higher than base price');
@@ -58,20 +55,62 @@ describe('product business rules', () => {
       ).toThrow('Parcel type must be LETTER, LARGE_LETTER, or SMALL_PARCEL');
     });
 
-    it('requires weight or full dimensions for special physical products', () => {
-      expect(() => validatePhysicalShippingFields({ is_liquid: true })).toThrow(
+    it('does not require weight when shipping flags are false booleans or false strings', () => {
+      expect(() =>
+        validatePhysicalShippingFields({
+          is_physical: true,
+          is_liquid: false,
+          is_big_size: false,
+          is_flammable: false,
+        }),
+      ).not.toThrow();
+
+      expect(() =>
+        validatePhysicalShippingFields({
+          is_physical: 'true',
+          is_liquid: 'false',
+          is_big_size: 'false',
+          is_flammable: 'false',
+        }),
+      ).not.toThrow();
+    });
+
+    it('requires weight or full dimensions only when restricted flags are enabled', () => {
+      expect(() =>
+        validatePhysicalShippingFields({
+          is_physical: true,
+          is_liquid: true,
+        }),
+      ).toThrow(
         'Liquid, flammable, or big size products require weight or full dimensions',
       );
 
       expect(() =>
-        validatePhysicalShippingFields({ is_liquid: true, weight: 1 }),
-      ).not.toThrow();
+        validatePhysicalShippingFields({
+          is_physical: true,
+          is_flammable: 'true',
+        }),
+      ).toThrow(
+        'Liquid, flammable, or big size products require weight or full dimensions',
+      );
+    });
+
+    it('accepts restricted physical products with weight or complete dimensions', () => {
       expect(() =>
         validatePhysicalShippingFields({
+          is_physical: true,
           is_big_size: true,
-          length: 1,
-          width: 1,
-          height: 1,
+          weight: 1.2,
+        }),
+      ).not.toThrow();
+
+      expect(() =>
+        validatePhysicalShippingFields({
+          is_physical: true,
+          is_flammable: true,
+          length: 10,
+          width: 8,
+          height: 6,
         }),
       ).not.toThrow();
     });

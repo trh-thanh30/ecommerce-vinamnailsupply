@@ -57,6 +57,9 @@ export default function ProductDetailView() {
   const discount = galleryPricing.comparePrice
     ? Math.round((1 - galleryPricing.price / Number(galleryPricing.comparePrice)) * 100)
     : undefined;
+  const categoryHref = product.category?.slug
+    ? `/product-category/${product.category.slug}`
+    : '/product-category';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 relative">
@@ -72,10 +75,7 @@ export default function ProductDetailView() {
           Home
         </Link>
         <ChevronRight size={10} className="shrink-0" />
-        <Link
-          href="/product-category/gel-polish"
-          className="hover:text-primary-500 transition-colors shrink-0"
-        >
+        <Link href={categoryHref} className="hover:text-primary-500 transition-colors shrink-0">
           {product.category_name}
         </Link>
         <ChevronRight size={10} className="shrink-0" />

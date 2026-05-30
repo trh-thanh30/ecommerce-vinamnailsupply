@@ -74,10 +74,6 @@ export function DataTable<T>({
   const scrollToTableTop = React.useCallback(() => {
     const tableRoot = rootRef.current;
     tableRoot?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    const scrollParent = tableRoot?.closest('main');
-    if (scrollParent instanceof HTMLElement) {
-      scrollParent.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-    }
   }, []);
 
   const handlePageChange = React.useCallback(

@@ -60,6 +60,53 @@ export class AssetsService {
     return this.enrichAssetUrl(asset);
   }
 
+  async uploadRemoteImage(
+    imageUrl: string,
+    dto: UploadAssetDto = {},
+    user?: User | null,
+  ): Promise<AssetWithUrl> {
+    const normalizedUrl = imageUrl.trim();
+    if (!/^https?:\/\//i.test(normalizedUrl)) {
+      throw new Error('Remote image URL must be an absolute HTTP URL');
+    }
+
+    const response = await fetch(normalizedUrl, {
+      headers: {
+        'User-Agent': 'ecommerce-product-import/1.0',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to download remote image (${response.status})`);
+    }
+
+    const contentType =
+      response.headers.get('content-type')?.split(';')[0]?.trim() ||
+      this.guessMimeType(normalizedUrl);
+
+    if (!contentType.startsWith('image/')) {
+      throw new Error(`Remote URL is not an image (${contentType})`);
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const fileName = this.remoteImageFileName(normalizedUrl, contentType);
+    const file = {
+      fieldname: 'images',
+      originalname: fileName,
+      encoding: '7bit',
+      mimetype: contentType,
+      size: buffer.length,
+      buffer,
+    } as Express.Multer.File;
+
+    return this.uploadFile(user as User, file, dto);
+  }
+
+  isManagedPublicUrl(url: string) {
+    return this.uploadAssetService.isPublicCdnUrl(url);
+  }
+
   /**
    * Get asset by ID
    */
@@ -226,5 +273,39 @@ export class AssetsService {
       url,
       metadata: asset.metadata as Record<string, unknown>,
     };
+  }
+
+  private remoteImageFileName(url: string, mimeType: string) {
+    try {
+      const pathname = new URL(url).pathname;
+      const fileName = pathname.split('/').filter(Boolean).pop();
+      if (fileName && /\.[a-z0-9]+$/i.test(fileName)) {
+        return fileName;
+      }
+    } catch {
+      // Fall through to MIME-derived name.
+    }
+
+    return `remote-image.${this.extensionFromMimeType(mimeType)}`;
+  }
+
+  private guessMimeType(url: string) {
+    const lower = url.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.svg')) return 'image/svg+xml';
+    return 'image/jpeg';
+  }
+
+  private extensionFromMimeType(mimeType: string) {
+    const map: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/gif': 'gif',
+      'image/webp': 'webp',
+      'image/svg+xml': 'svg',
+    };
+    return map[mimeType] ?? 'jpg';
   }
 }

@@ -59,13 +59,11 @@ describe('CategoryBusinessRules', () => {
 
   it('rejects moving a sibling as a child', async () => {
     const repository = makeRepository({
-      findChildParentInfo: jest
-        .fn()
-        .mockResolvedValue({
-          id: 'child-1',
-          name: 'Child',
-          parent_id: 'parent-1',
-        }),
+      findChildParentInfo: jest.fn().mockResolvedValue({
+        id: 'child-1',
+        name: 'Child',
+        parent_id: 'parent-1',
+      }),
     });
     const rules = new CategoryBusinessRules(repository);
 

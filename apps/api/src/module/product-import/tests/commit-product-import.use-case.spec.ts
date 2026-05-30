@@ -1,0 +1,234 @@
+jest.mock('app/module/assets/assets.service', () => ({
+  AssetsService: class AssetsService {},
+}));
+
+import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { CommitProductImportUseCase } from '../use-cases/commit-product-import.use-case';
+
+function validItem(overrides: Record<string, unknown> = {}) {
+  return {
+    key: 'item-1',
+    selected: true,
+    status: 'valid',
+    product: {
+      name: 'Product 1',
+      sku: 'SKU000001',
+      category_path: 'Nails',
+      images: [],
+      tags: [],
+      base_price: 10,
+    },
+    variants: [],
+    ...overrides,
+  };
+}
+
+function buildUseCase(
+  items = [validItem()],
+  savedResult = { action: 'created' as const },
+) {
+  const repository = {
+    getSession: jest.fn().mockResolvedValue({
+      id: 'session-id',
+      status: 'ready',
+      items,
+    }),
+    transaction: jest.fn((callback) => callback({ tx: true })),
+    getDefaultTaxCategory: jest.fn().mockResolvedValue({ id: 'tax-id' }),
+    findOrCreateBrand: jest
+      .fn()
+      .mockResolvedValue({ id: 'brand-id', name: 'Brand' }),
+    findOrCreateCategoryPath: jest
+      .fn()
+      .mockResolvedValue({ id: 'category-id', name: 'Nails' }),
+    createProductWithVariants: jest.fn().mockResolvedValue(savedResult),
+    saveSession: jest.fn(),
+  };
+  const convertImages = {
+    execute: jest.fn((item) => Promise.resolve({ item, issues: [] })),
+  };
+
+  return {
+    useCase: new CommitProductImportUseCase(
+      repository as any,
+      convertImages as any,
+    ),
+    repository,
+    convertImages,
+  };
+}
+
+describe('CommitProductImportUseCase', () => {
+  it('requires a ready session', async () => {
+    const { useCase, repository } = buildUseCase();
+    repository.getSession.mockResolvedValueOnce({
+      status: 'processing',
+      items: [],
+    });
+
+    await expect(
+      useCase.execute('session-id', {
+        selected_item_keys: ['item-1'],
+        mode: 'create_only',
+        create_missing_brand: true,
+        create_missing_category: true,
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('commits selected valid items and marks the session committed', async () => {
+    const { useCase, repository } = buildUseCase();
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+      default_tax_category_id: 'tax-id',
+    });
+
+    expect(repository.createProductWithVariants).toHaveBeenCalledWith(
+      expect.objectContaining({
+        item: expect.objectContaining({ key: 'item-1' }),
+        categoryId: 'category-id',
+        taxCategoryId: 'tax-id',
+        mode: 'create_only',
+      }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committed', progress: 100 }),
+    );
+    expect(result).toMatchObject({ created: 1, failed: 0 });
+  });
+
+  it('spreads commit progress across the selected item range', async () => {
+    const items = [
+      validItem({
+        key: 'item-1',
+        product: { ...validItem().product, name: 'Product 1' },
+      }),
+      validItem({
+        key: 'item-2',
+        product: { ...validItem().product, name: 'Product 2' },
+      }),
+      validItem({
+        key: 'item-3',
+        product: { ...validItem().product, name: 'Product 3' },
+      }),
+    ];
+    const { useCase, repository } = buildUseCase(items);
+
+    await useCase.execute('session-id', {
+      selected_item_keys: ['item-1', 'item-2', 'item-3'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 8 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 35 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 63 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 90 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committed', progress: 100 }),
+    );
+  });
+
+  it('converts imported image URLs before saving products', async () => {
+    const { useCase, repository, convertImages } = buildUseCase();
+    convertImages.execute.mockResolvedValueOnce({
+      item: validItem({
+        product: {
+          ...validItem().product,
+          images: ['http://localhost:3000/cdn/products/imports/image.jpg'],
+        },
+      }),
+      issues: [
+        {
+          level: 'warning',
+          code: 'image_download_failed',
+          message: 'Could not convert image',
+          field: 'images',
+        },
+      ],
+    });
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(repository.createProductWithVariants).toHaveBeenCalledWith(
+      expect.objectContaining({
+        item: expect.objectContaining({
+          product: expect.objectContaining({
+            images: ['http://localhost:3000/cdn/products/imports/image.jpg'],
+          }),
+        }),
+      }),
+    );
+    expect(result.issues).toEqual([
+      expect.objectContaining({ code: 'image_download_failed' }),
+    ]);
+  });
+
+  it('returns failed issues from repository conflicts instead of throwing', async () => {
+    const { useCase } = buildUseCase([validItem()], {
+      action: 'failed' as const,
+      field: 'barcode',
+      message: 'Product conflicts with an existing barcode',
+    });
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(result.failed).toBe(1);
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        field: 'barcode',
+        message: 'Product conflicts with an existing barcode',
+      }),
+    ]);
+  });
+
+  it('converts Prisma unique constraint errors into failed import issues', async () => {
+    const { useCase, repository } = buildUseCase();
+    repository.transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['barcode'] },
+      }),
+    );
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(result.failed).toBe(1);
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        code: 'unique_constraint',
+        field: 'barcode',
+      }),
+    ]);
+  });
+});

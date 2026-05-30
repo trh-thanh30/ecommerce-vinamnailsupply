@@ -1,0 +1,400 @@
+import { Column } from '@/app/components/data-table/data-table';
+import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import {
+  ProductImportColumnMapping,
+  ProductImportDraftItem,
+  ProductImportSession,
+} from '@/app/features/product-import/api/product-import.api';
+import { useTableControls } from '@/app/hooks/use-table-controls';
+import { IssueList } from '@/app/views/products/components/IssueList';
+import { MappingPanel } from '@/app/views/products/components/MappingPanel';
+import { statusVariant } from '@/app/views/products/utils';
+import { ApiError, formatGBP, useDropdown, useToast } from '@repo/shared';
+import { Badge } from '@repo/ui/badge';
+import { Button } from '@repo/ui/button';
+import { Checkbox } from '@repo/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { UseMutationResult } from '@tanstack/react-query';
+import { CheckCircle2, CheckSquare, ChevronDown, Pencil, RotateCcw, Square } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+
+function formatImportPrice(value?: number) {
+  return value === undefined ? '-' : formatGBP(value);
+}
+
+export function PreviewTable({
+  session,
+  isUpdating,
+  isUpdatingSelection,
+  isReadOnly = false,
+  mappingDraft,
+  updateMapping,
+  setMappingDraft,
+  applyMapping,
+  onEdit,
+  onSelect,
+  onBulkSelect,
+}: {
+  session: ProductImportSession;
+  isUpdating: boolean;
+  isUpdatingSelection: boolean;
+  isReadOnly?: boolean;
+  mappingDraft: ProductImportSession['mapping'];
+  updateMapping: UseMutationResult<
+    ProductImportSession,
+    ApiError,
+    ProductImportColumnMapping,
+    unknown
+  >;
+  setMappingDraft: (mapping: ProductImportSession['mapping']) => void;
+  applyMapping: () => void;
+  onEdit: (item: ProductImportDraftItem) => void;
+  onSelect: (itemKey: string, selected: boolean) => void;
+  onBulkSelect: (itemKeys: string[], selected: boolean, affectedCount: number) => void;
+}) {
+  const toast = useToast();
+  const [isOpenMapping, setIsOpenMapping] = useState(false);
+  const { isOpen, open, close } = useDropdown();
+  const {
+    currentPage,
+    pageSize,
+    searchQuery,
+    status,
+    setCurrentPage,
+    setPageSize,
+    setSearchQuery,
+    setStatus,
+  } = useTableControls();
+
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const statusFilter = status.toLowerCase();
+
+    return session.items.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) {
+        return false;
+      }
+
+      if (!query) return true;
+
+      return [
+        item.product.name,
+        item.product.sku,
+        item.product.brand_name,
+        item.product.category_path,
+        item.status,
+      ].some((value) => value?.toString().toLowerCase().includes(query));
+    });
+  }, [searchQuery, session.items, status]);
+
+  const totalItems = filteredItems.length;
+  const selectableFilteredItems = filteredItems.filter((item) => item.status !== 'error');
+  const selectableFilteredKeys = selectableFilteredItems.map((item) => item.key);
+  const selectedFilteredCount = selectableFilteredItems.filter((item) => item.selected).length;
+  const unselectedFilteredCount = selectableFilteredItems.length - selectedFilteredCount;
+  const validFilteredItems = useMemo(
+    () => filteredItems.filter((item) => item.status === 'valid'),
+    [filteredItems],
+  );
+  const validFilteredKeys = useMemo(
+    () => validFilteredItems.map((item) => item.key),
+    [validFilteredItems],
+  );
+  const unselectedValidFilteredCount = useMemo(
+    () => validFilteredItems.filter((item) => !item.selected).length,
+    [validFilteredItems],
+  );
+  const hasSelectableFilteredItems = selectableFilteredItems.length > 0;
+  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
+  const pageItems = filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  function handleStatusChange(nextStatus: string) {
+    setStatus(nextStatus);
+    const label = nextStatus === 'ALL' ? 'all statuses' : nextStatus;
+    toast.success(`Showing ${label} products`);
+  }
+
+  function openMappingDialog() {
+    setMappingDraft(session.mapping);
+    setIsOpenMapping(true);
+  }
+
+  function handleMappingOpenChange(open: boolean) {
+    if (open) {
+      setMappingDraft(session.mapping);
+    }
+    setIsOpenMapping(open);
+  }
+
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, setCurrentPage, totalPages]);
+
+  const columns = useMemo<Array<Column<ProductImportDraftItem>>>(
+    () => [
+      {
+        header: 'Use',
+        className: 'w-12',
+        cell: (item) => (
+          <Checkbox
+            checked={item.selected}
+            disabled={isReadOnly || item.status === 'error' || isUpdating}
+            onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
+          />
+        ),
+      },
+      {
+        header: 'Status',
+        cell: (item) => <Badge variant={statusVariant(item.status)}>{item.status}</Badge>,
+      },
+      {
+        header: 'Product',
+        className: 'min-w-[220px] font-medium',
+        cell: (item) => item.product.name || 'Unnamed',
+      },
+      {
+        header: 'SKU',
+        cell: (item) => item.product.sku || '-',
+      },
+      {
+        header: 'Brand',
+        cell: (item) => item.product.brand_name || '-',
+      },
+      {
+        header: 'Category',
+        cell: (item) => item.product.category_path || '-',
+      },
+      {
+        header: 'Price',
+        cell: (item) => formatImportPrice(item.product.base_price),
+      },
+      {
+        header: 'Variants',
+        cell: (item) => item.variants.length,
+      },
+      {
+        header: 'Issues',
+        className: 'min-w-[260px]',
+        cell: (item) => <IssueList item={item} />,
+      },
+      {
+        header: 'Actions',
+        className: 'text-right',
+        cell: (item) => (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={isReadOnly}
+            onClick={() => onEdit(item)}
+            title="Edit product draft"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+        ),
+      },
+    ],
+    [isReadOnly, isUpdating, onEdit, onSelect],
+  );
+
+  return (
+    <>
+      <DataTableCard
+        data={pageItems}
+        columns={columns}
+        emptyMessage="No products found in this import."
+        getRowId={(item) => item.key}
+        searchQuery={searchQuery}
+        searchPlaceholder="Search imported products..."
+        onSearchChange={setSearchQuery}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={setPageSize}
+        isFetching={isUpdating}
+        renderMobileCard={(item) => (
+          <div className="rounded-md border bg-background p-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <Checkbox
+                checked={item.selected}
+                disabled={isReadOnly || item.status === 'error' || isUpdating}
+                onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
+                className="mt-1"
+              />
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
+                  <span className="text-xs text-muted-foreground">{item.product.sku || '-'}</span>
+                </div>
+                <div className="break-words text-sm font-medium">
+                  {item.product.name || 'Unnamed'}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <div className="text-muted-foreground">Brand</div>
+                <div className="truncate font-medium">{item.product.brand_name || '-'}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Category</div>
+                <div className="truncate font-medium">{item.product.category_path || '-'}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Price</div>
+                <div className="font-medium">{formatImportPrice(item.product.base_price)}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Variants</div>
+                <div className="font-medium">{item.variants.length}</div>
+              </div>
+            </div>
+
+            <div className="mt-3 border-t pt-3">
+              <IssueList item={item} />
+            </div>
+
+            <div className="mt-3 flex justify-end border-t pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isReadOnly}
+                onClick={() => onEdit(item)}
+                title="Edit product draft"
+                className="w-full sm:w-auto"
+              >
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit draft
+              </Button>
+            </div>
+          </div>
+        )}
+        sortSelect={
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
+            <Popover open={isOpen} onOpenChange={(val) => (val ? open() : close())}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  disabled={!hasSelectableFilteredItems || isReadOnly || isUpdatingSelection}
+                  title="Selection options"
+                >
+                  <CheckSquare className="mr-2 h-4 w-4" />
+                  Select options
+                  <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-56 p-2 flex flex-col gap-1 z-50">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                  disabled={selectedFilteredCount === selectableFilteredItems.length}
+                  onClick={() => {
+                    onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount);
+                    close();
+                  }}
+                >
+                  <CheckSquare className="mr-2 h-4 w-4 text-muted-foreground" />
+                  Select all
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                  disabled={unselectedValidFilteredCount === 0}
+                  onClick={() => {
+                    onBulkSelect(validFilteredKeys, true, unselectedValidFilteredCount);
+                    close();
+                  }}
+                >
+                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
+                  Select valid
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                  disabled={!selectedFilteredCount}
+                  onClick={() => {
+                    onBulkSelect(selectableFilteredKeys, false, selectedFilteredCount);
+                    close();
+                  }}
+                >
+                  <Square className="mr-2 h-4 w-4 text-muted-foreground" />
+                  Unselect all
+                </Button>
+              </PopoverContent>
+            </Popover>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto"
+              disabled={isReadOnly}
+              onClick={openMappingDialog}
+            >
+              Open setting mapping
+            </Button>
+            <Select value={status} onValueChange={handleStatusChange}>
+              <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All statuses</SelectItem>
+                <SelectItem value="valid">Valid</SelectItem>
+                <SelectItem value="warning">Warning</SelectItem>
+                <SelectItem value="error">Error</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        }
+      />
+      <Dialog open={isOpenMapping} onOpenChange={handleMappingOpenChange}>
+        <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-5xl sm:rounded-lg">
+          <DialogHeader className="shrink-0 border-b px-5 pb-4 pt-6 pr-12 text-left">
+            <DialogTitle>Update import mapping</DialogTitle>
+            <DialogDescription>Map spreadsheet columns to product import fields.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+            <MappingPanel
+              headers={session.headers}
+              mapping={mappingDraft}
+              onChange={setMappingDraft}
+            />
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-5 py-4 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setMappingDraft({})}
+              disabled={updateMapping.isPending || Object.keys(mappingDraft).length === 0}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Clear mapping
+            </Button>
+            <Button onClick={applyMapping} disabled={updateMapping.isPending}>
+              Apply mapping
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

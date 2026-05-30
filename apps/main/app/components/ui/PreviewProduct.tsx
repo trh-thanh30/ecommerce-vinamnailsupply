@@ -20,6 +20,7 @@ import SaleBtn from './SaleBtn';
 import { formatPrice, cn } from '@/lib/utils';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getProductDescriptionHtml } from '@/app/utils/product-description';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
 import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
 
@@ -132,8 +133,8 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
   const isVariantPrice = !!priceVariant;
   const hasDiscount = comparePrice !== null && comparePrice > priceNow;
   const descriptionHtml = useMemo(
-    () => rewriteLegacyStoreLinks(product?.short_desc || product?.description || ''),
-    [product?.description, product?.short_desc],
+    () => rewriteLegacyStoreLinks(getProductDescriptionHtml(product)),
+    [product],
   );
   const availableQuantity = product
     ? activeVariants.length

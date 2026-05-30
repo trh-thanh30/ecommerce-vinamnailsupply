@@ -5,6 +5,7 @@ import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import StarRating from '@/app/components/ui/StarRating';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
+import { getProductDescriptionHtml } from '@/app/utils/product-description';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
@@ -46,8 +47,8 @@ export default function ProductInfo({
   const { data: storefrontSetting } = useStorefrontSetting();
   const footerConfig = storefrontSetting?.footer_config ?? DEFAULT_STOREFRONT_FOOTER_CONFIG;
   const descriptionHtml = useMemo(
-    () => rewriteLegacyStoreLinks(product.short_desc || product.description || ''),
-    [product.description, product.short_desc],
+    () => rewriteLegacyStoreLinks(getProductDescriptionHtml(product)),
+    [product],
   );
 
   const quantity = controlledQuantity ?? localQuantity;

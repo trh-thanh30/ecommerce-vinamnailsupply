@@ -91,7 +91,7 @@ export function VatCategoryFormView({
       updateTaxCategory.mutate(payload, {
         onSuccess: () => {
           toast.success('VAT category updated successfully');
-          router.push('/settings/vat');
+          router.push('/vat');
         },
         onError: (error) => toast.error(error?.message || 'Failed to update VAT category'),
       });
@@ -101,7 +101,7 @@ export function VatCategoryFormView({
     createTaxCategory.mutate(payload, {
       onSuccess: () => {
         toast.success('VAT category created successfully');
-        router.push('/settings/vat');
+        router.push('/vat');
       },
       onError: (error) => toast.error(error?.message || 'Failed to create VAT category'),
     });
@@ -134,7 +134,7 @@ export function VatCategoryFormView({
       <div className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
         <p className="text-lg font-medium">VAT category not found.</p>
         <Button asChild variant="outline">
-          <Link href="/settings/vat">Back to VAT</Link>
+          <Link href="/vat">Back to VAT</Link>
         </Button>
       </div>
     );
@@ -145,7 +145,7 @@ export function VatCategoryFormView({
       <div className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <Link href="/settings/vat">
+            <Link href="/vat">
               <Button variant="outline" size="icon-sm" className="h-8 w-8 shrink-0" type="button">
                 <ChevronLeft className="h-4 w-4" />
               </Button>

@@ -129,6 +129,12 @@ export const envSchema = z.object({
     .default(
       'image/jpeg,image/png,image/gif,image/webp,image/svg+xml,video/mp4,video/quicktime,audio/mpeg,audio/wav,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ),
+  PRODUCT_IMPORT_MAX_FILE_SIZE_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(10485760),
+  PRODUCT_IMPORT_MAX_ROWS: z.coerce.number().int().positive().default(500),
 
   // Stripe Configuration
   STRIPE_SECRET_KEY: z.string(),
