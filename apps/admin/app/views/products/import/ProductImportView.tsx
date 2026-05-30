@@ -103,6 +103,21 @@ export function ProductImportView() {
   }, [toast]);
 
   useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (session && ['processing', 'committing', 'ready', 'queued'].includes(session.status)) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [session]);
+
+  useEffect(() => {
     if (!session) {
       if (processingToastIdRef.current) {
         toast.dismiss(processingToastIdRef.current);
