@@ -9,7 +9,7 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import { IssueList } from '@/app/views/products/components/IssueList';
 import { MappingPanel } from '@/app/views/products/components/MappingPanel';
 import { statusVariant } from '@/app/views/products/utils';
-import { ApiError, formatGBP, useToast } from '@repo/shared';
+import { ApiError, formatGBP, useDropdown, useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
@@ -20,9 +20,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@repo/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { UseMutationResult } from '@tanstack/react-query';
-import { CheckSquare, Pencil, RotateCcw, Square } from 'lucide-react';
+import { CheckCircle2, CheckSquare, ChevronDown, Pencil, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 function formatImportPrice(value?: number) {
@@ -33,6 +34,7 @@ export function PreviewTable({
   session,
   isUpdating,
   isUpdatingSelection,
+  isReadOnly = false,
   mappingDraft,
   updateMapping,
   setMappingDraft,
@@ -44,6 +46,7 @@ export function PreviewTable({
   session: ProductImportSession;
   isUpdating: boolean;
   isUpdatingSelection: boolean;
+  isReadOnly?: boolean;
   mappingDraft: ProductImportSession['mapping'];
   updateMapping: UseMutationResult<
     ProductImportSession,
@@ -59,6 +62,7 @@ export function PreviewTable({
 }) {
   const toast = useToast();
   const [isOpenMapping, setIsOpenMapping] = useState(false);
+  const { isOpen, open, close } = useDropdown();
   const {
     currentPage,
     pageSize,
@@ -96,6 +100,18 @@ export function PreviewTable({
   const selectableFilteredKeys = selectableFilteredItems.map((item) => item.key);
   const selectedFilteredCount = selectableFilteredItems.filter((item) => item.selected).length;
   const unselectedFilteredCount = selectableFilteredItems.length - selectedFilteredCount;
+  const validFilteredItems = useMemo(
+    () => filteredItems.filter((item) => item.status === 'valid'),
+    [filteredItems],
+  );
+  const validFilteredKeys = useMemo(
+    () => validFilteredItems.map((item) => item.key),
+    [validFilteredItems],
+  );
+  const unselectedValidFilteredCount = useMemo(
+    () => validFilteredItems.filter((item) => !item.selected).length,
+    [validFilteredItems],
+  );
   const hasSelectableFilteredItems = selectableFilteredItems.length > 0;
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
   const pageItems = filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -132,7 +148,7 @@ export function PreviewTable({
         cell: (item) => (
           <Checkbox
             checked={item.selected}
-            disabled={item.status === 'error' || isUpdating}
+            disabled={isReadOnly || item.status === 'error' || isUpdating}
             onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
           />
         ),
@@ -179,6 +195,7 @@ export function PreviewTable({
             type="button"
             variant="ghost"
             size="icon-sm"
+            disabled={isReadOnly}
             onClick={() => onEdit(item)}
             title="Edit product draft"
           >
@@ -187,7 +204,7 @@ export function PreviewTable({
         ),
       },
     ],
-    [isUpdating, onEdit, onSelect],
+    [isReadOnly, isUpdating, onEdit, onSelect],
   );
 
   return (
@@ -212,7 +229,7 @@ export function PreviewTable({
             <div className="flex min-w-0 items-start gap-3">
               <Checkbox
                 checked={item.selected}
-                disabled={item.status === 'error' || isUpdating}
+                disabled={isReadOnly || item.status === 'error' || isUpdating}
                 onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
                 className="mt-1"
               />
@@ -255,6 +272,7 @@ export function PreviewTable({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={isReadOnly}
                 onClick={() => onEdit(item)}
                 title="Edit product draft"
                 className="w-full sm:w-auto"
@@ -267,41 +285,69 @@ export function PreviewTable({
         )}
         sortSelect={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="w-full sm:w-auto"
-                disabled={
-                  !hasSelectableFilteredItems ||
-                  isUpdatingSelection ||
-                  selectedFilteredCount === selectableFilteredItems.length
-                }
-                onClick={() => onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount)}
-                title="Select all filtered products"
-              >
-                <CheckSquare className="mr-2 h-4 w-4" />
-                Select all
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="w-full sm:w-auto"
-                disabled={!selectedFilteredCount || isUpdatingSelection}
-                onClick={() => onBulkSelect(selectableFilteredKeys, false, selectedFilteredCount)}
-                title="Unselect all filtered products"
-              >
-                <Square className="mr-2 h-4 w-4" />
-                Unselect all
-              </Button>
-            </div>
+            <Popover open={isOpen} onOpenChange={(val) => (val ? open() : close())}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  disabled={!hasSelectableFilteredItems || isReadOnly || isUpdatingSelection}
+                  title="Selection options"
+                >
+                  <CheckSquare className="mr-2 h-4 w-4" />
+                  Select options
+                  <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-56 p-2 flex flex-col gap-1 z-50">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                  disabled={selectedFilteredCount === selectableFilteredItems.length}
+                  onClick={() => {
+                    onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount);
+                    close();
+                  }}
+                >
+                  <CheckSquare className="mr-2 h-4 w-4 text-muted-foreground" />
+                  Select all
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                  disabled={unselectedValidFilteredCount === 0}
+                  onClick={() => {
+                    onBulkSelect(validFilteredKeys, true, unselectedValidFilteredCount);
+                    close();
+                  }}
+                >
+                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
+                  Select valid
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                  disabled={!selectedFilteredCount}
+                  onClick={() => {
+                    onBulkSelect(selectableFilteredKeys, false, selectedFilteredCount);
+                    close();
+                  }}
+                >
+                  <Square className="mr-2 h-4 w-4 text-muted-foreground" />
+                  Unselect all
+                </Button>
+              </PopoverContent>
+            </Popover>
             <Button
               type="button"
               variant="outline"
               size="lg"
               className="w-full sm:w-auto"
+              disabled={isReadOnly}
               onClick={openMappingDialog}
             >
               Open setting mapping

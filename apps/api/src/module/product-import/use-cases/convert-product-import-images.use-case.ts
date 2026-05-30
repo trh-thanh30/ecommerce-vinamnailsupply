@@ -5,27 +5,38 @@ import {
   ProductImportDraftItem,
   ProductImportIssue,
 } from '../types/product-import.types';
+import { ProductImportCancelledError } from './product-import-cancelled.error';
+
+type ConvertProductImportImagesOptions = {
+  shouldCancel?: () => boolean | Promise<boolean>;
+};
 
 @Injectable()
 export class ConvertProductImportImagesUseCase {
   constructor(private readonly assetsService: AssetsService) {}
 
-  async execute(item: ProductImportDraftItem) {
+  async execute(
+    item: ProductImportDraftItem,
+    options: ConvertProductImportImagesOptions = {},
+  ) {
     const issues: ProductImportIssue[] = [];
 
     const images = await this.convertImageList(
       item.product.images,
       item.product.name,
       issues,
+      options,
     );
     const variants: ProductImportDraftItem['variants'] = [];
 
     for (const variant of item.variants) {
+      await this.throwIfCancelled(options);
       const image_url = variant.image_url
         ? await this.convertSingleImage(
             variant.image_url,
             `${item.product.name} / ${variant.name}`,
             issues,
+            options,
           )
         : undefined;
       variants.push({
@@ -51,10 +62,17 @@ export class ConvertProductImportImagesUseCase {
     urls: string[],
     label: string,
     issues: ProductImportIssue[],
+    options: ConvertProductImportImagesOptions,
   ) {
     const converted: string[] = [];
     for (const url of urls) {
-      const nextUrl = await this.convertSingleImage(url, label, issues);
+      await this.throwIfCancelled(options);
+      const nextUrl = await this.convertSingleImage(
+        url,
+        label,
+        issues,
+        options,
+      );
       if (nextUrl) converted.push(nextUrl);
     }
     return Array.from(new Set(converted));
@@ -64,7 +82,9 @@ export class ConvertProductImportImagesUseCase {
     url: string,
     label: string,
     issues: ProductImportIssue[],
+    options: ConvertProductImportImagesOptions,
   ) {
+    await this.throwIfCancelled(options);
     const normalizedUrl = url.trim();
     if (!normalizedUrl) return undefined;
     if (!/^https?:\/\//i.test(normalizedUrl)) return normalizedUrl;
@@ -88,6 +108,12 @@ export class ConvertProductImportImagesUseCase {
         field: 'images',
       });
       return undefined;
+    }
+  }
+
+  private async throwIfCancelled(options: ConvertProductImportImagesOptions) {
+    if (await options.shouldCancel?.()) {
+      throw new ProductImportCancelledError();
     }
   }
 }

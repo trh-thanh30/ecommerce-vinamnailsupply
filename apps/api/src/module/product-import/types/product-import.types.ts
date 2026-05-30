@@ -8,6 +8,7 @@ export type ProductImportSessionStatus =
   | 'processing'
   | 'ready'
   | 'committing'
+  | 'cancelled'
   | 'failed'
   | 'committed';
 

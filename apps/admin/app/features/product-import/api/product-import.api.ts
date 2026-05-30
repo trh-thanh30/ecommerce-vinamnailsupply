@@ -1,4 +1,4 @@
-import { http } from '@repo/shared';
+import { http, tokenStore } from '@repo/shared';
 
 export type ProductImportIssue = {
   level: 'error' | 'warning';
@@ -82,7 +82,7 @@ export type ProductImportSession = {
   file_name: string;
   created_at: string;
   updated_at: string;
-  status: 'queued' | 'processing' | 'ready' | 'committing' | 'failed' | 'committed';
+  status: 'queued' | 'processing' | 'ready' | 'committing' | 'cancelled' | 'failed' | 'committed';
   progress: number;
   error?: string;
   headers: string[];
@@ -194,5 +194,28 @@ export const productImportApi = {
       payload,
     );
     return data.data;
+  },
+
+  cancel: async (id: string): Promise<ProductImportSession> => {
+    const { data } = await http.post<{ data: ProductImportSession }>(
+      `/product-import/sessions/${id}/cancel`,
+    );
+    return data.data;
+  },
+
+  cancelOnUnload: (id: string): void => {
+    const token = tokenStore.get();
+    const url = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'}/product-import/sessions/${id}/cancel`;
+    void fetch(url, {
+      method: 'POST',
+      keepalive: true,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Auth-Context': tokenStore.getAuthContext(),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: '{}',
+    }).catch(() => undefined);
   },
 };

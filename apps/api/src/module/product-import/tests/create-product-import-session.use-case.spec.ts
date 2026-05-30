@@ -1,8 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
+import { productImportConfig } from '../product-import.config';
 import { CreateProductImportSessionUseCase } from '../use-cases/create-product-import-session.use-case';
 
 describe('CreateProductImportSessionUseCase', () => {
   function buildUseCase() {
+    const config = productImportConfig();
     const mapper = {
       summarize: jest.fn().mockReturnValue({
         total_rows: 0,
@@ -26,10 +28,12 @@ describe('CreateProductImportSessionUseCase', () => {
       useCase: new CreateProductImportSessionUseCase(
         mapper as any,
         repository as any,
+        config,
         queue as any,
       ),
       mapper,
       repository,
+      config,
       queue,
     };
   }
@@ -47,6 +51,7 @@ describe('CreateProductImportSessionUseCase', () => {
     const file = {
       originalname: 'products.xlsx',
       buffer: Buffer.from('xlsx'),
+      size: 4,
     } as Express.Multer.File;
 
     const session = await useCase.execute(file);
@@ -71,13 +76,28 @@ describe('CreateProductImportSessionUseCase', () => {
         items: [],
       }),
     );
-    expect(queue.add).toHaveBeenCalledWith('parse', {
-      type: 'parse',
-      sessionId: 'import_session_1',
-    });
+    expect(queue.add).toHaveBeenCalledWith(
+      'parse',
+      {
+        type: 'parse',
+        sessionId: 'import_session_1',
+      },
+      { jobId: 'product-import:parse:import_session_1' },
+    );
     expect(session).toMatchObject({
       id: 'import_session_1',
       status: 'queued',
     });
+  });
+
+  it('rejects Excel files larger than the import limit', async () => {
+    const { useCase, config } = buildUseCase();
+    const file = {
+      originalname: 'products.xlsx',
+      buffer: Buffer.from('xlsx'),
+      size: config.maxFileSizeBytes + 1,
+    } as Express.Multer.File;
+
+    await expect(useCase.execute(file)).rejects.toThrow(BadRequestException);
   });
 });

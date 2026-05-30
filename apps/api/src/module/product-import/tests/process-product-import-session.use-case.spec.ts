@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestError } from 'app/common/response';
+import { productImportConfig } from '../product-import.config';
 import { ProcessProductImportSessionUseCase } from '../use-cases/process-product-import-session.use-case';
 
 function queuedSession(overrides: Record<string, unknown> = {}) {
@@ -40,6 +41,7 @@ function validItem() {
 
 describe('ProcessProductImportSessionUseCase', () => {
   function buildUseCase() {
+    const config = productImportConfig();
     const session = queuedSession();
     const parsed = {
       headers: ['name', 'sku', 'base_price'],
@@ -91,12 +93,14 @@ describe('ProcessProductImportSessionUseCase', () => {
         assignSkus as any,
         validator as any,
         repository as any,
+        config,
       ),
       parser,
       mapper,
       assignSkus,
       validator,
       repository,
+      config,
       parsed,
       mappedItems,
       itemsWithSkus,
@@ -151,18 +155,111 @@ describe('ProcessProductImportSessionUseCase', () => {
     expect(result).toMatchObject({ status: 'ready', progress: 100 });
   });
 
+  it('saves partial preview batches while the session is still processing', async () => {
+    const { useCase, parser, mapper, assignSkus, repository, parsed } =
+      buildUseCase();
+    const rows = Array.from({ length: 120 }, (_, index) => ({
+      row_number: index + 2,
+      values: {
+        name: `Product ${index + 1}`,
+        sku: `SKU-${index + 1}`,
+        base_price: '10',
+      },
+    }));
+    parser.parse.mockResolvedValueOnce({ ...parsed, rows });
+    mapper.mapRows.mockImplementation((nextRows) =>
+      nextRows.map((row) => ({
+        ...validItem(),
+        key: `item-${row.row_number}`,
+        row_numbers: [row.row_number],
+        product: {
+          ...validItem().product,
+          name: row.values.name,
+          sku: row.values.sku,
+        },
+      })),
+    );
+    assignSkus.execute.mockImplementation((items) => Promise.resolve(items));
+
+    await useCase.execute('session-id');
+
+    expect(mapper.mapRows).toHaveBeenCalledWith(rows.slice(0, 50), {
+      name: 'name',
+      sku: 'sku',
+      base_price: 'base_price',
+    });
+    expect(mapper.mapRows).toHaveBeenCalledWith(rows.slice(0, 100), {
+      name: 'name',
+      sku: 'sku',
+      base_price: 'base_price',
+    });
+    expect(mapper.mapRows).toHaveBeenCalledWith(rows, {
+      name: 'name',
+      sku: 'sku',
+      base_price: 'base_price',
+    });
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'processing',
+        progress: 50,
+        items: expect.arrayContaining([
+          expect.objectContaining({ key: 'item-2' }),
+        ]),
+      }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'processing',
+        progress: 64,
+        items: expect.arrayContaining([
+          expect.objectContaining({ key: 'item-101' }),
+        ]),
+      }),
+    );
+    expect(assignSkus.execute).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ key: 'item-121' })]),
+    );
+  });
+
   it('marks the session failed when the file has no headers', async () => {
     const { useCase, parser, repository } = buildUseCase();
     parser.parse.mockResolvedValueOnce({ headers: [], rows: [] });
 
     await expect(useCase.execute('session-id')).rejects.toThrow(
-      BadRequestException,
+      BadRequestError,
     );
     expect(repository.saveSession).toHaveBeenLastCalledWith(
       expect.objectContaining({
         status: 'failed',
         progress: 100,
         error: 'The uploaded file does not contain headers',
+      }),
+    );
+  });
+
+  it('marks the session failed when the file exceeds the configured row limit', async () => {
+    const { useCase, parser, repository, config } = buildUseCase();
+    const rows = Array.from({ length: config.maxRows + 1 }, (_, index) => ({
+      row_number: index + 2,
+      values: {
+        name: `Product ${index + 1}`,
+        sku: `SKU-${index + 1}`,
+        base_price: '10',
+      },
+    }));
+    parser.parse.mockResolvedValueOnce({
+      headers: ['name', 'sku', 'base_price'],
+      rows,
+    });
+
+    await expect(useCase.execute('session-id')).rejects.toThrow(
+      BadRequestError,
+    );
+    expect(repository.saveSession).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        status: 'failed',
+        progress: 100,
+        error: `Import file contains more than ${config.maxRows} rows. The maximum allowed limit is ${config.maxRows} rows.`,
       }),
     );
   });

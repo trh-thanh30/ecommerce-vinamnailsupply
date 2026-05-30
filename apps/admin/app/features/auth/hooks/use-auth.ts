@@ -22,7 +22,13 @@ export const useAuth = () => {
     enabled: hasAccessToken || hasRefreshToken,
     retry: false,
     staleTime: 5 * 60 * 1000,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
   });
+
+  const authError = userQuery.error instanceof ApiError ? userQuery.error : null;
+  const isAuthServiceUnavailable =
+    authError !== null && (authError.status === 0 || authError.status >= 500);
 
   const loginMutation = useMutation<LoginResponse, ApiError, LoginFormValues>({
     mutationFn: (payload) => authApi.login(payload),
@@ -69,7 +75,10 @@ export const useAuth = () => {
   return {
     user: userQuery.data,
     isLoading: userQuery.isLoading && (hasAccessToken || hasRefreshToken),
-    isAuthenticated: userQuery.data?.role === 'ADMIN',
+    isAuthenticated: !isAuthServiceUnavailable && userQuery.data?.role === 'ADMIN',
+    isAuthServiceUnavailable,
+    authError,
+    retryAuthCheck: userQuery.refetch,
     login: loginMutation,
     logout: logoutMutation,
     updateProfile: updateProfileMutation,

@@ -15,6 +15,7 @@ import { UpdateProductImportItemUseCase } from './use-cases/update-product-impor
 import { UpdateProductImportMappingUseCase } from './use-cases/update-product-import-mapping.use-case';
 import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-import-selection.use-case';
 import { ProductImportSessionRepository } from './repository/product-import-session.repository';
+import { CancelProductImportSessionUseCase } from './use-cases/cancel-product-import-session.use-case';
 
 @Injectable()
 export class ProductImportService {
@@ -27,6 +28,7 @@ export class ProductImportService {
     private readonly updateSelectionUseCase: UpdateProductImportSelectionUseCase,
     private readonly queueCommitUseCase: QueueProductImportCommitUseCase,
     private readonly commitUseCase: CommitProductImportUseCase,
+    private readonly cancelUseCase: CancelProductImportSessionUseCase,
     private readonly deleteSessionUseCase: DeleteProductImportSessionUseCase,
     private readonly repository: ProductImportSessionRepository,
   ) {}
@@ -67,8 +69,13 @@ export class ProductImportService {
     return this.commitUseCase.execute(sessionId, dto);
   }
 
+  cancel(sessionId: string) {
+    return this.cancelUseCase.execute(sessionId);
+  }
+
   async failSession(sessionId: string, message: string) {
     const session = await this.repository.getSession(sessionId);
+    if (session.status === 'cancelled') return session;
     return this.repository.saveSession({
       ...session,
       status: 'failed',

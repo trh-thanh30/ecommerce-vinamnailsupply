@@ -81,3 +81,13 @@ export function useCommitProductImport(id: string) {
     },
   });
 }
+
+export function useCancelProductImport(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation<ProductImportSession, ApiError>({
+    mutationFn: () => productImportApi.cancel(id),
+    onSuccess: (session) => {
+      queryClient.setQueryData(productImportKeys.session(session.id), session);
+    },
+  });
+}

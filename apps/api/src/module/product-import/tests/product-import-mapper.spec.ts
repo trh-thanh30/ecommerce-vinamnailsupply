@@ -27,6 +27,12 @@ describe('ProductImportMapper', () => {
     });
   });
 
+  it('infers inventory_stock as quantity mapping', () => {
+    expect(mapper.inferMapping(['inventory_stock'])).toMatchObject({
+      quantity: 'inventory_stock',
+    });
+  });
+
   it('groups spreadsheet rows into product drafts and variants', () => {
     const items = mapper.mapRows(
       [

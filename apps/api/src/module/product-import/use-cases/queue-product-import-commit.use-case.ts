@@ -7,6 +7,7 @@ import {
   ProductImportCommitOptions,
   ProductImportJobData,
 } from '../types/product-import.types';
+import { PRODUCT_IMPORT_COMMIT_JOB_ID } from './product-import-jobs';
 
 @Injectable()
 export class QueueProductImportCommitUseCase {
@@ -48,11 +49,15 @@ export class QueueProductImportCommitUseCase {
     };
 
     await this.repository.saveSession(nextSession);
-    await this.productImportQueue.add('commit', {
-      type: 'commit',
-      sessionId,
-      dto: commitOptions,
-    });
+    await this.productImportQueue.add(
+      'commit',
+      {
+        type: 'commit',
+        sessionId,
+        dto: commitOptions,
+      },
+      { jobId: PRODUCT_IMPORT_COMMIT_JOB_ID(sessionId) },
+    );
 
     return nextSession;
   }

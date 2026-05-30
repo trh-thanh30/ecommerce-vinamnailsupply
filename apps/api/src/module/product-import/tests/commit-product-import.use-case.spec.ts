@@ -102,6 +102,47 @@ describe('CommitProductImportUseCase', () => {
     expect(result).toMatchObject({ created: 1, failed: 0 });
   });
 
+  it('spreads commit progress across the selected item range', async () => {
+    const items = [
+      validItem({
+        key: 'item-1',
+        product: { ...validItem().product, name: 'Product 1' },
+      }),
+      validItem({
+        key: 'item-2',
+        product: { ...validItem().product, name: 'Product 2' },
+      }),
+      validItem({
+        key: 'item-3',
+        product: { ...validItem().product, name: 'Product 3' },
+      }),
+    ];
+    const { useCase, repository } = buildUseCase(items);
+
+    await useCase.execute('session-id', {
+      selected_item_keys: ['item-1', 'item-2', 'item-3'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 8 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 35 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 63 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing', progress: 90 }),
+    );
+    expect(repository.saveSession).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committed', progress: 100 }),
+    );
+  });
+
   it('converts imported image URLs before saving products', async () => {
     const { useCase, repository, convertImages } = buildUseCase();
     convertImages.execute.mockResolvedValueOnce({

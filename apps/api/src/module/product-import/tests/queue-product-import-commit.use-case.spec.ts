@@ -92,11 +92,15 @@ describe('QueueProductImportCommitUseCase', () => {
         commit_result: undefined,
       }),
     );
-    expect(queue.add).toHaveBeenCalledWith('commit', {
-      type: 'commit',
-      sessionId: 'session-id',
-      dto: commitOptions,
-    });
+    expect(queue.add).toHaveBeenCalledWith(
+      'commit',
+      {
+        type: 'commit',
+        sessionId: 'session-id',
+        dto: commitOptions,
+      },
+      { jobId: 'product-import:commit:session-id' },
+    );
     expect(result).toMatchObject({
       status: 'committing',
       commit_options: commitOptions,

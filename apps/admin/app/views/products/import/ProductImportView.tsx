@@ -4,8 +4,11 @@ import { UploadPanel } from '@/app/components/ui/upload-input';
 import type {
   ProductImportColumnMapping,
   ProductImportDraftItem,
+  ProductImportSession,
 } from '@/app/features/product-import/api/product-import.api';
+import { productImportApi } from '@/app/features/product-import/api/product-import.api';
 import {
+  useCancelProductImport,
   useCommitProductImport,
   useCreateProductImportSession,
   useProductImportSession,
@@ -22,16 +25,21 @@ import { PreviewTable } from '@/app/views/products/components/TablePreviewImport
 import { getErrorMessage } from '@/app/views/products/utils';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { ArrowLeft, DatabaseZap, Loader2 } from 'lucide-react';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import { ArrowLeft, DatabaseZap, Loader2, XCircle } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 export function ProductImportView() {
   const toast = useToast();
+  const router = useRouter();
   const processingToastIdRef = useRef<string | number | undefined>(undefined);
   const completedToastSessionIdRef = useRef<string | undefined>(undefined);
   const committedToastSessionIdRef = useRef<string | undefined>(undefined);
   const failedToastSessionIdRef = useRef<string | undefined>(undefined);
+  const cancelledToastSessionIdRef = useRef<string | undefined>(undefined);
+  const progressPhaseRef = useRef<string | undefined>(undefined);
   const previewSectionRef = useRef<HTMLDivElement | null>(null);
   const scrollToOffsetY = useOffsetScrollY(88);
   const [sessionId, setSessionId] = useState<string>();
@@ -44,6 +52,8 @@ export function ProductImportView() {
   const [defaultTaxCategoryId, setDefaultTaxCategoryId] = useState<string>('');
   const [editingItem, setEditingItem] = useState<ProductImportDraftItem | null>(null);
   const [displayedProgress, setDisplayedProgress] = useState(0);
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [uploadPanelKey, setUploadPanelKey] = useState(0);
 
   const createSession = useCreateProductImportSession();
   const { data: session } = useProductImportSession(sessionId);
@@ -51,11 +61,15 @@ export function ProductImportView() {
   const updateItem = useUpdateProductImportItem(sessionId ?? '');
   const updateSelection = useUpdateProductImportSelection(sessionId ?? '');
   const commitImport = useCommitProductImport(sessionId ?? '');
+  const cancelImport = useCancelProductImport(sessionId ?? '');
   const { data: taxCategories = [] } = useTaxCategories();
   const isSessionProcessing = session?.status === 'queued' || session?.status === 'processing';
   const isSessionCommitting = session?.status === 'committing';
   const isSessionWorking = isSessionProcessing || isSessionCommitting;
   const isSessionComplete = session?.status === 'ready' || session?.status === 'committed';
+  const canReviewImport = session?.status === 'ready' || session?.status === 'committed';
+  const canShowPreview =
+    canReviewImport || (session?.status === 'processing' && (session.items?.length ?? 0) > 0);
   const sessionProgress = Math.max(0, Math.min(100, Math.round(session?.progress ?? 0)));
   const visibleProgress =
     isSessionWorking || isSessionComplete ? displayedProgress : sessionProgress;
@@ -138,30 +152,74 @@ export function ProductImportView() {
           ? `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped, ${result.failed} failed`
           : 'Import complete',
       );
+      router.push('/products');
     }
 
     if (session.status === 'failed' && failedToastSessionIdRef.current !== session.id) {
       failedToastSessionIdRef.current = session.id;
       toast.error(session.error || 'Import processing failed');
     }
-  }, [scrollToOffsetY, session, toast, visibleProgress]);
+
+    if (
+      session.status === 'cancelled' &&
+      sessionId &&
+      cancelledToastSessionIdRef.current !== session.id
+    ) {
+      cancelledToastSessionIdRef.current = session.id;
+      toast.success('Import cancelled');
+    }
+  }, [router, scrollToOffsetY, session, sessionId, toast, visibleProgress]);
 
   useEffect(() => {
     if (!session) {
+      progressPhaseRef.current = undefined;
       setDisplayedProgress(0);
       return;
     }
 
-    if (isSessionWorking) {
+    const progressPhase = `${session.id}:${session.status}`;
+    if (progressPhaseRef.current !== progressPhase) {
+      progressPhaseRef.current = progressPhase;
+
+      setDisplayedProgress(getInitialDisplayedProgress(session, sessionProgress));
+      return;
+    }
+
+    if (isSessionProcessing) {
       const interval = window.setInterval(() => {
         setDisplayedProgress((current) => {
-          if (current > 95) return 95;
-          const backendFloor = Math.max(sessionProgress, 8);
+          const backendFloor = Math.max(sessionProgress, session.status === 'queued' ? 3 : 8);
+          const optimisticCeiling = Math.min(
+            98,
+            backendFloor + (backendFloor < 35 ? 4 : backendFloor < 80 ? 6 : 3),
+          );
           const nextBase = Math.max(current, backendFloor);
-          const step = nextBase < 55 ? 3 : nextBase < 85 ? 2 : 1;
-          return Math.min(95, nextBase + step);
+
+          if (nextBase >= optimisticCeiling) return nextBase;
+
+          const step = 1;
+          return Math.min(optimisticCeiling, nextBase + step);
         });
-      }, 160);
+      }, 300);
+
+      return () => window.clearInterval(interval);
+    }
+
+    if (isSessionCommitting) {
+      const interval = window.setInterval(() => {
+        setDisplayedProgress((current) => {
+          const backendFloor = Math.max(0, sessionProgress);
+          const optimisticCeiling = Math.min(
+            95,
+            backendFloor + (backendFloor < 30 ? 3 : backendFloor < 80 ? 5 : 2),
+          );
+          const nextBase = Math.max(current, backendFloor);
+
+          if (nextBase >= optimisticCeiling) return nextBase;
+
+          return Math.min(optimisticCeiling, nextBase + 1);
+        });
+      }, 500);
 
       return () => window.clearInterval(interval);
     }
@@ -183,10 +241,31 @@ export function ProductImportView() {
     }
 
     setDisplayedProgress(0);
-  }, [isSessionComplete, isSessionWorking, session, sessionProgress]);
+  }, [isSessionComplete, isSessionCommitting, isSessionProcessing, session, sessionProgress]);
+
+  useEffect(() => {
+    if (!sessionId || !isSessionWorking) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const handlePageHide = () => {
+      productImportApi.cancelOnUnload(sessionId);
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [isSessionWorking, sessionId]);
 
   async function handleFile(file?: File) {
     if (!file) return;
+
     try {
       setDisplayedProgress(0);
       const nextSession = await createSession.mutateAsync(file);
@@ -230,6 +309,23 @@ export function ProductImportView() {
     }
   }
 
+  async function cancelCurrentSession() {
+    if (!sessionId) return;
+    try {
+      const nextSession = await cancelImport.mutateAsync();
+      setDisplayedProgress(nextSession.progress);
+      setIsCancelDialogOpen(false);
+      setEditingItem(null);
+      setMappingDraft({});
+      setSessionId(undefined);
+      setUploadPanelKey((current) => current + 1);
+      cancelledToastSessionIdRef.current = nextSession.id;
+      toast.success('Import cancelled');
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not cancel import'));
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -248,54 +344,89 @@ export function ProductImportView() {
           </p>
         </div>
 
-        <Button
-          onClick={commitSelected}
-          size="lg"
-          className="min-w-45 justify-center"
-          disabled={
-            !selectedKeys.length ||
-            commitImport.isPending ||
-            isSessionProcessing ||
-            isSessionCommitting
-          }
-        >
-          {commitImport.isPending || isSessionCommitting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <DatabaseZap className="mr-2 h-4 w-4" />
-          )}
-          {isSessionCommitting ? `Saving... ${visibleProgress}%` : commitActionLabel}
-        </Button>
+        <div className="flex items-center gap-4">
+          <Button
+            onClick={commitSelected}
+            size="lg"
+            className=" justify-center"
+            disabled={
+              !selectedKeys.length ||
+              commitImport.isPending ||
+              isSessionProcessing ||
+              isSessionCommitting
+            }
+          >
+            {commitImport.isPending || isSessionCommitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <DatabaseZap className="mr-2 h-4 w-4" />
+            )}
+            {isSessionCommitting ? `Saving... ${visibleProgress}%` : commitActionLabel}
+          </Button>
+          {isSessionCommitting ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={cancelImport.isPending}
+              onClick={() => setIsCancelDialogOpen(true)}
+            >
+              {cancelImport.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <XCircle className="mr-2 h-4 w-4" />
+              )}
+              Cancel import
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <UploadPanel
+        key={uploadPanelKey}
         isPending={createSession.isPending || isSessionProcessing}
         isProcessing={isSessionProcessing}
         progress={visibleProgress}
+        isCancelling={cancelImport.isPending}
         onFile={handleFile}
+        onCancel={() => setIsCancelDialogOpen(true)}
       />
 
-      {session && (
+      <ConfirmDialog
+        open={isCancelDialogOpen}
+        onOpenChange={setIsCancelDialogOpen}
+        title="Cancel import?"
+        description="This will stop the queued or running product import. Any products already committed before cancellation will remain in the catalog."
+        confirmText="Cancel import"
+        cancelText="Keep running"
+        onConfirm={cancelCurrentSession}
+      />
+
+      {session && session.status !== 'cancelled' && (
         <>
           <SummaryPanel session={session} />
-          {session.status === 'ready' || session.status === 'committed' ? (
+          {canReviewImport ? (
+            <CommitOptionsPanel
+              mode={commitMode}
+              createMissingBrand={createMissingBrand}
+              createMissingCategory={createMissingCategory}
+              defaultTaxCategoryId={defaultTaxCategoryId || defaultTax?.id || ''}
+              taxCategories={taxCategories || []}
+              onModeChange={setCommitMode}
+              onCreateMissingBrandChange={setCreateMissingBrand}
+              onCreateMissingCategoryChange={setCreateMissingCategory}
+              onDefaultTaxCategoryChange={setDefaultTaxCategoryId}
+            />
+          ) : null}
+
+          {canShowPreview ? (
             <>
-              <CommitOptionsPanel
-                mode={commitMode}
-                createMissingBrand={createMissingBrand}
-                createMissingCategory={createMissingCategory}
-                defaultTaxCategoryId={defaultTaxCategoryId || defaultTax?.id || ''}
-                taxCategories={taxCategories || []}
-                onModeChange={setCommitMode}
-                onCreateMissingBrandChange={setCreateMissingBrand}
-                onCreateMissingCategoryChange={setCreateMissingCategory}
-                onDefaultTaxCategoryChange={setDefaultTaxCategoryId}
-              />
               <div ref={previewSectionRef}>
                 <PreviewTable
                   session={session}
                   isUpdating={updateItem.isPending}
                   isUpdatingSelection={updateSelection.isPending}
+                  isReadOnly={!canReviewImport}
                   onEdit={setEditingItem}
                   mappingDraft={mappingDraft}
                   updateMapping={updateMapping}
@@ -354,4 +485,13 @@ export function ProductImportView() {
       )}
     </div>
   );
+}
+
+function getInitialDisplayedProgress(session: ProductImportSession, sessionProgress: number) {
+  if (session.status === 'queued') return Math.max(sessionProgress, 3);
+  if (session.status === 'processing') return Math.max(sessionProgress, 8);
+  if (session.status === 'committing') return sessionProgress;
+  if (session.status === 'ready' || session.status === 'committed') return 100;
+  if (session.status === 'failed') return 100;
+  return sessionProgress;
 }

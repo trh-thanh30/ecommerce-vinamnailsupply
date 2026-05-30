@@ -31,7 +31,7 @@ export class ProductImportMapper {
       sale_price: pick('compare_at_price', 'sale_price'),
       wholesale_price: pick('wholesale_price'),
       cost_price: pick('cost_price'),
-      quantity: pick('quantity', 'stock'),
+      quantity: pick('quantity', 'stock', 'inventory_stock'),
       main_image: pick('main_image', 'image', 'image_url'),
       gallery_images: pick('gallery_images', 'images'),
       tags: pick('tags'),

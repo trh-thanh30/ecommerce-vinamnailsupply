@@ -4,6 +4,7 @@ import { CommitProductImportDto } from '../dto/product-import.dto';
 import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
 import { ProductImportCommitResult } from '../types/product-import.types';
 import { ConvertProductImportImagesUseCase } from './convert-product-import-images.use-case';
+import { ProductImportCancelledError } from './product-import-cancelled.error';
 
 @Injectable()
 export class CommitProductImportUseCase {
@@ -17,6 +18,7 @@ export class CommitProductImportUseCase {
     dto: CommitProductImportDto,
   ): Promise<ProductImportCommitResult> {
     const session = await this.repository.getSession(sessionId);
+    this.throwIfCancelled(session.status);
     if (session.status !== 'ready' && session.status !== 'committing') {
       throw new BadRequestException('Import session is not ready to commit');
     }
@@ -50,14 +52,21 @@ export class CommitProductImportUseCase {
     await this.repository.saveSession({
       ...session,
       status: 'committing',
-      progress: 5,
+      progress: 8,
       error: undefined,
       updated_at: new Date().toISOString(),
     });
 
     for (const [index, item] of items.entries()) {
+      await this.assertNotCancelled(session.id);
       try {
-        const imageResult = await this.convertImages.execute(item);
+        const imageResult = await this.convertImages.execute(item, {
+          shouldCancel: async () => {
+            const latestSession = await this.repository.getSession(session.id);
+            return latestSession.status === 'cancelled';
+          },
+        });
+        await this.assertNotCancelled(session.id);
         result.issues.push(...imageResult.issues);
 
         await this.repository.transaction(async (tx) => {
@@ -152,6 +161,7 @@ export class CommitProductImportUseCase {
       });
     }
 
+    await this.assertNotCancelled(session.id);
     await this.repository.saveSession({
       ...session,
       status: 'committed',
@@ -186,6 +196,25 @@ export class CommitProductImportUseCase {
 
   private commitProgress(done: number, total: number) {
     if (total <= 0) return 100;
-    return Math.min(99, Math.max(5, Math.round((done / total) * 95)));
+    const commitStart = 8;
+    const commitEnd = 90;
+    return Math.min(
+      commitEnd,
+      Math.max(
+        commitStart,
+        Math.round(commitStart + (done / total) * (commitEnd - commitStart)),
+      ),
+    );
+  }
+
+  private async assertNotCancelled(sessionId: string) {
+    const session = await this.repository.getSession(sessionId);
+    this.throwIfCancelled(session.status);
+  }
+
+  private throwIfCancelled(status: string) {
+    if (status === 'cancelled') {
+      throw new ProductImportCancelledError();
+    }
   }
 }

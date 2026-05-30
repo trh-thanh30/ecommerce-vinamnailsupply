@@ -81,6 +81,15 @@ export class ProductImportController {
     return this.productImportService.commit(id, dto);
   }
 
+  @Post('sessions/:id/cancel')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Cancel a queued or running product import session',
+  })
+  cancel(@Param('id') id: string) {
+    return this.productImportService.cancel(id);
+  }
+
   @Delete('sessions/:id')
   @ApiOperation({ summary: 'Delete product import session draft files' })
   deleteSession(@Param('id') id: string) {

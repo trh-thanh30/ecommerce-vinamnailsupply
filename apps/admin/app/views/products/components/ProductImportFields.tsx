@@ -32,6 +32,7 @@ export function NumberField({
   label,
   value,
   allowDecimals = true,
+  disabled,
   suffix,
   error,
   onChange,
@@ -39,6 +40,7 @@ export function NumberField({
   label: string;
   value?: number;
   allowDecimals?: boolean;
+  disabled?: boolean;
   suffix?: string;
   error?: string;
   onChange: (value: number | undefined) => void;
@@ -48,6 +50,7 @@ export function NumberField({
       <Label data-invalid={!!error || undefined}>{label}</Label>
       <NumericInput
         value={value}
+        disabled={disabled}
         allowDecimals={allowDecimals}
         useGrouping={false}
         suffix={suffix}
@@ -63,13 +66,20 @@ export function CheckboxField({
   label,
   checked,
   onChange,
+  className,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  className?: string;
 }) {
   return (
-    <label className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm">
+    <label
+      className={cn(
+        'flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm',
+        className,
+      )}
+    >
       <span>{label}</span>
       <Checkbox checked={checked} onCheckedChange={(value) => onChange(Boolean(value))} />
     </label>
