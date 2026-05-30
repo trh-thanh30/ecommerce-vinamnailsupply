@@ -95,7 +95,21 @@ export function ProductImportView() {
   );
 
   useEffect(() => {
-    if (!session) return;
+    return () => {
+      if (processingToastIdRef.current) {
+        toast.dismiss(processingToastIdRef.current);
+      }
+    };
+  }, [toast]);
+
+  useEffect(() => {
+    if (!session) {
+      if (processingToastIdRef.current) {
+        toast.dismiss(processingToastIdRef.current);
+        processingToastIdRef.current = undefined;
+      }
+      return;
+    }
 
     if (
       session.status === 'queued' ||
