@@ -17,6 +17,7 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { cn } from '@repo/ui/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
@@ -25,6 +26,7 @@ import {
   BarChart3,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Download,
   Edit,
@@ -112,6 +114,7 @@ export function ProductListView() {
   const { exportExcel, isExporting } = useExportExcel();
 
   const [isOpenExportDialog, setIsOpenExportDialog] = useState(false);
+  const [isOpenActionsPopover, setIsOpenActionsPopover] = useState(false);
 
   const appliedDateRange =
     dateRange?.from && dateRange?.to
@@ -688,23 +691,51 @@ export function ProductListView() {
                 <Plus className="h-4 w-4" /> Add Product
               </Button>
             </Link>
-            <Link href="/products/import">
-              <Button
-                variant="outline"
-                className="flex w-full items-center justify-center gap-2 sm:w-auto"
+            <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
+                >
+                  Actions
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 transition-transform duration-200',
+                      isOpenActionsPopover && 'rotate-180',
+                    )}
+                  />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-[var(--radix-popover-trigger-width)] sm:w-48 p-1"
+                align="end"
               >
-                <Upload className="h-4 w-4" /> Import
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 sm:w-auto"
-              onClick={() => setIsOpenExportDialog(true)}
-              disabled={isExporting}
-            >
-              <Download className={cn('h-4 w-4', isExporting && 'animate-bounce')} />
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </Button>
+                <div className="flex flex-col gap-0.5">
+                  <Link href="/products/import" className="w-full">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-left text-sm font-normal h-9 px-2 hover:cursor-pointer"
+                      onClick={() => setIsOpenActionsPopover(false)}
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Import
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start text-left text-sm font-normal h-9 px-2 hover:cursor-pointer"
+                    onClick={() => {
+                      setIsOpenActionsPopover(false);
+                      setIsOpenExportDialog(true);
+                    }}
+                    disabled={isExporting}
+                  >
+                    <Download className={cn('h-4 w-4 mr-2', isExporting && 'animate-bounce')} />
+                    {isExporting ? 'Exporting...' : 'Export Excel'}
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
