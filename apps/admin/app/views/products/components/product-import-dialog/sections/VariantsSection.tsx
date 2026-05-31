@@ -93,7 +93,7 @@ export function VariantsSection({
                   label="SKU"
                   value={variant.sku ?? ''}
                   placeholder="Auto-generated if empty"
-                  onChange={(value) => onVariantChange(index, 'sku', value || undefined)}
+                  onChange={(value) => onVariantChange(index, 'sku', value)}
                 />
                 <NumberField
                   label="Price"
@@ -109,7 +109,7 @@ export function VariantsSection({
                 <TextInput
                   label="Image URL"
                   value={variant.image_url ?? ''}
-                  onChange={(value) => onVariantChange(index, 'image_url', value || undefined)}
+                  onChange={(value) => onVariantChange(index, 'image_url', value)}
                 />
                 <div className="space-y-2">
                   <Label>Active</Label>

@@ -276,7 +276,7 @@ export function ProductListView() {
 
       return (
         <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-          <div className="flex items-start gap-3 p-4">
+          <div className="flex items-start gap-3 px-4 pt-4">
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
               <Image
                 src={imageUrl || ''}
@@ -307,21 +307,23 @@ export function ProductListView() {
                   {getStatusLabel(product.status)}
                 </span>
               </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {product.category_name ? (
-                  <span className="rounded-md bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {product.category_name}
-                  </span>
-                ) : null}
-                {product.brand_name ? (
-                  <span className="rounded-md bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {product.brand_name}
-                  </span>
-                ) : null}
-              </div>
             </div>
           </div>
+
+          {(product.category_name || product.brand_name) && (
+            <div className="grid gap-2 px-4 pb-4 pt-3">
+              {product.category_name ? (
+                <span className="block w-full rounded-md bg-gray-100 px-3 py-2 text-[10px] font-semibold uppercase leading-4 tracking-wider text-muted-foreground">
+                  {product.category_name}
+                </span>
+              ) : null}
+              {product.brand_name ? (
+                <span className="w-fit rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
+                  {product.brand_name}
+                </span>
+              ) : null}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
             <div className="rounded-lg bg-muted/40 px-3 py-2">

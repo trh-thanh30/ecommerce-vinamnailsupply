@@ -56,7 +56,7 @@ export function ProductImportView() {
   const [uploadPanelKey, setUploadPanelKey] = useState(0);
 
   const createSession = useCreateProductImportSession();
-  const { data: session } = useProductImportSession(sessionId);
+  const { data: session, refetch: refetchSession } = useProductImportSession(sessionId);
   const updateMapping = useUpdateProductImportMapping(sessionId ?? '');
   const updateItem = useUpdateProductImportItem(sessionId ?? '');
   const updateSelection = useUpdateProductImportSelection(sessionId ?? '');
@@ -66,6 +66,7 @@ export function ProductImportView() {
   const isSessionProcessing = session?.status === 'queued' || session?.status === 'processing';
   const isSessionCommitting = session?.status === 'committing';
   const isSessionWorking = isSessionProcessing || isSessionCommitting;
+  const isSavingSelection = updateItem.isPending || updateSelection.isPending;
   const isSessionComplete = session?.status === 'ready' || session?.status === 'committed';
   const canReviewImport = session?.status === 'ready' || session?.status === 'committed';
   const canShowPreview =
@@ -94,7 +95,36 @@ export function ProductImportView() {
   );
 
   useEffect(() => {
-    if (!session) return;
+    return () => {
+      if (processingToastIdRef.current) {
+        toast.dismiss(processingToastIdRef.current);
+      }
+    };
+  }, [toast]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (session && ['processing', 'committing', 'ready', 'queued'].includes(session.status)) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [session]);
+
+  useEffect(() => {
+    if (!session) {
+      if (processingToastIdRef.current) {
+        toast.dismiss(processingToastIdRef.current);
+        processingToastIdRef.current = undefined;
+      }
+      return;
+    }
 
     if (
       session.status === 'queued' ||
@@ -290,15 +320,29 @@ export function ProductImportView() {
       toast.success('Mapping applied');
     } catch (error) {
       toast.error(getErrorMessage(error, 'Could not apply mapping'));
+      throw error;
     }
   }
 
   async function commitSelected() {
     if (!sessionId || !selectedKeys.length) return;
+    if (isSavingSelection) {
+      toast.error('Please wait for product selection to finish saving');
+      return;
+    }
+
     try {
+      const latestSession = (await refetchSession()).data ?? session;
+      const latestSelectedKeys =
+        latestSession?.items
+          .filter((item) => item.selected && item.status !== 'error')
+          .map((item) => item.key) ?? [];
+
+      if (!latestSelectedKeys.length) return;
+
       setDisplayedProgress(0);
       await commitImport.mutateAsync({
-        selected_item_keys: selectedKeys,
+        selected_item_keys: latestSelectedKeys,
         mode: commitMode,
         create_missing_brand: createMissingBrand,
         create_missing_category: createMissingCategory,
@@ -351,6 +395,7 @@ export function ProductImportView() {
             className=" justify-center"
             disabled={
               !selectedKeys.length ||
+              isSavingSelection ||
               commitImport.isPending ||
               isSessionProcessing ||
               isSessionCommitting
@@ -361,7 +406,11 @@ export function ProductImportView() {
             ) : (
               <DatabaseZap className="mr-2 h-4 w-4" />
             )}
-            {isSessionCommitting ? `Saving... ${visibleProgress}%` : commitActionLabel}
+            {isSavingSelection
+              ? 'Saving selection...'
+              : isSessionCommitting
+                ? `Saving... ${visibleProgress}%`
+                : commitActionLabel}
           </Button>
           {isSessionCommitting ? (
             <Button
@@ -431,6 +480,7 @@ export function ProductImportView() {
                   mappingDraft={mappingDraft}
                   updateMapping={updateMapping}
                   applyMapping={applyMapping}
+                  onMappingApplied={() => scrollToOffsetY(previewSectionRef.current)}
                   setMappingDraft={setMappingDraft}
                   onSelect={(itemKey, selected) => {
                     if (!sessionId) return;
@@ -453,6 +503,34 @@ export function ProductImportView() {
                         },
                       },
                     );
+                  }}
+                  onSelectValidOnly={async () => {
+                    if (!sessionId) return;
+                    try {
+                      await updateSelection.mutateAsync({ selected: false });
+                      const validKeys =
+                        session?.items
+                          .filter((item) => item.status === 'valid')
+                          .map((item) => item.key) ?? [];
+                      if (validKeys.length > 0) {
+                        await updateSelection.mutateAsync({ item_keys: validKeys, selected: true });
+                      }
+                      toast.success(`Selected only valid products (${validKeys.length})`);
+                    } catch (error) {
+                      toast.error(getErrorMessage(error, 'Could not update product selection'));
+                    }
+                  }}
+                  onSelectOnly={async (itemKeys, count) => {
+                    if (!sessionId) return;
+                    try {
+                      await updateSelection.mutateAsync({ selected: false });
+                      if (itemKeys.length > 0) {
+                        await updateSelection.mutateAsync({ item_keys: itemKeys, selected: true });
+                      }
+                      toast.success(`Selected only the filtered products (${count})`);
+                    } catch (error) {
+                      toast.error(getErrorMessage(error, 'Could not update product selection'));
+                    }
                   }}
                 />
               </div>

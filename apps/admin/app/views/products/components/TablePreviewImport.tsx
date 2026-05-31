@@ -8,7 +8,7 @@ import {
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { IssueList } from '@/app/views/products/components/IssueList';
 import { MappingPanel } from '@/app/views/products/components/MappingPanel';
-import { statusVariant } from '@/app/views/products/utils';
+import { formatImportStatus, statusVariant } from '@/app/views/products/utils';
 import { ApiError, formatGBP, useDropdown, useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
@@ -39,9 +39,12 @@ export function PreviewTable({
   updateMapping,
   setMappingDraft,
   applyMapping,
+  onMappingApplied,
   onEdit,
   onSelect,
   onBulkSelect,
+  onSelectValidOnly,
+  onSelectOnly,
 }: {
   session: ProductImportSession;
   isUpdating: boolean;
@@ -55,10 +58,13 @@ export function PreviewTable({
     unknown
   >;
   setMappingDraft: (mapping: ProductImportSession['mapping']) => void;
-  applyMapping: () => void;
+  applyMapping: () => Promise<void>;
+  onMappingApplied?: () => void;
   onEdit: (item: ProductImportDraftItem) => void;
   onSelect: (itemKey: string, selected: boolean) => void;
   onBulkSelect: (itemKeys: string[], selected: boolean, affectedCount: number) => void;
+  onSelectValidOnly?: () => void;
+  onSelectOnly?: (itemKeys: string[], count: number) => void;
 }) {
   const toast = useToast();
   const [isOpenMapping, setIsOpenMapping] = useState(false);
@@ -104,14 +110,6 @@ export function PreviewTable({
     () => filteredItems.filter((item) => item.status === 'valid'),
     [filteredItems],
   );
-  const validFilteredKeys = useMemo(
-    () => validFilteredItems.map((item) => item.key),
-    [validFilteredItems],
-  );
-  const unselectedValidFilteredCount = useMemo(
-    () => validFilteredItems.filter((item) => !item.selected).length,
-    [validFilteredItems],
-  );
   const hasSelectableFilteredItems = selectableFilteredItems.length > 0;
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
   const pageItems = filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -132,6 +130,14 @@ export function PreviewTable({
       setMappingDraft(session.mapping);
     }
     setIsOpenMapping(open);
+  }
+
+  async function handleApplyMapping() {
+    await applyMapping();
+    setIsOpenMapping(false);
+    window.requestAnimationFrame(() => {
+      onMappingApplied?.();
+    });
   }
 
   useEffect(() => {
@@ -155,7 +161,9 @@ export function PreviewTable({
       },
       {
         header: 'Status',
-        cell: (item) => <Badge variant={statusVariant(item.status)}>{item.status}</Badge>,
+        cell: (item) => (
+          <Badge variant={statusVariant(item.status)}>{formatImportStatus(item.status)}</Badge>
+        ),
       },
       {
         header: 'Product',
@@ -224,65 +232,76 @@ export function PreviewTable({
         onPageChange={setCurrentPage}
         onPageSizeChange={setPageSize}
         isFetching={isUpdating}
-        renderMobileCard={(item) => (
-          <div className="rounded-md border bg-background p-3">
-            <div className="flex min-w-0 items-start gap-3">
-              <Checkbox
-                checked={item.selected}
-                disabled={isReadOnly || item.status === 'error' || isUpdating}
-                onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
-                className="mt-1"
-              />
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
-                  <span className="text-xs text-muted-foreground">{item.product.sku || '-'}</span>
+        renderMobileCard={(item) => {
+          const imageCount =
+            item.product.images.length +
+            item.variants.filter((variant) => Boolean(variant.image_url)).length;
+
+          return (
+            <div className="rounded-md border bg-background p-3">
+              <div className="flex min-w-0 items-start gap-3">
+                <Checkbox
+                  checked={item.selected}
+                  disabled={isReadOnly || item.status === 'error' || isUpdating}
+                  onCheckedChange={(checked) => onSelect(item.key, Boolean(checked))}
+                  className="mt-1"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="break-words text-sm font-medium">
+                    {item.product.name || 'Unnamed'}
+                  </div>
+                  <div className="truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                    SKU: {item.product.sku || '-'}
+                  </div>
+                  <div className="truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                    HAS IMAGE: {imageCount}
+                  </div>
                 </div>
-                <div className="break-words text-sm font-medium">
-                  {item.product.name || 'Unnamed'}
+                <Badge variant={statusVariant(item.status)} className="shrink-0">
+                  {formatImportStatus(item.status)}
+                </Badge>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs min-[420px]:grid-cols-4">
+                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                  <div className="text-muted-foreground">Brand</div>
+                  <div className="truncate font-medium">{item.product.brand_name || '-'}</div>
+                </div>
+                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                  <div className="text-muted-foreground">Category</div>
+                  <div className="truncate font-medium">{item.product.category_path || '-'}</div>
+                </div>
+                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                  <div className="text-muted-foreground">Price</div>
+                  <div className="font-medium">{formatImportPrice(item.product.base_price)}</div>
+                </div>
+                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                  <div className="text-muted-foreground">Variants</div>
+                  <div className="font-medium">{item.variants.length}</div>
                 </div>
               </div>
-            </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <div className="text-muted-foreground">Brand</div>
-                <div className="truncate font-medium">{item.product.brand_name || '-'}</div>
+              <div className="mt-3 border-t pt-3">
+                <IssueList item={item} />
               </div>
-              <div>
-                <div className="text-muted-foreground">Category</div>
-                <div className="truncate font-medium">{item.product.category_path || '-'}</div>
-              </div>
-              <div>
-                <div className="text-muted-foreground">Price</div>
-                <div className="font-medium">{formatImportPrice(item.product.base_price)}</div>
-              </div>
-              <div>
-                <div className="text-muted-foreground">Variants</div>
-                <div className="font-medium">{item.variants.length}</div>
-              </div>
-            </div>
 
-            <div className="mt-3 border-t pt-3">
-              <IssueList item={item} />
+              <div className="mt-3 flex justify-end border-t pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isReadOnly}
+                  onClick={() => onEdit(item)}
+                  title="Edit product draft"
+                  className="w-full sm:w-auto"
+                >
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Edit draft
+                </Button>
+              </div>
             </div>
-
-            <div className="mt-3 flex justify-end border-t pt-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isReadOnly}
-                onClick={() => onEdit(item)}
-                title="Edit product draft"
-                className="w-full sm:w-auto"
-              >
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit draft
-              </Button>
-            </div>
-          </div>
-        )}
+          );
+        }}
         sortSelect={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
             <Popover open={isOpen} onOpenChange={(val) => (val ? open() : close())}>
@@ -296,37 +315,43 @@ export function PreviewTable({
                   title="Selection options"
                 >
                   <CheckSquare className="mr-2 h-4 w-4" />
-                  Select options
+                  Select options ({selectedFilteredCount}/{selectableFilteredItems.length})
                   <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-56 p-2 flex flex-col gap-1 z-50">
+              <PopoverContent align="start" className="w-64 p-2 flex flex-col gap-1 z-50">
                 <Button
                   variant="ghost"
                   size="sm"
                   className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
                   disabled={selectedFilteredCount === selectableFilteredItems.length}
                   onClick={() => {
-                    onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount);
+                    if (status !== 'ALL') {
+                      onSelectOnly?.(selectableFilteredKeys, selectableFilteredItems.length);
+                    } else {
+                      onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount);
+                    }
                     close();
                   }}
                 >
                   <CheckSquare className="mr-2 h-4 w-4 text-muted-foreground" />
-                  Select all
+                  Select all ({selectableFilteredItems.length})
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
-                  disabled={unselectedValidFilteredCount === 0}
-                  onClick={() => {
-                    onBulkSelect(validFilteredKeys, true, unselectedValidFilteredCount);
-                    close();
-                  }}
-                >
-                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
-                  Select valid
-                </Button>
+                {status === 'ALL' && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start h-9 px-3 text-sm cursor-pointer"
+                    disabled={validFilteredItems.length === 0}
+                    onClick={() => {
+                      onSelectValidOnly?.();
+                      close();
+                    }}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
+                    Select valid only ({validFilteredItems.length})
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -338,7 +363,7 @@ export function PreviewTable({
                   }}
                 >
                   <Square className="mr-2 h-4 w-4 text-muted-foreground" />
-                  Unselect all
+                  Unselect all ({selectedFilteredCount})
                 </Button>
               </PopoverContent>
             </Popover>
@@ -357,10 +382,12 @@ export function PreviewTable({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All statuses</SelectItem>
-                <SelectItem value="valid">Valid</SelectItem>
-                <SelectItem value="warning">Warning</SelectItem>
-                <SelectItem value="error">Error</SelectItem>
+                <SelectItem value="ALL">All statuses ({session.items.length})</SelectItem>
+                <SelectItem value="valid">Valid ({session.summary.valid_products})</SelectItem>
+                <SelectItem value="warning">
+                  Warning ({session.summary.warning_products})
+                </SelectItem>
+                <SelectItem value="error">Error ({session.summary.error_products})</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -389,7 +416,7 @@ export function PreviewTable({
               <RotateCcw className="mr-2 h-4 w-4" />
               Clear mapping
             </Button>
-            <Button onClick={applyMapping} disabled={updateMapping.isPending}>
+            <Button onClick={handleApplyMapping} disabled={updateMapping.isPending}>
               Apply mapping
             </Button>
           </div>

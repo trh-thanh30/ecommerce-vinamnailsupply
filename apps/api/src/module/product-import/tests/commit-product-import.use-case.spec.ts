@@ -48,14 +48,19 @@ function buildUseCase(
   const convertImages = {
     execute: jest.fn((item) => Promise.resolve({ item, issues: [] })),
   };
+  const generateSku = {
+    generateSkuWithTransaction: jest.fn().mockResolvedValue('SKU000999'),
+  };
 
   return {
     useCase: new CommitProductImportUseCase(
       repository as any,
       convertImages as any,
+      generateSku as any,
     ),
     repository,
     convertImages,
+    generateSku,
   };
 }
 
@@ -181,6 +186,36 @@ describe('CommitProductImportUseCase', () => {
     expect(result.issues).toEqual([
       expect.objectContaining({ code: 'image_download_failed' }),
     ]);
+  });
+
+  it('generates a product SKU during commit when the edited draft SKU is empty', async () => {
+    const item = validItem({
+      product: {
+        ...validItem().product,
+        sku: '',
+      },
+    });
+    const { useCase, repository, generateSku } = buildUseCase([item]);
+
+    await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(generateSku.generateSkuWithTransaction).toHaveBeenCalledWith({
+      tx: true,
+    });
+    expect(repository.createProductWithVariants).toHaveBeenCalledWith(
+      expect.objectContaining({
+        item: expect.objectContaining({
+          product: expect.objectContaining({
+            sku: 'SKU000999',
+          }),
+        }),
+      }),
+    );
   });
 
   it('returns failed issues from repository conflicts instead of throwing', async () => {

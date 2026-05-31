@@ -18,7 +18,7 @@ export function CommitOptionsPanel({
   createMissingBrand: boolean;
   createMissingCategory: boolean;
   defaultTaxCategoryId: string;
-  taxCategories: Array<{ id: string; name: string; code?: string }>;
+  taxCategories: Array<{ id: string; name: string; code?: string; rate?: number | string }>;
   onModeChange: (mode: 'create_only' | 'upsert' | 'skip_existing') => void;
   onCreateMissingBrandChange: (value: boolean) => void;
   onCreateMissingCategoryChange: (value: boolean) => void;
@@ -53,6 +53,7 @@ export function CommitOptionsPanel({
               {taxCategories.map((category) => (
                 <SelectItem key={category.id} value={category.id}>
                   {category.name}
+                  {category.rate !== undefined && ` (${Number(category.rate)}%)`}
                 </SelectItem>
               ))}
             </SelectContent>

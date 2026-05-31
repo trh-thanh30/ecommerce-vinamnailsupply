@@ -141,7 +141,7 @@ export function ProductImportItemDialog({
 
     const tagNames = splitList(tagsText);
     const tagNameSet = new Set(tagNames.map((tagName) => tagName.toLowerCase()));
-    const tagIds = product.tag_ids?.filter((tagId) => {
+    const tagIds = (product.tag_ids ?? []).filter((tagId) => {
       const tag = tags.find((item) => item.id === tagId);
       return tag ? tagNameSet.has(tag.name.toLowerCase()) : false;
     });

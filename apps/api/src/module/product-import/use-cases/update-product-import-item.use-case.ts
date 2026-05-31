@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { UpdateProductImportItemDto } from '../dto/product-import.dto';
 import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
-import { AssignProductImportSkusUseCase } from './assign-product-import-skus.use-case';
 import { ProductImportMapper } from './product-import-mapper';
 import { ProductImportValidator } from '../validators/product-import.validator';
 
@@ -9,7 +8,6 @@ import { ProductImportValidator } from '../validators/product-import.validator';
 export class UpdateProductImportItemUseCase {
   constructor(
     private readonly mapper: ProductImportMapper,
-    private readonly assignSkus: AssignProductImportSkusUseCase,
     private readonly validator: ProductImportValidator,
     private readonly repository: ProductImportSessionRepository,
   ) {}
@@ -41,9 +39,7 @@ export class UpdateProductImportItemUseCase {
           }
         : item,
     );
-    const items = await this.validator.validate(
-      await this.assignSkus.execute(mergedItems),
-    );
+    const items = await this.validator.validate(mergedItems);
     const updated = {
       ...session,
       items,

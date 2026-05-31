@@ -5,9 +5,6 @@ function buildUseCase(sessionOverrides: Record<string, unknown> = {}) {
   const mapper = {
     summarize: jest.fn().mockReturnValue({ selected_products: 1 }),
   };
-  const assignSkus = {
-    execute: jest.fn((items) => Promise.resolve(items)),
-  };
   const validator = {
     validate: jest.fn((items) =>
       Promise.resolve(
@@ -32,6 +29,8 @@ function buildUseCase(sessionOverrides: Record<string, unknown> = {}) {
           product: {
             name: 'Old Name',
             sku: 'OLD-SKU',
+            barcode: 'OLD-BARCODE',
+            brand_name: 'Old Brand',
             images: [],
             tags: [],
           },
@@ -45,12 +44,11 @@ function buildUseCase(sessionOverrides: Record<string, unknown> = {}) {
 
   const useCase = new UpdateProductImportItemUseCase(
     mapper as any,
-    assignSkus as any,
     validator as any,
     repository as any,
   );
 
-  return { useCase, mapper, assignSkus, validator, repository };
+  return { useCase, mapper, validator, repository };
 }
 
 describe('UpdateProductImportItemUseCase', () => {
@@ -62,9 +60,8 @@ describe('UpdateProductImportItemUseCase', () => {
     );
   });
 
-  it('merges product and variant draft changes, assigns SKUs, validates, and saves', async () => {
-    const { useCase, assignSkus, validator, repository, mapper } =
-      buildUseCase();
+  it('merges product and variant draft changes, validates, and saves', async () => {
+    const { useCase, validator, repository, mapper } = buildUseCase();
 
     const updated = await useCase.execute('session-id', 'item-1', {
       selected: false,
@@ -80,7 +77,7 @@ describe('UpdateProductImportItemUseCase', () => {
       ],
     });
 
-    expect(assignSkus.execute).toHaveBeenCalledWith([
+    expect(validator.validate).toHaveBeenCalledWith([
       expect.objectContaining({
         selected: false,
         product: expect.objectContaining({
@@ -90,7 +87,6 @@ describe('UpdateProductImportItemUseCase', () => {
         }),
       }),
     ]);
-    expect(validator.validate).toHaveBeenCalled();
     expect(mapper.summarize).toHaveBeenCalled();
     expect(repository.saveSession).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -99,5 +95,31 @@ describe('UpdateProductImportItemUseCase', () => {
       }),
     );
     expect(updated.items[0].product.name).toBe('New Name');
+  });
+
+  it('keeps explicit empty optional fields when a draft field is cleared', async () => {
+    const { useCase, validator, repository } = buildUseCase();
+
+    const updated = await useCase.execute('session-id', 'item-1', {
+      product: {
+        sku: '',
+        barcode: '',
+        brand_name: '',
+      },
+    });
+
+    expect(validator.validate).toHaveBeenCalledWith([
+      expect.objectContaining({
+        product: expect.objectContaining({
+          sku: '',
+          barcode: '',
+          brand_name: '',
+        }),
+      }),
+    ]);
+    expect(repository.saveSession).toHaveBeenCalled();
+    expect(updated.items[0].product.sku).toBe('');
+    expect(updated.items[0].product.barcode).toBe('');
+    expect(updated.items[0].product.brand_name).toBe('');
   });
 });

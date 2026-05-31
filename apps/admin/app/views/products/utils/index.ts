@@ -6,6 +6,19 @@ function statusVariant(status: ProductImportDraftItem['status']) {
   return 'error';
 }
 
+function formatImportStatus(status: ProductImportDraftItem['status']) {
+  switch (status) {
+    case 'valid':
+      return 'Valid';
+    case 'warning':
+      return 'Warning';
+    case 'error':
+      return 'Error';
+    default:
+      return status;
+  }
+}
+
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof Error) return error.message;
   if (
@@ -19,4 +32,4 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-export { getErrorMessage, statusVariant };
+export { formatImportStatus, getErrorMessage, statusVariant };

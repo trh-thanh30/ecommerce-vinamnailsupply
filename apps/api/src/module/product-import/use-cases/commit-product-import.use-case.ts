@@ -1,8 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { GenerateProductSkuUseCase } from '../../product/use-cases/generate-sku.use-case';
 import { CommitProductImportDto } from '../dto/product-import.dto';
 import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
-import { ProductImportCommitResult } from '../types/product-import.types';
+import {
+  ProductImportCommitResult,
+  ProductImportSession,
+} from '../types/product-import.types';
 import { ConvertProductImportImagesUseCase } from './convert-product-import-images.use-case';
 import { ProductImportCancelledError } from './product-import-cancelled.error';
 
@@ -11,6 +15,7 @@ export class CommitProductImportUseCase {
   constructor(
     private readonly repository: ProductImportSessionRepository,
     private readonly convertImages: ConvertProductImportImagesUseCase,
+    private readonly generateSku: GenerateProductSkuUseCase,
   ) {}
 
   async execute(
@@ -70,20 +75,27 @@ export class CommitProductImportUseCase {
         result.issues.push(...imageResult.issues);
 
         await this.repository.transaction(async (tx) => {
-          const brand = item.product.brand_id
-            ? await this.repository.findBrandById(item.product.brand_id, tx)
+          const itemToSave = await this.withGeneratedProductSku(
+            imageResult.item,
+            tx,
+          );
+          const brand = itemToSave.product.brand_id
+            ? await this.repository.findBrandById(
+                itemToSave.product.brand_id,
+                tx,
+              )
             : await this.repository.findOrCreateBrand(
-                item.product.brand_name,
+                itemToSave.product.brand_name,
                 dto.create_missing_brand ?? false,
                 tx,
               );
-          const category = item.product.category_id
+          const category = itemToSave.product.category_id
             ? await this.repository.findCategoryById(
-                item.product.category_id,
+                itemToSave.product.category_id,
                 tx,
               )
             : await this.repository.findOrCreateCategoryPath(
-                item.product.category_path,
+                itemToSave.product.category_path,
                 dto.create_missing_category ?? false,
                 tx,
               );
@@ -100,7 +112,7 @@ export class CommitProductImportUseCase {
           }
 
           if (
-            item.product.brand_name &&
+            itemToSave.product.brand_name &&
             !brand &&
             !(dto.create_missing_brand ?? false)
           ) {
@@ -113,7 +125,7 @@ export class CommitProductImportUseCase {
           }
 
           const saved = await this.repository.createProductWithVariants({
-            item: imageResult.item,
+            item: itemToSave,
             categoryId: category.id,
             categoryName: category.name,
             taxCategoryId: taxCategory.id,
@@ -205,6 +217,21 @@ export class CommitProductImportUseCase {
         Math.round(commitStart + (done / total) * (commitEnd - commitStart)),
       ),
     );
+  }
+
+  private async withGeneratedProductSku(
+    item: ProductImportSession['items'][number],
+    tx: Prisma.TransactionClient,
+  ) {
+    if (item.product.sku?.trim()) return item;
+
+    return {
+      ...item,
+      product: {
+        ...item.product,
+        sku: await this.generateSku.generateSkuWithTransaction(tx),
+      },
+    };
   }
 
   private async assertNotCancelled(sessionId: string) {
