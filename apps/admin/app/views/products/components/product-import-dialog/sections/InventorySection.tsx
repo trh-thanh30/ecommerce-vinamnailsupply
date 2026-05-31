@@ -21,7 +21,7 @@ export function InventorySection({
         <CardTitle>Inventory Tracking</CardTitle>
         <CardDescription>Get low stock alerts when quantity hits threshold.</CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-2 gap-4">
+      <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div data-validation-field="quantity">
           <NumberField
             label="Stock Quantity *"
@@ -42,6 +42,7 @@ export function InventorySection({
           />
         </div>
         <CheckboxField
+          className="md:col-span-2"
           label="Track Inventory Limits"
           checked={product.is_tracking ?? false}
           onChange={(checked) => onProductChange('is_tracking', checked)}

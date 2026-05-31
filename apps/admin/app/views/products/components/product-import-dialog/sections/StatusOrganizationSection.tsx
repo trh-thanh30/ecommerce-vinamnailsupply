@@ -73,8 +73,8 @@ export function StatusOrganizationSection({
   onToggleTag: (tagId: string, tagName: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-stretch gap-4">
-      <Card className="min-w-0 flex-1">
+    <div className="min-w-0 space-y-4">
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>Status &amp; Visibility</CardTitle>
         </CardHeader>
@@ -106,7 +106,7 @@ export function StatusOrganizationSection({
         </CardContent>
       </Card>
 
-      <Card className="min-w-0 flex-1">
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>Organization</CardTitle>
         </CardHeader>
