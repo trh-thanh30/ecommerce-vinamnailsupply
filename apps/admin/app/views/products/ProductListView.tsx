@@ -11,7 +11,7 @@ import {
 } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { useExportExcel } from '@/app/hooks/use-export-excel';
+import { useProductExport } from '@/app/features/products/hooks/use-product-export';
 import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -33,6 +33,7 @@ import {
   Package,
   Plus,
   RefreshCw,
+  Settings,
   Trash2,
   Upload,
   X,
@@ -111,9 +112,23 @@ export function ProductListView() {
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
-  const { exportExcel, isExporting } = useExportExcel();
 
-  const [isOpenExportDialog, setIsOpenExportDialog] = useState(false);
+  const {
+    isExporting,
+    isOpenExportDialog,
+    setIsOpenExportDialog,
+    selectedFields,
+    handleToggleField,
+    handleSelectAll,
+    handleSelectDefault,
+    handleClearAll,
+    handleQuickExport,
+    doExport,
+  } = useProductExport({
+    status,
+    debouncedSearch,
+  });
+
   const [isOpenActionsPopover, setIsOpenActionsPopover] = useState(false);
 
   const appliedDateRange =
@@ -724,14 +739,22 @@ export function ProductListView() {
                   <Button
                     variant="ghost"
                     className="w-full justify-start text-left text-sm font-normal h-9 px-2 hover:cursor-pointer"
+                    onClick={handleQuickExport}
+                    disabled={isExporting}
+                  >
+                    <Download className={cn('h-4 w-4 mr-2', isExporting && 'animate-bounce')} />
+                    {isExporting ? 'Exporting...' : 'Quick Export'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start text-left text-sm font-normal h-9 px-2 hover:cursor-pointer"
                     onClick={() => {
                       setIsOpenActionsPopover(false);
                       setIsOpenExportDialog(true);
                     }}
-                    disabled={isExporting}
                   >
-                    <Download className={cn('h-4 w-4 mr-2', isExporting && 'animate-bounce')} />
-                    {isExporting ? 'Exporting...' : 'Export Excel'}
+                    <Settings className="h-4 w-4 mr-2" />
+                    Export Settings
                   </Button>
                 </div>
               </PopoverContent>
@@ -802,17 +825,12 @@ export function ProductListView() {
       <ProductExportDialog
         open={isOpenExportDialog}
         onOpenChange={setIsOpenExportDialog}
-        onExport={(selectedFields) => {
-          exportExcel(
-            '/products/export',
-            {
-              status: status === 'ALL' ? undefined : status,
-              q: debouncedSearch || undefined,
-              fields: selectedFields,
-            },
-            'product.xlsx',
-          );
-        }}
+        selectedFields={selectedFields}
+        onToggleField={handleToggleField}
+        onSelectAll={handleSelectAll}
+        onSelectDefault={handleSelectDefault}
+        onClearAll={handleClearAll}
+        onExport={() => doExport(selectedFields)}
         isExporting={isExporting}
       />
     </ListLayOut>
