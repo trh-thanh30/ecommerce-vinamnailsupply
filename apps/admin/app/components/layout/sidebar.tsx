@@ -12,18 +12,21 @@ import {
   ChevronLeft,
   ChevronRight,
   CirclePile,
+  FileText,
   HandCoins,
   Image as ImageIcon,
   LayoutDashboard,
   MessageSquareText,
   Package,
   PackageSearch,
+  Plus,
   Receipt,
   Settings,
   ShoppingCart,
   Tags,
   TicketPercent,
   Truck,
+  Upload,
   Users,
   Warehouse,
 } from 'lucide-react';
@@ -36,6 +39,7 @@ import { isSidebarCollapsedAtom, isSidebarMobileOpenAtom } from '../../store/sid
 type SidebarChildItem = {
   label: string;
   href: string;
+  icon?: React.ComponentType<{ className?: string }>;
 };
 
 type SidebarItem = {
@@ -61,9 +65,27 @@ const sidebarGroups: SidebarGroup[] = [
     label: 'Catalog',
     icon: Package,
     items: [
-      { label: 'Products', href: '/products', icon: Package },
-      { label: 'Categories', href: '/categories', icon: Tags },
-      { label: 'Brands', href: '/brands', icon: Bookmark },
+      {
+        label: 'Products',
+        href: '/products',
+        icon: Package,
+        children: [
+          { label: 'Create', href: '/products/create', icon: Plus },
+          { label: 'Import', href: '/products/import', icon: Upload },
+        ],
+      },
+      {
+        label: 'Categories',
+        href: '/categories',
+        icon: Tags,
+        children: [{ label: 'Create', href: '/categories/create', icon: Plus }],
+      },
+      {
+        label: 'Brands',
+        href: '/brands',
+        icon: Bookmark,
+        children: [{ label: 'Create', href: '/brands/create', icon: Plus }],
+      },
       { label: 'Media', href: '/media', icon: ImageIcon },
     ],
   },
@@ -83,19 +105,26 @@ const sidebarGroups: SidebarGroup[] = [
         label: 'Reviews',
         href: '/reviews',
         icon: MessageSquareText,
-        children: [{ label: 'Reports', href: '/reviews/reports' }],
+        children: [{ label: 'Reports', href: '/reviews/reports', icon: FileText }],
       },
       {
         label: 'Coupons',
         href: '/coupons',
         icon: TicketPercent,
+        children: [{ label: 'Create', href: '/coupons/new', icon: Plus }],
       },
-      { label: 'VAT', href: '/vat', icon: Receipt },
+      {
+        label: 'VAT',
+        href: '/vat',
+        icon: Receipt,
+        children: [{ label: 'Create', href: '/vat/new', icon: Plus }],
+      },
 
       {
         label: 'Shipping',
         href: '/shipping',
         icon: Truck,
+        children: [{ label: 'Create Rate', href: '/shipping-fees/new', icon: Plus }],
       },
     ],
   },
@@ -104,14 +133,24 @@ const sidebarGroups: SidebarGroup[] = [
     icon: HandCoins,
     items: [
       { label: 'Orders', href: '/orders', icon: BanknoteArrowUp },
-      { label: 'Order Refunds', href: '/order-refunds', icon: BanknoteArrowDown },
+      {
+        label: 'Order Refunds',
+        href: '/order-refunds',
+        icon: BanknoteArrowDown,
+        children: [{ label: 'Create', href: '/order-refunds/create', icon: Plus }],
+      },
     ],
   },
   {
     label: 'Customers',
     icon: Users,
     items: [
-      { label: 'Customers', href: '/customers', icon: Users },
+      {
+        label: 'Customers',
+        href: '/customers',
+        icon: Users,
+        children: [{ label: 'Create', href: '/customers/create', icon: Plus }],
+      },
       { label: 'Wholesale Applications', href: '/wholesale-applications', icon: Building2 },
     ],
   },
@@ -137,6 +176,12 @@ const sidebarGroups: SidebarGroup[] = [
 
 function isPathActive(pathname: string, href?: string) {
   if (!href) return false;
+  if (
+    href === '/shipping' &&
+    (pathname === '/shipping-fees' || pathname.startsWith('/shipping-fees/'))
+  ) {
+    return true;
+  }
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -383,18 +428,27 @@ export function Sidebar() {
                             <div className="ml-4.5 space-y-1 border-l border-border/70 pl-3">
                               {item.children?.map((child) => {
                                 const isChildActive = isPathActive(pathname, child.href);
+                                const ChildIcon = child.icon;
 
                                 return (
                                   <Link
                                     key={child.href}
                                     href={child.href}
                                     className={cn(
-                                      'flex items-center rounded-xl px-3 py-2 text-sm transition-all text-nowrap font-medium',
+                                      'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all text-nowrap font-medium',
                                       isChildActive
                                         ? 'bg-accent/90 font-semibold text-primary shadow-sm'
                                         : 'text-muted-foreground hover:bg-accent/30 hover:text-foreground',
                                     )}
                                   >
+                                    {ChildIcon && (
+                                      <ChildIcon
+                                        className={cn(
+                                          'h-3.5 w-3.5 shrink-0',
+                                          isChildActive ? 'text-primary' : 'text-muted-foreground',
+                                        )}
+                                      />
+                                    )}
                                     <span className="truncate">{child.label}</span>
                                   </Link>
                                 );
