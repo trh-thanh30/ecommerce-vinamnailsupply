@@ -33,6 +33,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { HttpLogInterceptor } from './common/interceptors/http-logger.interceptor';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { LoggerCoreModule, LoggerModule } from './common/logger';
+import { ExcelTemplateModule } from './common/excel-template/excel-template.module';
 
 // modules
 import { MiddlewareConsumer, NestModule } from '@nestjs/common';
@@ -154,6 +155,7 @@ const envPath = join(rootDir, envFile);
     RedisModule,
     EmailModule,
     AuthModule,
+    ExcelTemplateModule,
     ScheduleModule.forRoot(),
     JobsModule,
     HealthModule,

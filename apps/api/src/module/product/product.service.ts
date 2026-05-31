@@ -1,20 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { Product, ProductVariant } from '@prisma/client';
-import { ProductRepository } from './repository/product.repository';
+import { Product, product_status, ProductVariant } from '@prisma/client';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { ProductRepository } from './repository/product.repository';
 import { CreateProductUseCase } from './use-cases/create-product.use-case';
+import { ExportProductsUseCase } from './use-cases/export-products.use-case';
 import { GetGlobalProductStatsUseCase } from './use-cases/get-global-product-stats.use-case';
 import { GetPopularProductsUseCase } from './use-cases/get-popular-products.use-case';
 import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
-import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
-import { UpdateProductUseCase } from './use-cases/update-product.use-case';
 import {
   ProductPricingUser,
   ProductRequestUser,
 } from './use-cases/product-business-rules';
+import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
+import { UpdateProductUseCase } from './use-cases/update-product.use-case';
 
 @Injectable()
 export class ProductService {
@@ -28,6 +29,7 @@ export class ProductService {
     private readonly getProductStatsUseCase: GetProductStatsUseCase,
     private readonly getPopularProductsUseCase: GetPopularProductsUseCase,
     private readonly getGlobalProductStatsUseCase: GetGlobalProductStatsUseCase,
+    private readonly exportProductsUseCase: ExportProductsUseCase,
   ) {}
 
   create(
@@ -105,5 +107,15 @@ export class ProductService {
 
   getGlobalStats() {
     return this.getGlobalProductStatsUseCase.execute();
+  }
+
+  exportExcel(filters?: {
+    status?: product_status;
+    category_id?: string;
+    brand_id?: string;
+    q?: string;
+    fields?: string[];
+  }): Promise<{ buffer: Buffer; fileName: string }> {
+    return this.exportProductsUseCase.execute(filters);
   }
 }

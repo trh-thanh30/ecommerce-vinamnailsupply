@@ -5,6 +5,7 @@ import { CategoryService } from './category.service';
 import { CategoryRepository } from './repository/category.repository';
 import { CategoryBusinessRules } from './use-cases/category-business-rules';
 import { CreateCategoryUseCase } from './use-cases/create-category.use-case';
+import { ExportCategoriesUseCase } from './use-cases/export-categories.use-case';
 import { GetCategoryStatsUseCase } from './use-cases/get-category-stats.use-case';
 import { GetCategoryTreeUseCase } from './use-cases/get-category-tree.use-case';
 import { GetCategoryUseCase } from './use-cases/get-category.use-case';
@@ -28,6 +29,7 @@ import { UpdateCategoryUseCase } from './use-cases/update-category.use-case';
     UpdateCategoryUseCase,
     RemoveCategoryUseCase,
     ReorderCategoriesUseCase,
+    ExportCategoriesUseCase,
   ],
   exports: [CategoryService],
 })

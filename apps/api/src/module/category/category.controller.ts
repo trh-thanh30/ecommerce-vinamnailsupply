@@ -9,8 +9,9 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { user_role } from '@prisma/client';
 import {
   FilterParse,
@@ -18,7 +19,9 @@ import {
 } from 'common/decorators/filter-parse.decorator';
 import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
+import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { PaginatedResponse } from 'common/response/success/success';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -27,7 +30,10 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 @ApiTags('Categories')
 @Controller('categories')
 export class CategoryController {
-  constructor(private readonly categoryService: CategoryService) {}
+  constructor(
+    private readonly categoryService: CategoryService,
+    private readonly excelTemplateService: ExcelTemplateService,
+  ) {}
 
   @Post()
   @Roles([user_role.ADMIN])
@@ -98,6 +104,34 @@ export class CategoryController {
   })
   getStats() {
     return this.categoryService.getStats();
+  }
+
+  @Get('export')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Export categories list to Excel (.xlsx)' })
+  @ApiQuery({ name: 'is_active', required: false, type: Boolean })
+  @ApiQuery({
+    name: 'parent_id',
+    required: false,
+    type: String,
+    description: 'Category ID or "root" for top-level only',
+  })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  async exportExcel(
+    @Res() res: Response,
+    @Query('is_active') isActive?: string,
+    @Query('parent_id') parent_id?: string,
+    @Query('q') q?: string,
+  ) {
+    const filters: Parameters<typeof this.categoryService.exportExcel>[0] = {};
+    if (isActive !== undefined) filters.is_active = isActive === 'true';
+    if (parent_id) filters.parent_id = parent_id;
+    if (q) filters.q = q;
+
+    const { buffer, fileName } =
+      await this.categoryService.exportExcel(filters);
+    this.excelTemplateService.setExcelResponseHeaders(res, fileName);
+    res.end(buffer);
   }
 
   @Get(':id')

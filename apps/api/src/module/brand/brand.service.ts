@@ -8,10 +8,14 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { UpdateBrandDto } from './dto/update-brand.dto';
+import { ExportBrandsUseCase } from './use-cases/export-brands.use-case';
 
 @Injectable()
 export class BrandService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly exportBrandsUseCase: ExportBrandsUseCase,
+  ) {}
 
   async create(dto: CreateBrandDto): Promise<Brand> {
     const slug = dto.slug || toSlug(dto.name);
@@ -150,5 +154,12 @@ export class BrandService {
       active,
       inactive,
     };
+  }
+
+  exportExcel(filters?: {
+    status?: brand_status;
+    q?: string;
+  }): Promise<{ buffer: Buffer; fileName: string }> {
+    return this.exportBrandsUseCase.execute(filters);
   }
 }

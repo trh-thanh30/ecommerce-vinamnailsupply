@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -16,9 +17,11 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import {
   ApiConsumes,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import {
   customer_tier,
   product_status,
@@ -36,6 +39,7 @@ import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
 import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
+import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { z } from 'zod';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ProductStatsDto } from './dto/product-stats.dto';
@@ -63,7 +67,10 @@ function resolveProductPricingUser(
 @ApiTags('Products')
 @Controller('products')
 export class ProductController {
-  constructor(private readonly productService: ProductService) {}
+  constructor(
+    private readonly productService: ProductService,
+    private readonly excelTemplateService: ExcelTemplateService,
+  ) {}
 
   @Post()
   @Roles([user_role.ADMIN])
@@ -154,6 +161,39 @@ export class ProductController {
   @ApiOperation({ summary: 'Get global product statistics' })
   async getGlobalStats() {
     return this.productService.getGlobalStats();
+  }
+
+  @Get('export')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Export products list to Excel (.xlsx)' })
+  @ApiQuery({ name: 'status', required: false, enum: product_status })
+  @ApiQuery({ name: 'category_id', required: false, type: String })
+  @ApiQuery({ name: 'brand_id', required: false, type: String })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({
+    name: 'fields',
+    required: false,
+    type: String,
+    description: 'Comma separated list of fields to export',
+  })
+  async exportExcel(
+    @Res() res: Response,
+    @Query('status') status?: product_status,
+    @Query('category_id') category_id?: string,
+    @Query('brand_id') brand_id?: string,
+    @Query('q') q?: string,
+    @Query('fields') fieldsString?: string,
+  ) {
+    const fields = fieldsString ? fieldsString.split(',') : undefined;
+    const { buffer, fileName } = await this.productService.exportExcel({
+      status,
+      category_id,
+      brand_id,
+      q,
+      fields,
+    });
+    this.excelTemplateService.setExcelResponseHeaders(res, fileName);
+    res.end(buffer);
   }
 
   @Get(':id')

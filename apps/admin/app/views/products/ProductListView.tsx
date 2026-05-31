@@ -11,6 +11,7 @@ import {
 } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
+import { useExportExcel } from '@/app/hooks/use-export-excel';
 import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -25,6 +26,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronRight,
+  Download,
   Edit,
   Package,
   Plus,
@@ -34,9 +36,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { ProductExportDialog } from '@/app/features/products/components/ProductExportDialog';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
 
@@ -85,8 +88,6 @@ function getAdminProductPrice(product: Product) {
   };
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 export function ProductListView() {
   const {
     currentPage,
@@ -108,6 +109,10 @@ export function ProductListView() {
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
+  const { exportExcel, isExporting } = useExportExcel();
+
+  const [isOpenExportDialog, setIsOpenExportDialog] = useState(false);
+
   const appliedDateRange =
     dateRange?.from && dateRange?.to
       ? {
@@ -691,6 +696,15 @@ export function ProductListView() {
                 <Upload className="h-4 w-4" /> Import
               </Button>
             </Link>
+            <Button
+              variant="outline"
+              className="flex w-full items-center justify-center gap-2 sm:w-auto"
+              onClick={() => setIsOpenExportDialog(true)}
+              disabled={isExporting}
+            >
+              <Download className={cn('h-4 w-4', isExporting && 'animate-bounce')} />
+              {isExporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
           </div>
         </div>
 
@@ -753,6 +767,23 @@ export function ProductListView() {
           />
         </div>
       </div>
+
+      <ProductExportDialog
+        open={isOpenExportDialog}
+        onOpenChange={setIsOpenExportDialog}
+        onExport={(selectedFields) => {
+          exportExcel(
+            '/products/export',
+            {
+              status: status === 'ALL' ? undefined : status,
+              q: debouncedSearch || undefined,
+              fields: selectedFields,
+            },
+            'product.xlsx',
+          );
+        }}
+        isExporting={isExporting}
+      />
     </ListLayOut>
   );
 }

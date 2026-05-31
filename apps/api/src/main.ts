@@ -72,6 +72,7 @@ async function bootstrap() {
         'X-Requested-With',
         'apollo-require-preflight',
       ],
+      exposedHeaders: ['Content-Disposition', 'content-disposition'],
     });
 
     // Apply global pipes, interceptors, and filters

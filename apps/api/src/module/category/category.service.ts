@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Category, Prisma } from '@prisma/client';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { CategoryRepository } from './repository/category.repository';
+import { CategoryTreeNode } from './use-cases/category-tree.util';
 import { CreateCategoryUseCase } from './use-cases/create-category.use-case';
+import { ExportCategoriesUseCase } from './use-cases/export-categories.use-case';
 import { GetCategoryStatsUseCase } from './use-cases/get-category-stats.use-case';
 import { GetCategoryTreeUseCase } from './use-cases/get-category-tree.use-case';
 import { GetCategoryUseCase } from './use-cases/get-category.use-case';
@@ -10,8 +13,6 @@ import { ListCategoriesUseCase } from './use-cases/list-categories.use-case';
 import { RemoveCategoryUseCase } from './use-cases/remove-category.use-case';
 import { ReorderCategoriesUseCase } from './use-cases/reorder-categories.use-case';
 import { UpdateCategoryUseCase } from './use-cases/update-category.use-case';
-import { CategoryTreeNode } from './use-cases/category-tree.util';
-import { CategoryRepository } from './repository/category.repository';
 
 @Injectable()
 export class CategoryService {
@@ -25,6 +26,7 @@ export class CategoryService {
     private readonly updateCategoryUseCase: UpdateCategoryUseCase,
     private readonly removeCategoryUseCase: RemoveCategoryUseCase,
     private readonly reorderCategoriesUseCase: ReorderCategoriesUseCase,
+    private readonly exportCategoriesUseCase: ExportCategoriesUseCase,
   ) {}
 
   create(dto: CreateCategoryDto): Promise<Category> {
@@ -73,5 +75,13 @@ export class CategoryService {
       excludeId,
     );
     return !!existing;
+  }
+
+  exportExcel(filters?: {
+    is_active?: boolean;
+    parent_id?: string;
+    q?: string;
+  }): Promise<{ buffer: Buffer; fileName: string }> {
+    return this.exportCategoriesUseCase.execute(filters);
   }
 }
