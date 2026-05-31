@@ -151,8 +151,8 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
+      <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-hidden rounded-none border-0 px-4 pb-6 pt-5 flex flex-col sm:h-auto sm:max-h-[85vh] sm:w-full sm:max-w-xl sm:rounded-lg sm:border sm:p-6">
+        <DialogHeader className="shrink-0">
           <DialogTitle>
             {isEditing ? 'Edit Shipping Setting' : 'Create Shipping Setting'}
           </DialogTitle>
@@ -160,7 +160,11 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
             Configure regular product shipping, measured shipping behavior, and the active default.
           </DialogDescription>
         </DialogHeader>
-        <form id="shipping-setting-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form
+          id="shipping-setting-form"
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto py-4 pr-1 flex flex-col gap-4"
+        >
           <div className="flex flex-col gap-2">
             <Label htmlFor="shipping-setting-name">Name</Label>
             <Input
@@ -318,7 +322,7 @@ function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSett
             />
           </label>
         </form>
-        <DialogFooter>
+        <DialogFooter className="mt-4 border-t border-muted pt-4 shrink-0 gap-2 sm:space-x-2">
           <Button
             type="button"
             variant="outline"
@@ -388,7 +392,120 @@ function ShippingSettingHistoryTable() {
             Review, edit, delete, or choose the default shipping policy.
           </p>
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile card view */}
+        <div className="block space-y-3 p-4 md:hidden">
+          {isLoading ? (
+            <div className="text-center text-sm text-muted-foreground py-4">
+              Loading shipping settings...
+            </div>
+          ) : settings.length === 0 ? (
+            <div className="text-center text-sm text-muted-foreground py-4">
+              No shipping settings found.
+            </div>
+          ) : (
+            settings.map((setting) => (
+              <div
+                key={setting.id}
+                className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm"
+              >
+                <div className="flex flex-col gap-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-foreground truncate">
+                        {setting.name}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        <Badge variant={setting.free_shipping_enabled ? 'default' : 'secondary'}>
+                          {setting.free_shipping_enabled ? 'Enabled' : 'Disabled'}
+                        </Badge>
+                        {setting.is_default && <Badge variant="success">Default</Badge>}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-y-2 gap-x-4 border-t border-border/50 pt-3 text-xs">
+                    <div>
+                      <span className="text-muted-foreground block">Regular Fee</span>
+                      <span className="font-medium text-foreground">
+                        £{Number(setting.regular_shipping_fee ?? 8).toFixed(2)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">Free From</span>
+                      <span className="font-medium text-foreground">
+                        £{Number(setting.regular_free_shipping_min_order_value ?? 150).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-muted-foreground block">Liquid</span>
+                      <span className="font-medium text-foreground">
+                        {setting.liquid_shipping_enabled
+                          ? `£${Number(setting.liquid_shipping_fee_per_package ?? 8).toFixed(2)} / ${Number(setting.liquid_units_per_package ?? 4)} units`
+                          : 'Disabled'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-border/50 px-4 py-3 bg-muted/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      {!setting.is_default && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs hover:cursor-pointer"
+                          disabled={setDefault.isPending}
+                          onClick={() => handleSetDefault(setting)}
+                        >
+                          <Star className="mr-1.5 h-3.5 w-3.5" />
+                          Set default
+                        </Button>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs hover:cursor-pointer"
+                        onClick={() => setEditingSetting(setting)}
+                        title="Edit shipping setting"
+                      >
+                        <Edit className="mr-1.5 h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <ConfirmDialog
+                        title="Delete shipping setting?"
+                        description="This removes the setting from history. If it is the default, another setting will become default."
+                        confirmText="Delete"
+                        variant="destructive"
+                        onConfirm={() => handleDelete(setting)}
+                        trigger={
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs text-destructive hover:text-destructive hover:cursor-pointer"
+                            disabled={deleteSetting.isPending || settings.length <= 1}
+                            title="Delete shipping setting"
+                          >
+                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                            Delete
+                          </Button>
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop table view */}
+        <div className="hidden md:block overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
