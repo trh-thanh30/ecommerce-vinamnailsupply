@@ -504,22 +504,22 @@ export default function ProductInfo({
 
         <div className="flex flex-col gap-4 pt-1">
           {isHorizontal && !isList && (
-            <div className="grid grid-cols-3 gap-2 border-b border-zinc-100 pb-5">
+            <div className="grid grid-cols-[1.35fr_1fr_1fr] items-center gap-3 border-b border-zinc-100 pb-5">
               <div className="flex flex-col items-center text-center gap-2">
                 <Truck size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-semibold  uppercase tracking-tighter leading-tight text-zinc-500">
-                  Free Delivery
+                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] leading-tight text-zinc-500">
+                  Delivery Options
                 </span>
               </div>
               <div className="flex flex-col items-center text-center gap-2 border-x border-zinc-100">
                 <ShieldCheck size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-semibold  uppercase tracking-tighter leading-tight text-zinc-500">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] leading-tight text-zinc-500">
                   Genuine Product
                 </span>
               </div>
               <div className="flex flex-col items-center text-center gap-2">
                 <RefreshCw size={18} className="text-zinc-900" />
-                <span className="text-sm font-semibold uppercase tracking-tighter leading-tight text-zinc-500">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] leading-tight text-zinc-500">
                   30-Day Returns
                 </span>
               </div>

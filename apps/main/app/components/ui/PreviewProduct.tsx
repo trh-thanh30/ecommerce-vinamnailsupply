@@ -9,6 +9,7 @@ import {
   Star,
   Truck,
   ShieldCheck,
+  RotateCcw,
   Minus,
   Plus,
   ArrowRight,
@@ -142,6 +143,13 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
       : getAvailableQuantity(product)
     : 0;
   const isOutOfStock = availableQuantity <= 0;
+  const canDecreaseQuantity = quantity > 1 && !isOutOfStock;
+  const canIncreaseQuantity = quantity < availableQuantity && !isOutOfStock;
+  const rating = product?.avg_rating ?? 0;
+  const reviewCountLabel = new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(product?.review_count ?? 0);
 
   useEffect(() => {
     if (isOutOfStock) return;
@@ -394,23 +402,22 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       key={i}
                       size={14}
                       fill="currentColor"
-                      className={
-                        i < 5 // Mocking rating for now
-                          ? 'text-primary-400'
-                          : 'text-zinc-200'
-                      }
+                      className={i < Math.round(rating) ? 'text-primary-400' : 'text-zinc-200'}
                     />
                   ))}
                 </div>
+                <span className="text-xs font-semibold text-gray-900/60">
+                  {rating > 0 ? rating.toFixed(1) : 'No ratings'} ({reviewCountLabel} reviews)
+                </span>
               </motion.div>
 
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.25 }}
-                className="mb-4  flex items-baseline gap-4"
+                className="mb-4 flex flex-wrap items-center gap-3"
               >
-                <span className="text-xl md:text-2xl font-semibold text-gray-900 tracking-[calc(-0.05em)] font-primary leading-none">
+                <span className="text-xl md:text-2xl font-semibold text-gray-900 font-primary leading-none">
                   {isVariantPrice && !selectedVariant && (
                     <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
                       From
@@ -425,9 +432,17 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                     </span>
                   </div>
                 )}
+                <span
+                  className={cn(
+                    'inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-widest',
+                    isOutOfStock ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700',
+                  )}
+                >
+                  {isOutOfStock ? 'Out of stock' : `${availableQuantity} in stock`}
+                </span>
               </motion.div>
 
-              <div className="space-y-8 pt-4 border-t border-gray-400/50">
+              <div className="space-y-7 pt-4 border-t border-gray-400/50">
                 {/* Short Description */}
                 <div className="space-y-4">
                   <h4 className="text-base font-semibold text-gray-900 uppercase tracking-[0.2em]">
@@ -444,27 +459,28 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 </div>
 
                 {/* Purchase Controls */}
-                <div className="flex flex-col gap-8 p-8 rounded-sm border border-gray-200 shadow-xs">
+                <div className="flex flex-col gap-5 p-5 md:p-6 rounded-sm border border-gray-200 shadow-xs">
                   {/* Quantity & Options Row */}
-                  <div className="flex flex-col sm:flex-row gap-8 items-start justify-between">
-                    <div className="w-full sm:w-auto">
-                      <div className="text-gray-900 text-base font-semibold uppercase mb-4 tracking-[0.2em]">
+                  <div className="flex flex-col gap-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="text-gray-900 text-sm font-semibold uppercase tracking-[0.2em]">
                         Quantity
                       </div>
-                      <div className="flex items-center justify-between border border-gray-200 p-1 rounded-full overflow-hidden group/qty relative bg-white shadow-inner min-w-40">
+                      <div className="flex h-12 w-full max-w-48 items-center justify-between overflow-hidden rounded-full border border-gray-200 bg-white p-1 shadow-inner">
                         <motion.button
                           type="button"
                           whileTap={{ scale: 0.8 }}
                           onClick={(e) => {
                             e.preventDefault();
-                            setQuantity(Math.max(1, quantity - 1));
+                            if (canDecreaseQuantity) setQuantity(quantity - 1);
                           }}
-                          className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all disabled:opacity-20 text-gray-900 rounded-full"
-                          disabled={quantity <= 1}
+                          className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center text-gray-900 transition-all hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-30"
+                          disabled={!canDecreaseQuantity}
+                          aria-label="Decrease quantity"
                         >
-                          <Minus size={12} strokeWidth={3} />
+                          <Minus size={14} strokeWidth={3} />
                         </motion.button>
-                        <span className="font-black text-lg tabular-nums text-gray-900">
+                        <span className="min-w-10 text-center font-black text-lg tabular-nums text-gray-900">
                           {quantity}
                         </span>
                         <motion.button
@@ -472,19 +488,21 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                           whileTap={{ scale: 0.8 }}
                           onClick={(e) => {
                             e.preventDefault();
-                            setQuantity(quantity + 1);
+                            if (canIncreaseQuantity) setQuantity(quantity + 1);
                           }}
-                          className="w-10 h-10 flex items-center justify-center hover:bg-zinc-50 transition-all text-gray-900 rounded-full"
+                          className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center text-gray-900 transition-all hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-30"
+                          disabled={!canIncreaseQuantity}
+                          aria-label="Increase quantity"
                         >
-                          <Plus size={12} strokeWidth={3} />
+                          <Plus size={14} strokeWidth={3} />
                         </motion.button>
                       </div>
                     </div>
 
                     {dynamicAttributes.length > 0 && (
-                      <div className="w-full flex-1">
+                      <div className="w-full">
                         {dynamicAttributes.map((attr, idx) => (
-                          <div key={idx} className="space-y-4">
+                          <div key={idx} className="space-y-3">
                             <span className="text-[9px] font-black text-gray-900/40 uppercase tracking-[0.2em] block">
                               Select {attr.name}
                             </span>
@@ -528,7 +546,8 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       quantity={quantity}
                       variant="default"
                       disabled={isOutOfStock}
-                      className="w-full h-12 font-semibold text-base uppercase tracking-[0.25em] bg-linear-to-r from-primary-400 to-primary-600 border-none shadow-xl shadow-primary-400/20 hover:shadow-2xl hover:scale-[1.02] transition-all rounded-full"
+                      showIcon
+                      className="w-full h-12 font-semibold text-sm uppercase tracking-[0.22em] bg-linear-to-r from-primary-400 to-primary-600 border-none shadow-xl shadow-primary-400/20 hover:shadow-2xl hover:scale-[1.01] transition-all rounded-full"
                     />
                     <AddToWishlistButton
                       product={{
@@ -539,42 +558,34 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         image: product.images?.[0] || DEFAULT_IMAGE_FALLBACK,
                       }}
                       variant="minimal"
-                      className="h-12 w-12 rounded-full  hover:border-primary-400 transition-all flex items-center justify-center bg-white"
+                      className="h-12 w-12 rounded-full border border-gray-200 hover:border-primary-400 transition-all flex items-center justify-center bg-white"
                     />
                   </div>
                 </div>
 
                 {/* Extra Details Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-6 border-y border-gray-400/30">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-6 border-y border-gray-400/30">
                   <div className="space-y-1">
-                    <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
+                    <span className="text-xs font-semibold text-gray-900 uppercase tracking-widest">
                       SKU
                     </span>
-                    <div className="text-gray-900 font-semibold text-sm">
+                    <div className="text-gray-900 font-semibold text-sm break-words">
                       {product.sku || 'N/A'}
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
+                    <span className="text-xs font-semibold text-gray-900 uppercase tracking-widest">
                       Stock Status
                     </span>
                     <div className="text-gray-900 font-semibold text-sm">
                       {isOutOfStock ? 'Out of stock' : `${availableQuantity} units`}
                     </div>
                   </div>
-                  {product.weight && (
-                    <div className="space-y-1">
-                      <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
-                        Weight
-                      </span>
-                      <div className="text-gray-900 font-semibold text-sm">{product.weight}kg</div>
-                    </div>
-                  )}
                   <div className="space-y-1">
-                    <span className="text-sm font-semibold text-gray-900 uppercase tracking-widest">
+                    <span className="text-xs font-semibold text-gray-900 uppercase tracking-widest">
                       Category
                     </span>
-                    <div className="text-gray-900 font-semibold text-[10px] truncate">
+                    <div className="text-gray-900 font-semibold text-sm line-clamp-2">
                       {product.category_name}
                     </div>
                   </div>
@@ -582,17 +593,23 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
 
                 {/* Trust Badges & Links */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
-                  <div className="flex gap-8">
+                  <div className="grid w-full grid-cols-1 gap-4 sm:w-auto sm:grid-cols-[1.35fr_1fr_1fr] sm:items-center sm:gap-5">
                     <div className="flex items-center gap-3 text-gray-900">
-                      <Truck size={14} className="text-primary-400" />
-                      <span className="text-xs font-semibold uppercase tracking-widest">
-                        Free Delivery
+                      <Truck size={14} className="shrink-0 text-primary-400" />
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap">
+                        Delivery Options
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-gray-900">
                       <ShieldCheck size={14} className="text-primary-400" />
-                      <span className="text-xs font-semibold uppercase tracking-widest">
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap">
                         Certified
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-gray-900">
+                      <RotateCcw size={14} className="text-primary-400" />
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap">
+                        Easy Returns
                       </span>
                     </div>
                   </div>
@@ -600,7 +617,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   <Link
                     href={`/product/${product.slug}`}
                     onClick={onClose}
-                    className="flex items-center justify-center gap-3 py-2 text-sm font-semibold text-gray-900 hover:text-primary-400 transition-all uppercase tracking-[0.4em] group"
+                    className="flex items-center justify-center gap-3 py-2 text-sm font-semibold text-gray-900 hover:text-primary-400 transition-all uppercase tracking-[0.32em] group"
                   >
                     Details
                     <ArrowRight
