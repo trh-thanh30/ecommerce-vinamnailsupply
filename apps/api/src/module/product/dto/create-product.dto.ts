@@ -1,6 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { product_status } from '@prisma/client';
-import { Transform, Type, plainToInstance } from 'class-transformer';
+import {
+  Transform,
+  Type,
+  plainToInstance,
+  type TransformFnParams,
+} from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -15,6 +20,27 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { InlineCreateVariantDto } from './inline-create-variant.dto';
+
+function toOptionalBoolean({ value, obj, key }: TransformFnParams) {
+  const raw =
+    obj && typeof obj === 'object'
+      ? (obj as Record<string, unknown>)[key]
+      : value;
+
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  if (typeof raw === 'boolean') return raw;
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+  }
+  if (typeof raw === 'number') {
+    if (raw === 1) return true;
+    if (raw === 0) return false;
+  }
+
+  return raw;
+}
 
 export class CreateProductDto {
   @ApiProperty({ description: 'Category ID', example: 'uuid' })
@@ -106,7 +132,7 @@ export class CreateProductDto {
   @ApiPropertyOptional({ description: 'Is physical product', default: true })
   @IsBoolean()
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toOptionalBoolean)
   is_physical?: boolean;
 
   @ApiPropertyOptional({ description: 'Package length in cm' })
@@ -139,7 +165,7 @@ export class CreateProductDto {
   @ApiPropertyOptional({ description: 'Is liquid product', default: false })
   @IsBoolean()
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toOptionalBoolean)
   is_liquid?: boolean;
 
   @ApiPropertyOptional({
@@ -149,13 +175,13 @@ export class CreateProductDto {
   })
   @IsBoolean()
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toOptionalBoolean)
   is_big_size?: boolean;
 
   @ApiPropertyOptional({ description: 'Is flammable product', default: false })
   @IsBoolean()
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toOptionalBoolean)
   is_flammable?: boolean;
 
   @ApiPropertyOptional({
@@ -164,7 +190,7 @@ export class CreateProductDto {
   })
   @IsBoolean()
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toOptionalBoolean)
   no_free_shipping?: boolean;
 
   @ApiPropertyOptional({
@@ -193,7 +219,7 @@ export class CreateProductDto {
   @ApiPropertyOptional({ description: 'Is featured product', default: false })
   @IsBoolean()
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toOptionalBoolean)
   is_featured?: boolean;
 
   @ApiPropertyOptional({
@@ -202,7 +228,7 @@ export class CreateProductDto {
   })
   @IsBoolean()
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toOptionalBoolean)
   is_tracking?: boolean;
 
   @ApiPropertyOptional({
