@@ -34,6 +34,7 @@ async function bootstrap() {
     fs.mkdirSync(logDir, { recursive: true });
   }
 
+  // Create the application and set up global configurations
   try {
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {
       bufferLogs: true,
