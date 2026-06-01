@@ -1,6 +1,6 @@
 'use client';
 
-import { http } from '@repo/shared';
+import { http, useToast } from '@repo/shared';
 import { useState } from 'react';
 
 /**
@@ -9,6 +9,7 @@ import { useState } from 'react';
  */
 export function useExportExcel() {
   const [isExporting, setIsExporting] = useState(false);
+  const toast = useToast();
 
   const exportExcel = async (
     url: string,
@@ -16,6 +17,7 @@ export function useExportExcel() {
     fallbackFileName = 'export.xlsx',
   ) => {
     setIsExporting(true);
+    const toastId = toast.loading('Đang chuẩn bị và tải xuống file Excel...');
     try {
       // Filter undefined values from params and handle arrays/other types
       const cleanParams: Record<string, string> = {};
@@ -53,6 +55,11 @@ export function useExportExcel() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(link.href);
+
+      toast.success('Xuất file Excel thành công!', { id: toastId });
+    } catch (error) {
+      toast.error('Có lỗi xảy ra khi xuất file Excel!', { id: toastId });
+      throw error;
     } finally {
       setIsExporting(false);
     }
