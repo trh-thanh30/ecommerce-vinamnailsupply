@@ -39,10 +39,15 @@ function isSilentAuthMessage(message: string): boolean {
   const normalized = message.toLowerCase();
   return (
     isAccessTokenAuthMessage(message) ||
+    normalized.includes('user not found') ||
     normalized.includes('refresh token is missing') ||
     normalized.includes('invalid or expired refresh token') ||
     normalized.includes('refresh token not found')
   );
+}
+
+function isCurrentUserLookup(url: string | undefined): boolean {
+  return url === '/auth/me' || url?.endsWith('/auth/me') === true;
 }
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -180,6 +185,11 @@ http.interceptors.response.use(
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean;
     };
+
+    if (error.response?.status === 404 && isCurrentUserLookup(originalRequest.url)) {
+      handleSignOut();
+      return Promise.reject(buildApiError(error, true));
+    }
 
     // Only intercept 401 responses that haven't already been retried
     // Do not attempt refresh for login endpoints
