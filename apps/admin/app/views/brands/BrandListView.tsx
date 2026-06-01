@@ -6,6 +6,7 @@ import ListLayOut from '@/app/components/layout/list';
 import { useBrands, useBrandStats, useDeleteBrand } from '@/app/features/brands/hooks/use-brands';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
+import { useExportExcel } from '@/app/hooks/use-export-excel';
 import { useToast, type Brand, type BrandStatus } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -15,6 +16,7 @@ import { Skeleton } from '@repo/ui/skeleton';
 import {
   Bookmark,
   CheckCircle2,
+  Download,
   Edit,
   Image as ImageIcon,
   Plus,
@@ -64,6 +66,18 @@ export function BrandListView() {
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
+
+  const { exportExcel, isExporting } = useExportExcel();
+
+  const handleExportExcel = () => {
+    exportExcel(
+      '/brand/export',
+      {
+        q: debouncedSearch || undefined,
+      },
+      'brand.xlsx',
+    );
+  };
 
   const {
     data,
@@ -322,6 +336,15 @@ export function BrandListView() {
                 <Plus className="h-4 w-4" /> Add Brand
               </Button>
             </Link>
+            <Button
+              variant="outline"
+              className="flex w-full items-center justify-center gap-2 sm:w-auto"
+              onClick={handleExportExcel}
+              disabled={isExporting}
+            >
+              <Download className={cn('h-4 w-4', isExporting && 'animate-bounce')} />
+              {isExporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
           </div>
         </div>
 

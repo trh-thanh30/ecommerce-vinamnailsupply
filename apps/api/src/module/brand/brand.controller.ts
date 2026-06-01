@@ -6,14 +6,18 @@ import {
   Param,
   Patch,
   Post,
+  Query,
+  Res,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { brand_status, user_role } from '@prisma/client';
 import { Public } from 'app/common/decorators/public.decorator';
 import { Roles } from 'app/common/decorators/roles.decorator';
 import type { FilterParseResult } from 'common/decorators/filter-parse.decorator';
 import { FilterParse } from 'common/decorators/filter-parse.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
+import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { z } from 'zod';
 import { BrandService } from './brand.service';
 import { CreateBrandDto } from './dto/create-brand.dto';
@@ -25,7 +29,10 @@ import { UpdateBrandDto } from './dto/update-brand.dto';
   version: '1',
 })
 export class BrandController {
-  constructor(private readonly brandService: BrandService) {}
+  constructor(
+    private readonly brandService: BrandService,
+    private readonly excelTemplateService: ExcelTemplateService,
+  ) {}
 
   @Roles([user_role.ADMIN])
   @Post()
@@ -84,6 +91,24 @@ export class BrandController {
   @ApiOperation({ summary: 'Get brand by slug' })
   findBySlug(@Param('slug') slug: string) {
     return this.brandService.findBySlug(slug);
+  }
+
+  @Get('export')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  @ApiOperation({ summary: 'Export brands list to Excel (.xlsx)' })
+  @ApiQuery({ name: 'status', required: false, enum: brand_status })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  async exportExcel(
+    @Res() res: Response,
+    @Query('status') status?: brand_status,
+    @Query('q') q?: string,
+  ) {
+    const { buffer, fileName } = await this.brandService.exportExcel({
+      status,
+      q,
+    });
+    this.excelTemplateService.setExcelResponseHeaders(res, fileName);
+    res.end(buffer);
   }
 
   @Get(':id')

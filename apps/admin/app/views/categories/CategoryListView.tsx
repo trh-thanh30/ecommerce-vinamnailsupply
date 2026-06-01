@@ -12,6 +12,7 @@ import {
 } from '@/app/features/categories/hooks/use-categories';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
+import { useExportExcel } from '@/app/hooks/use-export-excel';
 import { formatDate, useToast, type Category } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -20,6 +21,7 @@ import { Skeleton } from '@repo/ui/skeleton';
 import {
   CheckCircle2,
   ChevronRight,
+  Download,
   Edit,
   Folder,
   ListTree,
@@ -48,6 +50,18 @@ export function CategoryListView() {
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
+
+  const { exportExcel, isExporting } = useExportExcel();
+
+  const handleExportExcel = () => {
+    exportExcel(
+      '/categories/export',
+      {
+        q: debouncedSearch || undefined,
+      },
+      'category.xlsx',
+    );
+  };
 
   const {
     data,
@@ -409,6 +423,15 @@ export function CategoryListView() {
                 <Plus className="h-4 w-4" /> Create Category
               </Button>
             </Link>
+            <Button
+              variant="outline"
+              className="flex w-full items-center justify-center gap-2 sm:w-auto"
+              onClick={handleExportExcel}
+              disabled={isExporting}
+            >
+              <Download className={cn('h-4 w-4', isExporting && 'animate-bounce')} />
+              {isExporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
           </div>
         </div>
 

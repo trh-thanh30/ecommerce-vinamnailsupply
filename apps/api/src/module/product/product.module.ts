@@ -9,6 +9,7 @@ import { ProductController } from './product.controller';
 import { ProductService } from './product.service';
 import { ProductRepository } from './repository/product.repository';
 import { CreateProductUseCase } from './use-cases/create-product.use-case';
+import { ExportProductsUseCase } from './use-cases/export-products.use-case';
 import { GenerateProductSkuUseCase } from './use-cases/generate-sku.use-case';
 import { GetGlobalProductStatsUseCase } from './use-cases/get-global-product-stats.use-case';
 import { GetPopularProductsUseCase } from './use-cases/get-popular-products.use-case';
@@ -40,6 +41,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
     GetProductStatsUseCase,
     GetPopularProductsUseCase,
     GetGlobalProductStatsUseCase,
+    ExportProductsUseCase,
   ],
   exports: [ProductService, GenerateProductSkuUseCase],
 })
