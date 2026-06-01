@@ -117,7 +117,7 @@ export function ProductExportDialog({
                     <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                     {group.title}
                   </h4>
-                  <div className="grid gap-2">
+                  <div className="grid gap-2 border-t border-border/70 pt-3">
                     {group.fields.map((field) => {
                       const isChecked = selectedFields.includes(field.key);
                       return (

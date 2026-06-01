@@ -1,4 +1,4 @@
-import { LucideIcon, FileText, DollarSign, Package, Link, Warehouse } from 'lucide-react';
+import { LucideIcon, Info, BadgeDollarSign, Ruler, Network, Boxes } from 'lucide-react';
 
 export interface ExportField {
   key: string;
@@ -14,7 +14,7 @@ export interface ExportFieldGroup {
 export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
   {
     title: 'Basic Info',
-    icon: FileText,
+    icon: Info,
     fields: [
       { key: 'name', label: 'Product Name' },
       { key: 'sku', label: 'SKU' },
@@ -27,7 +27,7 @@ export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
   },
   {
     title: 'Pricing & Stats',
-    icon: DollarSign,
+    icon: BadgeDollarSign,
     fields: [
       { key: 'base_price', label: 'Base Price' },
       { key: 'sale_price', label: 'Sale Price' },
@@ -42,7 +42,7 @@ export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
   },
   {
     title: 'Physical Info',
-    icon: Package,
+    icon: Ruler,
     fields: [
       { key: 'weight', label: 'Weight' },
       { key: 'length', label: 'Length' },
@@ -58,7 +58,7 @@ export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
   },
   {
     title: 'Relations & Extended',
-    icon: Link,
+    icon: Network,
     fields: [
       { key: 'category_name', label: 'Category Name' },
       { key: 'category_slug', label: 'Category Slug' },
@@ -72,7 +72,7 @@ export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
   },
   {
     title: 'Inventory & Variants',
-    icon: Warehouse,
+    icon: Boxes,
     fields: [
       { key: 'warehouse_loc', label: 'Warehouse Location' },
       { key: 'inventory_min_quantity', label: 'Min Stock Warning' },
