@@ -34,6 +34,47 @@ services:
       timeout: 5s
       retries: 5
 
+  minio:
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    container_name: ecommerce-minio
+    restart: unless-stopped
+    env_file:
+      - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/data
+    ports:
+      - '127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.ecommerce-assets.rule=Host(`${MINIO_PUBLIC_HOST}`)
+      - traefik.http.routers.ecommerce-assets.entrypoints=websecure
+      - traefik.http.routers.ecommerce-assets.tls.certresolver=letsencrypt
+      - traefik.http.services.ecommerce-assets.loadbalancer.server.port=9000
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-08-13T08-35-41Z
+    container_name: ecommerce-minio-init
+    restart: 'no'
+    env_file:
+      - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
+    volumes:
+      - ./storage:/source/storage:ro
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        until mc alias set minio http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do sleep 2; done &&
+        mc mb --ignore-existing "minio/$${MINIO_BUCKET_PUBLIC}" &&
+        mc mb --ignore-existing "minio/$${MINIO_BUCKET_PRIVATE}" &&
+        mc mb --ignore-existing "minio/$${MINIO_BUCKET_TEMP}" &&
+        mc anonymous set download "minio/$${MINIO_BUCKET_PUBLIC}"
+    depends_on:
+      minio:
+        condition: service_started
+
   backend:
     image: ${API_IMAGE}:${IMAGE_TAG}
     container_name: ecommerce-api
@@ -78,6 +119,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
 
   worker:
     image: ${API_IMAGE}:${IMAGE_TAG}
@@ -105,6 +148,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
 
   storefront:
     image: ${MAIN_IMAGE}:${IMAGE_TAG}
@@ -208,3 +253,4 @@ volumes:
   loki_data:
   grafana_data:
   promtail_positions:
+  minio_data:

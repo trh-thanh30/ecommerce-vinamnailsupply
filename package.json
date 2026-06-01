@@ -75,6 +75,8 @@
     "start:worker": "pnpm --filter @repo/api run start:worker:email:prod",
     "------ Infrastructure ------": "---",
     "infra:up:dev": "docker compose -f docker-compose.dev.yml up db redis -d",
+    "minio:up:dev": "docker compose --env-file .env.development -f docker-compose.dev.yml up minio minio-init -d",
+    "minio:migrate:dev": "ENV_FILE=.env.development ./scripts/migrate-storage-to-minio.sh",
     "infra:down": "docker compose -f docker-compose.dev.yml down",
     "infra:logs": "docker compose -f docker-compose.dev.yml logs -f",
     "infra:up:prod": "docker compose -f docker-compose.prod.yml up db redis -d",

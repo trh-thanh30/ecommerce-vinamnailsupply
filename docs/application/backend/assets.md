@@ -76,9 +76,48 @@ Configuration is managed via environment variables in `.env.development`:
 
 | Variable              | Description                     | Default                     |
 | :-------------------- | :------------------------------ | :-------------------------- |
+| `STORAGE_DRIVER`      | Storage driver: `local`/`minio` | `local`                     |
 | `STORAGE_ROOT_DIR`    | Base directory for file storage | `./storage`                 |
 | `ASSET_CDN_URL`       | Root URL for public assets      | `http://localhost:3000/cdn` |
 | `ASSET_MAX_FILE_SIZE` | Max file size in bytes          | `10485760` (10MB)           |
+
+When `STORAGE_DRIVER=minio`, configure:
+
+| Variable               | Description                        |
+| :--------------------- | :--------------------------------- |
+| `MINIO_ENDPOINT`       | MinIO host reachable by the API    |
+| `MINIO_PORT`           | MinIO API port                     |
+| `MINIO_USE_SSL`        | Use HTTPS for API-to-MinIO traffic |
+| `MINIO_ACCESS_KEY`     | MinIO access key                   |
+| `MINIO_SECRET_KEY`     | MinIO secret key                   |
+| `MINIO_BUCKET_PUBLIC`  | Bucket for public assets           |
+| `MINIO_BUCKET_PRIVATE` | Bucket for private assets          |
+| `MINIO_BUCKET_TEMP`    | Bucket for temporary assets        |
+
+The database keeps local-compatible paths like `public/2026/06/image.jpg`.
+The MinIO driver maps those paths to the configured bucket and stores the
+object key without the access prefix, e.g. `2026/06/image.jpg` in
+`MINIO_BUCKET_PUBLIC`.
+
+For public assets served directly from MinIO path-style URLs, set
+`ASSET_CDN_URL` to include the public bucket name, for example:
+
+```env
+STORAGE_DRIVER=minio
+ASSET_CDN_URL=https://assets.example.com/ecommerce-public
+```
+
+For local development, use `MINIO_ENDPOINT=localhost` when running the API
+directly with `pnpm dev:api`. Use `MINIO_ENDPOINT=minio` only for services
+running inside Docker Compose; `docker-compose.dev.yml` overrides this for the
+backend container.
+
+Migration from local storage can be run on the deployment host after MinIO is
+healthy:
+
+```bash
+ENV_FILE=.env.production ./scripts/migrate-storage-to-minio.sh
+```
 
 ## 4. Key Methods
 

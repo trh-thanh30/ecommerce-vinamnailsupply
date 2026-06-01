@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { MulterModule } from '@nestjs/platform-express';
+import { storageConfig } from 'app/config';
 import { memoryStorage } from 'multer';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { AuthTokenService } from '../auth/service/auth-token.service';
@@ -7,6 +9,7 @@ import { AssetsController } from './assets.controller';
 import { AssetsService } from './assets.service';
 import { FileValidatorService } from './services/file-validator.service';
 import { LocalStorageService } from './services/local-storage.service';
+import { MinioStorageService } from './services/minio-storage.service';
 import { UploadAssetService } from './services/upload-asset.service';
 
 @Module({
@@ -24,7 +27,11 @@ import { UploadAssetService } from './services/upload-asset.service';
     FileValidatorService,
     {
       provide: 'IStorageService',
-      useClass: LocalStorageService,
+      inject: [storageConfig.KEY],
+      useFactory: (config: ConfigType<typeof storageConfig>) =>
+        config.driver === 'minio'
+          ? new MinioStorageService(config)
+          : new LocalStorageService(config),
     },
   ],
   exports: [AssetsService, UploadAssetService],
