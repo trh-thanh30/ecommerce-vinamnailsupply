@@ -14,6 +14,24 @@ log() {
   printf '%s\n' "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"
 }
 
+env_value() {
+  key="$1"
+  if [ ! -f "$ENV_FILE" ]; then
+    return 1
+  fi
+
+  grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | sed 's/^"//;s/"$//'
+}
+
+require_env() {
+  key="$1"
+  value="$(env_value "$key" || true)"
+  if [ -z "$value" ]; then
+    log "Missing required env var in $ENV_FILE: $key"
+    exit 1
+  fi
+}
+
 wait_for_health() {
   deadline=$(( $(date +%s) + HEALTH_TIMEOUT_SECONDS ))
 
@@ -38,6 +56,18 @@ log "Preparing persistent directories"
 mkdir -p storage/public storage/private storage/temp prisma-data
 chown -R 1001:1001 storage prisma-data || true
 chmod -R 775 storage prisma-data || true
+
+if [ "$(env_value STORAGE_DRIVER || true)" = "minio" ]; then
+  log "Validating MinIO environment"
+  require_env MINIO_ROOT_USER
+  require_env MINIO_ROOT_PASSWORD
+  require_env MINIO_ACCESS_KEY
+  require_env MINIO_SECRET_KEY
+  require_env MINIO_BUCKET_PUBLIC
+  require_env MINIO_BUCKET_PRIVATE
+  require_env MINIO_BUCKET_TEMP
+  require_env MINIO_PUBLIC_HOST
+fi
 
 log "Pulling production images"
 compose pull
