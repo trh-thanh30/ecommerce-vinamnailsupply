@@ -66,11 +66,15 @@ services:
     entrypoint: ['/bin/sh', '-c']
     command:
       - >
+        echo "Waiting for MinIO..." &&
         until mc alias set minio http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do sleep 2; done &&
+        echo "Creating MinIO buckets..." &&
         mc mb --ignore-existing "minio/$${MINIO_BUCKET_PUBLIC}" &&
         mc mb --ignore-existing "minio/$${MINIO_BUCKET_PRIVATE}" &&
         mc mb --ignore-existing "minio/$${MINIO_BUCKET_TEMP}" &&
-        mc anonymous set download "minio/$${MINIO_BUCKET_PUBLIC}"
+        echo "Setting public bucket download policy..." &&
+        (mc anonymous set download "minio/$${MINIO_BUCKET_PUBLIC}" || mc policy set download "minio/$${MINIO_BUCKET_PUBLIC}") &&
+        echo "MinIO init completed."
     depends_on:
       minio:
         condition: service_started

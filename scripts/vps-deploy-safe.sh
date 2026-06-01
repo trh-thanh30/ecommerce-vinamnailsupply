@@ -43,10 +43,16 @@ log "Pulling production images"
 compose pull
 
 log "Running Prisma migrations before recreating application containers"
-compose run --rm backend sh -lc 'DATABASE_URL="postgresql://$DB_USER:$DB_PASSWORD@db:5432/$DB_NAME?schema=${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
+compose run --rm --no-deps backend sh -lc 'DATABASE_URL="postgresql://$DB_USER:$DB_PASSWORD@db:5432/$DB_NAME?schema=${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
 
 log "Starting/recreating services"
-compose up -d --remove-orphans
+if ! compose up -d --remove-orphans; then
+  log "Docker Compose failed to start services"
+  compose ps || true
+  compose logs --tail=120 minio || true
+  compose logs --tail=120 minio-init || true
+  exit 1
+fi
 
 log "Waiting for backend health: $HEALTH_URL"
 if ! wait_for_health; then
