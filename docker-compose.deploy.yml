@@ -52,6 +52,7 @@ services:
       - traefik.enable=true
       - traefik.http.routers.ecommerce-assets.rule=Host(`${MINIO_PUBLIC_HOST}`)
       - traefik.http.routers.ecommerce-assets.entrypoints=websecure
+      - traefik.http.routers.ecommerce-assets.tls=true
       - traefik.http.routers.ecommerce-assets.tls.certresolver=letsencrypt
       - traefik.http.services.ecommerce-assets.loadbalancer.server.port=9000
 
