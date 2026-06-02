@@ -18,6 +18,12 @@
       "root": ".",
       "entryFile": "workers/email/worker.main",
       "sourceRoot": "src"
+    },
+    "worker:product-import": {
+      "type": "application",
+      "root": ".",
+      "entryFile": "workers/product-import/worker.main",
+      "sourceRoot": "src"
     }
   }
 }

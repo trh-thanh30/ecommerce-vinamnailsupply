@@ -1,4 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common';
+import { ExcelTemplateModule } from 'common/excel-template/excel-template.module';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { TagModule } from 'app/module/tag/tag.module';
 import { TaxCategoryModule } from 'app/module/tax-category/tax-category.module';
@@ -21,6 +22,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
 
 @Module({
   imports: [
+    ExcelTemplateModule,
     AssetsModule,
     TagModule,
     TaxCategoryModule,

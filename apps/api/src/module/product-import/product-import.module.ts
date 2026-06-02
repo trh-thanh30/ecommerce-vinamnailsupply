@@ -4,15 +4,12 @@ import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { AssetsModule } from '../assets/assets.module';
 import { ProductModule } from '../product/product.module';
-import { ProductImportController } from './product-import.controller';
-import { productImportConfig } from './product-import.config';
-import { ProductImportService } from './product-import.service';
-import { ProductImportProcessor } from './product-import.processor';
 import { ProductImportExcelParser } from './parsers/product-import-excel.parser';
+import { productImportConfig } from './product-import.config';
+import { ProductImportController } from './product-import.controller';
+import { ProductImportService } from './product-import.service';
 import { ProductImportSessionRepository } from './repository/product-import-session.repository';
 import { AssignProductImportSkusUseCase } from './use-cases/assign-product-import-skus.use-case';
-import { ProductImportMapper } from './use-cases/product-import-mapper';
-import { ProductImportValidator } from './validators/product-import.validator';
 import { CancelProductImportSessionUseCase } from './use-cases/cancel-product-import-session.use-case';
 import { CommitProductImportUseCase } from './use-cases/commit-product-import.use-case';
 import { ConvertProductImportImagesUseCase } from './use-cases/convert-product-import-images.use-case';
@@ -20,10 +17,12 @@ import { CreateProductImportSessionUseCase } from './use-cases/create-product-im
 import { DeleteProductImportSessionUseCase } from './use-cases/delete-product-import-session.use-case';
 import { GetProductImportSessionUseCase } from './use-cases/get-product-import-session.use-case';
 import { ProcessProductImportSessionUseCase } from './use-cases/process-product-import-session.use-case';
+import { ProductImportMapper } from './use-cases/product-import-mapper';
 import { QueueProductImportCommitUseCase } from './use-cases/queue-product-import-commit.use-case';
 import { UpdateProductImportItemUseCase } from './use-cases/update-product-import-item.use-case';
 import { UpdateProductImportMappingUseCase } from './use-cases/update-product-import-mapping.use-case';
 import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-import-selection.use-case';
+import { ProductImportValidator } from './validators/product-import.validator';
 
 @Module({
   imports: [
@@ -33,14 +32,12 @@ import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-
     ConfigModule.forFeature(productImportConfig),
     BullModule.registerQueue({ name: 'product-import' }),
   ],
-  controllers: [ProductImportController],
   providers: [
     ProductImportService,
     ProductImportExcelParser,
     ProductImportSessionRepository,
     ProductImportMapper,
     ProductImportValidator,
-    ProductImportProcessor,
     AssignProductImportSkusUseCase,
     ConvertProductImportImagesUseCase,
     CancelProductImportSessionUseCase,
@@ -54,5 +51,30 @@ import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-
     CommitProductImportUseCase,
     DeleteProductImportSessionUseCase,
   ],
+  exports: [
+    ProductImportService,
+    ProductImportExcelParser,
+    ProductImportSessionRepository,
+    ProductImportMapper,
+    ProductImportValidator,
+    AssignProductImportSkusUseCase,
+    ConvertProductImportImagesUseCase,
+    CancelProductImportSessionUseCase,
+    CreateProductImportSessionUseCase,
+    ProcessProductImportSessionUseCase,
+    QueueProductImportCommitUseCase,
+    GetProductImportSessionUseCase,
+    UpdateProductImportMappingUseCase,
+    UpdateProductImportItemUseCase,
+    UpdateProductImportSelectionUseCase,
+    CommitProductImportUseCase,
+    DeleteProductImportSessionUseCase,
+  ],
+})
+export class ProductImportCoreModule {}
+
+@Module({
+  imports: [ProductImportCoreModule],
+  controllers: [ProductImportController],
 })
 export class ProductImportModule {}

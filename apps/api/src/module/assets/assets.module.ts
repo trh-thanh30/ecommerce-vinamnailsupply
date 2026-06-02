@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import type { ConfigType } from '@nestjs/config';
 import { MulterModule } from '@nestjs/platform-express';
 import { storageConfig } from 'app/config';
@@ -14,6 +15,7 @@ import { UploadAssetService } from './services/upload-asset.service';
 
 @Module({
   imports: [
+    ConfigModule.forFeature(storageConfig),
     MulterModule.register({
       storage: memoryStorage(),
     }),
