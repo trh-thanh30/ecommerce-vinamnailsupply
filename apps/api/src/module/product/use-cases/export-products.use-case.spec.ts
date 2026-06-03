@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { CategoryRepository } from 'app/module/category/repository/category.repository';
 import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { AVAILABLE_COLUMNS } from 'common/excel-template/types';
 import { ExportProductsUseCase } from './export-products.use-case';
@@ -12,6 +13,7 @@ describe('ExportProductsUseCase', () => {
     {
       id: 'prod-1',
       name: 'Product 1',
+      category_id: 'cat-child',
       sku: 'PROD-1',
       barcode: '123456789',
       base_price: 100000,
@@ -37,6 +39,14 @@ describe('ExportProductsUseCase', () => {
     },
   };
 
+  const mockCategoryRepository = {
+    getCategoryPathMap: jest
+      .fn()
+      .mockResolvedValue(
+        new Map([['cat-child', 'Root Category > Child Category']]),
+      ),
+  };
+
   const mockExcelService = {
     buildWorkbook: buildWorkbookMock,
   };
@@ -46,6 +56,7 @@ describe('ExportProductsUseCase', () => {
       providers: [
         ExportProductsUseCase,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: CategoryRepository, useValue: mockCategoryRepository },
         { provide: ExcelTemplateService, useValue: mockExcelService },
       ],
     }).compile();
@@ -82,7 +93,7 @@ describe('ExportProductsUseCase', () => {
       select: {
         name: true,
         sku: true,
-        category_name: true,
+        category_id: true,
         brand_name: true,
         base_price: true,
         quantity: true,
@@ -92,11 +103,17 @@ describe('ExportProductsUseCase', () => {
     });
 
     expect(buildWorkbookMock).toHaveBeenCalledWith(
-      mockProducts,
+      [
+        expect.objectContaining({
+          ...mockProducts[0],
+          category_path: 'Root Category > Child Category',
+        }),
+      ],
       expect.arrayContaining([
         expect.objectContaining({ header: 'index' }),
         AVAILABLE_COLUMNS.name,
         AVAILABLE_COLUMNS.sku,
+        AVAILABLE_COLUMNS.category_path,
         AVAILABLE_COLUMNS.base_price,
         AVAILABLE_COLUMNS.quantity,
         AVAILABLE_COLUMNS.status,

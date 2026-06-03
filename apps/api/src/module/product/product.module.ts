@@ -4,6 +4,7 @@ import { PrismaService } from 'app/database/prisma/prisma.service';
 import { TagModule } from 'app/module/tag/tag.module';
 import { TaxCategoryModule } from 'app/module/tax-category/tax-category.module';
 import { AssetsModule } from '../assets/assets.module';
+import { CategoryModule } from '../category/category.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { ProductVariantModule } from '../product-variant/product-variant.module';
 import { ProductController } from './product.controller';
@@ -24,6 +25,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
   imports: [
     ExcelTemplateModule,
     AssetsModule,
+    CategoryModule,
     TagModule,
     TaxCategoryModule,
     InventoryModule,

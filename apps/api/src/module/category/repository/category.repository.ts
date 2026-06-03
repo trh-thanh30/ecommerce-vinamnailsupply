@@ -3,6 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
+type CategoryPathNode = {
+  id: string;
+  name: string;
+  parent_id: string | null;
+};
 
 @Injectable()
 export class CategoryRepository {
@@ -184,6 +189,27 @@ export class CategoryRepository {
     });
   }
 
+  async getCategoryPathMap() {
+    const categories = await this.prisma.category.findMany({
+      where: { is_deleted: false },
+      select: {
+        id: true,
+        name: true,
+        parent_id: true,
+      },
+    });
+    const categoryMap = new Map(
+      categories.map((category) => [category.id, category]),
+    );
+
+    return new Map(
+      categories.map((category) => [
+        category.id,
+        this.categoryPath(category.id, categoryMap),
+      ]),
+    );
+  }
+
   countProducts(categoryId: string) {
     return this.prisma.product.count({
       where: { category_id: categoryId, is_deleted: false },
@@ -194,5 +220,24 @@ export class CategoryRepository {
     return this.prisma.category.count({
       where: { parent_id: categoryId, is_deleted: false },
     });
+  }
+
+  private categoryPath(
+    categoryId: string,
+    categoryMap: Map<string, CategoryPathNode>,
+  ) {
+    const names: string[] = [];
+    const seen = new Set<string>();
+    let current = categoryMap.get(categoryId);
+
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      names.unshift(current.name);
+      current = current.parent_id
+        ? categoryMap.get(current.parent_id)
+        : undefined;
+    }
+
+    return names.join(' > ');
   }
 }

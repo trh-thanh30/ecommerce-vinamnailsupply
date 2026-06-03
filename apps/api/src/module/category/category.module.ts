@@ -31,6 +31,6 @@ import { UpdateCategoryUseCase } from './use-cases/update-category.use-case';
     ReorderCategoriesUseCase,
     ExportCategoriesUseCase,
   ],
-  exports: [CategoryService],
+  exports: [CategoryService, CategoryRepository],
 })
 export class CategoryModule {}
