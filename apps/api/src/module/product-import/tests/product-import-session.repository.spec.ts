@@ -81,6 +81,10 @@ describe('ProductImportSessionRepository', () => {
       inventory: {
         upsert: jest.fn(),
       },
+      category: {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+      },
     };
 
     return { repository, client };
@@ -176,5 +180,31 @@ describe('ProductImportSessionRepository', () => {
     expect(client.product.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: ['product-1', 'product-2'] } },
     });
+  });
+
+  it('resolves a single category name even when the category is nested', async () => {
+    const { repository, client } = buildRepository();
+    const nestedCategory = {
+      id: 'category-dc-duo',
+      name: 'DC Duo',
+      parent_id: 'gel-polish-id',
+      is_deleted: false,
+    };
+    client.category.findFirst.mockResolvedValueOnce(nestedCategory);
+
+    const category = await repository.findOrCreateCategoryPath(
+      'DC Duo',
+      true,
+      client as any,
+    );
+
+    expect(category).toBe(nestedCategory);
+    expect(client.category.findFirst).toHaveBeenCalledWith({
+      where: {
+        name: { equals: 'DC Duo', mode: 'insensitive' },
+        is_deleted: false,
+      },
+    });
+    expect(client.category.create).not.toHaveBeenCalled();
   });
 });

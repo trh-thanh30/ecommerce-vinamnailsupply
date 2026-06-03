@@ -228,6 +228,16 @@ export class ProductImportSessionRepository {
     const names = this.splitPath(path);
     if (!names.length) return null;
 
+    if (names.length === 1) {
+      const existingByName = await client.category.findFirst({
+        where: {
+          name: { equals: names[0], mode: 'insensitive' },
+          is_deleted: false,
+        },
+      });
+      if (existingByName) return existingByName;
+    }
+
     let parentId: string | null = null;
     let category: Category | null = null;
 
