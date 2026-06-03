@@ -1,8 +1,8 @@
 import type { ProductImportProductDraft } from '@/app/features/product-import/api/product-import.api';
 import {
+  CheckboxField,
   TextareaField,
   TextInput,
-  CheckboxField,
 } from '@/app/views/products/components/ProductImportFields';
 import { CategoryTreePicker } from '@/app/views/products/components/product-import-dialog/CategoryTreePicker';
 import type { CategoryOption } from '@/app/views/products/components/product-import-item-utils';
@@ -148,7 +148,7 @@ export function StatusOrganizationSection({
             </div>
           )}
           <TextInput
-            label="Category Path *"
+            label="Category  *"
             value={product.category_path ?? ''}
             placeholder="Parent > Child"
             onChange={(value) => {

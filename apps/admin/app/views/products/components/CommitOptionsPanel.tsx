@@ -1,7 +1,31 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Label } from '@repo/ui/label';
+import { Button } from '@repo/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Check, ChevronDown } from 'lucide-react';
+
+type CommitMode = 'create_only' | 'upsert' | 'skip_existing';
+
+const DUPLICATE_OPTIONS: Array<{ value: CommitMode; label: string }> = [
+  { value: 'create_only', label: 'Create only' },
+  { value: 'upsert', label: 'Update existing' },
+  { value: 'skip_existing', label: 'Skip existing' },
+];
+
+function selectedDuplicateOptions(mode: CommitMode) {
+  if (mode === 'upsert') return ['create_only', 'upsert'] as CommitMode[];
+  if (mode === 'skip_existing') return ['create_only', 'skip_existing'] as CommitMode[];
+  return ['create_only'] as CommitMode[];
+}
+
+function duplicateLabel(mode: CommitMode) {
+  const selected = new Set(selectedDuplicateOptions(mode));
+  return DUPLICATE_OPTIONS.filter((option) => selected.has(option.value))
+    .map((option) => option.label)
+    .join(', ');
+}
 
 export function CommitOptionsPanel({
   mode,
@@ -14,16 +38,32 @@ export function CommitOptionsPanel({
   onCreateMissingCategoryChange,
   onDefaultTaxCategoryChange,
 }: {
-  mode: 'create_only' | 'upsert' | 'skip_existing';
+  mode: CommitMode;
   createMissingBrand: boolean;
   createMissingCategory: boolean;
   defaultTaxCategoryId: string;
   taxCategories: Array<{ id: string; name: string; code?: string; rate?: number | string }>;
-  onModeChange: (mode: 'create_only' | 'upsert' | 'skip_existing') => void;
+  onModeChange: (mode: CommitMode) => void;
   onCreateMissingBrandChange: (value: boolean) => void;
   onCreateMissingCategoryChange: (value: boolean) => void;
   onDefaultTaxCategoryChange: (value: string) => void;
 }) {
+  const selectedOptions = new Set(selectedDuplicateOptions(mode));
+
+  function handleDuplicateOptionChange(option: CommitMode) {
+    if (option === 'create_only') {
+      onModeChange('create_only');
+      return;
+    }
+
+    if (option === 'upsert') {
+      onModeChange(mode === 'upsert' ? 'create_only' : 'upsert');
+      return;
+    }
+
+    onModeChange(mode === 'skip_existing' ? 'create_only' : 'skip_existing');
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -32,16 +72,33 @@ export function CommitOptionsPanel({
       <CardContent className="grid gap-4 lg:grid-cols-[minmax(0,23rem)_minmax(0,23rem)_1fr] lg:items-end">
         <div className="space-y-1.5">
           <Label className="text-xs">Duplicate handling</Label>
-          <Select value={mode} onValueChange={onModeChange}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="create_only">Create only</SelectItem>
-              <SelectItem value="upsert">Update existing</SelectItem>
-              <SelectItem value="skip_existing">Skip existing</SelectItem>
-            </SelectContent>
-          </Select>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 w-full justify-between px-3 text-left text-xs font-normal"
+              >
+                <span className="truncate">{duplicateLabel(mode)}</span>
+                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-1">
+              {DUPLICATE_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-muted"
+                  onClick={() => handleDuplicateOptionChange(option.value)}
+                >
+                  <span className="flex h-4 w-4 items-center justify-center">
+                    {selectedOptions.has(option.value) ? <Check className="h-4 w-4" /> : null}
+                  </span>
+                  <span>{option.label}</span>
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
         </div>
         <div className="space-y-1.5">
           <Label className="text-xs">Default VAT category</Label>

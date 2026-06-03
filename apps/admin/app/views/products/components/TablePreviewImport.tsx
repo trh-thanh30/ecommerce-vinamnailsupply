@@ -162,7 +162,7 @@ export function PreviewTable({
       {
         header: 'Status',
         cell: (item) => (
-          <Badge variant={statusVariant(item.status)}>{formatImportStatus(item.status)}</Badge>
+          <Badge variant={statusVariant(item.status)}>{formatImportStatus(item)}</Badge>
         ),
       },
       {
@@ -258,7 +258,7 @@ export function PreviewTable({
                   </div>
                 </div>
                 <Badge variant={statusVariant(item.status)} className="shrink-0">
-                  {formatImportStatus(item.status)}
+                  {formatImportStatus(item)}
                 </Badge>
               </div>
 

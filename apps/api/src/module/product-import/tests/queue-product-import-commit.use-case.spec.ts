@@ -81,6 +81,7 @@ describe('QueueProductImportCommitUseCase', () => {
       mode: 'upsert',
       create_missing_brand: true,
       create_missing_category: false,
+      replace_catalog: false,
       default_tax_category_id: 'tax-id',
     };
     expect(repository.saveSession).toHaveBeenCalledWith(

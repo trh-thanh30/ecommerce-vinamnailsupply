@@ -42,8 +42,26 @@ export class CommitProductImportUseCase {
       updated: 0,
       skipped: 0,
       failed: 0,
+      archived: 0,
       issues: [],
     };
+    const committedProductIds = new Set<string>();
+    const existingMatchIds = new Set<string>();
+
+    if (dto.replace_catalog) {
+      const existingMatches =
+        await this.repository.findExistingProductImportMatches(
+          items.map((item) => ({
+            name: item.product.name,
+            sku: item.product.sku,
+            slug: item.product.slug,
+            barcode: item.product.barcode,
+          })),
+        );
+      for (const p of existingMatches) {
+        existingMatchIds.add(p.id);
+      }
+    }
 
     const taxCategory = await this.repository.getDefaultTaxCategory(
       dto.default_tax_category_id,
@@ -138,6 +156,7 @@ export class CommitProductImportUseCase {
           if (saved.action === 'created') result.created += 1;
           if (saved.action === 'updated') result.updated += 1;
           if (saved.action === 'skipped') result.skipped += 1;
+          if (saved.productId) committedProductIds.add(saved.productId);
           if (saved.action === 'failed') {
             result.failed += 1;
             result.issues.push({
@@ -174,6 +193,17 @@ export class CommitProductImportUseCase {
     }
 
     await this.assertNotCancelled(session.id);
+
+    if (dto.replace_catalog) {
+      const keptProductIds = new Set<string>([
+        ...existingMatchIds,
+        ...committedProductIds,
+      ]);
+      result.archived = await this.repository.archiveProductsOutsideCatalog(
+        Array.from(keptProductIds),
+      );
+    }
+
     await this.repository.saveSession({
       ...session,
       status: 'committed',

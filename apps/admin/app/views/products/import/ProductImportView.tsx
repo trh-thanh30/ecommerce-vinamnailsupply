@@ -26,6 +26,14 @@ import { getErrorMessage } from '@/app/views/products/utils';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/dialog';
 import { ArrowLeft, DatabaseZap, Loader2, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -45,7 +53,7 @@ export function ProductImportView() {
   const [sessionId, setSessionId] = useState<string>();
   const [mappingDraft, setMappingDraft] = useState<ProductImportColumnMapping>({});
   const [commitMode, setCommitMode] = useState<'create_only' | 'upsert' | 'skip_existing'>(
-    'create_only',
+    'upsert',
   );
   const [createMissingBrand, setCreateMissingBrand] = useState(true);
   const [createMissingCategory, setCreateMissingCategory] = useState(true);
@@ -53,6 +61,7 @@ export function ProductImportView() {
   const [editingItem, setEditingItem] = useState<ProductImportDraftItem | null>(null);
   const [displayedProgress, setDisplayedProgress] = useState(0);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
   const [uploadPanelKey, setUploadPanelKey] = useState(0);
 
   const createSession = useCreateProductImportSession();
@@ -179,7 +188,7 @@ export function ProductImportView() {
       const result = session.commit_result;
       toast.success(
         result
-          ? `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped, ${result.failed} failed`
+          ? `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped, ${result.archived ?? 0} archived, ${result.failed} failed`
           : 'Import complete',
       );
       router.push('/products');
@@ -331,6 +340,16 @@ export function ProductImportView() {
       return;
     }
 
+    setIsCommitDialogOpen(true);
+  }
+
+  async function commitSelectedWithCatalogMode(replaceCatalog: boolean) {
+    if (!sessionId || !selectedKeys.length) return;
+    if (isSavingSelection) {
+      toast.error('Please wait for product selection to finish saving');
+      return;
+    }
+
     try {
       const latestSession = (await refetchSession()).data ?? session;
       const latestSelectedKeys =
@@ -340,12 +359,14 @@ export function ProductImportView() {
 
       if (!latestSelectedKeys.length) return;
 
+      setIsCommitDialogOpen(false);
       setDisplayedProgress(0);
       await commitImport.mutateAsync({
         selected_item_keys: latestSelectedKeys,
         mode: commitMode,
         create_missing_brand: createMissingBrand,
         create_missing_category: createMissingCategory,
+        replace_catalog: replaceCatalog,
         default_tax_category_id: defaultTaxCategoryId || defaultTax?.id,
       });
     } catch (error) {
@@ -450,6 +471,63 @@ export function ProductImportView() {
         cancelText="Keep running"
         onConfirm={cancelCurrentSession}
       />
+
+      <Dialog open={isCommitDialogOpen} onOpenChange={setIsCommitDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Xác nhận import sản phẩm</DialogTitle>
+            <DialogDescription>
+              Chọn cách xử lý catalog trước khi hệ thống commit các sản phẩm đã chọn.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 text-sm text-muted-foreground">
+            <div className="rounded-md border bg-muted/30 p-3">
+              <div className="font-medium text-foreground">Chỉ import sản phẩm trong file</div>
+              <p className="mt-1">
+                Hệ thống sẽ tạo mới hoặc cập nhật {selectedKeys.length} sản phẩm đã chọn. Các sản
+                phẩm hiện có nhưng không nằm trong file sẽ được giữ nguyên.
+              </p>
+            </div>
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900">
+              <div className="font-medium">Thay thế catalog bằng file này</div>
+              <p className="mt-1">
+                Hệ thống sẽ tạo mới hoặc cập nhật các sản phẩm đã chọn, sau đó xóa mềm những sản
+                phẩm hiện có nhưng không nằm trong file Excel này. Các sản phẩm bị xóa mềm sẽ không
+                hiển thị trên website và không bị xóa vĩnh viễn.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsCommitDialogOpen(false)}
+              disabled={commitImport.isPending || isSessionCommitting}
+            >
+              Hủy
+            </Button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => commitSelectedWithCatalogMode(false)}
+                disabled={commitImport.isPending || isSessionCommitting}
+              >
+                Chỉ import
+              </Button>
+              <Button
+                type="button"
+                onClick={() => commitSelectedWithCatalogMode(true)}
+                disabled={commitImport.isPending || isSessionCommitting}
+              >
+                Thay thế catalog
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {session && session.status !== 'cancelled' && (
         <>

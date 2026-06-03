@@ -57,10 +57,11 @@ export type ProductImportProductDraft = {
   is_big_size?: boolean;
   is_flammable?: boolean;
   no_free_shipping?: boolean;
-  status?: 'ACTIVE' | 'INACTIVE' | 'DRAFT';
+  status?: 'ACTIVE' | 'INACTIVE' | 'DRAFT' | 'ARCHIVED';
   is_featured?: boolean;
   is_tracking?: boolean;
   min_quantity?: number;
+  warehouse_loc?: string;
   images: string[];
   tag_ids?: string[];
   tags: string[];
@@ -105,6 +106,7 @@ export type ProductImportCommitPayload = {
   mode: 'create_only' | 'upsert' | 'skip_existing';
   create_missing_brand: boolean;
   create_missing_category: boolean;
+  replace_catalog?: boolean;
   default_tax_category_id?: string;
 };
 
@@ -113,6 +115,7 @@ export type ProductImportCommitResult = {
   updated: number;
   skipped: number;
   failed: number;
+  archived: number;
   issues: ProductImportIssue[];
 };
 

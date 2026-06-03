@@ -1405,3 +1405,24 @@ model ActivityLog {
   @@index([created_at])
   @@map("activity_log")
 }
+
+model ProductImportSession {
+  id             String   @id @db.VarChar(255)
+  file_name      String
+  raw_file_name  String
+  status         String
+  progress       Int      @default(0)
+  error          String?
+  headers        Json
+  mapping        Json
+  rows           Json
+  items          Json
+  summary        Json
+  commit_options Json?
+  commit_result  Json?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  @@map("product_import_session")
+}
+

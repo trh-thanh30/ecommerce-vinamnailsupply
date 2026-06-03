@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { storageConfig } from 'app/config';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { AssetsModule } from '../assets/assets.module';
 import { ProductModule } from '../product/product.module';
@@ -11,6 +12,7 @@ import { ProductImportService } from './product-import.service';
 import { ProductImportSessionRepository } from './repository/product-import-session.repository';
 import { AssignProductImportSkusUseCase } from './use-cases/assign-product-import-skus.use-case';
 import { CancelProductImportSessionUseCase } from './use-cases/cancel-product-import-session.use-case';
+import { ProductImportCleanupService } from './product-import-cleanup.service';
 import { CommitProductImportUseCase } from './use-cases/commit-product-import.use-case';
 import { ConvertProductImportImagesUseCase } from './use-cases/convert-product-import-images.use-case';
 import { CreateProductImportSessionUseCase } from './use-cases/create-product-import-session.use-case';
@@ -30,6 +32,7 @@ import { ProductImportValidator } from './validators/product-import.validator';
     AssetsModule,
     ProductModule,
     ConfigModule.forFeature(productImportConfig),
+    ConfigModule.forFeature(storageConfig),
     BullModule.registerQueue({ name: 'product-import' }),
   ],
   providers: [
@@ -50,6 +53,7 @@ import { ProductImportValidator } from './validators/product-import.validator';
     UpdateProductImportSelectionUseCase,
     CommitProductImportUseCase,
     DeleteProductImportSessionUseCase,
+    ProductImportCleanupService,
   ],
   exports: [
     ProductImportService,

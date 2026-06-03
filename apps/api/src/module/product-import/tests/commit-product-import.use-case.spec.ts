@@ -26,7 +26,7 @@ function validItem(overrides: Record<string, unknown> = {}) {
 
 function buildUseCase(
   items = [validItem()],
-  savedResult = { action: 'created' as const },
+  savedResult = { action: 'created' as const, productId: 'product-id' },
 ) {
   const repository = {
     getSession: jest.fn().mockResolvedValue({
@@ -43,6 +43,8 @@ function buildUseCase(
       .fn()
       .mockResolvedValue({ id: 'category-id', name: 'Nails' }),
     createProductWithVariants: jest.fn().mockResolvedValue(savedResult),
+    findExistingProductImportMatches: jest.fn().mockResolvedValue([]),
+    archiveProductsOutsideCatalog: jest.fn().mockResolvedValue(2),
     saveSession: jest.fn(),
   };
   const convertImages = {
@@ -105,6 +107,67 @@ describe('CommitProductImportUseCase', () => {
       expect.objectContaining({ status: 'committed', progress: 100 }),
     );
     expect(result).toMatchObject({ created: 1, failed: 0 });
+  });
+
+  it('archives products outside the committed import when replacing the catalog', async () => {
+    const { useCase, repository } = buildUseCase();
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'upsert',
+      create_missing_brand: true,
+      create_missing_category: true,
+      replace_catalog: true,
+    });
+
+    expect(repository.archiveProductsOutsideCatalog).toHaveBeenCalledWith([
+      'product-id',
+    ]);
+    expect(result).toMatchObject({ created: 1, archived: 2, failed: 0 });
+  });
+
+  it('runs catalog replacement even when selected imports fail', async () => {
+    const { useCase, repository } = buildUseCase([validItem()], {
+      action: 'failed' as const,
+      field: 'sku',
+      message: 'Product conflicts',
+    });
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+      replace_catalog: true,
+    });
+
+    expect(repository.archiveProductsOutsideCatalog).toHaveBeenCalled();
+    expect(result).toMatchObject({ failed: 1, archived: 2 });
+  });
+
+  it('keeps matching existing products for selected items even if their import fails', async () => {
+    const { useCase, repository } = buildUseCase([validItem()], {
+      action: 'failed' as const,
+      field: 'sku',
+      message: 'Product conflicts',
+    });
+
+    repository.findExistingProductImportMatches.mockResolvedValueOnce([
+      { id: 'existing-product-id', name: 'Product 1', sku: 'SKU000001' },
+    ]);
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+      replace_catalog: true,
+    });
+
+    expect(repository.archiveProductsOutsideCatalog).toHaveBeenCalledWith([
+      'existing-product-id',
+    ]);
+    expect(result).toMatchObject({ failed: 1, archived: 2 });
   });
 
   it('spreads commit progress across the selected item range', async () => {

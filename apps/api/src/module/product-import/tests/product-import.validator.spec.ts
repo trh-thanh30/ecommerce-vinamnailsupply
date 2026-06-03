@@ -30,9 +30,15 @@ describe('ProductImportValidator', () => {
     existingVariantSkus?: string[];
   } = {}) {
     const repository = {
-      findExistingProductSkus: jest
-        .fn()
-        .mockResolvedValue(new Set(existingProductSkus)),
+      findExistingProductImportMatches: jest.fn().mockResolvedValue(
+        existingProductSkus.map((sku) => ({
+          id: `product-${sku}`,
+          name: `Product ${sku}`,
+          sku,
+          slug: `product-${sku.toLowerCase()}`,
+          barcode: null,
+        })),
+      ),
       findExistingVariantSkus: jest
         .fn()
         .mockResolvedValue(new Set(existingVariantSkus)),
@@ -94,18 +100,44 @@ describe('ProductImportValidator', () => {
       }),
     ] as any);
 
-    expect(repository.findExistingProductSkus).toHaveBeenCalledWith(['SKU-1']);
+    expect(repository.findExistingProductImportMatches).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'Product 1', sku: 'SKU-1' }),
+    ]);
     expect(repository.findExistingVariantSkus).toHaveBeenCalledWith(['VAR-1']);
     expect(result.status).toBe('warning');
     expect(result.selected).toBe(true);
     expect(result.warnings).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ code: 'missing_category' }),
-        expect.objectContaining({ code: 'existing_product_sku' }),
+        expect.objectContaining({ code: 'existing_product', field: 'sku' }),
         expect.objectContaining({ code: 'existing_variant_sku' }),
         expect.objectContaining({ code: 'missing_variant_price' }),
       ]),
     );
+  });
+
+  it('marks products that already exist by name as warnings', async () => {
+    const { validator, repository } = buildValidator();
+    repository.findExistingProductImportMatches.mockResolvedValueOnce([
+      {
+        id: 'product-id',
+        name: 'Product 1',
+        sku: null,
+        slug: 'product-1',
+        barcode: null,
+      },
+    ]);
+
+    const [result] = await validator.validate([item()] as any);
+
+    expect(result.status).toBe('warning');
+    expect(result.warnings).toEqual([
+      expect.objectContaining({
+        code: 'existing_product',
+        field: 'name',
+        message: expect.stringContaining('Already exists in database'),
+      }),
+    ]);
   });
 
   it('reports duplicate SKUs inside the import file', async () => {

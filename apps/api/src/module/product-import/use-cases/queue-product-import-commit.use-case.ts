@@ -28,6 +28,7 @@ export class QueueProductImportCommitUseCase {
       mode: dto.mode ?? 'create_only',
       create_missing_brand: dto.create_missing_brand ?? false,
       create_missing_category: dto.create_missing_category ?? false,
+      replace_catalog: dto.replace_catalog ?? false,
       default_tax_category_id: dto.default_tax_category_id,
     };
     const selected = new Set(commitOptions.selected_item_keys);

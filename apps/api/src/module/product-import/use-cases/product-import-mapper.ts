@@ -18,11 +18,13 @@ export class ProductImportMapper {
       name: pick('title', 'name', 'product_name'),
       slug: pick('slug', 'handle'),
       sku: pick('sku'),
+      barcode: pick('barcode'),
       brand_name: pick('vendor', 'brand', 'brand_name'),
       category_path: pick(
         'category',
         'categories',
         'category_path',
+        'category_name',
         'product_type',
       ),
       description: pick('description_html', 'description'),
@@ -32,6 +34,21 @@ export class ProductImportMapper {
       wholesale_price: pick('wholesale_price'),
       cost_price: pick('cost_price'),
       quantity: pick('quantity', 'stock', 'inventory_stock'),
+      weight: pick('weight'),
+      is_physical: pick('is_physical'),
+      length: pick('length'),
+      width: pick('width'),
+      height: pick('height'),
+      parcel_type: pick('parcel_type'),
+      is_liquid: pick('is_liquid'),
+      is_big_size: pick('is_big_size'),
+      is_flammable: pick('is_flammable'),
+      no_free_shipping: pick('no_free_shipping'),
+      status: pick('status'),
+      is_featured: pick('is_featured'),
+      is_tracking: pick('inventory_is_tracking', 'is_tracking'),
+      min_quantity: pick('inventory_min_quantity', 'min_quantity'),
+      warehouse_loc: pick('warehouse_loc'),
       main_image: pick('main_image', 'image', 'image_url'),
       gallery_images: pick('gallery_images', 'images'),
       tags: pick('tags'),
@@ -71,6 +88,7 @@ export class ProductImportMapper {
         name: this.readText(row, mapping.name),
         slug: this.read(row, mapping.slug) || undefined,
         sku: this.read(row, mapping.sku) || undefined,
+        barcode: this.read(row, mapping.barcode) || undefined,
         brand_name: this.readText(row, mapping.brand_name) || undefined,
         category_path: this.readText(row, mapping.category_path) || undefined,
         description:
@@ -86,6 +104,23 @@ export class ProductImportMapper {
         wholesale_price: this.toNumber(this.read(row, mapping.wholesale_price)),
         cost_price: this.toNumber(this.read(row, mapping.cost_price)),
         quantity: this.toInt(this.read(row, mapping.quantity)),
+        weight: this.toNumber(this.read(row, mapping.weight)),
+        is_physical: this.toBoolean(this.read(row, mapping.is_physical)),
+        length: this.toNumber(this.read(row, mapping.length)),
+        width: this.toNumber(this.read(row, mapping.width)),
+        height: this.toNumber(this.read(row, mapping.height)),
+        parcel_type: this.toParcelType(this.read(row, mapping.parcel_type)),
+        is_liquid: this.toBoolean(this.read(row, mapping.is_liquid)),
+        is_big_size: this.toBoolean(this.read(row, mapping.is_big_size)),
+        is_flammable: this.toBoolean(this.read(row, mapping.is_flammable)),
+        no_free_shipping: this.toBoolean(
+          this.read(row, mapping.no_free_shipping),
+        ),
+        status: this.toProductStatus(this.read(row, mapping.status)),
+        is_featured: this.toBoolean(this.read(row, mapping.is_featured)),
+        is_tracking: this.toBoolean(this.read(row, mapping.is_tracking)),
+        min_quantity: this.toInt(this.read(row, mapping.min_quantity)),
+        warehouse_loc: this.readText(row, mapping.warehouse_loc) || undefined,
         images: this.imageList(
           this.read(row, mapping.main_image),
           this.read(row, mapping.gallery_images),
@@ -206,7 +241,8 @@ export class ProductImportMapper {
 
   private read(row: ProductImportRawRow, column?: string) {
     if (!column) return '';
-    return row.values[column]?.trim() ?? '';
+    const value = row.values[column]?.trim() ?? '';
+    return this.isEmptyPlaceholder(value) ? '' : value;
   }
 
   private readText(
@@ -285,6 +321,49 @@ export class ProductImportMapper {
   private toInt(value: string) {
     const numeric = this.toNumber(value);
     return numeric === undefined ? undefined : Math.max(0, Math.floor(numeric));
+  }
+
+  private toBoolean(value: string) {
+    if (!value || value === '—') return undefined;
+    const normalized = value.trim().toLowerCase();
+    if (['true', 'yes', 'y', '1'].includes(normalized)) return true;
+    if (['false', 'no', 'n', '0'].includes(normalized)) return false;
+    return undefined;
+  }
+
+  private toParcelType(
+    value: string,
+  ): 'LETTER' | 'LARGE_LETTER' | 'SMALL_PARCEL' | undefined {
+    if (!value || value === '—') return undefined;
+    const normalized = value.trim().toUpperCase();
+    if (
+      normalized === 'LETTER' ||
+      normalized === 'LARGE_LETTER' ||
+      normalized === 'SMALL_PARCEL'
+    ) {
+      return normalized;
+    }
+    return undefined;
+  }
+
+  private toProductStatus(
+    value: string,
+  ): 'ACTIVE' | 'INACTIVE' | 'DRAFT' | 'ARCHIVED' | undefined {
+    if (!value || value === '—') return undefined;
+    const normalized = value.trim().toUpperCase();
+    if (
+      normalized === 'ACTIVE' ||
+      normalized === 'INACTIVE' ||
+      normalized === 'DRAFT' ||
+      normalized === 'ARCHIVED'
+    ) {
+      return normalized;
+    }
+    return undefined;
+  }
+
+  private isEmptyPlaceholder(value: string) {
+    return ['—', '-', 'n/a', 'na', 'null'].includes(value.toLowerCase());
   }
 
   private list(value: string) {
