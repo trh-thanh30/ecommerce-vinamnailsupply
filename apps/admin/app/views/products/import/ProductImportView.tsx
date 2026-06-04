@@ -92,6 +92,10 @@ export function ProductImportView() {
   const sessionProgress = Math.max(0, Math.min(100, Math.round(session?.progress ?? 0)));
   const visibleProgress =
     isSessionWorking || isSessionComplete ? displayedProgress : sessionProgress;
+  const commitEtaLabel = useMemo(
+    () => getCommitEtaLabel(session, visibleProgress),
+    [session, visibleProgress],
+  );
   const commitActionLabel =
     commitMode === 'upsert'
       ? 'Create/update products'
@@ -178,7 +182,9 @@ export function ProductImportView() {
           : session.status === 'queued'
             ? 'Queued import file'
             : 'Processing import file';
-      processingToastIdRef.current = toast.loading(`${label}... ${visibleProgress}%`, {
+      const etaText =
+        session.status === 'committing' ? ` · ${commitEtaLabel ?? 'estimating time left'}` : '';
+      processingToastIdRef.current = toast.loading(`${label}... ${visibleProgress}%${etaText}`, {
         id: processingToastIdRef.current,
         duration: Infinity,
       });
@@ -241,7 +247,7 @@ export function ProductImportView() {
       window.sessionStorage.removeItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY);
       toast.success('Import cancelled');
     }
-  }, [router, scrollToOffsetY, session, sessionId, toast, visibleProgress]);
+  }, [commitEtaLabel, router, scrollToOffsetY, session, sessionId, toast, visibleProgress]);
 
   useEffect(() => {
     if (!session) {
@@ -483,7 +489,11 @@ export function ProductImportView() {
         isPending={createSession.isPending || isSessionWorking}
         isProcessing={isSessionProcessing || isSessionCommitting}
         processingLabel={
-          isSessionCommitting ? `Import commit is running... ${visibleProgress}%` : undefined
+          isSessionCommitting
+            ? `Import commit is running... ${visibleProgress}%${
+                commitEtaLabel ? ` · ${commitEtaLabel}` : ''
+              }`
+            : undefined
         }
         disabledMessage={
           isSessionCommitting
@@ -498,7 +508,12 @@ export function ProductImportView() {
 
       {isSessionCommitting ? (
         <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-          <div className="font-medium">Import is running in the background</div>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="font-medium">Import is running in the background</div>
+            <div className="text-xs font-medium uppercase text-blue-700">
+              {commitEtaLabel ?? 'Estimating time left'}
+            </div>
+          </div>
           <p className="mt-1">
             You can leave this page and the commit will continue. Return to this import session to
             check progress, or use Cancel import to stop it intentionally.
@@ -697,4 +712,35 @@ function getInitialDisplayedProgress(session: ProductImportSession, sessionProgr
   if (session.status === 'ready' || session.status === 'committed') return 100;
   if (session.status === 'failed') return 100;
   return sessionProgress;
+}
+
+function getCommitEtaLabel(session: ProductImportSession | undefined, progress: number) {
+  const seconds = getCommitEtaSeconds(session, progress);
+  if (!seconds) return undefined;
+  return `${formatDuration(seconds)} left`;
+}
+
+function getCommitEtaSeconds(session: ProductImportSession | undefined, progress: number) {
+  if (session?.status !== 'committing' || !session.commit_started_at) return undefined;
+
+  const startedAt = Date.parse(session.commit_started_at);
+  if (!Number.isFinite(startedAt)) return undefined;
+
+  const elapsedSeconds = Math.max(0, (Date.now() - startedAt) / 1000);
+  const effectiveProgress = Math.max(0, Math.min(99, progress));
+  if (elapsedSeconds < 8 || effectiveProgress < 8) return undefined;
+
+  return Math.max(1, Math.round((elapsedSeconds * (100 - effectiveProgress)) / effectiveProgress));
+}
+
+function formatDuration(totalSeconds: number) {
+  const seconds = Math.max(1, Math.round(totalSeconds));
+  if (seconds < 60) return `~${seconds}s`;
+
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `~${minutes}m`;
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return remainingMinutes ? `~${hours}h ${remainingMinutes}m` : `~${hours}h`;
 }

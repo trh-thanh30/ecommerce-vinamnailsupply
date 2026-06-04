@@ -18,6 +18,10 @@ function session(overrides: Record<string, unknown> = {}) {
 }
 
 describe('QueueProductImportCommitUseCase', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   function buildUseCase(currentSession = session()) {
     const repository = {
       getSession: jest.fn().mockResolvedValue(currentSession),
@@ -67,6 +71,7 @@ describe('QueueProductImportCommitUseCase', () => {
 
   it('marks the session committing and enqueues a commit job', async () => {
     const { useCase, repository, queue } = buildUseCase();
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-04T10:00:00.000Z'));
 
     const result = await useCase.execute('session-id', {
       selected_item_keys: ['item-1'],
@@ -83,6 +88,7 @@ describe('QueueProductImportCommitUseCase', () => {
       create_missing_category: false,
       replace_catalog: false,
       default_tax_category_id: 'tax-id',
+      commit_started_at: '2026-06-04T10:00:00.000Z',
     };
     expect(repository.saveSession).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -91,6 +97,8 @@ describe('QueueProductImportCommitUseCase', () => {
         error: undefined,
         commit_options: commitOptions,
         commit_result: undefined,
+        commit_started_at: '2026-06-04T10:00:00.000Z',
+        updated_at: '2026-06-04T10:00:00.000Z',
       }),
     );
     expect(queue.add).toHaveBeenCalledWith(
@@ -105,6 +113,7 @@ describe('QueueProductImportCommitUseCase', () => {
     expect(result).toMatchObject({
       status: 'committing',
       commit_options: commitOptions,
+      commit_started_at: '2026-06-04T10:00:00.000Z',
     });
   });
 });

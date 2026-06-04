@@ -154,6 +154,7 @@ export type ProductImportSession = {
   summary: ProductImportSummary;
   commit_options?: ProductImportCommitOptions;
   commit_result?: ProductImportCommitResult;
+  commit_started_at?: string;
 };
 
 export type ProductImportSummary = {
@@ -172,6 +173,7 @@ export type ProductImportCommitOptions = {
   create_missing_category: boolean;
   replace_catalog?: boolean;
   default_tax_category_id?: string;
+  commit_started_at?: string;
 };
 
 export type ProductImportCommitResult = {

@@ -46,6 +46,7 @@ function buildUseCase(
     findExistingProductImportMatches: jest.fn().mockResolvedValue([]),
     archiveProductsOutsideCatalog: jest.fn().mockResolvedValue(2),
     saveSession: jest.fn(),
+    updateSessionProgress: jest.fn(),
   };
   const convertImages = {
     execute: jest.fn((item) => Promise.resolve({ item, issues: [] })),
@@ -171,7 +172,7 @@ describe('CommitProductImportUseCase', () => {
     expect(result).toMatchObject({ failed: 1, archived: 2 });
   });
 
-  it('spreads commit progress across the selected item range', async () => {
+  it('persists lightweight commit progress instead of saving the full session payload', async () => {
     const items = [
       validItem({
         key: 'item-1',
@@ -195,20 +196,62 @@ describe('CommitProductImportUseCase', () => {
       create_missing_category: true,
     });
 
-    expect(repository.saveSession).toHaveBeenCalledWith(
+    expect(repository.updateSessionProgress).toHaveBeenCalledWith(
+      'session-id',
       expect.objectContaining({ status: 'committing', progress: 8 }),
     );
-    expect(repository.saveSession).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'committing', progress: 35 }),
-    );
-    expect(repository.saveSession).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'committing', progress: 63 }),
-    );
-    expect(repository.saveSession).toHaveBeenCalledWith(
+    expect(repository.updateSessionProgress).toHaveBeenCalledWith(
+      'session-id',
       expect.objectContaining({ status: 'committing', progress: 90 }),
     );
     expect(repository.saveSession).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'committed', progress: 100 }),
+    );
+    expect(repository.saveSession).not.toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'committing' }),
+    );
+  });
+
+  it('throttles commit progress persistence for larger imports', async () => {
+    const items = Array.from({ length: 25 }, (_, index) =>
+      validItem({
+        key: `item-${index + 1}`,
+        product: {
+          ...validItem().product,
+          name: `Product ${index + 1}`,
+          sku: `SKU${String(index + 1).padStart(6, '0')}`,
+        },
+      }),
+    );
+    const { useCase, repository } = buildUseCase(items);
+
+    await useCase.execute('session-id', {
+      selected_item_keys: items.map((item) => item.key),
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(repository.updateSessionProgress).toHaveBeenCalledTimes(4);
+    expect(repository.updateSessionProgress).toHaveBeenNthCalledWith(
+      1,
+      'session-id',
+      expect.objectContaining({ status: 'committing', progress: 8 }),
+    );
+    expect(repository.updateSessionProgress).toHaveBeenNthCalledWith(
+      2,
+      'session-id',
+      expect.objectContaining({ status: 'committing', progress: 41 }),
+    );
+    expect(repository.updateSessionProgress).toHaveBeenNthCalledWith(
+      3,
+      'session-id',
+      expect.objectContaining({ status: 'committing', progress: 74 }),
+    );
+    expect(repository.updateSessionProgress).toHaveBeenNthCalledWith(
+      4,
+      'session-id',
+      expect.objectContaining({ status: 'committing', progress: 90 }),
     );
   });
 

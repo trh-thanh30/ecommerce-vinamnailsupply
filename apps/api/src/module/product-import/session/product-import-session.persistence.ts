@@ -150,6 +150,7 @@ const commitOptionsSchema = z.object({
   create_missing_category: z.boolean(),
   replace_catalog: z.boolean().optional(),
   default_tax_category_id: z.string().optional(),
+  commit_started_at: z.string().optional(),
 });
 
 const commitResultSchema = z.object({
@@ -214,6 +215,7 @@ export function toProductImportSession(
     summary: parsed.data.summary,
     commit_options: parsed.data.commit_options,
     commit_result: parsed.data.commit_result,
+    commit_started_at: parsed.data.commit_options?.commit_started_at,
     created_at: record.created_at.toISOString(),
     updated_at: record.updated_at.toISOString(),
   };

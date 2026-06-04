@@ -11,6 +11,8 @@ import {
 import { ConvertProductImportImagesUseCase } from './convert-product-import-images.use-case';
 import { ProductImportCancelledError } from './product-import-cancelled.error';
 
+const COMMIT_PROGRESS_UPDATE_INTERVAL = 10;
+
 @Injectable()
 export class CommitProductImportUseCase {
   constructor(
@@ -74,12 +76,10 @@ export class CommitProductImportUseCase {
       );
     }
 
-    await this.sessionRepository.saveSession({
-      ...session,
+    await this.sessionRepository.updateSessionProgress(session.id, {
       status: 'committing',
       progress: 8,
       error: undefined,
-      updated_at: new Date().toISOString(),
     });
 
     for (const [index, item] of items.entries()) {
@@ -187,13 +187,14 @@ export class CommitProductImportUseCase {
         });
       }
 
-      await this.sessionRepository.saveSession({
-        ...session,
-        status: 'committing',
-        progress: this.commitProgress(index + 1, items.length),
-        error: undefined,
-        updated_at: new Date().toISOString(),
-      });
+      const committedItemCount = index + 1;
+      if (this.shouldPersistCommitProgress(committedItemCount, items.length)) {
+        await this.sessionRepository.updateSessionProgress(session.id, {
+          status: 'committing',
+          progress: this.commitProgress(committedItemCount, items.length),
+          error: undefined,
+        });
+      }
     }
 
     await this.assertNotCancelled(session.id);
@@ -252,6 +253,10 @@ export class CommitProductImportUseCase {
         Math.round(commitStart + (done / total) * (commitEnd - commitStart)),
       ),
     );
+  }
+
+  private shouldPersistCommitProgress(done: number, total: number) {
+    return done === total || done % COMMIT_PROGRESS_UPDATE_INTERVAL === 0;
   }
 
   private async withGeneratedProductSku(

@@ -10,6 +10,13 @@ import {
   toProductImportSessionPersistence,
 } from './product-import-session.persistence';
 
+type ProductImportSessionProgressUpdate = Pick<
+  ProductImportSession,
+  'progress' | 'status'
+> & {
+  error?: ProductImportSession['error'];
+};
+
 @Injectable()
 export class ProductImportSessionRepository {
   private readonly importsRoot: string;
@@ -47,6 +54,21 @@ export class ProductImportSessionRepository {
       create: data,
       update: {
         ...data,
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  async updateSessionProgress(
+    sessionId: string,
+    update: ProductImportSessionProgressUpdate,
+  ) {
+    await this.prisma.productImportSession.update({
+      where: { id: sessionId },
+      data: {
+        status: update.status,
+        progress: update.progress,
+        error: update.error ?? null,
         updated_at: new Date(),
       },
     });

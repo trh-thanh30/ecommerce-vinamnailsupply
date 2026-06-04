@@ -99,6 +99,7 @@ export type ProductImportSession = {
   };
   commit_options?: ProductImportCommitPayload;
   commit_result?: ProductImportCommitResult;
+  commit_started_at?: string;
 };
 
 export type ProductImportCommitPayload = {
@@ -108,6 +109,7 @@ export type ProductImportCommitPayload = {
   create_missing_category: boolean;
   replace_catalog?: boolean;
   default_tax_category_id?: string;
+  commit_started_at?: string;
 };
 
 export type ProductImportCommitResult = {

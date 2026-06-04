@@ -97,6 +97,23 @@ describe('product import session persistence mapper', () => {
     expect(decoded.commit_result).toBeUndefined();
   });
 
+  it('exposes commit start time from stored commit options', () => {
+    const decoded = toProductImportSession(
+      record({
+        commit_options: {
+          selected_item_keys: ['item-1'],
+          mode: 'upsert',
+          create_missing_brand: true,
+          create_missing_category: true,
+          replace_catalog: false,
+          commit_started_at: '2026-06-04T10:00:00.000Z',
+        },
+      }),
+    );
+
+    expect(decoded.commit_started_at).toBe('2026-06-04T10:00:00.000Z');
+  });
+
   it('rejects corrupted stored JSON instead of returning an invalid session', () => {
     expect(() =>
       toProductImportSession(
