@@ -11,6 +11,8 @@ interface PaymentOption {
   icons?: PaymentMethodIcon[];
 }
 
+const PAYMENT_DISABLED = true;
+
 const paymentOptions: PaymentOption[] = [
   {
     id: 'STRIPE',
@@ -25,6 +27,8 @@ const paymentOptions: PaymentOption[] = [
     icons: [],
   },
 ];
+
+const availablePaymentOptions = paymentOptions.filter(() => !PAYMENT_DISABLED);
 
 function StripePaymentField() {
   const stripe = useStripe();
@@ -86,19 +90,28 @@ export default function PaymentSection({
       </div>
 
       <div className="space-y-4">
-        {paymentOptions.map((option) => (
-          <React.Fragment key={option.id}>
-            <ToggleCard
-              id={option.id}
-              title={option.title}
-              description={option.description}
-              icons={option.icons}
-              isSelected={selectedMethod === option.id}
-              onSelect={onSelect}
-            />
-            {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && <StripePaymentField />}
-          </React.Fragment>
-        ))}
+        {PAYMENT_DISABLED ? (
+          <div className="border border-amber-200 bg-amber-50 px-5 py-4">
+            <p className="text-xs font-semibold uppercase tracking-widest text-amber-900">
+              Payments are currently disabled.
+            </p>
+            <p className="mt-2 text-sm text-amber-800">Please contact support to place an order.</p>
+          </div>
+        ) : (
+          availablePaymentOptions.map((option) => (
+            <React.Fragment key={option.id}>
+              <ToggleCard
+                id={option.id}
+                title={option.title}
+                description={option.description}
+                icons={option.icons}
+                isSelected={selectedMethod === option.id}
+                onSelect={onSelect}
+              />
+              {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && <StripePaymentField />}
+            </React.Fragment>
+          ))
+        )}
       </div>
 
       {error && (

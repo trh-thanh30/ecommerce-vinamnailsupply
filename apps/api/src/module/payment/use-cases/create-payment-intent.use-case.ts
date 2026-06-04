@@ -20,6 +20,7 @@ import { FulfillPaidOrderUseCase } from './fulfill-paid-order.use-case';
 @Injectable()
 export class CreatePaymentIntentUseCase {
   private static readonly RETRY_PAYMENT_WINDOW_MS = 24 * 60 * 60 * 1000;
+  private static readonly PAYMENT_DISABLED = true;
 
   constructor(
     private readonly paymentRepository: PaymentRepository,
@@ -46,6 +47,12 @@ export class CreatePaymentIntentUseCase {
       | undefined;
 
     await this.checkoutStateUseCase.syncGuestCustomerProfile(customerId, dto);
+
+    if (CreatePaymentIntentUseCase.PAYMENT_DISABLED) {
+      throw new BadRequestError(
+        'Payments are currently disabled. Please contact support.',
+      );
+    }
 
     if (orderId) {
       const order = await this.paymentRepository.findOrderForRetry(

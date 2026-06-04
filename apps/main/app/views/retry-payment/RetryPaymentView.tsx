@@ -34,7 +34,8 @@ import { getVatLabel, toast } from '@repo/shared';
 
 const stripePublicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
 const isValidKey = stripePublicKey?.startsWith('pk_');
-const stripePromise = isValidKey ? loadStripe(stripePublicKey!) : null;
+const PAYMENT_DISABLED = true;
+const stripePromise = !PAYMENT_DISABLED && isValidKey ? loadStripe(stripePublicKey!) : null;
 
 function RetryPaymentForm({
   orderId,
@@ -318,6 +319,24 @@ export default function RetryPaymentView() {
               not need a retry payment flow.
             </>
           )}
+        </p>
+        <button
+          onClick={() => router.push('/profile/orders')}
+          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-semibold cursor-pointer hover:bg-primary-500 transition-all"
+        >
+          Back to Orders
+        </button>
+      </div>
+    );
+  }
+
+  if (PAYMENT_DISABLED) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center py-20 space-y-4 px-4 text-center">
+        <AlertCircle className="w-12 h-12 text-amber-400" />
+        <h2 className="text-lg font-semibold text-zinc-900">Payments Unavailable</h2>
+        <p className="max-w-md text-sm text-zinc-500">
+          Payments are currently disabled. Please contact support for this order.
         </p>
         <button
           onClick={() => router.push('/profile/orders')}

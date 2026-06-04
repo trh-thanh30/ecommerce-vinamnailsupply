@@ -42,6 +42,8 @@ interface CheckoutFormContentProps {
   onSetSuccess: (orderCode: string) => void;
 }
 
+const PAYMENT_DISABLED = true;
+
 export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormContentProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -238,6 +240,11 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   });
 
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
+    if (PAYMENT_DISABLED) {
+      toast.error('Payments are currently disabled. Please contact support.');
+      return;
+    }
+
     // 1. Validate loyalty points minimum before proceeding
     const minPoints = loyaltyData?.setting.min_points_to_redeem ?? 0;
     if (canUseLoyalty && loyaltyPoints > 0 && loyaltyPoints < minPoints) {
@@ -425,7 +432,11 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     previewData?.totalAmount ??
     Math.max(0, getSelectedTotalPrice() - appliedCouponDiscount - localLoyaltyDiscount);
   const isPlaceOrderDisabled =
-    isSubmitting || !paymentMethod || (paymentMethod === 'STRIPE' && !stripe) || !confirmOrder;
+    PAYMENT_DISABLED ||
+    isSubmitting ||
+    !paymentMethod ||
+    (paymentMethod === 'STRIPE' && !stripe) ||
+    !confirmOrder;
 
   const renderPlaceOrderButton = (className = '') => (
     <button
