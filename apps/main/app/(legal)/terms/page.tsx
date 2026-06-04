@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LegalContactDetails } from '../components/LegalContactDetails';
 
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
-  description: 'Terms and conditions for using and purchasing from MoonShine - Gel & Nails.',
+  description: 'Terms and conditions for using and purchasing from Vinam Nails Supply.',
 };
 
 export default function TermsPage() {
@@ -20,7 +21,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-xl font-semibold text-zinc-950">Introduction</h2>
             <p className="mt-3">
-              The MoonShine - Gel & Nails website is operated for the sale of professional nail and
+              The Vinam Nails Supply website is operated for the sale of professional nail and
               beauty supplies. Our contact details are available on the Contact page and in the
               policies linked from this website.
             </p>
@@ -189,8 +190,8 @@ export default function TermsPage() {
             </p>
             <p className="mt-3">
               Nothing in these Terms & Conditions grants you a licence to use any trade mark,
-              service mark, or branding belonging to MoonShine - Gel & Nails or any third-party
-              brand shown on the website.
+              service mark, or branding belonging to Vinam Nails Supply or any third-party brand
+              shown on the website.
             </p>
           </section>
 
@@ -216,7 +217,7 @@ export default function TermsPage() {
               updated terms.
             </p>
             <p className="mt-3">
-              These Terms & Conditions form the agreement between you and MoonShine - Gel & Nails in
+              These Terms & Conditions form the agreement between you and Vinam Nails Supply in
               relation to website use and purchases, to the exclusion of other terms proposed by you
               unless we agree otherwise in writing.
             </p>
@@ -233,12 +234,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-zinc-950">Contact</h2>
-            <div className="mt-3 rounded-lg border border-zinc-200 p-5">
-              <p className="font-semibold text-zinc-950">MoonShine - Gel & Nails</p>
-              <p>Email: vinamsupply@gmail.com</p>
-              <p>Phone: +44 7727 630150</p>
-              <p>Address: Regent Street, Liverpool, United Kingdom, L3 7BN</p>
-            </div>
+            <LegalContactDetails />
           </section>
         </div>
       </div>

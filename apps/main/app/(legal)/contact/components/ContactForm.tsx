@@ -89,7 +89,7 @@ export default function ContactForm() {
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="+44 7727 630150"
+                  placeholder="+44 73 8370 8370"
                   className={`w-full rounded-none border ${formErrors.phone ? 'border-red-500' : 'border-zinc-200'} px-4 py-2.5 text-xs focus:border-primary-400 focus:outline-none transition-all bg-white text-zinc-900`}
                 />
                 {formErrors.phone && (

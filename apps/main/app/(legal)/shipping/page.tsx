@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
+import {
+  ContactEmailLink,
+  ContactEmailPhoneLinks,
+  LegalContactDetails,
+  ReturnAddressDetails,
+} from '../components/LegalContactDetails';
 
 export const metadata: Metadata = {
   title: 'Shipping & Returns',
-  description:
-    'Shipping, returns, refunds, and cancellation information for MoonShine - Gel & Nails.',
+  description: 'Shipping, returns, refunds, and cancellation information for Vinam Nails Supply.',
 };
 
 const internationalLocations = [
@@ -55,7 +60,7 @@ export default function ShippingPage() {
               ))}
             </div>
             <p className="mt-4">
-              If your country is not listed, please contact us at vinamsupply@gmail.com before
+              If your country is not listed, please contact us at <ContactEmailLink /> before
               placing an order.
             </p>
           </section>
@@ -131,9 +136,9 @@ export default function ShippingPage() {
           <section>
             <h2 className="text-xl font-semibold text-zinc-950">Returns and refunds</h2>
             <p className="mt-3">
-              If you need to return an unwanted product, contact us at vinamsupply@gmail.com or +44
-              7727 630150 within 10 days of receiving your order. Returned products must be
-              unopened, unused, in resaleable condition, and accompanied by proof of purchase.
+              If you need to return an unwanted product, contact us at <ContactEmailPhoneLinks />{' '}
+              within 10 days of receiving your order. Returned products must be unopened, unused, in
+              resaleable condition, and accompanied by proof of purchase.
             </p>
             <p className="mt-3">
               Unless the product is faulty or incorrect, you are responsible for return postage. We
@@ -150,11 +155,7 @@ export default function ShippingPage() {
               are damaged, defective, or incorrect. Please contact us for authorisation before
               sending these items back.
             </p>
-            <div className="mt-4 rounded-lg border border-zinc-200 p-5">
-              <p className="font-semibold text-zinc-950">Return address</p>
-              <p>MoonShine - Gel & Nails</p>
-              <p>Regent Street, Liverpool, United Kingdom, L3 7BN</p>
-            </div>
+            <ReturnAddressDetails />
             <p className="mt-3">This returns policy does not affect your statutory rights.</p>
           </section>
 
@@ -176,12 +177,7 @@ export default function ShippingPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-zinc-950">Contact</h2>
-            <div className="mt-3 rounded-lg border border-zinc-200 p-5">
-              <p className="font-semibold text-zinc-950">MoonShine - Gel & Nails</p>
-              <p>Email: vinamsupply@gmail.com</p>
-              <p>Phone: +44 7727 630150</p>
-              <p>Address: Regent Street, Liverpool, United Kingdom, L3 7BN</p>
-            </div>
+            <LegalContactDetails />
           </section>
         </div>
       </div>

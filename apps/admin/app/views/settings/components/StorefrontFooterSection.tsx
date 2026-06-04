@@ -125,7 +125,7 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Address" error={fieldError(form, 'footer_config.address')}>
             <Textarea
-              placeholder="Regent Street, Liverpool, United Kingdom, L3 7BN"
+              placeholder="EWM House, Regent Street, Liverpool, England. L3 7BN"
               disabled={disabled}
               {...form.register('footer_config.address')}
             />
@@ -133,14 +133,14 @@ export function StorefrontFooterSection({ form, disabled }: StorefrontFooterSect
           <div className="space-y-4">
             <Field label="Phone" error={fieldError(form, 'footer_config.phone')}>
               <Input
-                placeholder="+44 7727 630150"
+                placeholder="+44 73 8370 8370"
                 disabled={disabled}
                 {...form.register('footer_config.phone')}
               />
             </Field>
             <Field label="Email" error={fieldError(form, 'footer_config.email')}>
               <Input
-                placeholder="vinamsupply@gmail.com"
+                placeholder="admin@vinamnailsupply.co.uk"
                 disabled={disabled}
                 {...form.register('footer_config.email')}
               />

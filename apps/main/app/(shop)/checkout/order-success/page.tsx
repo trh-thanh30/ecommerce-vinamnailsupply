@@ -4,7 +4,7 @@ import { buildSeoMetadata } from '@/app/seo';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: 'Order Successful | Moonshie Gel & Polish',
+  title: 'Order Successful | Vinam Nails Supply',
   description: 'Your order has been placed successfully. Thank you for shopping with us!',
   robots: {
     index: false,
