@@ -26,4 +26,23 @@ export default registerAs('jobs', () => ({
       3600,
     ),
   },
+  productImportSessionCleanup: {
+    enabled: parseBoolean(
+      process.env.PRODUCT_IMPORT_SESSION_CLEANUP_ENABLED,
+      true,
+    ),
+    cron: process.env.PRODUCT_IMPORT_SESSION_CLEANUP_CRON ?? '0 0 * * *',
+    ttlDays: parsePositiveInt(
+      process.env.PRODUCT_IMPORT_SESSION_CLEANUP_TTL_DAYS,
+      7,
+    ),
+    batchSize: parsePositiveInt(
+      process.env.PRODUCT_IMPORT_SESSION_CLEANUP_BATCH_SIZE,
+      100,
+    ),
+    lockTtlSeconds: parsePositiveInt(
+      process.env.PRODUCT_IMPORT_SESSION_CLEANUP_LOCK_TTL_SECONDS,
+      3600,
+    ),
+  },
 }));

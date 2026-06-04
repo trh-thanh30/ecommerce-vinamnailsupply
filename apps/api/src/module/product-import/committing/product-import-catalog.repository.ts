@@ -1,71 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable } from '@nestjs/common';
 import { Category, Prisma, brand_status, product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { ProductImportSession } from '../types/product-import.types';
 
 @Injectable()
-export class ProductImportSessionRepository {
-  private readonly importsRoot: string;
-
-  constructor(
-    private readonly config: ConfigService,
-    private readonly prisma: PrismaService,
-  ) {
-    const storageRoot =
-      this.config.get<string>('storage.rootDir') ?? '/app/storage';
-    this.importsRoot = join(storageRoot, 'imports');
-  }
-
-  createSessionId() {
-    return `import_${randomUUID()}`;
-  }
-
-  async saveRawFile(sessionId: string, fileName: string, buffer: Buffer) {
-    const dir = this.sessionDir(sessionId);
-    await mkdir(dir, { recursive: true });
-    const storedFileName = `raw-${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-    await writeFile(join(dir, storedFileName), buffer);
-    return storedFileName;
-  }
-
-  async readRawFile(sessionId: string, rawFileName: string) {
-    return readFile(join(this.sessionDir(sessionId), rawFileName));
-  }
-
-  async saveSession(session: ProductImportSession) {
-    const dir = this.sessionDir(session.id);
-    await mkdir(dir, { recursive: true });
-    await writeFile(
-      join(dir, 'session.json'),
-      JSON.stringify(
-        { ...session, updated_at: new Date().toISOString() },
-        null,
-        2,
-      ),
-      'utf8',
-    );
-  }
-
-  async getSession(sessionId: string): Promise<ProductImportSession> {
-    try {
-      const content = await readFile(
-        join(this.sessionDir(sessionId), 'session.json'),
-        'utf8',
-      );
-      return JSON.parse(content) as ProductImportSession;
-    } catch {
-      throw new NotFoundException('Product import session not found');
-    }
-  }
-
-  async deleteSession(sessionId: string) {
-    await rm(this.sessionDir(sessionId), { recursive: true, force: true });
-  }
+export class ProductImportCatalogRepository {
+  constructor(private readonly prisma: PrismaService) {}
 
   async findExistingProductSkus(skus: string[]) {
     if (!skus.length) return new Set<string>();
@@ -76,6 +17,40 @@ export class ProductImportSessionRepository {
     return new Set(
       products.map((product) => product.sku).filter(Boolean) as string[],
     );
+  }
+
+  async findExistingProductImportMatches(
+    products: Array<{
+      name?: string;
+      sku?: string;
+      slug?: string;
+      barcode?: string;
+    }>,
+  ) {
+    const filters = products.flatMap((product) => [
+      ...(product.sku ? [{ sku: { equals: product.sku } }] : []),
+      ...(product.barcode ? [{ barcode: { equals: product.barcode } }] : []),
+      ...(product.slug ? [{ slug: { equals: product.slug } }] : []),
+      ...(product.name
+        ? [{ name: { equals: product.name, mode: 'insensitive' as const } }]
+        : []),
+    ]);
+
+    if (!filters.length) return [];
+
+    return this.prisma.product.findMany({
+      where: {
+        is_deleted: false,
+        OR: filters,
+      },
+      select: {
+        id: true,
+        name: true,
+        sku: true,
+        slug: true,
+        barcode: true,
+      },
+    });
   }
 
   async findExistingVariantSkus(skus: string[]) {
@@ -158,6 +133,16 @@ export class ProductImportSessionRepository {
     const names = this.splitPath(path);
     if (!names.length) return null;
 
+    if (names.length === 1) {
+      const existingByName = await client.category.findFirst({
+        where: {
+          name: { equals: names[0], mode: 'insensitive' },
+          is_deleted: false,
+        },
+      });
+      if (existingByName) return existingByName;
+    }
+
     let parentId: string | null = null;
     let category: Category | null = null;
 
@@ -238,7 +223,7 @@ export class ProductImportSessionRepository {
     });
 
     if (existing && params.mode === 'skip_existing')
-      return { action: 'skipped' as const };
+      return { action: 'skipped' as const, productId: existing.id };
     if (existing && (params.mode === 'create_only' || existing.is_deleted)) {
       return {
         action: 'failed' as const,
@@ -276,7 +261,9 @@ export class ProductImportSessionRepository {
       sale_price: item.product.sale_price,
       wholesale_price: item.product.wholesale_price,
       cost_price: item.product.cost_price,
-      images: item.product.images,
+      ...(!existing || item.product.images.length > 0
+        ? { images: item.product.images }
+        : {}),
       weight: item.product.weight,
       is_physical: item.product.is_physical ?? true,
       length: item.product.length,
@@ -324,12 +311,14 @@ export class ProductImportSessionRepository {
         quantity: item.product.quantity ?? 0,
         is_tracking: item.product.is_tracking ?? true,
         min_quantity: item.product.min_quantity ?? 0,
+        warehouse_loc: item.product.warehouse_loc,
       },
       update: {
         product_name: product.name,
         quantity: item.product.quantity ?? 0,
         is_tracking: item.product.is_tracking ?? true,
         min_quantity: item.product.min_quantity ?? 0,
+        warehouse_loc: item.product.warehouse_loc,
       },
     });
 
@@ -378,7 +367,73 @@ export class ProductImportSessionRepository {
       });
     }
 
-    return { action: existing ? ('updated' as const) : ('created' as const) };
+    return {
+      action: existing ? ('updated' as const) : ('created' as const),
+      productId: product.id,
+    };
+  }
+
+  async archiveProductsOutsideCatalog(
+    keptProductIds: string[],
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    if (!keptProductIds.length) return 0;
+
+    const productsToDelete = await client.product.findMany({
+      where: {
+        id: { notIn: keptProductIds },
+        is_deleted: false,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!productsToDelete.length) return 0;
+
+    const deletedProductIds = productsToDelete.map((p) => p.id);
+
+    // 1. Delete associated cart items
+    await client.cartItem.deleteMany({
+      where: { product_id: { in: deletedProductIds } },
+    });
+
+    // 2. Delete associated combo items
+    await client.comboItem.deleteMany({
+      where: { product_id: { in: deletedProductIds } },
+    });
+
+    // 3. Delete associated reviews
+    await client.review.deleteMany({
+      where: { product_id: { in: deletedProductIds } },
+    });
+
+    // 4. Update OrderItems referencing these products to set product_id to null
+    await client.orderItem.updateMany({
+      where: { product_id: { in: deletedProductIds } },
+      data: { product_id: null },
+    });
+
+    // 5. Fetch and update OrderItems referencing any variants of these products to set variant_id to null
+    const variants = await client.productVariant.findMany({
+      where: { product_id: { in: deletedProductIds } },
+      select: { id: true },
+    });
+    const variantIds = variants.map((v) => v.id);
+
+    if (variantIds.length > 0) {
+      await client.orderItem.updateMany({
+        where: { variant_id: { in: variantIds } },
+        data: { variant_id: null },
+      });
+    }
+
+    // 6. Hard-delete the products (this will cascade delete variants, inventory, logs, and wish items)
+    const deleteResult = await client.product.deleteMany({
+      where: { id: { in: deletedProductIds } },
+    });
+
+    return deleteResult.count;
   }
 
   private cleanUniqueValue(value?: string | null) {
@@ -501,10 +556,6 @@ export class ProductImportSessionRepository {
     }
 
     return null;
-  }
-
-  private sessionDir(sessionId: string) {
-    return join(this.importsRoot, sessionId);
   }
 
   private splitPath(path: string) {

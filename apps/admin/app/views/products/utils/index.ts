@@ -6,8 +6,19 @@ function statusVariant(status: ProductImportDraftItem['status']) {
   return 'error';
 }
 
-function formatImportStatus(status: ProductImportDraftItem['status']) {
-  switch (status) {
+function hasExistingProductWarning(item: ProductImportDraftItem) {
+  return item.warnings.some((warning) => warning.code === 'existing_product');
+}
+
+function formatImportStatus(
+  statusOrItem: ProductImportDraftItem['status'] | ProductImportDraftItem,
+) {
+  if (typeof statusOrItem === 'object') {
+    if (hasExistingProductWarning(statusOrItem)) return 'Existing';
+    return formatImportStatus(statusOrItem.status);
+  }
+
+  switch (statusOrItem) {
     case 'valid':
       return 'Valid';
     case 'warning':
@@ -15,7 +26,7 @@ function formatImportStatus(status: ProductImportDraftItem['status']) {
     case 'error':
       return 'Error';
     default:
-      return status;
+      return statusOrItem;
   }
 }
 
@@ -32,4 +43,4 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-export { formatImportStatus, getErrorMessage, statusVariant };
+export { formatImportStatus, getErrorMessage, hasExistingProductWarning, statusVariant };

@@ -12,6 +12,7 @@ export interface ProductExportRow {
   sku?: string | null;
   barcode?: string | null;
   category_name?: string | null;
+  category_path?: string | null;
   brand_name?: string | null;
   base_price: string | number;
   sale_price?: string | number | null;
@@ -77,6 +78,13 @@ export const AVAILABLE_COLUMNS: Record<
     key: 'category_name',
     width: 25,
     valueFormatter: (row) => row.category_name ?? '—',
+  },
+  category_path: {
+    header: 'category_path',
+    key: 'category_path',
+    width: 36,
+    alignment: { vertical: 'middle', wrapText: true },
+    valueFormatter: (row) => row.category_path ?? row.category_name ?? 'â€”',
   },
   brand_name: {
     header: 'brand_name',
@@ -359,7 +367,7 @@ export const AVAILABLE_COLUMNS: Record<
 export const DEFAULT_EXPORT_FIELDS = [
   'name',
   'sku',
-  'category_name',
+  'category_path',
   'brand_name',
   'base_price',
   'quantity',

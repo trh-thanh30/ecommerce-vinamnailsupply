@@ -19,9 +19,15 @@ function readSavedExportFields() {
     if (!saved) return null;
 
     const fields = JSON.parse(saved);
-    return Array.isArray(fields) && fields.every((field) => typeof field === 'string')
-      ? fields
-      : null;
+    if (!Array.isArray(fields) || !fields.every((field) => typeof field === 'string')) {
+      return null;
+    }
+
+    if (fields.includes('category_name') && !fields.includes('category_path')) {
+      return fields.map((field) => (field === 'category_name' ? 'category_path' : field));
+    }
+
+    return fields;
   } catch {
     localStorage.removeItem(PRODUCT_EXPORT_FIELDS_STORAGE_KEY);
     return null;

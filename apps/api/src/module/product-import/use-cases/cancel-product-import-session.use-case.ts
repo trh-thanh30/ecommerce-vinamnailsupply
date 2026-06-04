@@ -1,7 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 import { ProductImportJobData } from '../types/product-import.types';
 import {
   PRODUCT_IMPORT_COMMIT_JOB_ID,

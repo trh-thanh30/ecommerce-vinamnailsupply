@@ -2,7 +2,8 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { GenerateProductSkuUseCase } from '../../product/use-cases/generate-sku.use-case';
 import { CommitProductImportDto } from '../dto/product-import.dto';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportCatalogRepository } from '../committing/product-import-catalog.repository';
+import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 import {
   ProductImportCommitResult,
   ProductImportSession,
@@ -10,10 +11,13 @@ import {
 import { ConvertProductImportImagesUseCase } from './convert-product-import-images.use-case';
 import { ProductImportCancelledError } from './product-import-cancelled.error';
 
+const COMMIT_PROGRESS_UPDATE_INTERVAL = 10;
+
 @Injectable()
 export class CommitProductImportUseCase {
   constructor(
-    private readonly repository: ProductImportSessionRepository,
+    private readonly sessionRepository: ProductImportSessionRepository,
+    private readonly catalogRepository: ProductImportCatalogRepository,
     private readonly convertImages: ConvertProductImportImagesUseCase,
     private readonly generateSku: GenerateProductSkuUseCase,
   ) {}
@@ -22,7 +26,7 @@ export class CommitProductImportUseCase {
     sessionId: string,
     dto: CommitProductImportDto,
   ): Promise<ProductImportCommitResult> {
-    const session = await this.repository.getSession(sessionId);
+    const session = await this.sessionRepository.getSession(sessionId);
     this.throwIfCancelled(session.status);
     if (session.status !== 'ready' && session.status !== 'committing') {
       throw new BadRequestException('Import session is not ready to commit');
@@ -42,10 +46,28 @@ export class CommitProductImportUseCase {
       updated: 0,
       skipped: 0,
       failed: 0,
+      archived: 0,
       issues: [],
     };
+    const committedProductIds = new Set<string>();
+    const existingMatchIds = new Set<string>();
 
-    const taxCategory = await this.repository.getDefaultTaxCategory(
+    if (dto.replace_catalog) {
+      const existingMatches =
+        await this.catalogRepository.findExistingProductImportMatches(
+          items.map((item) => ({
+            name: item.product.name,
+            sku: item.product.sku,
+            slug: item.product.slug,
+            barcode: item.product.barcode,
+          })),
+        );
+      for (const p of existingMatches) {
+        existingMatchIds.add(p.id);
+      }
+    }
+
+    const taxCategory = await this.catalogRepository.getDefaultTaxCategory(
       dto.default_tax_category_id,
     );
     if (!taxCategory) {
@@ -54,12 +76,10 @@ export class CommitProductImportUseCase {
       );
     }
 
-    await this.repository.saveSession({
-      ...session,
+    await this.sessionRepository.updateSessionProgress(session.id, {
       status: 'committing',
       progress: 8,
       error: undefined,
-      updated_at: new Date().toISOString(),
     });
 
     for (const [index, item] of items.entries()) {
@@ -67,34 +87,36 @@ export class CommitProductImportUseCase {
       try {
         const imageResult = await this.convertImages.execute(item, {
           shouldCancel: async () => {
-            const latestSession = await this.repository.getSession(session.id);
+            const latestSession = await this.sessionRepository.getSession(
+              session.id,
+            );
             return latestSession.status === 'cancelled';
           },
         });
         await this.assertNotCancelled(session.id);
         result.issues.push(...imageResult.issues);
 
-        await this.repository.transaction(async (tx) => {
+        await this.catalogRepository.transaction(async (tx) => {
           const itemToSave = await this.withGeneratedProductSku(
             imageResult.item,
             tx,
           );
           const brand = itemToSave.product.brand_id
-            ? await this.repository.findBrandById(
+            ? await this.catalogRepository.findBrandById(
                 itemToSave.product.brand_id,
                 tx,
               )
-            : await this.repository.findOrCreateBrand(
+            : await this.catalogRepository.findOrCreateBrand(
                 itemToSave.product.brand_name,
                 dto.create_missing_brand ?? false,
                 tx,
               );
           const category = itemToSave.product.category_id
-            ? await this.repository.findCategoryById(
+            ? await this.catalogRepository.findCategoryById(
                 itemToSave.product.category_id,
                 tx,
               )
-            : await this.repository.findOrCreateCategoryPath(
+            : await this.catalogRepository.findOrCreateCategoryPath(
                 itemToSave.product.category_path,
                 dto.create_missing_category ?? false,
                 tx,
@@ -124,7 +146,7 @@ export class CommitProductImportUseCase {
             });
           }
 
-          const saved = await this.repository.createProductWithVariants({
+          const saved = await this.catalogRepository.createProductWithVariants({
             item: itemToSave,
             categoryId: category.id,
             categoryName: category.name,
@@ -138,6 +160,7 @@ export class CommitProductImportUseCase {
           if (saved.action === 'created') result.created += 1;
           if (saved.action === 'updated') result.updated += 1;
           if (saved.action === 'skipped') result.skipped += 1;
+          if (saved.productId) committedProductIds.add(saved.productId);
           if (saved.action === 'failed') {
             result.failed += 1;
             result.issues.push({
@@ -164,17 +187,30 @@ export class CommitProductImportUseCase {
         });
       }
 
-      await this.repository.saveSession({
-        ...session,
-        status: 'committing',
-        progress: this.commitProgress(index + 1, items.length),
-        error: undefined,
-        updated_at: new Date().toISOString(),
-      });
+      const committedItemCount = index + 1;
+      if (this.shouldPersistCommitProgress(committedItemCount, items.length)) {
+        await this.sessionRepository.updateSessionProgress(session.id, {
+          status: 'committing',
+          progress: this.commitProgress(committedItemCount, items.length),
+          error: undefined,
+        });
+      }
     }
 
     await this.assertNotCancelled(session.id);
-    await this.repository.saveSession({
+
+    if (dto.replace_catalog) {
+      const keptProductIds = new Set<string>([
+        ...existingMatchIds,
+        ...committedProductIds,
+      ]);
+      result.archived =
+        await this.catalogRepository.archiveProductsOutsideCatalog(
+          Array.from(keptProductIds),
+        );
+    }
+
+    await this.sessionRepository.saveSession({
       ...session,
       status: 'committed',
       progress: 100,
@@ -219,6 +255,10 @@ export class CommitProductImportUseCase {
     );
   }
 
+  private shouldPersistCommitProgress(done: number, total: number) {
+    return done === total || done % COMMIT_PROGRESS_UPDATE_INTERVAL === 0;
+  }
+
   private async withGeneratedProductSku(
     item: ProductImportSession['items'][number],
     tx: Prisma.TransactionClient,
@@ -235,7 +275,7 @@ export class CommitProductImportUseCase {
   }
 
   private async assertNotCancelled(sessionId: string) {
-    const session = await this.repository.getSession(sessionId);
+    const session = await this.sessionRepository.getSession(sessionId);
     this.throwIfCancelled(session.status);
   }
 

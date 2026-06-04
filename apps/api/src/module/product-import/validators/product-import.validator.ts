@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportCatalogRepository } from '../committing/product-import-catalog.repository';
 import {
   ProductImportDraftItem,
   ProductImportIssue,
@@ -8,19 +8,25 @@ import {
 
 @Injectable()
 export class ProductImportValidator {
-  constructor(private readonly repository: ProductImportSessionRepository) {}
+  constructor(
+    private readonly catalogRepository: ProductImportCatalogRepository,
+  ) {}
 
   async validate(items: ProductImportDraftItem[]) {
-    const productSkus = items
-      .map((item) => item.product.sku)
-      .filter(Boolean) as string[];
     const variantSkus = items
       .flatMap((item) => item.variants.map((variant) => variant.sku))
       .filter(Boolean) as string[];
-    const existingProductSkus =
-      await this.repository.findExistingProductSkus(productSkus);
+    const existingProducts =
+      await this.catalogRepository.findExistingProductImportMatches(
+        items.map((item) => ({
+          name: item.product.name,
+          sku: item.product.sku,
+          slug: item.product.slug,
+          barcode: item.product.barcode,
+        })),
+      );
     const existingVariantSkus =
-      await this.repository.findExistingVariantSkus(variantSkus);
+      await this.catalogRepository.findExistingVariantSkus(variantSkus);
     const seenSkus = new Map<string, number>();
 
     return items.map((item) => {
@@ -46,12 +52,13 @@ export class ProductImportValidator {
           ),
         );
       }
-      if (item.product.sku && existingProductSkus.has(item.product.sku)) {
+      const existingProduct = this.findExistingProduct(item, existingProducts);
+      if (existingProduct) {
         warnings.push(
-          this.issue(
-            'existing_product_sku',
-            `Product SKU "${item.product.sku}" already exists`,
-            'sku',
+          this.warning(
+            'existing_product',
+            this.existingProductMessage(item, existingProduct),
+            existingProduct.field,
           ),
         );
       }
@@ -131,6 +138,62 @@ export class ProductImportValidator {
       );
     }
     seen.set(sku, count + 1);
+  }
+
+  private findExistingProduct(
+    item: ProductImportDraftItem,
+    existingProducts: Array<{
+      id: string;
+      name: string;
+      sku: string | null;
+      slug: string;
+      barcode: string | null;
+    }>,
+  ) {
+    const product = item.product;
+    const normalizedName = product.name.trim().toLowerCase();
+
+    for (const existing of existingProducts) {
+      if (product.sku && existing.sku === product.sku) {
+        return { ...existing, field: 'sku' };
+      }
+      if (product.barcode && existing.barcode === product.barcode) {
+        return { ...existing, field: 'barcode' };
+      }
+      if (product.slug && existing.slug === product.slug) {
+        return { ...existing, field: 'slug' };
+      }
+      if (
+        normalizedName &&
+        existing.name.trim().toLowerCase() === normalizedName
+      ) {
+        return { ...existing, field: 'name' };
+      }
+    }
+
+    return null;
+  }
+
+  private existingProductMessage(
+    item: ProductImportDraftItem,
+    existing: {
+      name: string;
+      sku: string | null;
+      barcode: string | null;
+      slug: string;
+      field: string;
+    },
+  ) {
+    const value =
+      existing.field === 'sku'
+        ? item.product.sku
+        : existing.field === 'barcode'
+          ? item.product.barcode
+          : existing.field === 'slug'
+            ? item.product.slug
+            : item.product.name;
+
+    return `Already exists in database (${existing.field}: ${value}). Import will update it when Duplicate handling includes "Update existing".`;
   }
 
   private issue(

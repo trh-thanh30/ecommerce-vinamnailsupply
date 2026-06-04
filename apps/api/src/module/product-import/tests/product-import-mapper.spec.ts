@@ -33,6 +33,194 @@ describe('ProductImportMapper', () => {
     });
   });
 
+  it('infers product export headers for round-trip imports', () => {
+    expect(
+      mapper.inferMapping([
+        'index',
+        'name',
+        'sku',
+        'barcode',
+        'category_name',
+        'brand_name',
+        'base_price',
+        'sale_price',
+        'wholesale_price',
+        'cost_price',
+        'quantity',
+        'weight',
+        'length',
+        'width',
+        'height',
+        'parcel_type',
+        'is_physical',
+        'is_liquid',
+        'is_big_size',
+        'is_flammable',
+        'no_free_shipping',
+        'status',
+        'is_featured',
+        'tags',
+        'warehouse_loc',
+        'inventory_min_quantity',
+        'inventory_is_tracking',
+      ]),
+    ).toMatchObject({
+      name: 'name',
+      sku: 'sku',
+      barcode: 'barcode',
+      category_path: 'category_name',
+      brand_name: 'brand_name',
+      base_price: 'base_price',
+      sale_price: 'sale_price',
+      wholesale_price: 'wholesale_price',
+      cost_price: 'cost_price',
+      quantity: 'quantity',
+      weight: 'weight',
+      length: 'length',
+      width: 'width',
+      height: 'height',
+      parcel_type: 'parcel_type',
+      is_physical: 'is_physical',
+      is_liquid: 'is_liquid',
+      is_big_size: 'is_big_size',
+      is_flammable: 'is_flammable',
+      no_free_shipping: 'no_free_shipping',
+      status: 'status',
+      is_featured: 'is_featured',
+      tags: 'tags',
+      warehouse_loc: 'warehouse_loc',
+      min_quantity: 'inventory_min_quantity',
+      is_tracking: 'inventory_is_tracking',
+    });
+  });
+
+  it('maps product export row values into import drafts', () => {
+    const items = mapper.mapRows(
+      [
+        {
+          row_number: 2,
+          values: {
+            name: 'Round Trip Product',
+            sku: 'SKU-RT',
+            barcode: 'BAR-RT',
+            category_name: 'Gel Polish',
+            brand_name: 'OPI',
+            base_price: '12.50',
+            sale_price: '10.00',
+            wholesale_price: '8.00',
+            cost_price: '6.00',
+            quantity: '9',
+            weight: '1.25',
+            length: '10',
+            width: '5',
+            height: '3',
+            parcel_type: 'SMALL_PARCEL',
+            is_physical: 'true',
+            is_liquid: 'false',
+            is_big_size: 'true',
+            is_flammable: 'false',
+            no_free_shipping: 'true',
+            status: 'INACTIVE',
+            is_featured: 'true',
+            tags: 'sale, gel',
+            warehouse_loc: 'Aisle 3',
+            inventory_min_quantity: '2',
+            inventory_is_tracking: 'true',
+          },
+        },
+      ],
+      mapper.inferMapping([
+        'name',
+        'sku',
+        'barcode',
+        'category_name',
+        'brand_name',
+        'base_price',
+        'sale_price',
+        'wholesale_price',
+        'cost_price',
+        'quantity',
+        'weight',
+        'length',
+        'width',
+        'height',
+        'parcel_type',
+        'is_physical',
+        'is_liquid',
+        'is_big_size',
+        'is_flammable',
+        'no_free_shipping',
+        'status',
+        'is_featured',
+        'tags',
+        'warehouse_loc',
+        'inventory_min_quantity',
+        'inventory_is_tracking',
+      ]),
+    );
+
+    expect(items[0].product).toMatchObject({
+      name: 'Round Trip Product',
+      sku: 'SKU-RT',
+      barcode: 'BAR-RT',
+      category_path: 'Gel Polish',
+      brand_name: 'OPI',
+      base_price: 12.5,
+      sale_price: 10,
+      wholesale_price: 8,
+      cost_price: 6,
+      quantity: 9,
+      weight: 1.25,
+      length: 10,
+      width: 5,
+      height: 3,
+      parcel_type: 'SMALL_PARCEL',
+      is_physical: true,
+      is_liquid: false,
+      is_big_size: true,
+      is_flammable: false,
+      no_free_shipping: true,
+      status: 'INACTIVE',
+      is_featured: true,
+      tags: ['sale', 'gel'],
+      warehouse_loc: 'Aisle 3',
+      min_quantity: 2,
+      is_tracking: true,
+    });
+  });
+
+  it('treats exported placeholder values as empty import values', () => {
+    const items = mapper.mapRows(
+      [
+        {
+          row_number: 2,
+          values: {
+            name: 'Dummy product',
+            sku: 'DUMMY',
+            category_name: '—',
+            base_price: '1',
+            wholesale_price: '—',
+          },
+        },
+      ],
+      mapper.inferMapping([
+        'name',
+        'sku',
+        'category_name',
+        'base_price',
+        'wholesale_price',
+      ]),
+    );
+
+    expect(items[0].product).toMatchObject({
+      name: 'Dummy product',
+      sku: 'DUMMY',
+      base_price: 1,
+    });
+    expect(items[0].product.category_path).toBeUndefined();
+    expect(items[0].product.wholesale_price).toBeUndefined();
+  });
+
   it('groups spreadsheet rows into product drafts and variants', () => {
     const items = mapper.mapRows(
       [

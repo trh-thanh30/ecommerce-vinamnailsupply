@@ -79,6 +79,15 @@ export class CommitProductImportDto {
   create_missing_category?: boolean;
 
   @ApiPropertyOptional({
+    default: false,
+    description:
+      'Archive catalog products that are not present in this import after a successful commit',
+  })
+  @IsBoolean()
+  @IsOptional()
+  replace_catalog?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Default tax category ID for imported products',
   })
   @IsUUID('4')

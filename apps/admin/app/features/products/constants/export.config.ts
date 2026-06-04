@@ -61,6 +61,7 @@ export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
     icon: Network,
     fields: [
       { key: 'category_name', label: 'Category Name' },
+      { key: 'category_path', label: 'Category Path' },
       { key: 'category_slug', label: 'Category Slug' },
       { key: 'brand_name', label: 'Brand Name' },
       { key: 'brand_slug', label: 'Brand Slug' },
@@ -86,7 +87,7 @@ export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
 export const DEFAULT_EXPORT_FIELDS = [
   'name',
   'sku',
-  'category_name',
+  'category_path',
   'brand_name',
   'base_price',
   'quantity',

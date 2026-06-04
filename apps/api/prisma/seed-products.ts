@@ -1,19 +1,198 @@
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import {
   asset_access_type,
   asset_type,
   PrismaClient,
   product_status,
 } from '@prisma/client';
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { decodeHtmlEntities, downloadFile, replaceCdnUrl } from './seed-utils';
+import { decodeHtmlEntities } from './seed-utils';
 import { getStandardTaxCategory } from './seed-tax-categories';
 
-const storageRootDir = process.env.STORAGE_ROOT_DIR || '/app/storage';
-const publicDir = path.join(
-  storageRootDir,
-  process.env.STORAGE_PUBLIC_DIR_NAME || 'public',
-);
+const publicDirName = process.env.STORAGE_PUBLIC_DIR_NAME || 'public';
+const assetCdnUrl = (
+  process.env.ASSET_CDN_URL || 'http://localhost:3000/cdn'
+).replace(/\/$/, '');
+const minioPublicBucket = process.env.MINIO_BUCKET_PUBLIC || 'ecommerce-public';
+
+type SeedAssetUploadResult = {
+  assetId: string;
+  url: string;
+};
+
+function getPublicAssetUrl(assetPath: string) {
+  const normalized = assetPath.replace(/\\/g, '/');
+  const cleanPath = normalized.startsWith(`${publicDirName}/`)
+    ? normalized.slice(publicDirName.length + 1)
+    : normalized;
+  return `${assetCdnUrl}/${cleanPath}`;
+}
+
+function guessMimeType(url: string) {
+  const ext = path.extname(new URL(url).pathname).toLowerCase();
+  switch (ext) {
+    case '.jpg':
+    case '.jpeg':
+      return 'image/jpeg';
+    case '.png':
+      return 'image/png';
+    case '.gif':
+      return 'image/gif';
+    case '.webp':
+      return 'image/webp';
+    case '.svg':
+      return 'image/svg+xml';
+    default:
+      return 'image/jpeg';
+  }
+}
+
+function extensionFromMimeType(mimeType: string) {
+  switch (mimeType) {
+    case 'image/jpeg':
+      return '.jpg';
+    case 'image/png':
+      return '.png';
+    case 'image/gif':
+      return '.gif';
+    case 'image/webp':
+      return '.webp';
+    case 'image/svg+xml':
+      return '.svg';
+    default:
+      return '.jpg';
+  }
+}
+
+function seedImageFileName(imageUrl: string, contentType: string) {
+  const url = new URL(imageUrl);
+  const basename = path.basename(url.pathname);
+  const ext = path.extname(basename) || extensionFromMimeType(contentType);
+  const rawName = path.basename(basename, path.extname(basename)) || 'image';
+  const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+  const hash = createHash('sha1').update(imageUrl).digest('hex').slice(0, 12);
+  return `${hash}-${safeName}${ext}`;
+}
+
+function createMinioClient() {
+  const accessKey = process.env.MINIO_ACCESS_KEY;
+  const secretKey = process.env.MINIO_SECRET_KEY;
+  if (!accessKey || !secretKey) {
+    throw new Error(
+      'MINIO_ACCESS_KEY and MINIO_SECRET_KEY are required to seed product images into MinIO',
+    );
+  }
+
+  const protocol = process.env.MINIO_USE_SSL === 'true' ? 'https' : 'http';
+  const endpoint = process.env.MINIO_ENDPOINT || 'minio';
+  const port = Number(process.env.MINIO_PORT || 9000);
+
+  return new S3Client({
+    region: process.env.MINIO_REGION || 'us-east-1',
+    endpoint: `${protocol}://${endpoint}:${port}`,
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: accessKey,
+      secretAccessKey: secretKey,
+    },
+  });
+}
+
+let minioClient: S3Client | undefined;
+
+async function uploadSeedImageToMinio(params: {
+  buffer: Buffer;
+  contentType: string;
+  objectKey: string;
+}) {
+  minioClient ??= createMinioClient();
+  await minioClient.send(
+    new PutObjectCommand({
+      Bucket: minioPublicBucket,
+      Key: params.objectKey,
+      Body: params.buffer,
+      ContentLength: params.buffer.length,
+      ContentType: params.contentType,
+    }),
+  );
+  return `${publicDirName}/${params.objectKey}`;
+}
+
+async function uploadSeedImageFromUrl(
+  prisma: PrismaClient,
+  imageUrl: string,
+): Promise<SeedAssetUploadResult> {
+  const normalizedUrl = imageUrl.trim();
+  const existingAsset = await prisma.asset.findFirst({
+    where: {
+      type: asset_type.IMAGE,
+      access_type: asset_access_type.PUBLIC,
+      is_deleted: false,
+      metadata: {
+        path: ['source_url'],
+        equals: normalizedUrl,
+      },
+    },
+  });
+
+  if (existingAsset) {
+    return {
+      assetId: existingAsset.id,
+      url: getPublicAssetUrl(existingAsset.path),
+    };
+  }
+
+  const response = await fetch(normalizedUrl, {
+    headers: {
+      'User-Agent': 'ecommerce-product-seed/1.0',
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to download remote image (${response.status})`);
+  }
+
+  const contentType =
+    response.headers.get('content-type')?.split(';')[0]?.trim() ||
+    guessMimeType(normalizedUrl);
+  if (!contentType.startsWith('image/')) {
+    throw new Error(`Remote URL is not an image (${contentType})`);
+  }
+
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const filename = seedImageFileName(normalizedUrl, contentType);
+  const objectKey = `product-seed/${filename}`;
+  const assetPath = await uploadSeedImageToMinio({
+    buffer,
+    contentType,
+    objectKey,
+  });
+
+  const asset = await prisma.asset.create({
+    data: {
+      original_name: path.basename(new URL(normalizedUrl).pathname) || filename,
+      filename,
+      mime_type: contentType,
+      size: buffer.length,
+      path: assetPath,
+      access_type: asset_access_type.PUBLIC,
+      type: asset_type.IMAGE,
+      folder: 'product-seed',
+      metadata: {
+        source_url: normalizedUrl,
+        storage_driver: 'minio',
+        minio_bucket: minioPublicBucket,
+        minio_key: objectKey,
+      },
+    },
+  });
+
+  return {
+    assetId: asset.id,
+    url: getPublicAssetUrl(asset.path),
+  };
+}
 
 export interface ProductSeed {
   id: number;
@@ -188,56 +367,21 @@ export async function seedProductsJSON(
     // So 1800 / 100 = 18.
     const basePrice = Math.round(rawPrice / Math.pow(10, minorUnit));
 
-    // Images & Synchronization
-    // Temporary: keep original image URLs instead of rewriting them to the current CDN URL.
-    // const images = p.images?.map((img) => replaceCdnUrl(img.src)) || [];
-    // const images = p.images?.map((img) => img.src) || [];
-    // if using the replcae url to cdn url
-    const images = p.images?.map((img) => replaceCdnUrl(img.src)) || [];
-
-    // Download images locally and create Asset records
+    // Upload remote image URLs to MinIO before storing product image URLs.
+    const images: string[] = [];
     const assetIds: string[] = [];
     if (p.images && p.images.length > 0) {
       for (const img of p.images) {
         try {
-          const urlStr = img.src;
-          if (urlStr.startsWith('http')) {
-            const urlObj = new URL(urlStr);
-            const fileName = path.basename(urlObj.pathname);
-            const localPath = path.join(publicDir, urlObj.pathname);
-
-            // Download file if not exists
-            await downloadFile(urlStr, localPath);
-
-            // Get file stats
-            const stats = fs.statSync(localPath);
-            const mimeType = 'image/' + path.extname(fileName).slice(1); // Naive mime type
-
-            // Check if Asset already exists
-            let asset = await prisma.asset.findFirst({
-              where: { filename: fileName, path: urlObj.pathname },
-            });
-
-            if (!asset) {
-              // Create Asset record
-              asset = await prisma.asset.create({
-                data: {
-                  original_name: fileName,
-                  filename: fileName,
-                  mime_type: mimeType,
-                  size: stats.size,
-                  path: urlObj.pathname,
-                  access_type: asset_access_type.PUBLIC,
-                  type: asset_type.IMAGE,
-                  folder: path.dirname(urlObj.pathname),
-                },
-              });
-            }
-            assetIds.push(asset.id);
+          const urlStr = img.src?.trim();
+          if (urlStr?.startsWith('http')) {
+            const uploaded = await uploadSeedImageFromUrl(prisma, urlStr);
+            images.push(uploaded.url);
+            assetIds.push(uploaded.assetId);
           }
         } catch (e) {
           console.error(
-            `Failed to sync image ${img.src}:`,
+            `Failed to upload seed image ${img.src}:`,
             e instanceof Error ? e.message : e,
           );
         }
@@ -271,7 +415,7 @@ export async function seedProductsJSON(
           : null,
         sku: finalSku,
         base_price: basePrice,
-        images,
+        ...(images.length > 0 ? { images } : {}),
         status: product_status.ACTIVE,
         quantity: p.is_in_stock ? 100 : 0,
         tags: { set: [], connect: tagsToConnect },

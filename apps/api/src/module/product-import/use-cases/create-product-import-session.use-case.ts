@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { Queue } from 'bullmq';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 import { ProductImportJobData } from '../types/product-import.types';
 import {
   productImportConfig,

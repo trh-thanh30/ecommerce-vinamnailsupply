@@ -6,7 +6,6 @@ import type {
   ProductImportDraftItem,
   ProductImportSession,
 } from '@/app/features/product-import/api/product-import.api';
-import { productImportApi } from '@/app/features/product-import/api/product-import.api';
 import {
   useCancelProductImport,
   useCommitProductImport,
@@ -26,10 +25,25 @@ import { getErrorMessage } from '@/app/views/products/utils';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/dialog';
 import { ArrowLeft, DatabaseZap, Loader2, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
+const ACTIVE_PRODUCT_IMPORT_SESSION_KEY = 'product-import.activeSessionId';
+
+function getStoredActiveSessionId() {
+  if (typeof window === 'undefined') return undefined;
+  return window.sessionStorage.getItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY) ?? undefined;
+}
 
 export function ProductImportView() {
   const toast = useToast();
@@ -39,13 +53,14 @@ export function ProductImportView() {
   const committedToastSessionIdRef = useRef<string | undefined>(undefined);
   const failedToastSessionIdRef = useRef<string | undefined>(undefined);
   const cancelledToastSessionIdRef = useRef<string | undefined>(undefined);
+  const latestSessionRef = useRef<ProductImportSession | undefined>(undefined);
   const progressPhaseRef = useRef<string | undefined>(undefined);
   const previewSectionRef = useRef<HTMLDivElement | null>(null);
   const scrollToOffsetY = useOffsetScrollY(88);
-  const [sessionId, setSessionId] = useState<string>();
+  const [sessionId, setSessionId] = useState<string | undefined>(() => getStoredActiveSessionId());
   const [mappingDraft, setMappingDraft] = useState<ProductImportColumnMapping>({});
   const [commitMode, setCommitMode] = useState<'create_only' | 'upsert' | 'skip_existing'>(
-    'create_only',
+    'upsert',
   );
   const [createMissingBrand, setCreateMissingBrand] = useState(true);
   const [createMissingCategory, setCreateMissingCategory] = useState(true);
@@ -53,6 +68,7 @@ export function ProductImportView() {
   const [editingItem, setEditingItem] = useState<ProductImportDraftItem | null>(null);
   const [displayedProgress, setDisplayedProgress] = useState(0);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
   const [uploadPanelKey, setUploadPanelKey] = useState(0);
 
   const createSession = useCreateProductImportSession();
@@ -70,10 +86,16 @@ export function ProductImportView() {
   const isSessionComplete = session?.status === 'ready' || session?.status === 'committed';
   const canReviewImport = session?.status === 'ready' || session?.status === 'committed';
   const canShowPreview =
-    canReviewImport || (session?.status === 'processing' && (session.items?.length ?? 0) > 0);
+    canReviewImport ||
+    ((session?.status === 'processing' || session?.status === 'committing') &&
+      (session.items?.length ?? 0) > 0);
   const sessionProgress = Math.max(0, Math.min(100, Math.round(session?.progress ?? 0)));
   const visibleProgress =
     isSessionWorking || isSessionComplete ? displayedProgress : sessionProgress;
+  const commitEtaLabel = useMemo(
+    () => getCommitEtaLabel(session, visibleProgress),
+    [session, visibleProgress],
+  );
   const commitActionLabel =
     commitMode === 'upsert'
       ? 'Create/update products'
@@ -95,9 +117,32 @@ export function ProductImportView() {
   );
 
   useEffect(() => {
+    latestSessionRef.current = session;
+  }, [session]);
+
+  useEffect(() => {
+    if (sessionId) {
+      window.sessionStorage.setItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY, sessionId);
+      return;
+    }
+
+    window.sessionStorage.removeItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY);
+  }, [sessionId]);
+
+  useEffect(() => {
     return () => {
       if (processingToastIdRef.current) {
         toast.dismiss(processingToastIdRef.current);
+      }
+
+      const latestSession = latestSessionRef.current;
+      if (latestSession?.status === 'committing') {
+        toast.info(
+          'Product import is still running in the background. You can return to this page to check progress.',
+          {
+            duration: 8000,
+          },
+        );
       }
     };
   }, [toast]);
@@ -133,11 +178,13 @@ export function ProductImportView() {
     ) {
       const label =
         session.status === 'committing'
-          ? 'Importing selected products'
+          ? 'Importing selected products in background'
           : session.status === 'queued'
             ? 'Queued import file'
             : 'Processing import file';
-      processingToastIdRef.current = toast.loading(`${label}... ${visibleProgress}%`, {
+      const etaText =
+        session.status === 'committing' ? ` · ${commitEtaLabel ?? 'estimating time left'}` : '';
+      processingToastIdRef.current = toast.loading(`${label}... ${visibleProgress}%${etaText}`, {
         id: processingToastIdRef.current,
         duration: Infinity,
       });
@@ -176,10 +223,11 @@ export function ProductImportView() {
 
     if (session.status === 'committed' && committedToastSessionIdRef.current !== session.id) {
       committedToastSessionIdRef.current = session.id;
+      window.sessionStorage.removeItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY);
       const result = session.commit_result;
       toast.success(
         result
-          ? `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped, ${result.failed} failed`
+          ? `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped, ${result.archived ?? 0} archived, ${result.failed} failed`
           : 'Import complete',
       );
       router.push('/products');
@@ -196,9 +244,10 @@ export function ProductImportView() {
       cancelledToastSessionIdRef.current !== session.id
     ) {
       cancelledToastSessionIdRef.current = session.id;
+      window.sessionStorage.removeItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY);
       toast.success('Import cancelled');
     }
-  }, [router, scrollToOffsetY, session, sessionId, toast, visibleProgress]);
+  }, [commitEtaLabel, router, scrollToOffsetY, session, sessionId, toast, visibleProgress]);
 
   useEffect(() => {
     if (!session) {
@@ -273,28 +322,14 @@ export function ProductImportView() {
     setDisplayedProgress(0);
   }, [isSessionComplete, isSessionCommitting, isSessionProcessing, session, sessionProgress]);
 
-  useEffect(() => {
-    if (!sessionId || !isSessionWorking) return;
-
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    const handlePageHide = () => {
-      productImportApi.cancelOnUnload(sessionId);
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    window.addEventListener('pagehide', handlePageHide);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      window.removeEventListener('pagehide', handlePageHide);
-    };
-  }, [isSessionWorking, sessionId]);
-
   async function handleFile(file?: File) {
     if (!file) return;
+    if (isSessionWorking) {
+      toast.error(
+        'Please wait for the current product import to finish before uploading another file.',
+      );
+      return;
+    }
 
     try {
       setDisplayedProgress(0);
@@ -331,6 +366,16 @@ export function ProductImportView() {
       return;
     }
 
+    setIsCommitDialogOpen(true);
+  }
+
+  async function commitSelectedWithCatalogMode(replaceCatalog: boolean) {
+    if (!sessionId || !selectedKeys.length) return;
+    if (isSavingSelection) {
+      toast.error('Please wait for product selection to finish saving');
+      return;
+    }
+
     try {
       const latestSession = (await refetchSession()).data ?? session;
       const latestSelectedKeys =
@@ -340,14 +385,22 @@ export function ProductImportView() {
 
       if (!latestSelectedKeys.length) return;
 
+      setIsCommitDialogOpen(false);
       setDisplayedProgress(0);
       await commitImport.mutateAsync({
         selected_item_keys: latestSelectedKeys,
         mode: commitMode,
         create_missing_brand: createMissingBrand,
         create_missing_category: createMissingCategory,
+        replace_catalog: replaceCatalog,
         default_tax_category_id: defaultTaxCategoryId || defaultTax?.id,
       });
+      toast.info(
+        'Import has started and will keep running in the background if you leave this page.',
+        {
+          duration: 6000,
+        },
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, 'Import failed'));
     }
@@ -433,13 +486,40 @@ export function ProductImportView() {
 
       <UploadPanel
         key={uploadPanelKey}
-        isPending={createSession.isPending || isSessionProcessing}
-        isProcessing={isSessionProcessing}
+        isPending={createSession.isPending || isSessionWorking}
+        isProcessing={isSessionProcessing || isSessionCommitting}
+        processingLabel={
+          isSessionCommitting
+            ? `Import commit is running... ${visibleProgress}%${
+                commitEtaLabel ? ` · ${commitEtaLabel}` : ''
+              }`
+            : undefined
+        }
+        disabledMessage={
+          isSessionCommitting
+            ? 'A product import commit is running. Wait for it to finish or cancel it before uploading another file.'
+            : undefined
+        }
         progress={visibleProgress}
         isCancelling={cancelImport.isPending}
         onFile={handleFile}
         onCancel={() => setIsCancelDialogOpen(true)}
       />
+
+      {isSessionCommitting ? (
+        <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="font-medium">Import is running in the background</div>
+            <div className="text-xs font-medium uppercase text-blue-700">
+              {commitEtaLabel ?? 'Estimating time left'}
+            </div>
+          </div>
+          <p className="mt-1">
+            You can leave this page and the commit will continue. Return to this import session to
+            check progress, or use Cancel import to stop it intentionally.
+          </p>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={isCancelDialogOpen}
@@ -450,6 +530,66 @@ export function ProductImportView() {
         cancelText="Keep running"
         onConfirm={cancelCurrentSession}
       />
+
+      <Dialog open={isCommitDialogOpen} onOpenChange={setIsCommitDialogOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Xác nhận import sản phẩm</DialogTitle>
+            <DialogDescription>
+              Chọn cách xử lý catalog trước khi hệ thống commit các sản phẩm đã chọn.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 text-sm text-muted-foreground">
+            <div className="rounded-md border bg-muted/30 p-3">
+              <div className="font-medium text-foreground">Chỉ import sản phẩm trong file</div>
+              <p className="mt-1">
+                Hệ thống sẽ tạo mới hoặc cập nhật {selectedKeys.length} sản phẩm đã chọn. Các sản
+                phẩm hiện có nhưng không nằm trong file sẽ được giữ nguyên.
+              </p>
+            </div>
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900">
+              <div className="font-medium">
+                Thay thế catalog bằng file này (Phù hợp cho việc chạy lần đầu để xóa các sản phẩm
+                demo)
+              </div>
+              <p className="mt-1">
+                Hệ thống sẽ tạo mới hoặc cập nhật các sản phẩm đã chọn, sau đó xóa vĩnh viễn những
+                sản phẩm hiện có nhưng không nằm trong file Excel này. Các sản phẩm bị xóa sẽ không
+                thể khôi phục từ catalog.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsCommitDialogOpen(false)}
+              disabled={commitImport.isPending || isSessionCommitting}
+            >
+              Hủy
+            </Button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => commitSelectedWithCatalogMode(false)}
+                disabled={commitImport.isPending || isSessionCommitting}
+              >
+                Chỉ import
+              </Button>
+              <Button
+                type="button"
+                onClick={() => commitSelectedWithCatalogMode(true)}
+                disabled={commitImport.isPending || isSessionCommitting}
+              >
+                Thay thế catalog
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {session && session.status !== 'cancelled' && (
         <>
@@ -475,7 +615,7 @@ export function ProductImportView() {
                   session={session}
                   isUpdating={updateItem.isPending}
                   isUpdatingSelection={updateSelection.isPending}
-                  isReadOnly={!canReviewImport}
+                  isReadOnly={!canReviewImport || isSessionCommitting}
                   onEdit={setEditingItem}
                   mappingDraft={mappingDraft}
                   updateMapping={updateMapping}
@@ -572,4 +712,35 @@ function getInitialDisplayedProgress(session: ProductImportSession, sessionProgr
   if (session.status === 'ready' || session.status === 'committed') return 100;
   if (session.status === 'failed') return 100;
   return sessionProgress;
+}
+
+function getCommitEtaLabel(session: ProductImportSession | undefined, progress: number) {
+  const seconds = getCommitEtaSeconds(session, progress);
+  if (!seconds) return undefined;
+  return `${formatDuration(seconds)} left`;
+}
+
+function getCommitEtaSeconds(session: ProductImportSession | undefined, progress: number) {
+  if (session?.status !== 'committing' || !session.commit_started_at) return undefined;
+
+  const startedAt = Date.parse(session.commit_started_at);
+  if (!Number.isFinite(startedAt)) return undefined;
+
+  const elapsedSeconds = Math.max(0, (Date.now() - startedAt) / 1000);
+  const effectiveProgress = Math.max(0, Math.min(99, progress));
+  if (elapsedSeconds < 8 || effectiveProgress < 8) return undefined;
+
+  return Math.max(1, Math.round((elapsedSeconds * (100 - effectiveProgress)) / effectiveProgress));
+}
+
+function formatDuration(totalSeconds: number) {
+  const seconds = Math.max(1, Math.round(totalSeconds));
+  if (seconds < 60) return `~${seconds}s`;
+
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `~${minutes}m`;
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return remainingMinutes ? `~${hours}h ${remainingMinutes}m` : `~${hours}h`;
 }

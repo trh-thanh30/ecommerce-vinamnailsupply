@@ -197,6 +197,7 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
           {...props}
           ref={ref}
           type="text"
+          placeholder={allowDecimals ? '0.00' : '0'}
           inputMode={allowDecimals ? 'decimal' : 'numeric'}
           value={displayValue}
           onChange={handleChange}

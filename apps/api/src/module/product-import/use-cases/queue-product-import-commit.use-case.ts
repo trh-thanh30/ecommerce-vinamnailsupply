@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { CommitProductImportDto } from '../dto/product-import.dto';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 import {
   ProductImportCommitOptions,
   ProductImportJobData,
@@ -23,12 +23,15 @@ export class QueueProductImportCommitUseCase {
       throw new BadRequestException('Import session is not ready to commit');
     }
 
+    const now = new Date().toISOString();
     const commitOptions: ProductImportCommitOptions = {
       selected_item_keys: dto.selected_item_keys,
       mode: dto.mode ?? 'create_only',
       create_missing_brand: dto.create_missing_brand ?? false,
       create_missing_category: dto.create_missing_category ?? false,
+      replace_catalog: dto.replace_catalog ?? false,
       default_tax_category_id: dto.default_tax_category_id,
+      commit_started_at: now,
     };
     const selected = new Set(commitOptions.selected_item_keys);
     const hasSelectedItems = session.items.some(
@@ -45,7 +48,8 @@ export class QueueProductImportCommitUseCase {
       error: undefined,
       commit_options: commitOptions,
       commit_result: undefined,
-      updated_at: new Date().toISOString(),
+      commit_started_at: now,
+      updated_at: now,
     };
 
     await this.repository.saveSession(nextSession);

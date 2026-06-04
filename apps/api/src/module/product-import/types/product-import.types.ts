@@ -17,6 +17,7 @@ export type ProductImportColumnMapping = {
   name?: string;
   slug?: string;
   sku?: string;
+  barcode?: string;
   brand_name?: string;
   category_path?: string;
   description?: string;
@@ -26,6 +27,21 @@ export type ProductImportColumnMapping = {
   wholesale_price?: string;
   cost_price?: string;
   quantity?: string;
+  weight?: string;
+  is_physical?: string;
+  length?: string;
+  width?: string;
+  height?: string;
+  parcel_type?: string;
+  is_liquid?: string;
+  is_big_size?: string;
+  is_flammable?: string;
+  no_free_shipping?: string;
+  status?: string;
+  is_featured?: string;
+  is_tracking?: string;
+  min_quantity?: string;
+  warehouse_loc?: string;
   main_image?: string;
   gallery_images?: string;
   tags?: string;
@@ -96,10 +112,11 @@ export type ProductImportProductDraft = {
   is_big_size?: boolean;
   is_flammable?: boolean;
   no_free_shipping?: boolean;
-  status?: 'ACTIVE' | 'INACTIVE' | 'DRAFT';
+  status?: 'ACTIVE' | 'INACTIVE' | 'DRAFT' | 'ARCHIVED';
   is_featured?: boolean;
   is_tracking?: boolean;
   min_quantity?: number;
+  warehouse_loc?: string;
   images: string[];
   tag_ids?: string[];
   tags: string[];
@@ -137,6 +154,7 @@ export type ProductImportSession = {
   summary: ProductImportSummary;
   commit_options?: ProductImportCommitOptions;
   commit_result?: ProductImportCommitResult;
+  commit_started_at?: string;
 };
 
 export type ProductImportSummary = {
@@ -153,7 +171,9 @@ export type ProductImportCommitOptions = {
   mode: ProductImportMode;
   create_missing_brand: boolean;
   create_missing_category: boolean;
+  replace_catalog?: boolean;
   default_tax_category_id?: string;
+  commit_started_at?: string;
 };
 
 export type ProductImportCommitResult = {
@@ -161,6 +181,7 @@ export type ProductImportCommitResult = {
   updated: number;
   skipped: number;
   failed: number;
+  archived: number;
   issues: ProductImportIssue[];
 };
 

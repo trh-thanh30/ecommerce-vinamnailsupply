@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { CategoryRepository } from 'app/module/category/repository/category.repository';
 import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { ExcelColumn } from 'common/excel-template/interfaces/excel-column.interface';
 import {
@@ -14,6 +15,7 @@ import dayjs from 'dayjs';
 export class ExportProductsUseCase {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly categoryRepository: CategoryRepository,
     private readonly excelTemplateService: ExcelTemplateService,
   ) {}
 
@@ -43,6 +45,7 @@ export class ExportProductsUseCase {
       filters?.fields && filters.fields.length > 0
         ? filters.fields.filter((f) => f !== 'id')
         : DEFAULT_EXPORT_FIELDS;
+    const shouldExportCategoryPath = exportFields.includes('category_path');
 
     // Dynamically build Prisma select object
     const select: Record<string, any> = {};
@@ -97,6 +100,8 @@ export class ExportProductsUseCase {
             slug: true,
           },
         };
+      } else if (field === 'category_path') {
+        select.category_id = true;
       } else if (AVAILABLE_COLUMNS[field]) {
         select[field] = true;
       }
@@ -111,6 +116,9 @@ export class ExportProductsUseCase {
       take: 10_000,
       select,
     });
+    const exportRows = shouldExportCategoryPath
+      ? await this.withCategoryPaths(products)
+      : products;
 
     const fileName = `product_${dayjs().format('YYYY-MM-DD_HH-mm-ss')}.xlsx`;
 
@@ -134,7 +142,7 @@ export class ExportProductsUseCase {
     const columns = [indexColumn, ...selectedColumns];
 
     const buffer = await this.excelTemplateService.buildWorkbook(
-      products as unknown as ProductExportRow[],
+      exportRows as unknown as ProductExportRow[],
       columns,
       {
         sheetName: 'Products',
@@ -149,5 +157,20 @@ export class ExportProductsUseCase {
     );
 
     return { buffer, fileName };
+  }
+
+  private async withCategoryPaths<T extends { category_id?: string | null }>(
+    products: T[],
+  ) {
+    if (!products.length) return products;
+
+    const categoryPathMap = await this.categoryRepository.getCategoryPathMap();
+
+    return products.map((product) => ({
+      ...product,
+      category_path: product.category_id
+        ? categoryPathMap.get(product.category_id)
+        : undefined,
+    }));
   }
 }

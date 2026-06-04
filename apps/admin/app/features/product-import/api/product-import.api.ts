@@ -1,4 +1,4 @@
-import { http, tokenStore } from '@repo/shared';
+import { http } from '@repo/shared';
 
 export type ProductImportIssue = {
   level: 'error' | 'warning';
@@ -57,10 +57,11 @@ export type ProductImportProductDraft = {
   is_big_size?: boolean;
   is_flammable?: boolean;
   no_free_shipping?: boolean;
-  status?: 'ACTIVE' | 'INACTIVE' | 'DRAFT';
+  status?: 'ACTIVE' | 'INACTIVE' | 'DRAFT' | 'ARCHIVED';
   is_featured?: boolean;
   is_tracking?: boolean;
   min_quantity?: number;
+  warehouse_loc?: string;
   images: string[];
   tag_ids?: string[];
   tags: string[];
@@ -98,6 +99,7 @@ export type ProductImportSession = {
   };
   commit_options?: ProductImportCommitPayload;
   commit_result?: ProductImportCommitResult;
+  commit_started_at?: string;
 };
 
 export type ProductImportCommitPayload = {
@@ -105,7 +107,9 @@ export type ProductImportCommitPayload = {
   mode: 'create_only' | 'upsert' | 'skip_existing';
   create_missing_brand: boolean;
   create_missing_category: boolean;
+  replace_catalog?: boolean;
   default_tax_category_id?: string;
+  commit_started_at?: string;
 };
 
 export type ProductImportCommitResult = {
@@ -113,6 +117,7 @@ export type ProductImportCommitResult = {
   updated: number;
   skipped: number;
   failed: number;
+  archived: number;
   issues: ProductImportIssue[];
 };
 
@@ -201,21 +206,5 @@ export const productImportApi = {
       `/product-import/sessions/${id}/cancel`,
     );
     return data.data;
-  },
-
-  cancelOnUnload: (id: string): void => {
-    const token = tokenStore.get();
-    const url = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'}/product-import/sessions/${id}/cancel`;
-    void fetch(url, {
-      method: 'POST',
-      keepalive: true,
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Auth-Context': tokenStore.getAuthContext(),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: '{}',
-    }).catch(() => undefined);
   },
 };

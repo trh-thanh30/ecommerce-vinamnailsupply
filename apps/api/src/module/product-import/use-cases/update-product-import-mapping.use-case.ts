@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { UpdateProductImportMappingDto } from '../dto/product-import.dto';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 import { ProductImportColumnMapping } from '../types/product-import.types';
 import { ProductImportValidator } from '../validators/product-import.validator';
 import { AssignProductImportSkusUseCase } from './assign-product-import-skus.use-case';

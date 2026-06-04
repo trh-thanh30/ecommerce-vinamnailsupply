@@ -1,6 +1,6 @@
 import * as fs from 'fs';
-import * as path from 'path';
 import * as https from 'https';
+import * as path from 'path';
 
 export const decodeHtmlEntities = (str: string) => {
   if (!str) return str;
@@ -17,7 +17,8 @@ export const decodeHtmlEntities = (str: string) => {
 
 export const replaceCdnUrl = (url: string) => {
   if (!url) return url;
-  const cdnUrl = process.env.ASSET_CDN_URL || 'http://localhost:3000/cdn';
+  const cdnUrl =
+    process.env.ASSET_CDN_URL || 'http://localhost:9000/ecommerce-public';
 
   if (!process.env.ASSET_CDN_URL) {
     // Only log once to avoid noise
