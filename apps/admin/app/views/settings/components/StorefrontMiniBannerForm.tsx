@@ -105,9 +105,13 @@ export function StorefrontMiniBannerForm({
               <div key={banner.id || index} className="rounded-lg border bg-muted/10 p-4">
                 <div className="mb-4">
                   <p className="text-sm font-semibold">Mini banner {index + 1}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Recommended landscape image for homepage mini promo tiles.
-                  </p>
+                  <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                    <p>Recommended size: 1200 x 675px (16:9).</p>
+                    <p>Shown as one of three compact promo tiles.</p>
+                    <p>
+                      Keep text short and centered because title and description overlay the image.
+                    </p>
+                  </div>
                 </div>
 
                 <MiniImageField
@@ -231,7 +235,9 @@ function MiniImageField({
         ) : (
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
             <ImageIcon className="h-6 w-6" />
-            <span className="text-center text-xs font-medium">Required landscape image</span>
+            <span className="text-center text-xs font-medium">
+              Required size guide: 1200 x 675px (16:9)
+            </span>
           </div>
         )}
       </div>
