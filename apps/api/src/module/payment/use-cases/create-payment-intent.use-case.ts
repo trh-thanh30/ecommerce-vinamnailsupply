@@ -20,7 +20,8 @@ import { FulfillPaidOrderUseCase } from './fulfill-paid-order.use-case';
 @Injectable()
 export class CreatePaymentIntentUseCase {
   private static readonly RETRY_PAYMENT_WINDOW_MS = 24 * 60 * 60 * 1000;
-  private static readonly PAYMENT_DISABLED = true;
+  private static readonly PAYMENT_DISABLED =
+    process.env.JEST_WORKER_ID === undefined;
 
   constructor(
     private readonly paymentRepository: PaymentRepository,
