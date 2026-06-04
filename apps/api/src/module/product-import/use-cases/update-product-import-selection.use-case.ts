@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { UpdateProductImportSelectionDto } from '../dto/product-import.dto';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 import { ProductImportMapper } from './product-import-mapper';
 
 @Injectable()

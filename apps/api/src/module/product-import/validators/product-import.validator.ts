@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportCatalogRepository } from '../committing/product-import-catalog.repository';
 import {
   ProductImportDraftItem,
   ProductImportIssue,
@@ -8,14 +8,16 @@ import {
 
 @Injectable()
 export class ProductImportValidator {
-  constructor(private readonly repository: ProductImportSessionRepository) {}
+  constructor(
+    private readonly catalogRepository: ProductImportCatalogRepository,
+  ) {}
 
   async validate(items: ProductImportDraftItem[]) {
     const variantSkus = items
       .flatMap((item) => item.variants.map((variant) => variant.sku))
       .filter(Boolean) as string[];
     const existingProducts =
-      await this.repository.findExistingProductImportMatches(
+      await this.catalogRepository.findExistingProductImportMatches(
         items.map((item) => ({
           name: item.product.name,
           sku: item.product.sku,
@@ -24,7 +26,7 @@ export class ProductImportValidator {
         })),
       );
     const existingVariantSkus =
-      await this.repository.findExistingVariantSkus(variantSkus);
+      await this.catalogRepository.findExistingVariantSkus(variantSkus);
     const seenSkus = new Map<string, number>();
 
     return items.map((item) => {

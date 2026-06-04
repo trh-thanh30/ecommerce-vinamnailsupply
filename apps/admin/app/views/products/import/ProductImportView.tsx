@@ -6,7 +6,6 @@ import type {
   ProductImportDraftItem,
   ProductImportSession,
 } from '@/app/features/product-import/api/product-import.api';
-import { productImportApi } from '@/app/features/product-import/api/product-import.api';
 import {
   useCancelProductImport,
   useCommitProductImport,
@@ -39,6 +38,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+const ACTIVE_PRODUCT_IMPORT_SESSION_KEY = 'product-import.activeSessionId';
+
+function getStoredActiveSessionId() {
+  if (typeof window === 'undefined') return undefined;
+  return window.sessionStorage.getItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY) ?? undefined;
+}
+
 export function ProductImportView() {
   const toast = useToast();
   const router = useRouter();
@@ -47,10 +53,11 @@ export function ProductImportView() {
   const committedToastSessionIdRef = useRef<string | undefined>(undefined);
   const failedToastSessionIdRef = useRef<string | undefined>(undefined);
   const cancelledToastSessionIdRef = useRef<string | undefined>(undefined);
+  const latestSessionRef = useRef<ProductImportSession | undefined>(undefined);
   const progressPhaseRef = useRef<string | undefined>(undefined);
   const previewSectionRef = useRef<HTMLDivElement | null>(null);
   const scrollToOffsetY = useOffsetScrollY(88);
-  const [sessionId, setSessionId] = useState<string>();
+  const [sessionId, setSessionId] = useState<string | undefined>(() => getStoredActiveSessionId());
   const [mappingDraft, setMappingDraft] = useState<ProductImportColumnMapping>({});
   const [commitMode, setCommitMode] = useState<'create_only' | 'upsert' | 'skip_existing'>(
     'upsert',
@@ -79,7 +86,9 @@ export function ProductImportView() {
   const isSessionComplete = session?.status === 'ready' || session?.status === 'committed';
   const canReviewImport = session?.status === 'ready' || session?.status === 'committed';
   const canShowPreview =
-    canReviewImport || (session?.status === 'processing' && (session.items?.length ?? 0) > 0);
+    canReviewImport ||
+    ((session?.status === 'processing' || session?.status === 'committing') &&
+      (session.items?.length ?? 0) > 0);
   const sessionProgress = Math.max(0, Math.min(100, Math.round(session?.progress ?? 0)));
   const visibleProgress =
     isSessionWorking || isSessionComplete ? displayedProgress : sessionProgress;
@@ -104,9 +113,32 @@ export function ProductImportView() {
   );
 
   useEffect(() => {
+    latestSessionRef.current = session;
+  }, [session]);
+
+  useEffect(() => {
+    if (sessionId) {
+      window.sessionStorage.setItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY, sessionId);
+      return;
+    }
+
+    window.sessionStorage.removeItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY);
+  }, [sessionId]);
+
+  useEffect(() => {
     return () => {
       if (processingToastIdRef.current) {
         toast.dismiss(processingToastIdRef.current);
+      }
+
+      const latestSession = latestSessionRef.current;
+      if (latestSession?.status === 'committing') {
+        toast.info(
+          'Product import is still running in the background. You can return to this page to check progress.',
+          {
+            duration: 8000,
+          },
+        );
       }
     };
   }, [toast]);
@@ -142,7 +174,7 @@ export function ProductImportView() {
     ) {
       const label =
         session.status === 'committing'
-          ? 'Importing selected products'
+          ? 'Importing selected products in background'
           : session.status === 'queued'
             ? 'Queued import file'
             : 'Processing import file';
@@ -185,6 +217,7 @@ export function ProductImportView() {
 
     if (session.status === 'committed' && committedToastSessionIdRef.current !== session.id) {
       committedToastSessionIdRef.current = session.id;
+      window.sessionStorage.removeItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY);
       const result = session.commit_result;
       toast.success(
         result
@@ -205,6 +238,7 @@ export function ProductImportView() {
       cancelledToastSessionIdRef.current !== session.id
     ) {
       cancelledToastSessionIdRef.current = session.id;
+      window.sessionStorage.removeItem(ACTIVE_PRODUCT_IMPORT_SESSION_KEY);
       toast.success('Import cancelled');
     }
   }, [router, scrollToOffsetY, session, sessionId, toast, visibleProgress]);
@@ -282,28 +316,14 @@ export function ProductImportView() {
     setDisplayedProgress(0);
   }, [isSessionComplete, isSessionCommitting, isSessionProcessing, session, sessionProgress]);
 
-  useEffect(() => {
-    if (!sessionId || !isSessionWorking) return;
-
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    const handlePageHide = () => {
-      productImportApi.cancelOnUnload(sessionId);
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    window.addEventListener('pagehide', handlePageHide);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      window.removeEventListener('pagehide', handlePageHide);
-    };
-  }, [isSessionWorking, sessionId]);
-
   async function handleFile(file?: File) {
     if (!file) return;
+    if (isSessionWorking) {
+      toast.error(
+        'Please wait for the current product import to finish before uploading another file.',
+      );
+      return;
+    }
 
     try {
       setDisplayedProgress(0);
@@ -369,6 +389,12 @@ export function ProductImportView() {
         replace_catalog: replaceCatalog,
         default_tax_category_id: defaultTaxCategoryId || defaultTax?.id,
       });
+      toast.info(
+        'Import has started and will keep running in the background if you leave this page.',
+        {
+          duration: 6000,
+        },
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, 'Import failed'));
     }
@@ -454,13 +480,31 @@ export function ProductImportView() {
 
       <UploadPanel
         key={uploadPanelKey}
-        isPending={createSession.isPending || isSessionProcessing}
-        isProcessing={isSessionProcessing}
+        isPending={createSession.isPending || isSessionWorking}
+        isProcessing={isSessionProcessing || isSessionCommitting}
+        processingLabel={
+          isSessionCommitting ? `Import commit is running... ${visibleProgress}%` : undefined
+        }
+        disabledMessage={
+          isSessionCommitting
+            ? 'A product import commit is running. Wait for it to finish or cancel it before uploading another file.'
+            : undefined
+        }
         progress={visibleProgress}
         isCancelling={cancelImport.isPending}
         onFile={handleFile}
         onCancel={() => setIsCancelDialogOpen(true)}
       />
+
+      {isSessionCommitting ? (
+        <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          <div className="font-medium">Import is running in the background</div>
+          <p className="mt-1">
+            You can leave this page and the commit will continue. Return to this import session to
+            check progress, or use Cancel import to stop it intentionally.
+          </p>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={isCancelDialogOpen}
@@ -473,7 +517,7 @@ export function ProductImportView() {
       />
 
       <Dialog open={isCommitDialogOpen} onOpenChange={setIsCommitDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Xác nhận import sản phẩm</DialogTitle>
             <DialogDescription>
@@ -490,11 +534,14 @@ export function ProductImportView() {
               </p>
             </div>
             <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900">
-              <div className="font-medium">Thay thế catalog bằng file này</div>
+              <div className="font-medium">
+                Thay thế catalog bằng file này (Phù hợp cho việc chạy lần đầu để xóa các sản phẩm
+                demo)
+              </div>
               <p className="mt-1">
-                Hệ thống sẽ tạo mới hoặc cập nhật các sản phẩm đã chọn, sau đó xóa mềm những sản
-                phẩm hiện có nhưng không nằm trong file Excel này. Các sản phẩm bị xóa mềm sẽ không
-                hiển thị trên website và không bị xóa vĩnh viễn.
+                Hệ thống sẽ tạo mới hoặc cập nhật các sản phẩm đã chọn, sau đó xóa vĩnh viễn những
+                sản phẩm hiện có nhưng không nằm trong file Excel này. Các sản phẩm bị xóa sẽ không
+                thể khôi phục từ catalog.
               </p>
             </div>
           </div>
@@ -553,7 +600,7 @@ export function ProductImportView() {
                   session={session}
                   isUpdating={updateItem.isPending}
                   isUpdatingSelection={updateSelection.isPending}
-                  isReadOnly={!canReviewImport}
+                  isReadOnly={!canReviewImport || isSessionCommitting}
                   onEdit={setEditingItem}
                   mappingDraft={mappingDraft}
                   updateMapping={updateMapping}

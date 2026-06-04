@@ -57,6 +57,7 @@ function buildUseCase(
   return {
     useCase: new CommitProductImportUseCase(
       repository as any,
+      repository as any,
       convertImages as any,
       generateSku as any,
     ),

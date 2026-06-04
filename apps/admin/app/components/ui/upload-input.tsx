@@ -11,6 +11,8 @@ export function UploadPanel({
   progress,
   maxSize,
   isCancelling,
+  processingLabel,
+  disabledMessage,
   onFile,
   onCancel,
 }: {
@@ -19,6 +21,8 @@ export function UploadPanel({
   progress: number;
   maxSize?: number;
   isCancelling?: boolean;
+  processingLabel?: string;
+  disabledMessage?: string;
   onFile: (file?: File) => void;
   onCancel?: () => void;
 }) {
@@ -53,13 +57,15 @@ export function UploadPanel({
           <input {...getInputProps()} />
           <Upload className="mb-3 h-8 w-8 text-muted-foreground" />
           <div className="text-sm font-medium">
-            {isProcessing
-              ? `Processing import file... ${progress}%`
-              : isPending
-                ? 'Uploading...'
-                : isDragActive
-                  ? 'Drop the Excel file here'
-                  : 'Drag Excel here or click to choose'}
+            {processingLabel
+              ? processingLabel
+              : isProcessing
+                ? `Processing import file... ${progress}%`
+                : isPending
+                  ? 'Uploading...'
+                  : isDragActive
+                    ? 'Drop the Excel file here'
+                    : 'Drag Excel here or click to choose'}
           </div>
           <Button type="button" className="mt-4" disabled={isPending}>
             {isPending ? (
@@ -90,6 +96,9 @@ export function UploadPanel({
             </Button>
           ) : null}
           <div className="mt-2 text-xs text-muted-foreground">Supports .xlsx and .xls files</div>
+          {disabledMessage ? (
+            <div className="mt-2 max-w-xl text-xs text-muted-foreground">{disabledMessage}</div>
+          ) : null}
           {acceptedFiles[0] && (
             <Badge variant="secondary" className="mt-3 max-w-full">
               <span className="block min-w-0 max-w-full truncate">{acceptedFiles[0].name}</span>

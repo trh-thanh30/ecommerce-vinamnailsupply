@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 
 @Injectable()
 export class DeleteProductImportSessionUseCase {

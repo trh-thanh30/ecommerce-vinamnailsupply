@@ -121,11 +121,13 @@ export function PreviewTable({
   }
 
   function openMappingDialog() {
+    if (isReadOnly) return;
     setMappingDraft(session.mapping);
     setIsOpenMapping(true);
   }
 
   function handleMappingOpenChange(open: boolean) {
+    if (open && isReadOnly) return;
     if (open) {
       setMappingDraft(session.mapping);
     }
@@ -393,7 +395,7 @@ export function PreviewTable({
           </div>
         }
       />
-      <Dialog open={isOpenMapping} onOpenChange={handleMappingOpenChange}>
+      <Dialog open={isOpenMapping && !isReadOnly} onOpenChange={handleMappingOpenChange}>
         <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-5xl sm:rounded-lg">
           <DialogHeader className="shrink-0 border-b px-5 pb-4 pt-6 pr-12 text-left">
             <DialogTitle>Update import mapping</DialogTitle>
@@ -411,12 +413,14 @@ export function PreviewTable({
               type="button"
               variant="outline"
               onClick={() => setMappingDraft({})}
-              disabled={updateMapping.isPending || Object.keys(mappingDraft).length === 0}
+              disabled={
+                isReadOnly || updateMapping.isPending || Object.keys(mappingDraft).length === 0
+              }
             >
               <RotateCcw className="mr-2 h-4 w-4" />
               Clear mapping
             </Button>
-            <Button onClick={handleApplyMapping} disabled={updateMapping.isPending}>
+            <Button onClick={handleApplyMapping} disabled={isReadOnly || updateMapping.isPending}>
               Apply mapping
             </Button>
           </div>

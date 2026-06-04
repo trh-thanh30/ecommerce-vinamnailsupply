@@ -1,4 +1,4 @@
-import { http, tokenStore } from '@repo/shared';
+import { http } from '@repo/shared';
 
 export type ProductImportIssue = {
   level: 'error' | 'warning';
@@ -204,21 +204,5 @@ export const productImportApi = {
       `/product-import/sessions/${id}/cancel`,
     );
     return data.data;
-  },
-
-  cancelOnUnload: (id: string): void => {
-    const token = tokenStore.get();
-    const url = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'}/product-import/sessions/${id}/cancel`;
-    void fetch(url, {
-      method: 'POST',
-      keepalive: true,
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Auth-Context': tokenStore.getAuthContext(),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: '{}',
-    }).catch(() => undefined);
   },
 };

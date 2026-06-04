@@ -14,7 +14,7 @@ import { QueueProductImportCommitUseCase } from './use-cases/queue-product-impor
 import { UpdateProductImportItemUseCase } from './use-cases/update-product-import-item.use-case';
 import { UpdateProductImportMappingUseCase } from './use-cases/update-product-import-mapping.use-case';
 import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-import-selection.use-case';
-import { ProductImportSessionRepository } from './repository/product-import-session.repository';
+import { ProductImportSessionRepository } from './session/product-import-session.repository';
 import { CancelProductImportSessionUseCase } from './use-cases/cancel-product-import-session.use-case';
 
 @Injectable()

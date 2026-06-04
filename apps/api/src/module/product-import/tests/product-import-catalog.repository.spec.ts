@@ -1,4 +1,4 @@
-import { ProductImportSessionRepository } from '../repository/product-import-session.repository';
+import { ProductImportCatalogRepository } from '../committing/product-import-catalog.repository';
 
 function item(overrides: Record<string, unknown> = {}) {
   return {
@@ -21,12 +21,9 @@ function item(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('ProductImportSessionRepository', () => {
+describe('ProductImportCatalogRepository', () => {
   function buildRepository() {
-    const repository = new ProductImportSessionRepository(
-      { get: jest.fn().mockReturnValue('/tmp') } as any,
-      {} as any,
-    );
+    const repository = new ProductImportCatalogRepository({} as any);
     const client = {
       product: {
         findFirst: jest.fn().mockResolvedValue({

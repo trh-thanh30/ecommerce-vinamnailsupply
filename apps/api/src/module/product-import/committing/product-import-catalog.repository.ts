@@ -1,107 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable } from '@nestjs/common';
 import { Category, Prisma, brand_status, product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { ProductImportSession } from '../types/product-import.types';
 
 @Injectable()
-export class ProductImportSessionRepository {
-  private readonly importsRoot: string;
-
-  constructor(
-    private readonly config: ConfigService,
-    private readonly prisma: PrismaService,
-  ) {
-    const storageRoot =
-      this.config.get<string>('storage.rootDir') ?? '/app/storage';
-    this.importsRoot = join(storageRoot, 'imports');
-  }
-
-  createSessionId() {
-    return `import_${randomUUID()}`;
-  }
-
-  async saveRawFile(sessionId: string, fileName: string, buffer: Buffer) {
-    const dir = this.sessionDir(sessionId);
-    await mkdir(dir, { recursive: true });
-    const storedFileName = `raw-${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-    await writeFile(join(dir, storedFileName), buffer);
-    return storedFileName;
-  }
-
-  async readRawFile(sessionId: string, rawFileName: string) {
-    return readFile(join(this.sessionDir(sessionId), rawFileName));
-  }
-
-  async saveSession(session: ProductImportSession) {
-    const data: Prisma.ProductImportSessionUpsertArgs['create'] = {
-      id: session.id,
-      file_name: session.file_name,
-      raw_file_name: session.raw_file_name,
-      status: session.status,
-      progress: session.progress,
-      error: session.error || null,
-      headers: session.headers as any,
-      mapping: session.mapping as any,
-      rows: session.rows as any,
-      items: session.items as any,
-      summary: session.summary as any,
-      commit_options: (session.commit_options as any) || null,
-      commit_result: (session.commit_result as any) || null,
-    };
-
-    await this.prisma.productImportSession.upsert({
-      where: { id: session.id },
-      create: data,
-      update: {
-        ...data,
-        updated_at: new Date(),
-      },
-    });
-  }
-
-  async getSession(sessionId: string): Promise<ProductImportSession> {
-    const record = await this.prisma.productImportSession.findUnique({
-      where: { id: sessionId },
-    });
-    if (!record) {
-      throw new NotFoundException('Product import session not found');
-    }
-
-    return {
-      id: record.id,
-      file_name: record.file_name,
-      raw_file_name: record.raw_file_name,
-      status: record.status as any,
-      progress: record.progress,
-      error: record.error || undefined,
-      headers: record.headers as any,
-      mapping: record.mapping as any,
-      rows: record.rows as any,
-      items: record.items as any,
-      summary: record.summary as any,
-      commit_options: (record.commit_options as any) || undefined,
-      commit_result: (record.commit_result as any) || undefined,
-      created_at: record.created_at.toISOString(),
-      updated_at: record.updated_at.toISOString(),
-    };
-  }
-
-  async deleteSession(sessionId: string) {
-    await this.prisma.productImportSession
-      .delete({
-        where: { id: sessionId },
-      })
-      .catch(() => {});
-    await rm(this.sessionDir(sessionId), {
-      recursive: true,
-      force: true,
-    }).catch(() => {});
-  }
+export class ProductImportCatalogRepository {
+  constructor(private readonly prisma: PrismaService) {}
 
   async findExistingProductSkus(skus: string[]) {
     if (!skus.length) return new Set<string>();
@@ -651,10 +556,6 @@ export class ProductImportSessionRepository {
     }
 
     return null;
-  }
-
-  private sessionDir(sessionId: string) {
-    return join(this.importsRoot, sessionId);
   }
 
   private splitPath(path: string) {

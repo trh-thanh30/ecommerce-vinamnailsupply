@@ -52,7 +52,6 @@ model User {
   @@index([email])
   @@map("user")
 }
-
 model Customer {
   id            String        @id @default(uuid()) @db.Uuid
   username      String
@@ -83,7 +82,6 @@ model Customer {
   @@index([is_guest, last_seen_at])
   @@map("customer")
 }
-
 model WholesaleApplication {
   id             String                       @id @default(uuid()) @db.Uuid
   customer_id    String?                      @db.Uuid
@@ -1181,6 +1179,36 @@ model NotificationRecipient {
   @@index([notification_id])
   @@map("notification_recipient")
 }
+model ActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  admin_id   String?  @db.Uuid
+  admin_name String
+  action     String
+  type       String // e.g., "UPDATE", "CREATE", "DELETE"
+  created_at DateTime @default(now())
+
+  @@index([created_at])
+  @@map("activity_log")
+}
+model ProductImportSession {
+  id             String   @id @db.VarChar(255)
+  file_name      String
+  raw_file_name  String
+  status         String
+  progress       Int      @default(0)
+  error          String?
+  headers        Json
+  mapping        Json
+  rows           Json
+  items          Json
+  summary        Json
+  commit_options Json?
+  commit_result  Json?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  @@map("product_import_session")
+}
 
 enum user_role {
   ADMIN
@@ -1393,36 +1421,3 @@ enum loyalty_transaction_type {
   ADJUST
   REVERSAL
 }
-
-model ActivityLog {
-  id         String   @id @default(uuid()) @db.Uuid
-  admin_id   String?  @db.Uuid
-  admin_name String
-  action     String
-  type       String // e.g., "UPDATE", "CREATE", "DELETE"
-  created_at DateTime @default(now())
-
-  @@index([created_at])
-  @@map("activity_log")
-}
-
-model ProductImportSession {
-  id             String   @id @db.VarChar(255)
-  file_name      String
-  raw_file_name  String
-  status         String
-  progress       Int      @default(0)
-  error          String?
-  headers        Json
-  mapping        Json
-  rows           Json
-  items          Json
-  summary        Json
-  commit_options Json?
-  commit_result  Json?
-  created_at     DateTime @default(now())
-  updated_at     DateTime @updatedAt
-
-  @@map("product_import_session")
-}
-
