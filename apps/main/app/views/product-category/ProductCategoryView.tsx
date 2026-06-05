@@ -58,7 +58,7 @@ export default function ProductCategoryView() {
         </section>
 
         {activeCategories.length > 0 ? (
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {activeCategories.map((category) => (
               <CategoryCard key={category.id} category={category} />
             ))}
@@ -88,27 +88,31 @@ function CategoryCard({ category }: { category: Category }) {
   return (
     <Link
       href={`/product-category/${category.slug}`}
-      className="group overflow-hidden rounded-sm border border-primary-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:shadow-md hover:shadow-primary-400/10"
+      className="group flex min-h-[220px] flex-col overflow-hidden rounded-sm border border-primary-100 bg-white shadow-sm transition-colors duration-200 hover:border-primary-300 hover:shadow-md hover:shadow-primary-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 sm:min-h-[250px]"
     >
       <CategoryImage category={category} className="aspect-square" />
-      <div className="space-y-4 p-5">
-        <div className="flex items-start justify-between gap-4">
-          <h2 className="line-clamp-2 min-h-11 text-base font-semibold uppercase leading-snug tracking-wide text-zinc-900 transition-colors group-hover:text-primary-500">
-            {category.name}
-          </h2>
-          <span className="text-[11px] font-semibold text-zinc-400 mt-1 shrink-0 uppercase tracking-widest bg-zinc-50 border border-zinc-100 px-2 py-0.5 rounded-xs whitespace-nowrap transition-all duration-300 group-hover:text-primary-500 group-hover:border-primary-200 group-hover:bg-primary-50/40">
-            {productCount.toLocaleString('vi-VN')} Products
-          </span>
+      <div className="flex flex-1 flex-col space-y-3 p-3 sm:space-y-4 sm:p-5">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+            <h2 className="line-clamp-2 text-xs font-semibold uppercase leading-snug tracking-wide text-zinc-900 transition-colors group-hover:text-primary-500 sm:text-base">
+              {category.name}
+            </h2>
+            <span className="w-fit shrink-0 rounded-xs border border-zinc-100 bg-zinc-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-zinc-500 transition-colors duration-200 group-hover:border-primary-200 group-hover:bg-primary-50/40 group-hover:text-primary-500 sm:px-2 sm:text-[11px]">
+              {productCount.toLocaleString('vi-VN')} Products
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-primary-50 pt-4">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-primary-50 pt-3 sm:pt-4">
           <div className="flex flex-wrap gap-2">
             {childCount > 0 && <MetaPill label={`${childCount} ranges`} />}
           </div>
-          <ArrowRight
-            size={16}
-            className="shrink-0 text-primary-400 transition-transform group-hover:translate-x-1"
-          />
+          <span className="inline-flex shrink-0 items-center gap-1 text-primary-400 transition-colors duration-200 group-hover:text-primary-500 sm:gap-2">
+            <span className="hidden text-[11px] font-semibold uppercase tracking-widest sm:inline">
+              View collection
+            </span>
+            <ArrowRight size={16} className="shrink-0" />
+          </span>
         </div>
       </div>
     </Link>
@@ -148,7 +152,7 @@ function CategoryImage({
 
 function MetaPill({ label }: { label: string }) {
   return (
-    <span className="border border-primary-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary-400">
+    <span className="border border-primary-100 px-1.5 py-1 text-[9px] font-semibold uppercase tracking-widest text-primary-400 sm:px-2 sm:text-[10px]">
       {label}
     </span>
   );
