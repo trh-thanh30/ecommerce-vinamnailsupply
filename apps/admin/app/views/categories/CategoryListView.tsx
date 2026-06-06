@@ -29,6 +29,7 @@ import {
   RefreshCw,
   Tag,
   Trash2,
+  Upload,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -421,6 +422,14 @@ export function CategoryListView() {
             <Link href="/categories/create">
               <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
                 <Plus className="h-4 w-4" /> Create Category
+              </Button>
+            </Link>
+            <Link href="/categories/import">
+              <Button
+                variant="outline"
+                className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
+              >
+                <Upload className="h-4 w-4" /> Import
               </Button>
             </Link>
             <Button

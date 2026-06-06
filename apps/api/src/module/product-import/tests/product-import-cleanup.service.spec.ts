@@ -5,7 +5,7 @@ import { ProductImportCleanupService } from '../product-import-cleanup.service';
 import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 
 type PrismaMock = {
-  productImportSession: {
+  importSession: {
     findMany: jest.Mock;
   };
 };
@@ -38,7 +38,7 @@ const cleanupConfig = {
 
 function makePrisma(batches: Array<Array<{ id: string }>> = [[]]) {
   return {
-    productImportSession: {
+    importSession: {
       findMany: jest
         .fn()
         .mockImplementation(() => Promise.resolve(batches.shift() ?? [])),
@@ -109,7 +109,7 @@ describe('ProductImportCleanupService', () => {
 
     await service.cleanupSessions();
 
-    expect(prisma.productImportSession.findMany).not.toHaveBeenCalled();
+    expect(prisma.importSession.findMany).not.toHaveBeenCalled();
     expect(repository.deleteSession).not.toHaveBeenCalled();
     expect(telegram.sendCleanupResult).not.toHaveBeenCalled();
   });
@@ -127,7 +127,7 @@ describe('ProductImportCleanupService', () => {
 
     await service.cleanupSessions();
 
-    expect(prisma.productImportSession.findMany).not.toHaveBeenCalled();
+    expect(prisma.importSession.findMany).not.toHaveBeenCalled();
     expect(repository.deleteSession).not.toHaveBeenCalled();
     expect(telegram.sendCleanupResult).not.toHaveBeenCalled();
   });
@@ -145,8 +145,9 @@ describe('ProductImportCleanupService', () => {
 
     await service.cleanupSessions();
 
-    expect(prisma.productImportSession.findMany).toHaveBeenCalledWith(
+    expect(prisma.importSession.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({ type: 'product' }),
         select: { id: true },
         orderBy: { updated_at: 'asc' },
         take: 2,
@@ -190,7 +191,7 @@ describe('ProductImportCleanupService', () => {
 
   it('sends a failure notification, releases the lock, and rethrows when cleanup fails', async () => {
     const prisma: PrismaMock = {
-      productImportSession: {
+      importSession: {
         findMany: jest.fn().mockRejectedValue(new Error('db down')),
       },
     };

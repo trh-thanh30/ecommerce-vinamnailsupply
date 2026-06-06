@@ -13,6 +13,18 @@ import { ProductImportCancelledError } from './product-import-cancelled.error';
 
 const COMMIT_PROGRESS_UPDATE_INTERVAL = 10;
 
+type ProductImportBrandLookup = Awaited<
+  ReturnType<ProductImportCatalogRepository['findBrandById']>
+>;
+type ProductImportCategoryLookup = Awaited<
+  ReturnType<ProductImportCatalogRepository['findCategoryById']>
+>;
+
+type ProductImportCommitLookupCache = {
+  brands: Map<string, ProductImportBrandLookup>;
+  categories: Map<string, ProductImportCategoryLookup>;
+};
+
 @Injectable()
 export class CommitProductImportUseCase {
   constructor(
@@ -51,6 +63,10 @@ export class CommitProductImportUseCase {
     };
     const committedProductIds = new Set<string>();
     const existingMatchIds = new Set<string>();
+    const lookupCache: ProductImportCommitLookupCache = {
+      brands: new Map(),
+      categories: new Map(),
+    };
 
     if (dto.replace_catalog) {
       const existingMatches =
@@ -101,26 +117,18 @@ export class CommitProductImportUseCase {
             imageResult.item,
             tx,
           );
-          const brand = itemToSave.product.brand_id
-            ? await this.catalogRepository.findBrandById(
-                itemToSave.product.brand_id,
-                tx,
-              )
-            : await this.catalogRepository.findOrCreateBrand(
-                itemToSave.product.brand_name,
-                dto.create_missing_brand ?? false,
-                tx,
-              );
-          const category = itemToSave.product.category_id
-            ? await this.catalogRepository.findCategoryById(
-                itemToSave.product.category_id,
-                tx,
-              )
-            : await this.catalogRepository.findOrCreateCategoryPath(
-                itemToSave.product.category_path,
-                dto.create_missing_category ?? false,
-                tx,
-              );
+          const brand = await this.resolveBrand(
+            itemToSave,
+            dto.create_missing_brand ?? false,
+            tx,
+            lookupCache,
+          );
+          const category = await this.resolveCategory(
+            itemToSave,
+            dto.create_missing_category ?? false,
+            tx,
+            lookupCache,
+          );
 
           if (!category) {
             result.failed += 1;
@@ -272,6 +280,92 @@ export class CommitProductImportUseCase {
         sku: await this.generateSku.generateSkuWithTransaction(tx),
       },
     };
+  }
+
+  private async resolveBrand(
+    item: ProductImportSession['items'][number],
+    createMissing: boolean,
+    tx: Prisma.TransactionClient,
+    cache: ProductImportCommitLookupCache,
+  ) {
+    const brandId = item.product.brand_id?.trim();
+    if (brandId) {
+      return this.cachedBrandLookup(cache, `id:${brandId}`, () =>
+        this.catalogRepository.findBrandById(brandId, tx),
+      );
+    }
+
+    const brandNameKey = this.normalizeLookupKey(item.product.brand_name);
+    if (!brandNameKey) return null;
+
+    return this.cachedBrandLookup(
+      cache,
+      `name:${brandNameKey}:create:${createMissing}`,
+      () =>
+        this.catalogRepository.findOrCreateBrand(
+          item.product.brand_name,
+          createMissing,
+          tx,
+        ),
+    );
+  }
+
+  private async resolveCategory(
+    item: ProductImportSession['items'][number],
+    createMissing: boolean,
+    tx: Prisma.TransactionClient,
+    cache: ProductImportCommitLookupCache,
+  ) {
+    const categoryId = item.product.category_id?.trim();
+    if (categoryId) {
+      return this.cachedCategoryLookup(cache, `id:${categoryId}`, () =>
+        this.catalogRepository.findCategoryById(categoryId, tx),
+      );
+    }
+
+    const categoryPathKey = this.normalizeLookupKey(item.product.category_path);
+    if (!categoryPathKey) return null;
+
+    return this.cachedCategoryLookup(
+      cache,
+      `path:${categoryPathKey}:create:${createMissing}`,
+      () =>
+        this.catalogRepository.findOrCreateCategoryPath(
+          item.product.category_path,
+          createMissing,
+          tx,
+        ),
+    );
+  }
+
+  private async cachedBrandLookup(
+    cache: ProductImportCommitLookupCache,
+    key: string,
+    lookup: () => Promise<ProductImportBrandLookup>,
+  ) {
+    if (cache.brands.has(key)) return cache.brands.get(key) ?? null;
+
+    const value = await lookup();
+    cache.brands.set(key, value);
+    return value;
+  }
+
+  private async cachedCategoryLookup(
+    cache: ProductImportCommitLookupCache,
+    key: string,
+    lookup: () => Promise<ProductImportCategoryLookup>,
+  ) {
+    if (cache.categories.has(key)) {
+      return cache.categories.get(key) ?? null;
+    }
+
+    const value = await lookup();
+    cache.categories.set(key, value);
+    return value;
+  }
+
+  private normalizeLookupKey(value?: string) {
+    return value?.trim().toLowerCase() || undefined;
   }
 
   private async assertNotCancelled(sessionId: string) {

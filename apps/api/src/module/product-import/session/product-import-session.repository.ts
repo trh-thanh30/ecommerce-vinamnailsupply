@@ -49,7 +49,7 @@ export class ProductImportSessionRepository {
   async saveSession(session: ProductImportSession) {
     const data = toProductImportSessionPersistence(session);
 
-    await this.prisma.productImportSession.upsert({
+    await this.prisma.importSession.upsert({
       where: { id: session.id },
       create: data,
       update: {
@@ -63,7 +63,7 @@ export class ProductImportSessionRepository {
     sessionId: string,
     update: ProductImportSessionProgressUpdate,
   ) {
-    await this.prisma.productImportSession.update({
+    await this.prisma.importSession.update({
       where: { id: sessionId },
       data: {
         status: update.status,
@@ -75,8 +75,8 @@ export class ProductImportSessionRepository {
   }
 
   async getSession(sessionId: string): Promise<ProductImportSession> {
-    const record = await this.prisma.productImportSession.findUnique({
-      where: { id: sessionId },
+    const record = await this.prisma.importSession.findFirst({
+      where: { id: sessionId, type: 'product' },
     });
     if (!record) {
       throw new NotFoundException('Product import session not found');
@@ -86,9 +86,9 @@ export class ProductImportSessionRepository {
   }
 
   async deleteSession(sessionId: string) {
-    await this.prisma.productImportSession
-      .delete({
-        where: { id: sessionId },
+    await this.prisma.importSession
+      .deleteMany({
+        where: { id: sessionId, type: 'product' },
       })
       .catch(() => {});
     await rm(this.sessionDir(sessionId), {

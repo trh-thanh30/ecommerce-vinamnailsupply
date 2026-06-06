@@ -39,7 +39,13 @@ function buildUseCase(
     findOrCreateBrand: jest
       .fn()
       .mockResolvedValue({ id: 'brand-id', name: 'Brand' }),
+    findBrandById: jest
+      .fn()
+      .mockResolvedValue({ id: 'brand-id', name: 'Brand' }),
     findOrCreateCategoryPath: jest
+      .fn()
+      .mockResolvedValue({ id: 'category-id', name: 'Nails' }),
+    findCategoryById: jest
       .fn()
       .mockResolvedValue({ id: 'category-id', name: 'Nails' }),
     createProductWithVariants: jest.fn().mockResolvedValue(savedResult),
@@ -253,6 +259,43 @@ describe('CommitProductImportUseCase', () => {
       'session-id',
       expect.objectContaining({ status: 'committing', progress: 90 }),
     );
+  });
+
+  it('reuses brand and category lookups for repeated commit values', async () => {
+    const items = Array.from({ length: 3 }, (_, index) =>
+      validItem({
+        key: `item-${index + 1}`,
+        product: {
+          ...validItem().product,
+          name: `Product ${index + 1}`,
+          sku: `SKU${String(index + 1).padStart(6, '0')}`,
+          brand_name: 'Moonshine',
+          category_path: 'Nails > Gel',
+        },
+      }),
+    );
+    const { useCase, repository } = buildUseCase(items);
+
+    await useCase.execute('session-id', {
+      selected_item_keys: items.map((item) => item.key),
+      mode: 'create_only',
+      create_missing_brand: true,
+      create_missing_category: true,
+    });
+
+    expect(repository.findOrCreateBrand).toHaveBeenCalledTimes(1);
+    expect(repository.findOrCreateBrand).toHaveBeenCalledWith(
+      'Moonshine',
+      true,
+      { tx: true },
+    );
+    expect(repository.findOrCreateCategoryPath).toHaveBeenCalledTimes(1);
+    expect(repository.findOrCreateCategoryPath).toHaveBeenCalledWith(
+      'Nails > Gel',
+      true,
+      { tx: true },
+    );
+    expect(repository.createProductWithVariants).toHaveBeenCalledTimes(3);
   });
 
   it('converts imported image URLs before saving products', async () => {

@@ -49,6 +49,7 @@ import { AuthModule } from './module/auth/auth.module';
 import { BrandModule } from './module/brand/brand.module';
 import { CartModule } from './module/cart/cart.module';
 import { CatalogModule } from './module/catalog/catalog.module';
+import { CategoryImportModule } from './module/category-import/category-import.module';
 import { CategoryModule } from './module/category/category.module';
 import { CommonModule } from './module/common/common.module';
 import { CouponModule } from './module/coupon/coupon.module';
@@ -161,6 +162,7 @@ const envPath = join(rootDir, envFile);
     HealthModule,
     AssetsModule,
     CategoryModule,
+    CategoryImportModule,
     BrandModule,
     ProductModule,
     ProductImportModule,
