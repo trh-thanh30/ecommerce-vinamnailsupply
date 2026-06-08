@@ -9,6 +9,7 @@ import { AssertUniqueManualInvoiceNumberUseCase } from './use-cases/assert-uniqu
 import { CreateManualOrderUseCase } from './use-cases/create-manual-order.use-case';
 import { GenerateManualOrderCodeUseCase } from './use-cases/generate-manual-order-code.use-case';
 import { GenerateManualOrderInvoiceUseCase } from './use-cases/generate-manual-order-invoice.use-case';
+import { GetManualOrderStatsUseCase } from './use-cases/get-manual-order-stats.use-case';
 import { GetManualOrderUseCase } from './use-cases/get-manual-order.use-case';
 import { ListManualOrdersUseCase } from './use-cases/list-manual-orders.use-case';
 import { SearchManualOrderCustomersUseCase } from './use-cases/search-manual-order-customers.use-case';
@@ -34,6 +35,7 @@ import { VoidManualOrderUseCase } from './use-cases/void-manual-order.use-case';
     SearchManualOrderCustomersUseCase,
     SearchManualOrderProductsUseCase,
     GenerateManualOrderInvoiceUseCase,
+    GetManualOrderStatsUseCase,
   ],
   exports: [ManualOrderService],
 })

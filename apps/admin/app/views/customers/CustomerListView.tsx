@@ -533,16 +533,16 @@ function CustomerOrdersDialog({ customer }: { customer: Customer }) {
         </Button>
       </DialogTrigger>
       <DialogContent
-        className={`w-full  sm:max-w-5xl ${orders.length === 0 ? 'h-fit' : 'h-full sm:h-[85vh] sm:max-h-[85vh]'} flex flex-col p-0 rounded-none sm:rounded-xl overflow-hidden`}
+        className={`w-full  sm:max-w-7xl ${orders.length === 0 ? 'h-fit' : 'h-full sm:h-[85vh] sm:max-h-[85vh]'} flex flex-col p-0 rounded-none sm:rounded-xl overflow-hidden`}
       >
-        <DialogHeader className="p-6 pb-0">
+        <DialogHeader className="p-3 pb-0">
           <DialogTitle>Customer Orders</DialogTitle>
           <DialogDescription>
             Order history for {customer.user?.full_name || customer.username}.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-auto p-6">
+        <div className="flex-1 min-h-0 overflow-auto p-3">
           <DataTableCard
             data={orders}
             columns={orderColumns}

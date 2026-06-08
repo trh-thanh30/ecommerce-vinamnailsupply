@@ -108,6 +108,17 @@ export interface PaginatedManualOrdersResponse {
   };
 }
 
+export interface ManualOrderStats {
+  total: number;
+  total_amount: number;
+  draft: number;
+  draft_amount: number;
+  submitted: number;
+  submitted_amount: number;
+  void: number;
+  void_amount: number;
+}
+
 export interface ManualOrderCustomerSuggestion {
   id: string;
   name: string;

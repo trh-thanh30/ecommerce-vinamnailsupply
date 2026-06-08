@@ -5,6 +5,7 @@ import {
   type ManualOrderCustomerSuggestion,
   type ManualOrderProductSuggestion,
   type ManualOrderQueryParams,
+  type ManualOrderStats,
   type PaginatedManualOrdersResponse,
 } from '@repo/shared';
 
@@ -60,6 +61,7 @@ interface OfflineCustomerResponse {
 
 export const manualOrderKeys = {
   all: ['manual-orders'] as const,
+  stats: () => [...manualOrderKeys.all, 'stats'] as const,
   lists: () => [...manualOrderKeys.all, 'list'] as const,
   list: (params?: ManualOrderQueryParams) => [...manualOrderKeys.lists(), params] as const,
   details: () => [...manualOrderKeys.all, 'detail'] as const,
@@ -74,6 +76,11 @@ export const manualOrderApi = {
   getAll: async (params?: ManualOrderQueryParams): Promise<PaginatedManualOrdersResponse> => {
     const { data } = await http.get<PaginatedManualOrdersResponse>('/manual-orders', { params });
     return data;
+  },
+
+  getStats: async (): Promise<ManualOrderStats> => {
+    const { data } = await http.get<{ data: ManualOrderStats }>('/manual-orders/stats');
+    return data.data;
   },
 
   getByCode: async (manualOrderCode: string): Promise<ManualOrder> => {

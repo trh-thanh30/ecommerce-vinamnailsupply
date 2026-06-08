@@ -178,6 +178,18 @@ export class ManualOrderRepository {
     ]);
   }
 
+  groupStats() {
+    return this.prisma.manualOrder.groupBy({
+      by: ['status'],
+      _count: {
+        id: true,
+      },
+      _sum: {
+        total_amount: true,
+      },
+    });
+  }
+
   searchCustomers(q: string, take: number) {
     return this.prisma.customer.findMany({
       where: {

@@ -14,6 +14,13 @@ export function useManualOrders(params?: ManualOrderQueryParams) {
   });
 }
 
+export function useManualOrderStats() {
+  return useQuery({
+    queryKey: manualOrderKeys.stats(),
+    queryFn: manualOrderApi.getStats,
+  });
+}
+
 export function useManualOrder(code?: string) {
   return useQuery<ManualOrder, ApiError>({
     queryKey: manualOrderKeys.detail(code || ''),
@@ -51,6 +58,7 @@ export function useCreateManualOrder() {
     mutationFn: manualOrderApi.create,
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: manualOrderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: manualOrderKeys.stats() });
       queryClient.setQueryData(manualOrderKeys.detail(order.manual_order_code), order);
     },
   });
@@ -63,6 +71,7 @@ export function useUpdateManualOrder(code: string) {
     mutationFn: (payload) => manualOrderApi.update(code, payload),
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: manualOrderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: manualOrderKeys.stats() });
       queryClient.setQueryData(manualOrderKeys.detail(order.manual_order_code), order);
     },
   });
@@ -75,6 +84,7 @@ export function useSubmitManualOrder() {
     mutationFn: manualOrderApi.submit,
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: manualOrderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: manualOrderKeys.stats() });
       queryClient.setQueryData(manualOrderKeys.detail(order.manual_order_code), order);
     },
   });
@@ -87,6 +97,7 @@ export function useVoidManualOrder() {
     mutationFn: manualOrderApi.void,
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: manualOrderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: manualOrderKeys.stats() });
       queryClient.setQueryData(manualOrderKeys.detail(order.manual_order_code), order);
     },
   });

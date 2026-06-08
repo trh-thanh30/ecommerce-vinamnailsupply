@@ -90,6 +90,11 @@ export class ManualOrderController {
     );
   }
 
+  @Get('stats')
+  getStats() {
+    return this.manualOrderService.getStats();
+  }
+
   @Post()
   create(@Body() dto: CreateManualOrderDto, @User() user: UserEntity) {
     return this.manualOrderService.create(dto, user);

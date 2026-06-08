@@ -7,6 +7,7 @@ import {
 import type { ManualOrderListQuery } from './manual-order.types';
 import { CreateManualOrderUseCase } from './use-cases/create-manual-order.use-case';
 import { GenerateManualOrderInvoiceUseCase } from './use-cases/generate-manual-order-invoice.use-case';
+import { GetManualOrderStatsUseCase } from './use-cases/get-manual-order-stats.use-case';
 import { GetManualOrderUseCase } from './use-cases/get-manual-order.use-case';
 import { ListManualOrdersUseCase } from './use-cases/list-manual-orders.use-case';
 import { SearchManualOrderCustomersUseCase } from './use-cases/search-manual-order-customers.use-case';
@@ -27,10 +28,15 @@ export class ManualOrderService {
     private readonly searchManualOrderCustomersUseCase: SearchManualOrderCustomersUseCase,
     private readonly searchManualOrderProductsUseCase: SearchManualOrderProductsUseCase,
     private readonly generateManualOrderInvoiceUseCase: GenerateManualOrderInvoiceUseCase,
+    private readonly getManualOrderStatsUseCase: GetManualOrderStatsUseCase,
   ) {}
 
   list(query: ManualOrderListQuery) {
     return this.listManualOrdersUseCase.execute(query);
+  }
+
+  getStats() {
+    return this.getManualOrderStatsUseCase.execute();
   }
 
   getByCode(code: string) {
