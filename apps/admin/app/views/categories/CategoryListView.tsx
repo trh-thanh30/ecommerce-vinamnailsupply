@@ -17,6 +17,15 @@ import { formatDate, useToast, type Category } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@repo/ui/dialog';
+import { ScrollArea } from '@repo/ui/scroll-area';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   CheckCircle2,
@@ -301,97 +310,150 @@ export function CategoryListView() {
   );
 
   const renderMobileCard = useCallback(
-    (category: Category) => (
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-        <div className="flex items-start gap-3 p-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted">
-            <Folder className="h-5 w-5 text-foreground" />
+    (category: Category) => {
+      const children = category.children ?? [];
+
+      return (
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
+          <div className="flex items-start gap-3 p-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted">
+              <Folder className="h-5 w-5 text-foreground" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/categories/${category.id}`}
+                    className="block truncate text-sm font-semibold text-primary hover:underline"
+                  >
+                    {category.name}
+                  </Link>
+                  <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                    {category.slug}
+                  </p>
+                </div>
+
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${category.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'}`}
+                >
+                  {category.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <Link
-                  href={`/categories/${category.id}`}
-                  className="block truncate text-sm font-semibold text-primary hover:underline"
-                >
-                  {category.name}
-                </Link>
-                <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-                  {category.slug}
-                </p>
-              </div>
+          <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
+            <div className="rounded-lg bg-muted/40 px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Products
+              </p>
+              <p className="mt-1 text-sm font-bold">{category._count?.products ?? 0}</p>
+            </div>
+            <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Created
+              </p>
+              <p className="mt-1 text-xs font-medium text-foreground">
+                {formatDate(category.created_at)}
+              </p>
+            </div>
+          </div>
 
-              <span
-                className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${category.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'}`}
-              >
-                {category.is_active ? 'Active' : 'Inactive'}
-              </span>
+          <div className="border-t px-4 py-3">
+            <p className="mb-3 truncate text-xs text-muted-foreground">
+              {children.length ? `${children.length} subcategories` : 'No subcategories'}
+            </p>
+
+            <div className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
+              {children.length > 0 && (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 min-w-0 px-3 text-xs"
+                    >
+                      <span className="truncate">View sub</span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] max-w-md p-0">
+                    <DialogHeader className="border-b px-4 py-4 text-left">
+                      <DialogTitle className="pr-8 text-base">Subcategories</DialogTitle>
+                      <DialogDescription className="truncate">
+                        {category.name} has {children.length} subcategories
+                      </DialogDescription>
+                    </DialogHeader>
+                    <ScrollArea className="max-h-[60vh]">
+                      <div className="grid gap-2 p-4">
+                        {children.map((child) => (
+                          <Link
+                            key={child.id}
+                            href={`/categories/${child.id}`}
+                            className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border/70 px-3 py-3 transition-colors hover:bg-muted/40"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                                <Folder className="h-4 w-4 text-foreground" />
+                              </div>
+                              <div className="min-w-0">
+                                <span className="block truncate text-sm font-semibold">
+                                  {child.name}
+                                </span>
+                                <span className="block truncate text-[11px] font-mono text-muted-foreground">
+                                  {child.slug}
+                                </span>
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+                              {child._count?.products ?? 0}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </DialogContent>
+                </Dialog>
+              )}
+              {children.length === 0 && <span />}
+              <Link href={`/categories/${category.id}`}>
+                <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
+                  <Edit className="mr-1 h-3.5 w-3.5" />
+                  Edit
+                </Button>
+              </Link>
+              <ConfirmDialog
+                title="Delete Category"
+                description={
+                  <>
+                    Are you sure you want to delete the category &quot;
+                    <strong>{category.name}</strong>
+                    &quot;? This action cannot be undone.
+                  </>
+                }
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                }
+                onConfirm={() => {
+                  deleteCategory.mutate(category.id);
+                  if (!deleteCategory.isPending) {
+                    toastSuccess('Category deleted successfully');
+                  }
+                }}
+                confirmText="Delete Category"
+              />
             </div>
           </div>
         </div>
-
-        <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
-          <div className="rounded-lg bg-muted/40 px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Products
-            </p>
-            <p className="mt-1 text-sm font-bold">{category._count?.products ?? 0}</p>
-          </div>
-          <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Created
-            </p>
-            <p className="mt-1 text-xs font-medium text-foreground">
-              {formatDate(category.created_at)}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between border-t px-4 py-3">
-          <p className="truncate text-xs text-muted-foreground">
-            {category.children?.length
-              ? `${category.children.length} subcategories`
-              : 'No subcategories'}
-          </p>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <Link href={`/categories/${category.id}`}>
-              <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-                <Edit className="mr-1 h-3.5 w-3.5" />
-                Edit
-              </Button>
-            </Link>
-            <ConfirmDialog
-              title="Delete Category"
-              description={
-                <>
-                  Are you sure you want to delete the category &quot;
-                  <strong>{category.name}</strong>
-                  &quot;? This action cannot be undone.
-                </>
-              }
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              }
-              onConfirm={() => {
-                deleteCategory.mutate(category.id);
-                if (!deleteCategory.isPending) {
-                  toastSuccess('Category deleted successfully');
-                }
-              }}
-              confirmText="Delete Category"
-            />
-          </div>
-        </div>
-      </div>
-    ),
+      );
+    },
     [deleteCategory, toastSuccess],
   );
 
