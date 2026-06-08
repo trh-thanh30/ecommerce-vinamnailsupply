@@ -3,6 +3,7 @@
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
+import { CategoryProductsList } from '@/app/views/categories/CategoryProductsList';
 import {
   useCreateCategory,
   useUpdateCategory,
@@ -348,6 +349,7 @@ export function CategoryFormView({
           </Card>
         </div>
       </form>
+      {mode === 'edit' && categoryId && <CategoryProductsList categoryId={categoryId} />}
       <div className="fixed bottom-4 right-4 z-20 sm:hidden">
         <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
           <PopoverTrigger asChild>
