@@ -26,12 +26,19 @@ import z from 'zod';
 import { CustomerService } from './customer.service';
 import { ChangeCustomerPasswordDto } from './dto/change-customer-password.dto';
 import { CreateCustomerDto } from './dto/create-customer.dto';
+import { CreateOfflineCustomerDto } from './dto/create-offline-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { UpdateCustomerLoyaltyDto } from './dto/update-customer-loyalty.dto';
 
 @Controller('customer')
 export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
+
+  @Post('offline')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  createOffline(@Body() dto: CreateOfflineCustomerDto) {
+    return this.customerService.createOffline(dto);
+  }
 
   @Post()
   @Roles([user_role.ADMIN, user_role.STAFF])

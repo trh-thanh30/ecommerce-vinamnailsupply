@@ -12,6 +12,7 @@ import { CustomerService } from './customer.service';
 import { GuestCustomerCleanupService } from './guest-customer-cleanup.service';
 import { ChangeCustomerPasswordUseCase } from './use-cases/change-customer-password.use-case';
 import { CreateCustomerUseCase } from './use-cases/create-customer.use-case';
+import { CreateOfflineCustomerUseCase } from './use-cases/create-offline-customer.use-case';
 import { DeleteCustomerUseCase } from './use-cases/delete-customer.use-case';
 import { GetCustomerUseCase } from './use-cases/get-customer.use-case';
 import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-case';
@@ -35,6 +36,7 @@ import { UpdateCustomerUseCase } from './use-cases/update-customer.use-case';
     CustomerRepository,
     ResolveCustomerIdentityUseCase,
     CreateCustomerUseCase,
+    CreateOfflineCustomerUseCase,
     ListCustomersUseCase,
     GetCustomerUseCase,
     ListLoyaltyEligibleCustomersUseCase,

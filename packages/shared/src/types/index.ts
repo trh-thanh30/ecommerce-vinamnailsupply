@@ -10,6 +10,7 @@ export * from './shipping';
 export * from './asset';
 export * from './wishlist';
 export * from './order';
+export * from './manual-order';
 export * from './review';
 export * from './notification';
 export * from './settings';

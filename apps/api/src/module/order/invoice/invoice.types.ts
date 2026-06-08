@@ -10,6 +10,7 @@ export type InvoiceOrder = Awaited<
 export interface InvoiceRenderContext {
   order: NonNullable<InvoiceOrder>;
   setting: InvoiceSetting;
+  hidePaymentBlock?: boolean;
 }
 
 export interface InvoiceTemplate {
