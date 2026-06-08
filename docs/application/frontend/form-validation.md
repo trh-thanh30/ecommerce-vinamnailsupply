@@ -143,7 +143,7 @@ const orderSchema = z.object({
         productId: z.string().min(1, 'Chọn sản phẩm'),
         quantity: z.number().min(1, 'Số lượng ít nhất 1').max(999),
         price: z.number().min(0),
-      })
+      }),
     )
     .min(1, 'Phải có ít nhất 1 sản phẩm'),
 });

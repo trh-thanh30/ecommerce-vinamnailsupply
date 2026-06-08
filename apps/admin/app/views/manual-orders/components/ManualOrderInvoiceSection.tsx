@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { CalendarIcon } from 'lucide-react';
 import { ManualOrderErrorText, ManualOrderField } from './ManualOrderFields';
 
@@ -36,24 +35,6 @@ export function ManualOrderInvoiceSection({
           error={formErrors.invoice_date}
           onChange={(value) => setFormValue('invoice_date', value)}
         />
-        <div>
-          <label className="text-sm font-medium leading-none">Customer tier</label>
-          <Select
-            value={form.customer_tier}
-            disabled={isVoid}
-            onValueChange={(value) =>
-              setFormValue('customer_tier', value as 'MEMBER' | 'WHOLESALE')
-            }
-          >
-            <SelectTrigger className="mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="MEMBER">Member</SelectItem>
-              <SelectItem value="WHOLESALE">Wholesale</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
       </CardContent>
     </Card>
   );

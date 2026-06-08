@@ -85,7 +85,7 @@ export enum LogLevel {
   DEBUG = 0,
   INFO = 1,
   WARN = 2,
-  ERROR = 3
+  ERROR = 3,
 }
 
 export interface LogEntry {
@@ -127,7 +127,7 @@ export class Logger {
       maxFileSize: 10 * 1024 * 1024, // 10MB
       maxFiles: 5,
       format: 'json',
-      ...config
+      ...config,
     };
 
     this.initializeFileLogging();
@@ -162,7 +162,7 @@ export class Logger {
         level: LogLevel[entry.level],
         message: entry.message,
         source: entry.source,
-        metadata: entry.metadata
+        metadata: entry.metadata,
       });
     } else {
       const timestamp = entry.timestamp.toISOString();
@@ -210,7 +210,7 @@ export class Logger {
         level: LogLevel.DEBUG,
         message,
         metadata,
-        source
+        source,
       });
     }
   }
@@ -222,7 +222,7 @@ export class Logger {
         level: LogLevel.INFO,
         message,
         metadata,
-        source
+        source,
       });
     }
   }
@@ -234,26 +234,33 @@ export class Logger {
         level: LogLevel.WARN,
         message,
         metadata,
-        source
+        source,
       });
     }
   }
 
-  public error(message: string, error?: Error, metadata?: Record<string, any>, source?: string): void {
+  public error(
+    message: string,
+    error?: Error,
+    metadata?: Record<string, any>,
+    source?: string,
+  ): void {
     if (this.shouldLog(LogLevel.ERROR)) {
-      const errorMetadata = error ? {
-        name: error.name,
-        message: error.message,
-        stack: error.stack,
-        ...metadata
-      } : metadata;
+      const errorMetadata = error
+        ? {
+            name: error.name,
+            message: error.message,
+            stack: error.stack,
+            ...metadata,
+          }
+        : metadata;
 
       this.writeLog({
         timestamp: new Date(),
         level: LogLevel.ERROR,
         message,
         metadata: errorMetadata,
-        source
+        source,
       });
     }
   }
@@ -281,7 +288,7 @@ export class Logger {
     for (let i = this.config.maxFiles! - 1; i > 0; i--) {
       const oldFile = `${this.config.filename}.${i}`;
       const newFile = `${this.config.filename}.${i + 1}`;
-      
+
       try {
         await fs.promises.access(oldFile);
         await fs.promises.rename(oldFile, newFile);
@@ -342,9 +349,9 @@ export class MongooseConnection {
         maxPoolSize: 10,
         serverSelectionTimeoutMS: 5000,
         socketTimeoutMS: 45000,
-        family: 4
+        family: 4,
       },
-      ...config
+      ...config,
     };
 
     this.setupEventListeners();
@@ -362,11 +369,15 @@ export class MongooseConnection {
 
   private setupEventListeners(): void {
     mongoose.connection.on('connected', () => {
-      logger.info('MongoDB connected successfully', { 
-        host: mongoose.connection.host,
-        port: mongoose.connection.port,
-        database: mongoose.connection.name 
-      }, 'MongoDB');
+      logger.info(
+        'MongoDB connected successfully',
+        {
+          host: mongoose.connection.host,
+          port: mongoose.connection.port,
+          database: mongoose.connection.name,
+        },
+        'MongoDB',
+      );
     });
 
     mongoose.connection.on('error', (error) => {
@@ -427,8 +438,12 @@ export class MongooseConnection {
 
     while (attempt < this.config.retryAttempts!) {
       try {
-        logger.info(`Attempting to connect to MongoDB (attempt ${attempt + 1}/${this.config.retryAttempts})`, {}, 'MongoDB');
-        
+        logger.info(
+          `Attempting to connect to MongoDB (attempt ${attempt + 1}/${this.config.retryAttempts})`,
+          {},
+          'MongoDB',
+        );
+
         await mongoose.connect(this.config.uri, this.config.options);
         return;
       } catch (error) {
@@ -436,10 +451,12 @@ export class MongooseConnection {
         logger.error(`MongoDB connection attempt ${attempt} failed`, error as Error, {}, 'MongoDB');
 
         if (attempt >= this.config.retryAttempts!) {
-          throw new Error(`Failed to connect to MongoDB after ${this.config.retryAttempts} attempts`);
+          throw new Error(
+            `Failed to connect to MongoDB after ${this.config.retryAttempts} attempts`,
+          );
         }
 
-        await new Promise(resolve => setTimeout(resolve, this.config.retryDelay));
+        await new Promise((resolve) => setTimeout(resolve, this.config.retryDelay));
       }
     }
   }
@@ -463,7 +480,7 @@ export class MongooseConnection {
   public async healthCheck(): Promise<boolean> {
     try {
       if (!this.connection) return false;
-      
+
       // Ping the database
       const admin = this.connection.db.admin();
       await admin.ping();
@@ -506,7 +523,7 @@ export class PrismaConnection {
       errorFormat: 'colorless',
       maxConnections: 10,
       queryTimeout: 30000,
-      ...config
+      ...config,
     };
   }
 
@@ -544,14 +561,16 @@ export class PrismaConnection {
       logger.info('Initializing Prisma Client', {}, 'Prisma');
 
       this.client = new PrismaClient({
-        datasources: this.config.databaseUrl ? {
-          db: { url: this.config.databaseUrl }
-        } : undefined,
+        datasources: this.config.databaseUrl
+          ? {
+              db: { url: this.config.databaseUrl },
+            }
+          : undefined,
         log: [
           { level: this.config.logLevel!, emit: 'event' },
-          { level: 'error', emit: 'event' }
+          { level: 'error', emit: 'event' },
         ],
-        errorFormat: this.config.errorFormat
+        errorFormat: this.config.errorFormat,
       });
 
       // Setup event listeners
@@ -559,10 +578,10 @@ export class PrismaConnection {
 
       // Test connection
       await this.client.$connect();
-      
+
       logger.info('Prisma Client connected successfully', {}, 'Prisma');
       this.isConnecting = false;
-      
+
       return this.client;
     } catch (error) {
       this.isConnecting = false;
@@ -577,12 +596,16 @@ export class PrismaConnection {
     // Log queries in development
     if (process.env.NODE_ENV === 'development') {
       this.client.$on('query', (e) => {
-        logger.debug('Prisma Query', {
-          query: e.query,
-          params: e.params,
-          duration: `${e.duration}ms`,
-          target: e.target
-        }, 'Prisma');
+        logger.debug(
+          'Prisma Query',
+          {
+            query: e.query,
+            params: e.params,
+            duration: `${e.duration}ms`,
+            target: e.target,
+          },
+          'Prisma',
+        );
       });
     }
 
@@ -627,7 +650,7 @@ export class PrismaConnection {
   public async healthCheck(): Promise<boolean> {
     try {
       if (!this.client) return false;
-      
+
       // Simple query to test connection
       await this.client.$queryRaw`SELECT 1`;
       return true;
@@ -640,14 +663,14 @@ export class PrismaConnection {
   // Utility methods for common operations
   public async transaction<T>(
     fn: (prisma: PrismaClient) => Promise<T>,
-    options?: { timeout?: number }
+    options?: { timeout?: number },
   ): Promise<T> {
     if (!this.client) {
       throw new Error('Prisma client not connected');
     }
 
     return this.client.$transaction(fn, {
-      timeout: options?.timeout || this.config.queryTimeout
+      timeout: options?.timeout || this.config.queryTimeout,
     });
   }
 
@@ -703,7 +726,7 @@ export class RedisConnection {
       retryDelayOnFailover: 100,
       enableReadyCheck: true,
       maxLoadingTimeout: 0,
-      ...config
+      ...config,
     };
   }
 
@@ -747,12 +770,16 @@ export class RedisConnection {
       this.setupEventListeners(this.client, 'main');
 
       await this.client.connect();
-      
-      logger.info('Redis connected successfully', {
-        host: this.config.host || 'localhost',
-        port: this.config.port || 6379,
-        db: this.config.db || 0
-      }, 'Redis');
+
+      logger.info(
+        'Redis connected successfully',
+        {
+          host: this.config.host || 'localhost',
+          port: this.config.port || 6379,
+          db: this.config.db || 0,
+        },
+        'Redis',
+      );
 
       this.isConnecting = false;
       return this.client;
@@ -766,7 +793,7 @@ export class RedisConnection {
   public async getSubscriber(): Promise<Redis> {
     if (!this.subscriber || this.subscriber.status !== 'ready') {
       logger.info('Creating Redis subscriber connection...', {}, 'Redis');
-      
+
       this.subscriber = new Redis(this.config);
       this.setupEventListeners(this.subscriber, 'subscriber');
       await this.subscriber.connect();
@@ -777,7 +804,7 @@ export class RedisConnection {
   public async getPublisher(): Promise<Redis> {
     if (!this.publisher || this.publisher.status !== 'ready') {
       logger.info('Creating Redis publisher connection...', {}, 'Redis');
-      
+
       this.publisher = new Redis(this.config);
       this.setupEventListeners(this.publisher, 'publisher');
       await this.publisher.connect();
@@ -855,7 +882,7 @@ export class RedisConnection {
   public async healthCheck(): Promise<boolean> {
     try {
       if (!this.client) return false;
-      
+
       const result = await this.client.ping();
       return result === 'PONG';
     } catch (error) {
@@ -966,31 +993,31 @@ export class DatabaseManager {
 
   public async initializeMongoDB(config: DatabaseConfig['mongodb']): Promise<void> {
     if (!config) throw new Error('MongoDB config is required');
-    
+
     this.mongoConnection = MongooseConnection.getInstance({
       uri: config.uri,
-      options: config.options
+      options: config.options,
     });
-    
+
     await this.mongoConnection.connect();
     logger.info('MongoDB initialized successfully', {}, 'DatabaseManager');
   }
 
   public async initializePostgreSQL(config: DatabaseConfig['postgres']): Promise<void> {
     if (!config) throw new Error('PostgreSQL config is required');
-    
+
     this.prismaConnection = PrismaConnection.getInstance({
       databaseUrl: config.url,
-      ...config.config
+      ...config.config,
     });
-    
+
     await this.prismaConnection.connect();
     logger.info('PostgreSQL initialized successfully', {}, 'DatabaseManager');
   }
 
   public async initializeRedis(config: DatabaseConfig['redis']): Promise<void> {
     if (!config) throw new Error('Redis config is required');
-    
+
     this.redisConnection = RedisConnection.getInstance(config);
     await this.redisConnection.connect();
     logger.info('Redis initialized successfully', {}, 'DatabaseManager');
@@ -1023,7 +1050,7 @@ export class DatabaseManager {
     const [mongodb, postgresql, redis] = await Promise.all([
       this.mongoConnection?.healthCheck() ?? Promise.resolve(false),
       this.prismaConnection?.healthCheck() ?? Promise.resolve(false),
-      this.redisConnection?.healthCheck() ?? Promise.resolve(false)
+      this.redisConnection?.healthCheck() ?? Promise.resolve(false),
     ]);
 
     return { mongodb, postgresql, redis };
@@ -1049,9 +1076,15 @@ export class DatabaseManager {
   }
 
   // Getters for connections
-  public getMongo() { return this.mongoConnection; }
-  public getPrisma() { return this.prismaConnection; }
-  public getRedis() { return this.redisConnection; }
+  public getMongo() {
+    return this.mongoConnection;
+  }
+  public getPrisma() {
+    return this.prismaConnection;
+  }
+  public getRedis() {
+    return this.redisConnection;
+  }
 }
 
 // Export convenience instance
@@ -1075,19 +1108,19 @@ app.use(express.json());
 app.get('/health', async (req, res) => {
   try {
     const dbHealth = await databaseManager.healthCheck();
-    const overallHealth = Object.values(dbHealth).some(status => status);
+    const overallHealth = Object.values(dbHealth).some((status) => status);
 
     res.status(overallHealth ? 200 : 503).json({
       status: overallHealth ? 'healthy' : 'unhealthy',
       timestamp: new Date().toISOString(),
-      databases: dbHealth
+      databases: dbHealth,
     });
   } catch (error) {
     logger.error('Health check failed', error as Error, {}, 'HealthCheck');
     res.status(503).json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
-      error: (error as Error).message
+      error: (error as Error).message,
     });
   }
 });
@@ -1106,7 +1139,7 @@ async function initializeApp() {
         host: process.env.REDIS_HOST || 'localhost',
         port: parseInt(process.env.REDIS_PORT || '6379'),
         password: process.env.REDIS_PASSWORD,
-      }
+      },
     });
 
     const PORT = process.env.PORT || 3000;
@@ -1151,16 +1184,16 @@ describe('Singleton Patterns', () => {
     test('should return same instance', () => {
       const logger1 = Logger.getInstance();
       const logger2 = Logger.getInstance();
-      
+
       expect(logger1).toBe(logger2);
     });
 
     test('should log messages correctly', () => {
       const logger = Logger.getInstance();
       const consoleSpy = jest.spyOn(console, 'info');
-      
+
       logger.info('Test message');
-      
+
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -1171,7 +1204,7 @@ describe('Singleton Patterns', () => {
       const config = { uri: 'mongodb://localhost:27017/test' };
       const conn1 = MongooseConnection.getInstance(config);
       const conn2 = MongooseConnection.getInstance();
-      
+
       expect(conn1).toBe(conn2);
     });
   });
@@ -1189,6 +1222,7 @@ Singleton Pattern trong ví dụ này:
 5. **Thread Safety**: Xử lý an toàn trong môi trường async
 
 **Lưu ý khi sử dụng Singleton:**
+
 - Chỉ sử dụng khi thực sự cần shared state
 - Cẩn thận với testing và mocking
 - Xem xét dependency injection alternatives

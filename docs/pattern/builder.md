@@ -144,7 +144,13 @@ export interface QueryResult {
 
 ```typescript
 // builders/QueryBuilder.ts
-import { QueryCondition, JoinClause, OrderClause, GroupClause, QueryResult } from '../types/query.types';
+import {
+  QueryCondition,
+  JoinClause,
+  OrderClause,
+  GroupClause,
+  QueryResult,
+} from '../types/query.types';
 
 export class QueryBuilder {
   private selectFields: string[] = [];
@@ -352,10 +358,10 @@ export class QueryBuilder {
 
   private buildSelectQuery(params: any[]): string {
     let sql = 'SELECT ';
-    
+
     // SELECT fields
     sql += this.selectFields.length > 0 ? this.selectFields.join(', ') : '*';
-    
+
     // FROM clause
     sql += ` FROM ${this.fromTable}`;
     if (this.tableAlias) {
@@ -370,7 +376,7 @@ export class QueryBuilder {
 
     // GROUP BY clause
     if (this.groupBy.length > 0) {
-      sql += ` GROUP BY ${this.groupBy.map(g => g.field).join(', ')}`;
+      sql += ` GROUP BY ${this.groupBy.map((g) => g.field).join(', ')}`;
     }
 
     // HAVING clause
@@ -380,7 +386,7 @@ export class QueryBuilder {
 
     // ORDER BY clause
     if (this.orderBy.length > 0) {
-      sql += ` ORDER BY ${this.orderBy.map(o => `${o.field} ${o.direction}`).join(', ')}`;
+      sql += ` ORDER BY ${this.orderBy.map((o) => `${o.field} ${o.direction}`).join(', ')}`;
     }
 
     // LIMIT clause
@@ -398,29 +404,29 @@ export class QueryBuilder {
 
   private buildInsertQuery(params: any[]): string {
     let sql = `INSERT INTO ${this.fromTable}`;
-    
+
     const fields = Object.keys(this.insertData);
     const values = Object.values(this.insertData);
-    
+
     sql += ` (${fields.join(', ')})`;
     sql += ` VALUES (${values.map(() => this.getParameterPlaceholder()).join(', ')})`;
-    
+
     params.push(...values);
-    
+
     return sql;
   }
 
   private buildUpdateQuery(params: any[]): string {
     let sql = `UPDATE ${this.fromTable}`;
-    
+
     const setClauses = Object.entries(this.updateData).map(([field, value]) => {
       params.push(value);
       return `${field} = ${this.getParameterPlaceholder()}`;
     });
-    
+
     sql += ` SET ${setClauses.join(', ')}`;
     sql += this.buildWhereClause(params);
-    
+
     return sql;
   }
 
@@ -431,52 +437,56 @@ export class QueryBuilder {
   }
 
   private buildJoinClauses(): string {
-    return this.joins.map(join => {
-      let clause = ` ${join.type} JOIN ${join.table}`;
-      if (join.alias) {
-        clause += ` AS ${join.alias}`;
-      }
-      clause += ` ON ${join.on}`;
-      return clause;
-    }).join('');
+    return this.joins
+      .map((join) => {
+        let clause = ` ${join.type} JOIN ${join.table}`;
+        if (join.alias) {
+          clause += ` AS ${join.alias}`;
+        }
+        clause += ` ON ${join.on}`;
+        return clause;
+      })
+      .join('');
   }
 
   private buildWhereClause(params: any[]): string {
     if (this.conditions.length === 0) return '';
-    
+
     let whereClause = ' WHERE ';
     whereClause += this.buildConditions(this.conditions, params);
-    
+
     return whereClause;
   }
 
   private buildHavingClause(params: any[]): string {
     if (this.having.length === 0) return '';
-    
+
     let havingClause = ' HAVING ';
     havingClause += this.buildConditions(this.having, params);
-    
+
     return havingClause;
   }
 
   private buildConditions(conditions: QueryCondition[], params: any[]): string {
-    return conditions.map((condition, index) => {
-      let clause = '';
-      
-      // Add logic operator (AND/OR) for non-first conditions
-      if (index > 0) {
-        clause += ` ${condition.logic || 'AND'} `;
-      }
-      
-      clause += this.buildSingleCondition(condition, params);
-      
-      return clause;
-    }).join('');
+    return conditions
+      .map((condition, index) => {
+        let clause = '';
+
+        // Add logic operator (AND/OR) for non-first conditions
+        if (index > 0) {
+          clause += ` ${condition.logic || 'AND'} `;
+        }
+
+        clause += this.buildSingleCondition(condition, params);
+
+        return clause;
+      })
+      .join('');
   }
 
   private buildSingleCondition(condition: QueryCondition, params: any[]): string {
     const { field, operator, value } = condition;
-    
+
     switch (operator) {
       case 'eq':
         if (value === null) {
@@ -484,48 +494,48 @@ export class QueryBuilder {
         }
         params.push(value);
         return `${field} = ${this.getParameterPlaceholder()}`;
-        
+
       case 'ne':
         if (value === null) {
           return `${field} IS NOT NULL`;
         }
         params.push(value);
         return `${field} != ${this.getParameterPlaceholder()}`;
-        
+
       case 'gt':
         params.push(value);
         return `${field} > ${this.getParameterPlaceholder()}`;
-        
+
       case 'gte':
         params.push(value);
         return `${field} >= ${this.getParameterPlaceholder()}`;
-        
+
       case 'lt':
         params.push(value);
         return `${field} < ${this.getParameterPlaceholder()}`;
-        
+
       case 'lte':
         params.push(value);
         return `${field} <= ${this.getParameterPlaceholder()}`;
-        
+
       case 'in':
         const inPlaceholders = value.map(() => this.getParameterPlaceholder()).join(', ');
         params.push(...value);
         return `${field} IN (${inPlaceholders})`;
-        
+
       case 'nin':
         const ninPlaceholders = value.map(() => this.getParameterPlaceholder()).join(', ');
         params.push(...value);
         return `${field} NOT IN (${ninPlaceholders})`;
-        
+
       case 'like':
         params.push(value);
         return `${field} LIKE ${this.getParameterPlaceholder()}`;
-        
+
       case 'between':
         params.push(value[0], value[1]);
         return `${field} BETWEEN ${this.getParameterPlaceholder()} AND ${this.getParameterPlaceholder()}`;
-        
+
       default:
         throw new Error(`Unsupported operator: ${operator}`);
     }
@@ -665,14 +675,14 @@ export interface BuiltEmail {
 
 ```typescript
 // builders/EmailBuilder.ts
-import { 
-  EmailAddress, 
-  EmailAttachment, 
-  EmailTemplate, 
-  EmailTracking, 
-  EmailScheduling, 
+import {
+  EmailAddress,
+  EmailAttachment,
+  EmailTemplate,
+  EmailTracking,
+  EmailScheduling,
   EmailPriority,
-  BuiltEmail 
+  BuiltEmail,
 } from '../types/email-builder.types';
 
 export class EmailBuilder {
@@ -683,7 +693,7 @@ export class EmailBuilder {
     attachments: [],
     tags: [],
     metadata: {},
-    headers: {}
+    headers: {},
   };
 
   // From address
@@ -784,7 +794,7 @@ export class EmailBuilder {
       filename,
       content,
       contentType,
-      disposition: 'attachment'
+      disposition: 'attachment',
     });
     return this;
   }
@@ -794,13 +804,18 @@ export class EmailBuilder {
     return this;
   }
 
-  attachInline(filename: string, content: string | Buffer, contentType: string, contentId: string): this {
+  attachInline(
+    filename: string,
+    content: string | Buffer,
+    contentType: string,
+    contentId: string,
+  ): this {
     this.email.attachments!.push({
       filename,
       content,
       contentType,
       disposition: 'inline',
-      contentId
+      contentId,
     });
     return this;
   }
@@ -811,7 +826,7 @@ export class EmailBuilder {
       openTracking: true,
       clickTracking: true,
       unsubscribeTracking: true,
-      ...options
+      ...options,
     };
     return this;
   }
@@ -820,14 +835,18 @@ export class EmailBuilder {
     this.email.tracking = {
       openTracking: false,
       clickTracking: false,
-      unsubscribeTracking: false
+      unsubscribeTracking: false,
     };
     return this;
   }
 
   openTracking(enabled: boolean = true): this {
     if (!this.email.tracking) {
-      this.email.tracking = { openTracking: false, clickTracking: false, unsubscribeTracking: false };
+      this.email.tracking = {
+        openTracking: false,
+        clickTracking: false,
+        unsubscribeTracking: false,
+      };
     }
     this.email.tracking.openTracking = enabled;
     return this;
@@ -835,7 +854,11 @@ export class EmailBuilder {
 
   clickTracking(enabled: boolean = true): this {
     if (!this.email.tracking) {
-      this.email.tracking = { openTracking: false, clickTracking: false, unsubscribeTracking: false };
+      this.email.tracking = {
+        openTracking: false,
+        clickTracking: false,
+        unsubscribeTracking: false,
+      };
     }
     this.email.tracking.clickTracking = enabled;
     return this;
@@ -887,7 +910,7 @@ export class EmailBuilder {
   }
 
   tags(tags: string[]): this {
-    tags.forEach(tag => this.tag(tag));
+    tags.forEach((tag) => this.tag(tag));
     return this;
   }
 
@@ -904,14 +927,15 @@ export class EmailBuilder {
 
   // Convenience methods for common email types
   notification(title: string, message: string): this {
-    return this
-      .subject(`Notification: ${title}`)
-      .html(`
+    return this.subject(`Notification: ${title}`)
+      .html(
+        `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #333;">${title}</h2>
           <p style="color: #666; line-height: 1.6;">${message}</p>
         </div>
-      `)
+      `,
+      )
       .text(`${title}\n\n${message}`)
       .tag('notification');
   }
@@ -941,8 +965,7 @@ export class EmailBuilder {
 
     htmlContent += '</div>';
 
-    return this
-      .subject('Welcome to our platform!')
+    return this.subject('Welcome to our platform!')
       .html(htmlContent)
       .text(textContent)
       .tag('welcome')
@@ -979,8 +1002,7 @@ export class EmailBuilder {
       This link will expire in ${expirationMinutes} minutes. If you didn't request this reset, please ignore this email.
     `;
 
-    return this
-      .subject('Password Reset Request')
+    return this.subject('Password Reset Request')
       .html(htmlContent)
       .text(textContent)
       .tag('password-reset')
@@ -1010,7 +1032,7 @@ export class EmailBuilder {
 
     // Validate email addresses
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    
+
     if (this.email.from && !emailRegex.test(this.email.from.email)) {
       errors.push('Invalid from email address');
     }
@@ -1035,7 +1057,7 @@ export class EmailBuilder {
 
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -1062,7 +1084,7 @@ export class EmailBuilder {
       priority: this.email.priority,
       headers: Object.keys(this.email.headers!).length ? this.email.headers : undefined,
       tags: this.email.tags?.length ? this.email.tags : undefined,
-      metadata: Object.keys(this.email.metadata!).length ? this.email.metadata : undefined
+      metadata: Object.keys(this.email.metadata!).length ? this.email.metadata : undefined,
     };
   }
 
@@ -1075,7 +1097,7 @@ export class EmailBuilder {
       attachments: [],
       tags: [],
       metadata: {},
-      headers: {}
+      headers: {},
     };
     return this;
   }
@@ -1133,7 +1155,7 @@ export class RequestBuilder {
     retries: 0,
     retryDelay: 1000,
     responseType: 'json',
-    withCredentials: false
+    withCredentials: false,
   };
 
   // URL
@@ -1303,23 +1325,23 @@ export class RequestBuilder {
       retryDelay: this.options.retryDelay!,
       validateStatus: this.options.validateStatus,
       responseType: this.options.responseType!,
-      withCredentials: this.options.withCredentials!
+      withCredentials: this.options.withCredentials!,
     };
   }
 
   async execute(): Promise<any> {
     const options = this.build();
-    
+
     // Implement actual HTTP request logic here
     // This is a simplified example
     console.log('Executing request with options:', options);
-    
+
     // Mock response
     return {
       status: 200,
       data: { message: 'Success' },
       headers: {},
-      config: options
+      config: options,
     };
   }
 }
@@ -1366,7 +1388,7 @@ const insertQuery = insertInto('users')
     name: 'John Doe',
     email: 'john@example.com',
     role: 'user',
-    created_at: new Date()
+    created_at: new Date(),
   })
   .build();
 
@@ -1400,7 +1422,7 @@ const complexEmail = createEmail()
   .template('monthly_report', {
     month: 'January',
     revenue: '$10,000',
-    growth: '15%'
+    growth: '15%',
   })
   .attach('report.pdf', reportBuffer, 'application/pdf')
   .highPriority()
@@ -1421,7 +1443,7 @@ const users = await get('https://api.example.com/users')
 const newUser = await post('https://api.example.com/users')
   .jsonData({
     name: 'John Doe',
-    email: 'john@example.com'
+    email: 'john@example.com',
   })
   .auth('your-token')
   .timeout(5000)
@@ -1434,11 +1456,11 @@ const uploadResult = await createRequest()
   .post()
   .multipart()
   .headers({
-    'X-Custom-Header': 'value'
+    'X-Custom-Header': 'value',
   })
   .data(formData)
   .timeout(30000)
-  .validateStatus(status => status < 400)
+  .validateStatus((status) => status < 400)
   .execute();
 ```
 
@@ -1450,10 +1472,7 @@ import { select, insertInto } from '../src/builders/QueryBuilder';
 
 describe('QueryBuilder', () => {
   test('should build simple SELECT query', () => {
-    const query = select('*')
-      .from('users')
-      .where('active', 'eq', true)
-      .build();
+    const query = select('*').from('users').where('active', 'eq', true).build();
 
     expect(query.sql).toBe('SELECT * FROM users WHERE active = $1');
     expect(query.params).toEqual([true]);
@@ -1474,9 +1493,7 @@ describe('QueryBuilder', () => {
   });
 
   test('should build INSERT query', () => {
-    const query = insertInto('users')
-      .insert({ name: 'John', email: 'john@example.com' })
-      .build();
+    const query = insertInto('users').insert({ name: 'John', email: 'john@example.com' }).build();
 
     expect(query.sql).toBe('INSERT INTO users (name, email) VALUES ($1, $2)');
     expect(query.params).toEqual(['John', 'john@example.com']);
@@ -1537,6 +1554,7 @@ Builder Pattern trong các ví dụ này:
 5. **Reusability**: Builder có thể được reset và tái sử dụng
 
 **Lợi ích chính:**
+
 - **Readability**: Code dễ đọc và hiểu
 - **Maintainability**: Dễ maintain và extend
 - **Type Safety**: TypeScript đảm bảo type safety
@@ -1544,8 +1562,9 @@ Builder Pattern trong các ví dụ này:
 - **Validation**: Built-in validation logic
 
 Builder Pattern đặc biệt hữu ích cho:
+
 - SQL Query builders
-- Email/Message builders  
+- Email/Message builders
 - HTTP Request builders
 - Configuration builders
 - Test data builders

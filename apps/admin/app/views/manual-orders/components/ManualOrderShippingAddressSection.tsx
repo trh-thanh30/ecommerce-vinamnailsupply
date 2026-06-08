@@ -37,7 +37,7 @@ export function ManualOrderShippingAddressSection({
             <Input
               className="pl-9 pr-9"
               value={addressQuery}
-              disabled={isVoid}
+              disabled={isVoid || !form.customer_id}
               onFocus={() => setIsAddressMenuOpen(true)}
               onBlur={() => window.setTimeout(() => setIsAddressMenuOpen(false), 150)}
               onChange={(event) => {
@@ -85,7 +85,7 @@ export function ManualOrderShippingAddressSection({
           <ManualOrderField
             label="Address line1"
             value={form.address_line1}
-            disabled={isVoid}
+            disabled={isVoid || !form.customer_id}
             error={formErrors.address_line1}
             placeholder="Ladywood Middleway"
             onChange={(value) => setFormValue('address_line1', value)}
@@ -95,7 +95,7 @@ export function ManualOrderShippingAddressSection({
           <ManualOrderField
             label="Address line2"
             value={form.address_line2}
-            disabled={isVoid}
+            disabled={isVoid || !form.customer_id}
             error={formErrors.address_line2}
             placeholder="Edgbaston"
             onChange={(value) => setFormValue('address_line2', value)}
@@ -104,7 +104,7 @@ export function ManualOrderShippingAddressSection({
         <ManualOrderField
           label="Country"
           value={form.country}
-          disabled={isVoid}
+          disabled={isVoid || !form.customer_id}
           error={formErrors.country}
           placeholder="United Kingdom (UK)"
           onChange={(value) => setFormValue('country', value)}
@@ -112,7 +112,7 @@ export function ManualOrderShippingAddressSection({
         <ManualOrderField
           label="City"
           value={form.city}
-          disabled={isVoid}
+          disabled={isVoid || !form.customer_id}
           error={formErrors.city}
           placeholder="Birmingham"
           onChange={(value) => setFormValue('city', value)}
@@ -120,7 +120,7 @@ export function ManualOrderShippingAddressSection({
         <ManualOrderField
           label="State"
           value={form.state}
-          disabled={isVoid}
+          disabled={isVoid || !form.customer_id}
           error={formErrors.state}
           placeholder="England"
           onChange={(value) => setFormValue('state', value)}
@@ -128,7 +128,7 @@ export function ManualOrderShippingAddressSection({
         <ManualOrderField
           label="Postal code"
           value={form.postal_code}
-          disabled={isVoid}
+          disabled={isVoid || !form.customer_id}
           error={formErrors.postal_code || formErrors.zip_code}
           placeholder="B16 8HH"
           onChange={(value) => {
@@ -141,7 +141,7 @@ export function ManualOrderShippingAddressSection({
           <Textarea
             className="mt-1"
             value={form.shipping_address}
-            disabled={isVoid}
+            disabled={isVoid || !form.customer_id}
             placeholder="Delivery instructions or full address snapshot"
             onChange={(event) => setFormValue('shipping_address', event.target.value)}
           />

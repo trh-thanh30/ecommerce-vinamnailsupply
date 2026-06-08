@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Loader2, Plus, Search } from 'lucide-react';
+import { Loader2, Plus, Search, X } from 'lucide-react';
 import { ManualOrderErrorText, ManualOrderField } from './ManualOrderFields';
 
 export function ManualOrderCustomerSection({
@@ -31,6 +31,7 @@ export function ManualOrderCustomerSection({
     setFormValue,
     applyCustomer,
     quickCreateCustomer,
+    clearCustomer,
   } = controller;
 
   return (
@@ -56,7 +57,16 @@ export function ManualOrderCustomerSection({
                 }}
                 placeholder="Type customer name, email, or phone"
               />
-              {customerSuggestions.isLoading || customerSuggestions.isFetching ? (
+              {form.customer_id && !isVoid ? (
+                <button
+                  type="button"
+                  onClick={clearCustomer}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label="Clear customer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : customerSuggestions.isLoading || customerSuggestions.isFetching ? (
                 <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
               ) : null}
             </div>
@@ -133,26 +143,6 @@ export function ManualOrderCustomerSection({
                   <ManualOrderErrorText message={offlineCustomerErrors.phone} />
                 </div>
                 <div>
-                  <Label>Address</Label>
-                  <Input
-                    className="mt-1"
-                    placeholder="Ladywood Middleway"
-                    value={offlineCustomer.address}
-                    onChange={(event) => setOfflineCustomerValue('address', event.target.value)}
-                  />
-                  <ManualOrderErrorText message={offlineCustomerErrors.address} />
-                </div>
-                <div>
-                  <Label>Postcode</Label>
-                  <Input
-                    className="mt-1"
-                    placeholder="B16 8HH"
-                    value={offlineCustomer.postcode}
-                    onChange={(event) => setOfflineCustomerValue('postcode', event.target.value)}
-                  />
-                  <ManualOrderErrorText message={offlineCustomerErrors.postcode} />
-                </div>
-                <div>
                   <Label>Customer tier</Label>
                   <Select
                     value={offlineCustomer.customer_tier}
@@ -169,8 +159,18 @@ export function ManualOrderCustomerSection({
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div className="flex items-center w-full justify-end gap-2 mt-2">
                 <Button
-                  className="md:col-span-2"
+                  className="cursor-pointer"
+                  onClick={() => setIsQuickCreateOpen(false)}
+                  variant={'outline'}
+                  disabled={createOfflineCustomer.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="cursor-pointer"
                   onClick={quickCreateCustomer}
                   disabled={createOfflineCustomer.isPending}
                 >
@@ -187,7 +187,7 @@ export function ManualOrderCustomerSection({
         <ManualOrderField
           label="Receiver name"
           value={form.receiver_name}
-          disabled={isVoid}
+          disabled={true}
           error={formErrors.receiver_name}
           placeholder="Jane Doe"
           onChange={(value) => setFormValue('receiver_name', value)}
@@ -195,7 +195,7 @@ export function ManualOrderCustomerSection({
         <ManualOrderField
           label="Email"
           value={form.email}
-          disabled={isVoid}
+          disabled={true}
           error={formErrors.email}
           placeholder="jane@example.com"
           onChange={(value) => setFormValue('email', value)}
@@ -203,11 +203,29 @@ export function ManualOrderCustomerSection({
         <ManualOrderField
           label="Phone"
           value={form.receiver_phone}
-          disabled={isVoid}
+          disabled={true}
           error={formErrors.receiver_phone}
           placeholder="+44 7700 900123"
           onChange={(value) => setFormValue('receiver_phone', value)}
         />
+        <div>
+          <Label>Customer tier</Label>
+          <Select
+            value={form.customer_tier}
+            disabled={true}
+            onValueChange={(value) =>
+              setFormValue('customer_tier', value as 'MEMBER' | 'WHOLESALE')
+            }
+          >
+            <SelectTrigger className="mt-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="MEMBER">Member</SelectItem>
+              <SelectItem value="WHOLESALE">Wholesale</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </CardContent>
     </Card>
   );

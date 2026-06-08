@@ -23,7 +23,6 @@ export const manualOrderItemSchema = z.object({
 });
 
 export const manualOrderSchema = z.object({
-  customer_id: trimmedRequired('Please select a customer'),
   customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
   invoice_number: z.string().trim().optional(),
   invoice_date: trimmedRequired('Invoice date is required'),
@@ -56,8 +55,8 @@ export const offlineManualOrderCustomerSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
   full_name: trimmedRequired('Full name is required'),
   phone: trimmedRequired('Phone is required'),
-  address: trimmedRequired('Address is required'),
-  postcode: trimmedRequired('Postcode is required'),
+  address: z.string().transform((val) => val.trim() || 'N/A'),
+  postcode: z.string().transform((val) => val.trim() || 'N/A'),
   customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
 });
 

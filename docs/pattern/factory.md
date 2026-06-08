@@ -22,13 +22,13 @@ interface Product {
 // Concrete Products
 class ConcreteProductA implements Product {
   operation(): string {
-    return "Result of ConcreteProductA";
+    return 'Result of ConcreteProductA';
   }
 }
 
 class ConcreteProductB implements Product {
   operation(): string {
-    return "Result of ConcreteProductB";
+    return 'Result of ConcreteProductB';
   }
 }
 
@@ -67,7 +67,7 @@ export enum FileType {
   DOCUMENT = 'document',
   VIDEO = 'video',
   AUDIO = 'audio',
-  ARCHIVE = 'archive'
+  ARCHIVE = 'archive',
 }
 
 export interface FileProcessor {
@@ -102,7 +102,7 @@ export class ImageProcessor implements FileProcessor {
   private config: FileConfig = {
     maxSize: 5 * 1024 * 1024, // 5MB
     allowedExtensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
-    outputPath: 'uploads/images'
+    outputPath: 'uploads/images',
   };
 
   async process(file: Express.Multer.File): Promise<ProcessResult> {
@@ -110,17 +110,17 @@ export class ImageProcessor implements FileProcessor {
       if (!this.validate(file)) {
         return {
           success: false,
-          message: 'Invalid image file'
+          message: 'Invalid image file',
         };
       }
 
       // Resize and optimize image
       const outputPath = `${this.config.outputPath}/${Date.now()}-${file.originalname}`;
-      
+
       await sharp(file.buffer)
-        .resize(1920, 1080, { 
+        .resize(1920, 1080, {
           fit: 'inside',
-          withoutEnlargement: true 
+          withoutEnlargement: true,
         })
         .jpeg({ quality: 85 })
         .toFile(outputPath);
@@ -136,22 +136,24 @@ export class ImageProcessor implements FileProcessor {
           width: metadata.width,
           height: metadata.height,
           format: metadata.format,
-          size: file.size
-        }
+          size: file.size,
+        },
       };
     } catch (error) {
       return {
         success: false,
-        message: `Image processing failed: ${error.message}`
+        message: `Image processing failed: ${error.message}`,
       };
     }
   }
 
   validate(file: Express.Multer.File): boolean {
     const extension = path.extname(file.originalname).toLowerCase();
-    return this.config.allowedExtensions.includes(extension) &&
-           file.size <= this.config.maxSize &&
-           file.mimetype.startsWith('image/');
+    return (
+      this.config.allowedExtensions.includes(extension) &&
+      file.size <= this.config.maxSize &&
+      file.mimetype.startsWith('image/')
+    );
   }
 
   getMaxSize(): number {
@@ -174,7 +176,7 @@ export class DocumentProcessor implements FileProcessor {
   private config: FileConfig = {
     maxSize: 10 * 1024 * 1024, // 10MB
     allowedExtensions: ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.pptx'],
-    outputPath: 'uploads/documents'
+    outputPath: 'uploads/documents',
   };
 
   async process(file: Express.Multer.File): Promise<ProcessResult> {
@@ -182,12 +184,12 @@ export class DocumentProcessor implements FileProcessor {
       if (!this.validate(file)) {
         return {
           success: false,
-          message: 'Invalid document file'
+          message: 'Invalid document file',
         };
       }
 
       const outputPath = `${this.config.outputPath}/${Date.now()}-${file.originalname}`;
-      
+
       // Save file to disk
       await fs.writeFile(outputPath, file.buffer);
 
@@ -197,7 +199,7 @@ export class DocumentProcessor implements FileProcessor {
         await fs.unlink(outputPath); // Remove infected file
         return {
           success: false,
-          message: 'File contains malicious content'
+          message: 'File contains malicious content',
         };
       }
 
@@ -208,26 +210,25 @@ export class DocumentProcessor implements FileProcessor {
         metadata: {
           size: file.size,
           extension: path.extname(file.originalname),
-          uploadDate: new Date().toISOString()
-        }
+          uploadDate: new Date().toISOString(),
+        },
       };
     } catch (error) {
       return {
         success: false,
-        message: `Document processing failed: ${error.message}`
+        message: `Document processing failed: ${error.message}`,
       };
     }
   }
 
   validate(file: Express.Multer.File): boolean {
     const extension = path.extname(file.originalname).toLowerCase();
-    return this.config.allowedExtensions.includes(extension) &&
-           file.size <= this.config.maxSize;
+    return this.config.allowedExtensions.includes(extension) && file.size <= this.config.maxSize;
   }
 
   private async virusScan(buffer: Buffer): Promise<boolean> {
     // Mock virus scanning - in real implementation, use ClamAV or similar
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       setTimeout(() => resolve(true), 100);
     });
   }
@@ -251,7 +252,7 @@ export class VideoProcessor implements FileProcessor {
   private config: FileConfig = {
     maxSize: 100 * 1024 * 1024, // 100MB
     allowedExtensions: ['.mp4', '.avi', '.mov', '.wmv', '.flv'],
-    outputPath: 'uploads/videos'
+    outputPath: 'uploads/videos',
   };
 
   async process(file: Express.Multer.File): Promise<ProcessResult> {
@@ -259,7 +260,7 @@ export class VideoProcessor implements FileProcessor {
       if (!this.validate(file)) {
         return {
           success: false,
-          message: 'Invalid video file'
+          message: 'Invalid video file',
         };
       }
 
@@ -281,13 +282,13 @@ export class VideoProcessor implements FileProcessor {
         processedPath: outputPath,
         metadata: {
           originalSize: file.size,
-          format: 'mp4'
-        }
+          format: 'mp4',
+        },
       };
     } catch (error) {
       return {
         success: false,
-        message: `Video processing failed: ${error.message}`
+        message: `Video processing failed: ${error.message}`,
       };
     }
   }
@@ -307,9 +308,11 @@ export class VideoProcessor implements FileProcessor {
 
   validate(file: Express.Multer.File): boolean {
     const extension = path.extname(file.originalname).toLowerCase();
-    return this.config.allowedExtensions.includes(extension) &&
-           file.size <= this.config.maxSize &&
-           file.mimetype.startsWith('video/');
+    return (
+      this.config.allowedExtensions.includes(extension) &&
+      file.size <= this.config.maxSize &&
+      file.mimetype.startsWith('video/')
+    );
   }
 
   getMaxSize(): number {
@@ -340,12 +343,12 @@ export class FileProcessorFactory {
     ['document', () => new DocumentProcessor()],
     ['video', () => new VideoProcessor()],
     ['audio', () => new AudioProcessor()],
-    ['archive', () => new ArchiveProcessor()]
+    ['archive', () => new ArchiveProcessor()],
   ]);
 
   static createProcessor(file: Express.Multer.File): FileProcessor {
     const fileType = this.detectFileType(file);
-    
+
     const processorCreator = this.processors.get(fileType);
     if (!processorCreator) {
       throw new Error(`Unsupported file type: ${fileType}`);
@@ -359,8 +362,10 @@ export class FileProcessorFactory {
     const mimeType = file.mimetype;
 
     // Image files
-    if (mimeType.startsWith('image/') || 
-        ['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(extension)) {
+    if (
+      mimeType.startsWith('image/') ||
+      ['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(extension)
+    ) {
       return 'image';
     }
 
@@ -370,14 +375,15 @@ export class FileProcessorFactory {
     }
 
     // Video files
-    if (mimeType.startsWith('video/') || 
-        ['.mp4', '.avi', '.mov', '.wmv', '.flv'].includes(extension)) {
+    if (
+      mimeType.startsWith('video/') ||
+      ['.mp4', '.avi', '.mov', '.wmv', '.flv'].includes(extension)
+    ) {
       return 'video';
     }
 
     // Audio files
-    if (mimeType.startsWith('audio/') || 
-        ['.mp3', '.wav', '.flac', '.aac'].includes(extension)) {
+    if (mimeType.startsWith('audio/') || ['.mp3', '.wav', '.flac', '.aac'].includes(extension)) {
       return 'audio';
     }
 
@@ -413,14 +419,14 @@ export class FileController {
       if (!req.file) {
         res.status(400).json({
           success: false,
-          message: 'No file uploaded'
+          message: 'No file uploaded',
         });
         return;
       }
 
       // Sử dụng Factory để tạo processor phù hợp
       const processor = FileProcessorFactory.createProcessor(req.file);
-      
+
       // Xử lý file
       const result: ProcessResult = await processor.process(req.file);
 
@@ -431,19 +437,19 @@ export class FileController {
           data: {
             filename: req.file.originalname,
             processedPath: result.processedPath,
-            metadata: result.metadata
-          }
+            metadata: result.metadata,
+          },
         });
       } else {
         res.status(400).json({
           success: false,
-          message: result.message
+          message: result.message,
         });
       }
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: `Upload failed: ${error.message}`
+        message: `Upload failed: ${error.message}`,
       });
     }
   }
@@ -451,11 +457,11 @@ export class FileController {
   async getFileInfo(req: Request, res: Response): Promise<void> {
     try {
       const { fileType } = req.params;
-      
+
       if (!FileProcessorFactory.getSupportedTypes().includes(fileType)) {
         res.status(400).json({
           success: false,
-          message: 'Unsupported file type'
+          message: 'Unsupported file type',
         });
         return;
       }
@@ -465,7 +471,7 @@ export class FileController {
         originalname: `temp.${fileType}`,
         mimetype: `${fileType}/*`,
         size: 0,
-        buffer: Buffer.alloc(0)
+        buffer: Buffer.alloc(0),
       } as Express.Multer.File;
 
       const processor = FileProcessorFactory.createProcessor(tempFile);
@@ -476,13 +482,13 @@ export class FileController {
           fileType,
           maxSize: processor.getMaxSize(),
           allowedExtensions: processor.getAllowedExtensions(),
-          maxSizeFormatted: `${(processor.getMaxSize() / (1024 * 1024)).toFixed(1)} MB`
-        }
+          maxSizeFormatted: `${(processor.getMaxSize() / (1024 * 1024)).toFixed(1)} MB`,
+        },
       });
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
   }
@@ -491,8 +497,8 @@ export class FileController {
     res.status(200).json({
       success: true,
       data: {
-        supportedTypes: FileProcessorFactory.getSupportedTypes()
-      }
+        supportedTypes: FileProcessorFactory.getSupportedTypes(),
+      },
     });
   }
 }
@@ -513,8 +519,8 @@ const fileController = new FileController();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 100 * 1024 * 1024 // 100MB max
-  }
+    fileSize: 100 * 1024 * 1024, // 100MB max
+  },
 });
 
 // Routes
@@ -543,14 +549,14 @@ app.use((error: any, req: express.Request, res: express.Response, next: express.
     if (error.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({
         success: false,
-        message: 'File too large'
+        message: 'File too large',
       });
     }
   }
-  
+
   res.status(500).json({
     success: false,
-    message: 'Internal server error'
+    message: 'Internal server error',
   });
 });
 
@@ -573,7 +579,7 @@ export class CustomProcessor implements FileProcessor {
     // Custom implementation
     return {
       success: true,
-      message: 'Custom processing completed'
+      message: 'Custom processing completed',
     };
   }
 
@@ -607,7 +613,7 @@ describe('FileProcessorFactory', () => {
       originalname: 'test.jpg',
       mimetype: 'image/jpeg',
       size: 1024,
-      buffer: Buffer.alloc(0)
+      buffer: Buffer.alloc(0),
     } as Express.Multer.File;
 
     const processor = FileProcessorFactory.createProcessor(mockFile);
@@ -619,7 +625,7 @@ describe('FileProcessorFactory', () => {
       originalname: 'test.unknown',
       mimetype: 'application/unknown',
       size: 1024,
-      buffer: Buffer.alloc(0)
+      buffer: Buffer.alloc(0),
     } as Express.Multer.File;
 
     expect(() => {

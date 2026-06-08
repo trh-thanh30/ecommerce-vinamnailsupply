@@ -29,7 +29,7 @@ interface Target {
 // Adaptee - Class có interface khác với Target
 class Adaptee {
   specificRequest(): string {
-    return "Special request from Adaptee";
+    return 'Special request from Adaptee';
   }
 }
 
@@ -121,30 +121,33 @@ export class StripeService {
     failure_message?: string;
   }> {
     // Simulate Stripe API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
     return {
       id: `ch_${Math.random().toString(36).substr(2, 9)}`,
       status: Math.random() > 0.1 ? 'succeeded' : 'failed',
       amount_cents: params.amount_cents,
       currency_code: params.currency_code,
-      failure_message: Math.random() > 0.1 ? undefined : 'Card declined'
+      failure_message: Math.random() > 0.1 ? undefined : 'Card declined',
     };
   }
 
-  async createRefund(chargeId: string, amountCents?: number): Promise<{
+  async createRefund(
+    chargeId: string,
+    amountCents?: number,
+  ): Promise<{
     id: string;
     status: 'succeeded' | 'failed';
     amount_cents: number;
     charge_id: string;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
+    await new Promise((resolve) => setTimeout(resolve, 800));
+
     return {
       id: `re_${Math.random().toString(36).substr(2, 9)}`,
       status: 'succeeded',
       amount_cents: amountCents || 0,
-      charge_id: chargeId
+      charge_id: chargeId,
     };
   }
 
@@ -154,13 +157,13 @@ export class StripeService {
     amount_cents: number;
     currency_code: string;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
     return {
       id: chargeId,
       status: 'succeeded',
       amount_cents: 5000,
-      currency_code: 'usd'
+      currency_code: 'usd',
     };
   }
 }
@@ -224,32 +227,37 @@ export class PayPalService {
       }>;
     }>;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+
     const saleId = `SALE-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-    
+
     return {
       id: `PAY-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
       state: Math.random() > 0.15 ? 'approved' : 'failed',
-      transactions: paymentData.transactions.map(tx => ({
+      transactions: paymentData.transactions.map((tx) => ({
         amount: tx.amount,
-        related_resources: [{
-          sale: {
-            id: saleId,
-            state: Math.random() > 0.15 ? 'completed' : 'failed',
-            amount: tx.amount
-          }
-        }]
-      }))
+        related_resources: [
+          {
+            sale: {
+              id: saleId,
+              state: Math.random() > 0.15 ? 'completed' : 'failed',
+              amount: tx.amount,
+            },
+          },
+        ],
+      })),
     };
   }
 
-  async refundSale(saleId: string, refundData: {
-    amount: {
-      total: string;
-      currency: string;
-    };
-  }): Promise<{
+  async refundSale(
+    saleId: string,
+    refundData: {
+      amount: {
+        total: string;
+        currency: string;
+      };
+    },
+  ): Promise<{
     id: string;
     state: 'completed' | 'failed';
     amount: {
@@ -258,13 +266,13 @@ export class PayPalService {
     };
     sale_id: string;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+
     return {
       id: `REFUND-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
       state: 'completed',
       amount: refundData.amount,
-      sale_id: saleId
+      sale_id: saleId,
     };
   }
 
@@ -284,23 +292,27 @@ export class PayPalService {
       }>;
     }>;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 600));
-    
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
     return {
       id: paymentId,
       state: 'approved',
-      transactions: [{
-        amount: {
-          total: '50.00',
-          currency: 'USD'
+      transactions: [
+        {
+          amount: {
+            total: '50.00',
+            currency: 'USD',
+          },
+          related_resources: [
+            {
+              sale: {
+                id: `SALE-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
+                state: 'completed',
+              },
+            },
+          ],
         },
-        related_resources: [{
-          sale: {
-            id: `SALE-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
-            state: 'completed'
-          }
-        }]
-      }]
+      ],
     };
   }
 }
@@ -328,7 +340,7 @@ export class StripeAdapter implements PaymentGateway {
         currency_code: request.currency.toLowerCase(),
         source_token: request.paymentMethod.token,
         description: `Payment for order ${request.orderId}`,
-        customer_email: request.customer.email
+        customer_email: request.customer.email,
       };
 
       // Gọi Stripe service
@@ -340,14 +352,15 @@ export class StripeAdapter implements PaymentGateway {
         transactionId: stripeResult.id,
         amount: stripeResult.amount_cents / 100, // Convert back to dollars
         currency: stripeResult.currency_code.toUpperCase(),
-        message: stripeResult.status === 'succeeded' 
-          ? 'Payment processed successfully via Stripe'
-          : stripeResult.failure_message || 'Payment failed',
+        message:
+          stripeResult.status === 'succeeded'
+            ? 'Payment processed successfully via Stripe'
+            : stripeResult.failure_message || 'Payment failed',
         metadata: {
           provider: 'stripe',
           stripeChargeId: stripeResult.id,
-          orderId: request.orderId
-        }
+          orderId: request.orderId,
+        },
       };
     } catch (error) {
       return {
@@ -358,8 +371,8 @@ export class StripeAdapter implements PaymentGateway {
         message: `Stripe payment failed: ${(error as Error).message}`,
         metadata: {
           provider: 'stripe',
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       };
     }
   }
@@ -374,14 +387,15 @@ export class StripeAdapter implements PaymentGateway {
         transactionId: stripeRefund.id,
         amount: stripeRefund.amount_cents / 100,
         currency: 'USD', // Stripe doesn't return currency in refund
-        message: stripeRefund.status === 'succeeded' 
-          ? 'Refund processed successfully via Stripe'
-          : 'Refund failed',
+        message:
+          stripeRefund.status === 'succeeded'
+            ? 'Refund processed successfully via Stripe'
+            : 'Refund failed',
         metadata: {
           provider: 'stripe',
           originalChargeId: stripeRefund.charge_id,
-          refundId: stripeRefund.id
-        }
+          refundId: stripeRefund.id,
+        },
       };
     } catch (error) {
       return {
@@ -392,8 +406,8 @@ export class StripeAdapter implements PaymentGateway {
         message: `Stripe refund failed: ${(error as Error).message}`,
         metadata: {
           provider: 'stripe',
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       };
     }
   }
@@ -434,16 +448,18 @@ export class PayPalAdapter implements PaymentGateway {
           payer_info: {
             email: request.customer.email,
             first_name: firstName,
-            last_name: lastName
-          }
-        },
-        transactions: [{
-          amount: {
-            total: request.amount.toFixed(2),
-            currency: request.currency
+            last_name: lastName,
           },
-          description: `Payment for order ${request.orderId}`
-        }]
+        },
+        transactions: [
+          {
+            amount: {
+              total: request.amount.toFixed(2),
+              currency: request.currency,
+            },
+            description: `Payment for order ${request.orderId}`,
+          },
+        ],
       };
 
       // Gọi PayPal service
@@ -458,15 +474,16 @@ export class PayPalAdapter implements PaymentGateway {
         transactionId: paypalResult.id,
         amount: parseFloat(transaction.amount.total),
         currency: transaction.amount.currency,
-        message: paypalResult.state === 'approved' 
-          ? 'Payment processed successfully via PayPal'
-          : 'Payment failed or pending',
+        message:
+          paypalResult.state === 'approved'
+            ? 'Payment processed successfully via PayPal'
+            : 'Payment failed or pending',
         metadata: {
           provider: 'paypal',
           paypalPaymentId: paypalResult.id,
           saleId: sale?.id,
-          orderId: request.orderId
-        }
+          orderId: request.orderId,
+        },
       };
     } catch (error) {
       return {
@@ -477,8 +494,8 @@ export class PayPalAdapter implements PaymentGateway {
         message: `PayPal payment failed: ${(error as Error).message}`,
         metadata: {
           provider: 'paypal',
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       };
     }
   }
@@ -488,18 +505,18 @@ export class PayPalAdapter implements PaymentGateway {
       // First, get the payment to find the sale ID
       const payment = await this.paypalService.lookupPayment(transactionId);
       const sale = payment.transactions[0].related_resources[0].sale;
-      
+
       if (!sale) {
         throw new Error('No sale found for this payment');
       }
 
       const refundAmount = amount || parseFloat(payment.transactions[0].amount.total);
-      
+
       const refundData = {
         amount: {
           total: refundAmount.toFixed(2),
-          currency: payment.transactions[0].amount.currency
-        }
+          currency: payment.transactions[0].amount.currency,
+        },
       };
 
       const refundResult = await this.paypalService.refundSale(sale.id, refundData);
@@ -509,15 +526,16 @@ export class PayPalAdapter implements PaymentGateway {
         transactionId: refundResult.id,
         amount: parseFloat(refundResult.amount.total),
         currency: refundResult.amount.currency,
-        message: refundResult.state === 'completed' 
-          ? 'Refund processed successfully via PayPal'
-          : 'Refund failed',
+        message:
+          refundResult.state === 'completed'
+            ? 'Refund processed successfully via PayPal'
+            : 'Refund failed',
         metadata: {
           provider: 'paypal',
           originalPaymentId: transactionId,
           originalSaleId: refundResult.sale_id,
-          refundId: refundResult.id
-        }
+          refundId: refundResult.id,
+        },
       };
     } catch (error) {
       return {
@@ -528,8 +546,8 @@ export class PayPalAdapter implements PaymentGateway {
         message: `PayPal refund failed: ${(error as Error).message}`,
         metadata: {
           provider: 'paypal',
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       };
     }
   }
@@ -537,12 +555,12 @@ export class PayPalAdapter implements PaymentGateway {
   async getTransactionStatus(transactionId: string): Promise<string> {
     try {
       const payment = await this.paypalService.lookupPayment(transactionId);
-      
+
       if (payment.state === 'approved') {
         const sale = payment.transactions[0].related_resources[0].sale;
         return sale?.state === 'completed' ? 'succeeded' : 'pending';
       }
-      
+
       return payment.state === 'failed' ? 'failed' : 'pending';
     } catch (error) {
       return 'unknown';
@@ -624,31 +642,33 @@ export class SendGridService {
     headers: Record<string, string>;
   }> {
     // Simulate SendGrid API
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
+    await new Promise((resolve) => setTimeout(resolve, 800));
+
     return {
       message_id: `sg_${Math.random().toString(36).substr(2, 9)}`,
       status_code: Math.random() > 0.05 ? 202 : 400,
       headers: {
-        'x-message-id': `sg_${Math.random().toString(36).substr(2, 9)}`
-      }
+        'x-message-id': `sg_${Math.random().toString(36).substr(2, 9)}`,
+      },
     };
   }
 
-  async sendMultiple(msgs: Array<{
-    to: Array<{ email: string; name?: string }>;
-    from: { email: string; name?: string };
-    subject: string;
-    html: string;
-  }>): Promise<{
+  async sendMultiple(
+    msgs: Array<{
+      to: Array<{ email: string; name?: string }>;
+      from: { email: string; name?: string };
+      subject: string;
+      html: string;
+    }>,
+  ): Promise<{
     message_ids: string[];
     status_code: number;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+
     return {
       message_ids: msgs.map(() => `sg_${Math.random().toString(36).substr(2, 9)}`),
-      status_code: 202
+      status_code: 202,
     };
   }
 }
@@ -683,11 +703,11 @@ export class MailgunService {
     id: string;
     message: string;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 600));
-    
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
     return {
       id: `mg_${Math.random().toString(36).substr(2, 12)}`,
-      message: 'Queued. Thank you.'
+      message: 'Queued. Thank you.',
     };
   }
 
@@ -697,16 +717,16 @@ export class MailgunService {
     event: string;
     timestamp: number;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
     const statuses = ['delivered', 'failed', 'queued', 'sending'] as const;
     const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
-    
+
     return {
       id: messageId,
       status: randomStatus,
       event: randomStatus,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     };
   }
 }
@@ -730,15 +750,15 @@ export class SendGridAdapter implements EmailService {
     try {
       // Chuyển đổi từ EmailMessage sang SendGrid format
       const sendGridMessage = {
-        to: message.to.map(email => ({ email })),
+        to: message.to.map((email) => ({ email })),
         from: { email: message.from },
         subject: message.subject,
         html: message.htmlContent,
         text: message.textContent,
         attachments: message.attachments?.map(this.convertAttachment),
         reply_to: message.replyTo ? { email: message.replyTo } : undefined,
-        cc: message.cc?.map(email => ({ email })),
-        bcc: message.bcc?.map(email => ({ email }))
+        cc: message.cc?.map((email) => ({ email })),
+        bcc: message.bcc?.map((email) => ({ email })),
       };
 
       const result = await this.sendGridService.send(sendGridMessage);
@@ -746,12 +766,15 @@ export class SendGridAdapter implements EmailService {
       return {
         success: result.status_code === 202,
         messageId: result.message_id,
-        message: result.status_code === 202 ? 'Email sent successfully via SendGrid' : 'Failed to send email',
+        message:
+          result.status_code === 202
+            ? 'Email sent successfully via SendGrid'
+            : 'Failed to send email',
         provider: 'sendgrid',
         metadata: {
           statusCode: result.status_code,
-          headers: result.headers
-        }
+          headers: result.headers,
+        },
       };
     } catch (error) {
       return {
@@ -760,8 +783,8 @@ export class SendGridAdapter implements EmailService {
         message: `SendGrid error: ${(error as Error).message}`,
         provider: 'sendgrid',
         metadata: {
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       };
     }
   }
@@ -769,11 +792,11 @@ export class SendGridAdapter implements EmailService {
   async sendBulkEmail(messages: EmailMessage[]): Promise<EmailResult[]> {
     try {
       // Convert messages for bulk sending
-      const sendGridMessages = messages.map(msg => ({
-        to: msg.to.map(email => ({ email })),
+      const sendGridMessages = messages.map((msg) => ({
+        to: msg.to.map((email) => ({ email })),
         from: { email: msg.from },
         subject: msg.subject,
-        html: msg.htmlContent
+        html: msg.htmlContent,
       }));
 
       const result = await this.sendGridService.sendMultiple(sendGridMessages);
@@ -781,12 +804,15 @@ export class SendGridAdapter implements EmailService {
       return result.message_ids.map((messageId, index) => ({
         success: result.status_code === 202,
         messageId,
-        message: result.status_code === 202 ? 'Email sent successfully via SendGrid' : 'Failed to send email',
+        message:
+          result.status_code === 202
+            ? 'Email sent successfully via SendGrid'
+            : 'Failed to send email',
         provider: 'sendgrid',
         metadata: {
           statusCode: result.status_code,
-          bulkIndex: index
-        }
+          bulkIndex: index,
+        },
       }));
     } catch (error) {
       return messages.map(() => ({
@@ -795,8 +821,8 @@ export class SendGridAdapter implements EmailService {
         message: `SendGrid bulk send error: ${(error as Error).message}`,
         provider: 'sendgrid',
         metadata: {
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       }));
     }
   }
@@ -809,12 +835,13 @@ export class SendGridAdapter implements EmailService {
 
   private convertAttachment(attachment: EmailAttachment) {
     return {
-      content: typeof attachment.content === 'string' 
-        ? attachment.content 
-        : attachment.content.toString('base64'),
+      content:
+        typeof attachment.content === 'string'
+          ? attachment.content
+          : attachment.content.toString('base64'),
       filename: attachment.filename,
       type: attachment.contentType,
-      disposition: attachment.disposition || 'attachment'
+      disposition: attachment.disposition || 'attachment',
     };
   }
 }
@@ -841,14 +868,14 @@ export class MailgunAdapter implements EmailService {
         subject: message.subject,
         html: message.htmlContent,
         text: message.textContent,
-        attachment: message.attachments?.map(att => ({
+        attachment: message.attachments?.map((att) => ({
           filename: att.filename,
           data: typeof att.content === 'string' ? Buffer.from(att.content) : att.content,
-          contentType: att.contentType
+          contentType: att.contentType,
         })),
         'h:Reply-To': message.replyTo,
         cc: message.cc?.join(', '),
-        bcc: message.bcc?.join(', ')
+        bcc: message.bcc?.join(', '),
       };
 
       const result = await this.mailgunService.sendMessage(mailgunData);
@@ -859,8 +886,8 @@ export class MailgunAdapter implements EmailService {
         message: 'Email sent successfully via Mailgun',
         provider: 'mailgun',
         metadata: {
-          mailgunMessage: result.message
-        }
+          mailgunMessage: result.message,
+        },
       };
     } catch (error) {
       return {
@@ -869,25 +896,23 @@ export class MailgunAdapter implements EmailService {
         message: `Mailgun error: ${(error as Error).message}`,
         provider: 'mailgun',
         metadata: {
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       };
     }
   }
 
   async sendBulkEmail(messages: EmailMessage[]): Promise<EmailResult[]> {
     // Mailgun doesn't have bulk API, send individually
-    const results = await Promise.all(
-      messages.map(message => this.sendEmail(message))
-    );
-    
+    const results = await Promise.all(messages.map((message) => this.sendEmail(message)));
+
     return results;
   }
 
   async getDeliveryStatus(messageId: string): Promise<string> {
     try {
       const status = await this.mailgunService.getDeliveryInfo(messageId);
-      
+
       // Map Mailgun status to common status
       switch (status.status) {
         case 'delivered':
@@ -935,23 +960,19 @@ export interface SMSService {
 
 // Third-party services
 class TwilioService {
-  async create(params: {
-    to: string;
-    from: string;
-    body: string;
-  }): Promise<{
+  async create(params: { to: string; from: string; body: string }): Promise<{
     sid: string;
     status: 'queued' | 'sent' | 'failed' | 'delivered';
     price: string;
     price_unit: string;
   }> {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
     return {
       sid: `SM${Math.random().toString(36).substr(2, 32)}`,
       status: Math.random() > 0.1 ? 'queued' : 'failed',
       price: '-0.0075',
-      price_unit: 'USD'
+      price_unit: 'USD',
     };
   }
 }
@@ -969,19 +990,20 @@ export class TwilioSMSAdapter implements SMSService {
       const result = await this.twilioService.create({
         to: message.to,
         from: message.from,
-        body: message.message
+        body: message.message,
       });
 
       return {
         success: result.status !== 'failed',
         messageId: result.sid,
-        message: result.status !== 'failed' ? 'SMS sent successfully via Twilio' : 'SMS failed to send',
+        message:
+          result.status !== 'failed' ? 'SMS sent successfully via Twilio' : 'SMS failed to send',
         provider: 'twilio',
         cost: Math.abs(parseFloat(result.price)),
         metadata: {
           twilioStatus: result.status,
-          priceUnit: result.price_unit
-        }
+          priceUnit: result.price_unit,
+        },
       };
     } catch (error) {
       return {
@@ -990,14 +1012,14 @@ export class TwilioSMSAdapter implements SMSService {
         message: `Twilio SMS error: ${(error as Error).message}`,
         provider: 'twilio',
         metadata: {
-          error: (error as Error).message
-        }
+          error: (error as Error).message,
+        },
       };
     }
   }
 
   async sendBulkSMS(messages: SMSMessage[]): Promise<SMSResult[]> {
-    return Promise.all(messages.map(msg => this.sendSMS(msg)));
+    return Promise.all(messages.map((msg) => this.sendSMS(msg)));
   }
 
   async getMessageStatus(messageId: string): Promise<string> {
@@ -1072,7 +1094,7 @@ export class CommunicationController {
 
       // Tạo payment gateway adapter dựa vào provider
       const paymentGateway = CommunicationServiceFactory.createPaymentGateway(provider, config);
-      
+
       // Xử lý payment với interface thống nhất
       const result = await paymentGateway.processPayment(paymentData);
 
@@ -1080,7 +1102,7 @@ export class CommunicationController {
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: `Payment processing failed: ${(error as Error).message}`
+        message: `Payment processing failed: ${(error as Error).message}`,
       });
     }
   }
@@ -1091,7 +1113,7 @@ export class CommunicationController {
 
       // Tạo email service adapter
       const emailService = CommunicationServiceFactory.createEmailService(provider, config);
-      
+
       // Gửi email với interface thống nhất
       const result = await emailService.sendEmail(emailData);
 
@@ -1099,7 +1121,7 @@ export class CommunicationController {
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: `Email sending failed: ${(error as Error).message}`
+        message: `Email sending failed: ${(error as Error).message}`,
       });
     }
   }
@@ -1110,7 +1132,7 @@ export class CommunicationController {
 
       // Tạo SMS service adapter
       const smsService = CommunicationServiceFactory.createSMSService(provider, config);
-      
+
       // Gửi SMS với interface thống nhất
       const result = await smsService.sendSMS(smsData);
 
@@ -1118,7 +1140,7 @@ export class CommunicationController {
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: `SMS sending failed: ${(error as Error).message}`
+        message: `SMS sending failed: ${(error as Error).message}`,
       });
     }
   }
@@ -1131,7 +1153,10 @@ export class CommunicationController {
 
       switch (serviceType) {
         case 'payment':
-          const paymentGateway = CommunicationServiceFactory.createPaymentGateway(toProvider, config);
+          const paymentGateway = CommunicationServiceFactory.createPaymentGateway(
+            toProvider,
+            config,
+          );
           result = await paymentGateway.processPayment(testData);
           break;
         case 'email':
@@ -1149,12 +1174,12 @@ export class CommunicationController {
       res.status(200).json({
         success: true,
         message: `Successfully switched from ${fromProvider} to ${toProvider}`,
-        testResult: result
+        testResult: result,
       });
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: `Provider switch failed: ${(error as Error).message}`
+        message: `Provider switch failed: ${(error as Error).message}`,
       });
     }
   }
@@ -1176,19 +1201,19 @@ describe('Payment Adapters', () => {
     orderId: 'TEST-123',
     customer: {
       email: 'test@example.com',
-      name: 'Test User'
+      name: 'Test User',
     },
     paymentMethod: {
       type: 'card',
-      token: 'tok_test_123'
-    }
+      token: 'tok_test_123',
+    },
   };
 
   describe('StripeAdapter', () => {
     test('should process payment successfully', async () => {
       const adapter = new StripeAdapter('test_key');
       const result = await adapter.processPayment(testPaymentRequest);
-      
+
       expect(result).toHaveProperty('success');
       expect(result).toHaveProperty('transactionId');
       expect(result.amount).toBe(100);
@@ -1201,7 +1226,7 @@ describe('Payment Adapters', () => {
     test('should process payment successfully', async () => {
       const adapter = new PayPalAdapter('client_id', 'client_secret');
       const result = await adapter.processPayment(testPaymentRequest);
-      
+
       expect(result).toHaveProperty('success');
       expect(result).toHaveProperty('transactionId');
       expect(result.amount).toBe(100);
@@ -1213,10 +1238,10 @@ describe('Payment Adapters', () => {
   test('should have consistent interface across adapters', async () => {
     const stripeAdapter = new StripeAdapter('test_key');
     const paypalAdapter = new PayPalAdapter('client_id', 'client_secret');
-    
+
     const [stripeResult, paypalResult] = await Promise.all([
       stripeAdapter.processPayment(testPaymentRequest),
-      paypalAdapter.processPayment(testPaymentRequest)
+      paypalAdapter.processPayment(testPaymentRequest),
     ]);
 
     // Both should have the same interface
@@ -1246,12 +1271,14 @@ Adapter Pattern trong các ví dụ này:
 5. **Testability**: Dễ dàng mock và test từng adapter
 
 **Lợi ích chính:**
+
 - **Flexibility**: Linh hoạt thay đổi implementation
 - **Maintainability**: Code dễ maintain và extend
 - **Consistency**: Interface thống nhất cho client code
 - **Separation**: Tách biệt integration logic và business logic
 
 Adapter Pattern đặc biệt hữu ích khi:
+
 - Tích hợp với multiple third-party services
 - Migrate từ service này sang service khác
 - Cần maintain backward compatibility

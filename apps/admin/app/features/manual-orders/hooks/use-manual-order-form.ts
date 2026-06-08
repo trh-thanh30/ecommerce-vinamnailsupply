@@ -429,6 +429,27 @@ export function useManualOrderForm({ mode, manualOrderCode }: UseManualOrderForm
     }
   };
 
+  const clearCustomer = () => {
+    setForm((current) => ({
+      ...current,
+      customer_id: '',
+      address_id: '',
+      customer_tier: 'MEMBER',
+      receiver_name: '',
+      email: '',
+      receiver_phone: '',
+      shipping_address: '',
+      zip_code: '',
+      address_line1: '',
+      address_line2: '',
+      city: '',
+      state: '',
+      country: 'United Kingdom (UK)',
+      postal_code: '',
+    }));
+    setCustomerQuery('');
+  };
+
   return {
     mode,
     manualOrderCode,
@@ -485,6 +506,7 @@ export function useManualOrderForm({ mode, manualOrderCode }: UseManualOrderForm
     voidOrder,
     print,
     quickCreateCustomer,
+    clearCustomer,
   };
 }
 

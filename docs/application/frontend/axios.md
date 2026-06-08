@@ -50,7 +50,7 @@ apiClient.interceptors.response.use(
           (token) => {
             original.headers.Authorization = `Bearer ${token}`;
             return apiClient(original);
-          }
+          },
         );
       }
 
@@ -76,7 +76,7 @@ apiClient.interceptors.response.use(
     }
 
     return Promise.reject(new Error(error.response?.data?.message ?? error.message));
-  }
+  },
 );
 ```
 

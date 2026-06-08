@@ -131,7 +131,7 @@ export function VirtualGrid({ items, columns = 4 }: Props) {
                 <ProductCard item={items[idx]} />
               </div>
             );
-          })
+          }),
         )}
       </div>
     </div>
