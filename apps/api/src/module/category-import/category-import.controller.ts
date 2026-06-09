@@ -69,6 +69,15 @@ export class CategoryImportController {
     return this.categoryImportService.commit(id, dto);
   }
 
+  @Post('sessions/:id/cancel')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Cancel a queued or running category import session',
+  })
+  cancel(@Param('id') id: string) {
+    return this.categoryImportService.cancel(id);
+  }
+
   @Delete('sessions/:id')
   @ApiOperation({ summary: 'Delete category import session draft files' })
   deleteSession(@Param('id') id: string) {

@@ -13,6 +13,7 @@ import {
   useCreateCategoryImportSession,
   useUpdateCategoryImportMapping,
   useUpdateCategoryImportSelection,
+  useCancelCategoryImport,
 } from '@/app/features/category-import/hooks/use-category-import';
 import { useOffsetScrollY } from '@/app/hooks/use-offset-scroll-y';
 import { CommitOptionsPanel } from '@/app/views/products/components/CommitOptionsPanel';
@@ -25,6 +26,7 @@ import { useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Layers3, Loader2, Shapes, XCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -57,6 +59,9 @@ export function CategoryImportView() {
   const updateMapping = useUpdateCategoryImportMapping(sessionId ?? '');
   const updateSelection = useUpdateCategoryImportSelection(sessionId ?? '');
   const commitImport = useCommitCategoryImport(sessionId ?? '');
+  const cancelImport = useCancelCategoryImport(sessionId ?? '');
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const cancelledToastSessionIdRef = useRef<string | undefined>(undefined);
 
   const prevStatusRef = useRef<string | undefined>(undefined);
 
@@ -76,6 +81,12 @@ export function CategoryImportView() {
 
     if (session.status === 'failed' && prevStatusRef.current === 'committing') {
       toast.error(session.error || 'Import failed');
+    }
+
+    if (session.status === 'cancelled' && cancelledToastSessionIdRef.current !== session.id) {
+      cancelledToastSessionIdRef.current = session.id;
+      toast.success('Import cancelled');
+      setSessionId(undefined);
     }
 
     prevStatusRef.current = session.status;
@@ -223,6 +234,20 @@ export function CategoryImportView() {
     }
   };
 
+  async function cancelCurrentSession() {
+    if (!sessionId) return;
+    try {
+      const nextSession = await cancelImport.mutateAsync();
+      setIsCancelDialogOpen(false);
+      setMappingDraft({});
+      setSessionId(undefined);
+      cancelledToastSessionIdRef.current = nextSession.id;
+      toast.success('Import cancelled');
+    } catch (error) {
+      toast.error(errorMessage(error, 'Could not cancel import'));
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -252,14 +277,64 @@ export function CategoryImportView() {
             ) : null}
             Create/Update Category
           </Button>
+          {isCommitting ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={cancelImport.isPending}
+              onClick={() => setIsCancelDialogOpen(true)}
+            >
+              {cancelImport.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <XCircle className="mr-2 h-4 w-4" />
+              )}
+              Cancel import
+            </Button>
+          ) : null}
         </div>
       </div>
 
       <UploadPanel
         isPending={createSession.isPending}
         isProcessing={isBusy}
+        processingLabel={
+          isCommitting
+            ? `Category import commit is running... ${session?.progress ?? 0}%`
+            : undefined
+        }
+        disabledMessage={
+          isCommitting
+            ? 'A category import commit is running. Wait for it to finish or cancel it before uploading another file.'
+            : undefined
+        }
         progress={session?.progress ?? 0}
+        isCancelling={cancelImport.isPending}
         onFile={handleFileChange}
+        onCancel={() => setIsCancelDialogOpen(true)}
+      />
+
+      {isCommitting ? (
+        <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="font-medium">Import is running in the background</div>
+          </div>
+          <p className="mt-1">
+            You can leave this page and the commit will continue. Return to this import session to
+            check progress, or use Cancel import to stop it intentionally.
+          </p>
+        </div>
+      ) : null}
+
+      <ConfirmDialog
+        open={isCancelDialogOpen}
+        onOpenChange={setIsCancelDialogOpen}
+        title="Cancel import?"
+        description="This will stop the queued or running category import. Any categories already committed before cancellation will remain in the catalog."
+        confirmText="Cancel import"
+        cancelText="Keep running"
+        onConfirm={cancelCurrentSession}
       />
 
       {session ? (

@@ -3,6 +3,7 @@ import { Job } from 'bullmq';
 import { CategoryImportSessionRepository } from './session/category-import-session.repository';
 import { CategoryImportCommitJobData } from './use-cases/category-import-jobs';
 import { CommitCategoryImportUseCase } from './use-cases/commit-category-import.use-case';
+import { CategoryImportCancelledError } from './use-cases/category-import-cancelled.error';
 
 @Processor('category-import', { concurrency: 2 })
 export class CategoryImportProcessor extends WorkerHost {
@@ -47,6 +48,9 @@ export class CategoryImportProcessor extends WorkerHost {
 
       await job.updateProgress(100);
     } catch (error) {
+      if (error instanceof CategoryImportCancelledError) {
+        return;
+      }
       try {
         const session = await this.sessionRepository.getSession(
           job.data.sessionId,

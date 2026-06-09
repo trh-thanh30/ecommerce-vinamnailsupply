@@ -62,3 +62,13 @@ export function useCommitCategoryImport(id: string) {
     },
   });
 }
+
+export function useCancelCategoryImport(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation<CategoryImportSession, ApiError, void>({
+    mutationFn: () => categoryImportApi.cancel(id),
+    onSuccess: (session) => {
+      queryClient.setQueryData(categoryImportKeys.session(session.id), session);
+    },
+  });
+}

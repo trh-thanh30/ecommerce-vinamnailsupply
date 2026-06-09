@@ -82,6 +82,7 @@ const sessionJsonSchema = z.object({
     'committed',
     'committing',
     'queued',
+    'cancelled',
   ]),
   headers: z.array(z.string()),
   mapping: mappingSchema,

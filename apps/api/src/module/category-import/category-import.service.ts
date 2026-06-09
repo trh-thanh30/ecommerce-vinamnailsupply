@@ -10,6 +10,7 @@ import { GetCategoryImportSessionUseCase } from './use-cases/get-category-import
 import { QueueCategoryImportCommitUseCase } from './use-cases/queue-category-import-commit.use-case';
 import { UpdateCategoryImportMappingUseCase } from './use-cases/update-category-import-mapping.use-case';
 import { UpdateCategoryImportSelectionUseCase } from './use-cases/update-category-import-selection.use-case';
+import { CancelCategoryImportSessionUseCase } from './use-cases/cancel-category-import-session.use-case';
 
 @Injectable()
 export class CategoryImportService {
@@ -20,6 +21,7 @@ export class CategoryImportService {
     private readonly updateSelectionUseCase: UpdateCategoryImportSelectionUseCase,
     private readonly queueCommitUseCase: QueueCategoryImportCommitUseCase,
     private readonly deleteSessionUseCase: DeleteCategoryImportSessionUseCase,
+    private readonly cancelSessionUseCase: CancelCategoryImportSessionUseCase,
   ) {}
 
   createSession(file: Express.Multer.File) {
@@ -40,6 +42,10 @@ export class CategoryImportService {
 
   commit(sessionId: string, dto: CommitCategoryImportDto) {
     return this.queueCommitUseCase.execute(sessionId, dto);
+  }
+
+  cancel(sessionId: string) {
+    return this.cancelSessionUseCase.execute(sessionId);
   }
 
   deleteSession(sessionId: string) {

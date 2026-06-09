@@ -10,6 +10,7 @@ import {
   CategoryImportDraftItem,
   CategoryImportSession,
 } from '../types';
+import { CategoryImportCancelledError } from './category-import-cancelled.error';
 
 @Injectable()
 export class CommitCategoryImportUseCase {
@@ -24,6 +25,7 @@ export class CommitCategoryImportUseCase {
     onProgress?: (progress: number) => Promise<void>,
   ) {
     const session = await this.sessionRepository.getSession(sessionId);
+    this.throwIfCancelled(session.status);
     if (
       session.status !== 'ready' &&
       session.status !== 'committing' &&
@@ -46,7 +48,12 @@ export class CommitCategoryImportUseCase {
           this.catalogRepository.pathDepth(b),
       );
 
-    const result = await this.commitItems(selectedItems, options, onProgress);
+    const result = await this.commitItems(
+      sessionId,
+      selectedItems,
+      options,
+      onProgress,
+    );
     const next: CategoryImportSession = {
       ...session,
       status: result.failed > 0 ? 'ready' : 'committed',
@@ -59,7 +66,19 @@ export class CommitCategoryImportUseCase {
     return next;
   }
 
+  private async assertNotCancelled(sessionId: string) {
+    const session = await this.sessionRepository.getSession(sessionId);
+    this.throwIfCancelled(session.status);
+  }
+
+  private throwIfCancelled(status: CategoryImportSession['status']) {
+    if (status === 'cancelled') {
+      throw new CategoryImportCancelledError();
+    }
+  }
+
   private async commitItems(
+    sessionId: string,
     items: CategoryImportDraftItem[],
     options: CategoryImportCommitOptions,
     onProgress?: (progress: number) => Promise<void>,
@@ -76,6 +95,7 @@ export class CommitCategoryImportUseCase {
     let processed = 0;
 
     for (const item of items) {
+      await this.assertNotCancelled(sessionId);
       try {
         const existing =
           await this.catalogRepository.findExistingCategory(item);

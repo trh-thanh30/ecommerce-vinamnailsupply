@@ -47,7 +47,7 @@ export type CategoryImportSession = {
   raw_file_name: string;
   created_at: string;
   updated_at: string;
-  status: 'processing' | 'ready' | 'failed' | 'committed' | 'committing' | 'queued';
+  status: 'processing' | 'ready' | 'failed' | 'committed' | 'committing' | 'queued' | 'cancelled';
   progress: number;
   error?: string;
   headers: string[];
@@ -129,6 +129,13 @@ export const categoryImportApi = {
     const { data } = await http.post<{ data: CategoryImportSession }>(
       `/category-import/sessions/${id}/commit`,
       payload,
+    );
+    return data.data;
+  },
+
+  cancel: async (id: string): Promise<CategoryImportSession> => {
+    const { data } = await http.post<{ data: CategoryImportSession }>(
+      `/category-import/sessions/${id}/cancel`,
     );
     return data.data;
   },

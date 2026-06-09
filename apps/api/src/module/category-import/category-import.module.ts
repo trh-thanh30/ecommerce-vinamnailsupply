@@ -19,6 +19,7 @@ import { ProcessCategoryImportSessionUseCase } from './use-cases/process-categor
 import { QueueCategoryImportCommitUseCase } from './use-cases/queue-category-import-commit.use-case';
 import { UpdateCategoryImportMappingUseCase } from './use-cases/update-category-import-mapping.use-case';
 import { UpdateCategoryImportSelectionUseCase } from './use-cases/update-category-import-selection.use-case';
+import { CancelCategoryImportSessionUseCase } from './use-cases/cancel-category-import-session.use-case';
 
 const sessionProviders = [
   CategoryImportSessionRepository,
@@ -27,6 +28,7 @@ const sessionProviders = [
   UpdateCategoryImportMappingUseCase,
   UpdateCategoryImportSelectionUseCase,
   DeleteCategoryImportSessionUseCase,
+  CancelCategoryImportSessionUseCase,
 ];
 
 const parsingProviders = [

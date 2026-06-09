@@ -21,4 +21,5 @@ export type ImportSessionStatus =
   | 'failed'
   | 'committed'
   | 'committing'
+  | 'cancelled'
   | 'queued';
