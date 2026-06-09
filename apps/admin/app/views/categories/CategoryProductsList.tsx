@@ -2,15 +2,21 @@
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
-import type { Product, ProductStatus } from '@/app/features/products/api/product.api';
+import {
+  productApi,
+  productKeys,
+  type Product,
+  type ProductStatus,
+} from '@/app/features/products/api/product.api';
 import { useProducts } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { EditProductModal } from '@/app/views/products/components/EditProductModal';
-import { formatDate } from '@repo/shared';
+import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Edit, Package } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Edit, Loader2, Package } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -64,6 +70,9 @@ function getProductPrice(product: Product) {
 
 export function CategoryProductsList({ categoryId }: CategoryProductsListProps) {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const toast = useToast();
 
   const {
     currentPage,
@@ -93,6 +102,28 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
   const products = useMemo<Product[]>(() => data?.data ?? [], [data?.data]);
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
+
+  const openProductEditor = async (product: Product) => {
+    if (loadingProductId) return;
+
+    setLoadingProductId(product.id);
+    try {
+      const fullProduct = await queryClient.fetchQuery({
+        queryKey: productKeys.detail(product.id),
+        queryFn: () => productApi.getById(product.id),
+        staleTime: 30_000,
+      });
+
+      if (fullProduct.slug) {
+        queryClient.setQueryData(productKeys.detail(fullProduct.slug), fullProduct);
+      }
+      setEditingProductId(fullProduct.id);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to load product details');
+    } finally {
+      setLoadingProductId(null);
+    }
+  };
 
   const columns: Column<Product>[] = [
     {
@@ -177,107 +208,125 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (product) => (
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label={`Edit ${product.name}`}
-            title="Edit product"
-            onClick={() => setEditingProductId(product.id)}
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
+      cell: (product) => {
+        const isLoadingProduct = loadingProductId === product.id;
+
+        return (
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={`Edit ${product.name}`}
+              title="Edit product"
+              disabled={Boolean(loadingProductId)}
+              onClick={() => void openProductEditor(product)}
+            >
+              {isLoadingProduct ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Edit className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        );
+      },
     },
   ];
 
-  const renderMobileCard = (product: Product) => (
-    <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-      <div className="flex items-start gap-3 px-4 pt-4">
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-          <Image
-            src={getProductImage(product)}
-            alt={product.name}
-            fill
-            className="object-cover"
-            sizes="56px"
-          />
-        </div>
+  const renderMobileCard = (product: Product) => {
+    const isLoadingProduct = loadingProductId === product.id;
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <Link
-                href={`/products/details/${product.slug}`}
-                className="block max-w-[11rem] truncate text-sm font-semibold text-primary hover:underline"
-                title={product.name}
+    return (
+      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
+        <div className="flex items-start gap-3 px-4 pt-4">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+            <Image
+              src={getProductImage(product)}
+              alt={product.name}
+              fill
+              className="object-cover"
+              sizes="56px"
+            />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Link
+                  href={`/products/details/${product.slug}`}
+                  className="block max-w-[11rem] truncate text-sm font-semibold text-primary hover:underline"
+                  title={product.name}
+                >
+                  {product.name}
+                </Link>
+                <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                  {product.sku ?? 'NO-SKU'}
+                </p>
+              </div>
+
+              <span
+                className={cn(
+                  'inline-flex shrink-0 items-center rounded-full border px-2 py-1 text-[10px] font-semibold',
+                  getStatusBadgeClass(product.status),
+                )}
               >
-                {product.name}
-              </Link>
-              <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-                {product.sku ?? 'NO-SKU'}
-              </p>
+                {getStatusLabel(product.status)}
+              </span>
             </div>
-
-            <span
-              className={cn(
-                'inline-flex shrink-0 items-center rounded-full border px-2 py-1 text-[10px] font-semibold',
-                getStatusBadgeClass(product.status),
-              )}
-            >
-              {getStatusLabel(product.status)}
-            </span>
           </div>
         </div>
-      </div>
 
-      <div className="grid gap-2 px-4 pb-4 pt-3">
-        <span className="block w-full truncate rounded-md bg-gray-100 px-3 py-2 text-[10px] font-semibold uppercase leading-4 tracking-wider text-muted-foreground">
-          {product.category_name || 'No category'}
-        </span>
-        {product.brand_name ? (
-          <span className="w-fit rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
-            {product.brand_name}
+        <div className="grid gap-2 px-4 pb-4 pt-3">
+          <span className="block w-full truncate rounded-md bg-gray-100 px-3 py-2 text-[10px] font-semibold uppercase leading-4 tracking-wider text-muted-foreground">
+            {product.category_name || 'No category'}
           </span>
-        ) : null}
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
-        <div className="rounded-lg bg-muted/40 px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Price
-          </p>
-          <p className="mt-1 truncate text-sm font-bold">{getProductPrice(product)}</p>
+          {product.brand_name ? (
+            <span className="w-fit rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
+              {product.brand_name}
+            </span>
+          ) : null}
         </div>
-        <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Created
-          </p>
-          <p className="mt-1 truncate text-xs font-medium text-foreground">
-            {formatDate(product.created_at)}
-          </p>
+
+        <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
+          <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Price
+            </p>
+            <p className="mt-1 truncate text-sm font-bold">{getProductPrice(product)}</p>
+          </div>
+          <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Created
+            </p>
+            <p className="mt-1 truncate text-xs font-medium text-foreground">
+              {formatDate(product.created_at)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end border-t px-4 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-2 px-3 text-xs"
+            aria-label={`Edit ${product.name}`}
+            disabled={Boolean(loadingProductId)}
+            onClick={() => void openProductEditor(product)}
+          >
+            {isLoadingProduct ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Edit className="h-3.5 w-3.5" />
+            )}
+            Edit
+          </Button>
         </div>
       </div>
-
-      <div className="flex items-center justify-end border-t px-4 py-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 gap-2 px-3 text-xs"
-          aria-label={`Edit ${product.name}`}
-          onClick={() => setEditingProductId(product.id)}
-        >
-          <Edit className="h-3.5 w-3.5" />
-          Edit
-        </Button>
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>

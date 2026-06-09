@@ -51,6 +51,7 @@ export function EditProductModal({ open, productId, onOpenChange }: EditProductM
           </div>
         ) : (
           <ProductFormView
+            key={product.id}
             productId={product.id}
             initialData={mapProductToFormValues(product)}
             mode="details"
