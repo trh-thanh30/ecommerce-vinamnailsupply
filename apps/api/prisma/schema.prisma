@@ -44,8 +44,7 @@ model User {
   resolved_review_reports         ReviewReport[]          @relation("ReviewReportResolver")
   reviewed_wholesale_applications WholesaleApplication[]  @relation("WholesaleApplicationReviewer")
   processed_order_refunds         OrderRefund[]           @relation("OrderRefundProcessor")
-  created_manual_orders           ManualOrder[]           @relation("ManualOrderCreatedBy")
-  updated_manual_orders           ManualOrder[]           @relation("ManualOrderUpdatedBy")
+  created_orders                  Order[]                 @relation("OrderCreatedBy")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -70,7 +69,6 @@ model Customer {
   user          User?         @relation(fields: [user_id], references: [id])
 
   orders                 Order[]
-  manual_orders          ManualOrder[]
   reviews                Review[]
   coupon_usages          CouponUsage[]
   addresses              Address[]
@@ -136,7 +134,6 @@ model Address {
   updated_at    DateTime @updatedAt
   customer      Customer @relation(fields: [customer_id], references: [id], onDelete: Cascade)
   orders        Order[]
-  manual_orders ManualOrder[]
 
   @@index([customer_id])
   @@map("address")
@@ -599,6 +596,8 @@ model Order {
   /// Trạng thái đơn hàng
 
   status              order_status                @default(PENDING)
+  source              order_source                @default(CLIENT)
+  created_by_id       String?                     @db.Uuid
   /// Trạng thái refund tổng quan, tách khỏi trạng thái xử lý/giao hàng
   refund_status       order_refund_summary_status @default(NONE)
   /// Tên người nhận
@@ -642,6 +641,7 @@ model Order {
   coupon_usages       CouponUsage[]
   address             Address?                    @relation(fields: [address_id], references: [id])
   coupon              Coupon?                     @relation(fields: [coupon_id], references: [id])
+  created_by          User?                       @relation("OrderCreatedBy", fields: [created_by_id], references: [id], onDelete: SetNull)
   customer            Customer                    @relation(fields: [customer_id], references: [id])
   items               OrderItem[]
   payments            Payment[]
@@ -649,7 +649,9 @@ model Order {
   refunds             OrderRefund[]
 
   @@index([customer_id])
+  @@index([created_by_id])
   @@index([status])
+  @@index([source])
   @@index([order_code])
   @@index([created_at])
   @@map("order")
@@ -704,79 +706,6 @@ model OrderItem {
   @@index([order_id])
   @@index([product_id])
   @@map("order_item")
-}
-
-model ManualOrder {
-  id                String              @id @default(uuid()) @db.Uuid
-  manual_order_code String              @unique
-  invoice_number    String              @unique
-  invoice_date      DateTime            @default(now())
-  status            manual_order_status @default(DRAFT)
-  customer_id       String              @db.Uuid
-  address_id        String?             @db.Uuid
-  customer_tier     customer_tier       @default(MEMBER)
-  receiver_name     String
-  email             String
-  receiver_phone    String
-  shipping_address  String
-  zip_code          String
-  subtotal          Decimal             @db.Decimal(12, 2)
-  discount_amount   Decimal             @default(0) @db.Decimal(12, 2)
-  shipping_fee      Decimal             @default(0) @db.Decimal(12, 2)
-  vat_enabled       Boolean             @default(false)
-  vat_rate          Decimal             @default(0) @db.Decimal(5, 2)
-  vat_label         String              @default("VAT")
-  vat_amount        Decimal             @default(0) @db.Decimal(12, 2)
-  tax_mode          tax_mode            @default(INCLUDED)
-  total_amount      Decimal             @db.Decimal(12, 2)
-  note              String?
-  created_by_id     String              @db.Uuid
-  updated_by_id     String?             @db.Uuid
-  created_at        DateTime            @default(now())
-  updated_at        DateTime            @updatedAt
-
-  customer   Customer          @relation(fields: [customer_id], references: [id])
-  address    Address?          @relation(fields: [address_id], references: [id], onDelete: SetNull)
-  created_by User              @relation("ManualOrderCreatedBy", fields: [created_by_id], references: [id])
-  updated_by User?             @relation("ManualOrderUpdatedBy", fields: [updated_by_id], references: [id])
-  items      ManualOrderItem[]
-
-  @@index([customer_id])
-  @@index([address_id])
-  @@index([status])
-  @@index([manual_order_code])
-  @@index([invoice_number])
-  @@index([created_at])
-  @@map("manual_order")
-}
-
-model ManualOrderItem {
-  id                String   @id @default(uuid()) @db.Uuid
-  manual_order_id   String   @db.Uuid
-  product_id        String?  @db.Uuid
-  variant_id        String?  @db.Uuid
-  name              String
-  sku               String?
-  attributes        Json?
-  image_url         String?
-  unit_price        Decimal  @db.Decimal(12, 2)
-  quantity          Int
-  total_price       Decimal  @db.Decimal(12, 2)
-  tax_category_id   String?  @db.Uuid
-  tax_category_code String?
-  tax_category_name String?
-  tax_rate          Decimal  @default(0) @db.Decimal(5, 2)
-  tax_amount        Decimal  @default(0) @db.Decimal(12, 2)
-  tax_label         String   @default("VAT")
-  created_at        DateTime @default(now())
-  updated_at        DateTime @updatedAt
-
-  manual_order ManualOrder @relation(fields: [manual_order_id], references: [id], onDelete: Cascade)
-
-  @@index([manual_order_id])
-  @@index([product_id])
-  @@index([variant_id])
-  @@map("manual_order_item")
 }
 
 model OrderRefund {
@@ -1367,10 +1296,9 @@ enum order_status {
   REFUNDED
 }
 
-enum manual_order_status {
-  DRAFT
-  SUBMITTED
-  VOID
+enum order_source {
+  CLIENT
+  ADMIN
 }
 
 enum tax_mode {

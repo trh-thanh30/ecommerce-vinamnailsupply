@@ -6,10 +6,10 @@ import ListLayOut from '@/app/components/layout/list';
 import { useOrders } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls, type FilterConfig } from '@/app/hooks/use-table-controls';
-import { formatDate, type Order, type OrderStatus } from '@repo/shared';
+import { formatDate, type Order, type OrderSource, type OrderStatus } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Eye, RefreshCw } from 'lucide-react';
+import { Eye, Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { OrderStats } from '../../features/orders/components/OrderStats';
@@ -58,6 +58,7 @@ export function OrderListView() {
     sort_by: sortField || 'created_at',
     sort: sortOrder || 'desc',
     status: status === 'ALL' ? undefined : (status as OrderStatus),
+    source: filters.source as OrderSource | undefined,
     startDate: dateRange?.from || undefined,
     endDate: dateRange?.to || undefined,
     ...filters,
@@ -250,6 +251,12 @@ export function OrderListView() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Link href="/orders/create">
+              <Button size="sm" className="h-9 w-full gap-2 font-semibold sm:w-auto">
+                <Plus className="h-4 w-4" />
+                Create Order
+              </Button>
+            </Link>
             <Button
               variant="outline"
               size="sm"
@@ -300,6 +307,10 @@ export function OrderListView() {
                 paymentMethod={filters.paymentMethod as string}
                 onPaymentFilterChange={(newFilters) =>
                   setFilters((prev: FilterConfig) => ({ ...prev, ...newFilters }))
+                }
+                source={filters.source as string}
+                onSourceChange={(source) =>
+                  setFilters((prev: FilterConfig) => ({ ...prev, source }))
                 }
                 dateRange={dateRange}
                 initialDateRange={initialDateRange}

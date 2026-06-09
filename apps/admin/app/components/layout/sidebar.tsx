@@ -134,12 +134,6 @@ const sidebarGroups: SidebarGroup[] = [
     items: [
       { label: 'Orders', href: '/orders', icon: BanknoteArrowUp },
       {
-        label: 'Manual Orders',
-        href: '/manual-orders',
-        icon: FileText,
-        children: [{ label: 'Create', href: '/manual-orders/create', icon: Plus }],
-      },
-      {
         label: 'Order Refunds',
         href: '/order-refunds',
         icon: BanknoteArrowDown,

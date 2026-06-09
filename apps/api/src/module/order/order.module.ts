@@ -10,6 +10,8 @@ import { OrderNotificationService } from './order-notification.service';
 import { OrderController } from './order.controller';
 import { OrderService } from './order.service';
 import { OrderRepository } from './repository/order.repository';
+import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
+import { CreateAdminOrderUseCase } from './use-cases/create-admin-order.use-case';
 import { CreateOrderUseCase } from './use-cases/create-order.use-case';
 import { GenerateOrderCodeUseCase } from './use-cases/gen-code.usecase';
 import { GetAdminOrderUseCase } from './use-cases/get-admin-order.use-case';
@@ -18,6 +20,8 @@ import { GetOrderStatsUseCase } from './use-cases/get-order-stats.use-case';
 import { IncrementSoldCountForCompletedOrderUseCase } from './use-cases/increment-sold-count-for-completed-order.use-case';
 import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
 import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-case';
+import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order-customers.use-case';
+import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
 
 @Module({
@@ -36,7 +40,11 @@ import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-ca
     OrderNotificationService,
     OrderRepository,
     GenerateOrderCodeUseCase,
+    CreateAdminOrderUseCase,
+    ConfirmAdminOrderUseCase,
     CreateOrderUseCase,
+    SearchAdminOrderCustomersUseCase,
+    SearchAdminOrderProductsUseCase,
     ListCustomerOrdersUseCase,
     GetCustomerOrderUseCase,
     ListAdminOrdersUseCase,

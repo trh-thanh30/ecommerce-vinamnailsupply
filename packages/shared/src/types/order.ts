@@ -8,7 +8,8 @@ export type OrderStatus =
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
 
-export type PaymentMethod = 'STRIPE' | 'CASH_ON_DELIVERY';
+export type PaymentMethod = 'STRIPE' | 'PAYPAL' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY';
+export type OrderSource = 'CLIENT' | 'ADMIN';
 export type OrderRefundType = 'FULL' | 'PARTIAL';
 export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'COMPLETED' | 'FAILED';
 export type OrderItemRefundStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
@@ -128,6 +129,8 @@ export interface Order {
   address_id?: string | null;
   coupon_id?: string | null;
   status: OrderStatus;
+  source?: OrderSource;
+  created_by_id?: string | null;
   refund_status?: OrderRefundSummaryStatus;
   out_of_stock_action?: OutOfStockAction;
   receiver_name: string;
@@ -167,6 +170,11 @@ export interface Order {
       full_name?: string | null;
     };
   };
+  created_by?: {
+    id: string;
+    email: string;
+    full_name?: string | null;
+  } | null;
 }
 
 export interface OrderQueryParams {
@@ -175,6 +183,7 @@ export interface OrderQueryParams {
   q?: string;
   order_code?: string;
   status?: OrderStatus;
+  source?: OrderSource;
   sort_by?: string;
   sort?: 'asc' | 'desc';
   startDate?: string;

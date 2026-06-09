@@ -7,6 +7,9 @@ import {
   type OrderRefundStats,
   type GlobalOrderStats,
   type OrderStatus,
+  type OrderSource,
+  type PaymentMethod,
+  type PaymentStatus,
   type PaginatedOrdersResponse,
   type PaginatedOrderRefundsResponse,
 } from '@repo/shared';
@@ -26,6 +29,10 @@ export const orderKeys = {
   refundStats: () => [...orderKeys.all, 'refund-stats'] as const,
   refundDetails: () => [...orderKeys.all, 'refund-detail'] as const,
   refundDetail: (refund_ref: string) => [...orderKeys.refundDetails(), refund_ref] as const,
+  customerSuggestions: (query: string) =>
+    [...orderKeys.all, 'customer-suggestions', query] as const,
+  productSuggestions: (query: string, customerId?: string) =>
+    [...orderKeys.all, 'product-suggestions', query, customerId] as const,
 };
 
 export interface FullRefundPayload {
@@ -43,6 +50,76 @@ export interface PartialRefundPayload extends FullRefundPayload {
   }>;
 }
 
+export interface CreateAdminOrderPayload {
+  customer_id: string;
+  address_id?: string | null;
+  save_address: boolean;
+  receiver_name: string;
+  email: string;
+  receiver_phone: string;
+  shipping_address: string;
+  zip_code: string;
+  address_line1: string;
+  address_line2?: string | null;
+  city: string;
+  state?: string | null;
+  country: string;
+  postal_code: string;
+  discount_amount: number;
+  shipping_fee: number;
+  note?: string | null;
+  items: Array<{
+    product_id: string;
+    variant_id?: string | null;
+    quantity: number;
+    unit_price: number;
+  }>;
+}
+
+export interface ConfirmAdminOrderPayload {
+  order_status: OrderStatus;
+  payment_status: PaymentStatus;
+  payment_method: PaymentMethod;
+  transaction_id?: string | null;
+  paid_at?: string | null;
+  notify_customer?: boolean;
+}
+
+export interface AdminOrderCustomerSuggestion {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  customer_tier: 'MEMBER' | 'WHOLESALE';
+  is_offline: boolean;
+  address_id?: string | null;
+  address: string;
+  postcode: string;
+  address_line1: string;
+  address_line2?: string | null;
+  city: string;
+  state?: string | null;
+  country: string;
+  postal_code: string;
+}
+
+export interface AdminOrderProductSuggestion {
+  product_id: string;
+  variant_id: string | null;
+  label: string;
+  name: string;
+  sku?: string | null;
+  image_url?: string | null;
+  attributes?: Record<string, unknown> | null;
+  unit_price: number;
+  quantity_available: number;
+  tax_category_id?: string | null;
+  tax_category_code?: string | null;
+  tax_category_name?: string | null;
+  tax_rate: number;
+  tax_label: string;
+}
+
 // ─── API ──────────────────────────────────────────────────────────────────────
 
 export const orderApi = {
@@ -52,6 +129,38 @@ export const orderApi = {
   getAll: async (params?: OrderQueryParams): Promise<PaginatedOrdersResponse> => {
     const { data } = await http.get<PaginatedOrdersResponse>('/order/admin', { params });
     return data;
+  },
+
+  createAdmin: async (payload: CreateAdminOrderPayload): Promise<Order> => {
+    const { data } = await http.post<{ data: Order }>('/order/admin', payload);
+    return data.data;
+  },
+
+  confirmAdmin: async (orderCode: string, payload: ConfirmAdminOrderPayload): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${orderCode}/confirm`,
+      payload,
+    );
+    return data.data;
+  },
+
+  suggestCustomers: async (query: string): Promise<AdminOrderCustomerSuggestion[]> => {
+    const { data } = await http.get<{ data: AdminOrderCustomerSuggestion[] }>(
+      '/order/admin/suggest/customers',
+      { params: { q: query, limit: 8 } },
+    );
+    return data.data;
+  },
+
+  suggestProducts: async (
+    query: string,
+    customerId?: string,
+  ): Promise<AdminOrderProductSuggestion[]> => {
+    const { data } = await http.get<{ data: AdminOrderProductSuggestion[] }>(
+      '/order/admin/suggest/products',
+      { params: { q: query, customer_id: customerId, limit: 8 } },
+    );
+    return data.data;
   },
 
   /**
@@ -130,3 +239,5 @@ export const orderApi = {
     return data.data;
   },
 };
+
+export type { OrderSource };

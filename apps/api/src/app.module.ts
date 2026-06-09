@@ -59,7 +59,6 @@ import { HealthModule } from './module/health/health.module';
 import { InventoryModule } from './module/inventory/inventory.module';
 import { JobsModule } from './module/jobs/jobs.module';
 import { LoyaltyModule } from './module/loyalty/loyalty.module';
-import { ManualOrderModule } from './module/manual-order/manual-order.module';
 import { NotificationModule } from './module/notification/notification.module';
 import { OrderRefundModule } from './module/order-refund/order-refund.module';
 import { OrderModule } from './module/order/order.module';
@@ -187,7 +186,6 @@ const envPath = join(rootDir, envFile);
     NotificationModule,
     SettingsModule,
     LoyaltyModule,
-    ManualOrderModule,
     TaxCategoryModule,
     WholesaleApplicationModule,
   ],

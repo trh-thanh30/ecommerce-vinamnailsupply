@@ -95,6 +95,15 @@ export interface ChangeCustomerPasswordPayload {
   confirmPassword: string;
 }
 
+export interface CreateOfflineCustomerPayload {
+  email: string;
+  full_name: string;
+  phone: string;
+  address: string;
+  postcode: string;
+  customer_tier?: CustomerTier;
+}
+
 export const customerKeys = {
   all: ['customers'] as const,
   lists: () => [...customerKeys.all, 'list'] as const,
@@ -125,6 +134,11 @@ export const customerApi = {
 
   create: async (payload: CreateCustomerPayload): Promise<Customer> => {
     const { data } = await http.post<{ data: Customer }>('/customer', payload);
+    return data.data;
+  },
+
+  createOffline: async (payload: CreateOfflineCustomerPayload): Promise<Customer> => {
+    const { data } = await http.post<{ data: Customer }>('/customer/offline', payload);
     return data.data;
   },
 

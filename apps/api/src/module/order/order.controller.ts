@@ -9,7 +9,12 @@ import {
   Res,
 } from '@nestjs/common';
 
-import { order_status, user_role } from '@prisma/client';
+import {
+  order_source,
+  order_status,
+  user_role,
+  type User as UserEntity,
+} from '@prisma/client';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import {
   FilterParse,
@@ -17,12 +22,15 @@ import {
 } from 'app/common/decorators/filter-parse.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 import { Roles } from 'app/common/decorators/roles.decorator';
+import { User } from 'app/common/decorators/user.decorator';
 import { PaginatedResponse } from 'app/common/response';
 import type { Response } from 'express';
 import z from 'zod';
 import { OrderAdminService } from './order-admin.service';
 import { OrderInvoiceService } from './order-invoice.service';
 import { OrderService } from './order.service';
+import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
+import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
 
 @Controller('order')
 export class OrderController {
@@ -55,6 +63,7 @@ export class OrderController {
         q: z.string().optional(),
         order_code: z.string().optional(),
         status: z.nativeEnum(order_status).optional(),
+        source: z.nativeEnum(order_source).optional(),
         paymentStatus: z.string().optional(),
         paymentMethod: z.string().optional(),
         minItems: z.coerce.number().optional(),
@@ -74,6 +83,44 @@ export class OrderController {
       pagination.total,
       'Orders retrieved successfully',
     );
+  }
+
+  @Get('admin/suggest/customers')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  suggestCustomers(@Query('q') q = '', @Query('limit') limit?: string) {
+    return this.orderAdminService.searchCustomers(q, Number(limit) || 8);
+  }
+
+  @Get('admin/suggest/products')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  suggestProducts(
+    @Query('q') q = '',
+    @Query('customer_id') customerId?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.orderAdminService.searchProducts(
+      q,
+      customerId,
+      Number(limit) || 8,
+    );
+  }
+
+  @Post('admin')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async createAdminOrder(
+    @Body() dto: CreateAdminOrderDto,
+    @User() user: UserEntity,
+  ) {
+    return this.orderAdminService.create(dto, user);
+  }
+
+  @Patch('admin/:order_code/confirm')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async confirmAdminOrder(
+    @Param('order_code') orderCode: string,
+    @Body() dto: ConfirmAdminOrderDto,
+  ) {
+    return this.orderAdminService.confirm(orderCode, dto);
   }
 
   @Get('admin/:order_code')
