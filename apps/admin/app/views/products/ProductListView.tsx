@@ -709,6 +709,7 @@ export function ProductListView() {
             <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
               <PopoverTrigger asChild>
                 <Button
+                  size={'lg'}
                   variant="outline"
                   className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
                 >

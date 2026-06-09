@@ -14,18 +14,19 @@ import {
   useUpdateCategoryImportSelection,
 } from '@/app/features/category-import/hooks/use-category-import';
 import { CommitOptionsPanel } from '@/app/views/products/components/CommitOptionsPanel';
+import { ImportSummaryPanel } from '@/app/views/products/components/StatsImport';
 import {
   ImportPreviewTable,
   type ImportPreviewStatus,
 } from '@/app/views/products/components/TablePreviewImport';
-import { ImportSummaryPanel } from '@/app/views/products/components/StatsImport';
 import { useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import { ArrowLeft, CheckCircle2, Layers3, Loader2, Shapes, XCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useOffsetScrollY } from '@/app/hooks/use-offset-scroll-y';
 
 const MAPPING_FIELDS: Array<{ key: keyof CategoryImportColumnMapping; label: string }> = [
   { key: 'name', label: 'Name' },
@@ -42,7 +43,9 @@ export function CategoryImportView() {
   const toast = useToast();
   const [session, setSession] = useState<CategoryImportSession | null>(null);
   const [mappingDraft, setMappingDraft] = useState<CategoryImportColumnMapping>({});
-  const [mode, setMode] = useState<'create_only' | 'upsert' | 'skip_existing'>('create_only');
+  const [mode, setMode] = useState<'create_only' | 'upsert' | 'skip_existing'>('upsert');
+  const previewSectionRef = useRef<HTMLDivElement | null>(null);
+  const scrollToOffsetY = useOffsetScrollY(88);
   const [createMissingParents, setCreateMissingParents] = useState(true);
   const createSession = useCreateCategoryImportSession();
   const updateMapping = useUpdateCategoryImportMapping(session?.id ?? '');
@@ -65,6 +68,14 @@ export function CategoryImportView() {
       setSession(nextSession);
       setMappingDraft(nextSession.mapping);
       toast.success('Category import preview created');
+
+      const scrollToPreview = () => {
+        window.requestAnimationFrame(() => {
+          scrollToOffsetY(previewSectionRef.current);
+        });
+      };
+      window.setTimeout(scrollToPreview, 300);
+      window.setTimeout(scrollToPreview, 700);
     } catch (error: unknown) {
       toast.error(errorMessage(error, 'Failed to create category import'));
     }
@@ -133,7 +144,9 @@ export function CategoryImportView() {
       },
       {
         header: 'Status',
-        cell: (item) => <Badge variant={statusVariant(item.status)}>{item.status}</Badge>,
+        cell: (item) => (
+          <Badge variant={statusVariant(item.status)}>{formatImportStatus(item)}</Badge>
+        ),
       },
       {
         header: 'Name',
@@ -208,7 +221,7 @@ export function CategoryImportView() {
             onClick={commit}
           >
             {commitImport.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Commit selected
+            Create/Update Category
           </Button>
         </div>
       </div>
@@ -256,48 +269,50 @@ export function CategoryImportView() {
             }
           />
 
-          <ImportPreviewTable
-            items={session.items}
-            headers={session.headers}
-            columns={columns}
-            emptyMessage="No categories found in this import."
-            searchPlaceholder="Search imported categories..."
-            mappingDraft={mappingDraft}
-            mappingFields={MAPPING_FIELDS}
-            statusCounts={{
-              valid: session.summary.valid_categories,
-              warning: session.summary.warning_categories,
-              error: session.summary.error_categories,
-            }}
-            isUpdating={updateMapping.isPending}
-            isUpdatingSelection={updateSelection.isPending}
-            setMappingDraft={setMappingDraft}
-            applyMapping={applyMapping}
-            onBulkSelect={updateSelectedKeys}
-            onSelectValidOnly={() => {
-              void updateSelected(
-                session.items.filter((item) => item.status === 'valid').map((item) => item.key),
-              );
-            }}
-            onSelectOnly={(keys) => {
-              void updateSelected(keys);
-            }}
-            searchValues={(item) => [
-              item.category.name,
-              item.category.slug,
-              item.category.full_path,
-              item.category.parent_path,
-              item.category.image_url,
-              item.status,
-            ]}
-            renderMobileCard={(item) => (
-              <CategoryImportMobileCard
-                item={item}
-                disabled={updateSelection.isPending || commitImport.isPending}
-                onSelect={updateSelectedKeys}
-              />
-            )}
-          />
+          <div ref={previewSectionRef}>
+            <ImportPreviewTable
+              items={session.items}
+              headers={session.headers}
+              columns={columns}
+              emptyMessage="No categories found in this import."
+              searchPlaceholder="Search imported categories..."
+              mappingDraft={mappingDraft}
+              mappingFields={MAPPING_FIELDS}
+              statusCounts={{
+                valid: session.summary.valid_categories,
+                warning: session.summary.warning_categories,
+                error: session.summary.error_categories,
+              }}
+              isUpdating={updateMapping.isPending}
+              isUpdatingSelection={updateSelection.isPending}
+              setMappingDraft={setMappingDraft}
+              applyMapping={applyMapping}
+              onBulkSelect={updateSelectedKeys}
+              onSelectValidOnly={() => {
+                void updateSelected(
+                  session.items.filter((item) => item.status === 'valid').map((item) => item.key),
+                );
+              }}
+              onSelectOnly={(keys) => {
+                void updateSelected(keys);
+              }}
+              searchValues={(item) => [
+                item.category.name,
+                item.category.slug,
+                item.category.full_path,
+                item.category.parent_path,
+                item.category.image_url,
+                item.status,
+              ]}
+              renderMobileCard={(item) => (
+                <CategoryImportMobileCard
+                  item={item}
+                  disabled={updateSelection.isPending || commitImport.isPending}
+                  onSelect={updateSelectedKeys}
+                />
+              )}
+            />
+          </div>
         </>
       ) : null}
     </div>
@@ -309,9 +324,17 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 function statusVariant(status: ImportPreviewStatus) {
-  if (status === 'error') return 'destructive';
-  if (status === 'warning') return 'secondary';
-  return 'default';
+  if (status === 'valid') return 'success';
+  if (status === 'warning') return 'warning';
+  return 'error';
+}
+
+function formatImportStatus(item: CategoryImportDraftItem) {
+  const status = item.status;
+  if (status === 'valid') return 'Valid';
+  if (status === 'warning') return 'Warning';
+  if (status === 'error') return 'Error';
+  return status;
 }
 
 function CategoryIssueList({ item }: { item: CategoryImportDraftItem }) {
@@ -360,7 +383,7 @@ function CategoryImportMobileCard({
           </div>
         </div>
         <Badge variant={statusVariant(item.status)} className="shrink-0">
-          {item.status}
+          {formatImportStatus(item)}
         </Badge>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
