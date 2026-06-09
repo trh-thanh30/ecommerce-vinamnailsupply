@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: product.name,
       description:
-        product.description?.substring(0, 160) || `Buy ${product.name} at Moonshie Gel & Polish`,
+        product.description?.substring(0, 160) || `Buy ${product.name} at Vinam Nails Supply`,
       keywords: [product.name, product.sku, product.category_name, ...SEO_KEYWORDS].filter(
         Boolean,
       ) as string[],

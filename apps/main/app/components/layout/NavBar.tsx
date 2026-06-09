@@ -53,6 +53,7 @@ function NavLink({
 
 import { useCategoryTree } from '@/app/hooks/useCategory';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
+import { isVisibleCategory } from '@/app/utils/category-display';
 import { Skeleton } from '@repo/ui/skeleton';
 import { useRef, useState } from 'react';
 import { BrandDropdown } from './BrandDropdown';
@@ -101,13 +102,7 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
     : categories || [];
 
   const dynamicCategoryLinks: NavLinkItem[] = navigationCategories
-    .filter(
-      (cat) =>
-        cat.is_active &&
-        !cat.is_deleted &&
-        cat.name.toLowerCase() !== 'uncategorized' &&
-        cat.name.toLowerCase() !== 'see all categories',
-    )
+    .filter(isVisibleCategory)
     .map((cat) => ({
       label: cat.name,
       href: `/product-category/${cat.slug}`,

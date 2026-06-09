@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LegalContactDetails } from '../components/LegalContactDetails';
 
 export const metadata: Metadata = {
   title: 'Cookie Policy',
-  description: 'How MoonShine - Gel & Nails uses cookies and similar technologies.',
+  description: 'How Vinam Nails Supply uses cookies and similar technologies.',
 };
 
 const cookieCategories = [
@@ -27,7 +28,7 @@ const cookieCategories = [
 
 const placedCookies = [
   {
-    service: 'MoonShine store',
+    service: 'Vinam Nails Supply store',
     purpose: 'Functional',
     description:
       'Used for login state, guest identity, basket, checkout, security, and remembering cookie consent.',
@@ -224,23 +225,7 @@ export default function CookiePolicyPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-zinc-950">10. Contact details</h2>
-            <div className="mt-3 rounded-lg border border-zinc-200 p-5">
-              <p className="font-semibold text-zinc-950">MoonShine - Gel & Nails</p>
-              <p>Regent Street, Liverpool, United Kingdom, L3 7BN</p>
-              <p>
-                Website:{' '}
-                <Link
-                  href="https://vinamnailsupply.co.uk/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary-400 underline underline-offset-4"
-                >
-                  https://vinamnailsupply.co.uk/
-                </Link>
-              </p>
-              <p>Email: vinamsupply@gmail.com</p>
-              <p>Phone: +44 7727 630150</p>
-            </div>
+            <LegalContactDetails includeWebsite />
           </section>
         </div>
       </div>

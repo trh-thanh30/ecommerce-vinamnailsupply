@@ -19,7 +19,7 @@ import { Label } from '@repo/ui/label';
 import { Image as ImageIcon, Loader2, Upload, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { type ChangeEvent, useEffect, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -39,6 +39,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
   const uploadCategoryImage = useUploadAsset({ showSuccessToast: false });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
@@ -65,6 +66,9 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
     setImageFile(null);
     setImagePreview(null);
     form.setValue('image_url', '', { shouldDirty: true });
+    if (imageInputRef.current) {
+      imageInputRef.current.value = '';
+    }
   };
 
   const handleImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -78,6 +82,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
     setImageFile(selectedFile);
     setImagePreview(URL.createObjectURL(selectedFile));
     form.setValue('image_url', '', { shouldDirty: true });
+    event.target.value = '';
   };
 
   const handleCreate = async (data: CategoryFormValues) => {
@@ -134,7 +139,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
 
           <div className="space-y-2">
             <Label htmlFor="category_image">Category Image</Label>
-            <label className="flex min-h-36 w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-5 transition-colors hover:bg-muted/20">
+            <div className="flex min-h-36 w-full flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-5">
               {imagePreview ? (
                 <div className="relative h-36 w-full overflow-hidden rounded-md border bg-background">
                   <Image
@@ -144,34 +149,47 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
                     className="object-contain"
                     unoptimized
                   />
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="destructive"
-                    className="absolute right-2 top-2 h-8 w-8"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      clearImage();
-                    }}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                  <div className="absolute right-2 top-2 flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 bg-background/95 px-3"
+                      onClick={() => imageInputRef.current?.click()}
+                    >
+                      Change
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="destructive"
+                      className="h-8 w-8"
+                      onClick={clearImage}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               ) : (
-                <div className="flex flex-col items-center gap-2 text-center">
+                <button
+                  type="button"
+                  className="flex cursor-pointer flex-col items-center gap-2 text-center"
+                  onClick={() => imageInputRef.current?.click()}
+                >
                   <Upload className="h-6 w-6 text-muted-foreground" />
                   <span className="text-sm font-medium">Choose image file</span>
                   <span className="text-xs text-muted-foreground">PNG, JPG, WebP</span>
-                </div>
+                </button>
               )}
               <input
                 id="category_image"
+                ref={imageInputRef}
                 type="file"
                 accept="image/*"
                 className="hidden"
                 onChange={handleImageFileChange}
               />
-            </label>
+            </div>
             {imageFile && (
               <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2 text-xs">
                 <ImageIcon className="h-4 w-4 text-muted-foreground" />
