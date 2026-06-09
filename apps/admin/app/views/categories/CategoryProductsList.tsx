@@ -6,12 +6,14 @@ import type { Product, ProductStatus } from '@/app/features/products/api/product
 import { useProducts } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
+import { EditProductModal } from '@/app/views/products/components/EditProductModal';
 import { formatDate } from '@repo/shared';
+import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
 import { Edit, Package } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 interface CategoryProductsListProps {
   categoryId: string;
@@ -61,6 +63,8 @@ function getProductPrice(product: Product) {
 }
 
 export function CategoryProductsList({ categoryId }: CategoryProductsListProps) {
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+
   const {
     currentPage,
     pageSize,
@@ -175,14 +179,17 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       className: 'text-right',
       cell: (product) => (
         <div className="flex justify-end">
-          <Link
-            href={`/products/details/${product.slug}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted"
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
             aria-label={`Edit ${product.name}`}
             title="Edit product"
+            onClick={() => setEditingProductId(product.id)}
           >
             <Edit className="h-4 w-4" />
-          </Link>
+          </Button>
         </div>
       ),
     },
@@ -257,49 +264,61 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       </div>
 
       <div className="flex items-center justify-end border-t px-4 py-3">
-        <Link
-          href={`/products/details/${product.slug}`}
-          className="inline-flex h-8 items-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors hover:bg-muted"
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 gap-2 px-3 text-xs"
           aria-label={`Edit ${product.name}`}
+          onClick={() => setEditingProductId(product.id)}
         >
           <Edit className="h-3.5 w-3.5" />
           Edit
-        </Link>
+        </Button>
       </div>
     </div>
   );
 
   return (
-    <section className="mx-auto max-w-4xl space-y-3 pb-10">
-      <div className="min-w-0 space-y-1">
-        <h3 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
-          <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="truncate">Products in this category</span>
-        </h3>
-        <p className="text-sm text-muted-foreground">Products assigned to this category tree.</p>
-      </div>
+    <>
+      <section className="mx-auto max-w-4xl space-y-3 pb-10">
+        <div className="min-w-0 space-y-1">
+          <h3 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+            <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">Products in this category</span>
+          </h3>
+          <p className="text-sm text-muted-foreground">Products assigned to this category tree.</p>
+        </div>
 
-      <DataTableCard
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search products in this category..."
-        data={products}
-        columns={columns}
-        renderMobileCard={renderMobileCard}
-        getRowId={(product) => product.id}
-        isLoading={isLoading}
-        isFetching={isFetching}
-        emptyMessage="No products are assigned to this category."
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={handleSort}
-        currentPage={currentPage}
-        pageSize={pageSize}
-        totalItems={totalItems}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-        onPageSizeChange={setPageSize}
+        <DataTableCard
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Search products in this category..."
+          data={products}
+          columns={columns}
+          renderMobileCard={renderMobileCard}
+          getRowId={(product) => product.id}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          emptyMessage="No products are assigned to this category."
+          sortField={sortField}
+          sortOrder={sortOrder}
+          onSort={handleSort}
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalItems={totalItems}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
+      </section>
+      <EditProductModal
+        open={Boolean(editingProductId)}
+        productId={editingProductId}
+        onOpenChange={(open) => {
+          if (!open) setEditingProductId(null);
+        }}
       />
-    </section>
+    </>
   );
 }
