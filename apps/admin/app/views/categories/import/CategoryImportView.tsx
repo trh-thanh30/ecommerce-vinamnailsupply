@@ -3,16 +3,18 @@
 import { Column } from '@/app/components/data-table/data-table';
 import { UploadPanel } from '@/app/components/ui/upload-input';
 import {
+  categoryImportKeys,
   type CategoryImportColumnMapping,
   type CategoryImportDraftItem,
-  type CategoryImportSession,
 } from '@/app/features/category-import/api/category-import.api';
 import {
+  useCategoryImportSession,
   useCommitCategoryImport,
   useCreateCategoryImportSession,
   useUpdateCategoryImportMapping,
   useUpdateCategoryImportSelection,
 } from '@/app/features/category-import/hooks/use-category-import';
+import { useOffsetScrollY } from '@/app/hooks/use-offset-scroll-y';
 import { CommitOptionsPanel } from '@/app/views/products/components/CommitOptionsPanel';
 import { ImportSummaryPanel } from '@/app/views/products/components/StatsImport';
 import {
@@ -23,10 +25,11 @@ import { useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Layers3, Loader2, Shapes, XCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { useOffsetScrollY } from '@/app/hooks/use-offset-scroll-y';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const MAPPING_FIELDS: Array<{ key: keyof CategoryImportColumnMapping; label: string }> = [
   { key: 'name', label: 'Name' },
@@ -41,16 +44,42 @@ const MAPPING_FIELDS: Array<{ key: keyof CategoryImportColumnMapping; label: str
 
 export function CategoryImportView() {
   const toast = useToast();
-  const [session, setSession] = useState<CategoryImportSession | null>(null);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [sessionId, setSessionId] = useState<string | undefined>();
+  const { data: session } = useCategoryImportSession(sessionId);
   const [mappingDraft, setMappingDraft] = useState<CategoryImportColumnMapping>({});
   const [mode, setMode] = useState<'create_only' | 'upsert' | 'skip_existing'>('upsert');
   const previewSectionRef = useRef<HTMLDivElement | null>(null);
   const scrollToOffsetY = useOffsetScrollY(88);
   const [createMissingParents, setCreateMissingParents] = useState(true);
   const createSession = useCreateCategoryImportSession();
-  const updateMapping = useUpdateCategoryImportMapping(session?.id ?? '');
-  const updateSelection = useUpdateCategoryImportSelection(session?.id ?? '');
-  const commitImport = useCommitCategoryImport(session?.id ?? '');
+  const updateMapping = useUpdateCategoryImportMapping(sessionId ?? '');
+  const updateSelection = useUpdateCategoryImportSelection(sessionId ?? '');
+  const commitImport = useCommitCategoryImport(sessionId ?? '');
+
+  const prevStatusRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!session) return;
+
+    if (session.status === 'committed' && prevStatusRef.current === 'committing') {
+      const result = session.commit_result;
+
+      toast.success(
+        result
+          ? `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped`
+          : 'Import complete',
+      );
+      router.push('/categories');
+    }
+
+    if (session.status === 'failed' && prevStatusRef.current === 'committing') {
+      toast.error(session.error || 'Import failed');
+    }
+
+    prevStatusRef.current = session.status;
+  }, [session, toast, router]);
 
   const selectedKeys = useMemo(
     () =>
@@ -59,13 +88,16 @@ export function CategoryImportView() {
         .map((item) => item.key) ?? [],
     [session?.items],
   );
-  const isBusy = createSession.isPending || updateMapping.isPending || commitImport.isPending;
+
+  const isCommitting = session?.status === 'committing';
+  const isBusy =
+    createSession.isPending || updateMapping.isPending || commitImport.isPending || isCommitting;
 
   const handleFileChange = async (file?: File) => {
     if (!file) return;
     try {
       const nextSession = await createSession.mutateAsync(file);
-      setSession(nextSession);
+      setSessionId(nextSession.id);
       setMappingDraft(nextSession.mapping);
       toast.success('Category import preview created');
 
@@ -82,10 +114,9 @@ export function CategoryImportView() {
   };
 
   const applyMapping = async () => {
-    if (!session) return;
+    if (!sessionId) return;
     try {
-      const nextSession = await updateMapping.mutateAsync(mappingDraft);
-      setSession(nextSession);
+      await updateMapping.mutateAsync(mappingDraft);
       toast.success('Mapping updated');
     } catch (error: unknown) {
       toast.error(errorMessage(error, 'Failed to update mapping'));
@@ -102,16 +133,15 @@ export function CategoryImportView() {
           selected: item.status !== 'error' && keys.includes(item.key),
         })),
       };
-      setSession(optimistic);
+      queryClient.setQueryData(categoryImportKeys.session(session.id), optimistic);
       try {
-        const nextSession = await updateSelection.mutateAsync(keys);
-        setSession(nextSession);
+        await updateSelection.mutateAsync(keys);
       } catch (error: unknown) {
         toast.error(errorMessage(error, 'Failed to update selection'));
-        setSession(session);
+        queryClient.setQueryData(categoryImportKeys.session(session.id), session);
       }
     },
-    [session, toast, updateSelection],
+    [session, queryClient, toast, updateSelection],
   );
 
   const updateSelectedKeys = useCallback(
@@ -136,7 +166,10 @@ export function CategoryImportView() {
           <Checkbox
             checked={item.selected}
             disabled={
-              item.status === 'error' || updateSelection.isPending || commitImport.isPending
+              item.status === 'error' ||
+              updateSelection.isPending ||
+              commitImport.isPending ||
+              isCommitting
             }
             onCheckedChange={(checked) => updateSelectedKeys([item.key], Boolean(checked))}
           />
@@ -173,24 +206,18 @@ export function CategoryImportView() {
         cell: (item) => <CategoryIssueList item={item} />,
       },
     ],
-    [commitImport.isPending, updateSelectedKeys, updateSelection.isPending],
+    [commitImport.isPending, isCommitting, updateSelectedKeys, updateSelection.isPending],
   );
 
   const commit = async () => {
-    if (!session) return;
+    if (!sessionId) return;
     try {
-      const nextSession = await commitImport.mutateAsync({
+      await commitImport.mutateAsync({
         selected_item_keys: selectedKeys,
         mode,
         create_missing_parents: createMissingParents,
       });
-      setSession(nextSession);
-      const result = nextSession.commit_result;
-      toast.success(
-        result
-          ? `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped`
-          : 'Import complete',
-      );
+      toast.info('Import started in the background...');
     } catch (error: unknown) {
       toast.error(errorMessage(error, 'Failed to commit category import'));
     }
@@ -220,7 +247,9 @@ export function CategoryImportView() {
             disabled={!session || !selectedKeys.length || isBusy || updateSelection.isPending}
             onClick={commit}
           >
-            {commitImport.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {commitImport.isPending || isCommitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
             Create/Update Category
           </Button>
         </div>

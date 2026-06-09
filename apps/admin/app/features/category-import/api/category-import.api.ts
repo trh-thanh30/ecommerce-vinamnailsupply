@@ -47,7 +47,7 @@ export type CategoryImportSession = {
   raw_file_name: string;
   created_at: string;
   updated_at: string;
-  status: 'processing' | 'ready' | 'failed' | 'committed';
+  status: 'processing' | 'ready' | 'failed' | 'committed' | 'committing' | 'queued';
   progress: number;
   error?: string;
   headers: string[];

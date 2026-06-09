@@ -18,9 +18,17 @@ export class CommitCategoryImportUseCase {
     private readonly catalogRepository: CategoryImportCatalogRepository,
   ) {}
 
-  async execute(sessionId: string, dto: CommitCategoryImportDto) {
+  async execute(
+    sessionId: string,
+    dto: CommitCategoryImportDto,
+    onProgress?: (progress: number) => Promise<void>,
+  ) {
     const session = await this.sessionRepository.getSession(sessionId);
-    if (session.status !== 'ready' && session.status !== 'committed') {
+    if (
+      session.status !== 'ready' &&
+      session.status !== 'committing' &&
+      session.status !== 'committed'
+    ) {
       throw new BadRequestException('Category import session is not ready');
     }
 
@@ -38,7 +46,7 @@ export class CommitCategoryImportUseCase {
           this.catalogRepository.pathDepth(b),
       );
 
-    const result = await this.commitItems(selectedItems, options);
+    const result = await this.commitItems(selectedItems, options, onProgress);
     const next: CategoryImportSession = {
       ...session,
       status: result.failed > 0 ? 'ready' : 'committed',
@@ -54,6 +62,7 @@ export class CommitCategoryImportUseCase {
   private async commitItems(
     items: CategoryImportDraftItem[],
     options: CategoryImportCommitOptions,
+    onProgress?: (progress: number) => Promise<void>,
   ): Promise<CategoryImportCommitResult> {
     const result: CategoryImportCommitResult = {
       created: 0,
@@ -62,6 +71,9 @@ export class CommitCategoryImportUseCase {
       failed: 0,
       issues: [],
     };
+
+    const total = items.length;
+    let processed = 0;
 
     for (const item of items) {
       try {
@@ -126,6 +138,11 @@ export class CommitCategoryImportUseCase {
             item.row_number,
           ),
         );
+      } finally {
+        processed += 1;
+        if (onProgress && total > 0) {
+          await onProgress(Math.round((processed / total) * 100));
+        }
       }
     }
 

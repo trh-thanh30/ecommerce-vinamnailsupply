@@ -13,6 +13,12 @@ export function useCategoryImportSession(id?: string) {
     queryKey: id ? categoryImportKeys.session(id) : categoryImportKeys.all,
     queryFn: () => categoryImportApi.getSession(id!),
     enabled: Boolean(id),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'queued' || status === 'processing' || status === 'committing'
+        ? 500
+        : false;
+    },
   });
 }
 

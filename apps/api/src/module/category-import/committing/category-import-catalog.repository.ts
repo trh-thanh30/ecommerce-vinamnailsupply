@@ -34,13 +34,18 @@ export class CategoryImportCatalogRepository {
     let parentId: string | null = null;
     let current: { id: string } | null = null;
 
-    for (const name of parts) {
+    for (let i = 0; i < parts.length; i++) {
+      const name = parts[i];
+      const whereClause: Prisma.CategoryWhereInput = {
+        name: { equals: name, mode: 'insensitive' },
+        is_deleted: false,
+      };
+      if (i > 0) {
+        whereClause.parent_id = parentId;
+      }
+
       current = await this.prisma.category.findFirst({
-        where: {
-          name: { equals: name, mode: 'insensitive' },
-          parent_id: parentId,
-          is_deleted: false,
-        },
+        where: whereClause,
         select: { id: true },
       });
       if (!current) return null;
@@ -54,13 +59,18 @@ export class CategoryImportCatalogRepository {
     const parts = this.pathParts(path);
     let parentId: string | null = null;
 
-    for (const name of parts) {
+    for (let i = 0; i < parts.length; i++) {
+      const name = parts[i];
+      const whereClause: Prisma.CategoryWhereInput = {
+        name: { equals: name, mode: 'insensitive' },
+        is_deleted: false,
+      };
+      if (i > 0) {
+        whereClause.parent_id = parentId;
+      }
+
       const existing = await this.prisma.category.findFirst({
-        where: {
-          name: { equals: name, mode: 'insensitive' },
-          parent_id: parentId,
-          is_deleted: false,
-        },
+        where: whereClause,
         select: { id: true },
       });
       if (existing) {
@@ -101,7 +111,7 @@ export class CategoryImportCatalogRepository {
 
   private pathParts(value: string) {
     return value
-      .split(/\s*(?:>|\/|\|)\s*/g)
+      .split(/\s*(?:>|\/|\||,|;)\s*/g)
       .map((part) => part.trim())
       .filter(Boolean);
   }

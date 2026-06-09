@@ -33,7 +33,7 @@ export function UploadPanel({
       'application/vnd.ms-excel': ['.xls'],
     },
     maxSize,
-    disabled: isPending,
+    disabled: isPending || isProcessing,
     onDrop: (files) => onFile(files[0]),
   });
 
@@ -51,7 +51,7 @@ export function UploadPanel({
           className={cn(
             'flex min-h-100 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed bg-muted/20 p-6 text-center transition-colors',
             isDragActive && 'border-primary bg-primary/5',
-            isPending && 'cursor-not-allowed opacity-70',
+            (isPending || isProcessing) && 'cursor-not-allowed opacity-70',
           )}
         >
           <input {...getInputProps()} />
@@ -67,7 +67,7 @@ export function UploadPanel({
                     ? 'Drop the Excel file here'
                     : 'Drag Excel here or click to choose'}
           </div>
-          <Button type="button" className="mt-4" disabled={isPending}>
+          <Button type="button" className="mt-4" disabled={isPending || isProcessing}>
             {isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

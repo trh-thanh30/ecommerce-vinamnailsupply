@@ -103,7 +103,7 @@ export class CategoryImportMapper {
 
   private pathParts(value: string) {
     return value
-      .split(/\s*(?:>|\/|\|)\s*/g)
+      .split(/\s*(?:>|\/|\||,|;)\s*/g)
       .map((part) => part.trim())
       .filter(Boolean);
   }

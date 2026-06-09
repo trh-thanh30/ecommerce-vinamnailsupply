@@ -19,4 +19,6 @@ export type ImportSessionStatus =
   | 'processing'
   | 'ready'
   | 'failed'
-  | 'committed';
+  | 'committed'
+  | 'committing'
+  | 'queued';

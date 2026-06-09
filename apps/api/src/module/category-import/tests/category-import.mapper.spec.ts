@@ -61,4 +61,49 @@ describe('CategoryImportMapper', () => {
       }),
     );
   });
+
+  it('supports alternative path separators like comma and semicolon', () => {
+    const mapper = new CategoryImportMapper();
+    const mapping = mapper.inferMapping(['category_path']);
+
+    const [itemComma] = mapper.mapRows(
+      [
+        {
+          row_number: 2,
+          values: {
+            category_path: 'Gel Polish, DND, DC',
+          },
+        },
+      ],
+      mapping,
+    );
+
+    expect(itemComma.category).toEqual(
+      expect.objectContaining({
+        name: 'DC',
+        parent_path: 'Gel Polish > DND',
+        full_path: 'Gel Polish, DND, DC',
+      }),
+    );
+
+    const [itemSemicolon] = mapper.mapRows(
+      [
+        {
+          row_number: 3,
+          values: {
+            category_path: 'Gel Polish; DND; DC',
+          },
+        },
+      ],
+      mapping,
+    );
+
+    expect(itemSemicolon.category).toEqual(
+      expect.objectContaining({
+        name: 'DC',
+        parent_path: 'Gel Polish > DND',
+        full_path: 'Gel Polish; DND; DC',
+      }),
+    );
+  });
 });

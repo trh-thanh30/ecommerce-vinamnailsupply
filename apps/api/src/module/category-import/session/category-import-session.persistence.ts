@@ -75,7 +75,14 @@ const commitResultSchema = z.object({
 });
 
 const sessionJsonSchema = z.object({
-  status: z.enum(['processing', 'ready', 'failed', 'committed']),
+  status: z.enum([
+    'processing',
+    'ready',
+    'failed',
+    'committed',
+    'committing',
+    'queued',
+  ]),
   headers: z.array(z.string()),
   mapping: mappingSchema,
   rows: z.array(rawRowSchema),
