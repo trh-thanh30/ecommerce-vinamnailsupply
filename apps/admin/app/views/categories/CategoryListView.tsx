@@ -25,7 +25,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@repo/ui/dialog';
-import { ScrollArea } from '@repo/ui/scroll-area';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   CheckCircle2,
@@ -378,23 +377,27 @@ export function CategoryListView() {
                       <span className="truncate">View sub</span>
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] max-w-md p-0">
-                    <DialogHeader className="border-b px-4 py-4 text-left">
+                  <DialogContent className="bottom-0 top-auto flex max-h-[82dvh] w-full max-w-none translate-y-0 flex-col gap-0 overflow-hidden rounded-t-2xl border-x-0 border-b-0 p-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom sm:bottom-auto sm:top-[50%] sm:max-h-[85vh] sm:w-[calc(100vw-2rem)] sm:max-w-md sm:translate-y-[-50%] sm:rounded-lg sm:border sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%] sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]">
+                    <DialogHeader className="shrink-0 border-b px-4 pb-3 pt-4 text-left sm:px-5 sm:py-4">
+                      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden" />
                       <DialogTitle className="pr-8 text-base">Subcategories</DialogTitle>
-                      <DialogDescription className="truncate">
-                        {category.name} has {children.length} subcategories
+                      <DialogDescription className="min-w-0 text-xs sm:text-sm">
+                        <span className="block truncate">{category.name}</span>
+                        <span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">
+                          {children.length} items
+                        </span>
                       </DialogDescription>
                     </DialogHeader>
-                    <ScrollArea className="max-h-[60vh]">
-                      <div className="grid gap-2 p-4">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                      <div className="grid gap-2 p-4 sm:p-5">
                         {children.map((child) => (
                           <Link
                             key={child.id}
                             href={`/categories/${child.id}`}
-                            className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border/70 px-3 py-3 transition-colors hover:bg-muted/40"
+                            className="flex min-h-16 min-w-0 items-center justify-between gap-3 rounded-lg border border-border/70 px-3 py-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
                                 <Folder className="h-4 w-4 text-foreground" />
                               </div>
                               <div className="min-w-0">
@@ -404,15 +407,16 @@ export function CategoryListView() {
                                 <span className="block truncate text-[11px] font-mono text-muted-foreground">
                                   {child.slug}
                                 </span>
+                                <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                  {child._count?.products ?? 0} products
+                                </span>
                               </div>
                             </div>
-                            <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
-                              {child._count?.products ?? 0}
-                            </span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                           </Link>
                         ))}
                       </div>
-                    </ScrollArea>
+                    </div>
                   </DialogContent>
                 </Dialog>
               )}
