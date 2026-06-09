@@ -8,8 +8,6 @@ import { type Category } from '@repo/shared';
 
 import { useCategoryTree } from '@/app/hooks/useCategory';
 
-const CATEGORY_PLACEHOLDER_IMAGE = '/images/vinam-no-image-card.svg';
-
 export default function ProductCategoryView() {
   const { data: categories, isLoading } = useCategoryTree();
 
@@ -128,24 +126,18 @@ function CategoryImage({
   className: string;
   priority?: boolean;
 }) {
-  const image = category.image_url || category.thumbnail_url || CATEGORY_PLACEHOLDER_IMAGE;
+  const image = category.image_url || category.thumbnail_url || '/images/vinam-no-image-card.svg';
 
   return (
     <div className={`relative overflow-hidden bg-primary-50/40 ${className}`}>
-      {image ? (
-        <Image
-          src={image}
-          alt={category.name}
-          fill
-          priority={priority}
-          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 33vw, 25vw"
-          className="object-cover transition-transform duration-700 group-hover:scale-105"
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-primary-50/40 text-primary-300">
-          <ShoppingBag size={34} />
-        </div>
-      )}
+      <Image
+        src={image}
+        alt={category.name}
+        fill
+        priority={priority}
+        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 33vw, 25vw"
+        className="object-cover transition-transform duration-700 group-hover:scale-105"
+      />
     </div>
   );
 }

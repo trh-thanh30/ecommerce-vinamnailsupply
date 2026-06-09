@@ -294,7 +294,7 @@ export function ProductListView() {
       const imageUrl =
         product.images && product.images.length > 0
           ? product.images[0]
-          : 'https://placehold.co/400x400?text=No+Image';
+          : '/images/vinam-no-image-thumb.svg';
       const productPrice = getAdminProductPrice(product);
 
       return (
@@ -443,7 +443,7 @@ export function ProductListView() {
         const imageUrl =
           product.images && product.images.length > 0
             ? product.images[0]
-            : 'https://placehold.co/400x400?text=No+Image';
+            : '/images/vinam-no-image-thumb.svg';
 
         return (
           <div className="flex items-center gap-3">

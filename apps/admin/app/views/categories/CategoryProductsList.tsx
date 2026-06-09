@@ -43,7 +43,7 @@ function getStatusLabel(status: ProductStatus | string) {
 }
 
 function getProductImage(product: Product) {
-  return product.images?.[0] || 'https://placehold.co/400x400?text=No+Image';
+  return product.images?.[0] || '/images/vinam-no-image-thumb.svg';
 }
 
 function getProductPrice(product: Product) {

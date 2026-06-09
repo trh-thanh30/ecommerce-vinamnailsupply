@@ -124,8 +124,8 @@ export default function AllCategoriesStrip() {
                       alt={category.name}
                       fill
                       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
-                      className={`object-contain transition duration-700 group-hover:scale-105 ${
-                        isPlaceholderImage ? 'p-1' : 'p-2'
+                      className={`transition duration-700 group-hover:scale-105 ${
+                        isPlaceholderImage ? 'object-cover' : 'object-contain p-2'
                       }`}
                     />
                   </div>
