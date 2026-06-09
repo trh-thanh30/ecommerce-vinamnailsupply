@@ -19,7 +19,7 @@ import { Label } from '@repo/ui/label';
 import { Image as ImageIcon, Loader2, Upload, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { type ChangeEvent, useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -117,7 +117,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-130">
+      <DialogContent className="sm:max-w-200">
         <DialogHeader>
           <DialogTitle>Create Category</DialogTitle>
           <DialogDescription>Add a new category to organize your products.</DialogDescription>
