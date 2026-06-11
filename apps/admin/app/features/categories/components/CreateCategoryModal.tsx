@@ -122,7 +122,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-130">
+      <DialogContent className="sm:max-w-200">
         <DialogHeader>
           <DialogTitle>Create Category</DialogTitle>
           <DialogDescription>Add a new category to organize your products.</DialogDescription>

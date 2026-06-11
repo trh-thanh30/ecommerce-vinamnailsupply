@@ -11,6 +11,8 @@ export type CategoryExportRow = {
   name: string;
   slug: string;
   description: string | null;
+  image_url: string | null;
+  category_tree: string;
   parent: { name: string } | null;
   sort_order: number;
   is_active: boolean;
@@ -48,11 +50,25 @@ export const CATEGORY_COLUMNS: ExcelColumn<CategoryExportRow>[] = [
     valueFormatter: (row) => row.parent?.name ?? '—',
   },
   {
+    header: 'category_tree',
+    key: 'category_tree',
+    width: 45,
+    alignment: { vertical: 'middle', wrapText: true },
+    valueFormatter: (row) => row.category_tree,
+  },
+  {
     header: 'description',
     key: 'description',
     width: 50,
     alignment: { vertical: 'middle', wrapText: true },
     valueFormatter: (row) => row.description ?? '—',
+  },
+  {
+    header: 'image_url',
+    key: 'image_url',
+    width: 60,
+    alignment: { vertical: 'middle', wrapText: true },
+    valueFormatter: (row) => row.image_url ?? '',
   },
   {
     header: 'is_active',

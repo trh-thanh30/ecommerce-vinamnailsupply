@@ -13,6 +13,8 @@ describe('ExportCategoriesUseCase', () => {
       name: 'Category 1',
       slug: 'category-1',
       description: 'Description 1',
+      image_url: 'https://example.com/category-1.jpg',
+      parent_id: null,
       sort_order: 1,
       is_active: true,
       created_at: new Date('2026-01-01T00:00:00.000Z'),
@@ -24,6 +26,8 @@ describe('ExportCategoriesUseCase', () => {
       name: 'Category 2',
       slug: 'category-2',
       description: 'Description 2',
+      image_url: null,
+      parent_id: 'cat-1',
       sort_order: 2,
       is_active: false,
       created_at: new Date('2026-01-02T00:00:00.000Z'),
@@ -70,7 +74,7 @@ describe('ExportCategoriesUseCase', () => {
       q: 'electronics',
     });
 
-    expect(categoryFindManyMock).toHaveBeenCalledWith({
+    expect(categoryFindManyMock).toHaveBeenNthCalledWith(1, {
       where: {
         is_deleted: false,
         is_active: true,
@@ -87,6 +91,7 @@ describe('ExportCategoriesUseCase', () => {
         name: true,
         slug: true,
         description: true,
+        image_url: true,
         sort_order: true,
         is_active: true,
         created_at: true,
@@ -94,9 +99,26 @@ describe('ExportCategoriesUseCase', () => {
         _count: { select: { products: true, children: true } },
       },
     });
+    expect(categoryFindManyMock).toHaveBeenNthCalledWith(2, {
+      where: { is_deleted: false },
+      select: {
+        id: true,
+        name: true,
+        parent_id: true,
+      },
+    });
 
     expect(buildWorkbookMock).toHaveBeenCalledWith(
-      mockCategories,
+      [
+        expect.objectContaining({
+          id: 'cat-1',
+          category_tree: 'Category 1',
+        }),
+        expect.objectContaining({
+          id: 'cat-2',
+          category_tree: 'Category 1 > Category 2',
+        }),
+      ],
       CATEGORY_COLUMNS,
       expect.objectContaining({
         sheetName: 'Categories',

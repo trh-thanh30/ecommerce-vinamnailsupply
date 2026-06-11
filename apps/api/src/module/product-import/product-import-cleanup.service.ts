@@ -87,8 +87,9 @@ export class ProductImportCleanupService {
     let failedCount = 0;
 
     while (true) {
-      const expiredSessions = await this.prisma.productImportSession.findMany({
+      const expiredSessions = await this.prisma.importSession.findMany({
         where: {
+          type: 'product',
           updated_at: { lt: cutoff },
         },
         select: {

@@ -11,8 +11,8 @@ import {
   useDeleteCategory,
 } from '@/app/features/categories/hooks/use-categories';
 import { useDebounce } from '@/app/hooks/use-debounce';
-import { useTableControls } from '@/app/hooks/use-table-controls';
 import { useExportExcel } from '@/app/hooks/use-export-excel';
+import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, useToast, type Category } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -25,9 +25,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@repo/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Download,
   Edit,
@@ -37,10 +39,11 @@ import {
   RefreshCw,
   Tag,
   Trash2,
+  Upload,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 export function CategoryListView() {
   const {
@@ -56,6 +59,7 @@ export function CategoryListView() {
     setDateRange,
     handleSort,
   } = useTableControls();
+  const [isOpenActionsPopover, setIsOpenActionsPopover] = useState(false);
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 
@@ -183,7 +187,7 @@ export function CategoryListView() {
         sortable: true,
         cell: (category) => (
           <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${category.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'}`}
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${category.is_active ? 'bg-emerald-50 text-emerald-500' : 'bg-red-50 text-red-500'}`}
           >
             {category.is_active ? 'Active' : 'Inactive'}
           </span>
@@ -489,15 +493,44 @@ export function CategoryListView() {
                 <Plus className="h-4 w-4" /> Create Category
               </Button>
             </Link>
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 sm:w-auto"
-              onClick={handleExportExcel}
-              disabled={isExporting}
-            >
-              <Download className={cn('h-4 w-4', isExporting && 'animate-bounce')} />
-              {isExporting ? 'Exporting...' : 'Export Excel'}
-            </Button>
+            <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
+              <PopoverTrigger asChild>
+                <Button
+                  size={'lg'}
+                  variant="outline"
+                  className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
+                >
+                  Actions
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 transition-transform duration-200',
+                      isOpenActionsPopover && 'rotate-180',
+                    )}
+                  />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-(--radix-popover-trigger-width) sm:w-48 p-1" align="end">
+                <div className="flex flex-col gap-0.5">
+                  <Link className="flex" href="/categories/import">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-left text-sm font-normal h-9 px-2 hover:cursor-pointer"
+                    >
+                      <Upload className="h-4 w-4" /> Import
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start text-left text-sm font-normal h-9 px-2 hover:cursor-pointer"
+                    onClick={handleExportExcel}
+                    disabled={isExporting}
+                  >
+                    <Download className={cn('h-4 w-4', isExporting && 'animate-bounce')} />
+                    {isExporting ? 'Exporting...' : 'Export Excel'}
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 

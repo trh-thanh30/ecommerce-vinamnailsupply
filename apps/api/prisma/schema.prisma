@@ -1190,8 +1190,10 @@ model ActivityLog {
   @@index([created_at])
   @@map("activity_log")
 }
-model ProductImportSession {
+
+model ImportSession {
   id             String   @id @db.VarChar(255)
+  type           String
   file_name      String
   raw_file_name  String
   status         String
@@ -1207,7 +1209,8 @@ model ProductImportSession {
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 
-  @@map("product_import_session")
+  @@index([type])
+  @@map("import_session")
 }
 
 enum user_role {

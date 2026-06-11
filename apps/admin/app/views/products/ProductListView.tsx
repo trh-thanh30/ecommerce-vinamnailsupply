@@ -4,6 +4,8 @@ import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
 import type { Product, ProductStatus } from '@/app/features/products/api/product.api';
+import { ProductExportDialog } from '@/app/features/products/components/ProductExportDialog';
+import { useProductExport } from '@/app/features/products/hooks/use-product-export';
 import {
   useDeleteProduct,
   useGlobalProductStats,
@@ -11,7 +13,6 @@ import {
 } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { useProductExport } from '@/app/features/products/hooks/use-product-export';
 import { formatDate, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -39,7 +40,6 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { ProductExportDialog } from '@/app/features/products/components/ProductExportDialog';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
@@ -709,6 +709,7 @@ export function ProductListView() {
             <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
               <PopoverTrigger asChild>
                 <Button
+                  size={'lg'}
                   variant="outline"
                   className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
                 >
@@ -721,10 +722,7 @@ export function ProductListView() {
                   />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent
-                className="w-[var(--radix-popover-trigger-width)] sm:w-48 p-1"
-                align="end"
-              >
+              <PopoverContent className="w-(--radix-popover-trigger-width) sm:w-48 p-1" align="end">
                 <div className="flex flex-col gap-0.5">
                   <Link href="/products/import" className="w-full">
                     <Button
