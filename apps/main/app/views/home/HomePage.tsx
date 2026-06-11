@@ -5,6 +5,7 @@ import ProductCard from '@/app/components/products/ProductCard';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
+import AllCategoriesStrip from '@/app/views/home/components/AllCategoriesStrip';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
 import MiniHero from '@/app/views/home/components/MiniHero';
@@ -43,7 +44,10 @@ export default function HomePage() {
       {/* 2 ─ Trust bar */}
       <TrustBar />
 
-      {/* 3 ─ Best Sellers */}
+      {/* 3 ─ Category shortcuts */}
+      <AllCategoriesStrip />
+
+      {/* 4 ─ Best Sellers */}
       <SectionDivider
         title="BEST SELLERS"
         icon={ShoppingBag}
@@ -58,12 +62,12 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* 4 ─ Campaign promo banners */}
+      {/* 5 ─ Campaign promo banners */}
       <div className="mt-8 md:mt-16">
         <CampaignSection />
       </div>
 
-      {/* 5 ─ Latest Products */}
+      {/* 6 ─ Latest Products */}
       <SectionDivider
         title="LATEST PRODUCTS"
         icon={Sparkles}
@@ -78,7 +82,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* 6 ─ Mini hero banners */}
+      {/* 7 ─ Mini hero banners */}
       <div className="pb-20">
         <MiniHero />
       </div>

@@ -4,7 +4,7 @@ import ContactForm from './components/ContactForm';
 
 export const metadata: Metadata = {
   title: 'Contact Us',
-  description: 'Contact MoonShine - Gel & Nails for order support, product questions, and returns.',
+  description: 'Contact Vinam Nails Supply for order support, product questions, and returns.',
 };
 
 export default function ContactPage() {

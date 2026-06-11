@@ -6,6 +6,7 @@ import { CategorySelect } from '@/app/features/categories/components/CategorySel
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
 import {
   type CreateProductFormPayload,
+  type Product,
   type UpdateProductFormPayload,
 } from '@/app/features/products/api/product.api';
 import { DynamicTagInput } from '@/app/features/products/components/DynamicTagInput';
@@ -20,6 +21,7 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { cn } from '@repo/ui/lib/utils';
 import { NumericInput } from '@repo/ui/numeric-input';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
@@ -49,6 +51,13 @@ interface ProductFormViewProps {
   productId?: string;
   initialData?: Partial<ProductFormValues>;
   mode?: 'create' | 'edit' | 'details';
+  className?: string;
+  formId?: string;
+  onSuccess?: (product: Product) => void;
+  actionsPlacement?: 'header' | 'footer' | 'none';
+  showBackButton?: boolean;
+  showHeaderTitle?: boolean;
+  showMobileQuickActions?: boolean;
 }
 
 type ProductFormVariant = NonNullable<ProductFormValues['variants']>[number];
@@ -94,7 +103,18 @@ function findFieldElement(fieldPath: string): HTMLElement | null {
   );
 }
 
-export function ProductFormView({ productId, initialData, mode = 'create' }: ProductFormViewProps) {
+export function ProductFormView({
+  productId,
+  initialData,
+  mode = 'create',
+  className,
+  formId,
+  onSuccess,
+  actionsPlacement = 'header',
+  showBackButton = true,
+  showHeaderTitle = true,
+  showMobileQuickActions = true,
+}: ProductFormViewProps) {
   const router = useRouter();
   const toast = useToast();
   const createProduct = useCreateProduct();
@@ -324,8 +344,13 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
         delete updatePayload.cost_price;
       }
       updateProduct.mutate(updatePayload as UpdateProductFormPayload, {
-        onSuccess: () => {
+        onSuccess: (product) => {
           toast.success('Product updated successfully');
+          if (onSuccess) {
+            onSuccess(product);
+            return;
+          }
+
           router.push('/products');
         },
         onError: (error) => {
@@ -334,8 +359,13 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
       });
     } else {
       createProduct.mutate(productPayload, {
-        onSuccess: () => {
+        onSuccess: (product) => {
           toast.success('Product and variants created successfully');
+          if (onSuccess) {
+            onSuccess(product);
+            return;
+          }
+
           router.push('/products');
         },
         onError: (error) => {
@@ -388,43 +418,63 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
     form.watch('sale_price') !== undefined ||
     form.watch('wholesale_price') !== undefined ||
     form.watch('cost_price') !== undefined;
+  const actionButtons = (
+    <>
+      <Button variant="outline" type="button" className="w-full sm:w-auto" onClick={handleDiscard}>
+        Discard
+      </Button>
+
+      <Button
+        type={formId && actionsPlacement === 'footer' ? 'submit' : 'button'}
+        form={formId}
+        disabled={isSubmitting}
+        className="w-full cursor-pointer sm:w-auto"
+        onClick={
+          formId && actionsPlacement === 'footer'
+            ? undefined
+            : () => {
+                void form.handleSubmit(onSubmit, handleInvalidSubmit)();
+              }
+        }
+      >
+        {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+        {mode === 'create' ? 'Save Product' : 'Update Product'}
+      </Button>
+    </>
+  );
 
   return (
     <>
       <form
+        id={formId}
         onSubmit={form.handleSubmit(onSubmit, handleInvalidSubmit)}
-        className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6"
+        className={cn('mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6', className)}
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-            <Link href="/products">
-              <Button variant="outline" size="icon-sm" className="h-8 w-8 shrink-0" type="button">
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-            </Link>
-            <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
-              {mode === 'create' ? 'Add Product' : 'Edit Product'}
-            </h2>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              type="button"
-              className="w-full sm:w-auto"
-              onClick={handleDiscard}
-            >
-              Discard
-            </Button>
-
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full cursor-pointer sm:w-auto"
-            >
-              {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {mode === 'create' ? 'Save Product' : 'Update Product'}
-            </Button>
-          </div>
+          {(showBackButton || showHeaderTitle) && (
+            <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+              {showBackButton && (
+                <Link href="/products">
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    className="h-8 w-8 shrink-0"
+                    type="button"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                </Link>
+              )}
+              {showHeaderTitle && (
+                <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
+                  {mode === 'create' ? 'Add Product' : 'Edit Product'}
+                </h2>
+              )}
+            </div>
+          )}
+          {actionsPlacement === 'header' && (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">{actionButtons}</div>
+          )}
         </div>
 
         <div className="grid min-w-0 gap-6 lg:grid-cols-3">
@@ -1258,55 +1308,62 @@ export function ProductFormView({ productId, initialData, mode = 'create' }: Pro
           </div>
         </div>
       </form>
-      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon-lg"
-              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
-              aria-label="Open quick actions"
-            >
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" side="top" className="w-56 p-2">
-            <div className="space-y-1">
+      {actionsPlacement === 'footer' && (
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
+          {actionButtons}
+        </div>
+      )}
+      {showMobileQuickActions && (
+        <div className="fixed bottom-4 right-4 z-20 sm:hidden">
+          <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
+            <PopoverTrigger asChild>
               <Button
                 type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleBack}
+                size="icon-lg"
+                className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
+                aria-label="Open quick actions"
               >
-                <ChevronLeft className="h-4 w-4" />
-                Back
+                <MoreHorizontal className="h-5 w-5" />
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleDiscard}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Discard
-              </Button>
-              <Button
-                type="button"
-                className="w-full justify-start"
-                disabled={isSubmitting}
-                onClick={handleQuickSubmit}
-              >
-                {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {mode === 'create' ? 'Save Product' : 'Update Product'}
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+            </PopoverTrigger>
+            <PopoverContent align="end" side="top" className="w-56 p-2">
+              <div className="space-y-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={handleBack}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Back
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={handleDiscard}
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Discard
+                </Button>
+                <Button
+                  type="button"
+                  className="w-full justify-start"
+                  disabled={isSubmitting}
+                  onClick={handleQuickSubmit}
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  {mode === 'create' ? 'Save Product' : 'Update Product'}
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
       <CreateCategoryModal
         open={isCategoryModalOpen}
         onOpenChange={setIsCategoryModalOpen}
