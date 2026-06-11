@@ -100,7 +100,10 @@ export function CategoryImportView() {
     [session?.items],
   );
 
+  const isSessionProcessing = session?.status === 'queued' || session?.status === 'processing';
   const isCommitting = session?.status === 'committing';
+  const isSessionWorking = isSessionProcessing || isCommitting;
+  const visibleProgress = Math.max(0, Math.min(100, Math.round(session?.progress ?? 0)));
   const isBusy =
     createSession.isPending || updateMapping.isPending || commitImport.isPending || isCommitting;
 
@@ -297,19 +300,17 @@ export function CategoryImportView() {
       </div>
 
       <UploadPanel
-        isPending={createSession.isPending}
-        isProcessing={isBusy}
+        isPending={createSession.isPending || isSessionWorking}
+        isProcessing={isSessionWorking}
         processingLabel={
-          isCommitting
-            ? `Category import commit is running... ${session?.progress ?? 0}%`
-            : undefined
+          isCommitting ? `Category import commit is running... ${visibleProgress}%` : undefined
         }
         disabledMessage={
           isCommitting
             ? 'A category import commit is running. Wait for it to finish or cancel it before uploading another file.'
             : undefined
         }
-        progress={session?.progress ?? 0}
+        progress={visibleProgress}
         isCancelling={cancelImport.isPending}
         onFile={handleFileChange}
         onCancel={() => setIsCancelDialogOpen(true)}
