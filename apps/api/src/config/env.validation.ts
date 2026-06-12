@@ -1,6 +1,11 @@
 import { INVOICE_TEMPLATE_KEYS } from '@repo/shared';
 import { z } from 'zod';
 
+const paymentDisabledSchema = z
+  .union([z.boolean(), z.enum(['true', 'false'])])
+  .default('true')
+  .transform((value) => value === true || value === 'true');
+
 // define the environment variables schema
 export const envSchema = z
   .object({
@@ -149,6 +154,7 @@ export const envSchema = z
     // Stripe Configuration
     STRIPE_SECRET_KEY: z.string(),
     STRIPE_WEBHOOK_SECRET: z.string(),
+    PAYMENT_DISABLED: paymentDisabledSchema,
 
     // Cookie Configuration
     COOKIE_DOMAIN: z.string().default('localhost'),

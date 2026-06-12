@@ -152,6 +152,7 @@ jobs:
           NEXT_PUBLIC_STRIPE_PUBLIC_KEY: pk_test_placeholder
           NEXT_PUBLIC_GA_ID: G-XXXXXXXXXX
           NEXT_PUBLIC_SITE_URL: http://localhost:3001
+          NEXT_PUBLIC_PAYMENT_DISABLED: 'true'
 
   test_admin:
     name: Admin - Lint, Typecheck, Build

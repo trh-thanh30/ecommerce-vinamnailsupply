@@ -2,6 +2,7 @@ import { PaymentElement, useStripe } from '@stripe/react-stripe-js';
 import React from 'react';
 import { toast } from '@repo/shared';
 import { PAYMENT_CARD_ICONS, type PaymentMethodIcon } from '@/app/constants/icons';
+import { PAYMENT_DISABLED } from '@/lib/payment-config';
 import ToggleCard from './ToggleCard';
 
 interface PaymentOption {
@@ -10,8 +11,6 @@ interface PaymentOption {
   description: string;
   icons?: PaymentMethodIcon[];
 }
-
-const PAYMENT_DISABLED = true;
 
 const paymentOptions: PaymentOption[] = [
   {

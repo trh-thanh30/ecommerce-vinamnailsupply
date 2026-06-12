@@ -72,6 +72,9 @@ function makeUseCase(
     awardOrderPoints: jest.fn().mockResolvedValue(undefined),
     redeemPointsForCheckout: jest.fn(),
   };
+  const configService = {
+    get: jest.fn().mockReturnValue(false),
+  };
 
   const useCase = new CreatePaymentIntentUseCase(
     paymentRepository as never,
@@ -83,6 +86,7 @@ function makeUseCase(
     orderNotificationService as never,
     {} as never,
     {} as never,
+    configService as never,
   );
 
   return {
