@@ -6,16 +6,8 @@ import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { DEFAULT_STOREFRONT_HERO_BANNERS } from '@repo/shared';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import HeroBannerSkeleton from './HeroBannerSkeleton';
 import useLoadedImages from './useLoadedImages';
-
-function HeroBannerLoading() {
-  return (
-    <div className="absolute inset-0 overflow-hidden bg-zinc-100">
-      <div className="absolute inset-0 animate-pulse bg-linear-to-r from-zinc-100 via-white to-zinc-100" />
-      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-zinc-200/70 to-transparent" />
-    </div>
-  );
-}
 
 export default function HeroSection() {
   const { data: storefrontSetting, isLoading } = useStorefrontSetting();
@@ -24,9 +16,11 @@ export default function HeroSection() {
   const [isFirstMobileImageLoaded, setIsFirstMobileImageLoaded] = useState(false);
 
   const heroBanners = useMemo(() => {
+    if (isLoading) return [];
+
     const savedBanners = storefrontSetting?.hero_banners ?? [];
     return savedBanners.length ? savedBanners : DEFAULT_STOREFRONT_HERO_BANNERS;
-  }, [storefrontSetting]);
+  }, [isLoading, storefrontSetting]);
 
   const desktopSlides = useMemo(() => {
     return heroBanners
@@ -118,7 +112,15 @@ export default function HeroSection() {
     setIsFirstMobileImageLoaded(false);
   }, [firstMobileSlide?.mobileImage]);
 
-  if (!isLoading && desktopSlides.length === 0 && mobileSlides.length === 0) {
+  if (isLoading) {
+    return (
+      <section className="relative h-[50vh] w-full overflow-hidden bg-zinc-100 group select-none md:h-[60vh] lg:h-[calc(100vh-150px)]">
+        <HeroBannerSkeleton />
+      </section>
+    );
+  }
+
+  if (desktopSlides.length === 0 && mobileSlides.length === 0) {
     return null;
   }
 
@@ -128,8 +130,6 @@ export default function HeroSection() {
         desktopSlides.length === 0 ? 'md:hidden' : ''
       } ${mobileSlides.length === 0 ? 'hidden md:block' : ''}`}
     >
-      {isLoading && <HeroBannerLoading />}
-
       {firstMobileSlide && (
         <div className="md:hidden h-full w-full relative">
           {!canMountMobileCarousel ? (
@@ -147,7 +147,7 @@ export default function HeroSection() {
                 sizes="100vw"
                 onLoad={() => setIsFirstMobileImageLoaded(true)}
               />
-              {!isFirstMobileImageLoaded && <HeroBannerLoading />}
+              {!isFirstMobileImageLoaded && <HeroBannerSkeleton />}
               <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20" />
             </div>
           ) : (
@@ -222,7 +222,7 @@ export default function HeroSection() {
                 sizes="100vw"
                 onLoad={() => setIsFirstDesktopImageLoaded(true)}
               />
-              {!isFirstDesktopImageLoaded && <HeroBannerLoading />}
+              {!isFirstDesktopImageLoaded && <HeroBannerSkeleton />}
               <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/10" />
             </div>
           ) : (

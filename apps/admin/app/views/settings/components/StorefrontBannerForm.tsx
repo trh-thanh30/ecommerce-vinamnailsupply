@@ -45,32 +45,36 @@ export function StorefrontBannerForm({
         <CardTitle className="flex items-center gap-2 text-2xl font-medium">
           Homepage Banner
         </CardTitle>
-        <CardDescription>
-          Upload and manage client storefront hero banners from this setting page.
-        </CardDescription>
+        <CardDescription>Upload and manage storefront hero banners.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-4">
             {items.map((banner, index) => (
               <div key={banner.id || index} className="rounded-lg border bg-muted/10 p-4">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
+                <div className="mb-4 space-y-2">
+                  <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold">Banner {index + 1}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Desktop and mobile images are uploaded as thumbnail assets.
-                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={disabled || items.length <= 1}
+                      onClick={() => removeBanner(index)}
+                      aria-label="Remove banner"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={disabled || items.length <= 1}
-                    onClick={() => removeBanner(index)}
-                    aria-label="Remove banner"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="space-y-1 text-xs text-muted-foreground">
+                    <p>Desktop and mobile images are uploaded as thumbnail assets.</p>
+                    <div className="space-y-0.5">
+                      <p>Recommended sizes:</p>
+                      <p>Desktop: 1920 x 840px (16:7)</p>
+                      <p>Mobile: 1080 x 1350px or 1080 x 1440px</p>
+                      <p>Keep important content centered to avoid cropping.</p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2">
@@ -79,7 +83,8 @@ export function StorefrontBannerForm({
                     label="Desktop banner"
                     value={banner.desktop_image_url}
                     disabled={disabled}
-                    ratioLabel="Recommended wide image"
+                    ratioLabel="Recommended size: 1920 x 840px (16:7)"
+                    helpText="Used on tablet and desktop."
                     onFileChange={(file) => handleUpload(index, 'desktop_image_url', file)}
                     onUrlChange={(value) => updateItem(index, 'desktop_image_url', value)}
                     onClear={() => updateItem(index, 'desktop_image_url', '')}
@@ -89,7 +94,8 @@ export function StorefrontBannerForm({
                     label="Mobile banner"
                     value={banner.mobile_image_url}
                     disabled={disabled}
-                    ratioLabel="Recommended portrait/mobile image"
+                    ratioLabel="Recommended size: 1080 x 1350px or 1080 x 1440px"
+                    helpText="Used on mobile."
                     onFileChange={(file) => handleUpload(index, 'mobile_image_url', file)}
                     onUrlChange={(value) => updateItem(index, 'mobile_image_url', value)}
                     onClear={() => updateItem(index, 'mobile_image_url', '')}
@@ -150,6 +156,7 @@ function BannerImageField({
   onUrlChange,
   onClear,
   ratioLabel,
+  helpText,
   value,
 }: {
   disabled: boolean;
@@ -159,6 +166,7 @@ function BannerImageField({
   onUrlChange: (value: string) => void;
   onClear: () => void;
   ratioLabel: string;
+  helpText: string;
   value: string;
 }) {
   const [isImageLoading, setIsImageLoading] = useState(Boolean(value));
@@ -170,6 +178,7 @@ function BannerImageField({
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
+      <p className="text-xs text-muted-foreground">{helpText}</p>
       <div className="grid gap-3 rounded-md border bg-background p-3">
         <div className="relative flex aspect-[16/7] items-center justify-center overflow-hidden rounded-md border bg-muted/20">
           {value ? (

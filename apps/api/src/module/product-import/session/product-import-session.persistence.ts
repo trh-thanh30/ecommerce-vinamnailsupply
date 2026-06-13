@@ -1,8 +1,5 @@
 import { InternalServerErrorException } from '@nestjs/common';
-import {
-  ProductImportSession as PrismaProductImportSession,
-  Prisma,
-} from '@prisma/client';
+import { ImportSession as PrismaImportSession, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { ProductImportSession } from '../types/product-import.types';
 
@@ -182,7 +179,7 @@ const sessionJsonSchema = z.object({
 });
 
 export function toProductImportSession(
-  record: PrismaProductImportSession,
+  record: PrismaImportSession,
 ): ProductImportSession {
   const parsed = sessionJsonSchema.safeParse({
     status: record.status,
@@ -223,9 +220,10 @@ export function toProductImportSession(
 
 export function toProductImportSessionPersistence(
   session: ProductImportSession,
-): Prisma.ProductImportSessionUpsertArgs['create'] {
+): Prisma.ImportSessionUpsertArgs['create'] {
   return {
     id: session.id,
+    type: 'product',
     file_name: session.file_name,
     raw_file_name: session.raw_file_name,
     status: session.status,

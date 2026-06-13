@@ -7,7 +7,7 @@ import {
 } from '@/app/features/product-import/api/product-import.api';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { IssueList } from '@/app/views/products/components/IssueList';
-import { MappingPanel } from '@/app/views/products/components/MappingPanel';
+import { ImportMappingPanel, MappingPanel } from '@/app/views/products/components/MappingPanel';
 import { formatImportStatus, statusVariant } from '@/app/views/products/utils';
 import { ApiError, formatGBP, useDropdown, useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
@@ -24,10 +24,279 @@ import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { UseMutationResult } from '@tanstack/react-query';
 import { CheckCircle2, CheckSquare, ChevronDown, Pencil, RotateCcw, Square } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 function formatImportPrice(value?: number) {
   return value === undefined ? '-' : formatGBP(value);
+}
+
+export type ImportPreviewStatus = 'valid' | 'warning' | 'error';
+
+export type ImportPreviewItem = {
+  key: string;
+  selected: boolean;
+  status: ImportPreviewStatus;
+};
+
+export type ImportPreviewStatusCounts = {
+  valid: number;
+  warning: number;
+  error: number;
+};
+
+export type ImportPreviewMappingField<TMapping extends object> = {
+  key: keyof TMapping & string;
+  label: string;
+};
+
+export function ImportPreviewTable<TItem extends ImportPreviewItem, TMapping extends object>({
+  items,
+  headers,
+  columns,
+  emptyMessage,
+  searchPlaceholder,
+  mappingDraft,
+  mappingFields,
+  statusCounts,
+  isUpdating,
+  isUpdatingSelection,
+  isReadOnly = false,
+  renderMobileCard,
+  searchValues,
+  setMappingDraft,
+  applyMapping,
+  onMappingApplied,
+  onBulkSelect,
+  onSelectValidOnly,
+  onSelectOnly,
+}: {
+  items: TItem[];
+  headers: string[];
+  columns: Array<Column<TItem>>;
+  emptyMessage: string;
+  searchPlaceholder: string;
+  mappingDraft: TMapping;
+  mappingFields: Array<ImportPreviewMappingField<TMapping>>;
+  statusCounts: ImportPreviewStatusCounts;
+  isUpdating: boolean;
+  isUpdatingSelection: boolean;
+  isReadOnly?: boolean;
+  renderMobileCard: (item: TItem, index: number) => ReactNode;
+  searchValues: (item: TItem) => Array<string | number | boolean | null | undefined>;
+  setMappingDraft: (mapping: TMapping) => void;
+  applyMapping: () => Promise<void>;
+  onMappingApplied?: () => void;
+  onBulkSelect: (itemKeys: string[], selected: boolean, affectedCount: number) => void;
+  onSelectValidOnly?: () => void;
+  onSelectOnly?: (itemKeys: string[], count: number) => void;
+}) {
+  const toast = useToast();
+  const [isOpenMapping, setIsOpenMapping] = useState(false);
+  const { isOpen, open, close } = useDropdown();
+  const {
+    currentPage,
+    pageSize,
+    searchQuery,
+    status,
+    setCurrentPage,
+    setPageSize,
+    setSearchQuery,
+    setStatus,
+  } = useTableControls();
+
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const statusFilter = status.toLowerCase();
+
+    return items.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) {
+        return false;
+      }
+
+      if (!query) return true;
+
+      return searchValues(item).some((value) => value?.toString().toLowerCase().includes(query));
+    });
+  }, [items, searchQuery, searchValues, status]);
+
+  const totalItems = filteredItems.length;
+  const selectableFilteredItems = filteredItems.filter((item) => item.status !== 'error');
+  const selectableFilteredKeys = selectableFilteredItems.map((item) => item.key);
+  const selectedFilteredCount = selectableFilteredItems.filter((item) => item.selected).length;
+  const unselectedFilteredCount = selectableFilteredItems.length - selectedFilteredCount;
+  const validFilteredItems = useMemo(
+    () => filteredItems.filter((item) => item.status === 'valid'),
+    [filteredItems],
+  );
+  const hasSelectableFilteredItems = selectableFilteredItems.length > 0;
+  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
+  const pageItems = filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  function handleStatusChange(nextStatus: string) {
+    setStatus(nextStatus);
+    const label = nextStatus === 'ALL' ? 'all statuses' : nextStatus;
+    toast.success(`Showing ${label} rows`);
+  }
+
+  function openMappingDialog() {
+    if (isReadOnly) return;
+    setIsOpenMapping(true);
+  }
+
+  async function handleApplyMapping() {
+    await applyMapping();
+    setIsOpenMapping(false);
+    window.requestAnimationFrame(() => {
+      onMappingApplied?.();
+    });
+  }
+
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, setCurrentPage, totalPages]);
+
+  return (
+    <>
+      <DataTableCard
+        data={pageItems}
+        columns={columns}
+        emptyMessage={emptyMessage}
+        getRowId={(item) => item.key}
+        searchQuery={searchQuery}
+        searchPlaceholder={searchPlaceholder}
+        onSearchChange={setSearchQuery}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={setPageSize}
+        isFetching={isUpdating}
+        renderMobileCard={renderMobileCard}
+        sortSelect={
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
+            <Popover open={isOpen} onOpenChange={(val) => (val ? open() : close())}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  disabled={!hasSelectableFilteredItems || isReadOnly || isUpdatingSelection}
+                  title="Selection options"
+                >
+                  <CheckSquare className="mr-2 h-4 w-4" />
+                  Select options ({selectedFilteredCount}/{selectableFilteredItems.length})
+                  <ChevronDown className="ml-2 h-4 w-4 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="z-50 flex w-64 flex-col gap-1 p-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-full cursor-pointer justify-start px-3 text-sm"
+                  disabled={selectedFilteredCount === selectableFilteredItems.length}
+                  onClick={() => {
+                    if (status !== 'ALL') {
+                      onSelectOnly?.(selectableFilteredKeys, selectableFilteredItems.length);
+                    } else {
+                      onBulkSelect(selectableFilteredKeys, true, unselectedFilteredCount);
+                    }
+                    close();
+                  }}
+                >
+                  <CheckSquare className="mr-2 h-4 w-4 text-muted-foreground" />
+                  Select all ({selectableFilteredItems.length})
+                </Button>
+                {status === 'ALL' ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 w-full cursor-pointer justify-start px-3 text-sm"
+                    disabled={validFilteredItems.length === 0}
+                    onClick={() => {
+                      onSelectValidOnly?.();
+                      close();
+                    }}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
+                    Select valid only ({validFilteredItems.length})
+                  </Button>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-full cursor-pointer justify-start px-3 text-sm"
+                  disabled={!selectedFilteredCount}
+                  onClick={() => {
+                    onBulkSelect(selectableFilteredKeys, false, selectedFilteredCount);
+                    close();
+                  }}
+                >
+                  <Square className="mr-2 h-4 w-4 text-muted-foreground" />
+                  Unselect all ({selectedFilteredCount})
+                </Button>
+              </PopoverContent>
+            </Popover>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto"
+              disabled={isReadOnly}
+              onClick={openMappingDialog}
+            >
+              Open setting mapping
+            </Button>
+            <Select value={status} onValueChange={handleStatusChange}>
+              <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All statuses ({items.length})</SelectItem>
+                <SelectItem value="valid">Valid ({statusCounts.valid})</SelectItem>
+                <SelectItem value="warning">Warning ({statusCounts.warning})</SelectItem>
+                <SelectItem value="error">Error ({statusCounts.error})</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        }
+      />
+      <Dialog open={isOpenMapping && !isReadOnly} onOpenChange={setIsOpenMapping}>
+        <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-5xl sm:rounded-lg">
+          <DialogHeader className="shrink-0 border-b px-5 pb-4 pt-6 pr-12 text-left">
+            <DialogTitle>Update import mapping</DialogTitle>
+            <DialogDescription>Map spreadsheet columns to import fields.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+            <ImportMappingPanel
+              headers={headers}
+              fields={mappingFields}
+              mapping={mappingDraft}
+              onChange={setMappingDraft}
+            />
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-5 py-4 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setMappingDraft({} as TMapping)}
+              disabled={isReadOnly || Object.keys(mappingDraft).length === 0}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Clear mapping
+            </Button>
+            <Button onClick={handleApplyMapping} disabled={isReadOnly}>
+              Apply mapping
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
 
 export function PreviewTable({

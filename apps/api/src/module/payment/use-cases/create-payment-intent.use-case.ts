@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   Prisma,
   order_status,
@@ -20,8 +21,6 @@ import { FulfillPaidOrderUseCase } from './fulfill-paid-order.use-case';
 @Injectable()
 export class CreatePaymentIntentUseCase {
   private static readonly RETRY_PAYMENT_WINDOW_MS = 24 * 60 * 60 * 1000;
-  private static readonly PAYMENT_DISABLED =
-    process.env.JEST_WORKER_ID === undefined;
 
   constructor(
     private readonly paymentRepository: PaymentRepository,
@@ -33,6 +32,7 @@ export class CreatePaymentIntentUseCase {
     private readonly orderNotificationService: OrderNotificationService,
     private readonly fulfillPaidOrderUseCase: FulfillPaidOrderUseCase,
     private readonly stripe: Stripe,
+    private readonly configService: ConfigService,
   ) {}
 
   async execute(dto: CreatePaymentDto, customerId: string) {
@@ -49,7 +49,7 @@ export class CreatePaymentIntentUseCase {
 
     await this.checkoutStateUseCase.syncGuestCustomerProfile(customerId, dto);
 
-    if (CreatePaymentIntentUseCase.PAYMENT_DISABLED) {
+    if (this.configService.get<boolean>('PAYMENT_DISABLED', true)) {
       throw new BadRequestError(
         'Payments are currently disabled. Please contact support.',
       );

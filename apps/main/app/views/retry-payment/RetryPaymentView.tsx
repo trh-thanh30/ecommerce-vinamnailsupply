@@ -13,6 +13,7 @@ import {
 import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useOrder } from '@/app/hooks/useOrders';
 import mapStripeError from '@/lib/constants/stripe-code';
+import { PAYMENT_DISABLED } from '@/lib/payment-config';
 import { cn, formatPrice } from '@/lib/utils';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
@@ -34,7 +35,6 @@ import { getVatLabel, toast } from '@repo/shared';
 
 const stripePublicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
 const isValidKey = stripePublicKey?.startsWith('pk_');
-const PAYMENT_DISABLED = true;
 const stripePromise = !PAYMENT_DISABLED && isValidKey ? loadStripe(stripePublicKey!) : null;
 
 function RetryPaymentForm({

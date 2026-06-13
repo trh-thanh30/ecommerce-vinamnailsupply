@@ -13,6 +13,7 @@ import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 import { CheckoutFormData, checkoutSchema } from '@/app/schema/billingform.schema';
 import { PREVIEW_FIELD_NAMES } from '@/app/views/checkout/types/preview-filed';
 import mapStripeError from '@/lib/constants/stripe-code';
+import { PAYMENT_DISABLED } from '@/lib/payment-config';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isSilentAuthError, toast } from '@repo/shared';
 import { Checkbox } from '@repo/ui/checkbox';
@@ -41,8 +42,6 @@ function buildShippingDestinationLabel(data: Partial<CheckoutFormData>) {
 interface CheckoutFormContentProps {
   onSetSuccess: (orderCode: string) => void;
 }
-
-const PAYMENT_DISABLED = true;
 
 export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormContentProps) {
   const stripe = useStripe();

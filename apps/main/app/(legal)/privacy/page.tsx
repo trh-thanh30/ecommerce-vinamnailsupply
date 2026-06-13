@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LegalContactDetails } from '../components/LegalContactDetails';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
-  description: 'How MoonShine - Gel & Nails collects, uses, shares, and protects customer data.',
+  description: 'How Vinam Nails Supply collects, uses, shares, and protects customer data.',
 };
 
 const accessRights = [
@@ -36,9 +37,9 @@ export default function PrivacyPolicyPage() {
               >
                 https://vinamnailsupply.co.uk/
               </Link>{' '}
-              and the MoonShine - Gel & Nails online store. It applies to information collected
-              through this website, including information you provide when creating an account,
-              placing an order, contacting us, subscribing to updates, or using our services.
+              and the Vinam Nails Supply online store. It applies to information collected through
+              this website, including information you provide when creating an account, placing an
+              order, contacting us, subscribing to updates, or using our services.
             </p>
             <p className="mt-3">This policy explains:</p>
             <ul className="mt-3 list-disc space-y-2 pl-5">
@@ -198,23 +199,7 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-zinc-950">Contact</h2>
-            <div className="mt-3 rounded-lg border border-zinc-200 p-5">
-              <p className="font-semibold text-zinc-950">MoonShine - Gel & Nails</p>
-              <p>Regent Street, Liverpool, United Kingdom, L3 7BN</p>
-              <p>
-                Website:{' '}
-                <Link
-                  href="https://vinamnailsupply.co.uk/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary-400 underline underline-offset-4"
-                >
-                  https://vinamnailsupply.co.uk/
-                </Link>
-              </p>
-              <p>Email: vinamsupply@gmail.com</p>
-              <p>Phone: +44 7727 630150</p>
-            </div>
+            <LegalContactDetails includeWebsite />
           </section>
         </div>
       </div>

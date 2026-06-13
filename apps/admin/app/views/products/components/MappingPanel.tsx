@@ -4,6 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 
+export type ImportMappingField<TMapping extends object> = {
+  key: keyof TMapping & string;
+  label: string;
+};
+
 export function MappingPanel({
   headers,
   mapping,
@@ -14,17 +19,40 @@ export function MappingPanel({
   onChange: (mapping: ProductImportColumnMapping) => void;
 }) {
   return (
+    <ImportMappingPanel
+      headers={headers}
+      fields={MAPPING_FIELDS}
+      mapping={mapping}
+      onChange={onChange}
+    />
+  );
+}
+
+export function ImportMappingPanel<TMapping extends object>({
+  title = 'Column mapping',
+  headers,
+  fields,
+  mapping,
+  onChange,
+}: {
+  title?: string;
+  headers: string[];
+  fields: Array<ImportMappingField<TMapping>>;
+  mapping: TMapping;
+  onChange: (mapping: TMapping) => void;
+}) {
+  return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Column mapping</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 md:grid-cols-3">
-          {MAPPING_FIELDS.map((field) => (
+          {fields.map((field) => (
             <div key={field.key} className="space-y-1.5">
               <Label className="text-xs">{field.label}</Label>
               <Select
-                value={mapping[field.key] || '__none__'}
+                value={(mapping[field.key] as string | undefined) || '__none__'}
                 onValueChange={(value) =>
                   onChange({ ...mapping, [field.key]: value === '__none__' ? undefined : value })
                 }

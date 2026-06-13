@@ -84,7 +84,7 @@ export function InventoryDetailView() {
   const product = item.product;
   const imageUrl =
     (product?.images && product.images.length > 0 ? product.images[0] : null) ||
-    'https://placehold.co/400x400?text=No+Image';
+    '/images/vinam-no-image-card.svg';
 
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">

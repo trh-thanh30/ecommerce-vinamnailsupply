@@ -526,7 +526,7 @@ export function InventoryStockView() {
         const product = item.product;
         const imageUrl =
           (product?.images && product.images.length > 0 ? product.images[0] : null) ||
-          'https://placehold.co/400x400?text=No+Image';
+          '/images/vinam-no-image-thumb.svg';
 
         return (
           <div className="flex items-center gap-3">
@@ -653,7 +653,7 @@ export function InventoryStockView() {
     const product = item.product;
     const imageUrl =
       (product?.images && product.images.length > 0 ? product.images[0] : null) ||
-      'https://placehold.co/400x400?text=No+Image';
+      '/images/vinam-no-image-thumb.svg';
     const available = item.quantity - item.reserved;
 
     return (

@@ -25,6 +25,7 @@ import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
 import { useBrands } from '@/app/hooks/useBrand';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
+import { isVisibleCategory } from '@/app/utils/category-display';
 
 export default function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -454,16 +455,6 @@ export default function MobileMenu() {
           document.body,
         )}
     </div>
-  );
-}
-
-function isVisibleCategory(category: Category | null): category is Category {
-  return Boolean(
-    category &&
-    category.is_active &&
-    !category.is_deleted &&
-    category.name.toLowerCase() !== 'uncategorized' &&
-    category.name.toLowerCase() !== 'see all categories',
   );
 }
 

@@ -7,6 +7,12 @@ import {
 } from 'common/excel-template/types';
 import dayjs from 'dayjs';
 
+type CategoryPathNode = {
+  id: string;
+  name: string;
+  parent_id: string | null;
+};
+
 @Injectable()
 export class ExportCategoriesUseCase {
   constructor(
@@ -37,27 +43,44 @@ export class ExportCategoriesUseCase {
       ];
     }
 
-    const categories = await this.prisma.category.findMany({
-      where,
-      orderBy: [{ sort_order: 'asc' }, { created_at: 'desc' }],
-      take: 10_000,
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        description: true,
-        sort_order: true,
-        is_active: true,
-        created_at: true,
-        parent: { select: { name: true } },
-        _count: { select: { products: true, children: true } },
-      },
-    });
+    const [categories, categoryPathNodes] = await Promise.all([
+      this.prisma.category.findMany({
+        where,
+        orderBy: [{ sort_order: 'asc' }, { created_at: 'desc' }],
+        take: 10_000,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+          image_url: true,
+          sort_order: true,
+          is_active: true,
+          created_at: true,
+          parent: { select: { name: true } },
+          _count: { select: { products: true, children: true } },
+        },
+      }),
+      this.prisma.category.findMany({
+        where: { is_deleted: false },
+        select: {
+          id: true,
+          name: true,
+          parent_id: true,
+        },
+      }),
+    ]);
+
+    const categoryTreeMap = this.buildCategoryTreeMap(categoryPathNodes);
+    const rows: CategoryExportRow[] = categories.map((category) => ({
+      ...category,
+      category_tree: categoryTreeMap.get(category.id) ?? category.name,
+    }));
 
     const fileName = `category_${dayjs().format('YYYY-MM-DD_HH-mm-ss')}.xlsx`;
 
     const buffer = await this.excelTemplateService.buildWorkbook(
-      categories as CategoryExportRow[],
+      rows,
       CATEGORY_COLUMNS,
       {
         sheetName: 'Categories',
@@ -72,5 +95,37 @@ export class ExportCategoriesUseCase {
     );
 
     return { buffer, fileName };
+  }
+
+  private buildCategoryTreeMap(categories: CategoryPathNode[]) {
+    const categoryMap = new Map(
+      categories.map((category) => [category.id, category]),
+    );
+
+    return new Map(
+      categories.map((category) => [
+        category.id,
+        this.categoryTree(category.id, categoryMap),
+      ]),
+    );
+  }
+
+  private categoryTree(
+    categoryId: string,
+    categoryMap: Map<string, CategoryPathNode>,
+  ) {
+    const names: string[] = [];
+    const seen = new Set<string>();
+    let current = categoryMap.get(categoryId);
+
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      names.unshift(current.name);
+      current = current.parent_id
+        ? categoryMap.get(current.parent_id)
+        : undefined;
+    }
+
+    return names.join(' > ');
   }
 }

@@ -102,12 +102,14 @@ export function StorefrontCampaignBannerForm({
           <div className="space-y-4">
             {items.map((banner, index) => (
               <div key={banner.id || index} className="rounded-lg border bg-muted/10 p-4">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold">Campaign {index + 1}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Recommended wide image for homepage promo tiles.
+                <div className="mb-4 space-y-2">
+                  <p className="text-sm font-semibold">Campaign {index + 1}</p>
+                  <div className="space-y-0.5 text-xs text-muted-foreground">
+                    <p>Recommended size: 1600 x 700px (16:7).</p>
+                    <p>
+                      Appears as one of two promo tiles on desktop and stacked on small screens.
                     </p>
+                    <p>Keep the main content centered because tiles may crop slightly.</p>
                   </div>
                 </div>
 
@@ -221,7 +223,9 @@ function CampaignImageField({
         ) : (
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
             <ImageIcon className="h-6 w-6" />
-            <span className="text-center text-xs font-medium">Recommended wide image</span>
+            <span className="text-center text-xs font-medium">
+              Recommended size: 1600 x 700px (16:7)
+            </span>
           </div>
         )}
       </div>

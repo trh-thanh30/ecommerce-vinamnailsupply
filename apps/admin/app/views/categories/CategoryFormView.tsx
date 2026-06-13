@@ -3,6 +3,7 @@
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
+import { CategoryProductsList } from '@/app/views/categories/CategoryProductsList';
 import {
   useCreateCategory,
   useUpdateCategory,
@@ -30,7 +31,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -62,6 +63,7 @@ export function CategoryFormView({
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(initialData?.image_url || null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const defaultFormValues = useMemo<CategoryFormValues>(
     () => ({
@@ -104,6 +106,7 @@ export function CategoryFormView({
     setImageFile(selectedFile);
     setImagePreview(URL.createObjectURL(selectedFile));
     form.setValue('image_url', '', { shouldDirty: true });
+    event.target.value = '';
   };
 
   const clearImage = () => {
@@ -113,6 +116,9 @@ export function CategoryFormView({
     setImageFile(null);
     setImagePreview(null);
     form.setValue('image_url', '', { shouldDirty: true });
+    if (imageInputRef.current) {
+      imageInputRef.current.value = '';
+    }
   };
 
   const onSubmit = async (data: CategoryFormValues) => {
@@ -168,6 +174,14 @@ export function CategoryFormView({
 
   const handleDiscard = () => {
     form.reset(defaultFormValues);
+    if (imagePreview?.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImageFile(null);
+    setImagePreview(initialData?.image_url || null);
+    if (imageInputRef.current) {
+      imageInputRef.current.value = '';
+    }
     setIsQuickActionOpen(false);
   };
 
@@ -237,7 +251,7 @@ export function CategoryFormView({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="category_image">Category Image</Label>
-                <label className="flex min-h-40 w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-6 transition-colors hover:bg-muted/20">
+                <div className="flex min-h-40 w-full flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-6">
                   {imagePreview ? (
                     <div className="relative h-40 w-full overflow-hidden rounded-md border bg-background">
                       <Image
@@ -247,34 +261,47 @@ export function CategoryFormView({
                         className="object-contain"
                         unoptimized
                       />
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="destructive"
-                        className="absolute right-2 top-2 h-8 w-8"
-                        onClick={(event) => {
-                          event.preventDefault();
-                          clearImage();
-                        }}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
+                      <div className="absolute right-2 top-2 flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 bg-background/95 px-3"
+                          onClick={() => imageInputRef.current?.click()}
+                        >
+                          Change
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="destructive"
+                          className="h-8 w-8"
+                          onClick={clearImage}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center gap-2 text-center">
+                    <button
+                      type="button"
+                      className="flex cursor-pointer flex-col items-center gap-2 text-center"
+                      onClick={() => imageInputRef.current?.click()}
+                    >
                       <Upload className="h-6 w-6 text-muted-foreground" />
                       <span className="text-sm font-medium">Choose image file</span>
                       <span className="text-xs text-muted-foreground">PNG, JPG, WebP</span>
-                    </div>
+                    </button>
                   )}
                   <input
                     id="category_image"
+                    ref={imageInputRef}
                     type="file"
                     accept="image/*"
                     className="hidden"
                     onChange={handleImageFileChange}
                   />
-                </label>
+                </div>
                 {imageFile && (
                   <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2 text-xs">
                     <ImageIcon className="h-4 w-4 text-muted-foreground" />
@@ -348,6 +375,7 @@ export function CategoryFormView({
           </Card>
         </div>
       </form>
+      {mode === 'edit' && categoryId && <CategoryProductsList categoryId={categoryId} />}
       <div className="fixed bottom-4 right-4 z-20 sm:hidden">
         <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
           <PopoverTrigger asChild>
