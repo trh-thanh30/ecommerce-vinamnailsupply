@@ -4,41 +4,18 @@ import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
 import type { Customer } from '@/app/features/customers/api/customer.api';
-import {
-  useCustomerOrders,
-  useCustomers,
-  useDeleteCustomer,
-} from '@/app/features/customers/hooks/use-customers';
+import { useCustomers, useDeleteCustomer } from '@/app/features/customers/hooks/use-customers';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, type Order, useToast } from '@repo/shared';
+import { formatDate, useToast } from '@repo/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import {
-  ArrowUpDown,
-  Calendar,
-  Edit,
-  Eye,
-  Plus,
-  RefreshCw,
-  ShoppingBag,
-  Trash2,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { ArrowUpDown, Calendar, Edit, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 export function CustomerListView() {
   const {
@@ -248,8 +225,6 @@ export function CustomerListView() {
       className: 'text-right',
       cell: (customer) => (
         <div className="flex items-center justify-end gap-2">
-          <CustomerOrdersDialog customer={customer} />
-
           <Link href={`/customers/edit/${customer.id}`}>
             <Button variant="ghost" size="icon" className="hover:cursor-pointer">
               <Edit className="h-4 w-4" />
@@ -415,7 +390,6 @@ export function CustomerListView() {
                   </div>
 
                   <div className="flex items-center justify-end gap-2 border-t bg-muted/5 px-4 py-2.5">
-                    <CustomerOrdersDialog customer={customer} />
                     <Link href={`/customers/edit/${customer.id}`}>
                       <Button
                         variant="outline"
@@ -452,163 +426,5 @@ export function CustomerListView() {
         </div>
       </div>
     </ListLayOut>
-  );
-}
-
-function CustomerOrdersDialog({ customer }: { customer: Customer }) {
-  const [open, setOpen] = useState(false);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-
-  const { data, isLoading, isFetching } = useCustomerOrders(
-    customer.id,
-    {
-      page,
-      limit: pageSize,
-      sort_by: 'created_at',
-      sort: 'desc',
-    },
-    open,
-  );
-
-  const orders = useMemo<Order[]>(() => data?.data ?? [], [data?.data]);
-  const totalItems = data?.pagination?.total ?? 0;
-  const totalPages = data?.pagination?.totalPages ?? 1;
-
-  const orderColumns: Column<Order>[] = [
-    {
-      header: 'Order Code',
-      accessorKey: 'order_code',
-      cell: (order) => (
-        <span className="font-mono text-xs font-semibold uppercase">#{order.order_code}</span>
-      ),
-    },
-    {
-      header: 'Date',
-      accessorKey: 'created_at',
-      cell: (order) => formatDate(order.created_at, { showTime: true }),
-    },
-    {
-      header: 'Items',
-      accessorKey: 'items',
-      cell: (order) => order.items?.length || 0,
-    },
-    {
-      header: 'Total',
-      accessorKey: 'total_amount',
-      cell: (order) => Number(order.total_amount).toLocaleString(),
-    },
-    {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (order) => <span className="text-xs font-medium uppercase">{order.status}</span>,
-    },
-    {
-      header: 'Details',
-      accessorKey: 'id',
-      cell: (order) => (
-        <Link href={`/orders/${order.order_code}`}>
-          <Button variant="ghost" size="icon" className="h-8 w-8">
-            <Eye className="h-4 w-4" />
-          </Button>
-        </Link>
-      ),
-    },
-  ];
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) {
-          setPage(1);
-          setPageSize(10);
-        }
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="hover:cursor-pointer">
-          <ShoppingBag className="h-4 w-4" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        className={`w-full  sm:max-w-7xl ${orders.length === 0 ? 'h-fit' : 'h-full sm:h-[85vh] sm:max-h-[85vh]'} flex flex-col p-0 rounded-none sm:rounded-xl overflow-hidden`}
-      >
-        <DialogHeader className="p-3 pb-0">
-          <DialogTitle>Customer Orders</DialogTitle>
-          <DialogDescription>
-            Order history for {customer.user?.full_name || customer.username}.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex-1 min-h-0 overflow-auto p-3">
-          <DataTableCard
-            data={orders}
-            columns={orderColumns}
-            getRowId={(order) => order.id}
-            isLoading={isLoading}
-            isFetching={isFetching}
-            emptyMessage="This customer has no orders yet."
-            currentPage={page}
-            pageSize={pageSize}
-            totalItems={totalItems}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            onPageSizeChange={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-            renderMobileCard={(order) => (
-              <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
-                <div className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-bold text-primary">
-                      #{order.order_code}
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                      {order.status}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 bg-muted/30 p-3 rounded-lg">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                        Date
-                      </span>
-                      <span className="text-xs font-medium mt-0.5">
-                        {formatDate(order.created_at)}
-                      </span>
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                        Total
-                      </span>
-                      <span className="text-sm font-bold">
-                        ${Number(order.total_amount).toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                        Items
-                      </span>
-                      <span className="text-xs font-medium mt-0.5">
-                        {order.items?.length || 0} items
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-end px-4 py-2 bg-muted/10 border-t">
-                  <Link href={`/orders/${order.order_code}`}>
-                    <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
-                      View
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            )}
-          />
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
