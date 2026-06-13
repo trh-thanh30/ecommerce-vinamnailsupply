@@ -41,8 +41,9 @@ export default function CheckoutReloadWarning({ enabled }: CheckoutReloadWarning
     if (!enabled) return;
 
     const handleReloadShortcut = (event: KeyboardEvent) => {
+      const key = typeof event.key === 'string' ? event.key : '';
       const isReloadShortcut =
-        event.key === 'F5' || (event.key.toLowerCase() === 'r' && (event.ctrlKey || event.metaKey));
+        key === 'F5' || (key.toLowerCase() === 'r' && (event.ctrlKey || event.metaKey));
 
       if (!isReloadShortcut || event.altKey) return;
 
