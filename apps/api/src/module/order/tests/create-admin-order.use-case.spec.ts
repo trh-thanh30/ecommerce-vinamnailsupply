@@ -79,15 +79,23 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function buildNotificationService() {
+  return {
+    sendOrderConfirmation: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
 describe('CreateAdminOrderUseCase', () => {
   it('creates a real pending admin order with a pending payment snapshot and no inventory side effects', async () => {
     const repository = buildRepository();
     const generateOrderCodeUseCase = {
       generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-001'),
     };
+    const notificationService = buildNotificationService();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       generateOrderCodeUseCase as any,
+      notificationService as any,
     );
 
     const result = await useCase.execute(buildDto() as any, actor as any);
@@ -142,6 +150,10 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.items.create[0].unit_price.toString()).toBe('120');
     expect(data.items.create[0].total_price.toString()).toBe('240');
     expect(data.items.create[0].tax_rate.toString()).toBe('20');
+    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
+      'order-id',
+    );
+    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
   });
 
   it('uses an existing customer address when address_id is supplied', async () => {
@@ -155,6 +167,7 @@ describe('CreateAdminOrderUseCase', () => {
       {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-002'),
       } as any,
+      buildNotificationService() as any,
     );
 
     await useCase.execute(
@@ -176,7 +189,32 @@ describe('CreateAdminOrderUseCase', () => {
     );
   });
 
+  it('still returns the created order when confirmation email queueing fails', async () => {
+    const repository = buildRepository();
+    const notificationService = {
+      sendOrderConfirmation: jest
+        .fn()
+        .mockRejectedValue(new Error('Email queue unavailable')),
+    };
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-005'),
+      } as any,
+      notificationService as any,
+    );
+
+    const result = await useCase.execute(buildDto() as any, actor as any);
+
+    expect(result.order_code).toBe('ORD-ADMIN-001');
+    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
+      'order-id',
+    );
+    expect(repository.findAdminByCode).toHaveBeenCalledWith('ORD-ADMIN-005');
+  });
+
   it('rejects missing customers or catalog products', async () => {
+    const missingCustomerNotificationService = buildNotificationService();
     await expect(
       new CreateAdminOrderUseCase(
         buildRepository({
@@ -185,9 +223,14 @@ describe('CreateAdminOrderUseCase', () => {
         {
           generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-003'),
         } as any,
+        missingCustomerNotificationService as any,
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
+    expect(
+      missingCustomerNotificationService.sendOrderConfirmation,
+    ).not.toHaveBeenCalled();
 
+    const missingProductNotificationService = buildNotificationService();
     await expect(
       new CreateAdminOrderUseCase(
         buildRepository({
@@ -196,7 +239,11 @@ describe('CreateAdminOrderUseCase', () => {
         {
           generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-004'),
         } as any,
+        missingProductNotificationService as any,
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
+    expect(
+      missingProductNotificationService.sendOrderConfirmation,
+    ).not.toHaveBeenCalled();
   });
 });

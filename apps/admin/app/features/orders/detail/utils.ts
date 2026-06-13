@@ -1,0 +1,179 @@
+import { getPaymentMethodLabel } from '@/app/features/orders/components/PaymentMeta';
+import type { Order, OrderRefund, Payment } from '@repo/shared';
+import type { ActivityTone, OrderActivity } from './types';
+
+export function isPaymentReadyForShipping(latestPayment?: Payment) {
+  return (
+    latestPayment?.status === 'PAID' ||
+    latestPayment?.status === 'PARTIALLY_REFUNDED' ||
+    latestPayment?.payment_method === 'CASH_ON_DELIVERY'
+  );
+}
+
+export function getOrderReadinessIssues({
+  order,
+  paymentReady,
+}: {
+  order: Order;
+  paymentReady: boolean;
+}) {
+  const hasOrderItems = Boolean(order.items?.length);
+  const hasCustomerInfo = Boolean(order.receiver_name && order.receiver_phone);
+  const hasShippingAddress = Boolean(order.shipping_address && order.zip_code);
+
+  return [
+    !['CONFIRMED', 'PROCESSING'].includes(order.status) &&
+      'Order must be Confirmed or Processing before Shipping.',
+    order.refund_status === 'REFUNDED' && 'Fully refunded orders cannot be shipped.',
+    !hasOrderItems && 'Order has no items.',
+    !hasCustomerInfo && 'Customer name or phone is missing.',
+    !hasShippingAddress && 'Shipping address or ZIP code is missing.',
+    !paymentReady && 'Payment is not paid, partially refunded, or COD.',
+  ].filter(Boolean) as string[];
+}
+
+export function canMoveOrderToShipping({
+  order,
+  paymentReady,
+}: {
+  order: Order;
+  paymentReady: boolean;
+}) {
+  return (
+    ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
+    order.refund_status !== 'REFUNDED' &&
+    Boolean(order.items?.length) &&
+    Boolean(order.receiver_name && order.receiver_phone) &&
+    Boolean(order.shipping_address && order.zip_code) &&
+    paymentReady
+  );
+}
+
+export function canRefundOrder({
+  order,
+  refunds,
+  latestPayment,
+}: {
+  order: Order;
+  refunds: OrderRefund[];
+  latestPayment?: Payment;
+}) {
+  const hasFullRefund = refunds.some(
+    (refund) => refund.refund_type === 'FULL' && refund.status !== 'FAILED',
+  );
+
+  return (
+    ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
+    (latestPayment?.status === 'PAID' || latestPayment?.status === 'PARTIALLY_REFUNDED') &&
+    order.refund_status !== 'REFUNDED' &&
+    !hasFullRefund
+  );
+}
+
+export function buildOrderActivities({
+  order,
+  latestPayment,
+  refunds,
+}: {
+  order: Order;
+  latestPayment?: Payment;
+  refunds: OrderRefund[];
+}): OrderActivity[] {
+  const activities: OrderActivity[] = [
+    {
+      key: 'created',
+      title: 'Order created',
+      description:
+        order.source === 'ADMIN'
+          ? 'Created by admin and confirmation email queued.'
+          : 'Created from customer checkout.',
+      timestamp: order.created_at,
+      tone: 'success',
+    },
+  ];
+
+  if (order.confirmed_at) {
+    activities.push({
+      key: 'confirmed',
+      title: 'Order confirmed',
+      description: 'The order was confirmed and made ready for preparation.',
+      timestamp: order.confirmed_at,
+      tone: 'success',
+    });
+  }
+
+  if (order.status === 'PROCESSING') {
+    activities.push({
+      key: 'processing',
+      title: 'Order in preparation',
+      description: 'Inventory deduction is handled when the order enters preparation.',
+      timestamp: order.updated_at,
+      tone: 'success',
+    });
+  }
+
+  if (latestPayment?.paid_at) {
+    activities.push({
+      key: 'paid',
+      title: 'Payment received',
+      description: `${getPaymentMethodLabel(latestPayment.payment_method)} marked as paid.`,
+      timestamp: latestPayment.paid_at,
+      tone: 'success',
+    });
+  }
+
+  if (order.shipped_at) {
+    activities.push({
+      key: 'shipping',
+      title: 'Order moved to shipping',
+      description: 'The order has been handed to the shipping workflow.',
+      timestamp: order.shipped_at,
+      tone: 'success',
+    });
+  }
+
+  if (order.delivered_at) {
+    activities.push({
+      key: 'delivered',
+      title: 'Order delivered',
+      description: 'The order was marked as delivered.',
+      timestamp: order.delivered_at,
+      tone: 'success',
+    });
+  }
+
+  if (order.status === 'CANCELLED') {
+    activities.push({
+      key: 'cancelled',
+      title: 'Order cancelled',
+      description: order.cancel_reason || 'The order was cancelled.',
+      timestamp: order.updated_at,
+      tone: 'danger',
+    });
+  }
+
+  refunds.forEach((refund) => {
+    activities.push({
+      key: `refund-${refund.id}`,
+      title: `${refund.refund_type === 'FULL' ? 'Full' : 'Partial'} refund ${refund.status.toLowerCase()}`,
+      description: refund.reason,
+      timestamp: refund.updated_at || refund.created_at,
+      tone: refund.status === 'FAILED' ? 'danger' : 'warning',
+    });
+  });
+
+  return activities.sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+  );
+}
+
+export function activityToneClass(tone: ActivityTone) {
+  const toneClasses: Record<ActivityTone, string> = {
+    success: 'bg-emerald-100 text-emerald-500',
+    warning: 'bg-amber-100 text-amber-500',
+    danger: 'bg-rose-100 text-rose-500',
+    default: 'bg-slate-100 text-slate-500',
+  };
+
+  return toneClasses[tone];
+}

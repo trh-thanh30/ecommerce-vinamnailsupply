@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   Prisma,
   order_source,
@@ -12,6 +12,7 @@ import {
 import { calculateIncludedVat } from '@repo/shared';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
+import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 
@@ -21,9 +22,12 @@ type AdminOrderProduct = Awaited<
 
 @Injectable()
 export class CreateAdminOrderUseCase {
+  private readonly logger = new Logger(CreateAdminOrderUseCase.name);
+
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly generateOrderCodeUseCase: GenerateOrderCodeUseCase,
+    private readonly orderNotificationService: OrderNotificationService,
   ) {}
 
   async execute(dto: CreateAdminOrderDto, actor: User) {
@@ -33,114 +37,128 @@ export class CreateAdminOrderUseCase {
 
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
 
-    await this.orderRepository.transaction(async (tx) => {
-      const customer = await this.orderRepository.findCustomerForAdminOrder(
-        dto.customer_id,
-        tx,
-      );
-
-      if (!customer) {
-        throw new NotFoundError('Customer not found');
-      }
-
-      const addressId = await this.resolveAddressId(dto, tx);
-      const products = await this.orderRepository.findAdminOrderProducts(
-        dto.items,
-        tx,
-      );
-      const productById = new Map(
-        products.map((product) => [product.id, product]),
-      );
-      const subtotal = this.roundMoney(
-        dto.items.reduce(
-          (sum, item) => sum + Number(item.unit_price || 0) * item.quantity,
-          0,
-        ),
-      );
-      const discountAmount = this.roundMoney(dto.discount_amount || 0);
-      const shippingFee = this.roundMoney(dto.shipping_fee || 0);
-      const itemSnapshots = dto.items.map((item) => {
-        const product = productById.get(item.product_id);
-
-        if (!product) {
-          throw new NotFoundError('Product not found');
-        }
-
-        const variant = item.variant_id
-          ? product.variants.find(
-              (candidate) => candidate.id === item.variant_id,
-            )
-          : null;
-
-        if (item.variant_id && !variant) {
-          throw new NotFoundError('Product variant not found');
-        }
-
-        return this.buildItemSnapshot(
-          item,
-          product,
-          variant,
-          subtotal,
-          discountAmount,
+    const createdOrderId = await this.orderRepository.transaction(
+      async (tx) => {
+        const customer = await this.orderRepository.findCustomerForAdminOrder(
+          dto.customer_id,
+          tx,
         );
-      });
-      const vatAmount = this.roundMoney(
-        itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
-      );
-      const positiveRates = [
-        ...new Set(
-          itemSnapshots
-            .map((item) => item.taxRate)
-            .filter((taxRate) => taxRate > 0),
-        ),
-      ];
-      const totalAmount = Math.max(
-        0,
-        this.roundMoney(subtotal - discountAmount + shippingFee),
-      );
 
-      await this.orderRepository.create(
-        {
-          order_code: orderCode,
-          customer_id: dto.customer_id,
-          address_id: addressId,
-          coupon_id: null,
-          status: order_status.PENDING,
-          source: order_source.ADMIN,
-          created_by_id: actor.id,
-          receiver_name: dto.receiver_name.trim(),
-          email: dto.email?.trim() || null,
-          receiver_phone: dto.receiver_phone.trim(),
-          shipping_address: dto.shipping_address.trim(),
-          zip_code: dto.zip_code.trim(),
-          subtotal: new Prisma.Decimal(subtotal),
-          discount_amount: new Prisma.Decimal(discountAmount),
-          shipping_fee: new Prisma.Decimal(shippingFee),
-          vat_enabled: vatAmount > 0,
-          vat_rate: new Prisma.Decimal(
-            positiveRates.length === 1 ? positiveRates[0] : 0,
+        if (!customer) {
+          throw new NotFoundError('Customer not found');
+        }
+
+        const addressId = await this.resolveAddressId(dto, tx);
+        const products = await this.orderRepository.findAdminOrderProducts(
+          dto.items,
+          tx,
+        );
+        const productById = new Map(
+          products.map((product) => [product.id, product]),
+        );
+        const subtotal = this.roundMoney(
+          dto.items.reduce(
+            (sum, item) => sum + Number(item.unit_price || 0) * item.quantity,
+            0,
           ),
-          vat_label: 'VAT',
-          vat_amount: new Prisma.Decimal(vatAmount),
-          tax_mode: tax_mode.INCLUDED,
-          total_amount: new Prisma.Decimal(totalAmount),
-          note: dto.note?.trim() || null,
-          out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
-          payments: {
-            create: {
-              status: payment_status.PENDING,
-              payment_method:
-                dto.payment_method ?? payment_method.CASH_ON_DELIVERY,
-              amount: new Prisma.Decimal(totalAmount),
+        );
+        const discountAmount = this.roundMoney(dto.discount_amount || 0);
+        const shippingFee = this.roundMoney(dto.shipping_fee || 0);
+        const itemSnapshots = dto.items.map((item) => {
+          const product = productById.get(item.product_id);
+
+          if (!product) {
+            throw new NotFoundError('Product not found');
+          }
+
+          const variant = item.variant_id
+            ? product.variants.find(
+                (candidate) => candidate.id === item.variant_id,
+              )
+            : null;
+
+          if (item.variant_id && !variant) {
+            throw new NotFoundError('Product variant not found');
+          }
+
+          return this.buildItemSnapshot(
+            item,
+            product,
+            variant,
+            subtotal,
+            discountAmount,
+          );
+        });
+        const vatAmount = this.roundMoney(
+          itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
+        );
+        const positiveRates = [
+          ...new Set(
+            itemSnapshots
+              .map((item) => item.taxRate)
+              .filter((taxRate) => taxRate > 0),
+          ),
+        ];
+        const totalAmount = Math.max(
+          0,
+          this.roundMoney(subtotal - discountAmount + shippingFee),
+        );
+
+        const order = await this.orderRepository.create(
+          {
+            order_code: orderCode,
+            customer_id: dto.customer_id,
+            address_id: addressId,
+            coupon_id: null,
+            status: order_status.PENDING,
+            source: order_source.ADMIN,
+            created_by_id: actor.id,
+            receiver_name: dto.receiver_name.trim(),
+            email: dto.email?.trim() || null,
+            receiver_phone: dto.receiver_phone.trim(),
+            shipping_address: dto.shipping_address.trim(),
+            zip_code: dto.zip_code.trim(),
+            subtotal: new Prisma.Decimal(subtotal),
+            discount_amount: new Prisma.Decimal(discountAmount),
+            shipping_fee: new Prisma.Decimal(shippingFee),
+            vat_enabled: vatAmount > 0,
+            vat_rate: new Prisma.Decimal(
+              positiveRates.length === 1 ? positiveRates[0] : 0,
+            ),
+            vat_label: 'VAT',
+            vat_amount: new Prisma.Decimal(vatAmount),
+            tax_mode: tax_mode.INCLUDED,
+            total_amount: new Prisma.Decimal(totalAmount),
+            note: dto.note?.trim() || null,
+            out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
+            payments: {
+              create: {
+                status: payment_status.PENDING,
+                payment_method:
+                  dto.payment_method ?? payment_method.CASH_ON_DELIVERY,
+                amount: new Prisma.Decimal(totalAmount),
+              },
+            },
+            items: {
+              create: itemSnapshots.map((item) => item.data),
             },
           },
-          items: {
-            create: itemSnapshots.map((item) => item.data),
-          },
-        },
-        tx,
+          tx,
+        );
+
+        return order.id;
+      },
+    );
+
+    try {
+      await this.orderNotificationService.sendOrderConfirmation(createdOrderId);
+    } catch (error) {
+      this.logger.warn(
+        `Admin order confirmation email failed for ${createdOrderId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
       );
-    });
+    }
 
     return this.orderRepository.findAdminByCode(orderCode);
   }

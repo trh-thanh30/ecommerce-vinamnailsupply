@@ -4,9 +4,11 @@ import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
 import {
   assertCanUpdateOrderStatus,
+  assertPaymentReadyForFulfillment,
   buildStatusUpdateData,
 } from './order-business-rules';
 import { IncrementSoldCountForCompletedOrderUseCase } from './increment-sold-count-for-completed-order.use-case';
+import { ProcessAdminOrderStockUseCase } from './process-admin-order-stock.use-case';
 
 @Injectable()
 export class UpdateOrderStatusUseCase {
@@ -16,6 +18,7 @@ export class UpdateOrderStatusUseCase {
     private readonly orderRepository: OrderRepository,
     private readonly incrementSoldCountUseCase: IncrementSoldCountForCompletedOrderUseCase,
     private readonly orderNotificationService: OrderNotificationService,
+    private readonly processAdminOrderStockUseCase: ProcessAdminOrderStockUseCase,
   ) {}
 
   async byId(id: string, status: order_status) {
@@ -67,6 +70,28 @@ export class UpdateOrderStatusUseCase {
     assertCanUpdateOrderStatus(order, status);
 
     const updatedOrder = await this.orderRepository.transaction(async (tx) => {
+      const adminOrder =
+        order.source === order_source.ADMIN
+          ? await this.orderRepository.findAdminOrderForConfirmation(
+              orderCode,
+              tx,
+            )
+          : null;
+
+      if (adminOrder) {
+        assertPaymentReadyForFulfillment(status, adminOrder.payments[0]);
+      }
+
+      if (
+        adminOrder &&
+        this.processAdminOrderStockUseCase.shouldProcess(
+          adminOrder.status,
+          status,
+        )
+      ) {
+        await this.processAdminOrderStockUseCase.execute(adminOrder, tx);
+      }
+
       const updatedOrder = await this.orderRepository.updateByCode(
         orderCode,
         buildStatusUpdateData(status),

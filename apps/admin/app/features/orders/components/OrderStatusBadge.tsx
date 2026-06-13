@@ -35,7 +35,7 @@ export function OrderStatusBadge({
     <Badge
       variant={config.variant}
       className={cn(
-        'text-xs px-2 py-0.5 font-semibold uppercase tracking-widest border shadow-sm',
+        'w-fit self-start whitespace-nowrap px-2 py-0.5 text-xs font-semibold uppercase tracking-widest border shadow-sm',
         className,
       )}
     >

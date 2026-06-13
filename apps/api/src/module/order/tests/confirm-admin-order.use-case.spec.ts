@@ -6,6 +6,7 @@ import {
 } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
 import { ConfirmAdminOrderUseCase } from '../use-cases/confirm-admin-order.use-case';
+import { ProcessAdminOrderStockUseCase } from '../use-cases/process-admin-order-stock.use-case';
 
 const tx = { tx: true };
 
@@ -66,7 +67,10 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
 describe('ConfirmAdminOrderUseCase', () => {
   it('confirms payment and processes stock when moving into processing', async () => {
     const repository = buildRepository();
-    const useCase = new ConfirmAdminOrderUseCase(repository as any);
+    const useCase = new ConfirmAdminOrderUseCase(
+      repository as any,
+      new ProcessAdminOrderStockUseCase(repository as any),
+    );
 
     await useCase.execute('ORD-ADMIN-001', {
       order_status: order_status.PROCESSING,
@@ -122,7 +126,10 @@ describe('ConfirmAdminOrderUseCase', () => {
         }),
       ),
     });
-    const useCase = new ConfirmAdminOrderUseCase(repository as any);
+    const useCase = new ConfirmAdminOrderUseCase(
+      repository as any,
+      new ProcessAdminOrderStockUseCase(repository as any),
+    );
 
     await useCase.execute('ORD-ADMIN-001', {
       order_status: order_status.SHIPPING,
@@ -149,7 +156,10 @@ describe('ConfirmAdminOrderUseCase', () => {
         is_tracking: true,
       }),
     });
-    const useCase = new ConfirmAdminOrderUseCase(repository as any);
+    const useCase = new ConfirmAdminOrderUseCase(
+      repository as any,
+      new ProcessAdminOrderStockUseCase(repository as any),
+    );
 
     await expect(
       useCase.execute('ORD-ADMIN-001', {
@@ -158,5 +168,31 @@ describe('ConfirmAdminOrderUseCase', () => {
         payment_method: payment_method.CASH_ON_DELIVERY,
       }),
     ).rejects.toBeInstanceOf(BadRequestError);
+  });
+
+  it('rejects shipping unpaid non-COD admin orders', async () => {
+    const repository = buildRepository({
+      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+        buildOrder({
+          status: order_status.PROCESSING,
+          payments: [{ id: 'payment-id' }],
+        }),
+      ),
+    });
+    const useCase = new ConfirmAdminOrderUseCase(
+      repository as any,
+      new ProcessAdminOrderStockUseCase(repository as any),
+    );
+
+    await expect(
+      useCase.execute('ORD-ADMIN-001', {
+        order_status: order_status.SHIPPING,
+        payment_status: payment_status.PENDING,
+        payment_method: payment_method.STRIPE,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    expect(repository.updatePayment).not.toHaveBeenCalled();
+    expect(repository.updateByCode).not.toHaveBeenCalled();
   });
 });

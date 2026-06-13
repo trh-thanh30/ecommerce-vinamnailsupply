@@ -1,5 +1,13 @@
-import { order_refund_summary_status, order_status } from '@prisma/client';
-import { assertCanUpdateOrderStatus } from '../use-cases/order-business-rules';
+import {
+  order_refund_summary_status,
+  order_status,
+  payment_method,
+  payment_status,
+} from '@prisma/client';
+import {
+  assertCanUpdateOrderStatus,
+  assertPaymentReadyForFulfillment,
+} from '../use-cases/order-business-rules';
 
 describe('order business rules', () => {
   describe('assertCanUpdateOrderStatus', () => {
@@ -37,6 +45,26 @@ describe('order business rules', () => {
           order_status.SHIPPING,
         ),
       ).not.toThrow();
+    });
+  });
+
+  describe('assertPaymentReadyForFulfillment', () => {
+    it('allows COD orders to ship while payment is pending', () => {
+      expect(() =>
+        assertPaymentReadyForFulfillment(order_status.SHIPPING, {
+          status: payment_status.PENDING,
+          payment_method: payment_method.CASH_ON_DELIVERY,
+        }),
+      ).not.toThrow();
+    });
+
+    it('blocks unpaid non-COD orders from shipping', () => {
+      expect(() =>
+        assertPaymentReadyForFulfillment(order_status.SHIPPING, {
+          status: payment_status.PENDING,
+          payment_method: payment_method.STRIPE,
+        }),
+      ).toThrow('Payment must be paid before non-COD orders can be shipped');
     });
   });
 });
