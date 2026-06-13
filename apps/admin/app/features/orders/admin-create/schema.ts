@@ -23,6 +23,18 @@ export const quickCreateCustomerSchema = z.object({
   shipping_address: z.string().trim().max(500, 'Shipping details are too long').optional(),
 });
 
+export const editCustomerContactSchema = z.object({
+  full_name: textField('Customer name is required').max(160, 'Customer name is too long'),
+  email: textField('Email is required')
+    .email('Enter a valid email address')
+    .max(160, 'Email is too long'),
+  phone: textField('Phone is required')
+    .min(7, 'Phone is too short')
+    .max(32, 'Phone is too long')
+    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols'),
+  update_profile: z.boolean(),
+});
+
 export const createAdminOrderSchema = z.object({
   customer_id: z.string().min(1, 'Please select a customer'),
   receiver_name: z.string().trim().min(1, 'Receiver name is required'),

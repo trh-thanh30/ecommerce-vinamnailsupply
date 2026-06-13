@@ -2,8 +2,22 @@
 
 import { customerApi } from '@/app/features/customers/api/customer.api';
 import { useUpdateCustomerInfo } from '@/app/features/customers/hooks/use-customers';
+import type { AdminOrderCustomerSuggestion } from '@/app/features/orders/api/order.api';
+import { orderApi } from '@/app/features/orders/api/order.api';
+import { editCustomerContactSchema } from '@/app/features/orders/admin-create/schema';
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
+import { mapValidationErrors } from '@/app/features/orders/admin-create/utils';
 import { useToast } from '@repo/shared';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@repo/ui/alert-dialog';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@repo/ui/dialog';
@@ -26,6 +40,29 @@ const emptyContact: ContactDraft = {
   update_profile: false,
 };
 
+type ContactErrors = Partial<Record<keyof ContactDraft, string>>;
+
+function normalizeEmail(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function normalizePhone(value: string) {
+  return value.replace(/[^\d+]/g, '');
+}
+
+function isSameIdentity(
+  candidate: AdminOrderCustomerSuggestion,
+  draft: Pick<ContactDraft, 'email' | 'phone'>,
+) {
+  const email = normalizeEmail(draft.email);
+  const phone = normalizePhone(draft.phone);
+
+  return (
+    (email && normalizeEmail(candidate.email) === email) ||
+    (phone && normalizePhone(candidate.phone || '') === phone)
+  );
+}
+
 export function EditCustomerContactDialog({
   controller,
   open,
@@ -36,10 +73,14 @@ export function EditCustomerContactDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const toast = useToast();
-  const { form, setFormValue } = controller;
+  const { form, setFormValue, applyCustomer } = controller;
   const customerId = form.customer_id;
   const updateCustomer = useUpdateCustomerInfo(customerId);
   const [draft, setDraft] = useState<ContactDraft>(emptyContact);
+  const [contactErrors, setContactErrors] = useState<ContactErrors>({});
+  const [matchedCustomer, setMatchedCustomer] = useState<AdminOrderCustomerSuggestion | null>(null);
+  const [pendingLocalContact, setPendingLocalContact] = useState<ContactDraft | null>(null);
+  const [isCheckingConflict, setIsCheckingConflict] = useState(false);
   const {
     data: customer,
     isFetching: isCustomerFetching,
@@ -62,6 +103,9 @@ export function EditCustomerContactDialog({
       phone: form.receiver_phone,
       update_profile: false,
     });
+    setContactErrors({});
+    setMatchedCustomer(null);
+    setPendingLocalContact(null);
 
     if (customerId) {
       void refetchCustomer();
@@ -79,96 +123,203 @@ export function EditCustomerContactDialog({
       phone: customer.phone || customer.user?.phone || form.receiver_phone,
       update_profile: false,
     });
+    setContactErrors({});
   }, [customer, form.email, form.receiver_name, form.receiver_phone, open]);
 
+  const applyLocalContact = (contact: ContactDraft) => {
+    setFormValue('receiver_name', contact.full_name);
+    setFormValue('email', contact.email);
+    setFormValue('receiver_phone', contact.phone);
+    toast.success('Customer contact updated locally');
+    setMatchedCustomer(null);
+    setPendingLocalContact(null);
+    onOpenChange(false);
+  };
+
+  const findIdentityConflict = async (contact: Pick<ContactDraft, 'email' | 'phone'>) => {
+    const [emailMatches, phoneMatches] = await Promise.all([
+      orderApi.suggestCustomers(contact.email),
+      orderApi.suggestCustomers(contact.phone),
+    ]);
+
+    return [...emailMatches, ...phoneMatches].find(
+      (candidate, index, candidates) =>
+        candidate.id !== customerId &&
+        candidates.findIndex((item) => item.id === candidate.id) === index &&
+        isSameIdentity(candidate, contact),
+    );
+  };
+
   const save = async () => {
-    if (!customerId) {
+    if (!customerId) return;
+
+    const parsed = editCustomerContactSchema.safeParse(draft);
+
+    if (!parsed.success) {
+      setContactErrors(mapValidationErrors(parsed.error.issues) as ContactErrors);
+      toast.error('Please fix the highlighted contact fields');
       return;
     }
 
-    try {
-      let name = draft.full_name.trim();
-      let email = draft.email.trim();
-      let phone = draft.phone.trim();
+    const contact = parsed.data;
 
-      if (draft.update_profile) {
+    try {
+      if (contact.update_profile) {
         const updated = await updateCustomer.mutateAsync({
-          full_name: name,
-          email: email,
-          phone: phone,
+          full_name: contact.full_name,
+          email: contact.email,
+          phone: contact.phone,
         });
-        name = updated.user?.full_name || updated.username || name;
-        email = updated.email || email;
-        phone = updated.phone || phone;
+
+        setFormValue(
+          'receiver_name',
+          updated.user?.full_name || updated.username || contact.full_name,
+        );
+        setFormValue('email', updated.email || contact.email);
+        setFormValue('receiver_phone', updated.phone || contact.phone);
+        toast.success('Customer profile and contact updated');
+        onOpenChange(false);
+        return;
       }
 
-      setFormValue('receiver_name', name);
-      setFormValue('email', email);
-      setFormValue('receiver_phone', phone);
-      toast.success(
-        draft.update_profile
-          ? 'Customer profile and contact updated'
-          : 'Customer contact updated locally',
-      );
-      onOpenChange(false);
+      setIsCheckingConflict(true);
+      const conflict = await findIdentityConflict(contact);
+
+      if (conflict) {
+        setMatchedCustomer(conflict);
+        setPendingLocalContact(contact);
+        return;
+      }
+
+      applyLocalContact(contact);
     } catch (error) {
+      if (error instanceof Error && error.message.includes('already exists')) {
+        setContactErrors({
+          email: 'Email or phone already exists',
+          phone: 'Email or phone already exists',
+        });
+      }
       toast.error(error instanceof Error ? error.message : 'Failed to update customer contact');
+    } finally {
+      setIsCheckingConflict(false);
     }
   };
 
-  const isLoading = isCustomerFetching || (draft.update_profile && updateCustomer.isPending);
+  const setContactValue = <Key extends keyof ContactDraft>(key: Key, value: ContactDraft[Key]) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setContactErrors((current) => ({ ...current, [key]: undefined }));
+    setMatchedCustomer(null);
+    setPendingLocalContact(null);
+  };
+
+  const switchToMatchedCustomer = () => {
+    if (!matchedCustomer) return;
+
+    applyCustomer(matchedCustomer);
+    setMatchedCustomer(null);
+    setPendingLocalContact(null);
+    toast.success('Matched customer selected');
+    onOpenChange(false);
+  };
+
+  const isLoading =
+    isCustomerFetching || isCheckingConflict || (draft.update_profile && updateCustomer.isPending);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Edit contact information</DialogTitle>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit contact information</DialogTitle>
+          </DialogHeader>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Field
+                label="Customer name"
+                value={draft.full_name}
+                error={contactErrors.full_name}
+                placeholder="Enter customer name"
+                onChange={(value) => setContactValue('full_name', value)}
+              />
+            </div>
             <Field
-              label="Customer name"
-              value={draft.full_name}
-              placeholder="Enter customer name"
-              onChange={(value) => setDraft((current) => ({ ...current, full_name: value }))}
+              label="Email"
+              value={draft.email}
+              error={contactErrors.email}
+              placeholder="customer@example.com"
+              onChange={(value) => setContactValue('email', value)}
             />
+            <Field
+              label="Phone"
+              value={draft.phone}
+              error={contactErrors.phone}
+              placeholder="Customer phone number"
+              onChange={(value) => setContactValue('phone', value)}
+            />
+            <label className="flex items-center gap-2 sm:col-span-2 mt-2">
+              <Checkbox
+                checked={draft.update_profile}
+                onCheckedChange={(value) => setContactValue('update_profile', Boolean(value))}
+              />
+              <span className="text-sm">
+                Update the customer profile with this contact information
+              </span>
+            </label>
           </div>
-          <Field
-            label="Email"
-            value={draft.email}
-            placeholder="customer@example.com"
-            onChange={(value) => setDraft((current) => ({ ...current, email: value }))}
-          />
-          <Field
-            label="Phone"
-            value={draft.phone}
-            placeholder="Customer phone number"
-            onChange={(value) => setDraft((current) => ({ ...current, phone: value }))}
-          />
-          <label className="flex items-center gap-2 sm:col-span-2 mt-2">
-            <Checkbox
-              checked={draft.update_profile}
-              onCheckedChange={(value) =>
-                setDraft((current) => ({ ...current, update_profile: Boolean(value) }))
-              }
-            />
-            <span className="text-sm">
-              Update the customer profile with this contact information
-            </span>
-          </label>
-        </div>
 
-        <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="button" onClick={save} disabled={isLoading}>
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Save contact
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={save} disabled={isLoading}>
+              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Save contact
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={Boolean(matchedCustomer)} onOpenChange={() => setMatchedCustomer(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Contact matches another customer</AlertDialogTitle>
+            <AlertDialogDescription>
+              This email or phone matches {matchedCustomer?.name}. Use it only for this order, or
+              switch the order to that customer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="rounded-md border bg-muted/30 p-3 text-sm">
+            <p className="font-medium">{matchedCustomer?.name}</p>
+            <p className="mt-1 text-muted-foreground">{matchedCustomer?.email}</p>
+            {matchedCustomer?.phone ? (
+              <p className="mt-1 text-muted-foreground">{matchedCustomer.phone}</p>
+            ) : null}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button type="button" variant="outline" onClick={switchToMatchedCustomer}>
+                Switch customer
+              </Button>
+            </AlertDialogAction>
+            <AlertDialogAction asChild>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (pendingLocalContact) applyLocalContact(pendingLocalContact);
+                }}
+              >
+                Use for this order
+              </Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
