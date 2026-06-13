@@ -33,6 +33,7 @@ import {
   createDraftItemKey,
   errorMessage,
   mapValidationErrors,
+  validationSummary,
 } from './utils';
 import { formatCustomerAddress, selectPreferredCustomerAddress } from './address-utils';
 
@@ -231,7 +232,7 @@ export function useAdminOrderCreateForm() {
 
     if (!parsed.success) {
       setOfflineCustomerErrors(mapValidationErrors(parsed.error.issues) as OfflineCustomerErrors);
-      toast.error('Please fix the highlighted customer fields');
+      toast.error(validationSummary(parsed.error.issues));
       return;
     }
 
@@ -294,7 +295,7 @@ export function useAdminOrderCreateForm() {
 
     if (!parsed.success) {
       setErrors(mapValidationErrors(parsed.error.issues));
-      toast.error('Please check the highlighted fields');
+      toast.error(validationSummary(parsed.error.issues));
       return;
     }
 

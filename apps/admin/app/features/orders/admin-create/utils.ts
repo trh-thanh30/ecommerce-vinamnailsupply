@@ -42,6 +42,23 @@ export function mapValidationErrors(
   }, {});
 }
 
+export function validationSummary(
+  issues: Array<{ path: Array<string | number>; message: string }>,
+) {
+  const messages = Array.from(new Set(issues.map((issue) => issue.message).filter(Boolean)));
+
+  if (messages.length === 0) {
+    return 'Please check the highlighted fields';
+  }
+
+  const visibleMessages = messages.slice(0, 3);
+  const remainingCount = messages.length - visibleMessages.length;
+
+  return remainingCount > 0
+    ? `${visibleMessages.join(', ')} and ${remainingCount} more`
+    : visibleMessages.join(', ');
+}
+
 export function getMissingShippingAddressFields(form: AdminOrderFormState) {
   return REQUIRED_SHIPPING_ADDRESS_FIELDS.filter(({ key }) => !String(form[key] || '').trim()).map(
     ({ label }) => label,
