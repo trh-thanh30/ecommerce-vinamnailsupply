@@ -43,5 +43,6 @@ export type OfflineCustomerState = {
 };
 
 export type AdminOrderCreateErrors = Record<string, string | undefined>;
+export type OfflineCustomerErrors = Partial<Record<keyof OfflineCustomerState, string>>;
 
 export type CreatedAdminOrder = Order;

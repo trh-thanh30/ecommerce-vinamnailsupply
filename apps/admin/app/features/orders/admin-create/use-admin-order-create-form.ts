@@ -20,11 +20,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BLANK_ADMIN_ORDER_FORM, BLANK_OFFLINE_CUSTOMER } from './constants';
-import { createAdminOrderSchema } from './schema';
+import { createAdminOrderSchema, quickCreateCustomerSchema } from './schema';
 import type {
   AdminOrderCreateErrors,
   AdminOrderFormState,
   DraftItem,
+  OfflineCustomerErrors,
   OfflineCustomerState,
 } from './types';
 import {
@@ -62,6 +63,7 @@ export function useAdminOrderCreateForm() {
   const [isProductMenuOpen, setIsProductMenuOpen] = useState(false);
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
   const [offlineCustomer, setOfflineCustomer] = useState(BLANK_OFFLINE_CUSTOMER);
+  const [offlineCustomerErrors, setOfflineCustomerErrors] = useState<OfflineCustomerErrors>({});
   const [errors, setErrors] = useState<AdminOrderCreateErrors>({});
   const debouncedCustomerQuery = useDebounce(customerQuery, 250);
   const debouncedProductQuery = useDebounce(productQuery, 250);
@@ -225,35 +227,34 @@ export function useAdminOrderCreateForm() {
   };
 
   const quickCreateCustomer = async () => {
-    const requiredFields = [
-      offlineCustomer.full_name.trim(),
-      offlineCustomer.email.trim(),
-      offlineCustomer.phone.trim(),
-      offlineCustomer.address.trim(),
-      offlineCustomer.city.trim(),
-      offlineCustomer.country.trim(),
-      offlineCustomer.postcode.trim(),
-    ];
+    const parsed = quickCreateCustomerSchema.safeParse(offlineCustomer);
 
-    if (requiredFields.some((value) => !value)) {
-      toast.error('Please complete customer contact and shipping address');
+    if (!parsed.success) {
+      setOfflineCustomerErrors(mapValidationErrors(parsed.error.issues) as OfflineCustomerErrors);
+      toast.error('Please fix the highlighted customer fields');
       return;
     }
 
     try {
-      const shippingAddress = formatOfflineShippingAddress(offlineCustomer);
+      const customerInput = parsed.data;
+      const shippingAddress = formatOfflineShippingAddress({
+        ...customerInput,
+        address_line2: customerInput.address_line2 ?? '',
+        state: customerInput.state ?? '',
+        shipping_address: customerInput.shipping_address ?? '',
+      });
       const customer = await customerApi.createOffline({
-        email: offlineCustomer.email.trim(),
-        full_name: offlineCustomer.full_name.trim(),
-        phone: offlineCustomer.phone.trim(),
-        address: offlineCustomer.address.trim(),
-        address_line2: offlineCustomer.address_line2.trim() || undefined,
-        city: offlineCustomer.city.trim(),
-        state: offlineCustomer.state.trim() || undefined,
-        country: offlineCustomer.country.trim(),
-        postcode: offlineCustomer.postcode.trim(),
+        email: customerInput.email,
+        full_name: customerInput.full_name,
+        phone: customerInput.phone,
+        address: customerInput.address,
+        address_line2: customerInput.address_line2 || undefined,
+        city: customerInput.city,
+        state: customerInput.state || undefined,
+        country: customerInput.country,
+        postcode: customerInput.postcode,
         shipping_address: shippingAddress,
-        customer_tier: offlineCustomer.customer_tier,
+        customer_tier: customerInput.customer_tier,
       });
       applyCustomer({
         id: customer.id,
@@ -269,16 +270,17 @@ export function useAdminOrderCreateForm() {
         ...current,
         address_id: '',
         shipping_address: shippingAddress,
-        zip_code: offlineCustomer.postcode.trim(),
-        address_line1: offlineCustomer.address.trim(),
-        address_line2: offlineCustomer.address_line2.trim(),
-        city: offlineCustomer.city.trim(),
-        state: offlineCustomer.state.trim(),
-        country: offlineCustomer.country.trim(),
-        postal_code: offlineCustomer.postcode.trim(),
+        zip_code: customerInput.postcode,
+        address_line1: customerInput.address,
+        address_line2: customerInput.address_line2 ?? '',
+        city: customerInput.city,
+        state: customerInput.state ?? '',
+        country: customerInput.country,
+        postal_code: customerInput.postcode,
         save_address: true,
       }));
       setOfflineCustomer(BLANK_OFFLINE_CUSTOMER);
+      setOfflineCustomerErrors({});
       setIsQuickCreateOpen(false);
       toast.success('Offline customer created');
     } catch (error) {
@@ -307,12 +309,14 @@ export function useAdminOrderCreateForm() {
 
   const setOfflineCustomerValue = (value: OfflineCustomerState) => {
     setOfflineCustomer(value);
+    setOfflineCustomerErrors({});
   };
 
   return {
     form,
     items,
     offlineCustomer,
+    offlineCustomerErrors,
     errors,
     customerQuery,
     productQuery,

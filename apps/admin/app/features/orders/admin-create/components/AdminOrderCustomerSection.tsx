@@ -24,6 +24,7 @@ export function AdminOrderCustomerSection({
     isCustomerMenuOpen,
     isQuickCreateOpen,
     offlineCustomer,
+    offlineCustomerErrors,
     setCustomerQuery,
     setIsCustomerMenuOpen,
     setIsQuickCreateOpen,
@@ -182,6 +183,7 @@ export function AdminOrderCustomerSection({
             <QuickCreateCustomerDialog
               open={isQuickCreateOpen}
               value={offlineCustomer}
+              errors={offlineCustomerErrors}
               onOpenChange={setIsQuickCreateOpen}
               onChange={setOfflineCustomer}
               onSubmit={quickCreateCustomer}
