@@ -55,7 +55,7 @@ export function AdminOrderProductsSection({
                   <button
                     key={`${product.product_id}-${product.variant_id || 'base'}`}
                     type="button"
-                    className="grid min-w-[360px] cursor-pointer grid-cols-[44px_minmax(180px,1fr)_76px] items-center gap-3 px-3 py-2 text-left hover:bg-muted sm:min-w-0"
+                    className="grid min-w-[360px] w-full cursor-pointer grid-cols-[44px_minmax(180px,1fr)_76px] items-center gap-3 px-3 py-2 text-left hover:bg-muted sm:min-w-0 sm:grid-cols-[44px_minmax(0,1fr)_96px]"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => addProduct(product)}
                   >
