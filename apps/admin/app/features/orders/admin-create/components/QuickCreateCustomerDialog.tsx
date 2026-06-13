@@ -38,19 +38,19 @@ export function QuickCreateCustomerDialog({
         </DialogHeader>
         <div className="grid gap-4 md:grid-cols-2">
           <Field
-            label="Full name"
+            label="Full name *"
             value={value.full_name}
             placeholder="Jane Doe"
             onChange={(v) => setValue('full_name', v)}
           />
           <Field
-            label="Email"
+            label="Email *"
             value={value.email}
             placeholder="jane@example.com"
             onChange={(v) => setValue('email', v)}
           />
           <Field
-            label="Phone"
+            label="Phone *"
             value={value.phone}
             placeholder="+44 7000 000000"
             onChange={(v) => setValue('phone', v)}
@@ -71,17 +71,49 @@ export function QuickCreateCustomerDialog({
             </Select>
           </div>
           <Field
-            label="Address"
+            label="Address line 1 *"
             value={value.address}
             placeholder="1 Test Street"
             onChange={(v) => setValue('address', v)}
           />
           <Field
-            label="Postcode"
+            label="Address line 2"
+            value={value.address_line2}
+            placeholder="Apartment, suite, area"
+            onChange={(v) => setValue('address_line2', v)}
+          />
+          <Field
+            label="City *"
+            value={value.city}
+            placeholder="London"
+            onChange={(v) => setValue('city', v)}
+          />
+          <Field
+            label="Postcode *"
             value={value.postcode}
             placeholder="SW1A 1AA"
             onChange={(v) => setValue('postcode', v)}
           />
+          <Field
+            label="State"
+            value={value.state}
+            placeholder="England"
+            onChange={(v) => setValue('state', v)}
+          />
+          <Field
+            label="Country *"
+            value={value.country}
+            placeholder="United Kingdom"
+            onChange={(v) => setValue('country', v)}
+          />
+          <div className="md:col-span-2">
+            <Field
+              label="Shipping details"
+              value={value.shipping_address}
+              placeholder="Full delivery address or delivery instructions"
+              onChange={(v) => setValue('shipping_address', v)}
+            />
+          </div>
         </div>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

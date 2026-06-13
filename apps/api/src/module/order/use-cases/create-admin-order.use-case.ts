@@ -4,6 +4,8 @@ import {
   order_source,
   order_status,
   out_of_stock_action,
+  payment_method,
+  payment_status,
   tax_mode,
   type User,
 } from '@prisma/client';
@@ -124,6 +126,14 @@ export class CreateAdminOrderUseCase {
           total_amount: new Prisma.Decimal(totalAmount),
           note: dto.note?.trim() || null,
           out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
+          payments: {
+            create: {
+              status: payment_status.PENDING,
+              payment_method:
+                dto.payment_method ?? payment_method.CASH_ON_DELIVERY,
+              amount: new Prisma.Decimal(totalAmount),
+            },
+          },
           items: {
             create: itemSnapshots.map((item) => item.data),
           },

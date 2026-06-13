@@ -4,6 +4,7 @@ import {
   useOrderDetail,
   useOrderRefunds,
   useSendOrderConfirmationEmail,
+  useUpdateOrderPayment,
   useUpdateOrderStatus,
 } from '@/app/features/orders/hooks/useOrders';
 import { mapStockActionToDisplayText } from '@/app/views/orders/utils/mapping-stock-action';
@@ -13,17 +14,16 @@ import {
   useToast,
   type OrderItem,
   type OrderStatus,
+  type PaymentStatus,
 } from '@repo/shared';
-import { badgeVariants } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertCircle,
   ArrowLeft,
+  BanknoteIcon,
   Calendar,
   CheckCircle2,
   CreditCard,
@@ -40,7 +40,10 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { OrderStatusBadge, statusConfig } from '../../features/orders/components/OrderStatusBadge';
+import { useState } from 'react';
+import { ConfirmPaymentDialog } from '../../features/orders/components/ConfirmPaymentDialog';
+import { OrderProgressStepper } from '../../features/orders/components/OrderProgressStepper';
+import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
 import {
   getLatestPayment,
   getPaymentMethodLabel,
@@ -51,22 +54,40 @@ interface OrderDetailViewProps {
   order_code: string;
 }
 
-const STATUS_OPTIONS: OrderStatus[] = [
-  'PENDING',
-  'CONFIRMED',
-  'PROCESSING',
-  'SHIPPING',
-  'DELIVERED',
-  'CANCELLED',
-];
+const NEXT_STATUS_ACTION: Partial<
+  Record<OrderStatus, { status: OrderStatus; label: string; description: string }>
+> = {
+  PENDING: {
+    status: 'CONFIRMED',
+    label: 'Confirm order',
+    description: 'This confirms the order and keeps it ready for preparation.',
+  },
+  CONFIRMED: {
+    status: 'PROCESSING',
+    label: 'Prepare order',
+    description: 'Move this order into preparation.',
+  },
+  PROCESSING: {
+    status: 'SHIPPING',
+    label: 'Push to shipping',
+    description: 'Move this order to Shipping after checking items and customer information.',
+  },
+  SHIPPING: {
+    status: 'DELIVERED',
+    label: 'Mark delivered',
+    description: 'Mark this order as delivered.',
+  },
+};
 
 export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const { data: order, isLoading } = useOrderDetail(order_code);
   const { data: refunds = [] } = useOrderRefunds(order_code);
   const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const updateStatus = useUpdateOrderStatus();
+  const updatePayment = useUpdateOrderPayment();
   const sendConfirmationEmail = useSendOrderConfirmationEmail();
   const { success: toastSuccess, error: toastError } = useToast();
+  const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const customerEmail = order?.customer?.user?.email || order?.user?.email;
   const vatAmount = Number(order?.vat_amount ?? 0);
@@ -79,12 +100,29 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
     await printInvoice({ orderCode: order.order_code, scope: 'admin' });
   };
 
-  const handleStatusChange = async (newStatus: string) => {
+  const handleStatusChange = async (newStatus: OrderStatus) => {
     try {
-      await updateStatus.mutateAsync({ order_code, status: newStatus as OrderStatus });
+      await updateStatus.mutateAsync({ order_code, status: newStatus });
       toastSuccess('Order status updated successfully');
     } catch {
       toastError('Failed to update order status');
+    }
+  };
+
+  const handlePaymentStatusChange = async (paymentStatus: PaymentStatus) => {
+    try {
+      await updatePayment.mutateAsync({
+        order_code,
+        payload: {
+          payment_status: paymentStatus,
+          payment_method: latestPayment?.payment_method || 'CASH_ON_DELIVERY',
+          transaction_id: latestPayment?.transaction_id || null,
+          paid_at: paymentStatus === 'PAID' ? new Date().toISOString() : null,
+        },
+      });
+      toastSuccess('Payment status updated successfully');
+    } catch {
+      toastError('Failed to update payment status');
     }
   };
 
@@ -172,9 +210,33 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   const createRefundHref = `/order-refunds/create?order_code=${encodeURIComponent(
     order.order_code,
   )}`;
+  // Show confirm payment button for admin/COD orders with pending payment
+  const nextStatusAction = NEXT_STATUS_ACTION[order.status];
+  const canChangeFulfillment =
+    order.refund_status !== 'REFUNDED' &&
+    order.status !== 'CANCELLED' &&
+    order.status !== 'DELIVERED';
+  const canRunNextStatusAction =
+    Boolean(nextStatusAction) &&
+    canChangeFulfillment &&
+    (nextStatusAction?.status !== 'SHIPPING' || canMoveToShipping);
+  const canCancelOrder =
+    !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
+  const canConfirmPayment =
+    latestPayment?.status !== 'PAID' &&
+    latestPayment?.status !== 'REFUNDED' &&
+    latestPayment?.status !== 'PARTIALLY_REFUNDED';
+  const canMarkPaymentPending =
+    latestPayment?.status === 'PAID' || latestPayment?.status === 'FAILED';
+  const canMarkPaymentFailed = latestPayment?.status === 'PENDING' || !latestPayment;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-3 pb-20 sm:px-4 sm:space-y-8">
+    <div className="mx-auto max-w-7xl space-y-6 px-3  sm:px-4 sm:space-y-8">
+      <ConfirmPaymentDialog
+        orderCode={order_code}
+        open={confirmPaymentOpen}
+        onOpenChange={setConfirmPaymentOpen}
+      />
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
@@ -220,42 +282,70 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             )}
             Print Invoice
           </Button>
-          <div className="w-full sm:w-48">
-            <Select
-              defaultValue={order.status}
-              onValueChange={handleStatusChange}
-              disabled={updateStatus.isPending || order.refund_status === 'REFUNDED'}
-            >
-              <SelectTrigger
-                className={cn(
-                  'h-9 font-semibold transition-colors border shadow-sm rounded-full',
-                  badgeVariants({ variant: statusConfig[order.status]?.variant || 'default' }),
-                )}
-              >
-                <SelectValue placeholder="Update Status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((status) => (
-                  <SelectItem
-                    key={status}
-                    value={status}
-                    className="font-semibold text-xs tracking-wide"
-                  >
-                    {status}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {nextStatusAction ? (
+            <ConfirmDialog
+              title={`${nextStatusAction.label}?`}
+              description={nextStatusAction.description}
+              confirmText={nextStatusAction.label}
+              cancelText="Cancel"
+              variant="default"
+              onConfirm={() => handleStatusChange(nextStatusAction.status)}
+              trigger={
+                <Button
+                  size="lg"
+                  className="w-full rounded-full gap-2 font-semibold sm:w-auto"
+                  disabled={!canRunNextStatusAction || updateStatus.isPending}
+                >
+                  {updateStatus.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : nextStatusAction.status === 'SHIPPING' ? (
+                    <Truck className="h-4 w-4" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" />
+                  )}
+                  {nextStatusAction.label}
+                </Button>
+              }
+            />
+          ) : null}
+          {canCancelOrder ? (
+            <ConfirmDialog
+              title="Cancel order?"
+              description="This will cancel the order. Use this only when the order should no longer be fulfilled."
+              confirmText="Cancel order"
+              cancelText="Keep order"
+              variant="destructive"
+              onConfirm={() => handleStatusChange('CANCELLED')}
+              trigger={
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full rounded-full font-semibold text-rose-700 hover:text-rose-800 sm:w-auto"
+                  disabled={updateStatus.isPending}
+                >
+                  Cancel order
+                </Button>
+              }
+            />
+          ) : null}
         </div>
       </div>
+      {/* Order Progress Stepper */}
+      <OrderProgressStepper
+        status={order.status}
+        createdAt={String(order.created_at)}
+        confirmedAt={order.confirmed_at ? String(order.confirmed_at) : null}
+        shippedAt={order.shipped_at ? String(order.shipped_at) : null}
+        deliveredAt={order.delivered_at ? String(order.delivered_at) : null}
+        updatedAt={order.updated_at ? String(order.updated_at) : null}
+      />
       {/* */}
       <div className="grid xl:grid-cols-[1fr_0.5fr] grid-cols-1 gap-5">
         {/* Main Content (Order Items & Summary) */}
         <div className="space-y-6 lg:space-y-8">
           {/* Order Items */}
           <Card className="border-none shadow-xl shadow-gray-200/50 overflow-hidden rounded-2xl">
-            <CardHeader className="bg-muted/30 border-b py-4">
+            <CardHeader className="bg-gray-100 border-b py-4">
               <CardTitle className="text-xl font-semibold flex items-center gap-2 uppercase tracking-tight">
                 <Package className="h-4 w-4 text-primary" />
                 Order Items ({order.items?.length || 0})
@@ -435,28 +525,55 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                 </table>
               </div>
             </CardContent>
+            {/* Confirm Shipping Action */}
+            {canMoveToShipping && (
+              <div className="border-t bg-muted/20 px-6 py-4 flex items-center justify-end gap-3">
+                {readinessIssues.length > 0 && (
+                  <p className="text-xs text-muted-foreground mr-auto">{readinessIssues[0]}</p>
+                )}
+                <ConfirmDialog
+                  title="Confirm shipment?"
+                  description="The order will be moved to Shipping. Make sure all products have been packed."
+                  confirmText="Confirm shipment"
+                  cancelText="Cancel"
+                  variant="default"
+                  onConfirm={handleMarkAsShipping}
+                  trigger={
+                    <Button
+                      className="h-9 rounded-full gap-2 font-semibold text-xs uppercase bg-primary text-white hover:bg-primary/90 cursor-pointer"
+                      disabled={updateStatus.isPending}
+                    >
+                      {updateStatus.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Truck className="h-4 w-4" />
+                      )}
+                      Confirm shipment
+                    </Button>
+                  }
+                />
+              </div>
+            )}
           </Card>
 
-          {/* Payment Detail Details (Could be a summary card) */}
+          {/* Payment */}
           <Card className="border-none shadow-xl shadow-gray-200/50 rounded-2xl">
             <CardHeader className="border-b py-4">
-              <CardTitle className="text-xl font-semibold flex items-center gap-2 uppercase tracking-tight">
-                <CreditCard className="h-4 w-4 text-primary" />
-                Cost Breakdown
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-4 max-w-sm ml-auto">
-                <div className="flex justify-between text-sm items-center gap-4">
-                  <span className="text-muted-foreground font-medium">Payment Status</span>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="text-xl font-semibold flex items-center gap-2 uppercase tracking-tight">
+                  <CreditCard className="h-4 w-4 text-primary" />
+                  Payment
+                </CardTitle>
+                <div className="flex flex-wrap items-center gap-2">
                   <PaymentStatusBadge status={latestPayment?.status} />
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground font-medium">Payment Method</span>
-                  <span className="font-semibold">
+                  <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs font-semibold">
                     {getPaymentMethodLabel(latestPayment?.payment_method)}
                   </span>
                 </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="space-y-4 max-w-sm ml-auto">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground font-medium">Subtotal</span>
                   <span className="font-semibold tracking-widest text-sm">
@@ -496,6 +613,70 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
                 </div>
               </div>
             </CardContent>
+            <div className="border-t bg-muted/20 px-6 py-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-xs font-semibold text-gray-800">
+                    {latestPayment?.status === 'PAID'
+                      ? 'Payment received'
+                      : 'Payment requires attention'}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Update payment after receiving cash, bank transfer, or manual confirmation.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 sm:justify-end">
+                  {canConfirmPayment ? (
+                    <Button
+                      className="h-9 shrink-0 rounded-full gap-2 font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                      onClick={() => setConfirmPaymentOpen(true)}
+                      disabled={updatePayment.isPending}
+                    >
+                      <BanknoteIcon className="h-4 w-4" />
+                      Receive payment
+                    </Button>
+                  ) : null}
+                  {canMarkPaymentPending ? (
+                    <ConfirmDialog
+                      title="Mark payment as pending?"
+                      description="This will move the latest payment back to Pending without changing fulfillment status."
+                      confirmText="Mark pending"
+                      cancelText="Cancel"
+                      variant="default"
+                      onConfirm={() => handlePaymentStatusChange('PENDING')}
+                      trigger={
+                        <Button
+                          variant="outline"
+                          className="h-9 rounded-full font-semibold text-xs"
+                          disabled={updatePayment.isPending}
+                        >
+                          Mark pending
+                        </Button>
+                      }
+                    />
+                  ) : null}
+                  {canMarkPaymentFailed ? (
+                    <ConfirmDialog
+                      title="Mark payment as failed?"
+                      description="Use this when the latest manual payment attempt did not complete."
+                      confirmText="Mark failed"
+                      cancelText="Cancel"
+                      variant="destructive"
+                      onConfirm={() => handlePaymentStatusChange('FAILED')}
+                      trigger={
+                        <Button
+                          variant="outline"
+                          className="h-9 rounded-full border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 hover:text-rose-800"
+                          disabled={updatePayment.isPending}
+                        >
+                          Mark failed
+                        </Button>
+                      }
+                    />
+                  ) : null}
+                </div>
+              </div>
+            </div>
           </Card>
 
           <Card className="border-none shadow-xl shadow-gray-200/50 rounded-2xl">

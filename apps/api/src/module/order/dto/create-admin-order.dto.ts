@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -12,6 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { payment_method } from '@prisma/client';
 
 export class CreateAdminOrderItemDto {
   @IsUUID()
@@ -98,6 +100,10 @@ export class CreateAdminOrderDto {
   @IsNumber()
   @Min(0)
   shipping_fee = 0;
+
+  @IsOptional()
+  @IsEnum(payment_method)
+  payment_method: payment_method = payment_method.CASH_ON_DELIVERY;
 
   @IsOptional()
   @IsString()

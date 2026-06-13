@@ -1,0 +1,94 @@
+import { payment_method, payment_status } from '@prisma/client';
+import { NotFoundError } from 'app/common/response';
+import { UpdateOrderPaymentUseCase } from '../use-cases/update-order-payment.use-case';
+
+const tx = { tx: true };
+
+function buildRepository(overrides: Record<string, unknown> = {}) {
+  return {
+    transaction: jest.fn((callback) => callback(tx)),
+    findAdminOrderForPayment: jest.fn().mockResolvedValue({
+      id: 'order-id',
+      order_code: 'ORD-001',
+      total_amount: 52,
+      payments: [],
+    }),
+    createPayment: jest.fn().mockResolvedValue({ id: 'payment-id' }),
+    updatePayment: jest.fn(),
+    findAdminByCode: jest.fn().mockResolvedValue({ order_code: 'ORD-001' }),
+    ...overrides,
+  };
+}
+
+describe('UpdateOrderPaymentUseCase', () => {
+  it('creates a payment when the order has no payment yet', async () => {
+    const repository = buildRepository();
+    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+
+    await useCase.byCode('ORD-001', {
+      payment_status: payment_status.PAID,
+      payment_method: payment_method.CASH_ON_DELIVERY,
+      transaction_id: 'cash-001',
+      paid_at: '2026-06-13T10:00:00.000Z',
+    });
+
+    expect(repository.createPayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order_id: 'order-id',
+        status: payment_status.PAID,
+        payment_method: payment_method.CASH_ON_DELIVERY,
+        amount: 52,
+        transaction_id: 'cash-001',
+        paid_at: new Date('2026-06-13T10:00:00.000Z'),
+      }),
+      tx,
+    );
+    expect(repository.updatePayment).not.toHaveBeenCalled();
+  });
+
+  it('updates the latest payment when one already exists', async () => {
+    const repository = buildRepository({
+      findAdminOrderForPayment: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-001',
+        total_amount: 52,
+        payments: [
+          {
+            id: 'latest-payment-id',
+            payment_method: payment_method.BANK_TRANSFER,
+          },
+        ],
+      }),
+    });
+    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+
+    await useCase.byCode('ORD-001', {
+      payment_status: payment_status.FAILED,
+    });
+
+    expect(repository.updatePayment).toHaveBeenCalledWith(
+      'latest-payment-id',
+      expect.objectContaining({
+        status: payment_status.FAILED,
+        payment_method: payment_method.BANK_TRANSFER,
+        transaction_id: null,
+        paid_at: null,
+      }),
+      tx,
+    );
+    expect(repository.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing orders', async () => {
+    const repository = buildRepository({
+      findAdminOrderForPayment: jest.fn().mockResolvedValue(null),
+    });
+    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+
+    await expect(
+      useCase.byCode('ORD-404', {
+        payment_status: payment_status.PAID,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+});

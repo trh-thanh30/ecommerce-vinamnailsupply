@@ -1,8 +1,4 @@
-import type {
-  AdminOrderConfirmationState,
-  AdminOrderFormState,
-  OfflineCustomerState,
-} from './types';
+import type { AdminOrderFormState, OfflineCustomerState } from './types';
 
 export const BLANK_ADMIN_ORDER_FORM: AdminOrderFormState = {
   customer_id: '',
@@ -21,6 +17,7 @@ export const BLANK_ADMIN_ORDER_FORM: AdminOrderFormState = {
   save_address: true,
   discount_amount: 0,
   shipping_fee: 0,
+  payment_method: 'CASH_ON_DELIVERY',
   note: '',
 };
 
@@ -29,15 +26,13 @@ export const BLANK_OFFLINE_CUSTOMER: OfflineCustomerState = {
   full_name: '',
   phone: '',
   address: '',
+  address_line2: '',
+  city: '',
+  state: '',
+  country: 'United Kingdom',
   postcode: '',
+  shipping_address: '',
   customer_tier: 'MEMBER',
 };
 
 export const ADMIN_ORDER_SUGGESTION_STALE_TIME_MS = 30 * 1000;
-
-export const BLANK_ADMIN_ORDER_CONFIRMATION: AdminOrderConfirmationState = {
-  order_status: 'CONFIRMED',
-  payment_status: 'PENDING',
-  payment_method: 'CASH_ON_DELIVERY',
-  transaction_id: '',
-};

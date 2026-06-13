@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { order_status, type User } from '@prisma/client';
 import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
 import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
+import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
 import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
 import { CreateAdminOrderUseCase } from './use-cases/create-admin-order.use-case';
 import { GetAdminOrderUseCase } from './use-cases/get-admin-order.use-case';
@@ -10,6 +11,7 @@ import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
 import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order-customers.use-case';
 import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
+import { UpdateOrderPaymentUseCase } from './use-cases/update-order-payment.use-case';
 import { OrderNotificationService } from './order-notification.service';
 import { NotFoundError } from 'app/common/response';
 
@@ -23,6 +25,7 @@ export class OrderAdminService {
     private readonly orderNotificationService: OrderNotificationService,
     private readonly createAdminOrderUseCase: CreateAdminOrderUseCase,
     private readonly confirmAdminOrderUseCase: ConfirmAdminOrderUseCase,
+    private readonly updateOrderPaymentUseCase: UpdateOrderPaymentUseCase,
     private readonly searchAdminOrderCustomersUseCase: SearchAdminOrderCustomersUseCase,
     private readonly searchAdminOrderProductsUseCase: SearchAdminOrderProductsUseCase,
   ) {}
@@ -66,6 +69,10 @@ export class OrderAdminService {
 
   updateStatusByCode(orderCode: string, status: order_status) {
     return this.updateOrderStatusUseCase.byCode(orderCode, status);
+  }
+
+  updatePaymentByCode(orderCode: string, dto: UpdateOrderPaymentDto) {
+    return this.updateOrderPaymentUseCase.byCode(orderCode, dto);
   }
 
   getStats() {

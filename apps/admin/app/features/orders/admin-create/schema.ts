@@ -13,6 +13,7 @@ export const createAdminOrderSchema = z.object({
   postal_code: z.string().trim().min(1, 'Postal code is required'),
   discount_amount: z.coerce.number().min(0),
   shipping_fee: z.coerce.number().min(0),
+  payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY']),
   items: z
     .array(
       z.object({
@@ -22,18 +23,4 @@ export const createAdminOrderSchema = z.object({
       }),
     )
     .min(1, 'Please add at least one product'),
-});
-
-export const confirmAdminOrderSchema = z.object({
-  order_status: z.enum([
-    'PENDING',
-    'CONFIRMED',
-    'PROCESSING',
-    'SHIPPING',
-    'DELIVERED',
-    'CANCELLED',
-  ]),
-  payment_status: z.enum(['PENDING', 'PAID', 'FAILED', 'PARTIALLY_REFUNDED', 'REFUNDED']),
-  payment_method: z.enum(['STRIPE', 'PAYPAL', 'BANK_TRANSFER', 'CASH_ON_DELIVERY']),
-  transaction_id: z.string().optional(),
 });

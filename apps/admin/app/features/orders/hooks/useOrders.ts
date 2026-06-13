@@ -4,6 +4,7 @@ import {
   orderKeys,
   type ConfirmAdminOrderPayload,
   type CreateAdminOrderPayload,
+  type UpdateOrderPaymentPayload,
 } from '../api/order.api';
 import { type OrderQueryParams, type OrderRefundQueryParams, type OrderStatus } from '@repo/shared';
 import { useRef } from 'react';
@@ -116,6 +117,25 @@ export const useUpdateOrderStatus = () => {
       // Invalidate both list and specific details context
       queryClient.invalidateQueries({ queryKey: orderKeys.all });
       queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
+    },
+  });
+};
+
+export const useUpdateOrderPayment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      order_code,
+      payload,
+    }: {
+      order_code: string;
+      payload: UpdateOrderPaymentPayload;
+    }) => orderApi.updatePayment(order_code, payload),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
+      queryClient.setQueryData(orderKeys.detail(order.order_code), order);
     },
   });
 };

@@ -1,4 +1,11 @@
-import { Prisma, order_source, order_status, tax_mode } from '@prisma/client';
+import {
+  Prisma,
+  order_source,
+  order_status,
+  payment_method,
+  payment_status,
+  tax_mode,
+} from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { CreateAdminOrderUseCase } from '../use-cases/create-admin-order.use-case';
 
@@ -22,6 +29,7 @@ function buildDto(overrides: Record<string, unknown> = {}) {
     postal_code: 'SW1A 1AA',
     discount_amount: 10,
     shipping_fee: 5,
+    payment_method: payment_method.STRIPE,
     note: 'Internal note',
     items: [
       {
@@ -72,7 +80,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
 }
 
 describe('CreateAdminOrderUseCase', () => {
-  it('creates a real pending admin order without payment or inventory side effects', async () => {
+  it('creates a real pending admin order with a pending payment snapshot and no inventory side effects', async () => {
     const repository = buildRepository();
     const generateOrderCodeUseCase = {
       generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-001'),
@@ -107,7 +115,13 @@ describe('CreateAdminOrderUseCase', () => {
     );
 
     const data = repository.create.mock.calls[0][0];
-    expect(data).not.toHaveProperty('payments');
+    expect(data.payments.create).toEqual(
+      expect.objectContaining({
+        status: payment_status.PENDING,
+        payment_method: payment_method.STRIPE,
+      }),
+    );
+    expect(data.payments.create.amount.toString()).toBe('235');
     expect(data.subtotal.toString()).toBe('240');
     expect(data.discount_amount.toString()).toBe('10');
     expect(data.shipping_fee.toString()).toBe('5');

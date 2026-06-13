@@ -124,7 +124,11 @@ export class OrderRepository {
       orderBy: { updated_at: 'desc' },
       include: {
         user: { select: { full_name: true } },
+        _count: {
+          select: { addresses: true },
+        },
         addresses: {
+          where: { is_default: true },
           orderBy: [{ is_default: 'desc' }, { created_at: 'desc' }],
           take: 1,
         },
@@ -346,10 +350,22 @@ export class OrderRepository {
     orderCode: string,
     client: DbClient = this.prisma,
   ) {
-    return client.order.findUnique({
+    return client.order.findFirst({
       where: { order_code: orderCode, source: order_source.ADMIN },
       include: {
         items: true,
+        payments: {
+          orderBy: { created_at: 'desc' },
+          take: 1,
+        },
+      },
+    });
+  }
+
+  findAdminOrderForPayment(orderCode: string, client: DbClient = this.prisma) {
+    return client.order.findUnique({
+      where: { order_code: orderCode },
+      include: {
         payments: {
           orderBy: { created_at: 'desc' },
           take: 1,

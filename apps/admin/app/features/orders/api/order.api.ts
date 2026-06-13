@@ -65,6 +65,7 @@ export interface CreateAdminOrderPayload {
   state?: string | null;
   country: string;
   postal_code: string;
+  payment_method: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
   discount_amount: number;
   shipping_fee: number;
   note?: string | null;
@@ -85,6 +86,13 @@ export interface ConfirmAdminOrderPayload {
   notify_customer?: boolean;
 }
 
+export interface UpdateOrderPaymentPayload {
+  payment_status: PaymentStatus;
+  payment_method?: PaymentMethod;
+  transaction_id?: string | null;
+  paid_at?: string | null;
+}
+
 export interface AdminOrderCustomerSuggestion {
   id: string;
   name: string;
@@ -92,15 +100,8 @@ export interface AdminOrderCustomerSuggestion {
   phone?: string | null;
   customer_tier: 'MEMBER' | 'WHOLESALE';
   is_offline: boolean;
-  address_id?: string | null;
-  address: string;
-  postcode: string;
-  address_line1: string;
-  address_line2?: string | null;
-  city: string;
-  state?: string | null;
-  country: string;
-  postal_code: string;
+  address_count: number;
+  default_address_summary: string;
 }
 
 export interface AdminOrderProductSuggestion {
@@ -178,6 +179,14 @@ export const orderApi = {
     const { data } = await http.patch<{ data: Order }>(`/order/admin/${order_code}/status`, {
       status,
     });
+    return data.data;
+  },
+
+  updatePayment: async (order_code: string, payload: UpdateOrderPaymentPayload): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${order_code}/payment`,
+      payload,
+    );
     return data.data;
   },
 

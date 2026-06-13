@@ -24,9 +24,29 @@ export class CreateOfflineCustomerDto {
   @IsNotEmpty()
   address: string;
 
+  @IsOptional()
+  @IsString()
+  address_line2?: string | null;
+
+  @IsString()
+  @IsNotEmpty()
+  city: string;
+
+  @IsOptional()
+  @IsString()
+  state?: string | null;
+
+  @IsString()
+  @IsNotEmpty()
+  country: string;
+
   @IsString()
   @IsNotEmpty()
   postcode: string;
+
+  @IsOptional()
+  @IsString()
+  shipping_address?: string | null;
 
   @IsOptional()
   @IsEnum(customer_tier)

@@ -1,14 +1,20 @@
-import type {
-  ConfirmAdminOrderPayload,
-  CreateAdminOrderPayload,
-} from '@/app/features/orders/api/order.api';
+import type { CreateAdminOrderPayload } from '@/app/features/orders/api/order.api';
 import { ApiError } from '@repo/shared';
-import type {
-  AdminOrderConfirmationState,
-  AdminOrderCreateErrors,
-  AdminOrderFormState,
-  DraftItem,
-} from './types';
+import type { AdminOrderCreateErrors, AdminOrderFormState, DraftItem } from './types';
+
+const REQUIRED_SHIPPING_ADDRESS_FIELDS: Array<{
+  key: keyof Pick<
+    AdminOrderFormState,
+    'address_line1' | 'city' | 'postal_code' | 'country' | 'shipping_address'
+  >;
+  label: string;
+}> = [
+  { key: 'address_line1', label: 'Address line 1' },
+  { key: 'city', label: 'City' },
+  { key: 'postal_code', label: 'Postcode' },
+  { key: 'country', label: 'Country' },
+  { key: 'shipping_address', label: 'Shipping details' },
+];
 
 export function money(value: number) {
   return new Intl.NumberFormat('en-GB', {
@@ -36,6 +42,12 @@ export function mapValidationErrors(
   }, {});
 }
 
+export function getMissingShippingAddressFields(form: AdminOrderFormState) {
+  return REQUIRED_SHIPPING_ADDRESS_FIELDS.filter(({ key }) => !String(form[key] || '').trim()).map(
+    ({ label }) => label,
+  );
+}
+
 export function buildCreateAdminOrderPayload(
   form: AdminOrderFormState,
   items: DraftItem[],
@@ -52,17 +64,5 @@ export function buildCreateAdminOrderPayload(
       quantity: item.quantity,
       unit_price: item.unit_price,
     })),
-  };
-}
-
-export function buildConfirmAdminOrderPayload(
-  confirmation: AdminOrderConfirmationState,
-): ConfirmAdminOrderPayload {
-  return {
-    order_status: confirmation.order_status,
-    payment_status: confirmation.payment_status,
-    payment_method: confirmation.payment_method,
-    transaction_id: confirmation.transaction_id.trim() || undefined,
-    paid_at: confirmation.payment_status === 'PAID' ? new Date().toISOString() : undefined,
   };
 }

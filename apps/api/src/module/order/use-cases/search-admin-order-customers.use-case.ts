@@ -23,7 +23,20 @@ export class SearchAdminOrderCustomersUseCase {
     );
 
     return customers.map((customer) => {
-      const address = customer.addresses[0];
+      const defaultAddress = customer.addresses.find(
+        (address) => address.is_default,
+      );
+      const defaultAddressSummary = defaultAddress
+        ? [
+            defaultAddress.address_line1,
+            defaultAddress.address_line2,
+            defaultAddress.city,
+            defaultAddress.state,
+            defaultAddress.country,
+          ]
+            .filter(Boolean)
+            .join(', ')
+        : '';
 
       return {
         id: customer.id,
@@ -32,25 +45,8 @@ export class SearchAdminOrderCustomersUseCase {
         phone: customer.phone,
         customer_tier: customer.customer_tier,
         is_offline: !customer.user_id,
-        address_id: address?.id ?? null,
-        address: address
-          ? [
-              address.address_line1,
-              address.address_line2,
-              address.city,
-              address.state,
-              address.country,
-            ]
-              .filter(Boolean)
-              .join(', ')
-          : '',
-        postcode: address?.postal_code ?? '',
-        address_line1: address?.address_line1 ?? '',
-        address_line2: address?.address_line2 ?? null,
-        city: address?.city ?? '',
-        state: address?.state ?? null,
-        country: address?.country ?? 'United Kingdom',
-        postal_code: address?.postal_code ?? '',
+        address_count: customer._count.addresses,
+        default_address_summary: defaultAddressSummary,
       };
     });
   }

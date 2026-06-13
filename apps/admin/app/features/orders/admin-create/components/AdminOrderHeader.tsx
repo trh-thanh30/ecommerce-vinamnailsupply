@@ -19,7 +19,12 @@ export function AdminOrderHeader({ controller }: { controller: AdminOrderCreateF
           </p>
         </div>
       </div>
-      <Button className="gap-2" disabled={controller.isSubmitting} onClick={controller.submit}>
+      <Button
+        className="gap-2 px-6 cursor-pointer"
+        size={'lg'}
+        disabled={controller.isSubmitting}
+        onClick={controller.submit}
+      >
         {controller.isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         Create Order
       </Button>

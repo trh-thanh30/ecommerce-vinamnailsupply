@@ -47,7 +47,7 @@ export function SearchBox({
 
 export function SuggestionMenu({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute left-0 right-0 z-50 mt-1 max-h-72 overflow-auto rounded-md border bg-background shadow-lg">
+    <div className="absolute left-0 right-0 z-50  max-h-72 overflow-auto rounded-md border bg-background shadow-lg">
       {children}
     </div>
   );

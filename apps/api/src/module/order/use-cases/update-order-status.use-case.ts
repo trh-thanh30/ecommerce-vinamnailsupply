@@ -1,5 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { order_status } from '@prisma/client';
+import { order_source, order_status } from '@prisma/client';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
 import {
@@ -34,7 +34,10 @@ export class UpdateOrderStatusUseCase {
         tx,
       );
 
-      if (order.status !== order_status.DELIVERED) {
+      if (
+        order.source !== order_source.ADMIN &&
+        order.status !== order_status.DELIVERED
+      ) {
         await this.incrementSoldCountUseCase.execute(
           updatedOrder.id,
           status,
@@ -70,7 +73,10 @@ export class UpdateOrderStatusUseCase {
         tx,
       );
 
-      if (order.status !== order_status.DELIVERED) {
+      if (
+        order.source !== order_source.ADMIN &&
+        order.status !== order_status.DELIVERED
+      ) {
         await this.incrementSoldCountUseCase.execute(
           updatedOrder.id,
           status,

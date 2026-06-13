@@ -23,6 +23,7 @@ import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-
 import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order-customers.use-case';
 import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
+import { UpdateOrderPaymentUseCase } from './use-cases/update-order-payment.use-case';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-ca
     ListAdminOrdersUseCase,
     GetAdminOrderUseCase,
     UpdateOrderStatusUseCase,
+    UpdateOrderPaymentUseCase,
     GetOrderStatsUseCase,
     IncrementSoldCountForCompletedOrderUseCase,
   ],

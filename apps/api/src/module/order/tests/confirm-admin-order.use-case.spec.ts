@@ -1,0 +1,162 @@
+import {
+  Prisma,
+  order_status,
+  payment_method,
+  payment_status,
+} from '@prisma/client';
+import { BadRequestError } from 'app/common/response';
+import { ConfirmAdminOrderUseCase } from '../use-cases/confirm-admin-order.use-case';
+
+const tx = { tx: true };
+
+function buildOrder(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'order-id',
+    order_code: 'ORD-ADMIN-001',
+    status: order_status.CONFIRMED,
+    created_by_id: 'staff-id',
+    total_amount: new Prisma.Decimal(100),
+    payments: [],
+    items: [
+      {
+        id: 'item-id',
+        product_id: 'product-id',
+        variant_id: null,
+        combo_id: null,
+        name: 'Desk',
+        quantity: 2,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function buildRepository(overrides: Record<string, unknown> = {}) {
+  return {
+    transaction: jest.fn((callback) => callback(tx)),
+    findAdminOrderForConfirmation: jest.fn().mockResolvedValue(buildOrder()),
+    createPayment: jest.fn(),
+    updatePayment: jest.fn(),
+    updateByCode: jest.fn(),
+    findAdminByCode: jest
+      .fn()
+      .mockResolvedValue({ order_code: 'ORD-ADMIN-001' }),
+    findInventoryForOrderItem: jest.fn().mockResolvedValue({
+      id: 'inventory-id',
+      product_id: 'product-id',
+      variant_id: null,
+      quantity: 10,
+      is_tracking: true,
+    }),
+    decrementInventoryQuantity: jest.fn().mockResolvedValue({
+      id: 'inventory-id',
+      product_id: 'product-id',
+      variant_id: null,
+      quantity: 8,
+    }),
+    decrementProductQuantity: jest.fn(),
+    decrementVariantQuantity: jest.fn(),
+    createInventoryLog: jest.fn(),
+    incrementProductSoldCount: jest.fn(),
+    incrementComboSoldCount: jest.fn(),
+    ...overrides,
+  };
+}
+
+describe('ConfirmAdminOrderUseCase', () => {
+  it('confirms payment and processes stock when moving into processing', async () => {
+    const repository = buildRepository();
+    const useCase = new ConfirmAdminOrderUseCase(repository as any);
+
+    await useCase.execute('ORD-ADMIN-001', {
+      order_status: order_status.PROCESSING,
+      payment_status: payment_status.PAID,
+      payment_method: payment_method.BANK_TRANSFER,
+    });
+
+    expect(repository.createPayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order_id: 'order-id',
+        status: payment_status.PAID,
+        payment_method: payment_method.BANK_TRANSFER,
+      }),
+      tx,
+    );
+    expect(repository.decrementInventoryQuantity).toHaveBeenCalledWith(
+      'inventory-id',
+      2,
+      tx,
+    );
+    expect(repository.decrementProductQuantity).toHaveBeenCalledWith(
+      'product-id',
+      2,
+      tx,
+    );
+    expect(repository.createInventoryLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inventory_id: 'inventory-id',
+        quantity: -2,
+        before_qty: 10,
+        after_qty: 8,
+      }),
+      tx,
+    );
+    expect(repository.incrementProductSoldCount).toHaveBeenCalledWith(
+      'product-id',
+      2,
+      tx,
+    );
+    expect(repository.updateByCode).toHaveBeenCalledWith(
+      'ORD-ADMIN-001',
+      expect.objectContaining({ status: order_status.PROCESSING }),
+      tx,
+    );
+  });
+
+  it('does not process stock again for orders already past processing', async () => {
+    const repository = buildRepository({
+      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+        buildOrder({
+          status: order_status.PROCESSING,
+          payments: [{ id: 'payment-id' }],
+        }),
+      ),
+    });
+    const useCase = new ConfirmAdminOrderUseCase(repository as any);
+
+    await useCase.execute('ORD-ADMIN-001', {
+      order_status: order_status.SHIPPING,
+      payment_status: payment_status.PAID,
+      payment_method: payment_method.CASH_ON_DELIVERY,
+    });
+
+    expect(repository.updatePayment).toHaveBeenCalledWith(
+      'payment-id',
+      expect.objectContaining({ status: payment_status.PAID }),
+      tx,
+    );
+    expect(repository.decrementInventoryQuantity).not.toHaveBeenCalled();
+    expect(repository.incrementProductSoldCount).not.toHaveBeenCalled();
+  });
+
+  it('rejects processing when tracked inventory is insufficient', async () => {
+    const repository = buildRepository({
+      findInventoryForOrderItem: jest.fn().mockResolvedValue({
+        id: 'inventory-id',
+        product_id: 'product-id',
+        variant_id: null,
+        quantity: 1,
+        is_tracking: true,
+      }),
+    });
+    const useCase = new ConfirmAdminOrderUseCase(repository as any);
+
+    await expect(
+      useCase.execute('ORD-ADMIN-001', {
+        order_status: order_status.PROCESSING,
+        payment_status: payment_status.PENDING,
+        payment_method: payment_method.CASH_ON_DELIVERY,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+  });
+});

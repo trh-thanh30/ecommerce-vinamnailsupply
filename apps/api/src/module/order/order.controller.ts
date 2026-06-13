@@ -31,6 +31,7 @@ import { OrderInvoiceService } from './order-invoice.service';
 import { OrderService } from './order.service';
 import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
 import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
+import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
 
 @Controller('order')
 export class OrderController {
@@ -148,6 +149,15 @@ export class OrderController {
     @Body('status') status: order_status,
   ) {
     return this.orderAdminService.updateStatusByCode(order_code, status);
+  }
+
+  @Patch('admin/:order_code/payment')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async updatePayment(
+    @Param('order_code') order_code: string,
+    @Body() dto: UpdateOrderPaymentDto,
+  ) {
+    return this.orderAdminService.updatePaymentByCode(order_code, dto);
   }
 
   @Post('admin/:order_code/send-confirmation-email')
