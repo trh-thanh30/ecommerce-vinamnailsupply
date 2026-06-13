@@ -17,6 +17,7 @@ import {
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
 import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BLANK_ADMIN_ORDER_FORM, BLANK_OFFLINE_CUSTOMER } from './constants';
@@ -54,6 +55,7 @@ function formatOfflineShippingAddress(customer: OfflineCustomerState) {
 
 export function useAdminOrderCreateForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const toast = useToast();
   const createOrder = useCreateAdminOrder();
   const [form, setForm] = useState<AdminOrderFormState>(BLANK_ADMIN_ORDER_FORM);
@@ -63,6 +65,7 @@ export function useAdminOrderCreateForm() {
   const [isCustomerMenuOpen, setIsCustomerMenuOpen] = useState(false);
   const [isProductMenuOpen, setIsProductMenuOpen] = useState(false);
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
+  const [isApplyingCustomer, setIsApplyingCustomer] = useState(false);
   const [offlineCustomer, setOfflineCustomer] = useState(BLANK_OFFLINE_CUSTOMER);
   const [offlineCustomerErrors, setOfflineCustomerErrors] = useState<OfflineCustomerErrors>({});
   const [errors, setErrors] = useState<AdminOrderCreateErrors>({});
@@ -85,6 +88,10 @@ export function useAdminOrderCreateForm() {
     [items],
   );
   const grandTotal = Math.max(0, subtotal - form.discount_amount + form.shipping_fee);
+  const isCustomerHydrating =
+    Boolean(form.customer_id) &&
+    customerDetail.isFetching &&
+    autoAppliedAddressCustomerRef.current !== form.customer_id;
 
   const setFormValue = <Key extends keyof AdminOrderFormState>(
     key: Key,
@@ -125,28 +132,81 @@ export function useAdminOrderCreateForm() {
     }));
   };
 
-  const applyCustomer = (customer: AdminOrderCustomerSuggestion) => {
-    setForm((current) => ({
-      ...current,
-      customer_id: customer.id,
-      receiver_name: customer.name,
-      email: customer.email,
-      receiver_phone: customer.phone || '',
-      address_id: '',
-      shipping_address: '',
-      zip_code: '',
-      address_line1: '',
-      address_line2: '',
-      city: '',
-      state: '',
-      country: 'United Kingdom',
-      postal_code: '',
-      save_address: false,
-    }));
+  const applyCustomer = async (customer: AdminOrderCustomerSuggestion) => {
     setCustomerQuery(customer.name);
     setIsCustomerMenuOpen(false);
+    setIsApplyingCustomer(true);
     autoAppliedAddressCustomerRef.current = null;
-    setErrors({});
+
+    try {
+      const customerDetailData = await queryClient.fetchQuery({
+        queryKey: customerKeys.detail(customer.id),
+        queryFn: () => customerApi.getById(customer.id),
+        staleTime: 0,
+      });
+      const defaultAddress = selectPreferredCustomerAddress(customerDetailData.addresses);
+      const addressSnapshot = defaultAddress
+        ? {
+            address_id: defaultAddress.id,
+            receiver_name: defaultAddress.receiver_name || customer.name,
+            email: defaultAddress.email || customer.email,
+            receiver_phone: defaultAddress.phone || customer.phone || '',
+            shipping_address: defaultAddress.note || formatCustomerAddress(defaultAddress),
+            zip_code: defaultAddress.postal_code,
+            address_line1: defaultAddress.address_line1,
+            address_line2: defaultAddress.address_line2 || '',
+            city: defaultAddress.city,
+            state: defaultAddress.state || '',
+            country: defaultAddress.country || 'United Kingdom',
+            postal_code: defaultAddress.postal_code,
+            save_address: false,
+          }
+        : {
+            address_id: '',
+            receiver_name: customer.name,
+            email: customer.email,
+            receiver_phone: customer.phone || '',
+            shipping_address: '',
+            zip_code: '',
+            address_line1: '',
+            address_line2: '',
+            city: '',
+            state: '',
+            country: 'United Kingdom',
+            postal_code: '',
+            save_address: false,
+          };
+
+      setForm((current) => ({
+        ...current,
+        customer_id: customer.id,
+        ...addressSnapshot,
+      }));
+      autoAppliedAddressCustomerRef.current = customer.id;
+      setErrors({});
+    } catch (error) {
+      setForm((current) => ({
+        ...current,
+        customer_id: customer.id,
+        receiver_name: customer.name,
+        email: customer.email,
+        receiver_phone: customer.phone || '',
+        address_id: '',
+        shipping_address: '',
+        zip_code: '',
+        address_line1: '',
+        address_line2: '',
+        city: '',
+        state: '',
+        country: 'United Kingdom',
+        postal_code: '',
+        save_address: false,
+      }));
+      setErrors({});
+      toast.error(errorMessage(error, 'Failed to load customer details'));
+    } finally {
+      setIsApplyingCustomer(false);
+    }
   };
 
   const clearCustomer = () => {
@@ -324,9 +384,11 @@ export function useAdminOrderCreateForm() {
     isCustomerMenuOpen,
     isProductMenuOpen,
     isQuickCreateOpen,
+    isApplyingCustomer,
     customerSuggestions,
     productSuggestions,
     customerDetail,
+    isCustomerHydrating,
     subtotal,
     grandTotal,
     isSubmitting: createOrder.isPending,
