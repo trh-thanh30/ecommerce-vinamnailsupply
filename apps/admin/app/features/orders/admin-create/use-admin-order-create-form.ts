@@ -12,6 +12,7 @@ import type {
 import {
   useAdminOrderCustomerSuggestions,
   useAdminOrderProductSuggestions,
+  useCalculateAdminOrderShipping,
   useCreateAdminOrder,
 } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
@@ -28,11 +29,15 @@ import type {
   DraftItem,
   OfflineCustomerErrors,
   OfflineCustomerState,
+  ShippingFeeSource,
+  ShippingQuoteState,
 } from './types';
 import {
+  buildAdminOrderShippingQuotePayload,
   buildCreateAdminOrderPayload,
   createDraftItemKey,
   errorMessage,
+  getMissingShippingAddressFields,
   mapValidationErrors,
   validationSummary,
 } from './utils';
@@ -58,8 +63,11 @@ export function useAdminOrderCreateForm() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const createOrder = useCreateAdminOrder();
+  const calculateShippingQuote = useCalculateAdminOrderShipping();
   const [form, setForm] = useState<AdminOrderFormState>(BLANK_ADMIN_ORDER_FORM);
   const [items, setItems] = useState<DraftItem[]>([]);
+  const [shippingQuote, setShippingQuote] = useState<ShippingQuoteState>(null);
+  const [shippingFeeSource, setShippingFeeSource] = useState<ShippingFeeSource>(null);
   const [customerQuery, setCustomerQuery] = useState('');
   const [productQuery, setProductQuery] = useState('');
   const [isCustomerMenuOpen, setIsCustomerMenuOpen] = useState(false);
@@ -98,6 +106,26 @@ export function useAdminOrderCreateForm() {
     value: AdminOrderFormState[Key],
   ) => {
     setForm((current) => ({ ...current, [key]: value }));
+    if (key === 'shipping_fee' && shippingFeeSource === 'calculated') {
+      setShippingFeeSource('manual');
+    }
+    if (
+      [
+        'address_line1',
+        'address_line2',
+        'city',
+        'state',
+        'country',
+        'postal_code',
+        'zip_code',
+        'shipping_address',
+      ].includes(key)
+    ) {
+      setShippingQuote(null);
+      if (shippingFeeSource === 'calculated') {
+        setShippingFeeSource('manual');
+      }
+    }
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
 
@@ -120,6 +148,8 @@ export function useAdminOrderCreateForm() {
       postal_code: address.postal_code,
       save_address: shouldSaveAddress,
     }));
+    setShippingQuote(null);
+    setShippingFeeSource(null);
     setErrors((current) => ({
       ...current,
       address_id: undefined,
@@ -182,6 +212,8 @@ export function useAdminOrderCreateForm() {
         customer_id: customer.id,
         ...addressSnapshot,
       }));
+      setShippingQuote(null);
+      setShippingFeeSource(null);
       autoAppliedAddressCustomerRef.current = customer.id;
       setErrors({});
     } catch (error) {
@@ -202,6 +234,8 @@ export function useAdminOrderCreateForm() {
         postal_code: '',
         save_address: false,
       }));
+      setShippingQuote(null);
+      setShippingFeeSource(null);
       setErrors({});
       toast.error(errorMessage(error, 'Failed to load customer details'));
     } finally {
@@ -228,6 +262,8 @@ export function useAdminOrderCreateForm() {
       save_address: false,
     }));
     setCustomerQuery('');
+    setShippingQuote(null);
+    setShippingFeeSource(null);
     autoAppliedAddressCustomerRef.current = null;
     setErrors({});
   };
@@ -276,15 +312,56 @@ export function useAdminOrderCreateForm() {
     });
     setProductQuery('');
     setIsProductMenuOpen(false);
+    setShippingQuote(null);
+    if (shippingFeeSource === 'calculated') {
+      setShippingFeeSource('manual');
+    }
     setErrors((current) => ({ ...current, items: undefined }));
   };
 
   const updateItem = (key: string, patch: Partial<Pick<DraftItem, 'quantity' | 'unit_price'>>) => {
     setItems((current) => current.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+    setShippingQuote(null);
+    if (shippingFeeSource === 'calculated') {
+      setShippingFeeSource('manual');
+    }
   };
 
   const removeItem = (key: string) => {
     setItems((current) => current.filter((item) => item.key !== key));
+    setShippingQuote(null);
+    if (shippingFeeSource === 'calculated') {
+      setShippingFeeSource('manual');
+    }
+  };
+
+  const calculateShipping = async () => {
+    if (!items.length) {
+      toast.error('Please add at least one product before calculating shipping');
+      return;
+    }
+
+    const missingFields = getMissingShippingAddressFields(form).filter(
+      (field) => field !== 'Shipping details',
+    );
+
+    if (missingFields.length > 0) {
+      toast.error(`Complete shipping address first: ${missingFields.join(', ')}`);
+      return;
+    }
+
+    try {
+      const quote = await calculateShippingQuote.mutateAsync(
+        buildAdminOrderShippingQuotePayload(form, items),
+      );
+
+      setShippingQuote(quote);
+      setShippingFeeSource('calculated');
+      setForm((current) => ({ ...current, shipping_fee: quote.shipping_fee }));
+      toast.success('Shipping fee calculated');
+    } catch (error) {
+      toast.error(errorMessage(error, 'Failed to calculate shipping'));
+    }
   };
 
   const quickCreateCustomer = async () => {
@@ -392,6 +469,9 @@ export function useAdminOrderCreateForm() {
     subtotal,
     grandTotal,
     isSubmitting: createOrder.isPending,
+    isCalculatingShipping: calculateShippingQuote.isPending,
+    shippingQuote,
+    shippingFeeSource,
     setFormValue,
     setOfflineCustomer: setOfflineCustomerValue,
     setCustomerQuery,
@@ -405,6 +485,7 @@ export function useAdminOrderCreateForm() {
     addProduct,
     updateItem,
     removeItem,
+    calculateShipping,
     quickCreateCustomer,
     submit,
   };

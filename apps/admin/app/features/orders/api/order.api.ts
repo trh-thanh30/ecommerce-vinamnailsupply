@@ -77,6 +77,29 @@ export interface CreateAdminOrderPayload {
   }>;
 }
 
+export interface AdminOrderShippingQuotePayload {
+  address_line1: string;
+  city: string;
+  postal_code: string;
+  country: string;
+  shipping_address?: string | null;
+  items: Array<{
+    product_id: string;
+    variant_id?: string | null;
+    quantity: number;
+    unit_price: number;
+  }>;
+}
+
+export interface AdminOrderShippingQuote {
+  shipping_fee: number;
+  currency: 'GBP';
+  method: string;
+  source: 'CALCULATED';
+  breakdown: Array<{ label: string; amount: number }>;
+  warnings: string[];
+}
+
 export interface ConfirmAdminOrderPayload {
   order_status: OrderStatus;
   payment_status: PaymentStatus;
@@ -134,6 +157,16 @@ export const orderApi = {
 
   createAdmin: async (payload: CreateAdminOrderPayload): Promise<Order> => {
     const { data } = await http.post<{ data: Order }>('/order/admin', payload);
+    return data.data;
+  },
+
+  calculateAdminShipping: async (
+    payload: AdminOrderShippingQuotePayload,
+  ): Promise<AdminOrderShippingQuote> => {
+    const { data } = await http.post<{ data: AdminOrderShippingQuote }>(
+      '/order/admin/shipping-quote',
+      payload,
+    );
     return data.data;
   },
 

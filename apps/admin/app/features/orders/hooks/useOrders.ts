@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   orderApi,
   orderKeys,
+  type AdminOrderShippingQuotePayload,
   type ConfirmAdminOrderPayload,
   type CreateAdminOrderPayload,
   type UpdateOrderPaymentPayload,
@@ -79,6 +80,13 @@ export const useConfirmAdminOrder = () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
       queryClient.setQueryData(orderKeys.detail(order.order_code), order);
     },
+  });
+};
+
+export const useCalculateAdminOrderShipping = () => {
+  return useMutation({
+    mutationFn: (payload: AdminOrderShippingQuotePayload) =>
+      orderApi.calculateAdminShipping(payload),
   });
 };
 

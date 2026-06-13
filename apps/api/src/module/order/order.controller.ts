@@ -29,6 +29,7 @@ import z from 'zod';
 import { OrderAdminService } from './order-admin.service';
 import { OrderInvoiceService } from './order-invoice.service';
 import { OrderService } from './order.service';
+import { CalculateAdminOrderShippingDto } from './dto/calculate-admin-order-shipping.dto';
 import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
 import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
 import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
@@ -113,6 +114,12 @@ export class OrderController {
     @User() user: UserEntity,
   ) {
     return this.orderAdminService.create(dto, user);
+  }
+
+  @Post('admin/shipping-quote')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  calculateAdminOrderShipping(@Body() dto: CalculateAdminOrderShippingDto) {
+    return this.orderAdminService.calculateShipping(dto);
   }
 
   @Patch('admin/:order_code/confirm')

@@ -1,4 +1,7 @@
-import type { CreateAdminOrderPayload } from '@/app/features/orders/api/order.api';
+import type {
+  AdminOrderShippingQuotePayload,
+  CreateAdminOrderPayload,
+} from '@/app/features/orders/api/order.api';
 import { ApiError } from '@repo/shared';
 import type { AdminOrderCreateErrors, AdminOrderFormState, DraftItem } from './types';
 
@@ -63,6 +66,25 @@ export function getMissingShippingAddressFields(form: AdminOrderFormState) {
   return REQUIRED_SHIPPING_ADDRESS_FIELDS.filter(({ key }) => !String(form[key] || '').trim()).map(
     ({ label }) => label,
   );
+}
+
+export function buildAdminOrderShippingQuotePayload(
+  form: AdminOrderFormState,
+  items: DraftItem[],
+): AdminOrderShippingQuotePayload {
+  return {
+    address_line1: form.address_line1,
+    city: form.city,
+    postal_code: form.postal_code,
+    country: form.country,
+    shipping_address: form.shipping_address || undefined,
+    items: items.map((item) => ({
+      product_id: item.product_id,
+      variant_id: item.variant_id,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+    })),
+  };
 }
 
 export function buildCreateAdminOrderPayload(

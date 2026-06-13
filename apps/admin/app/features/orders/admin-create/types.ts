@@ -1,4 +1,7 @@
-import type { AdminOrderProductSuggestion } from '@/app/features/orders/api/order.api';
+import type {
+  AdminOrderProductSuggestion,
+  AdminOrderShippingQuote,
+} from '@/app/features/orders/api/order.api';
 import type { Order, PaymentMethod } from '@repo/shared';
 
 export type DraftItem = AdminOrderProductSuggestion & {
@@ -46,3 +49,7 @@ export type AdminOrderCreateErrors = Record<string, string | undefined>;
 export type OfflineCustomerErrors = Partial<Record<keyof OfflineCustomerState, string>>;
 
 export type CreatedAdminOrder = Order;
+
+export type ShippingFeeSource = 'calculated' | 'manual' | null;
+
+export type ShippingQuoteState = AdminOrderShippingQuote | null;

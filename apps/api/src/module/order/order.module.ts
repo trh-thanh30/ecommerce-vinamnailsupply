@@ -3,6 +3,7 @@ import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { EmailModule } from 'app/module/email/email.module';
 import { NotificationModule } from 'app/module/notification/notification.module';
 import { SettingsModule } from 'app/module/settings/settings.module';
+import { ShippingModule } from 'app/module/shipping-fee/shipping-fee.module';
 import { InvoiceModule } from './invoice/invoice.module';
 import { OrderAdminService } from './order-admin.service';
 import { OrderInvoiceService } from './order-invoice.service';
@@ -10,6 +11,7 @@ import { OrderNotificationService } from './order-notification.service';
 import { OrderController } from './order.controller';
 import { OrderService } from './order.service';
 import { OrderRepository } from './repository/order.repository';
+import { CalculateAdminOrderShippingUseCase } from './use-cases/calculate-admin-order-shipping.use-case';
 import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
 import { CreateAdminOrderUseCase } from './use-cases/create-admin-order.use-case';
 import { CreateOrderUseCase } from './use-cases/create-order.use-case';
@@ -32,6 +34,7 @@ import { ProcessAdminOrderStockUseCase } from './use-cases/process-admin-order-s
     EmailModule,
     NotificationModule,
     SettingsModule,
+    ShippingModule,
     InvoiceModule,
   ],
   controllers: [OrderController],
@@ -42,6 +45,7 @@ import { ProcessAdminOrderStockUseCase } from './use-cases/process-admin-order-s
     OrderNotificationService,
     OrderRepository,
     GenerateOrderCodeUseCase,
+    CalculateAdminOrderShippingUseCase,
     CreateAdminOrderUseCase,
     ConfirmAdminOrderUseCase,
     CreateOrderUseCase,
