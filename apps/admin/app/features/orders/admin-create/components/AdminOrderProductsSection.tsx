@@ -55,31 +55,27 @@ export function AdminOrderProductsSection({
                   <button
                     key={`${product.product_id}-${product.variant_id || 'base'}`}
                     type="button"
-                    className="flex cursor-pointer w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted"
+                    className="grid min-w-[360px] cursor-pointer grid-cols-[44px_minmax(180px,1fr)_76px] items-center gap-3 px-3 py-2 text-left hover:bg-muted sm:min-w-0"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => addProduct(product)}
                   >
-                    <div className="min-w-0 flex items-center gap-3">
-                      <Image
-                        className="object-cover rounded-sm"
-                        width={40}
-                        height={40}
-                        src={product?.image_url || '/logo_black.png'}
-                        alt={product.label}
-                      />
-                      <div className="flex flex-col">
-                        <span className="block truncate font-medium">{product.label}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {`SKU: ${product.sku}`}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-1 text-right">
-                      <span className="shrink-0 text-sm font-medium">
-                        {money(product.unit_price)}
+                    <Image
+                      className="rounded-sm object-cover"
+                      width={40}
+                      height={40}
+                      src={product?.image_url || '/logo_black.png'}
+                      alt={product.label}
+                    />
+                    <div className="min-w-0">
+                      <span className="block truncate font-medium">{product.label}</span>
+                      <span className="mt-1 block truncate text-xs text-muted-foreground">
+                        {`SKU: ${product.sku}`}
                       </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        In Stock: {product.quantity_available}
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-sm font-medium">{money(product.unit_price)}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        Stock {product.quantity_available}
                       </span>
                     </div>
                   </button>
