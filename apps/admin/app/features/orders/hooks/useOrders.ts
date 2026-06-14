@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { orderApi, orderKeys } from '../api/order.api';
+import {
+  orderApi,
+  orderKeys,
+  type AdminOrderShippingQuotePayload,
+  type ConfirmAdminOrderPayload,
+  type CreateAdminOrderPayload,
+  type UpdateOrderPaymentPayload,
+} from '../api/order.api';
 import { type OrderQueryParams, type OrderRefundQueryParams, type OrderStatus } from '@repo/shared';
 import { useRef } from 'react';
 
@@ -44,6 +51,67 @@ export const useOrderStats = () => {
   });
 };
 
+export const useCreateAdminOrder = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateAdminOrderPayload) => orderApi.createAdmin(payload),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
+      queryClient.setQueryData(orderKeys.detail(order.order_code), order);
+    },
+  });
+};
+
+export const useConfirmAdminOrder = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      orderCode,
+      payload,
+    }: {
+      orderCode: string;
+      payload: ConfirmAdminOrderPayload;
+    }) => orderApi.confirmAdmin(orderCode, payload),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
+      queryClient.setQueryData(orderKeys.detail(order.order_code), order);
+    },
+  });
+};
+
+export const useCalculateAdminOrderShipping = () => {
+  return useMutation({
+    mutationFn: (payload: AdminOrderShippingQuotePayload) =>
+      orderApi.calculateAdminShipping(payload),
+  });
+};
+
+export function useAdminOrderCustomerSuggestions(query: string) {
+  const normalizedQuery = query.trim();
+
+  return useQuery({
+    queryKey: orderKeys.customerSuggestions(normalizedQuery),
+    queryFn: () => orderApi.suggestCustomers(normalizedQuery),
+    enabled: normalizedQuery.length >= 1,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useAdminOrderProductSuggestions(query: string, customerId?: string) {
+  const normalizedQuery = query.trim();
+
+  return useQuery({
+    queryKey: orderKeys.productSuggestions(normalizedQuery, customerId),
+    queryFn: () => orderApi.suggestProducts(normalizedQuery, customerId),
+    enabled: normalizedQuery.length >= 1,
+    staleTime: 30 * 1000,
+  });
+}
+
 /**
  * Hook to update order status
  */
@@ -57,6 +125,25 @@ export const useUpdateOrderStatus = () => {
       // Invalidate both list and specific details context
       queryClient.invalidateQueries({ queryKey: orderKeys.all });
       queryClient.invalidateQueries({ queryKey: orderKeys.detail(order_code) });
+    },
+  });
+};
+
+export const useUpdateOrderPayment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      order_code,
+      payload,
+    }: {
+      order_code: string;
+      payload: UpdateOrderPaymentPayload;
+    }) => orderApi.updatePayment(order_code, payload),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
+      queryClient.setQueryData(orderKeys.detail(order.order_code), order);
     },
   });
 };

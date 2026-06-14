@@ -21,6 +21,28 @@ export interface Customer {
     avatar_url?: string | null;
     is_verified: boolean;
   } | null;
+  addresses?: CustomerAddress[];
+}
+
+export interface CustomerAddress {
+  id: string;
+  customer_id: string;
+  email?: string | null;
+  company?: string | null;
+  receiver_name?: string | null;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  address_line1: string;
+  address_line2?: string | null;
+  city: string;
+  state?: string | null;
+  postal_code: string;
+  country: string;
+  note?: string | null;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CustomerQueryParams {
@@ -95,6 +117,20 @@ export interface ChangeCustomerPasswordPayload {
   confirmPassword: string;
 }
 
+export interface CreateOfflineCustomerPayload {
+  email: string;
+  full_name: string;
+  phone: string;
+  address: string;
+  address_line2?: string;
+  city: string;
+  state?: string;
+  country: string;
+  postcode: string;
+  shipping_address?: string;
+  customer_tier?: CustomerTier;
+}
+
 export const customerKeys = {
   all: ['customers'] as const,
   lists: () => [...customerKeys.all, 'list'] as const,
@@ -125,6 +161,11 @@ export const customerApi = {
 
   create: async (payload: CreateCustomerPayload): Promise<Customer> => {
     const { data } = await http.post<{ data: Customer }>('/customer', payload);
+    return data.data;
+  },
+
+  createOffline: async (payload: CreateOfflineCustomerPayload): Promise<Customer> => {
+    const { data } = await http.post<{ data: Customer }>('/customer/offline', payload);
     return data.data;
   },
 

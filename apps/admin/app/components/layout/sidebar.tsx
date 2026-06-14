@@ -135,7 +135,12 @@ const sidebarGroups: SidebarGroup[] = [
     label: 'Orders',
     icon: HandCoins,
     items: [
-      { label: 'Orders', href: '/orders', icon: BanknoteArrowUp },
+      {
+        label: 'Orders',
+        href: '/orders',
+        icon: BanknoteArrowUp,
+        children: [{ label: 'Create', href: '/orders/create', icon: Plus }],
+      },
       {
         label: 'Order Refunds',
         href: '/order-refunds',

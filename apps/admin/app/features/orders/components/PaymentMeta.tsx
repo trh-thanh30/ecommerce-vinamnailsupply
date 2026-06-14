@@ -10,6 +10,10 @@ export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
       return 'Card';
     case 'CASH_ON_DELIVERY':
       return 'Cash on Delivery';
+    case 'BANK_TRANSFER':
+      return 'Bank Transfer';
+    case 'PAYPAL':
+      return 'PayPal';
     default:
       return 'Not set';
   }
@@ -58,7 +62,7 @@ export function PaymentStatusBadge({
     <Badge
       variant={variant}
       className={cn(
-        'text-xs px-1.5 py-0 font-semibold uppercase tracking-wider border shadow-sm w-fit',
+        'w-fit self-start whitespace-nowrap px-1.5 py-0 text-xs font-semibold uppercase tracking-wider border shadow-sm',
         className,
       )}
     >
@@ -98,6 +102,20 @@ export function PaymentMethodBadge({
       >
         <Banknote className="h-3 w-3 shrink-0" />
         Cash on Delivery
+      </span>
+    );
+  }
+
+  if (method === 'BANK_TRANSFER') {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+          className,
+        )}
+      >
+        <Banknote className="h-3 w-3 shrink-0" />
+        Bank Transfer
       </span>
     );
   }

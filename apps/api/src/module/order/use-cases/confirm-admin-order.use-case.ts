@@ -1,0 +1,79 @@
+import { Injectable } from '@nestjs/common';
+import { payment_status } from '@prisma/client';
+import { NotFoundError } from 'app/common/response';
+import { ConfirmAdminOrderDto } from '../dto/confirm-admin-order.dto';
+import { OrderRepository } from '../repository/order.repository';
+import {
+  assertPaymentReadyForFulfillment,
+  buildStatusUpdateData,
+} from './order-business-rules';
+import { ProcessAdminOrderStockUseCase } from './process-admin-order-stock.use-case';
+
+@Injectable()
+export class ConfirmAdminOrderUseCase {
+  constructor(
+    private readonly orderRepository: OrderRepository,
+    private readonly processAdminOrderStockUseCase: ProcessAdminOrderStockUseCase,
+  ) {}
+
+  async execute(orderCode: string, dto: ConfirmAdminOrderDto) {
+    await this.orderRepository.transaction(async (tx) => {
+      const order = await this.orderRepository.findAdminOrderForConfirmation(
+        orderCode,
+        tx,
+      );
+
+      if (!order) {
+        throw new NotFoundError('Admin order not found');
+      }
+
+      const latestPayment = order.payments[0];
+      const paidAt =
+        dto.payment_status === payment_status.PAID
+          ? new Date(dto.paid_at || Date.now())
+          : null;
+      const paymentData = {
+        status: dto.payment_status,
+        payment_method: dto.payment_method,
+        amount: order.total_amount,
+        transaction_id: dto.transaction_id?.trim() || null,
+        paid_at: paidAt,
+      };
+
+      assertPaymentReadyForFulfillment(dto.order_status, paymentData);
+
+      if (latestPayment) {
+        await this.orderRepository.updatePayment(
+          latestPayment.id,
+          paymentData,
+          tx,
+        );
+      } else {
+        await this.orderRepository.createPayment(
+          {
+            order_id: order.id,
+            ...paymentData,
+          },
+          tx,
+        );
+      }
+
+      if (
+        this.processAdminOrderStockUseCase.shouldProcess(
+          order.status,
+          dto.order_status,
+        )
+      ) {
+        await this.processAdminOrderStockUseCase.execute(order, tx);
+      }
+
+      await this.orderRepository.updateByCode(
+        orderCode,
+        buildStatusUpdateData(dto.order_status),
+        tx,
+      );
+    });
+
+    return this.orderRepository.findAdminByCode(orderCode);
+  }
+}

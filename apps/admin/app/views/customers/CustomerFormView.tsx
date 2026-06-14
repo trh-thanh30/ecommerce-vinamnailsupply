@@ -22,6 +22,7 @@ import {
   ChangePasswordFields,
   CreatePasswordFields,
 } from '@/app/views/customers/components/PasswordFields';
+import { CustomerOrderHistoryCard } from '@/app/views/customers/components/CustomerOrderHistoryCard';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
@@ -306,6 +307,8 @@ export function CustomerFormView({
               </CardContent>
             </Card>
           </form>
+
+          {customerId ? <CustomerOrderHistoryCard customerId={customerId} /> : null}
         </div>
       )}
     </div>

@@ -36,6 +36,10 @@ interface OrderTableToolbarProps {
   paymentMethod?: string;
   onPaymentFilterChange: (filters: { paymentStatus?: string; paymentMethod?: string }) => void;
 
+  // Source props
+  source?: string;
+  onSourceChange: (source?: string) => void;
+
   // Date props
   dateRange?: { from?: string; to?: string };
   initialDateRange?: { from?: string; to?: string };
@@ -52,6 +56,8 @@ export function OrderTableToolbar({
   paymentStatus,
   paymentMethod,
   onPaymentFilterChange,
+  source,
+  onSourceChange,
   dateRange,
   initialDateRange,
   onDateRangeChange,
@@ -262,6 +268,39 @@ export function OrderTableToolbar({
             <X className="h-3.5 w-3.5" />
           </Button>
         )}
+      </div>
+
+      <div className="flex min-w-0 items-center gap-1">
+        <Select
+          value={source || 'ALL'}
+          onValueChange={(value) => onSourceChange(value === 'ALL' ? undefined : value)}
+        >
+          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-40">
+            <SelectValue placeholder="All Sources" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
+              All Sources
+            </SelectItem>
+            <SelectItem value="CLIENT" className="text-xs font-medium">
+              Client
+            </SelectItem>
+            <SelectItem value="ADMIN" className="text-xs font-medium">
+              Admin
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {source ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            onClick={() => onSourceChange(undefined)}
+            title="Clear source filter"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
       </div>
 
       {/* Separator */}

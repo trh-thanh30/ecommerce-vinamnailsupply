@@ -8,6 +8,7 @@ import {
   customerUserSelect,
 } from '../customer.types';
 import { CreateCustomerDto } from '../dto/create-customer.dto';
+import { CreateOfflineCustomerDto } from '../dto/create-offline-customer.dto';
 import { UpdateCustomerDto } from '../dto/update-customer.dto';
 
 type CustomerListItem = Prisma.CustomerGetPayload<{
@@ -44,6 +45,22 @@ export class CustomerRepository {
     return this.prisma.customer.findUnique({
       where: { id },
       include: { user: true },
+    });
+  }
+
+  findCustomerByEmailOrPhone(email: string, phone?: string) {
+    return this.prisma.customer.findFirst({
+      where: {
+        OR: [{ email }, ...(phone ? [{ phone }] : [])],
+      },
+    });
+  }
+
+  findUserByEmailOrPhone(email: string, phone?: string) {
+    return this.prisma.user.findFirst({
+      where: {
+        OR: [{ email }, ...(phone ? [{ phone }] : [])],
+      },
     });
   }
 
@@ -149,6 +166,51 @@ export class CustomerRepository {
           },
         },
       });
+    });
+  }
+
+  createOfflineCustomer(dto: CreateOfflineCustomerDto) {
+    const names = dto.full_name.trim().split(/\s+/);
+    const firstName = names[0] || dto.full_name.trim();
+    const lastName = names.slice(1).join(' ') || '-';
+
+    return this.prisma.$transaction(async (tx) => {
+      const customer = await tx.customer.create({
+        data: {
+          email: dto.email,
+          username: dto.full_name,
+          phone: dto.phone,
+          user_id: null,
+          is_guest: false,
+          customer_tier: dto.customer_tier ?? customer_tier.MEMBER,
+        },
+        include: {
+          user: {
+            select: customerUserSelect,
+          },
+        },
+      });
+
+      await tx.address.create({
+        data: {
+          customer_id: customer.id,
+          email: dto.email,
+          receiver_name: dto.full_name,
+          first_name: firstName,
+          last_name: lastName,
+          phone: dto.phone,
+          address_line1: dto.address,
+          address_line2: dto.address_line2?.trim() || null,
+          city: dto.city.trim(),
+          state: dto.state?.trim() || null,
+          postal_code: dto.postcode,
+          country: dto.country.trim(),
+          note: dto.shipping_address?.trim() || null,
+          is_default: true,
+        },
+      });
+
+      return customer;
     });
   }
 

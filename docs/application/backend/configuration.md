@@ -155,7 +155,7 @@ import { jwtConfig } from 'app/config';
 export class AuthService {
   constructor(
     @Inject(jwtConfig.KEY)
-    private readonly jwt: ConfigType<typeof jwtConfig>
+    private readonly jwt: ConfigType<typeof jwtConfig>,
   ) {}
 
   getAccessSecret() {

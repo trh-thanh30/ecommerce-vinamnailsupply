@@ -1,0 +1,58 @@
+import { Injectable } from '@nestjs/common';
+import { payment_method, payment_status } from '@prisma/client';
+import { NotFoundError } from 'app/common/response';
+import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
+import { OrderRepository } from '../repository/order.repository';
+
+@Injectable()
+export class UpdateOrderPaymentUseCase {
+  constructor(private readonly orderRepository: OrderRepository) {}
+
+  async byCode(orderCode: string, dto: UpdateOrderPaymentDto) {
+    await this.orderRepository.transaction(async (tx) => {
+      const order = await this.orderRepository.findAdminOrderForPayment(
+        orderCode,
+        tx,
+      );
+
+      if (!order) {
+        throw new NotFoundError('Order not found');
+      }
+
+      const latestPayment = order.payments[0];
+      const nextMethod =
+        dto.payment_method ||
+        latestPayment?.payment_method ||
+        payment_method.CASH_ON_DELIVERY;
+      const paidAt =
+        dto.payment_status === payment_status.PAID
+          ? new Date(dto.paid_at || Date.now())
+          : null;
+      const paymentData = {
+        status: dto.payment_status,
+        payment_method: nextMethod,
+        amount: order.total_amount,
+        transaction_id: dto.transaction_id?.trim() || null,
+        paid_at: paidAt,
+      };
+
+      if (latestPayment) {
+        await this.orderRepository.updatePayment(
+          latestPayment.id,
+          paymentData,
+          tx,
+        );
+      } else {
+        await this.orderRepository.createPayment(
+          {
+            order_id: order.id,
+            ...paymentData,
+          },
+          tx,
+        );
+      }
+    });
+
+    return this.orderRepository.findAdminByCode(orderCode);
+  }
+}

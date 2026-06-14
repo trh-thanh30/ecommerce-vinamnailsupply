@@ -1,11 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { order_status } from '@prisma/client';
+import { order_status, type User } from '@prisma/client';
+import { NotFoundError } from 'app/common/response';
+import { CalculateAdminOrderShippingDto } from './dto/calculate-admin-order-shipping.dto';
+import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
+import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
+import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
+import { OrderNotificationService } from './order-notification.service';
+import { CalculateAdminOrderShippingUseCase } from './use-cases/calculate-admin-order-shipping.use-case';
+import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
+import { CreateAdminOrderUseCase } from './use-cases/create-admin-order.use-case';
 import { GetAdminOrderUseCase } from './use-cases/get-admin-order.use-case';
 import { GetOrderStatsUseCase } from './use-cases/get-order-stats.use-case';
 import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
+import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order-customers.use-case';
+import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
+import { UpdateOrderPaymentUseCase } from './use-cases/update-order-payment.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
-import { OrderNotificationService } from './order-notification.service';
-import { NotFoundError } from 'app/common/response';
 
 @Injectable()
 export class OrderAdminService {
@@ -15,6 +25,12 @@ export class OrderAdminService {
     private readonly updateOrderStatusUseCase: UpdateOrderStatusUseCase,
     private readonly getOrderStatsUseCase: GetOrderStatsUseCase,
     private readonly orderNotificationService: OrderNotificationService,
+    private readonly createAdminOrderUseCase: CreateAdminOrderUseCase,
+    private readonly confirmAdminOrderUseCase: ConfirmAdminOrderUseCase,
+    private readonly updateOrderPaymentUseCase: UpdateOrderPaymentUseCase,
+    private readonly calculateAdminOrderShippingUseCase: CalculateAdminOrderShippingUseCase,
+    private readonly searchAdminOrderCustomersUseCase: SearchAdminOrderCustomersUseCase,
+    private readonly searchAdminOrderProductsUseCase: SearchAdminOrderProductsUseCase,
   ) {}
 
   findAll(query: {
@@ -24,6 +40,26 @@ export class OrderAdminService {
     orderBy: Record<string, 'asc' | 'desc'>[];
   }) {
     return this.listAdminOrdersUseCase.execute(query);
+  }
+
+  create(dto: CreateAdminOrderDto, actor: User) {
+    return this.createAdminOrderUseCase.execute(dto, actor);
+  }
+
+  confirm(orderCode: string, dto: ConfirmAdminOrderDto) {
+    return this.confirmAdminOrderUseCase.execute(orderCode, dto);
+  }
+
+  calculateShipping(dto: CalculateAdminOrderShippingDto) {
+    return this.calculateAdminOrderShippingUseCase.execute(dto);
+  }
+
+  searchCustomers(q: string, limit = 8) {
+    return this.searchAdminOrderCustomersUseCase.execute(q, limit);
+  }
+
+  searchProducts(q: string, customerId?: string, limit = 8) {
+    return this.searchAdminOrderProductsUseCase.execute(q, customerId, limit);
   }
 
   findOne(id: string) {
@@ -40,6 +76,10 @@ export class OrderAdminService {
 
   updateStatusByCode(orderCode: string, status: order_status) {
     return this.updateOrderStatusUseCase.byCode(orderCode, status);
+  }
+
+  updatePaymentByCode(orderCode: string, dto: UpdateOrderPaymentDto) {
+    return this.updateOrderPaymentUseCase.byCode(orderCode, dto);
   }
 
   getStats() {

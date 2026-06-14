@@ -63,7 +63,7 @@ export function OrderStats() {
 
   if (isLoading) {
     return (
-      <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-rows-3">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 7 }).map((_, i) => (
           <Card key={i} className="min-w-0">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1">

@@ -19,7 +19,7 @@ import { resolveTemplateColors } from '../invoice-template.utils';
 export class ReceiptInvoiceTemplate implements InvoiceTemplate {
   readonly key: InvoiceTemplateKey = 'receipt';
 
-  renderTextLines({ order, setting }: InvoiceRenderContext) {
+  renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
@@ -64,9 +64,11 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
         `${`${vatLine.label}:`.padStart(36)} ${formatMoney(vatLine.amount).padStart(12)}`,
       );
     }
-    lines.push(
-      `${`Total payment:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
-    );
+    if (!hidePaymentBlock) {
+      lines.push(
+        `${`Total payment:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
+      );
+    }
     lines.push('');
     lines.push(`${setting.sold_by_label}: ${setting.seller_name}`);
     if (setting.footer_note) {
@@ -76,7 +78,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     return lines;
   }
 
-  renderHtml({ order, setting }: InvoiceRenderContext) {
+  renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
@@ -195,7 +197,11 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
                   ? `<div class="total-row"><span>${escapeHtml(vatLine.label)}:</span><span>${formatMoney(vatLine.amount)}</span></div>`
                   : ''
               }
-              <div class="total-row"><span>Total payment:</span><span>${formatMoney(order.total_amount)}</span></div>
+              ${
+                hidePaymentBlock
+                  ? ''
+                  : `<div class="total-row"><span>Total payment:</span><span>${formatMoney(order.total_amount)}</span></div>`
+              }
             </section>
 
             <section class="footer">

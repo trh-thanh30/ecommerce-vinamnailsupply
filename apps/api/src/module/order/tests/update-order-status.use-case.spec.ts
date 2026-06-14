@@ -1,0 +1,195 @@
+import {
+  order_source,
+  order_status,
+  payment_method,
+  payment_status,
+} from '@prisma/client';
+import { BadRequestError } from 'app/common/response';
+import { UpdateOrderStatusUseCase } from '../use-cases/update-order-status.use-case';
+
+const tx = { tx: true };
+
+function buildRepository(overrides: Record<string, unknown> = {}) {
+  const adminOrder = {
+    id: 'order-id',
+    order_code: 'ORD-ADMIN-001',
+    source: order_source.ADMIN,
+    status: order_status.CONFIRMED,
+    created_by_id: 'staff-id',
+    items: [
+      {
+        id: 'item-id',
+        product_id: 'product-id',
+        variant_id: null,
+        combo_id: null,
+        name: 'Desk',
+        quantity: 2,
+      },
+    ],
+    payments: [],
+  };
+
+  return {
+    transaction: jest.fn((callback) => callback(tx)),
+    findById: jest.fn(),
+    findByCode: jest.fn().mockResolvedValue({
+      id: 'order-id',
+      order_code: 'ORD-ADMIN-001',
+      source: order_source.ADMIN,
+      status: order_status.CONFIRMED,
+      refund_status: 'NONE',
+    }),
+    adminOrder,
+    findAdminOrderForConfirmation: jest.fn().mockResolvedValue(adminOrder),
+    updateById: jest.fn(),
+    updateByCode: jest.fn().mockResolvedValue({
+      id: 'order-id',
+      order_code: 'ORD-ADMIN-001',
+      status: order_status.PROCESSING,
+    }),
+    ...overrides,
+  };
+}
+
+function buildIncrementSoldCountUseCase() {
+  return { execute: jest.fn() };
+}
+
+function buildNotificationService() {
+  return { sendOrderCancelledNotification: jest.fn() };
+}
+
+function buildProcessAdminOrderStockUseCase() {
+  return {
+    shouldProcess: jest.fn().mockReturnValue(true),
+    execute: jest.fn(),
+  };
+}
+
+describe('UpdateOrderStatusUseCase', () => {
+  it('processes admin order stock when moving into processing', async () => {
+    const repository = buildRepository();
+    const incrementSoldCountUseCase = buildIncrementSoldCountUseCase();
+    const notificationService = buildNotificationService();
+    const processAdminOrderStockUseCase = buildProcessAdminOrderStockUseCase();
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      incrementSoldCountUseCase as any,
+      notificationService as any,
+      processAdminOrderStockUseCase as any,
+    );
+
+    await useCase.byCode('ORD-ADMIN-001', order_status.PROCESSING);
+
+    expect(repository.findAdminOrderForConfirmation).toHaveBeenCalledWith(
+      'ORD-ADMIN-001',
+      tx,
+    );
+    expect(processAdminOrderStockUseCase.shouldProcess).toHaveBeenCalledWith(
+      order_status.CONFIRMED,
+      order_status.PROCESSING,
+    );
+    expect(processAdminOrderStockUseCase.execute).toHaveBeenCalledWith(
+      repository.adminOrder,
+      tx,
+    );
+    expect(repository.updateByCode).toHaveBeenCalledWith(
+      'ORD-ADMIN-001',
+      expect.objectContaining({ status: order_status.PROCESSING }),
+      tx,
+    );
+    expect(incrementSoldCountUseCase.execute).not.toHaveBeenCalled();
+  });
+
+  it('does not process admin stock again after processing', async () => {
+    const repository = buildRepository({
+      findByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        source: order_source.ADMIN,
+        status: order_status.PROCESSING,
+        refund_status: 'NONE',
+      }),
+      findAdminOrderForConfirmation: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.PROCESSING,
+        items: [],
+        payments: [
+          {
+            status: payment_status.PENDING,
+            payment_method: payment_method.CASH_ON_DELIVERY,
+          },
+        ],
+      }),
+      updateByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.SHIPPING,
+      }),
+    });
+    const processAdminOrderStockUseCase = buildProcessAdminOrderStockUseCase();
+    processAdminOrderStockUseCase.shouldProcess.mockReturnValue(false);
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      processAdminOrderStockUseCase as any,
+    );
+
+    await useCase.byCode('ORD-ADMIN-001', order_status.SHIPPING);
+
+    expect(processAdminOrderStockUseCase.execute).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid status transitions', async () => {
+    const useCase = new UpdateOrderStatusUseCase(
+      buildRepository() as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      buildProcessAdminOrderStockUseCase() as any,
+    );
+
+    await expect(
+      useCase.byCode('ORD-ADMIN-001', order_status.DELIVERED),
+    ).rejects.toBeInstanceOf(BadRequestError);
+  });
+
+  it('rejects shipping unpaid non-COD admin orders', async () => {
+    const repository = buildRepository({
+      findByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        source: order_source.ADMIN,
+        status: order_status.PROCESSING,
+        refund_status: 'NONE',
+      }),
+      findAdminOrderForConfirmation: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.PROCESSING,
+        items: [],
+        payments: [
+          {
+            status: payment_status.PENDING,
+            payment_method: payment_method.STRIPE,
+          },
+        ],
+      }),
+    });
+    const processAdminOrderStockUseCase = buildProcessAdminOrderStockUseCase();
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      processAdminOrderStockUseCase as any,
+    );
+
+    await expect(
+      useCase.byCode('ORD-ADMIN-001', order_status.SHIPPING),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    expect(processAdminOrderStockUseCase.execute).not.toHaveBeenCalled();
+    expect(repository.updateByCode).not.toHaveBeenCalled();
+  });
+});

@@ -2,6 +2,8 @@ import {
   Address,
   order_refund_summary_status,
   order_status,
+  payment_method,
+  payment_status,
 } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
 
@@ -21,6 +23,23 @@ type ShippingAddressInput = Pick<
   | 'country'
   | 'note'
 >;
+
+const ALLOWED_STATUS_TRANSITIONS: Partial<
+  Record<order_status, order_status[]>
+> = {
+  [order_status.PENDING]: [order_status.CONFIRMED, order_status.CANCELLED],
+  [order_status.CONFIRMED]: [
+    order_status.PROCESSING,
+    order_status.SHIPPING,
+    order_status.CANCELLED,
+  ],
+  [order_status.PROCESSING]: [order_status.SHIPPING, order_status.CANCELLED],
+  [order_status.SHIPPING]: [order_status.DELIVERED, order_status.CANCELLED],
+  [order_status.DELIVERED]: [],
+  [order_status.CANCELLED]: [],
+  [order_status.PARTIALLY_REFUNDED]: [],
+  [order_status.REFUNDED]: [],
+};
 
 export function buildShippingAddress(address: ShippingAddressInput) {
   return [
@@ -69,6 +88,10 @@ export function assertCanUpdateOrderStatus(
   },
   nextStatus: order_status,
 ) {
+  if (nextStatus === order.status) {
+    return;
+  }
+
   if (
     order.refund_status === order_refund_summary_status.REFUNDED &&
     nextStatus !== order.status
@@ -77,6 +100,44 @@ export function assertCanUpdateOrderStatus(
       'Fully refunded orders cannot change fulfillment status',
     );
   }
+
+  const allowedNextStatuses = ALLOWED_STATUS_TRANSITIONS[order.status] ?? [];
+
+  if (!allowedNextStatuses.includes(nextStatus)) {
+    throw new BadRequestError(
+      `Cannot change order status from ${order.status} to ${nextStatus}`,
+    );
+  }
+}
+
+export function assertPaymentReadyForFulfillment(
+  nextStatus: order_status,
+  payment?: {
+    status: payment_status;
+    payment_method: payment_method;
+  } | null,
+) {
+  if (
+    nextStatus !== order_status.SHIPPING &&
+    nextStatus !== order_status.DELIVERED
+  ) {
+    return;
+  }
+
+  if (payment?.payment_method === payment_method.CASH_ON_DELIVERY) {
+    return;
+  }
+
+  if (
+    payment?.status === payment_status.PAID ||
+    payment?.status === payment_status.PARTIALLY_REFUNDED
+  ) {
+    return;
+  }
+
+  throw new BadRequestError(
+    'Payment must be paid before non-COD orders can be shipped',
+  );
 }
 
 export function emptyOrderStats() {

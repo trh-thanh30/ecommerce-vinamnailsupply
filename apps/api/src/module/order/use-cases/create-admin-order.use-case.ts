@@ -1,0 +1,258 @@
+import { Injectable, Logger } from '@nestjs/common';
+import {
+  Prisma,
+  order_source,
+  order_status,
+  out_of_stock_action,
+  payment_method,
+  payment_status,
+  tax_mode,
+  type User,
+} from '@prisma/client';
+import { calculateIncludedVat } from '@repo/shared';
+import { BadRequestError, NotFoundError } from 'app/common/response';
+import { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
+import { OrderNotificationService } from '../order-notification.service';
+import { OrderRepository } from '../repository/order.repository';
+import { GenerateOrderCodeUseCase } from './gen-code.usecase';
+
+type AdminOrderProduct = Awaited<
+  ReturnType<OrderRepository['findAdminOrderProducts']>
+>[number];
+
+@Injectable()
+export class CreateAdminOrderUseCase {
+  private readonly logger = new Logger(CreateAdminOrderUseCase.name);
+
+  constructor(
+    private readonly orderRepository: OrderRepository,
+    private readonly generateOrderCodeUseCase: GenerateOrderCodeUseCase,
+    private readonly orderNotificationService: OrderNotificationService,
+  ) {}
+
+  async execute(dto: CreateAdminOrderDto, actor: User) {
+    if (!dto.items.length) {
+      throw new BadRequestError('At least one product is required');
+    }
+
+    const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
+
+    const createdOrderId = await this.orderRepository.transaction(
+      async (tx) => {
+        const customer = await this.orderRepository.findCustomerForAdminOrder(
+          dto.customer_id,
+          tx,
+        );
+
+        if (!customer) {
+          throw new NotFoundError('Customer not found');
+        }
+
+        const addressId = await this.resolveAddressId(dto, tx);
+        const products = await this.orderRepository.findAdminOrderProducts(
+          dto.items,
+          tx,
+        );
+        const productById = new Map(
+          products.map((product) => [product.id, product]),
+        );
+        const subtotal = this.roundMoney(
+          dto.items.reduce(
+            (sum, item) => sum + Number(item.unit_price || 0) * item.quantity,
+            0,
+          ),
+        );
+        const discountAmount = this.roundMoney(dto.discount_amount || 0);
+        const shippingFee = this.roundMoney(dto.shipping_fee || 0);
+        const itemSnapshots = dto.items.map((item) => {
+          const product = productById.get(item.product_id);
+
+          if (!product) {
+            throw new NotFoundError('Product not found');
+          }
+
+          const variant = item.variant_id
+            ? product.variants.find(
+                (candidate) => candidate.id === item.variant_id,
+              )
+            : null;
+
+          if (item.variant_id && !variant) {
+            throw new NotFoundError('Product variant not found');
+          }
+
+          return this.buildItemSnapshot(
+            item,
+            product,
+            variant,
+            subtotal,
+            discountAmount,
+          );
+        });
+        const vatAmount = this.roundMoney(
+          itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
+        );
+        const positiveRates = [
+          ...new Set(
+            itemSnapshots
+              .map((item) => item.taxRate)
+              .filter((taxRate) => taxRate > 0),
+          ),
+        ];
+        const totalAmount = Math.max(
+          0,
+          this.roundMoney(subtotal - discountAmount + shippingFee),
+        );
+
+        const order = await this.orderRepository.create(
+          {
+            order_code: orderCode,
+            customer_id: dto.customer_id,
+            address_id: addressId,
+            coupon_id: null,
+            status: order_status.PENDING,
+            source: order_source.ADMIN,
+            created_by_id: actor.id,
+            receiver_name: dto.receiver_name.trim(),
+            email: dto.email?.trim() || null,
+            receiver_phone: dto.receiver_phone.trim(),
+            shipping_address: dto.shipping_address.trim(),
+            zip_code: dto.zip_code.trim(),
+            subtotal: new Prisma.Decimal(subtotal),
+            discount_amount: new Prisma.Decimal(discountAmount),
+            shipping_fee: new Prisma.Decimal(shippingFee),
+            vat_enabled: vatAmount > 0,
+            vat_rate: new Prisma.Decimal(
+              positiveRates.length === 1 ? positiveRates[0] : 0,
+            ),
+            vat_label: 'VAT',
+            vat_amount: new Prisma.Decimal(vatAmount),
+            tax_mode: tax_mode.INCLUDED,
+            total_amount: new Prisma.Decimal(totalAmount),
+            note: dto.note?.trim() || null,
+            out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
+            payments: {
+              create: {
+                status: payment_status.PENDING,
+                payment_method:
+                  dto.payment_method ?? payment_method.CASH_ON_DELIVERY,
+                amount: new Prisma.Decimal(totalAmount),
+              },
+            },
+            items: {
+              create: itemSnapshots.map((item) => item.data),
+            },
+          },
+          tx,
+        );
+
+        return order.id;
+      },
+    );
+
+    try {
+      await this.orderNotificationService.sendOrderConfirmation(createdOrderId);
+    } catch (error) {
+      this.logger.warn(
+        `Admin order confirmation email failed for ${createdOrderId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+
+    return this.orderRepository.findAdminByCode(orderCode);
+  }
+
+  private async resolveAddressId(
+    dto: CreateAdminOrderDto,
+    tx: Prisma.TransactionClient,
+  ) {
+    if (dto.address_id) {
+      const address = await this.orderRepository.findCustomerAddress(
+        dto.customer_id,
+        dto.address_id,
+        tx,
+      );
+
+      if (!address) {
+        throw new NotFoundError('Address not found');
+      }
+
+      return address.id;
+    }
+
+    if (!dto.save_address) {
+      return null;
+    }
+
+    const nameParts = dto.receiver_name.trim().split(/\s+/).filter(Boolean);
+    const firstName = nameParts[0] || dto.receiver_name.trim();
+    const lastName = nameParts.slice(1).join(' ') || firstName;
+
+    const address = await this.orderRepository.createAddress(
+      {
+        customer_id: dto.customer_id,
+        email: dto.email?.trim() || null,
+        receiver_name: dto.receiver_name.trim(),
+        first_name: firstName,
+        last_name: lastName,
+        phone: dto.receiver_phone.trim(),
+        address_line1: dto.address_line1.trim(),
+        address_line2: dto.address_line2?.trim() || null,
+        city: dto.city.trim(),
+        state: dto.state?.trim() || null,
+        postal_code: dto.postal_code.trim(),
+        country: dto.country.trim(),
+        note: dto.shipping_address.trim(),
+        is_default: false,
+      },
+      tx,
+    );
+
+    return address.id;
+  }
+
+  private buildItemSnapshot(
+    item: CreateAdminOrderDto['items'][number],
+    product: AdminOrderProduct,
+    variant: AdminOrderProduct['variants'][number] | null | undefined,
+    subtotal: number,
+    discountAmount: number,
+  ) {
+    const lineTotal = this.roundMoney(item.unit_price * item.quantity);
+    const discountShare =
+      subtotal > 0 ? (lineTotal / subtotal) * discountAmount : 0;
+    const taxableGrossAmount = Math.max(0, lineTotal - discountShare);
+    const taxRate = Number(product.tax_category?.rate ?? 0);
+    const taxAmount = this.roundMoney(
+      calculateIncludedVat(taxableGrossAmount, taxRate),
+    );
+
+    return {
+      taxRate,
+      taxAmount,
+      data: {
+        product_id: product.id,
+        variant_id: variant?.id ?? null,
+        combo_id: null,
+        name: variant ? `${product.name} - ${variant.name}` : product.name,
+        sku: variant?.sku ?? product.sku ?? null,
+        attributes: variant?.attributes ?? {},
+        image_url: variant?.image_url ?? product.images?.[0] ?? null,
+        unit_price: new Prisma.Decimal(item.unit_price),
+        quantity: item.quantity,
+        total_price: new Prisma.Decimal(lineTotal),
+        tax_category_id: product.tax_category_id ?? null,
+        tax_category_code: product.tax_category?.code ?? null,
+        tax_category_name: product.tax_category?.name ?? null,
+        tax_rate: new Prisma.Decimal(taxRate),
+        tax_amount: new Prisma.Decimal(taxAmount),
+        tax_label: 'VAT',
+      },
+    };
+  }
+
+  private roundMoney(value: number) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
+  }
+}

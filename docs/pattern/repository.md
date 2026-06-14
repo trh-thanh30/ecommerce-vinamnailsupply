@@ -30,6 +30,7 @@ export interface ITenantRepository<T, K = string> extends IRepository<T, K> {
 ## Base Repository Implementation
 
 ### 1. Abstract Base Repository
+
 ```typescript
 // repositories/base/BaseRepository.ts
 import { PrismaClient } from '@prisma/client';
@@ -82,12 +83,12 @@ export abstract class BaseRepository<T, K = string> implements IRepository<T, K>
     try {
       const model = this.getModel();
       const where = filter ? this.buildWhereClause(filter) : {};
-      
+
       const results = await model.findMany({
         where,
         orderBy: { createdAt: 'desc' },
       });
-      
+
       return results as T[];
     } catch (error) {
       this.handleError('findAll', error);
@@ -129,7 +130,7 @@ export abstract class BaseRepository<T, K = string> implements IRepository<T, K>
     try {
       const model = this.getModel();
       const where = filter ? this.buildWhereClause(filter) : {};
-      
+
       return await model.count({ where });
     } catch (error) {
       this.handleError('count', error);
@@ -139,7 +140,7 @@ export abstract class BaseRepository<T, K = string> implements IRepository<T, K>
 
   protected buildWhereClause(filter: Partial<T>): any {
     const where: any = {};
-    
+
     Object.entries(filter).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
         if (typeof value === 'string') {
@@ -160,16 +161,17 @@ export abstract class BaseRepository<T, K = string> implements IRepository<T, K>
 ```
 
 ### 2. Tenant-Aware Base Repository
+
 ```typescript
 // repositories/base/TenantBaseRepository.ts
 import { PrismaClient } from '@prisma/client';
 import { BaseRepository } from './BaseRepository';
 import { ITenantRepository } from '../interfaces/ITenantRepository';
 
-export abstract class TenantBaseRepository<T, K = string> 
-  extends BaseRepository<T, K> 
-  implements ITenantRepository<T, K> {
-
+export abstract class TenantBaseRepository<T, K = string>
+  extends BaseRepository<T, K>
+  implements ITenantRepository<T, K>
+{
   constructor(prisma: PrismaClient, modelName: string) {
     super(prisma, modelName);
   }
@@ -283,6 +285,7 @@ export abstract class TenantBaseRepository<T, K = string>
 ## Concrete Repository Implementations
 
 ### 1. Product Repository
+
 ```typescript
 // repositories/ProductRepository.ts
 import { PrismaClient, Product } from '@prisma/client';
@@ -311,8 +314,8 @@ export class ProductRepository extends TenantBaseRepository<Product> {
   }
 
   async findByTenantWithCategory(
-    tenantId: string, 
-    filter?: ProductFilter
+    tenantId: string,
+    filter?: ProductFilter,
   ): Promise<ProductWithCategory[]> {
     try {
       const where: any = { tenantId };
@@ -380,9 +383,9 @@ export class ProductRepository extends TenantBaseRepository<Product> {
   }
 
   async updateStock(
-    productId: string, 
-    tenantId: string, 
-    quantityChange: number
+    productId: string,
+    tenantId: string,
+    quantityChange: number,
   ): Promise<Product | null> {
     try {
       const product = await this.findByIdAndTenant(productId, tenantId);
@@ -429,6 +432,7 @@ export class ProductRepository extends TenantBaseRepository<Product> {
 ```
 
 ### 2. Invoice Repository
+
 ```typescript
 // repositories/InvoiceRepository.ts
 import { PrismaClient, Invoice, InvoiceItem } from '@prisma/client';
@@ -474,8 +478,8 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
   }
 
   async findByTenantWithItems(
-    tenantId: string, 
-    filter?: InvoiceFilter
+    tenantId: string,
+    filter?: InvoiceFilter,
   ): Promise<InvoiceWithItems[]> {
     try {
       const where: any = { tenantId };
@@ -538,8 +542,8 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
   }
 
   async getRevenueStats(
-    tenantId: string, 
-    dateRange: { from: Date; to: Date }
+    tenantId: string,
+    dateRange: { from: Date; to: Date },
   ): Promise<RevenueStats> {
     try {
       // Get basic revenue stats
@@ -583,7 +587,7 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
       });
 
       // Get product names for top products
-      const productIds = topProducts.map(item => item.productId);
+      const productIds = topProducts.map((item) => item.productId);
       const products = await this.prisma.product.findMany({
         where: {
           id: { in: productIds },
@@ -595,13 +599,13 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
         },
       });
 
-      const productMap = new Map(products.map(p => [p.id, p.name]));
+      const productMap = new Map(products.map((p) => [p.id, p.name]));
 
       return {
         totalRevenue: revenueAgg._sum.total || 0,
         totalInvoices: revenueAgg._count,
         averageOrderValue: revenueAgg._avg.total || 0,
-        topProducts: topProducts.map(item => ({
+        topProducts: topProducts.map((item) => ({
           productId: item.productId,
           productName: productMap.get(item.productId) || 'Unknown',
           totalQuantity: item._sum.quantity || 0,
@@ -614,11 +618,7 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
     }
   }
 
-  async findInvoicesByDateRange(
-    tenantId: string,
-    from: Date,
-    to: Date
-  ): Promise<Invoice[]> {
+  async findInvoicesByDateRange(tenantId: string, from: Date, to: Date): Promise<Invoice[]> {
     try {
       return await this.findByTenant(tenantId, {
         createdAt: {
@@ -632,11 +632,16 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
     }
   }
 
-  async getMonthlyRevenue(tenantId: string, year: number): Promise<Array<{
-    month: number;
-    revenue: number;
-    invoiceCount: number;
-  }>> {
+  async getMonthlyRevenue(
+    tenantId: string,
+    year: number,
+  ): Promise<
+    Array<{
+      month: number;
+      revenue: number;
+      invoiceCount: number;
+    }>
+  > {
     try {
       const results = await this.prisma.$queryRaw`
         SELECT 
@@ -651,7 +656,7 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
         ORDER BY month
       `;
 
-      return (results as any[]).map(row => ({
+      return (results as any[]).map((row) => ({
         month: Number(row.month),
         revenue: Number(row.revenue),
         invoiceCount: Number(row.invoice_count),
@@ -665,6 +670,7 @@ export class InvoiceRepository extends TenantBaseRepository<Invoice> {
 ```
 
 ### 3. Customer Repository
+
 ```typescript
 // repositories/CustomerRepository.ts
 import { PrismaClient, Customer } from '@prisma/client';
@@ -739,7 +745,7 @@ export class CustomerRepository extends TenantBaseRepository<Customer> {
         },
       });
 
-      return customers.map(customer => ({
+      return customers.map((customer) => ({
         ...customer,
         stats: {
           totalOrders: customer._count.invoices,
@@ -847,7 +853,10 @@ export class ProductService {
     this.productRepository = repositoryFactory.getProductRepository();
   }
 
-  async createProduct(tenantId: string, productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> {
+  async createProduct(
+    tenantId: string,
+    productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>,
+  ): Promise<Product> {
     // Validate SKU uniqueness within tenant
     const existingProduct = await this.productRepository.findByTenant(tenantId, {
       sku: productData.sku,
@@ -867,7 +876,11 @@ export class ProductService {
     return await this.productRepository.findByTenantWithCategory(tenantId, filters);
   }
 
-  async updateProductStock(productId: string, tenantId: string, quantityChange: number): Promise<Product | null> {
+  async updateProductStock(
+    productId: string,
+    tenantId: string,
+    quantityChange: number,
+  ): Promise<Product | null> {
     return await this.productRepository.updateStock(productId, tenantId, quantityChange);
   }
 
@@ -987,11 +1000,9 @@ describe('ProductRepository', () => {
       const result = await productRepository.updateStock(productId, tenantId, quantityChange);
 
       expect(result).toEqual(updatedProduct);
-      expect(productRepository.updateByTenant).toHaveBeenCalledWith(
-        productId,
-        tenantId,
-        { quantity: 15 }
-      );
+      expect(productRepository.updateByTenant).toHaveBeenCalledWith(productId, tenantId, {
+        quantity: 15,
+      });
     });
 
     it('should throw error for insufficient stock', async () => {
@@ -1007,7 +1018,7 @@ describe('ProductRepository', () => {
       jest.spyOn(productRepository, 'findByIdAndTenant').mockResolvedValue(currentProduct as any);
 
       await expect(
-        productRepository.updateStock(productId, tenantId, quantityChange)
+        productRepository.updateStock(productId, tenantId, quantityChange),
       ).rejects.toThrow('Insufficient stock');
     });
   });
@@ -1017,31 +1028,37 @@ describe('ProductRepository', () => {
 ## Key Features & Benefits
 
 ### 1. **Tenant Isolation**
+
 - **Row-Level Security**: Tự động filter theo tenantId
 - **Data Segregation**: Đảm bảo tenant không access được data của nhau
 - **Multi-Tenant Support**: Built-in support cho multi-tenant architecture
 
 ### 2. **Type Safety**
+
 - **Generic Types**: Strongly typed repositories với TypeScript
 - **Interface Contracts**: Clear contracts cho data access operations
 - **Compile-Time Checking**: Catch errors at compile time
 
 ### 3. **Separation of Concerns**
+
 - **Data Access Logic**: Tách biệt business logic và data access
 - **Repository Pattern**: Single responsibility cho mỗi repository
 - **Service Layer Integration**: Clean integration với service layer
 
 ### 4. **Advanced Query Features**
+
 - **Filter & Search**: Complex filtering và searching capabilities
 - **Aggregations**: Revenue stats, analytics queries
 - **Relationships**: Eager loading với Prisma includes
 
 ### 5. **Error Handling & Logging**
+
 - **Centralized Error Handling**: Consistent error handling across repositories
 - **Operation Logging**: Detailed logging cho debugging
 - **Transaction Support**: Database transaction support
 
 ### 6. **Testing Support**
+
 - **Mockable Interfaces**: Easy to mock cho unit testing
 - **Repository Factory**: Dependency injection pattern
 - **Test Isolation**: Clear separation cho testing

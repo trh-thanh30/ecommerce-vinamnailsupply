@@ -35,7 +35,7 @@ function useLocalStorage<T>(key: string, initial: T) {
         return next;
       });
     },
-    [key]
+    [key],
   );
 
   return [value, setStored] as const;
@@ -235,7 +235,7 @@ function useForm<T extends Record<string, unknown>>(initial: T) {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setValue(e.target.name as keyof T, e.target.value as T[keyof T]);
     },
-    [setValue]
+    [setValue],
   );
 
   const reset = useCallback(() => {

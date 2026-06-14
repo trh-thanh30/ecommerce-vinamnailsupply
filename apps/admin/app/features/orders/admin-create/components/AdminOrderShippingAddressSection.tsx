@@ -1,0 +1,182 @@
+import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
+import { money } from '@/app/features/orders/admin-create/utils';
+import { Button } from '@repo/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
+import { Input } from '@repo/ui/input';
+import { Label } from '@repo/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Calculator, Loader2 } from 'lucide-react';
+import { SummaryLine } from './form-controls';
+
+const PAYMENT_METHOD_OPTIONS = [
+  { value: 'CASH_ON_DELIVERY', label: 'Ship COD' },
+  { value: 'STRIPE', label: 'Stripe' },
+] as const;
+
+export function AdminOrderShippingAddressSection({
+  controller,
+}: {
+  controller: AdminOrderCreateFormController;
+}) {
+  const {
+    form,
+    subtotal,
+    grandTotal,
+    isCalculatingShipping,
+    shippingQuote,
+    shippingFeeSource,
+    calculateShipping,
+    setFormValue,
+  } = controller;
+  const discountAmount = Math.max(0, form.discount_amount || 0);
+  const shippingFee = Math.max(0, form.shipping_fee || 0);
+  const totalBeforeDiscount = subtotal + shippingFee;
+  const hasDiscount = discountAmount > 0;
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Shipping & Payment</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="rounded-md border bg-muted/20 p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-semibold">Shipping address</h3>
+              <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
+                {form.shipping_address || 'No shipping address selected'}
+              </p>
+            </div>
+            {form.postal_code ? (
+              <span className="shrink-0 text-sm font-medium">{form.postal_code}</span>
+            ) : null}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="mb-4 text-base font-semibold">Payment</h3>
+          <div className="space-y-3 rounded-md border p-4">
+            <div className="space-y-1.5">
+              <Label>Payment method</Label>
+              <Select
+                value={form.payment_method}
+                onValueChange={(value) =>
+                  setFormValue('payment_method', value as typeof form.payment_method)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select payment method" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_METHOD_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+              <span className="text-sm text-muted-foreground">Discount</span>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                className="h-8 text-left"
+                value={form.discount_amount}
+                onChange={(event) =>
+                  setFormValue('discount_amount', Number(event.target.value || 0))
+                }
+              />
+            </div>
+            <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+              <span className="text-sm text-muted-foreground">Shipping fee</span>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                className="h-8 text-left"
+                value={form.shipping_fee}
+                onChange={(event) => setFormValue('shipping_fee', Number(event.target.value || 0))}
+              />
+            </div>
+            <div className="rounded-md border bg-muted/20 p-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">Shipping calculation</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Calculate from the selected address and products. You can still edit the fee.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 gap-2"
+                  onClick={calculateShipping}
+                  disabled={isCalculatingShipping}
+                >
+                  {isCalculatingShipping ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Calculator className="h-4 w-4" />
+                  )}
+                  Calculate
+                </Button>
+              </div>
+
+              {shippingFeeSource ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-full border bg-background px-2 py-0.5 font-semibold text-muted-foreground">
+                    {shippingFeeSource === 'calculated' ? 'Calculated' : 'Manual override'}
+                  </span>
+                  {shippingQuote ? (
+                    <span className="text-muted-foreground">
+                      {shippingQuote.method} · {money(shippingQuote.shipping_fee)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {shippingQuote?.breakdown?.length ? (
+                <div className="mt-3 space-y-1 border-t pt-2 text-xs text-muted-foreground">
+                  {shippingQuote.breakdown.map((line) => (
+                    <div key={line.label} className="flex items-center justify-between gap-3">
+                      <span>{line.label}</span>
+                      <span className="font-medium text-foreground">{money(line.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {shippingQuote?.warnings?.length ? (
+                <p className="mt-2 text-xs text-amber-700">{shippingQuote.warnings[0]}</p>
+              ) : null}
+            </div>
+            <div className="rounded-md border bg-background p-4">
+              <div className="space-y-2">
+                <SummaryLine label="Items subtotal" value={money(subtotal)} />
+                <SummaryLine label="Shipping fee" value={`+ ${money(shippingFee)}`} />
+                <SummaryLine
+                  label="Discount"
+                  value={discountAmount > 0 ? `- ${money(discountAmount)}` : money(0)}
+                />
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t pt-3">
+                <span className="text-sm font-semibold">Grand total</span>
+                <div className="flex items-center gap-2">
+                  {hasDiscount ? (
+                    <span className="text-sm font-medium text-muted-foreground line-through">
+                      {money(totalBeforeDiscount)}
+                    </span>
+                  ) : null}
+                  <span className="text-base font-semibold">{money(grandTotal)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

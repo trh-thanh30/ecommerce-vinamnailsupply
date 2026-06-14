@@ -1,0 +1,249 @@
+import {
+  Prisma,
+  order_source,
+  order_status,
+  payment_method,
+  payment_status,
+  tax_mode,
+} from '@prisma/client';
+import { NotFoundError } from 'app/common/response';
+import { CreateAdminOrderUseCase } from '../use-cases/create-admin-order.use-case';
+
+const actor = { id: 'staff-id' };
+const tx = { tx: true };
+
+function buildDto(overrides: Record<string, unknown> = {}) {
+  return {
+    customer_id: 'customer-id',
+    save_address: true,
+    receiver_name: 'Jane Doe',
+    email: 'jane@example.com',
+    receiver_phone: '0123456789',
+    shipping_address: '1 Test Street, London, United Kingdom',
+    zip_code: 'SW1A 1AA',
+    address_line1: '1 Test Street',
+    address_line2: null,
+    city: 'London',
+    state: null,
+    country: 'United Kingdom',
+    postal_code: 'SW1A 1AA',
+    discount_amount: 10,
+    shipping_fee: 5,
+    payment_method: payment_method.STRIPE,
+    note: 'Internal note',
+    items: [
+      {
+        product_id: 'product-id',
+        variant_id: null,
+        quantity: 2,
+        unit_price: 120,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function buildProduct(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'product-id',
+    name: 'Desk',
+    sku: 'DESK-001',
+    images: ['desk.jpg'],
+    tax_category_id: 'tax-standard',
+    tax_category: {
+      id: 'tax-standard',
+      code: 'STANDARD',
+      name: 'Standard VAT',
+      rate: new Prisma.Decimal(20),
+    },
+    variants: [],
+    ...overrides,
+  };
+}
+
+function buildRepository(overrides: Record<string, unknown> = {}) {
+  return {
+    transaction: jest.fn((callback) => callback(tx)),
+    findCustomerForAdminOrder: jest.fn().mockResolvedValue({
+      id: 'customer-id',
+      customer_tier: 'MEMBER',
+    }),
+    findCustomerAddress: jest.fn(),
+    createAddress: jest.fn().mockResolvedValue({ id: 'address-id' }),
+    findAdminOrderProducts: jest.fn().mockResolvedValue([buildProduct()]),
+    create: jest.fn().mockResolvedValue({ id: 'order-id' }),
+    findAdminByCode: jest
+      .fn()
+      .mockResolvedValue({ order_code: 'ORD-ADMIN-001' }),
+    ...overrides,
+  };
+}
+
+function buildNotificationService() {
+  return {
+    sendOrderConfirmation: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
+describe('CreateAdminOrderUseCase', () => {
+  it('creates a real pending admin order with a pending payment snapshot and no inventory side effects', async () => {
+    const repository = buildRepository();
+    const generateOrderCodeUseCase = {
+      generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-001'),
+    };
+    const notificationService = buildNotificationService();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      generateOrderCodeUseCase as any,
+      notificationService as any,
+    );
+
+    const result = await useCase.execute(buildDto() as any, actor as any);
+
+    expect(result.order_code).toBe('ORD-ADMIN-001');
+    expect(repository.createAddress).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer_id: 'customer-id',
+        receiver_name: 'Jane Doe',
+        address_line1: '1 Test Street',
+      }),
+      tx,
+    );
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order_code: 'ORD-ADMIN-001',
+        customer_id: 'customer-id',
+        address_id: 'address-id',
+        status: order_status.PENDING,
+        source: order_source.ADMIN,
+        created_by_id: 'staff-id',
+        tax_mode: tax_mode.INCLUDED,
+      }),
+      tx,
+    );
+
+    const data = repository.create.mock.calls[0][0];
+    expect(data.payments.create).toEqual(
+      expect.objectContaining({
+        status: payment_status.PENDING,
+        payment_method: payment_method.STRIPE,
+      }),
+    );
+    expect(data.payments.create.amount.toString()).toBe('235');
+    expect(data.subtotal.toString()).toBe('240');
+    expect(data.discount_amount.toString()).toBe('10');
+    expect(data.shipping_fee.toString()).toBe('5');
+    expect(data.total_amount.toString()).toBe('235');
+    expect(data.vat_enabled).toBe(true);
+    expect(data.items.create).toHaveLength(1);
+    expect(data.items.create[0]).toEqual(
+      expect.objectContaining({
+        product_id: 'product-id',
+        name: 'Desk',
+        sku: 'DESK-001',
+        tax_category_id: 'tax-standard',
+        tax_category_code: 'STANDARD',
+        tax_category_name: 'Standard VAT',
+        tax_label: 'VAT',
+      }),
+    );
+    expect(data.items.create[0].unit_price.toString()).toBe('120');
+    expect(data.items.create[0].total_price.toString()).toBe('240');
+    expect(data.items.create[0].tax_rate.toString()).toBe('20');
+    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
+      'order-id',
+    );
+    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses an existing customer address when address_id is supplied', async () => {
+    const repository = buildRepository({
+      findCustomerAddress: jest
+        .fn()
+        .mockResolvedValue({ id: 'existing-address-id' }),
+    });
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-002'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        address_id: 'existing-address-id',
+        save_address: false,
+      }) as any,
+      actor as any,
+    );
+
+    expect(repository.findCustomerAddress).toHaveBeenCalledWith(
+      'customer-id',
+      'existing-address-id',
+      tx,
+    );
+    expect(repository.createAddress).not.toHaveBeenCalled();
+    expect(repository.create.mock.calls[0][0].address_id).toBe(
+      'existing-address-id',
+    );
+  });
+
+  it('still returns the created order when confirmation email queueing fails', async () => {
+    const repository = buildRepository();
+    const notificationService = {
+      sendOrderConfirmation: jest
+        .fn()
+        .mockRejectedValue(new Error('Email queue unavailable')),
+    };
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-005'),
+      } as any,
+      notificationService as any,
+    );
+
+    const result = await useCase.execute(buildDto() as any, actor as any);
+
+    expect(result.order_code).toBe('ORD-ADMIN-001');
+    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
+      'order-id',
+    );
+    expect(repository.findAdminByCode).toHaveBeenCalledWith('ORD-ADMIN-005');
+  });
+
+  it('rejects missing customers or catalog products', async () => {
+    const missingCustomerNotificationService = buildNotificationService();
+    await expect(
+      new CreateAdminOrderUseCase(
+        buildRepository({
+          findCustomerForAdminOrder: jest.fn().mockResolvedValue(null),
+        }) as any,
+        {
+          generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-003'),
+        } as any,
+        missingCustomerNotificationService as any,
+      ).execute(buildDto() as any, actor as any),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(
+      missingCustomerNotificationService.sendOrderConfirmation,
+    ).not.toHaveBeenCalled();
+
+    const missingProductNotificationService = buildNotificationService();
+    await expect(
+      new CreateAdminOrderUseCase(
+        buildRepository({
+          findAdminOrderProducts: jest.fn().mockResolvedValue([]),
+        }) as any,
+        {
+          generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-004'),
+        } as any,
+        missingProductNotificationService as any,
+      ).execute(buildDto() as any, actor as any),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(
+      missingProductNotificationService.sendOrderConfirmation,
+    ).not.toHaveBeenCalled();
+  });
+});

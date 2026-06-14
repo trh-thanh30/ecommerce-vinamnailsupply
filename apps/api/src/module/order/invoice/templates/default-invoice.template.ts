@@ -19,7 +19,7 @@ import { resolveTemplateColors } from '../invoice-template.utils';
 export class DefaultInvoiceTemplate implements InvoiceTemplate {
   readonly key: InvoiceTemplateKey = 'default';
 
-  renderTextLines({ order, setting }: InvoiceRenderContext) {
+  renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
@@ -72,7 +72,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
       `${`${setting.grand_total_label}:`.padStart(42)} ${formatMoney(order.total_amount).padStart(12)}`,
     );
 
-    if (setting.show_payment_status && latestPayment) {
+    if (!hidePaymentBlock && setting.show_payment_status && latestPayment) {
       lines.push(
         `${`${setting.payment_label}:`.padStart(42)} ${latestPayment.status}`,
       );
@@ -80,7 +80,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
 
     lines.push('');
     lines.push(`${setting.sold_by_label}: ${setting.seller_name}`);
-    if (setting.payment_note) {
+    if (!hidePaymentBlock && setting.payment_note) {
       lines.push(setting.payment_note);
     }
     lines.push(setting.footer_note);
@@ -88,7 +88,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
     return lines;
   }
 
-  renderHtml({ order, setting }: InvoiceRenderContext) {
+  renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const latestPayment = order.payments[0];
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
@@ -175,15 +175,19 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
                 <div class="muted">${escapeHtml(phone)}</div>
                 <div class="muted">${escapeHtml(address)}</div>
               </div>
-              <div>
-                <div class="label">${escapeHtml(setting.payment_label)}</div>
-                ${
-                  setting.show_payment_status
-                    ? `<div class="value">${escapeHtml(latestPayment?.status ?? 'PENDING')}</div>`
-                    : ''
-                }
-                ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
-              </div>
+              ${
+                hidePaymentBlock
+                  ? ''
+                  : `<div>
+                      <div class="label">${escapeHtml(setting.payment_label)}</div>
+                      ${
+                        setting.show_payment_status
+                          ? `<div class="value">${escapeHtml(latestPayment?.status ?? 'PENDING')}</div>`
+                          : ''
+                      }
+                      ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
+                    </div>`
+              }
             </div>
 
             <table>

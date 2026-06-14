@@ -80,7 +80,7 @@ const handleSubmit = useCallback(
   async (data: FormData) => {
     await submitForm(data);
   },
-  [submitForm]
+  [submitForm],
 ); // chỉ tạo lại khi submitForm thay đổi
 
 // Dùng với React.memo để tránh re-render con
@@ -107,7 +107,7 @@ const stats = useMemo(
     total: orders.length,
     revenue: orders.reduce((sum, o) => sum + o.amount, 0),
   }),
-  [orders]
+  [orders],
 );
 ```
 

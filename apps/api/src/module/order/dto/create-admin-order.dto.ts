@@ -1,0 +1,117 @@
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { payment_method } from '@prisma/client';
+
+export class CreateAdminOrderItemDto {
+  @IsUUID()
+  product_id: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID()
+  variant_id?: string | null;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  quantity: number;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  unit_price: number;
+}
+
+export class CreateAdminOrderDto {
+  @IsUUID()
+  customer_id: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUUID()
+  address_id?: string | null;
+
+  @IsBoolean()
+  save_address = true;
+
+  @IsString()
+  @IsNotEmpty()
+  receiver_name: string;
+
+  @IsEmail()
+  @IsNotEmpty()
+  email: string;
+
+  @IsString()
+  @IsNotEmpty()
+  receiver_phone: string;
+
+  @IsString()
+  @IsNotEmpty()
+  shipping_address: string;
+
+  @IsString()
+  @IsNotEmpty()
+  zip_code: string;
+
+  @IsString()
+  @IsNotEmpty()
+  address_line1: string;
+
+  @IsOptional()
+  @IsString()
+  address_line2?: string | null;
+
+  @IsString()
+  @IsNotEmpty()
+  city: string;
+
+  @IsOptional()
+  @IsString()
+  state?: string | null;
+
+  @IsString()
+  @IsNotEmpty()
+  country: string;
+
+  @IsString()
+  @IsNotEmpty()
+  postal_code: string;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  discount_amount = 0;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  shipping_fee = 0;
+
+  @IsOptional()
+  @IsEnum(payment_method)
+  payment_method: payment_method = payment_method.CASH_ON_DELIVERY;
+
+  @IsOptional()
+  @IsString()
+  note?: string | null;
+
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => CreateAdminOrderItemDto)
+  items: CreateAdminOrderItemDto[] = [];
+}

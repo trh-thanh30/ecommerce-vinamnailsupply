@@ -1,0 +1,61 @@
+import { z } from 'zod';
+
+const textField = (message: string) => z.string().trim().min(1, message);
+
+export const quickCreateCustomerSchema = z.object({
+  full_name: textField('Full name is required').max(160, 'Full name is too long'),
+  email: textField('Email is required')
+    .email('Enter a valid email address')
+    .max(160, 'Email is too long'),
+  phone: textField('Phone is required')
+    .min(7, 'Phone is too short')
+    .max(32, 'Phone is too long')
+    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols'),
+  customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
+  address: textField('Address line 1 is required').max(255, 'Address line 1 is too long'),
+  address_line2: z.string().trim().max(255, 'Address line 2 is too long').optional(),
+  city: textField('City is required').max(120, 'City is too long'),
+  postcode: textField('Postcode is required')
+    .min(3, 'Postcode is too short')
+    .max(20, 'Postcode is too long'),
+  state: z.string().trim().max(120, 'State is too long').optional(),
+  country: textField('Country is required').max(120, 'Country is too long'),
+  shipping_address: z.string().trim().max(500, 'Shipping details are too long').optional(),
+});
+
+export const editCustomerContactSchema = z.object({
+  full_name: textField('Customer name is required').max(160, 'Customer name is too long'),
+  email: textField('Email is required')
+    .email('Enter a valid email address')
+    .max(160, 'Email is too long'),
+  phone: textField('Phone is required')
+    .min(7, 'Phone is too short')
+    .max(32, 'Phone is too long')
+    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols'),
+  update_profile: z.boolean(),
+});
+
+export const createAdminOrderSchema = z.object({
+  customer_id: z.string().min(1, 'Please select a customer'),
+  receiver_name: z.string().trim().min(1, 'Receiver name is required'),
+  email: z.string().trim().email('Invalid email address'),
+  receiver_phone: z.string().trim().min(1, 'Phone is required'),
+  shipping_address: z.string().trim().min(1, 'Shipping address is required'),
+  zip_code: z.string().trim().min(1, 'Postcode is required'),
+  address_line1: z.string().trim().min(1, 'Address line 1 is required'),
+  city: z.string().trim().min(1, 'City is required'),
+  country: z.string().trim().min(1, 'Country is required'),
+  postal_code: z.string().trim().min(1, 'Postal code is required'),
+  discount_amount: z.coerce.number().min(0),
+  shipping_fee: z.coerce.number().min(0),
+  payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY']),
+  items: z
+    .array(
+      z.object({
+        product_id: z.string().min(1),
+        quantity: z.coerce.number().min(1),
+        unit_price: z.coerce.number().min(0),
+      }),
+    )
+    .min(1, 'Please add at least one product'),
+});

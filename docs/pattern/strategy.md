@@ -23,13 +23,13 @@ interface Strategy {
 // Concrete Strategies
 class ConcreteStrategyA implements Strategy {
   execute(data: any): any {
-    return "Strategy A result";
+    return 'Strategy A result';
   }
 }
 
 class ConcreteStrategyB implements Strategy {
   execute(data: any): any {
-    return "Strategy B result";
+    return 'Strategy B result';
   }
 }
 
@@ -68,7 +68,7 @@ export enum PaymentType {
   PAYPAL = 'paypal',
   BANK_TRANSFER = 'bank_transfer',
   CRYPTO = 'crypto',
-  WALLET = 'wallet'
+  WALLET = 'wallet',
 }
 
 export interface PaymentRequest {
@@ -95,7 +95,7 @@ export enum PaymentStatus {
   COMPLETED = 'completed',
   FAILED = 'failed',
   CANCELLED = 'cancelled',
-  REFUNDED = 'refunded'
+  REFUNDED = 'refunded',
 }
 
 export interface CustomerInfo {
@@ -128,7 +128,12 @@ export interface PaymentStrategy {
 
 ```typescript
 // strategies/CreditCardStrategy.ts
-import { PaymentStrategy, PaymentRequest, PaymentResponse, PaymentStatus } from '../types/payment.types';
+import {
+  PaymentStrategy,
+  PaymentRequest,
+  PaymentResponse,
+  PaymentStatus,
+} from '../types/payment.types';
 import Stripe from 'stripe';
 
 export class CreditCardStrategy implements PaymentStrategy {
@@ -145,7 +150,7 @@ export class CreditCardStrategy implements PaymentStrategy {
         return {
           success: false,
           message: 'Invalid payment request',
-          status: PaymentStatus.FAILED
+          status: PaymentStatus.FAILED,
         };
       }
 
@@ -159,12 +164,12 @@ export class CreditCardStrategy implements PaymentStrategy {
         payment_method_types: ['card'],
         metadata: {
           orderId: request.orderId,
-          customerId: request.customerInfo.id
-        }
+          customerId: request.customerInfo.id,
+        },
       });
 
       // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, this.getProcessingTime()));
+      await new Promise((resolve) => setTimeout(resolve, this.getProcessingTime()));
 
       return {
         success: true,
@@ -172,27 +177,28 @@ export class CreditCardStrategy implements PaymentStrategy {
         message: 'Payment processed successfully via Credit Card',
         status: PaymentStatus.COMPLETED,
         fees,
-        processingTime: this.getProcessingTime()
+        processingTime: this.getProcessingTime(),
       };
-
     } catch (error) {
       return {
         success: false,
         message: `Credit card payment failed: ${error.message}`,
-        status: PaymentStatus.FAILED
+        status: PaymentStatus.FAILED,
       };
     }
   }
 
   validatePayment(request: PaymentRequest): boolean {
-    return request.amount > 0 &&
-           request.currency.length === 3 &&
-           request.customerInfo.email.includes('@') &&
-           request.paymentMethod.type === 'credit_card';
+    return (
+      request.amount > 0 &&
+      request.currency.length === 3 &&
+      request.customerInfo.email.includes('@') &&
+      request.paymentMethod.type === 'credit_card'
+    );
   }
 
   calculateFees(amount: number): number {
-    return Math.round((amount * this.feePercentage + 0.30) * 100) / 100;
+    return Math.round((amount * this.feePercentage + 0.3) * 100) / 100;
   }
 
   getProcessingTime(): number {
@@ -207,7 +213,12 @@ export class CreditCardStrategy implements PaymentStrategy {
 
 ```typescript
 // strategies/PayPalStrategy.ts
-import { PaymentStrategy, PaymentRequest, PaymentResponse, PaymentStatus } from '../types/payment.types';
+import {
+  PaymentStrategy,
+  PaymentRequest,
+  PaymentResponse,
+  PaymentStatus,
+} from '../types/payment.types';
 import * as paypal from '@paypal/checkout-server-sdk';
 
 export class PayPalStrategy implements PaymentStrategy {
@@ -215,10 +226,10 @@ export class PayPalStrategy implements PaymentStrategy {
   private feePercentage = 0.0349; // 3.49% + $0.49
 
   constructor(clientId: string, clientSecret: string, sandbox: boolean = true) {
-    const environment = sandbox 
+    const environment = sandbox
       ? new paypal.core.SandboxEnvironment(clientId, clientSecret)
       : new paypal.core.LiveEnvironment(clientId, clientSecret);
-    
+
     this.client = new paypal.core.PayPalHttpClient(environment);
   }
 
@@ -228,7 +239,7 @@ export class PayPalStrategy implements PaymentStrategy {
         return {
           success: false,
           message: 'Invalid PayPal payment request',
-          status: PaymentStatus.FAILED
+          status: PaymentStatus.FAILED,
         };
       }
 
@@ -236,29 +247,31 @@ export class PayPalStrategy implements PaymentStrategy {
 
       // Create PayPal order
       const orderRequest = new paypal.orders.OrdersCreateRequest();
-      orderRequest.prefer("return=representation");
+      orderRequest.prefer('return=representation');
       orderRequest.requestBody({
         intent: 'CAPTURE',
-        purchase_units: [{
-          amount: {
-            currency_code: request.currency,
-            value: request.amount.toFixed(2)
+        purchase_units: [
+          {
+            amount: {
+              currency_code: request.currency,
+              value: request.amount.toFixed(2),
+            },
+            reference_id: request.orderId,
           },
-          reference_id: request.orderId
-        }],
+        ],
         payer: {
           email_address: request.customerInfo.email,
           name: {
             given_name: request.customerInfo.name.split(' ')[0],
-            surname: request.customerInfo.name.split(' ').slice(1).join(' ')
-          }
-        }
+            surname: request.customerInfo.name.split(' ').slice(1).join(' '),
+          },
+        },
       });
 
       const order = await this.client.execute(orderRequest);
 
       // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, this.getProcessingTime()));
+      await new Promise((resolve) => setTimeout(resolve, this.getProcessingTime()));
 
       return {
         success: true,
@@ -267,23 +280,24 @@ export class PayPalStrategy implements PaymentStrategy {
         status: PaymentStatus.PENDING, // PayPal requires approval
         fees,
         processingTime: this.getProcessingTime(),
-        redirectUrl: order.result.links.find(link => link.rel === 'approve')?.href
+        redirectUrl: order.result.links.find((link) => link.rel === 'approve')?.href,
       };
-
     } catch (error) {
       return {
         success: false,
         message: `PayPal payment failed: ${error.message}`,
-        status: PaymentStatus.FAILED
+        status: PaymentStatus.FAILED,
       };
     }
   }
 
   validatePayment(request: PaymentRequest): boolean {
-    return request.amount > 0 &&
-           request.currency.length === 3 &&
-           request.customerInfo.email.includes('@') &&
-           request.paymentMethod.type === 'paypal';
+    return (
+      request.amount > 0 &&
+      request.currency.length === 3 &&
+      request.customerInfo.email.includes('@') &&
+      request.paymentMethod.type === 'paypal'
+    );
   }
 
   calculateFees(amount: number): number {
@@ -302,7 +316,12 @@ export class PayPalStrategy implements PaymentStrategy {
 
 ```typescript
 // strategies/BankTransferStrategy.ts
-import { PaymentStrategy, PaymentRequest, PaymentResponse, PaymentStatus } from '../types/payment.types';
+import {
+  PaymentStrategy,
+  PaymentRequest,
+  PaymentResponse,
+  PaymentStatus,
+} from '../types/payment.types';
 
 export class BankTransferStrategy implements PaymentStrategy {
   private feePercentage = 0.01; // 1% flat fee
@@ -313,7 +332,7 @@ export class BankTransferStrategy implements PaymentStrategy {
         return {
           success: false,
           message: 'Invalid bank transfer request',
-          status: PaymentStatus.FAILED
+          status: PaymentStatus.FAILED,
         };
       }
 
@@ -323,7 +342,7 @@ export class BankTransferStrategy implements PaymentStrategy {
       const transferReference = this.generateTransferReference(request.orderId);
 
       // Simulate bank processing
-      await new Promise(resolve => setTimeout(resolve, this.getProcessingTime()));
+      await new Promise((resolve) => setTimeout(resolve, this.getProcessingTime()));
 
       // Bank transfers are typically pending until manual verification
       return {
@@ -332,23 +351,24 @@ export class BankTransferStrategy implements PaymentStrategy {
         message: `Bank transfer initiated. Reference: ${transferReference}. Processing may take 1-3 business days.`,
         status: PaymentStatus.PENDING,
         fees,
-        processingTime: this.getProcessingTime()
+        processingTime: this.getProcessingTime(),
       };
-
     } catch (error) {
       return {
         success: false,
         message: `Bank transfer failed: ${error.message}`,
-        status: PaymentStatus.FAILED
+        status: PaymentStatus.FAILED,
       };
     }
   }
 
   validatePayment(request: PaymentRequest): boolean {
-    return request.amount >= 10 && // Minimum transfer amount
-           request.currency.length === 3 &&
-           request.customerInfo.email.includes('@') &&
-           request.paymentMethod.type === 'bank_transfer';
+    return (
+      request.amount >= 10 && // Minimum transfer amount
+      request.currency.length === 3 &&
+      request.customerInfo.email.includes('@') &&
+      request.paymentMethod.type === 'bank_transfer'
+    );
   }
 
   calculateFees(amount: number): number {
@@ -371,7 +391,12 @@ export class BankTransferStrategy implements PaymentStrategy {
 
 ```typescript
 // strategies/CryptoStrategy.ts
-import { PaymentStrategy, PaymentRequest, PaymentResponse, PaymentStatus } from '../types/payment.types';
+import {
+  PaymentStrategy,
+  PaymentRequest,
+  PaymentResponse,
+  PaymentStatus,
+} from '../types/payment.types';
 
 export class CryptoStrategy implements PaymentStrategy {
   private feePercentage = 0.005; // 0.5% fee
@@ -383,19 +408,19 @@ export class CryptoStrategy implements PaymentStrategy {
         return {
           success: false,
           message: 'Invalid crypto payment request',
-          status: PaymentStatus.FAILED
+          status: PaymentStatus.FAILED,
         };
       }
 
       const fees = this.calculateFees(request.amount);
-      
+
       // Generate crypto wallet address
       const walletAddress = this.generateWalletAddress();
       const conversionRate = await this.getCryptoConversionRate(request.currency);
       const cryptoAmount = (request.amount + fees) / conversionRate;
 
       // Simulate blockchain processing
-      await new Promise(resolve => setTimeout(resolve, this.getProcessingTime()));
+      await new Promise((resolve) => setTimeout(resolve, this.getProcessingTime()));
 
       return {
         success: true,
@@ -407,23 +432,24 @@ export class CryptoStrategy implements PaymentStrategy {
         metadata: {
           walletAddress,
           cryptoAmount: cryptoAmount.toFixed(8),
-          conversionRate
-        }
+          conversionRate,
+        },
       };
-
     } catch (error) {
       return {
         success: false,
         message: `Crypto payment failed: ${error.message}`,
-        status: PaymentStatus.FAILED
+        status: PaymentStatus.FAILED,
       };
     }
   }
 
   validatePayment(request: PaymentRequest): boolean {
-    return request.amount > 0 &&
-           this.supportedCurrencies.includes(request.currency.toUpperCase()) &&
-           request.paymentMethod.type === 'crypto';
+    return (
+      request.amount > 0 &&
+      this.supportedCurrencies.includes(request.currency.toUpperCase()) &&
+      request.paymentMethod.type === 'crypto'
+    );
   }
 
   calculateFees(amount: number): number {
@@ -443,16 +469,16 @@ export class CryptoStrategy implements PaymentStrategy {
   }
 
   private generateTransactionHash(): string {
-    return Array.from({length: 64}, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    return Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
   }
 
   private async getCryptoConversionRate(currency: string): Promise<number> {
     // Mock conversion rates - in real implementation, fetch from crypto API
     const rates: Record<string, number> = {
-      'BTC': 45000,
-      'ETH': 3000,
-      'USDT': 1,
-      'ADA': 0.5
+      BTC: 45000,
+      ETH: 3000,
+      USDT: 1,
+      ADA: 0.5,
     };
     return rates[currency.toUpperCase()] || 1;
   }
@@ -474,25 +500,28 @@ export class PaymentStrategyFactory {
 
   static {
     // Initialize default strategies
-    this.registerStrategy('credit_card', () => 
-      new CreditCardStrategy(process.env.STRIPE_SECRET_KEY!)
+    this.registerStrategy(
+      'credit_card',
+      () => new CreditCardStrategy(process.env.STRIPE_SECRET_KEY!),
     );
-    
-    this.registerStrategy('paypal', () => 
-      new PayPalStrategy(
-        process.env.PAYPAL_CLIENT_ID!,
-        process.env.PAYPAL_CLIENT_SECRET!,
-        process.env.NODE_ENV !== 'production'
-      )
+
+    this.registerStrategy(
+      'paypal',
+      () =>
+        new PayPalStrategy(
+          process.env.PAYPAL_CLIENT_ID!,
+          process.env.PAYPAL_CLIENT_SECRET!,
+          process.env.NODE_ENV !== 'production',
+        ),
     );
-    
+
     this.registerStrategy('bank_transfer', () => new BankTransferStrategy());
     this.registerStrategy('crypto', () => new CryptoStrategy());
   }
 
   static createStrategy(paymentType: string): PaymentStrategy {
     const strategyFactory = this.strategies.get(paymentType);
-    
+
     if (!strategyFactory) {
       throw new Error(`Unsupported payment method: ${paymentType}`);
     }
@@ -543,14 +572,14 @@ export class PaymentService {
       return {
         success: false,
         message: 'No payment strategy available',
-        status: 'failed' as any
+        status: 'failed' as any,
       };
     }
 
     try {
       // Log payment attempt
       console.log(`Processing payment: ${request.orderId} via ${request.paymentMethod.type}`);
-      
+
       const startTime = Date.now();
       const result = await this.strategy.processPayment(request);
       const endTime = Date.now();
@@ -566,7 +595,7 @@ export class PaymentService {
       return {
         success: false,
         message: `Payment processing error: ${error.message}`,
-        status: 'failed' as any
+        status: 'failed' as any,
       };
     }
   }
@@ -582,11 +611,11 @@ export class PaymentService {
     supportsRefund: boolean;
   }> {
     const strategy = PaymentStrategyFactory.createStrategy(paymentType);
-    
+
     return {
       fees: strategy.calculateFees(100), // Sample calculation for $100
       processingTime: strategy.getProcessingTime(),
-      supportsRefund: strategy.supportsRefund()
+      supportsRefund: strategy.supportsRefund(),
     };
   }
 
@@ -634,7 +663,7 @@ export class PercentageDiscountStrategy implements DiscountStrategy {
   constructor(
     private percentage: number,
     private minimumAmount: number = 0,
-    private maxDiscount?: number
+    private maxDiscount?: number,
   ) {}
 
   calculateDiscount(order: Order): DiscountResult {
@@ -642,12 +671,12 @@ export class PercentageDiscountStrategy implements DiscountStrategy {
       return {
         amount: 0,
         description: 'Discount not applicable',
-        applicable: false
+        applicable: false,
       };
     }
 
     let discount = order.subtotal * (this.percentage / 100);
-    
+
     if (this.maxDiscount && discount > this.maxDiscount) {
       discount = this.maxDiscount;
     }
@@ -656,7 +685,7 @@ export class PercentageDiscountStrategy implements DiscountStrategy {
       amount: Math.round(discount * 100) / 100,
       percentage: this.percentage,
       description: `${this.percentage}% discount${this.maxDiscount ? ` (max $${this.maxDiscount})` : ''}`,
-      applicable: true
+      applicable: true,
     };
   }
 
@@ -677,7 +706,7 @@ export class BuyXGetYFreeStrategy implements DiscountStrategy {
   constructor(
     private buyQuantity: number,
     private freeQuantity: number,
-    private applicableCategories: string[] = []
+    private applicableCategories: string[] = [],
   ) {}
 
   calculateDiscount(order: Order): DiscountResult {
@@ -685,14 +714,15 @@ export class BuyXGetYFreeStrategy implements DiscountStrategy {
       return {
         amount: 0,
         description: 'Buy X Get Y promotion not applicable',
-        applicable: false
+        applicable: false,
       };
     }
 
     let totalDiscount = 0;
-    const applicableItems = this.applicableCategories.length > 0
-      ? order.items.filter(item => this.applicableCategories.includes(item.category))
-      : order.items;
+    const applicableItems =
+      this.applicableCategories.length > 0
+        ? order.items.filter((item) => this.applicableCategories.includes(item.category))
+        : order.items;
 
     for (const item of applicableItems) {
       const eligibleSets = Math.floor(item.quantity / this.buyQuantity);
@@ -703,16 +733,17 @@ export class BuyXGetYFreeStrategy implements DiscountStrategy {
     return {
       amount: Math.round(totalDiscount * 100) / 100,
       description: `Buy ${this.buyQuantity} get ${this.freeQuantity} free`,
-      applicable: true
+      applicable: true,
     };
   }
 
   isApplicable(order: Order): boolean {
-    const applicableItems = this.applicableCategories.length > 0
-      ? order.items.filter(item => this.applicableCategories.includes(item.category))
-      : order.items;
+    const applicableItems =
+      this.applicableCategories.length > 0
+        ? order.items.filter((item) => this.applicableCategories.includes(item.category))
+        : order.items;
 
-    return applicableItems.some(item => item.quantity >= this.buyQuantity);
+    return applicableItems.some((item) => item.quantity >= this.buyQuantity);
   }
 
   getName(): string {
@@ -748,14 +779,14 @@ export class PaymentController {
         orderId: req.body.orderId,
         customerInfo: req.body.customerInfo,
         paymentMethod: req.body.paymentMethod,
-        metadata: req.body.metadata
+        metadata: req.body.metadata,
       };
 
       // Validate request
       if (!paymentRequest.amount || !paymentRequest.orderId || !paymentRequest.customerInfo) {
         res.status(400).json({
           success: false,
-          message: 'Missing required payment information'
+          message: 'Missing required payment information',
         });
         return;
       }
@@ -765,12 +796,11 @@ export class PaymentController {
 
       const statusCode = result.success ? 200 : 400;
       res.status(statusCode).json(result);
-
     } catch (error) {
       res.status(500).json({
         success: false,
         message: `Payment processing failed: ${error.message}`,
-        status: 'failed'
+        status: 'failed',
       });
     }
   }
@@ -778,27 +808,27 @@ export class PaymentController {
   async getPaymentMethods(req: Request, res: Response): Promise<void> {
     try {
       const supportedMethods = this.paymentService.getSupportedMethods();
-      
+
       const methodsWithInfo = await Promise.all(
         supportedMethods.map(async (method) => {
           const info = await this.paymentService.getPaymentInfo(method);
           return {
             type: method,
-            ...info
+            ...info,
           };
-        })
+        }),
       );
 
       res.status(200).json({
         success: true,
         data: {
-          supportedMethods: methodsWithInfo
-        }
+          supportedMethods: methodsWithInfo,
+        },
       });
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
   }
@@ -810,7 +840,7 @@ export class PaymentController {
       if (!amount || !paymentMethod) {
         res.status(400).json({
           success: false,
-          message: 'Amount and payment method are required'
+          message: 'Amount and payment method are required',
         });
         return;
       }
@@ -823,13 +853,13 @@ export class PaymentController {
           amount,
           paymentMethod,
           fees,
-          total: amount + fees
-        }
+          total: amount + fees,
+        },
       });
     } catch (error) {
       res.status(500).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
   }
@@ -875,13 +905,13 @@ const creditCardPayment = {
   customerInfo: {
     id: 'CUST-456',
     email: 'customer@example.com',
-    name: 'John Doe'
+    name: 'John Doe',
   },
   paymentMethod: {
     id: 'card_123',
     name: 'Visa ending in 4242',
-    type: 'credit_card'
-  }
+    type: 'credit_card',
+  },
 };
 
 // 2. Process PayPal Payment
@@ -892,13 +922,13 @@ const paypalPayment = {
   customerInfo: {
     id: 'CUST-457',
     email: 'customer2@example.com',
-    name: 'Jane Smith'
+    name: 'Jane Smith',
   },
   paymentMethod: {
     id: 'paypal_123',
     name: 'PayPal Account',
-    type: 'paypal'
-  }
+    type: 'paypal',
+  },
 };
 
 // 3. Switch strategies at runtime
@@ -935,17 +965,17 @@ describe('PaymentService', () => {
       customerInfo: {
         id: 'CUST-123',
         email: 'test@example.com',
-        name: 'Test User'
+        name: 'Test User',
       },
       paymentMethod: {
         id: 'card_123',
         name: 'Test Card',
-        type: 'credit_card'
-      }
+        type: 'credit_card',
+      },
     };
 
     const result = await paymentService.processPayment(request);
-    
+
     expect(result.success).toBe(true);
     expect(result.transactionId).toBeDefined();
     expect(result.status).toBe('completed');
@@ -954,7 +984,7 @@ describe('PaymentService', () => {
   test('should calculate fees correctly for different payment methods', async () => {
     const creditCardFees = await paymentService.calculateFees(100, 'credit_card');
     const paypalFees = await paymentService.calculateFees(100, 'paypal');
-    
+
     expect(creditCardFees).toBeGreaterThan(0);
     expect(paypalFees).toBeGreaterThan(creditCardFees);
   });
@@ -980,6 +1010,7 @@ Strategy Pattern trong ví dụ này:
 5. **Testability**: Có thể test từng strategy độc lập
 
 Strategy Pattern đặc biệt hữu ích trong:
+
 - Payment processing systems
 - Pricing calculations
 - Sorting algorithms

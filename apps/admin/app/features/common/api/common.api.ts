@@ -7,7 +7,7 @@ export interface UkAreaSuggestion {
   country: string;
 }
 
-interface AddressSuggestion {
+export interface AddressSuggestion {
   display_name: string;
   address_line1: string;
   address_line2: string;
@@ -18,11 +18,16 @@ interface AddressSuggestion {
 }
 
 export const commonApi = {
-  getUkAreas: async (query: string): Promise<UkAreaSuggestion[]> => {
+  searchAddresses: async (query: string): Promise<AddressSuggestion[]> => {
     const { data } = await http.get<{ data: AddressSuggestion[] }>('/common/uk-address', {
       params: { q: query },
     });
-    return data.data.map((address) => ({
+    return data.data;
+  },
+
+  getUkAreas: async (query: string): Promise<UkAreaSuggestion[]> => {
+    const addresses = await commonApi.searchAddresses(query);
+    return addresses.map((address) => ({
       postcode: address.postal_code,
       admin_district: address.city || address.display_name,
       region: address.state,
