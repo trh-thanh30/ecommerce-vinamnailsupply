@@ -42,6 +42,7 @@ export interface Payment {
   client_secret?: string | null;
   transaction_id?: string | null;
   gateway_ref?: string | null;
+  group_ref?: string | null;
   paid_at?: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;

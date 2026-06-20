@@ -189,11 +189,10 @@ export function EditShippingAddressDialog({
         </DialogHeader>
 
         <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <aside className="space-y-3">
+          <aside className="space-y-3 border-b pb-5 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-semibold">Saved addresses</h3>
             </div>
-
             <div className="max-h-90 space-y-2 overflow-y-auto pr-1">
               {isCustomerFetching ? (
                 <div className="flex items-center gap-2 rounded-md border p-3 text-sm text-muted-foreground">

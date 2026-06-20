@@ -79,7 +79,11 @@ export class UpdateOrderStatusUseCase {
           : null;
 
       if (adminOrder) {
-        assertPaymentReadyForFulfillment(status, adminOrder.payments[0]);
+        assertPaymentReadyForFulfillment(
+          status,
+          adminOrder.payments,
+          adminOrder.total_amount,
+        );
       }
 
       if (

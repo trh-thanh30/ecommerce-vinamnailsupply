@@ -1,3 +1,4 @@
+import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
 import { formatDate, type OrderRefund } from '@repo/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { RotateCcw } from 'lucide-react';
@@ -31,7 +32,7 @@ export function OrderRefundHistoryCard({ refunds }: { refunds: OrderRefund[] }) 
                         {refund.refund_type === 'FULL' ? 'Full Refund' : 'Partial Refund'}
                       </span>
                       <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                        {refund.status}
+                        {getRefundStatusLabel(refund.status)}
                       </span>
                     </div>
                     <p className="mt-3 text-sm font-semibold text-gray-800">{refund.reason}</p>

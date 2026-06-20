@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { payment_status } from '@prisma/client';
+import { summarizePayments } from '@repo/shared';
 import { NotFoundError } from 'app/common/response';
 import { ConfirmAdminOrderDto } from '../dto/confirm-admin-order.dto';
 import { OrderRepository } from '../repository/order.repository';
@@ -39,23 +40,33 @@ export class ConfirmAdminOrderUseCase {
         transaction_id: dto.transaction_id?.trim() || null,
         paid_at: paidAt,
       };
+      const paymentSummary = summarizePayments(
+        order.payments,
+        order.total_amount,
+      );
 
-      assertPaymentReadyForFulfillment(dto.order_status, paymentData);
+      assertPaymentReadyForFulfillment(
+        dto.order_status,
+        paymentSummary.isMixed ? order.payments : [paymentData],
+        order.total_amount,
+      );
 
-      if (latestPayment) {
-        await this.orderRepository.updatePayment(
-          latestPayment.id,
-          paymentData,
-          tx,
-        );
-      } else {
-        await this.orderRepository.createPayment(
-          {
-            order_id: order.id,
-            ...paymentData,
-          },
-          tx,
-        );
+      if (!paymentSummary.isMixed) {
+        if (latestPayment) {
+          await this.orderRepository.updatePayment(
+            latestPayment.id,
+            paymentData,
+            tx,
+          );
+        } else {
+          await this.orderRepository.createPayment(
+            {
+              order_id: order.id,
+              ...paymentData,
+            },
+            tx,
+          );
+        }
       }
 
       if (

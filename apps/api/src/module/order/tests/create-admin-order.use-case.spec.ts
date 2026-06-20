@@ -125,13 +125,13 @@ describe('CreateAdminOrderUseCase', () => {
     );
 
     const data = repository.create.mock.calls[0][0];
-    expect(data.payments.create).toEqual(
+    expect(data.payments.create[0]).toEqual(
       expect.objectContaining({
         status: payment_status.PENDING,
         payment_method: payment_method.STRIPE,
       }),
     );
-    expect(data.payments.create.amount.toString()).toBe('235');
+    expect(data.payments.create[0].amount.toString()).toBe('235');
     expect(data.subtotal.toString()).toBe('240');
     expect(data.discount_amount.toString()).toBe('10');
     expect(data.shipping_fee.toString()).toBe('5');
@@ -156,6 +156,97 @@ describe('CreateAdminOrderUseCase', () => {
       'order-id',
     );
     expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates a paid cash payment for a structured single payment', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-009'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({ payment: { type: 'CASH' } }) as any,
+      actor as any,
+    );
+
+    expect(repository.create.mock.calls[0][0].payments.create).toEqual([
+      expect.objectContaining({
+        payment_method: payment_method.CASH,
+        status: payment_status.PAID,
+        paid_at: expect.any(Date),
+      }),
+    ]);
+  });
+
+  it('creates one paid payment per mixed allocation', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-010'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        payment: {
+          type: 'MIXED',
+          allocations: [
+            { method: 'CASH', amount: 35 },
+            { method: 'CARD', amount: 100 },
+            { method: 'BANK_TRANSFER', amount: 100 },
+          ],
+        },
+      }) as any,
+      actor as any,
+    );
+
+    const payments = repository.create.mock.calls[0][0].payments.create;
+    expect(payments).toHaveLength(3);
+    expect(payments.map((payment) => payment.payment_method)).toEqual([
+      payment_method.CASH,
+      payment_method.CARD,
+      payment_method.BANK_TRANSFER,
+    ]);
+    expect(
+      payments.every((payment) => payment.status === payment_status.PAID),
+    ).toBe(true);
+    expect(
+      payments.reduce((sum, payment) => sum + Number(payment.amount), 0),
+    ).toBe(235);
+  });
+
+  it('rejects mixed allocations that do not equal the order total', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-011'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({
+          payment: {
+            type: 'MIXED',
+            allocations: [
+              { method: 'CASH', amount: 20 },
+              { method: 'CARD', amount: 20 },
+            ],
+          },
+        }) as any,
+        actor as any,
+      ),
+    ).rejects.toThrow('Mixed payment allocations must equal the order total');
+
+    expect(repository.create).not.toHaveBeenCalled();
   });
 
   it('uses a custom invoice number when one is supplied', async () => {

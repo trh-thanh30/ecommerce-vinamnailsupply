@@ -7,7 +7,7 @@ import {
   resolveInvoiceNumber,
   type Order,
   type OrderStatus,
-  type Payment,
+  type PaymentSummary,
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -20,7 +20,7 @@ export function OrderDetailHeader({
   nextStatusAction,
   canRunNextStatusAction,
   canCancelOrder,
-  latestPayment,
+  paymentSummary,
   isPrintingInvoice,
   isUpdatingStatus,
   onPrintInvoice,
@@ -30,7 +30,7 @@ export function OrderDetailHeader({
   nextStatusAction?: OrderStatusAction;
   canRunNextStatusAction: boolean;
   canCancelOrder: boolean;
-  latestPayment?: Payment;
+  paymentSummary: PaymentSummary;
   isPrintingInvoice: boolean;
   isUpdatingStatus: boolean;
   onPrintInvoice: () => void;
@@ -57,7 +57,7 @@ export function OrderDetailHeader({
             </h1>
             <div className="flex flex-wrap items-center gap-2">
               <OrderStatusBadge status={order.status} className="h-6 px-3" />
-              <PaymentStatusBadge status={latestPayment?.status} className="h-6 px-3" />
+              <PaymentStatusBadge status={paymentSummary.status} className="h-6 px-3" />
               {order.refund_status && order.refund_status !== 'NONE' ? (
                 <span className="h-6 w-fit self-start whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                   {order.refund_status.replaceAll('_', ' ')}

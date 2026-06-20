@@ -5,7 +5,7 @@ import {
   Prisma,
   user_role,
 } from '@prisma/client';
-import { getVatLabel } from '@repo/shared';
+import { getVatLabel, summarizePayments } from '@repo/shared';
 import { EmailService } from 'app/module/email/email.service';
 import { NotificationService } from 'app/module/notification/service/notification.service';
 import { OrderInvoiceService } from './order-invoice.service';
@@ -18,7 +18,6 @@ type OrderForNotification = Prisma.OrderGetPayload<{
     items: true;
     payments: {
       orderBy: { created_at: 'desc' };
-      take: 1;
     };
   };
 }>;
@@ -29,6 +28,7 @@ type RefundForNotification = Prisma.OrderRefundGetPayload<{
       include: {
         customer: true;
         address: true;
+        payments: { orderBy: { created_at: 'desc' } };
       };
     };
     payment: true;
@@ -401,7 +401,10 @@ export class OrderNotificationService {
   }
 
   private buildOrderEmailContext(order: OrderForNotification) {
-    const latestPayment = order.payments[0];
+    const paymentSummary = summarizePayments(
+      order.payments,
+      order.total_amount,
+    );
     const subtotal = Number(order.subtotal);
     const discountAmount = Number(order.discount_amount);
     const shippingFee = Number(order.shipping_fee);
@@ -412,8 +415,13 @@ export class OrderNotificationService {
     return {
       orderCode: order.order_code,
       orderStatus: order.status,
-      paymentMethod: this.formatPaymentMethod(latestPayment?.payment_method),
-      paymentStatus: latestPayment?.status ?? 'PENDING',
+      paymentMethod: this.formatPaymentMethod(paymentSummary.method),
+      paymentStatus: paymentSummary.status,
+      paymentBreakdown: paymentSummary.allocations.map((allocation) => ({
+        method: this.formatPaymentMethod(allocation.method),
+        amount: allocation.amount.toFixed(2),
+      })),
+      showPaymentBreakdown: paymentSummary.isMixed,
       invoiceDownloadUrl: this.orderInvoiceService.buildDownloadUrl(
         order.id,
         order.order_code,
@@ -445,6 +453,11 @@ export class OrderNotificationService {
   }
 
   private buildRefundEmailContext(refund: RefundForNotification) {
+    const paymentSummary = summarizePayments(
+      refund.order.payments,
+      refund.order.total_amount,
+    );
+
     return {
       orderCode: refund.order.order_code,
       refundType: refund.refund_type,
@@ -454,7 +467,7 @@ export class OrderNotificationService {
         dateStyle: 'medium',
         timeStyle: 'short',
       }),
-      paymentMethod: this.formatPaymentMethod(refund.payment?.payment_method),
+      paymentMethod: this.formatPaymentMethod(paymentSummary.method),
       items: refund.items.map((item) => ({
         name: item.order_item.name,
         quantity: item.quantity,
@@ -468,7 +481,7 @@ export class OrderNotificationService {
     return this.orderRepository.findForNotification(orderId);
   }
 
-  private formatPaymentMethod(method?: payment_method | null) {
+  private formatPaymentMethod(method?: payment_method | 'MIXED' | null) {
     if (method === payment_method.CASH_ON_DELIVERY) {
       return 'Cash on Delivery';
     }
@@ -491,6 +504,10 @@ export class OrderNotificationService {
 
     if (method === payment_method.PAYPAL) {
       return 'PayPal';
+    }
+
+    if (method === 'MIXED') {
+      return 'Mixed';
     }
 
     return 'Pending';

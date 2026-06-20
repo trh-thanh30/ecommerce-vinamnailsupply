@@ -35,36 +35,91 @@ export const editCustomerContactSchema = z.object({
   update_profile: z.boolean(),
 });
 
-export const createAdminOrderSchema = z.object({
-  invoice_number: z
-    .string()
-    .trim()
-    .max(50, 'Invoice number is too long')
-    .refine(
-      (value) => !value || /^[A-Z0-9][A-Z0-9/_-]*$/i.test(value),
-      'Invoice number may only contain letters, numbers, hyphens, underscores, and slashes',
-    )
-    .optional(),
-  customer_id: z.string().min(1, 'Please select a customer'),
-  receiver_name: z.string().trim().min(1, 'Receiver name is required'),
-  email: z.string().trim().email('Invalid email address'),
-  receiver_phone: z.string().trim().min(1, 'Phone is required'),
-  shipping_address: z.string().trim().min(1, 'Shipping address is required'),
-  zip_code: z.string().trim().min(1, 'Postcode is required'),
-  address_line1: z.string().trim().min(1, 'Address line 1 is required'),
-  city: z.string().trim().min(1, 'City is required'),
-  country: z.string().trim().min(1, 'Country is required'),
-  postal_code: z.string().trim().min(1, 'Postal code is required'),
-  discount_amount: z.coerce.number().min(0),
-  shipping_fee: z.coerce.number().min(0),
-  payment_method: z.enum(['STRIPE', 'CASH_ON_DELIVERY']),
-  items: z
+const structuredPaymentSchema = z.object({
+  type: z.enum(['CASH', 'CARD', 'BANK_TRANSFER', 'CASH_ON_DELIVERY', 'MIXED']),
+  allocations: z
     .array(
       z.object({
-        product_id: z.string().min(1),
-        quantity: z.coerce.number().min(1),
-        unit_price: z.coerce.number().min(0),
+        method: z.enum(['CASH', 'CARD', 'BANK_TRANSFER']),
+        amount: z.coerce.number().positive(),
       }),
     )
-    .min(1, 'Please add at least one product'),
+    .max(3)
+    .optional(),
 });
+
+export const createAdminOrderSchema = z
+  .object({
+    invoice_number: z
+      .string()
+      .trim()
+      .max(50, 'Invoice number is too long')
+      .refine(
+        (value) => !value || /^[A-Z0-9][A-Z0-9/_-]*$/i.test(value),
+        'Invoice number may only contain letters, numbers, hyphens, underscores, and slashes',
+      )
+      .optional(),
+    customer_id: z.string().min(1, 'Please select a customer'),
+    receiver_name: z.string().trim().min(1, 'Receiver name is required'),
+    email: z.string().trim().email('Invalid email address'),
+    receiver_phone: z.string().trim().min(1, 'Phone is required'),
+    shipping_address: z.string().trim().min(1, 'Shipping address is required'),
+    zip_code: z.string().trim().min(1, 'Postcode is required'),
+    address_line1: z.string().trim().min(1, 'Address line 1 is required'),
+    city: z.string().trim().min(1, 'City is required'),
+    country: z.string().trim().min(1, 'Country is required'),
+    postal_code: z.string().trim().min(1, 'Postal code is required'),
+    discount_amount: z.coerce.number().min(0),
+    shipping_fee: z.coerce.number().min(0),
+    payment: structuredPaymentSchema,
+    items: z
+      .array(
+        z.object({
+          product_id: z.string().min(1),
+          quantity: z.coerce.number().min(1),
+          unit_price: z.coerce.number().min(0),
+        }),
+      )
+      .min(1, 'Please add at least one product'),
+  })
+  .superRefine((value, context) => {
+    if (value.payment.type !== 'MIXED') return;
+
+    const allocations = value.payment.allocations ?? [];
+    const uniqueMethods = new Set(allocations.map((allocation) => allocation.method));
+    const subtotal = value.items.reduce(
+      (sum, item) => sum + Number(item.unit_price) * Number(item.quantity),
+      0,
+    );
+    const grandTotal = Math.max(
+      0,
+      Math.round((subtotal - Number(value.discount_amount) + Number(value.shipping_fee)) * 100) /
+        100,
+    );
+    const allocated =
+      allocations.reduce((sum, allocation) => sum + Math.round(allocation.amount * 100), 0) / 100;
+
+    if (allocations.length < 2) {
+      context.addIssue({
+        code: 'custom',
+        path: ['payment', 'allocations'],
+        message: 'Mixed payment requires at least two payment methods',
+      });
+    }
+
+    if (uniqueMethods.size !== allocations.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['payment', 'allocations'],
+        message: 'Mixed payment methods must not be duplicated',
+      });
+    }
+
+    if (Math.round(allocated * 100) !== Math.round(grandTotal * 100)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['payment', 'allocations'],
+        message: 'Mixed payment allocations must equal the order total',
+      });
+    }
+  });

@@ -2,7 +2,7 @@ import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/features/orders/components/PaymentMeta';
-import type { Order, Payment, PaymentStatus } from '@repo/shared';
+import { formatGBP, type Order, type PaymentStatus, type PaymentSummary } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -10,7 +10,7 @@ import { BanknoteIcon, CreditCard } from 'lucide-react';
 
 export function OrderPaymentCard({
   order,
-  latestPayment,
+  paymentSummary,
   vatAmount,
   showVat,
   vatLabel,
@@ -22,7 +22,7 @@ export function OrderPaymentCard({
   onPaymentStatusChange,
 }: {
   order: Order;
-  latestPayment?: Payment;
+  paymentSummary: PaymentSummary;
   vatAmount: number;
   showVat: boolean;
   vatLabel: string;
@@ -42,9 +42,9 @@ export function OrderPaymentCard({
             Payment
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <PaymentStatusBadge status={latestPayment?.status} />
+            <PaymentStatusBadge status={paymentSummary.status} />
             <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs font-semibold">
-              {getPaymentMethodLabel(latestPayment?.payment_method)}
+              {getPaymentMethodLabel(paymentSummary.method)}
             </span>
           </div>
         </div>
@@ -88,16 +88,36 @@ export function OrderPaymentCard({
               {Number(order.total_amount).toLocaleString()}
             </span>
           </div>
+          {paymentSummary.allocations.length ? (
+            <div className="space-y-2 border-t pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Payment breakdown
+              </p>
+              {paymentSummary.allocations.map((allocation, index) => (
+                <div
+                  key={`${allocation.method}-${index}`}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="text-muted-foreground">
+                    {getPaymentMethodLabel(allocation.method)}
+                  </span>
+                  <span className="font-semibold">{formatGBP(allocation.amount)}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </CardContent>
       <div className="border-t bg-muted/20 px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-0.5">
             <p className="text-xs font-semibold text-gray-800">
-              {latestPayment?.status === 'PAID' ? 'Payment received' : 'Payment requires attention'}
+              {paymentSummary.status === 'PAID' ? 'Payment received' : 'Payment requires attention'}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Update payment after receiving cash, bank transfer, or manual confirmation.
+              {paymentSummary.isMixed
+                ? 'Mixed payment breakdown is locked after order creation.'
+                : 'Update payment after receiving cash, bank transfer, or manual confirmation.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:justify-end">

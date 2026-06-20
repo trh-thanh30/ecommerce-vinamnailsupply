@@ -71,7 +71,14 @@ export interface CreateAdminOrderPayload {
   state?: string | null;
   country: string;
   postal_code: string;
-  payment_method: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
+  payment_method?: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
+  payment: {
+    type: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY' | 'MIXED';
+    allocations?: Array<{
+      method: Extract<PaymentMethod, 'CASH' | 'CARD' | 'BANK_TRANSFER'>;
+      amount: number;
+    }>;
+  };
   discount_amount: number;
   shipping_fee: number;
   note?: string | null;

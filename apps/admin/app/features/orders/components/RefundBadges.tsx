@@ -1,6 +1,18 @@
 import type { OrderRefundStatus, OrderRefundType } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 
+const REFUND_STATUS_LABELS: Record<OrderRefundStatus, string> = {
+  PENDING: 'Refund requested',
+  PROCESSING: 'Refund processing',
+  MANUAL_REVIEW: 'Awaiting manual confirmation',
+  COMPLETED: 'Refund completed',
+  FAILED: 'Refund failed',
+};
+
+export function getRefundStatusLabel(status?: OrderRefundStatus) {
+  return status ? REFUND_STATUS_LABELS[status] : 'Unknown';
+}
+
 export function RefundStatusBadge({ status }: { status?: OrderRefundStatus }) {
   if (!status) return <Badge variant="outline">Unknown</Badge>;
 
@@ -11,7 +23,7 @@ export function RefundStatusBadge({ status }: { status?: OrderRefundStatus }) {
   else if (status === 'PROCESSING') variant = 'info';
   else if (status === 'PENDING') variant = 'pending';
 
-  return <Badge variant={variant}>{status}</Badge>;
+  return <Badge variant={variant}>{getRefundStatusLabel(status)}</Badge>;
 }
 
 export function RefundTypeBadge({ type }: { type?: OrderRefundType }) {

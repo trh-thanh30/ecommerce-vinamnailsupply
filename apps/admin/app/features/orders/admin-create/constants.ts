@@ -18,7 +18,12 @@ export const BLANK_ADMIN_ORDER_FORM: AdminOrderFormState = {
   save_address: true,
   discount_amount: 0,
   shipping_fee: 0,
-  payment_method: 'CASH_ON_DELIVERY',
+  payment_type: 'CASH_ON_DELIVERY',
+  payment_allocations: {
+    CASH: 0,
+    CARD: 0,
+    BANK_TRANSFER: 0,
+  },
   note: '',
 };
 

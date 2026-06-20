@@ -2,9 +2,8 @@ import {
   Address,
   order_refund_summary_status,
   order_status,
-  payment_method,
-  payment_status,
 } from '@prisma/client';
+import { summarizePayments, type PaymentSummaryInput } from '@repo/shared';
 import { BadRequestError } from 'app/common/response';
 
 type ShippingAddressInput = Pick<
@@ -112,10 +111,8 @@ export function assertCanUpdateOrderStatus(
 
 export function assertPaymentReadyForFulfillment(
   nextStatus: order_status,
-  payment?: {
-    status: payment_status;
-    payment_method: payment_method;
-  } | null,
+  payments: PaymentSummaryInput[],
+  orderTotal: unknown,
 ) {
   if (
     nextStatus !== order_status.SHIPPING &&
@@ -124,19 +121,18 @@ export function assertPaymentReadyForFulfillment(
     return;
   }
 
-  if (payment?.payment_method === payment_method.CASH_ON_DELIVERY) {
+  const summary = summarizePayments(payments, orderTotal);
+
+  if (summary.method === 'CASH_ON_DELIVERY') {
     return;
   }
 
-  if (
-    payment?.status === payment_status.PAID ||
-    payment?.status === payment_status.PARTIALLY_REFUNDED
-  ) {
+  if (summary.status === 'PAID' || summary.status === 'PARTIALLY_REFUNDED') {
     return;
   }
 
   throw new BadRequestError(
-    'Payment must be paid before non-COD orders can be shipped',
+    'Structured payments must equal the order total before the order can be shipped',
   );
 }
 

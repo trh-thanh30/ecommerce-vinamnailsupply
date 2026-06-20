@@ -5,6 +5,7 @@ import {
   IsBoolean,
   IsEmail,
   IsEnum,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -35,6 +36,40 @@ export class CreateAdminOrderItemDto {
   @IsNumber()
   @Min(0)
   unit_price: number;
+}
+
+export enum AdminOrderPaymentType {
+  CASH = 'CASH',
+  CARD = 'CARD',
+  BANK_TRANSFER = 'BANK_TRANSFER',
+  CASH_ON_DELIVERY = 'CASH_ON_DELIVERY',
+  MIXED = 'MIXED',
+}
+
+export class CreateAdminOrderPaymentAllocationDto {
+  @IsIn([
+    payment_method.CASH,
+    payment_method.CARD,
+    payment_method.BANK_TRANSFER,
+  ])
+  method: payment_method;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  amount: number;
+}
+
+export class CreateAdminOrderPaymentDto {
+  @IsEnum(AdminOrderPaymentType)
+  type: AdminOrderPaymentType;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => CreateAdminOrderPaymentAllocationDto)
+  allocations?: CreateAdminOrderPaymentAllocationDto[];
 }
 
 export class CreateAdminOrderDto {
@@ -120,6 +155,11 @@ export class CreateAdminOrderDto {
   @IsOptional()
   @IsEnum(payment_method)
   payment_method: payment_method = payment_method.CASH_ON_DELIVERY;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreateAdminOrderPaymentDto)
+  payment?: CreateAdminOrderPaymentDto;
 
   @IsOptional()
   @IsString()

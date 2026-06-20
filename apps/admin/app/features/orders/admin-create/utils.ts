@@ -91,13 +91,28 @@ export function buildCreateAdminOrderPayload(
   form: AdminOrderFormState,
   items: DraftItem[],
 ): CreateAdminOrderPayload {
+  const { payment_type, payment_allocations, ...orderFields } = form;
+  const allocations = (
+    [
+      ['CASH', payment_allocations.CASH],
+      ['CARD', payment_allocations.CARD],
+      ['BANK_TRANSFER', payment_allocations.BANK_TRANSFER],
+    ] as const
+  )
+    .filter(([, amount]) => amount > 0)
+    .map(([method, amount]) => ({ method, amount }));
+
   return {
-    ...form,
+    ...orderFields,
     invoice_number: form.invoice_number.trim().toUpperCase() || undefined,
     address_id: form.address_id || undefined,
     address_line2: form.address_line2 || undefined,
     state: form.state || undefined,
     note: form.note || undefined,
+    payment: {
+      type: payment_type,
+      allocations: payment_type === 'MIXED' ? allocations : undefined,
+    },
     items: items.map((item) => ({
       product_id: item.product_id,
       variant_id: item.variant_id,
@@ -106,3 +121,16 @@ export function buildCreateAdminOrderPayload(
     })),
   };
 }
+export const PAYMENT_METHOD_OPTIONS = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'CARD', label: 'Card' },
+  { value: 'BANK_TRANSFER', label: 'Bank transfer' },
+  { value: 'MIXED', label: 'Mix' },
+  { value: 'CASH_ON_DELIVERY', label: 'Cash on delivery' },
+] as const;
+
+export const MIXED_PAYMENT_FIELDS = [
+  { method: 'CASH', label: 'Cash amount' },
+  { method: 'CARD', label: 'Card amount' },
+  { method: 'BANK_TRANSFER', label: 'Bank transfer amount' },
+] as const;

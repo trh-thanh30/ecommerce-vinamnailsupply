@@ -71,6 +71,29 @@ describe('order refund business rules', () => {
       ).toThrow('Order has not been paid');
     });
 
+    it('returns an anchor payment for a refundable mixed group', () => {
+      const payment = assertRefundableOrder(
+        makeOrder({
+          payments: [
+            {
+              id: 'cash',
+              group_ref: 'mixed-1',
+              status: payment_status.PAID,
+              payment_method: payment_method.CASH,
+            },
+            {
+              id: 'card',
+              group_ref: 'mixed-1',
+              status: payment_status.PAID,
+              payment_method: payment_method.CARD,
+            },
+          ],
+        }),
+      );
+
+      expect(payment.id).toBe('cash');
+    });
+
     it('rejects orders with an active full refund', () => {
       expect(() =>
         assertRefundableOrder(

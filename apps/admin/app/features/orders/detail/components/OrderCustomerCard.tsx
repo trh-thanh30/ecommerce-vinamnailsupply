@@ -3,18 +3,18 @@ import {
   getPaymentMethodLabel,
 } from '@/app/features/orders/components/PaymentMeta';
 import { mapStockActionToDisplayText } from '@/app/views/orders/utils/mapping-stock-action';
-import type { Order, Payment } from '@repo/shared';
+import type { Order, PaymentSummary } from '@repo/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { AlertCircle, Mail, MapPin, Package2, Phone, User } from 'lucide-react';
 
 export function OrderCustomerCard({
   order,
   customerEmail,
-  latestPayment,
+  paymentSummary,
 }: {
   order: Order;
   customerEmail?: string;
-  latestPayment?: Payment;
+  paymentSummary: PaymentSummary;
 }) {
   return (
     <Card className="overflow-hidden rounded-2xl border-none shadow-xl shadow-gray-200/50">
@@ -43,9 +43,9 @@ export function OrderCustomerCard({
               Payment Overview
             </p>
             <div className="flex items-center justify-between gap-3">
-              <PaymentStatusBadge status={latestPayment?.status} />
+              <PaymentStatusBadge status={paymentSummary.status} />
               <span className="text-xs font-medium text-gray-700">
-                {getPaymentMethodLabel(latestPayment?.payment_method)}
+                {getPaymentMethodLabel(paymentSummary.method)}
               </span>
             </div>
           </div>

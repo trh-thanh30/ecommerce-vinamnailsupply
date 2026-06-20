@@ -788,6 +788,7 @@ model Payment {
   transaction_id    String?        @unique
   gateway_ref       String?
   gateway_data      Json?
+  group_ref         String?
   paid_at           DateTime?
   created_at        DateTime       @default(now())
   updated_at        DateTime       @updatedAt
@@ -796,6 +797,7 @@ model Payment {
 
   @@index([status])
   @@index([payment_intent_id])
+  @@index([order_id, group_ref])
   @@map("payment")
 }
 

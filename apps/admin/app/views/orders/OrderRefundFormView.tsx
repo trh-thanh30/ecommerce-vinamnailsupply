@@ -1,13 +1,16 @@
 'use client';
 
 import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
-import { getLatestPayment, PaymentStatusBadge } from '@/app/features/orders/components/PaymentMeta';
+import {
+  PaymentMethodBadge,
+  PaymentStatusBadge,
+} from '@/app/features/orders/components/PaymentMeta';
 import {
   useFullRefundOutOfStock,
   useOrderDetail,
   usePartialRefundOutOfStock,
 } from '@/app/features/orders/hooks/useOrders';
-import { useToast, type OrderItem } from '@repo/shared';
+import { summarizePayments, useToast, type OrderItem } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Checkbox } from '@repo/ui/checkbox';
@@ -53,7 +56,7 @@ export function OrderRefundFormView() {
   const { data: order, isFetching } = useOrderDetail(orderCode);
   const fullRefund = useFullRefundOutOfStock();
   const partialRefund = usePartialRefundOutOfStock();
-  const latestPayment = order ? getLatestPayment(order) : undefined;
+  const paymentSummary = order ? summarizePayments(order.payments ?? [], order.total_amount) : null;
 
   useEffect(() => {
     const nextOrderCode = orderCodeParam.trim().replace(/^#/, '');
@@ -292,7 +295,10 @@ export function OrderRefundFormView() {
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Payment
                 </p>
-                <PaymentStatusBadge status={latestPayment?.status} />
+                <div className="flex flex-wrap gap-2">
+                  <PaymentStatusBadge status={paymentSummary?.status} />
+                  <PaymentMethodBadge method={paymentSummary?.method} />
+                </div>
               </div>
             </CardContent>
           </Card>

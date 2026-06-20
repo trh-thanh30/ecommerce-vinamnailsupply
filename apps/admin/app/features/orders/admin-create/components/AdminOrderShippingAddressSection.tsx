@@ -1,5 +1,9 @@
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
-import { money } from '@/app/features/orders/admin-create/utils';
+import {
+  MIXED_PAYMENT_FIELDS,
+  money,
+  PAYMENT_METHOD_OPTIONS,
+} from '@/app/features/orders/admin-create/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
@@ -7,11 +11,6 @@ import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Calculator, Loader2 } from 'lucide-react';
 import { SummaryLine } from './form-controls';
-
-const PAYMENT_METHOD_OPTIONS = [
-  { value: 'CASH_ON_DELIVERY', label: 'Ship COD' },
-  { value: 'STRIPE', label: 'Stripe' },
-] as const;
 
 export function AdminOrderShippingAddressSection({
   controller,
@@ -32,6 +31,11 @@ export function AdminOrderShippingAddressSection({
   const shippingFee = Math.max(0, form.shipping_fee || 0);
   const totalBeforeDiscount = subtotal + shippingFee;
   const hasDiscount = discountAmount > 0;
+  const allocatedPayment = Object.values(form.payment_allocations).reduce(
+    (sum, amount) => sum + Number(amount || 0),
+    0,
+  );
+  const remainingPayment = Math.round((grandTotal - allocatedPayment) * 100) / 100;
 
   return (
     <Card>
@@ -59,9 +63,9 @@ export function AdminOrderShippingAddressSection({
             <div className="space-y-1.5">
               <Label>Payment method</Label>
               <Select
-                value={form.payment_method}
+                value={form.payment_type}
                 onValueChange={(value) =>
-                  setFormValue('payment_method', value as typeof form.payment_method)
+                  setFormValue('payment_type', value as typeof form.payment_type)
                 }
               >
                 <SelectTrigger>
@@ -76,6 +80,56 @@ export function AdminOrderShippingAddressSection({
                 </SelectContent>
               </Select>
             </div>
+            {form.payment_type === 'MIXED' ? (
+              <div className="space-y-3 rounded-md border   p-3">
+                {MIXED_PAYMENT_FIELDS.map(({ method, label }) => (
+                  <div
+                    key={method}
+                    className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]"
+                  >
+                    <Label htmlFor={`payment-${method.toLowerCase()}`}>{label}</Label>
+                    <Input
+                      id={`payment-${method.toLowerCase()}`}
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      className="h-8 text-left"
+                      value={form.payment_allocations[method]}
+                      onChange={(event) =>
+                        setFormValue('payment_allocations', {
+                          ...form.payment_allocations,
+                          [method]: Number(event.target.value || 0),
+                        })
+                      }
+                    />
+                  </div>
+                ))}
+
+                <div className="space-y-2 text-sm font-medium border-t pt-3">
+                  <div className="flex justify-between gap-3 text-muted-foreground">
+                    <span>Grand Total</span>
+                    <span>{money(grandTotal)}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 text-muted-foreground">
+                    <span>Allocated</span>
+                    <span>{money(allocatedPayment)}</span>
+                  </div>
+                  <div
+                    className={`flex justify-between gap-3 font-semibold ${
+                      remainingPayment === 0 ? 'text-emerald-600' : 'text-amber-600'
+                    }`}
+                  >
+                    <span>Remaining</span>
+                    <span>{money(remainingPayment)}</span>
+                  </div>
+                  {controller.errors['payment.allocations'] ? (
+                    <p className="pt-1 text-destructive">
+                      {controller.errors['payment.allocations']}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
             <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
               <span className="text-sm text-muted-foreground">Discount</span>
               <Input
@@ -100,7 +154,7 @@ export function AdminOrderShippingAddressSection({
                 onChange={(event) => setFormValue('shipping_fee', Number(event.target.value || 0))}
               />
             </div>
-            <div className="rounded-md border bg-muted/20 p-3">
+            <div className="rounded-md border  p-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">Shipping calculation</p>
@@ -112,9 +166,14 @@ export function AdminOrderShippingAddressSection({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="shrink-0 gap-2"
+                  className="shrink-0 gap-2 cursor-pointer"
                   onClick={calculateShipping}
-                  disabled={isCalculatingShipping}
+                  disabled={
+                    isCalculatingShipping ||
+                    !form.shipping_address ||
+                    !form.postal_code ||
+                    !form.country
+                  }
                 >
                   {isCalculatingShipping ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

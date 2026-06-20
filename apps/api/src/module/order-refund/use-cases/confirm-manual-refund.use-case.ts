@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { order_refund_status, order_refund_type } from '@prisma/client';
+import {
+  order_refund_status,
+  order_refund_type,
+  payment_status,
+} from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
 import { OrderRefundRepository } from '../repository/order-refund.repository';
@@ -67,10 +71,11 @@ export class ConfirmManualRefundUseCase {
       // 2. Update order and payment status based on refund type
       if (refund.refund_type === order_refund_type.FULL) {
         if (refund.payment_id) {
-          await this.orderRefundRepository.markPaymentRefunded(tx, {
-            paymentId: refund.payment_id,
-            gatewayRef: refund.order_id,
-          });
+          await this.markPaymentGroupStatus(
+            tx,
+            refund,
+            payment_status.REFUNDED,
+          );
         }
 
         await this.orderRefundRepository.markOrderFullyRefunded(
@@ -101,10 +106,11 @@ export class ConfirmManualRefundUseCase {
         );
         if (allRefunded) {
           if (refund.payment_id) {
-            await this.orderRefundRepository.markPaymentRefunded(tx, {
-              paymentId: refund.payment_id,
-              gatewayRef: refund.order_id,
-            });
+            await this.markPaymentGroupStatus(
+              tx,
+              refund,
+              payment_status.REFUNDED,
+            );
           }
 
           await this.orderRefundRepository.markOrderFullyRefunded(
@@ -115,10 +121,11 @@ export class ConfirmManualRefundUseCase {
           orderWasCancelled = true;
         } else {
           if (refund.payment_id) {
-            await this.orderRefundRepository.markPaymentPartiallyRefunded(tx, {
-              paymentId: refund.payment_id,
-              gatewayRef: refund.order_id,
-            });
+            await this.markPaymentGroupStatus(
+              tx,
+              refund,
+              payment_status.PARTIALLY_REFUNDED,
+            );
           }
           await this.orderRefundRepository.markOrderPartiallyRefunded(
             tx,
@@ -157,5 +164,42 @@ export class ConfirmManualRefundUseCase {
     }
 
     return { refund_id: refundId, status: order_refund_status.COMPLETED };
+  }
+
+  private markPaymentGroupStatus(
+    tx: Parameters<OrderRefundRepository['markPaymentRefunded']>[0],
+    refund: NonNullable<Awaited<ReturnType<OrderRefundRepository['findById']>>>,
+    status: payment_status,
+  ) {
+    if (
+      status !== payment_status.REFUNDED &&
+      status !== payment_status.PARTIALLY_REFUNDED
+    ) {
+      throw new BadRequestError(`Unsupported refund payment status: ${status}`);
+    }
+
+    if (refund.payment?.group_ref) {
+      return status === payment_status.REFUNDED
+        ? this.orderRefundRepository.markPaymentGroupRefunded(
+            tx,
+            refund.payment.group_ref,
+            refund.order_id,
+          )
+        : this.orderRefundRepository.markPaymentGroupPartiallyRefunded(
+            tx,
+            refund.payment.group_ref,
+            refund.order_id,
+          );
+    }
+
+    return status === payment_status.REFUNDED
+      ? this.orderRefundRepository.markPaymentRefunded(tx, {
+          paymentId: refund.payment_id!,
+          gatewayRef: refund.order_id,
+        })
+      : this.orderRefundRepository.markPaymentPartiallyRefunded(tx, {
+          paymentId: refund.payment_id!,
+          gatewayRef: refund.order_id,
+        });
   }
 }

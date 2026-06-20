@@ -5,8 +5,11 @@ import {
   escapeCssFont,
   escapeHtml,
   formatMoney,
+  getInvoicePaymentSummary,
   getInvoiceVatLine,
   getInvoiceCustomerInfo,
+  getPaymentBreakdownTextLines,
+  renderPaymentBreakdownHtml,
   truncate,
 } from '../invoice-template.utils';
 import {
@@ -24,6 +27,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const lines: string[] = [
       setting.brand_name,
       `Address: ${setting.business_address}`,
@@ -67,7 +71,11 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     }
     if (!hidePaymentBlock) {
       lines.push(
-        `${`Total payment:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
+        ...getPaymentBreakdownTextLines(
+          paymentSummary,
+          setting.payment_label,
+          36,
+        ),
       );
     }
     lines.push('');
@@ -83,6 +91,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const { primary, secondary } = resolveTemplateColors(setting, this.key);
     const logoHtml = setting.logo_url
       ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
@@ -201,7 +210,10 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
               ${
                 hidePaymentBlock
                   ? ''
-                  : `<div class="total-row"><span>Total payment:</span><span>${formatMoney(order.total_amount)}</span></div>`
+                  : renderPaymentBreakdownHtml(
+                      paymentSummary,
+                      setting.payment_label,
+                    )
               }
             </section>
 

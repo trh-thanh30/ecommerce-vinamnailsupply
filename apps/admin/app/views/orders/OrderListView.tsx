@@ -6,7 +6,13 @@ import ListLayOut from '@/app/components/layout/list';
 import { useOrders } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls, type FilterConfig } from '@/app/hooks/use-table-controls';
-import { formatDate, type Order, type OrderSource, type OrderStatus } from '@repo/shared';
+import {
+  formatDate,
+  summarizePayments,
+  type Order,
+  type OrderSource,
+  type OrderStatus,
+} from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
 import { Eye, Plus, RefreshCw } from 'lucide-react';
@@ -15,7 +21,6 @@ import { useMemo } from 'react';
 import { OrderStats } from '../../features/orders/components/OrderStats';
 import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
 import {
-  getLatestPayment,
   PaymentMethodBadge,
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
@@ -143,16 +148,16 @@ export function OrderListView() {
       header: 'Payment',
       accessorKey: 'payments',
       cell: (order) => {
-        const latestPayment = getLatestPayment(order);
-        return <PaymentStatusBadge status={latestPayment?.status} />;
+        const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
+        return <PaymentStatusBadge status={paymentSummary.status} />;
       },
     },
     {
       header: 'Payment Method',
       accessorKey: 'payments',
       cell: (order) => {
-        const latestPayment = getLatestPayment(order);
-        return <PaymentMethodBadge method={latestPayment?.payment_method} />;
+        const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
+        return <PaymentMethodBadge method={paymentSummary.method} />;
       },
     },
     {
@@ -174,7 +179,7 @@ export function OrderListView() {
   ];
 
   const renderMobileCard = (order: Order) => {
-    const latestPayment = getLatestPayment(order);
+    const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
 
     return (
       <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
@@ -219,8 +224,8 @@ export function OrderListView() {
               Payment
             </p>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <PaymentStatusBadge status={latestPayment?.status} />
-              <PaymentMethodBadge method={latestPayment?.payment_method} />
+              <PaymentStatusBadge status={paymentSummary.status} />
+              <PaymentMethodBadge method={paymentSummary.method} />
             </div>
           </div>
         </div>

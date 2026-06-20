@@ -7,6 +7,7 @@ export interface PaymentSummaryInput {
   payment_method: PaymentMethod;
   status: PaymentStatus;
   amount: unknown;
+  group_ref?: string | null;
 }
 
 export interface PaymentAllocationSummary {
@@ -38,7 +39,13 @@ export function summarizePayments(
   payments: PaymentSummaryInput[],
   orderTotal: unknown,
 ): PaymentSummary {
-  const allocations = payments.map((payment) => ({
+  const latestPayment = payments[0];
+  const activePayments = latestPayment?.group_ref
+    ? payments.filter((payment) => payment.group_ref === latestPayment.group_ref)
+    : latestPayment
+      ? [latestPayment]
+      : [];
+  const allocations = activePayments.map((payment) => ({
     method: payment.payment_method,
     status: payment.status,
     amount: fromPence(Math.max(0, toPence(payment.amount))),

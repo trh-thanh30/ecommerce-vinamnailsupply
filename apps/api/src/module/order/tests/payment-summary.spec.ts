@@ -5,12 +5,23 @@ describe('summarizePayments', () => {
     expect(
       summarizePayments(
         [
-          { payment_method: 'CASH', status: 'PAID', amount: '20.10' },
-          { payment_method: 'CARD', status: 'PAID', amount: '50.20' },
+          {
+            payment_method: 'CASH',
+            status: 'PAID',
+            amount: '20.10',
+            group_ref: 'mixed-1',
+          },
+          {
+            payment_method: 'CARD',
+            status: 'PAID',
+            amount: '50.20',
+            group_ref: 'mixed-1',
+          },
           {
             payment_method: 'BANK_TRANSFER',
             status: 'PAID',
             amount: '29.70',
+            group_ref: 'mixed-1',
           },
         ],
         '100.00',
@@ -57,6 +68,23 @@ describe('summarizePayments', () => {
       allocatedAmount: 75,
       paidAmount: 0,
       remainingAmount: 75,
+    });
+  });
+
+  it('does not combine legacy payment attempts without a group reference', () => {
+    expect(
+      summarizePayments(
+        [
+          { payment_method: 'CARD', status: 'PAID', amount: 100 },
+          { payment_method: 'CARD', status: 'FAILED', amount: 100 },
+        ],
+        100,
+      ),
+    ).toMatchObject({
+      method: 'CARD',
+      isMixed: false,
+      allocatedAmount: 100,
+      status: 'PAID',
     });
   });
 });

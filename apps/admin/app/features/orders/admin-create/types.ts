@@ -2,12 +2,25 @@ import type {
   AdminOrderProductSuggestion,
   AdminOrderShippingQuote,
 } from '@/app/features/orders/api/order.api';
-import type { Order, PaymentMethod } from '@repo/shared';
+import type { Order } from '@repo/shared';
 
 export type DraftItem = AdminOrderProductSuggestion & {
   key: string;
   quantity: number;
   unit_price: number;
+};
+
+export type AdminOrderPaymentType =
+  | 'CASH'
+  | 'CARD'
+  | 'BANK_TRANSFER'
+  | 'CASH_ON_DELIVERY'
+  | 'MIXED';
+
+export type AdminOrderPaymentAllocations = {
+  CASH: number;
+  CARD: number;
+  BANK_TRANSFER: number;
 };
 
 export type AdminOrderFormState = {
@@ -28,7 +41,8 @@ export type AdminOrderFormState = {
   save_address: boolean;
   discount_amount: number;
   shipping_fee: number;
-  payment_method: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
+  payment_type: AdminOrderPaymentType;
+  payment_allocations: AdminOrderPaymentAllocations;
   note: string;
 };
 

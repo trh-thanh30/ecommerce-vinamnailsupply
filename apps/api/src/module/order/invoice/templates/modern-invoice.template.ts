@@ -5,8 +5,11 @@ import {
   escapeCssFont,
   escapeHtml,
   formatMoney,
+  getInvoicePaymentSummary,
   getInvoiceVatLine,
   getInvoiceCustomerInfo,
+  getPaymentBreakdownTextLines,
+  renderPaymentBreakdownHtml,
   truncate,
 } from '../invoice-template.utils';
 import {
@@ -22,7 +25,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
 
   renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
-    const latestPayment = order.payments[0];
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
 
@@ -71,10 +74,22 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
       `${`${setting.grand_total_label}:`.padStart(42)} ${formatMoney(order.total_amount).padStart(12)}`,
     );
 
-    if (!hidePaymentBlock && setting.show_payment_status && latestPayment) {
+    if (!hidePaymentBlock) {
       lines.push(
-        `${`${setting.payment_label}:`.padStart(42)} ${latestPayment.status}`,
+        ...getPaymentBreakdownTextLines(
+          paymentSummary,
+          setting.payment_label,
+          42,
+        ),
       );
+    }
+
+    if (
+      !hidePaymentBlock &&
+      setting.show_payment_status &&
+      paymentSummary.allocations.length
+    ) {
+      lines.push(`${`Status:`.padStart(42)} ${paymentSummary.status}`);
     }
 
     lines.push('');
@@ -89,7 +104,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
 
   renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
-    const latestPayment = order.payments[0];
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
     const { primary, secondary, accent } = resolveTemplateColors(
@@ -254,7 +269,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
                       <div class="label">${escapeHtml(setting.payment_label)}</div>
                       ${
                         setting.show_payment_status
-                          ? `<div class="value"><strong>${escapeHtml(latestPayment?.status ?? 'PENDING')}</strong></div>`
+                          ? `<div class="value"><strong>${escapeHtml(paymentSummary.status)}</strong></div>`
                           : ''
                       }
                       ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
@@ -290,6 +305,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
                     : ''
                 }
                 <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}</span><span>${formatMoney(order.total_amount)}</span></div>
+                ${hidePaymentBlock ? '' : renderPaymentBreakdownHtml(paymentSummary, setting.payment_label)}
               </div>
             </section>
           </main>

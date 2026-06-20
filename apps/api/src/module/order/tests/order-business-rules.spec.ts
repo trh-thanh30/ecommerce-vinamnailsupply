@@ -51,20 +51,57 @@ describe('order business rules', () => {
   describe('assertPaymentReadyForFulfillment', () => {
     it('allows COD orders to ship while payment is pending', () => {
       expect(() =>
-        assertPaymentReadyForFulfillment(order_status.SHIPPING, {
-          status: payment_status.PENDING,
-          payment_method: payment_method.CASH_ON_DELIVERY,
-        }),
+        assertPaymentReadyForFulfillment(
+          order_status.SHIPPING,
+          [
+            {
+              status: payment_status.PENDING,
+              payment_method: payment_method.CASH_ON_DELIVERY,
+              amount: 100,
+            },
+          ],
+          100,
+        ),
       ).not.toThrow();
     });
 
     it('blocks unpaid non-COD orders from shipping', () => {
       expect(() =>
-        assertPaymentReadyForFulfillment(order_status.SHIPPING, {
-          status: payment_status.PENDING,
-          payment_method: payment_method.STRIPE,
-        }),
-      ).toThrow('Payment must be paid before non-COD orders can be shipped');
+        assertPaymentReadyForFulfillment(
+          order_status.SHIPPING,
+          [
+            {
+              status: payment_status.PENDING,
+              payment_method: payment_method.STRIPE,
+              amount: 100,
+            },
+          ],
+          100,
+        ),
+      ).toThrow('Structured payments must equal the order total');
+    });
+
+    it('allows a fully paid mixed payment group to ship', () => {
+      expect(() =>
+        assertPaymentReadyForFulfillment(
+          order_status.SHIPPING,
+          [
+            {
+              status: payment_status.PAID,
+              payment_method: payment_method.CASH,
+              amount: 40,
+              group_ref: 'mixed-1',
+            },
+            {
+              status: payment_status.PAID,
+              payment_method: payment_method.CARD,
+              amount: 60,
+              group_ref: 'mixed-1',
+            },
+          ],
+          100,
+        ),
+      ).not.toThrow();
     });
   });
 });

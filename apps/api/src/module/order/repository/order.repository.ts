@@ -381,7 +381,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
       },
     });
@@ -393,7 +392,6 @@ export class OrderRepository {
       include: {
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
       },
     });
@@ -551,7 +549,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
       },
     });
@@ -565,6 +562,9 @@ export class OrderRepository {
           include: {
             address: true,
             customer: true,
+            payments: {
+              orderBy: { created_at: 'desc' },
+            },
           },
         },
         payment: true,
@@ -585,7 +585,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
         customer: {
           include: {
@@ -608,7 +607,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
         customer: {
           include: {

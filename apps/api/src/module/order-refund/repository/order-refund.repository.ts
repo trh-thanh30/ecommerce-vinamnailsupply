@@ -413,6 +413,34 @@ export class OrderRefundRepository {
     });
   }
 
+  markPaymentGroupRefunded(
+    tx: Prisma.TransactionClient,
+    groupRef: string,
+    gatewayRef: string,
+  ) {
+    return tx.payment.updateMany({
+      where: { group_ref: groupRef },
+      data: {
+        status: payment_status.REFUNDED,
+        gateway_ref: gatewayRef,
+      },
+    });
+  }
+
+  markPaymentGroupPartiallyRefunded(
+    tx: Prisma.TransactionClient,
+    groupRef: string,
+    gatewayRef: string,
+  ) {
+    return tx.payment.updateMany({
+      where: { group_ref: groupRef },
+      data: {
+        status: payment_status.PARTIALLY_REFUNDED,
+        gateway_ref: gatewayRef,
+      },
+    });
+  }
+
   async markOrderItemRefunded(
     tx: Prisma.TransactionClient,
     orderItemId: string,

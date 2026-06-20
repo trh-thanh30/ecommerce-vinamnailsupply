@@ -49,6 +49,7 @@
     "prisma:migrate:reset:dev": "pnpm --filter @repo/api run prisma:migrate:reset:dev",
     "prisma:migrate:reset:force": "pnpm --filter @repo/api run prisma:migrate:reset:force",
     "prisma:migrate": "pnpm --filter @repo/api run prisma:migrate",
+    "prisma:migrate:dev": "pnpm --filter @repo/api run prisma:migrate:dev",
     "prisma:studio": "pnpm --filter @repo/api run prisma:studio",
     "prisma:generate": "pnpm --filter @repo/api run prisma:generate",
     "db:push:dev": "pnpm --filter @repo/api run db:push:dev",
