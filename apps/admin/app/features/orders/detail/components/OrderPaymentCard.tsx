@@ -54,38 +54,38 @@ export function OrderPaymentCard({
           <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Subtotal</span>
             <span className="text-sm font-semibold tracking-widest">
-              <span className="mr-1 font-mono text-sm font-medium opacity-70">$</span>
-              {Number(order.subtotal).toLocaleString()}
+              <span className="mr-1 font-mono text-sm font-medium opacity-70">£</span>
+              {Number(order.subtotal).toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Shipping Fee</span>
             <span className="text-sm tracking-widest">
-              +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">$</span>
-              {Number(order.shipping_fee).toLocaleString()}
+              +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">£</span>
+              {Number(order.shipping_fee).toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between text-sm text-red-500">
             <span className="font-medium text-muted-foreground">Discount</span>
             <span className="text-sm font-semibold tracking-widest">
-              -<span className="mr-0.5 font-mono text-sm font-medium opacity-70">$</span>
-              {Number(order.discount_amount).toLocaleString()}
+              -<span className="mr-0.5 font-mono text-sm font-medium opacity-70">£</span>
+              {Number(order.discount_amount).toFixed(2)}
             </span>
           </div>
           {showVat ? (
             <div className="flex justify-between text-sm">
               <span className="font-medium text-muted-foreground">{vatLabel}</span>
               <span className="text-sm font-semibold tracking-widest">
-                +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">$</span>
-                {vatAmount.toLocaleString()}
+                +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">£</span>
+                {vatAmount.toFixed(2)}
               </span>
             </div>
           ) : null}
           <div className="mt-4 flex items-center justify-between border-t pt-4">
             <span className="text-lg font-semibold uppercase tracking-wider">Total</span>
             <span className="text-2xl font-semibold tracking-widest text-green-500">
-              <span className="mr-1 font-sans text-xl font-medium opacity-70">$</span>
-              {Number(order.total_amount).toLocaleString()}
+              <span className="mr-1 font-sans text-xl font-medium opacity-70">£</span>
+              {Number(order.total_amount).toFixed(2)}
             </span>
           </div>
           {paymentSummary.allocations.length ? (

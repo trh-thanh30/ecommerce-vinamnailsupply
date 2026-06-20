@@ -41,10 +41,7 @@ export function OrderRefundHistoryCard({ refunds }: { refunds: OrderRefund[] }) 
                     </p>
                   </div>
                   <p className="text-lg font-bold text-emerald-600">
-                    £
-                    {Number(refund.refund_amount).toLocaleString(undefined, {
-                      maximumFractionDigits: 2,
-                    })}
+                    £{Number(refund.refund_amount).toFixed(2)}
                   </p>
                 </div>
                 {refund.items?.length ? (
@@ -58,10 +55,7 @@ export function OrderRefundHistoryCard({ refunds }: { refunds: OrderRefund[] }) 
                           {refundItem.order_item?.name || refundItem.order_item_id}
                         </span>
                         <span className="shrink-0 font-bold text-gray-600">
-                          x{refundItem.quantity} · £
-                          {Number(refundItem.refund_amount).toLocaleString(undefined, {
-                            maximumFractionDigits: 2,
-                          })}
+                          x{refundItem.quantity} · £{Number(refundItem.refund_amount).toFixed(2)}
                         </span>
                       </div>
                     ))}

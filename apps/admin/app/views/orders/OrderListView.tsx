@@ -133,7 +133,7 @@ export function OrderListView() {
       sortable: true,
       cell: (order) => (
         <span className="font-bold text-sm tracking-wider text-emerald-600">
-          ${Number(order.total_amount).toLocaleString()}
+          £{Number(order.total_amount).toFixed(2)}
         </span>
       ),
     },
@@ -208,7 +208,7 @@ export function OrderListView() {
                 Total
               </p>
               <p className="mt-1 text-sm font-bold text-emerald-600">
-                ${Number(order.total_amount).toLocaleString()}
+                £{Number(order.total_amount).toFixed(2)}
               </p>
             </div>
             <div className="rounded-lg bg-muted/40 px-3 py-2">

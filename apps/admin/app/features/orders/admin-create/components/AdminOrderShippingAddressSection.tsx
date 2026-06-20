@@ -80,6 +80,7 @@ export function AdminOrderShippingAddressSection({
                 </SelectContent>
               </Select>
             </div>
+
             {form.payment_type === 'MIXED' ? (
               <div className="space-y-3 rounded-md border   p-3">
                 {MIXED_PAYMENT_FIELDS.map(({ method, label }) => (
@@ -212,6 +213,7 @@ export function AdminOrderShippingAddressSection({
                 <p className="mt-2 text-xs text-amber-700">{shippingQuote.warnings[0]}</p>
               ) : null}
             </div>
+            <hr className="my-6 bg-muted-foreground" />
             <div className="rounded-md border bg-background p-4">
               <div className="space-y-2">
                 <SummaryLine label="Items subtotal" value={money(subtotal)} />

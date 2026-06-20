@@ -21,16 +21,17 @@ export function getCategoryUrl(name: string) {
 export function formatPrice(price: string | number | null | undefined): string {
   if (price === null || price === undefined) return '0.00';
 
-  const numericPrice = typeof price === 'string' ? parseFloat(price) : price;
+  let numericPrice = typeof price === 'string' ? parseFloat(price) : price;
 
   if (isNaN(numericPrice)) return '0.00';
 
   // Nếu giá trị > 100 và là số nguyên dạng string, có khả năng cao là đơn vị cents (từ mock data)
   if (typeof price === 'string' && !price.includes('.') && numericPrice >= 100) {
-    return (numericPrice / 100).toFixed(2);
+    numericPrice = numericPrice / 100;
   }
 
-  return numericPrice.toFixed(2);
+  const roundedPrice = Math.ceil(numericPrice * 100) / 100;
+  return roundedPrice.toFixed(2);
 }
 
 /**
