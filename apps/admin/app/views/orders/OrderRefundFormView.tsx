@@ -82,19 +82,25 @@ export function OrderRefundFormView() {
   );
   const selectedRefundAmount =
     Math.ceil(
-      selectedItems.reduce(
-        (sum, { item, selection }) => sum + Number(item.unit_price) * selection.quantity,
-        0,
-      ) * 100,
+      Math.round(
+        selectedItems.reduce(
+          (sum, { item, selection }) => sum + Number(item.unit_price) * selection.quantity,
+          0,
+        ) * 1e9,
+      ) / 1e7,
     ) / 100;
   const completedRefundTotal =
     Math.ceil(
-      (order?.refunds
-        ?.filter((refund) => refund.status === 'COMPLETED')
-        .reduce((sum, refund) => sum + Number(refund.refund_amount), 0) ?? 0) * 100,
+      Math.round(
+        (order?.refunds
+          ?.filter((refund) => refund.status === 'COMPLETED')
+          .reduce((sum, refund) => sum + Number(refund.refund_amount), 0) ?? 0) * 1e9,
+      ) / 1e7,
     ) / 100;
   const remainingRefundAmount = order
-    ? Math.ceil(Math.max(0, Number(order.total_amount) - completedRefundTotal) * 100) / 100
+    ? Math.ceil(
+        Math.round(Math.max(0, Number(order.total_amount) - completedRefundTotal) * 1e9) / 1e7,
+      ) / 100
     : 0;
   const isSubmitting = fullRefund.isPending || partialRefund.isPending;
 

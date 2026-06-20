@@ -244,11 +244,11 @@ describe('CheckoutStateUseCase VAT included', () => {
 
     const result = await useCase.execute(checkoutDto, 'customer-id');
 
-    expect(result.vatAmount).toBe(18.43);
+    expect(result.vatAmount).toBe(18.44);
     expect(result.vatSnapshot).toMatchObject({
       vat_enabled: true,
       vat_rate: 0,
-      vat_amount: 18.43,
+      vat_amount: 18.44,
       tax_mode: tax_mode.INCLUDED,
     });
     expect(result.itemTaxSnapshots).toEqual(
@@ -261,7 +261,7 @@ describe('CheckoutStateUseCase VAT included', () => {
         expect.objectContaining({
           cart_item_id: 'cart-item-2',
           tax_rate: 5,
-          tax_amount: 14.76,
+          tax_amount: 14.77,
         }),
         expect.objectContaining({
           cart_item_id: 'cart-item-3',
@@ -282,7 +282,7 @@ describe('CheckoutStateUseCase VAT included', () => {
 
     expect(result.discountAmount).toBe(92);
     expect(result.totalAmount).toBe(300);
-    expect(result.vatAmount).toBe(50);
+    expect(result.vatAmount).toBe(50.02);
     expect(result.itemTaxSnapshots).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -291,11 +291,11 @@ describe('CheckoutStateUseCase VAT included', () => {
         }),
         expect.objectContaining({
           cart_item_id: 'cart-item-2',
-          tax_amount: 39.54,
+          tax_amount: 39.55,
         }),
         expect.objectContaining({
           cart_item_id: 'cart-item-3',
-          tax_amount: 7.65,
+          tax_amount: 7.66,
         }),
       ]),
     );

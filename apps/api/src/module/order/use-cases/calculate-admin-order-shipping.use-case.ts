@@ -182,6 +182,6 @@ export class CalculateAdminOrderShippingUseCase {
   }
 
   private roundMoney(value: number) {
-    return Math.ceil(value * 100) / 100;
+    return Math.ceil(Math.round(value * 1e9) / 1e7) / 100;
   }
 }

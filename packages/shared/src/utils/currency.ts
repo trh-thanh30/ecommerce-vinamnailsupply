@@ -11,7 +11,7 @@ export function formatCurrency(
   if (!Number.isFinite(numericValue)) return '-';
 
   // Round up to two decimal places
-  const roundedValue = Math.ceil(numericValue * 100) / 100;
+  const roundedValue = Math.ceil(Math.round(numericValue * 1e9) / 1e7) / 100;
 
   const key = `${locale}:${currency}`;
   const formatter =
@@ -33,6 +33,6 @@ export function formatDecimalNumber(value: string | number | null | undefined): 
   if (value === null || value === undefined || value === '') return '0.00';
   const numericValue = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(numericValue)) return '0.00';
-  const roundedValue = Math.ceil(numericValue * 100) / 100;
+  const roundedValue = Math.ceil(Math.round(numericValue * 1e9) / 1e7) / 100;
   return roundedValue.toFixed(2);
 }
