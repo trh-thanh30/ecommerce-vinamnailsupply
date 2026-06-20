@@ -109,7 +109,7 @@ describe('invoice payment breakdown', () => {
         group_ref: 'mixed-invoice',
       },
     ],
-  } as any;
+  };
 
   it('renders every mixed allocation in text and HTML output', () => {
     const summary = getInvoicePaymentSummary({ order: mixedOrder });
