@@ -6,7 +6,7 @@ import {
   payment_status,
   tax_mode,
 } from '@prisma/client';
-import { NotFoundError } from 'app/common/response';
+import { ConflictError, NotFoundError } from 'app/common/response';
 import { CreateAdminOrderUseCase } from '../use-cases/create-admin-order.use-case';
 
 const actor = { id: 'staff-id' };
@@ -64,6 +64,7 @@ function buildProduct(overrides: Record<string, unknown> = {}) {
 function buildRepository(overrides: Record<string, unknown> = {}) {
   return {
     transaction: jest.fn((callback) => callback(tx)),
+    findByInvoiceNumber: jest.fn().mockResolvedValue(null),
     findCustomerForAdminOrder: jest.fn().mockResolvedValue({
       id: 'customer-id',
       customer_tier: 'MEMBER',
@@ -112,6 +113,7 @@ describe('CreateAdminOrderUseCase', () => {
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         order_code: 'ORD-ADMIN-001',
+        invoice_number: 'ORD-ADMIN-001',
         customer_id: 'customer-id',
         address_id: 'address-id',
         status: order_status.PENDING,
@@ -154,6 +156,54 @@ describe('CreateAdminOrderUseCase', () => {
       'order-id',
     );
     expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses a custom invoice number when one is supplied', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-006'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({ invoice_number: ' inv-2026-00006 ' }) as any,
+      actor as any,
+    );
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order_code: 'ORD-ADMIN-006',
+        invoice_number: 'INV-2026-00006',
+      }),
+      tx,
+    );
+  });
+
+  it('rejects an invoice number already used by another order', async () => {
+    const repository = buildRepository({
+      findByInvoiceNumber: jest
+        .fn()
+        .mockResolvedValue({ id: 'existing-order' }),
+    });
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-007'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({ invoice_number: 'INV-EXISTING' }) as any,
+        actor as any,
+      ),
+    ).rejects.toBeInstanceOf(ConflictError);
+
+    expect(repository.create).not.toHaveBeenCalled();
   });
 
   it('uses an existing customer address when address_id is supplied', async () => {

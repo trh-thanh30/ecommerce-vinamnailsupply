@@ -36,6 +36,15 @@ export const editCustomerContactSchema = z.object({
 });
 
 export const createAdminOrderSchema = z.object({
+  invoice_number: z
+    .string()
+    .trim()
+    .max(50, 'Invoice number is too long')
+    .refine(
+      (value) => !value || /^[A-Z0-9][A-Z0-9/_-]*$/i.test(value),
+      'Invoice number may only contain letters, numbers, hyphens, underscores, and slashes',
+    )
+    .optional(),
   customer_id: z.string().min(1, 'Please select a customer'),
   receiver_name: z.string().trim().min(1, 'Receiver name is required'),
   email: z.string().trim().email('Invalid email address'),

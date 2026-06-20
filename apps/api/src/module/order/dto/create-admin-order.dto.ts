@@ -10,6 +10,8 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -36,6 +38,20 @@ export class CreateAdminOrderItemDto {
 }
 
 export class CreateAdminOrderDto {
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim()
+      ? value.trim().toUpperCase()
+      : undefined,
+  )
+  @IsString()
+  @MaxLength(50)
+  @Matches(/^[A-Z0-9][A-Z0-9/_-]*$/, {
+    message:
+      'invoice_number may only contain letters, numbers, hyphens, underscores, and slashes',
+  })
+  invoice_number?: string;
+
   @IsUUID()
   customer_id: string;
 

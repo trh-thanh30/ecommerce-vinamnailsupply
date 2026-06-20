@@ -50,7 +50,13 @@ export interface PartialRefundPayload extends FullRefundPayload {
   }>;
 }
 
+export interface UpdateInvoiceNumberPayload {
+  invoice_number: string;
+  reason?: string;
+}
+
 export interface CreateAdminOrderPayload {
+  invoice_number?: string;
   customer_id: string;
   address_id?: string | null;
   save_address: boolean;
@@ -218,6 +224,17 @@ export const orderApi = {
   updatePayment: async (order_code: string, payload: UpdateOrderPaymentPayload): Promise<Order> => {
     const { data } = await http.patch<{ data: Order }>(
       `/order/admin/${order_code}/payment`,
+      payload,
+    );
+    return data.data;
+  },
+
+  updateInvoiceNumber: async (
+    order_code: string,
+    payload: UpdateInvoiceNumberPayload,
+  ): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${order_code}/invoice-number`,
       payload,
     );
     return data.data;

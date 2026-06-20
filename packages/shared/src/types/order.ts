@@ -125,6 +125,7 @@ export interface OrderRefund {
 export interface Order {
   id: string;
   order_code: string;
+  invoice_number?: string | null;
   user_id?: string | null;
   address_id?: string | null;
   coupon_id?: string | null;
@@ -157,6 +158,7 @@ export interface Order {
   items?: OrderItem[];
   payments?: Payment[];
   refunds?: OrderRefund[];
+  invoice_number_changes?: InvoiceNumberChange[];
   user?: {
     id: string;
     email: string;
@@ -175,6 +177,19 @@ export interface Order {
     email: string;
     full_name?: string | null;
   } | null;
+}
+
+export interface InvoiceNumberChange {
+  id: string;
+  previous_number: string;
+  new_number: string;
+  reason: string;
+  created_at: Date | string;
+  changed_by?: {
+    id: string;
+    email: string;
+    full_name?: string | null;
+  };
 }
 
 export interface OrderQueryParams {

@@ -10,7 +10,11 @@ import {
   type User,
 } from '@prisma/client';
 import { calculateIncludedVat } from '@repo/shared';
-import { BadRequestError, NotFoundError } from 'app/common/response';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from 'app/common/response';
 import { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
@@ -36,9 +40,19 @@ export class CreateAdminOrderUseCase {
     }
 
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
+    const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || orderCode;
 
     const createdOrderId = await this.orderRepository.transaction(
       async (tx) => {
+        const existingInvoice = await this.orderRepository.findByInvoiceNumber(
+          invoiceNumber,
+          tx,
+        );
+
+        if (existingInvoice) {
+          throw new ConflictError('Invoice number already exists');
+        }
+
         const customer = await this.orderRepository.findCustomerForAdminOrder(
           dto.customer_id,
           tx,
@@ -107,6 +121,7 @@ export class CreateAdminOrderUseCase {
         const order = await this.orderRepository.create(
           {
             order_code: orderCode,
+            invoice_number: invoiceNumber,
             customer_id: dto.customer_id,
             address_id: addressId,
             coupon_id: null,

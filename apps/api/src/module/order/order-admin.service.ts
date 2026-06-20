@@ -15,6 +15,8 @@ import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
 import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order-customers.use-case';
 import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
 import { UpdateOrderPaymentUseCase } from './use-cases/update-order-payment.use-case';
+import { UpdateInvoiceNumberDto } from './dto/update-invoice-number.dto';
+import { UpdateInvoiceNumberUseCase } from './use-cases/update-invoice-number.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
 
 @Injectable()
@@ -31,6 +33,7 @@ export class OrderAdminService {
     private readonly calculateAdminOrderShippingUseCase: CalculateAdminOrderShippingUseCase,
     private readonly searchAdminOrderCustomersUseCase: SearchAdminOrderCustomersUseCase,
     private readonly searchAdminOrderProductsUseCase: SearchAdminOrderProductsUseCase,
+    private readonly updateInvoiceNumberUseCase: UpdateInvoiceNumberUseCase,
   ) {}
 
   findAll(query: {
@@ -80,6 +83,14 @@ export class OrderAdminService {
 
   updatePaymentByCode(orderCode: string, dto: UpdateOrderPaymentDto) {
     return this.updateOrderPaymentUseCase.byCode(orderCode, dto);
+  }
+
+  updateInvoiceNumber(
+    orderCode: string,
+    dto: UpdateInvoiceNumberDto,
+    actor: User,
+  ) {
+    return this.updateInvoiceNumberUseCase.execute(orderCode, dto, actor);
   }
 
   getStats() {

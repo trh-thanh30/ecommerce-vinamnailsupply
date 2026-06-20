@@ -33,6 +33,7 @@ import { CalculateAdminOrderShippingDto } from './dto/calculate-admin-order-ship
 import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
 import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
 import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
+import { UpdateInvoiceNumberDto } from './dto/update-invoice-number.dto';
 
 @Controller('order')
 export class OrderController {
@@ -58,7 +59,12 @@ export class OrderController {
       defaultSortBy: 'created_at',
       defaultSort: 'desc',
       allowedSortBy: ['created_at', 'total_amount', 'status'],
-      searchBy: ['order_code', 'receiver_name', 'receiver_phone'],
+      searchBy: [
+        'order_code',
+        'invoice_number',
+        'receiver_name',
+        'receiver_phone',
+      ],
       searchKey: 'q',
       rangeFields: ['total_amount'],
       schema: z.object({
@@ -165,6 +171,16 @@ export class OrderController {
     @Body() dto: UpdateOrderPaymentDto,
   ) {
     return this.orderAdminService.updatePaymentByCode(order_code, dto);
+  }
+
+  @Patch('admin/:order_code/invoice-number')
+  @Roles([user_role.ADMIN])
+  async updateInvoiceNumber(
+    @Param('order_code') orderCode: string,
+    @Body() dto: UpdateInvoiceNumberDto,
+    @User() user: UserEntity,
+  ) {
+    return this.orderAdminService.updateInvoiceNumber(orderCode, dto, user);
   }
 
   @Post('admin/:order_code/send-confirmation-email')

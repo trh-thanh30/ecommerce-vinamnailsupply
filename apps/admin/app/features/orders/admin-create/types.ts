@@ -11,6 +11,7 @@ export type DraftItem = AdminOrderProductSuggestion & {
 };
 
 export type AdminOrderFormState = {
+  invoice_number: string;
   customer_id: string;
   address_id: string;
   receiver_name: string;

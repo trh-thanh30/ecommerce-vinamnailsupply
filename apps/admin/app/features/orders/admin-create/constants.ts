@@ -1,6 +1,7 @@
 import type { AdminOrderFormState, OfflineCustomerState } from './types';
 
 export const BLANK_ADMIN_ORDER_FORM: AdminOrderFormState = {
+  invoice_number: '',
   customer_id: '',
   address_id: '',
   receiver_name: '',

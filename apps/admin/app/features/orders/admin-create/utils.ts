@@ -93,6 +93,7 @@ export function buildCreateAdminOrderPayload(
 ): CreateAdminOrderPayload {
   return {
     ...form,
+    invoice_number: form.invoice_number.trim().toUpperCase() || undefined,
     address_id: form.address_id || undefined,
     address_line2: form.address_line2 || undefined,
     state: form.state || undefined,

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { resolveInvoiceNumber } from '@repo/shared';
 import {
   escapeCss,
   escapeCssFont,
@@ -26,7 +27,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
     const vatLine = getInvoiceVatLine({ order });
 
     const lines: string[] = [
-      `${setting.invoice_title} ${order.order_code}`,
+      `${setting.invoice_title} ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
       setting.brand_name,
       setting.business_address,
       `Email: ${setting.contact_email}`,
@@ -230,7 +231,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
               </div>
               <div class="title">
                 <h1>${escapeHtml(setting.invoice_title)}</h1>
-                <div class="hero-muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(order.order_code)}</div>
+                <div class="hero-muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(resolveInvoiceNumber(order.invoice_number, order.order_code))}</div>
                 <div class="hero-muted">${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
               </div>
             </div>

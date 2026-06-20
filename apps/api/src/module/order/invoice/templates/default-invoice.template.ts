@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { resolveInvoiceNumber } from '@repo/shared';
 import {
   escapeCss,
   escapeCssFont,
@@ -31,7 +32,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
       `Email: ${setting.contact_email}`,
       '',
       setting.invoice_title,
-      `${setting.invoice_number_label}: ${order.order_code}`,
+      `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
       `${setting.invoice_date_label}: ${createdAt}`,
       '',
       `${setting.customer_label}: ${customerName}`,
@@ -163,7 +164,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
               </div>
               <div class="title">
                 <h1>${escapeHtml(setting.invoice_title)}</h1>
-                <div class="muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(order.order_code)}</div>
+                <div class="muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(resolveInvoiceNumber(order.invoice_number, order.order_code))}</div>
                 <div class="muted">${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
               </div>
             </div>
