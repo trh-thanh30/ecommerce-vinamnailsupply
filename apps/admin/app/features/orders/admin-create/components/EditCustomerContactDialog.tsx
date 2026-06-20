@@ -52,10 +52,10 @@ function normalizePhone(value: string) {
 
 function isSameIdentity(
   candidate: AdminOrderCustomerSuggestion,
-  draft: Pick<ContactDraft, 'email' | 'phone'>,
+  draft: { email?: string; phone?: string },
 ) {
-  const email = normalizeEmail(draft.email);
-  const phone = normalizePhone(draft.phone);
+  const email = draft.email ? normalizeEmail(draft.email) : '';
+  const phone = draft.phone ? normalizePhone(draft.phone) : '';
 
   return (
     (email && normalizeEmail(candidate.email) === email) ||
@@ -79,7 +79,9 @@ export function EditCustomerContactDialog({
   const [draft, setDraft] = useState<ContactDraft>(emptyContact);
   const [contactErrors, setContactErrors] = useState<ContactErrors>({});
   const [matchedCustomer, setMatchedCustomer] = useState<AdminOrderCustomerSuggestion | null>(null);
-  const [pendingLocalContact, setPendingLocalContact] = useState<ContactDraft | null>(null);
+  const [pendingLocalContact, setPendingLocalContact] = useState<
+    import('zod').infer<typeof editCustomerContactSchema> | null
+  >(null);
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
   const {
     data: customer,
@@ -126,20 +128,20 @@ export function EditCustomerContactDialog({
     setContactErrors({});
   }, [customer, form.email, form.receiver_name, form.receiver_phone, open]);
 
-  const applyLocalContact = (contact: ContactDraft) => {
+  const applyLocalContact = (contact: import('zod').infer<typeof editCustomerContactSchema>) => {
     setFormValue('receiver_name', contact.full_name);
-    setFormValue('email', contact.email);
-    setFormValue('receiver_phone', contact.phone);
+    setFormValue('email', contact.email || '');
+    setFormValue('receiver_phone', contact.phone || '');
     toast.success('Customer contact updated locally');
     setMatchedCustomer(null);
     setPendingLocalContact(null);
     onOpenChange(false);
   };
 
-  const findIdentityConflict = async (contact: Pick<ContactDraft, 'email' | 'phone'>) => {
+  const findIdentityConflict = async (contact: { email?: string; phone?: string }) => {
     const [emailMatches, phoneMatches] = await Promise.all([
-      orderApi.suggestCustomers(contact.email),
-      orderApi.suggestCustomers(contact.phone),
+      contact.email ? orderApi.suggestCustomers(contact.email) : Promise.resolve([]),
+      contact.phone ? orderApi.suggestCustomers(contact.phone) : Promise.resolve([]),
     ]);
 
     return [...emailMatches, ...phoneMatches].find(
@@ -175,8 +177,8 @@ export function EditCustomerContactDialog({
           'receiver_name',
           updated.user?.full_name || updated.username || contact.full_name,
         );
-        setFormValue('email', updated.email || contact.email);
-        setFormValue('receiver_phone', updated.phone || contact.phone);
+        setFormValue('email', updated.email || contact.email || '');
+        setFormValue('receiver_phone', updated.phone || contact.phone || '');
         toast.success('Customer profile and contact updated');
         onOpenChange(false);
         return;

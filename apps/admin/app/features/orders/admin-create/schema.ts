@@ -4,13 +4,21 @@ const textField = (message: string) => z.string().trim().min(1, message);
 
 export const quickCreateCustomerSchema = z.object({
   full_name: textField('Full name is required').max(160, 'Full name is too long'),
-  email: textField('Email is required')
+  email: z
+    .string()
+    .trim()
+    .max(160, 'Email is too long')
     .email('Enter a valid email address')
-    .max(160, 'Email is too long'),
-  phone: textField('Phone is required')
+    .optional()
+    .or(z.literal('')),
+  phone: z
+    .string()
+    .trim()
     .min(7, 'Phone is too short')
     .max(32, 'Phone is too long')
-    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols'),
+    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols')
+    .optional()
+    .or(z.literal('')),
   customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
   address: textField('Address line 1 is required').max(255, 'Address line 1 is too long'),
   address_line2: z.string().trim().max(255, 'Address line 2 is too long').optional(),
@@ -25,13 +33,21 @@ export const quickCreateCustomerSchema = z.object({
 
 export const editCustomerContactSchema = z.object({
   full_name: textField('Customer name is required').max(160, 'Customer name is too long'),
-  email: textField('Email is required')
+  email: z
+    .string()
+    .trim()
+    .max(160, 'Email is too long')
     .email('Enter a valid email address')
-    .max(160, 'Email is too long'),
-  phone: textField('Phone is required')
+    .optional()
+    .or(z.literal('')),
+  phone: z
+    .string()
+    .trim()
     .min(7, 'Phone is too short')
     .max(32, 'Phone is too long')
-    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols'),
+    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols')
+    .optional()
+    .or(z.literal('')),
   update_profile: z.boolean(),
 });
 
@@ -61,8 +77,8 @@ export const createAdminOrderSchema = z
       .optional(),
     customer_id: z.string().min(1, 'Please select a customer'),
     receiver_name: z.string().trim().min(1, 'Receiver name is required'),
-    email: z.string().trim().email('Invalid email address'),
-    receiver_phone: z.string().trim().min(1, 'Phone is required'),
+    email: z.string().trim().email('Invalid email address').optional().or(z.literal('')),
+    receiver_phone: z.string().trim().optional().or(z.literal('')),
     shipping_address: z.string().trim().min(1, 'Shipping address is required'),
     zip_code: z.string().trim().min(1, 'Postcode is required'),
     address_line1: z.string().trim().min(1, 'Address line 1 is required'),

@@ -1,4 +1,5 @@
 import { customer_tier } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsEnum,
@@ -8,17 +9,23 @@ import {
 } from 'class-validator';
 
 export class CreateOfflineCustomerDto {
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsEmail()
-  @IsNotEmpty()
-  email: string;
+  email?: string | null;
 
   @IsString()
   @IsNotEmpty()
   full_name: string;
 
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsString()
-  @IsNotEmpty()
-  phone: string;
+  phone?: string | null;
 
   @IsString()
   @IsNotEmpty()

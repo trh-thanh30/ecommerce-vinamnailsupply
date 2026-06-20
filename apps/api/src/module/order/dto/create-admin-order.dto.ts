@@ -1,3 +1,4 @@
+import { payment_method } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -16,7 +17,6 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { payment_method } from '@prisma/client';
 
 export class CreateAdminOrderItemDto {
   @IsUUID()
@@ -102,13 +102,19 @@ export class CreateAdminOrderDto {
   @IsNotEmpty()
   receiver_name: string;
 
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsEmail()
-  @IsNotEmpty()
-  email: string;
+  email?: string | null;
 
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsString()
-  @IsNotEmpty()
-  receiver_phone: string;
+  receiver_phone?: string | null;
 
   @IsString()
   @IsNotEmpty()

@@ -1,5 +1,6 @@
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
 import { getMissingShippingAddressFields } from '@/app/features/orders/admin-create/utils';
+import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
@@ -36,6 +37,7 @@ export function AdminOrderCustomerSection({
     clearCustomer,
     quickCreateCustomer,
   } = controller;
+  const { success } = useToast();
   const hasSelectedCustomer = Boolean(form.customer_id);
   const missingShippingAddressFields = getMissingShippingAddressFields(form);
 
@@ -209,7 +211,10 @@ export function AdminOrderCustomerSection({
                         type="button"
                         className="flex w-full flex-col px-3 py-2 text-left hover:bg-muted"
                         onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => applyCustomer(customer)}
+                        onClick={() => {
+                          applyCustomer(customer);
+                          success('Customer applied successfully');
+                        }}
                         disabled={isApplyingCustomer}
                       >
                         <span className="font-medium">{customer.name}</span>

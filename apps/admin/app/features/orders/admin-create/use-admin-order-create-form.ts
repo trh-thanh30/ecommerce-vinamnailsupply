@@ -43,7 +43,14 @@ import {
 } from './utils';
 import { formatCustomerAddress, selectPreferredCustomerAddress } from './address-utils';
 
-function formatOfflineShippingAddress(customer: OfflineCustomerState) {
+function formatOfflineShippingAddress(customer: {
+  shipping_address: string;
+  address: string;
+  address_line2: string;
+  city: string;
+  state: string;
+  country: string;
+}) {
   return (
     customer.shipping_address.trim() ||
     [
@@ -376,10 +383,12 @@ export function useAdminOrderCreateForm() {
     try {
       const customerInput = parsed.data;
       const shippingAddress = formatOfflineShippingAddress({
-        ...customerInput,
-        address_line2: customerInput.address_line2 ?? '',
-        state: customerInput.state ?? '',
         shipping_address: customerInput.shipping_address ?? '',
+        address: customerInput.address,
+        address_line2: customerInput.address_line2 ?? '',
+        city: customerInput.city,
+        state: customerInput.state ?? '',
+        country: customerInput.country,
       });
       const customer = await customerApi.createOffline({
         email: customerInput.email,
