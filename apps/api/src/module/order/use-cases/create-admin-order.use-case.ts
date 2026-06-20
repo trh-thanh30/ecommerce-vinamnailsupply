@@ -16,6 +16,7 @@ import {
   NotFoundError,
 } from 'app/common/response';
 import { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
+import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
@@ -42,8 +43,10 @@ export class CreateAdminOrderUseCase {
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
     const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || orderCode;
 
-    const createdOrderId = await this.orderRepository.transaction(
-      async (tx) => {
+    let createdOrderId: string;
+
+    try {
+      createdOrderId = await this.orderRepository.transaction(async (tx) => {
         const existingInvoice = await this.orderRepository.findByInvoiceNumber(
           invoiceNumber,
           tx,
@@ -162,8 +165,14 @@ export class CreateAdminOrderUseCase {
         );
 
         return order.id;
-      },
-    );
+      });
+    } catch (error) {
+      if (isInvoiceNumberUniqueViolation(error)) {
+        throw new ConflictError('Invoice number already exists');
+      }
+
+      throw error;
+    }
 
     try {
       await this.orderNotificationService.sendOrderConfirmation(createdOrderId);

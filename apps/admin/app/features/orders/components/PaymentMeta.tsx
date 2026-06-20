@@ -8,6 +8,10 @@ export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
   switch (method) {
     case 'STRIPE':
       return 'Card';
+    case 'CARD':
+      return 'Card';
+    case 'CASH':
+      return 'Cash';
     case 'CASH_ON_DELIVERY':
       return 'Cash on Delivery';
     case 'BANK_TRANSFER':
@@ -78,7 +82,7 @@ export function PaymentMethodBadge({
   method?: PaymentMethod | null;
   className?: string;
 }) {
-  if (method === 'STRIPE') {
+  if (method === 'STRIPE' || method === 'CARD') {
     return (
       <span
         className={cn(
@@ -92,7 +96,7 @@ export function PaymentMethodBadge({
     );
   }
 
-  if (method === 'CASH_ON_DELIVERY') {
+  if (method === 'CASH_ON_DELIVERY' || method === 'CASH') {
     return (
       <span
         className={cn(
@@ -101,7 +105,7 @@ export function PaymentMethodBadge({
         )}
       >
         <Banknote className="h-3 w-3 shrink-0" />
-        Cash on Delivery
+        {method === 'CASH' ? 'Cash' : 'Cash on Delivery'}
       </span>
     );
   }

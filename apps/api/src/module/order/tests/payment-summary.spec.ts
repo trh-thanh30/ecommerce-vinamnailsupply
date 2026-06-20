@@ -1,0 +1,62 @@
+import { summarizePayments } from '@repo/shared';
+
+describe('summarizePayments', () => {
+  it('summarizes a fully paid mixed payment using penny-safe totals', () => {
+    expect(
+      summarizePayments(
+        [
+          { payment_method: 'CASH', status: 'PAID', amount: '20.10' },
+          { payment_method: 'CARD', status: 'PAID', amount: '50.20' },
+          {
+            payment_method: 'BANK_TRANSFER',
+            status: 'PAID',
+            amount: '29.70',
+          },
+        ],
+        '100.00',
+      ),
+    ).toMatchObject({
+      method: 'MIXED',
+      status: 'PAID',
+      isMixed: true,
+      allocatedAmount: 100,
+      paidAmount: 100,
+      remainingAmount: 0,
+    });
+  });
+
+  it('reports a partial payment without rounding drift', () => {
+    expect(
+      summarizePayments(
+        [{ payment_method: 'CASH', status: 'PAID', amount: 33.33 }],
+        100,
+      ),
+    ).toMatchObject({
+      method: 'CASH',
+      status: 'PARTIALLY_PAID',
+      paidAmount: 33.33,
+      remainingAmount: 66.67,
+    });
+  });
+
+  it('keeps cash on delivery pending', () => {
+    expect(
+      summarizePayments(
+        [
+          {
+            payment_method: 'CASH_ON_DELIVERY',
+            status: 'PENDING',
+            amount: 75,
+          },
+        ],
+        75,
+      ),
+    ).toMatchObject({
+      method: 'CASH_ON_DELIVERY',
+      status: 'PENDING',
+      allocatedAmount: 75,
+      paidAmount: 0,
+      remainingAmount: 75,
+    });
+  });
+});

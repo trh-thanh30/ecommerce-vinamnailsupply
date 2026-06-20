@@ -1,4 +1,4 @@
-import { user_role, user_status, type User } from '@prisma/client';
+import { Prisma, user_role, user_status, type User } from '@prisma/client';
 import { BadRequestError, ConflictError } from 'app/common/response';
 import { OrderRepository } from '../repository/order.repository';
 import { UpdateInvoiceNumberUseCase } from '../use-cases/update-invoice-number.use-case';
@@ -87,6 +87,20 @@ describe('UpdateInvoiceNumberUseCase', () => {
       expect.objectContaining({ reason: 'Invoice number updated by admin' }),
       expect.any(Object),
     );
+  });
+
+  it('returns a conflict when a concurrent update wins the unique constraint race', async () => {
+    repository.transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['invoice_number'] },
+      }),
+    );
+
+    await expect(
+      useCase.execute('ORD000038', { invoice_number: 'INV-CONCURRENT' }, actor),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 
   it('rejects an invoice number already used by another order', async () => {

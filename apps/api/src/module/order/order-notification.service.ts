@@ -477,6 +477,22 @@ export class OrderNotificationService {
       return 'Card';
     }
 
+    if (method === payment_method.CARD) {
+      return 'Card';
+    }
+
+    if (method === payment_method.CASH) {
+      return 'Cash';
+    }
+
+    if (method === payment_method.BANK_TRANSFER) {
+      return 'Bank Transfer';
+    }
+
+    if (method === payment_method.PAYPAL) {
+      return 'PayPal';
+    }
+
     return 'Pending';
   }
 }

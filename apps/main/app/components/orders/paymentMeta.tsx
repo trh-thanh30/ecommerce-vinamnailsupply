@@ -36,8 +36,16 @@ export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
   switch (method) {
     case 'STRIPE':
       return 'Card';
+    case 'CARD':
+      return 'Card';
+    case 'CASH':
+      return 'Cash';
     case 'CASH_ON_DELIVERY':
       return 'Cash on Delivery';
+    case 'BANK_TRANSFER':
+      return 'Bank Transfer';
+    case 'PAYPAL':
+      return 'PayPal';
     default:
       return 'Not set';
   }

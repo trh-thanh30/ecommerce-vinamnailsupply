@@ -1,5 +1,8 @@
 import { Prisma, order_status, tax_mode } from '@prisma/client';
-import { resolveInvoiceNumber } from '@repo/shared';
+import {
+  resolveInvoiceNumber,
+  sanitizeInvoiceFilenameSegment,
+} from '@repo/shared';
 import { getInvoiceVatLine } from '../invoice/invoice-template.utils';
 
 const order = {
@@ -74,5 +77,11 @@ describe('getInvoiceVatLine', () => {
 describe('resolveInvoiceNumber', () => {
   it('falls back to the order code while legacy data has a null invoice number', () => {
     expect(resolveInvoiceNumber(null, 'ORD000001')).toBe('ORD000001');
+  });
+
+  it('sanitizes slashes before an invoice number is used as a filename', () => {
+    expect(sanitizeInvoiceFilenameSegment('INV/2026/0001')).toBe(
+      'INV-2026-0001',
+    );
   });
 });

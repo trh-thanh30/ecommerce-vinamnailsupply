@@ -206,6 +206,32 @@ describe('CreateAdminOrderUseCase', () => {
     expect(repository.create).not.toHaveBeenCalled();
   });
 
+  it('returns a conflict when invoice uniqueness is lost during creation', async () => {
+    const repository = buildRepository({
+      transaction: jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: 'test',
+          meta: { target: ['invoice_number'] },
+        }),
+      ),
+    });
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-008'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({ invoice_number: 'INV-CONCURRENT' }) as any,
+        actor as any,
+      ),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
   it('uses an existing customer address when address_id is supplied', async () => {
     const repository = buildRepository({
       findCustomerAddress: jest

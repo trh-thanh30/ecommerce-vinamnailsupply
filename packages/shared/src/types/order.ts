@@ -8,7 +8,13 @@ export type OrderStatus =
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
 
-export type PaymentMethod = 'STRIPE' | 'PAYPAL' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY';
+export type PaymentMethod =
+  | 'STRIPE'
+  | 'PAYPAL'
+  | 'BANK_TRANSFER'
+  | 'CASH_ON_DELIVERY'
+  | 'CASH'
+  | 'CARD';
 export type OrderSource = 'CLIENT' | 'ADMIN';
 export type OrderRefundType = 'FULL' | 'PARTIAL';
 export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'COMPLETED' | 'FAILED';
@@ -125,7 +131,7 @@ export interface OrderRefund {
 export interface Order {
   id: string;
   order_code: string;
-  invoice_number?: string | null;
+  invoice_number: string;
   user_id?: string | null;
   address_id?: string | null;
   coupon_id?: string | null;

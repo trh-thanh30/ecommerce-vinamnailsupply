@@ -587,7 +587,7 @@ model Order {
   order_code String @unique
 
   /// Mã chứng từ hiển thị trên invoice; độc lập với mã đơn hàng.
-  invoice_number String? @unique
+  invoice_number String @unique
 
   /// ID khách hàng
   customer_id String @db.Uuid
@@ -1440,6 +1440,8 @@ enum payment_method {
   PAYPAL
   BANK_TRANSFER
   CASH_ON_DELIVERY
+  CASH
+  CARD
 }
 
 enum loyalty_expiration_mode {
