@@ -10,8 +10,17 @@ import {
   type User,
 } from '@prisma/client';
 import { calculateIncludedVat } from '@repo/shared';
-import { BadRequestError, NotFoundError } from 'app/common/response';
-import { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
+import { randomUUID } from 'node:crypto';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from 'app/common/response';
+import {
+  AdminOrderPaymentType,
+  CreateAdminOrderDto,
+} from '../dto/create-admin-order.dto';
+import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
@@ -36,9 +45,21 @@ export class CreateAdminOrderUseCase {
     }
 
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
+    const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || orderCode;
 
-    const createdOrderId = await this.orderRepository.transaction(
-      async (tx) => {
+    let createdOrderId: string;
+
+    try {
+      createdOrderId = await this.orderRepository.transaction(async (tx) => {
+        const existingInvoice = await this.orderRepository.findByInvoiceNumber(
+          invoiceNumber,
+          tx,
+        );
+
+        if (existingInvoice) {
+          throw new ConflictError('Invoice number already exists');
+        }
+
         const customer = await this.orderRepository.findCustomerForAdminOrder(
           dto.customer_id,
           tx,
@@ -103,10 +124,12 @@ export class CreateAdminOrderUseCase {
           0,
           this.roundMoney(subtotal - discountAmount + shippingFee),
         );
+        const paymentRecords = this.buildPaymentRecords(dto, totalAmount);
 
         const order = await this.orderRepository.create(
           {
             order_code: orderCode,
+            invoice_number: invoiceNumber,
             customer_id: dto.customer_id,
             address_id: addressId,
             coupon_id: null,
@@ -115,7 +138,7 @@ export class CreateAdminOrderUseCase {
             created_by_id: actor.id,
             receiver_name: dto.receiver_name.trim(),
             email: dto.email?.trim() || null,
-            receiver_phone: dto.receiver_phone.trim(),
+            receiver_phone: dto.receiver_phone?.trim() || '',
             shipping_address: dto.shipping_address.trim(),
             zip_code: dto.zip_code.trim(),
             subtotal: new Prisma.Decimal(subtotal),
@@ -132,12 +155,7 @@ export class CreateAdminOrderUseCase {
             note: dto.note?.trim() || null,
             out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
             payments: {
-              create: {
-                status: payment_status.PENDING,
-                payment_method:
-                  dto.payment_method ?? payment_method.CASH_ON_DELIVERY,
-                amount: new Prisma.Decimal(totalAmount),
-              },
+              create: paymentRecords,
             },
             items: {
               create: itemSnapshots.map((item) => item.data),
@@ -147,8 +165,14 @@ export class CreateAdminOrderUseCase {
         );
 
         return order.id;
-      },
-    );
+      });
+    } catch (error) {
+      if (isInvoiceNumberUniqueViolation(error)) {
+        throw new ConflictError('Invoice number already exists');
+      }
+
+      throw error;
+    }
 
     try {
       await this.orderNotificationService.sendOrderConfirmation(createdOrderId);
@@ -161,6 +185,92 @@ export class CreateAdminOrderUseCase {
     }
 
     return this.orderRepository.findAdminByCode(orderCode);
+  }
+
+  private buildPaymentRecords(
+    dto: CreateAdminOrderDto,
+    totalAmount: number,
+  ): Prisma.PaymentUncheckedCreateWithoutOrderInput[] {
+    if (!dto.payment) {
+      return [
+        {
+          status: payment_status.PENDING,
+          payment_method: dto.payment_method ?? payment_method.CASH_ON_DELIVERY,
+          amount: new Prisma.Decimal(totalAmount),
+        },
+      ];
+    }
+
+    const groupRef = randomUUID();
+
+    if (dto.payment.type === AdminOrderPaymentType.MIXED) {
+      const allocations = (dto.payment.allocations ?? []).filter(
+        (allocation) => this.toPence(allocation.amount) > 0,
+      );
+      const uniqueMethods = new Set(
+        allocations.map((allocation) => allocation.method),
+      );
+      const allocatedPence = allocations.reduce(
+        (sum, allocation) => sum + this.toPence(allocation.amount),
+        0,
+      );
+
+      if (allocations.length < 2) {
+        throw new BadRequestError(
+          'Mixed payment requires at least two payment methods',
+        );
+      }
+
+      if (uniqueMethods.size !== allocations.length) {
+        throw new BadRequestError(
+          'Mixed payment methods must not be duplicated',
+        );
+      }
+
+      if (allocatedPence !== this.toPence(totalAmount)) {
+        throw new BadRequestError(
+          'Mixed payment allocations must equal the order total',
+        );
+      }
+
+      const paidAt = new Date();
+      return allocations.map((allocation) => ({
+        status: payment_status.PAID,
+        payment_method: allocation.method,
+        amount: new Prisma.Decimal(
+          this.fromPence(this.toPence(allocation.amount)),
+        ),
+        paid_at: paidAt,
+        group_ref: groupRef,
+      }));
+    }
+
+    if (dto.payment.allocations?.length) {
+      throw new BadRequestError(
+        'Payment allocations are only supported for mixed payments',
+      );
+    }
+
+    const method = dto.payment.type as payment_method;
+    const isCod = method === payment_method.CASH_ON_DELIVERY;
+
+    return [
+      {
+        status: isCod ? payment_status.PENDING : payment_status.PAID,
+        payment_method: method,
+        amount: new Prisma.Decimal(totalAmount),
+        paid_at: isCod ? null : new Date(),
+        group_ref: groupRef,
+      },
+    ];
+  }
+
+  private toPence(value: number) {
+    return Math.round(Number(value || 0) * 100);
+  }
+
+  private fromPence(value: number) {
+    return value / 100;
   }
 
   private async resolveAddressId(
@@ -196,7 +306,7 @@ export class CreateAdminOrderUseCase {
         receiver_name: dto.receiver_name.trim(),
         first_name: firstName,
         last_name: lastName,
-        phone: dto.receiver_phone.trim(),
+        phone: dto.receiver_phone?.trim() || '',
         address_line1: dto.address_line1.trim(),
         address_line2: dto.address_line2?.trim() || null,
         city: dto.city.trim(),
@@ -253,6 +363,6 @@ export class CreateAdminOrderUseCase {
   }
 
   private roundMoney(value: number) {
-    return Math.round((value + Number.EPSILON) * 100) / 100;
+    return Math.ceil(Math.round(value * 1e9) / 1e7) / 100;
   }
 }

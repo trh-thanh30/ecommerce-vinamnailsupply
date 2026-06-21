@@ -26,6 +26,10 @@ export function calculateIncludedVat(
     return 0;
   }
 
+  if (rate === 20) {
+    return roundMoney(gross / 6);
+  }
+
   return roundMoney((gross * rate) / (100 + rate));
 }
 
@@ -53,5 +57,5 @@ export function getVatIncludedLabel(config?: VatConfigLike | null) {
 }
 
 function roundMoney(value: number) {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  return Math.ceil(Math.round(value * 1e9) / 1e7) / 100;
 }

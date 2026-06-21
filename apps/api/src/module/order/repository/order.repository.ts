@@ -346,6 +346,31 @@ export class OrderRepository {
     });
   }
 
+  findByInvoiceNumber(invoiceNumber: string, client: DbClient = this.prisma) {
+    return client.order.findUnique({
+      where: { invoice_number: invoiceNumber },
+      select: { id: true },
+    });
+  }
+
+  updateInvoiceNumber(
+    orderId: string,
+    invoiceNumber: string,
+    client: DbClient = this.prisma,
+  ) {
+    return client.order.update({
+      where: { id: orderId },
+      data: { invoice_number: invoiceNumber },
+    });
+  }
+
+  createInvoiceNumberChange(
+    data: Prisma.InvoiceNumberChangeUncheckedCreateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.invoiceNumberChange.create({ data });
+  }
+
   findAdminOrderForConfirmation(
     orderCode: string,
     client: DbClient = this.prisma,
@@ -356,7 +381,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
       },
     });
@@ -368,7 +392,6 @@ export class OrderRepository {
       include: {
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
       },
     });
@@ -526,7 +549,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
       },
     });
@@ -540,6 +562,9 @@ export class OrderRepository {
           include: {
             address: true,
             customer: true,
+            payments: {
+              orderBy: { created_at: 'desc' },
+            },
           },
         },
         payment: true,
@@ -560,7 +585,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
         customer: {
           include: {
@@ -583,7 +607,6 @@ export class OrderRepository {
         items: true,
         payments: {
           orderBy: { created_at: 'desc' },
-          take: 1,
         },
         customer: {
           include: {
@@ -642,6 +665,18 @@ export class OrderRepository {
           id: true,
           email: true,
           full_name: true,
+        },
+      },
+      invoice_number_changes: {
+        orderBy: { created_at: 'desc' as const },
+        include: {
+          changed_by: {
+            select: {
+              id: true,
+              email: true,
+              full_name: true,
+            },
+          },
         },
       },
     };

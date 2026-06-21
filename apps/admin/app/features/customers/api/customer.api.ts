@@ -118,9 +118,9 @@ export interface ChangeCustomerPasswordPayload {
 }
 
 export interface CreateOfflineCustomerPayload {
-  email: string;
+  email?: string;
   full_name: string;
-  phone: string;
+  phone?: string;
   address: string;
   address_line2?: string;
   city: string;

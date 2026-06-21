@@ -1,12 +1,13 @@
 import { getPaymentMethodLabel } from '@/app/features/orders/components/PaymentMeta';
-import type { Order, OrderRefund, Payment } from '@repo/shared';
+import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
+import type { Order, OrderRefund, Payment, PaymentSummary } from '@repo/shared';
 import type { ActivityTone, OrderActivity } from './types';
 
-export function isPaymentReadyForShipping(latestPayment?: Payment) {
+export function isPaymentReadyForShipping(paymentSummary: PaymentSummary) {
   return (
-    latestPayment?.status === 'PAID' ||
-    latestPayment?.status === 'PARTIALLY_REFUNDED' ||
-    latestPayment?.payment_method === 'CASH_ON_DELIVERY'
+    paymentSummary.status === 'PAID' ||
+    paymentSummary.status === 'PARTIALLY_REFUNDED' ||
+    paymentSummary.method === 'CASH_ON_DELIVERY'
   );
 }
 
@@ -152,10 +153,21 @@ export function buildOrderActivities({
     });
   }
 
+  order.invoice_number_changes?.forEach((change) => {
+    const actor = change.changed_by?.full_name || change.changed_by?.email || 'Admin';
+    activities.push({
+      key: `invoice-number-${change.id}`,
+      title: 'Invoice number changed',
+      description: `${actor} changed ${change.previous_number} to ${change.new_number}. Reason: ${change.reason}`,
+      timestamp: change.created_at,
+      tone: 'warning',
+    });
+  });
+
   refunds.forEach((refund) => {
     activities.push({
       key: `refund-${refund.id}`,
-      title: `${refund.refund_type === 'FULL' ? 'Full' : 'Partial'} refund ${refund.status.toLowerCase()}`,
+      title: `${refund.refund_type === 'FULL' ? 'Full' : 'Partial'} refund — ${getRefundStatusLabel(refund.status)}`,
       description: refund.reason,
       timestamp: refund.updated_at || refund.created_at,
       tone: refund.status === 'FAILED' ? 'danger' : 'warning',

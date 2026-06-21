@@ -51,6 +51,12 @@
                     <strong>Payment:</strong>
                     {{paymentMethod}}
                     ({{paymentStatus}})<br />
+                    {{#if showPaymentBreakdown}}
+                      {{#each paymentBreakdown}}
+                        <strong>{{method}}:</strong>
+                        £{{amount}}<br />
+                      {{/each}}
+                    {{/if}}
                     <strong>Customer:</strong>
                     {{customerUsername}}
                     {{#if customerEmail}}- {{customerEmail}}{{/if}}<br />

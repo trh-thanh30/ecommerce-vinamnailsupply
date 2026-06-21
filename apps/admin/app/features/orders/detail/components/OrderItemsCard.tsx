@@ -39,7 +39,7 @@ function OrderItemMobileCard({ item }: { item: OrderItem }) {
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Price
           </p>
-          <p className="mt-1 text-xs font-bold">${Number(item.unit_price).toLocaleString()}</p>
+          <p className="mt-1 text-xs font-bold">£{Number(item.unit_price).toFixed(2)}</p>
         </div>
         <div className="rounded-lg bg-muted/40 px-3 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -51,7 +51,7 @@ function OrderItemMobileCard({ item }: { item: OrderItem }) {
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Total
           </p>
-          <p className="mt-1 text-xs font-bold">${Number(item.total_price).toLocaleString()}</p>
+          <p className="mt-1 text-xs font-bold">£{Number(item.total_price).toFixed(2)}</p>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-wider">
@@ -150,8 +150,8 @@ export function OrderItemsCard({
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right text-xs font-bold tracking-widest text-gray-700">
-                    <span className="mr-1 font-mono text-xs font-medium opacity-70">$</span>
-                    {Number(item.unit_price).toLocaleString()}
+                    <span className="mr-1 font-mono text-xs font-medium opacity-70">£</span>
+                    {Number(item.unit_price).toFixed(2)}
                   </td>
                   <td className="px-6 py-4 text-center text-nowrap">
                     <span className="rounded-lg px-2 py-0.5 text-xs font-bold text-gray-700">
@@ -178,8 +178,8 @@ export function OrderItemsCard({
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right text-xs font-bold tracking-widest text-gray-700">
-                    <span className="mr-1 font-mono text-xs font-medium opacity-70">$</span>
-                    {Number(item.total_price).toLocaleString()}
+                    <span className="mr-1 font-mono text-xs font-medium opacity-70">£</span>
+                    {Number(item.total_price).toFixed(2)}
                   </td>
                 </tr>
               ))}

@@ -1,5 +1,5 @@
 import { payment_method, payment_status } from '@prisma/client';
-import { NotFoundError } from 'app/common/response';
+import { BadRequestError, NotFoundError } from 'app/common/response';
 import { UpdateOrderPaymentUseCase } from '../use-cases/update-order-payment.use-case';
 
 const tx = { tx: true };
@@ -90,5 +90,26 @@ describe('UpdateOrderPaymentUseCase', () => {
         payment_status: payment_status.PAID,
       }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('rejects updates to a mixed payment group', async () => {
+    const repository = buildRepository({
+      findAdminOrderForPayment: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-001',
+        total_amount: 52,
+        payments: [
+          { id: 'cash', group_ref: 'mixed-1' },
+          { id: 'card', group_ref: 'mixed-1' },
+        ],
+      }),
+    });
+    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+
+    await expect(
+      useCase.byCode('ORD-001', { payment_status: payment_status.PAID }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    expect(repository.updatePayment).not.toHaveBeenCalled();
   });
 });

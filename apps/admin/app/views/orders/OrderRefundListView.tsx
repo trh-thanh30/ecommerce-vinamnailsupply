@@ -238,31 +238,31 @@ export function OrderRefundListView() {
                     <SelectItem value="PENDING" className="text-xs font-medium">
                       <div className="flex items-center gap-2">
                         <Clock className="h-3.5 w-3.5" />
-                        <span>Pending</span>
+                        <span>Refund requested</span>
                       </div>
                     </SelectItem>
                     <SelectItem value="PROCESSING" className="text-xs font-medium">
                       <div className="flex items-center gap-2 text-info">
                         <Settings2 className="h-3.5 w-3.5 animate-spin-slow" />
-                        <span>Processing</span>
+                        <span>Refund processing</span>
                       </div>
                     </SelectItem>
                     <SelectItem value="MANUAL_REVIEW" className="text-xs font-medium">
                       <div className="flex items-center gap-2 text-warning">
                         <AlertCircle className="h-3.5 w-3.5" />
-                        <span>Manual Review</span>
+                        <span>Awaiting manual confirmation</span>
                       </div>
                     </SelectItem>
                     <SelectItem value="COMPLETED" className="text-xs font-medium">
                       <div className="flex items-center gap-2 text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Completed</span>
+                        <span>Refund completed</span>
                       </div>
                     </SelectItem>
                     <SelectItem value="FAILED" className="text-xs font-medium">
                       <div className="flex items-center gap-2 text-error">
                         <XCircle className="h-3.5 w-3.5" />
-                        <span>Failed</span>
+                        <span>Refund failed</span>
                       </div>
                     </SelectItem>
                   </SelectContent>

@@ -1,9 +1,19 @@
 import { Prisma, order_status, tax_mode } from '@prisma/client';
-import { getInvoiceVatLine } from '../invoice/invoice-template.utils';
+import {
+  resolveInvoiceNumber,
+  sanitizeInvoiceFilenameSegment,
+} from '@repo/shared';
+import {
+  getInvoicePaymentSummary,
+  getInvoiceVatLine,
+  getPaymentBreakdownTextLines,
+  renderPaymentBreakdownHtml,
+} from '../invoice/invoice-template.utils';
 
 const order = {
   id: 'order-id',
   order_code: 'ORD000001',
+  invoice_number: 'ORD000001',
   customer_id: 'customer-id',
   address_id: null,
   coupon_id: null,
@@ -66,5 +76,53 @@ describe('getInvoiceVatLine', () => {
         order: { ...order, vat_amount: new Prisma.Decimal(0) },
       }),
     ).toBeNull();
+  });
+});
+
+describe('resolveInvoiceNumber', () => {
+  it('falls back to the order code while legacy data has a null invoice number', () => {
+    expect(resolveInvoiceNumber(null, 'ORD000001')).toBe('ORD000001');
+  });
+
+  it('sanitizes slashes before an invoice number is used as a filename', () => {
+    expect(sanitizeInvoiceFilenameSegment('INV/2026/0001')).toBe(
+      'INV-2026-0001',
+    );
+  });
+});
+
+describe('invoice payment breakdown', () => {
+  const mixedOrder = {
+    ...order,
+    total_amount: new Prisma.Decimal(100),
+    payments: [
+      {
+        payment_method: 'CASH',
+        status: 'PAID',
+        amount: new Prisma.Decimal(25),
+        group_ref: 'mixed-invoice',
+      },
+      {
+        payment_method: 'CARD',
+        status: 'PAID',
+        amount: new Prisma.Decimal(75),
+        group_ref: 'mixed-invoice',
+      },
+    ],
+  };
+
+  it('renders every mixed allocation in text and HTML output', () => {
+    const summary = getInvoicePaymentSummary({ order: mixedOrder });
+
+    expect(getPaymentBreakdownTextLines(summary, 'Payment', 42)).toEqual([
+      expect.stringContaining('Payment - Cash:'),
+      expect.stringContaining('Payment - Card:'),
+    ]);
+    expect(renderPaymentBreakdownHtml(summary, 'Payment')).toContain(
+      'Payment - Cash',
+    );
+    expect(renderPaymentBreakdownHtml(summary, 'Payment')).toContain(
+      'Payment - Card',
+    );
   });
 });

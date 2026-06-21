@@ -121,6 +121,7 @@ export class InvoiceSettingService {
 const PREVIEW_INVOICE_ORDER = {
   id: 'preview-order-id',
   order_code: 'ORD000039',
+  invoice_number: 'ORD000039',
   customer_id: 'preview-customer-id',
   address_id: 'preview-address-id',
   coupon_id: null,

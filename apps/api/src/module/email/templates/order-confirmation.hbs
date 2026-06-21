@@ -345,6 +345,13 @@
                       Status:
                       <span style='color:#16a34a;'>{{paymentStatus}}</span>
                     </p>
+                    {{#if showPaymentBreakdown}}
+                      <div style='margin-top:12px;'>
+                        {{#each paymentBreakdown}}
+                          <p style='margin:4px 0;'>{{method}}: £{{amount}}</p>
+                        {{/each}}
+                      </div>
+                    {{/if}}
                   </td>
                 </tr>
               </table>

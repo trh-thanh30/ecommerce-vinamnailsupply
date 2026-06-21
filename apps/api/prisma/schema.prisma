@@ -45,6 +45,7 @@ model User {
   reviewed_wholesale_applications WholesaleApplication[]  @relation("WholesaleApplicationReviewer")
   processed_order_refunds         OrderRefund[]           @relation("OrderRefundProcessor")
   created_orders                  Order[]                 @relation("OrderCreatedBy")
+  invoice_number_changes          InvoiceNumberChange[]   @relation("InvoiceNumberChangedBy")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -585,6 +586,9 @@ model Order {
   /// Mã đơn hàng hiển thị (ví dụ: ORD-20240101-001)
   order_code String @unique
 
+  /// Mã chứng từ hiển thị trên invoice; độc lập với mã đơn hàng.
+  invoice_number String @unique
+
   /// ID khách hàng
   customer_id String @db.Uuid
 
@@ -595,58 +599,59 @@ model Order {
   coupon_id String? @db.Uuid
   /// Trạng thái đơn hàng
 
-  status              order_status                @default(PENDING)
-  source              order_source                @default(CLIENT)
-  created_by_id       String?                     @db.Uuid
+  status                 order_status                @default(PENDING)
+  source                 order_source                @default(CLIENT)
+  created_by_id          String?                     @db.Uuid
   /// Trạng thái refund tổng quan, tách khỏi trạng thái xử lý/giao hàng
-  refund_status       order_refund_summary_status @default(NONE)
+  refund_status          order_refund_summary_status @default(NONE)
   /// Tên người nhận
-  receiver_name       String
+  receiver_name          String
   /// Email dùng tại thời điểm checkout
-  email               String?
+  email                  String?
   /// Số điện thoại người nhận
-  receiver_phone      String
+  receiver_phone         String
   /// Địa chỉ giao hàng đầy đủ (text)
-  shipping_address    String
+  shipping_address       String
   /// Mã bưu chính
-  zip_code            String
+  zip_code               String
   /// Tổng giá hàng trước giảm giá
-  subtotal            Decimal                     @db.Decimal(12, 2)
+  subtotal               Decimal                     @db.Decimal(12, 2)
   /// Số tiền được giảm (coupon)
-  discount_amount     Decimal                     @default(0) @db.Decimal(12, 2)
+  discount_amount        Decimal                     @default(0) @db.Decimal(12, 2)
   /// Phí vận chuyển
-  shipping_fee        Decimal                     @default(0) @db.Decimal(12, 2)
+  shipping_fee           Decimal                     @default(0) @db.Decimal(12, 2)
   /// VAT snapshot extracted from VAT-included order totals
-  vat_amount          Decimal                     @default(0) @db.Decimal(12, 2)
-  vat_rate            Decimal                     @default(0) @db.Decimal(5, 2)
-  vat_enabled         Boolean                     @default(false)
-  vat_label           String                      @default("VAT")
-  tax_mode            tax_mode                    @default(INCLUDED)
+  vat_amount             Decimal                     @default(0) @db.Decimal(12, 2)
+  vat_rate               Decimal                     @default(0) @db.Decimal(5, 2)
+  vat_enabled            Boolean                     @default(false)
+  vat_label              String                      @default("VAT")
+  tax_mode               tax_mode                    @default(INCLUDED)
   /// Tổng tiền phải trả, đã bao gồm VAT nếu bật VAT
-  total_amount        Decimal                     @db.Decimal(12, 2)
+  total_amount           Decimal                     @db.Decimal(12, 2)
   /// Ghi chú của khách hàng
-  note                String?
+  note                   String?
   /// Lý do hủy đơn (nếu bị hủy)
-  cancel_reason       String?
+  cancel_reason          String?
   /// Hành động khi có sản phẩm hết hàng: tự động refund hoặc chờ liên hệ
-  out_of_stock_action out_of_stock_action         @default(CONTACT_CUSTOMER)
+  out_of_stock_action    out_of_stock_action         @default(CONTACT_CUSTOMER)
   /// Thời gian xác nhận đơn
-  confirmed_at        DateTime?
+  confirmed_at           DateTime?
   /// Thời gian bắt đầu giao hàng
-  shipped_at          DateTime?
+  shipped_at             DateTime?
   /// Thời gian giao hàng thành công
-  delivered_at        DateTime?
-  created_at          DateTime                    @default(now())
-  updated_at          DateTime                    @updatedAt
-  coupon_usages       CouponUsage[]
-  address             Address?                    @relation(fields: [address_id], references: [id])
-  coupon              Coupon?                     @relation(fields: [coupon_id], references: [id])
-  created_by          User?                       @relation("OrderCreatedBy", fields: [created_by_id], references: [id], onDelete: SetNull)
-  customer            Customer                    @relation(fields: [customer_id], references: [id])
-  items               OrderItem[]
-  payments            Payment[]
-  loyalty_ledgers     LoyaltyLedger[]
-  refunds             OrderRefund[]
+  delivered_at           DateTime?
+  created_at             DateTime                    @default(now())
+  updated_at             DateTime                    @updatedAt
+  coupon_usages          CouponUsage[]
+  address                Address?                    @relation(fields: [address_id], references: [id])
+  coupon                 Coupon?                     @relation(fields: [coupon_id], references: [id])
+  created_by             User?                       @relation("OrderCreatedBy", fields: [created_by_id], references: [id], onDelete: SetNull)
+  customer               Customer                    @relation(fields: [customer_id], references: [id])
+  items                  OrderItem[]
+  payments               Payment[]
+  loyalty_ledgers        LoyaltyLedger[]
+  refunds                OrderRefund[]
+  invoice_number_changes InvoiceNumberChange[]
 
   @@index([customer_id])
   @@index([created_by_id])
@@ -655,6 +660,23 @@ model Order {
   @@index([order_code])
   @@index([created_at])
   @@map("order")
+}
+
+/// Lịch sử thay đổi số invoice để đảm bảo khả năng truy vết chứng từ.
+model InvoiceNumberChange {
+  id              String   @id @default(uuid()) @db.Uuid
+  order_id        String   @db.Uuid
+  previous_number String
+  new_number      String
+  reason          String
+  changed_by_id   String   @db.Uuid
+  created_at      DateTime @default(now())
+  order           Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  changed_by      User     @relation("InvoiceNumberChangedBy", fields: [changed_by_id], references: [id], onDelete: Restrict)
+
+  @@index([order_id, created_at])
+  @@index([changed_by_id])
+  @@map("invoice_number_change")
 }
 
 /// Từng dòng sản phẩm trong đơn hàng
@@ -766,6 +788,7 @@ model Payment {
   transaction_id    String?        @unique
   gateway_ref       String?
   gateway_data      Json?
+  group_ref         String?
   paid_at           DateTime?
   created_at        DateTime       @default(now())
   updated_at        DateTime       @updatedAt
@@ -774,6 +797,7 @@ model Payment {
 
   @@index([status])
   @@index([payment_intent_id])
+  @@index([order_id, group_ref])
   @@map("payment")
 }
 
@@ -1418,6 +1442,8 @@ enum payment_method {
   PAYPAL
   BANK_TRANSFER
   CASH_ON_DELIVERY
+  CASH
+  CARD
 }
 
 enum loyalty_expiration_mode {

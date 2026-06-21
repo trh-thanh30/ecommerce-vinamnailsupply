@@ -2,6 +2,7 @@ import type {
   OfflineCustomerErrors,
   OfflineCustomerState,
 } from '@/app/features/orders/admin-create/types';
+import { http, useClickOutside, useDebounce } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import {
   Dialog,
@@ -11,11 +12,23 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@repo/ui/dialog';
+import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Textarea } from '@repo/ui/textarea';
-import { Plus } from 'lucide-react';
+import { Loader2, MapPin, Plus, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { ErrorText, Field } from './form-controls';
+
+interface AddressSearchResult {
+  display_name: string;
+  address_line1: string;
+  address_line2: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+}
 
 export function QuickCreateCustomerDialog({
   open,
@@ -37,6 +50,62 @@ export function QuickCreateCustomerDialog({
     nextValue: OfflineCustomerState[Key],
   ) => onChange({ ...value, [key]: nextValue });
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<AddressSearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  useClickOutside(searchRef, () => {
+    setShowSuggestions(false);
+  });
+
+  useEffect(() => {
+    if (!open) {
+      setSearchQuery('');
+      setSuggestions([]);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (debouncedSearchQuery.length < 0) {
+      setSuggestions([]);
+      return;
+    }
+
+    const search = async () => {
+      setIsSearching(true);
+      try {
+        const response = await http.get<{ data: AddressSearchResult[] }>(
+          `/address/search?q=${encodeURIComponent(debouncedSearchQuery)}`,
+        );
+        setSuggestions(response.data.data || []);
+        setShowSuggestions(true);
+      } catch (error) {
+        console.error('Failed to search address:', error);
+      } finally {
+        setIsSearching(false);
+      }
+    };
+
+    search();
+  }, [debouncedSearchQuery]);
+
+  const handleSelectSuggestion = (suggestion: AddressSearchResult) => {
+    onChange({
+      ...value,
+      address: suggestion.address_line1,
+      address_line2: suggestion.address_line2 || '',
+      city: suggestion.city,
+      state: suggestion.state || '',
+      postcode: suggestion.postal_code,
+      country: suggestion.country === 'GB' ? 'United Kingdom' : suggestion.country,
+    });
+    setShowSuggestions(false);
+    setSearchQuery(suggestion.display_name);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
@@ -53,6 +122,7 @@ export function QuickCreateCustomerDialog({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+          <h4 className="text-base font-medium mb-4">Customer Information</h4>
           <div className="grid gap-4 md:grid-cols-2">
             <Field
               label="Full name *"
@@ -62,14 +132,14 @@ export function QuickCreateCustomerDialog({
               onChange={(v) => setValue('full_name', v)}
             />
             <Field
-              label="Email *"
+              label="Email"
               value={value.email}
               error={errors?.email}
               placeholder="jane@example.com"
               onChange={(v) => setValue('email', v)}
             />
             <Field
-              label="Phone *"
+              label="Phone"
               value={value.phone}
               error={errors?.phone}
               placeholder="+44 7000 000000"
@@ -90,6 +160,53 @@ export function QuickCreateCustomerDialog({
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="md:col-span-2 relative" ref={searchRef}>
+              <hr className="mb-4" />
+              <h4 className="text-base font-medium mb-4">Shipping Address</h4>
+              <Label>Search Address</Label>
+              <div className="relative mt-1">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  {isSearching ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  ) : (
+                    <Search className="h-4 w-4" />
+                  )}
+                </div>
+                <Input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => searchQuery.length >= 3 && setShowSuggestions(true)}
+                  placeholder="Start typing your address to search and auto-fill..."
+                  className="pl-9 pr-4"
+                />
+              </div>
+
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 shadow-xl max-h-60 overflow-y-auto rounded-md animate-in fade-in slide-in-from-top-2 duration-200">
+                  {suggestions.map((item, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => handleSelectSuggestion(item)}
+                      className="w-full flex items-start gap-3 p-3 text-left hover:bg-zinc-50 transition-colors border-b border-zinc-50 last:border-0"
+                    >
+                      <MapPin size={16} className="text-gray-400 mt-0.5 shrink-0" />
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900 line-clamp-1">
+                          {item.display_name.split(',')[0]}
+                        </p>
+                        <p className="text-xs text-gray-500 line-clamp-1">
+                          {item.display_name.split(',').slice(1).join(',')}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <Field
               label="Address line 1 *"
               value={value.address}

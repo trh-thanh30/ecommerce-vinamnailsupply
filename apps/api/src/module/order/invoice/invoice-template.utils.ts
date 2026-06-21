@@ -1,6 +1,8 @@
 import {
   DEFAULT_TEMPLATE_COLORS,
   getVatLabel,
+  summarizePayments,
+  type PaymentSummary,
   type InvoiceTemplateColorMap,
   type InvoiceTemplateKey,
   type InvoiceSetting,
@@ -46,6 +48,61 @@ export function escapeCssFont(value: string) {
 
 export function formatMoney(value: unknown) {
   return `£${Number(value).toFixed(2)}`;
+}
+
+export function getInvoicePaymentSummary({
+  order,
+}: Pick<InvoiceRenderContext, 'order'>) {
+  return summarizePayments(order.payments, order.total_amount);
+}
+
+export function formatInvoicePaymentMethod(
+  method: PaymentSummary['allocations'][number]['method'],
+) {
+  switch (method) {
+    case 'CASH':
+      return 'Cash';
+    case 'CARD':
+    case 'STRIPE':
+      return 'Card';
+    case 'BANK_TRANSFER':
+      return 'Bank transfer';
+    case 'CASH_ON_DELIVERY':
+      return 'Cash on delivery';
+    case 'PAYPAL':
+      return 'PayPal';
+  }
+}
+
+export function getPaymentBreakdownTextLines(
+  summary: PaymentSummary,
+  paymentLabel: string,
+  labelWidth: number,
+) {
+  return summary.allocations.map((allocation) => {
+    const method = formatInvoicePaymentMethod(allocation.method);
+    const label = summary.isMixed
+      ? `${paymentLabel} - ${method}:`
+      : `${paymentLabel}: ${method}`;
+
+    return `${label.padStart(labelWidth)} ${formatMoney(allocation.amount).padStart(12)}`;
+  });
+}
+
+export function renderPaymentBreakdownHtml(
+  summary: PaymentSummary,
+  paymentLabel: string,
+) {
+  return summary.allocations
+    .map((allocation) => {
+      const method = formatInvoicePaymentMethod(allocation.method);
+      const label = summary.isMixed
+        ? `${paymentLabel} - ${method}`
+        : `${paymentLabel}: ${method}`;
+
+      return `<div class="total-row payment-row"><span>${escapeHtml(label)}</span><span>${formatMoney(allocation.amount)}</span></div>`;
+    })
+    .join('');
 }
 
 export function getInvoiceVatLine({

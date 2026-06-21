@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { payment_method, payment_status } from '@prisma/client';
-import { NotFoundError } from 'app/common/response';
+import { BadRequestError, NotFoundError } from 'app/common/response';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
 import { OrderRepository } from '../repository/order.repository';
 
@@ -20,6 +20,19 @@ export class UpdateOrderPaymentUseCase {
       }
 
       const latestPayment = order.payments[0];
+      const activePaymentCount = latestPayment?.group_ref
+        ? order.payments.filter(
+            (payment) => payment.group_ref === latestPayment.group_ref,
+          ).length
+        : latestPayment
+          ? 1
+          : 0;
+
+      if (activePaymentCount > 1) {
+        throw new BadRequestError(
+          'Mixed payment breakdown cannot be updated after order creation',
+        );
+      }
       const nextMethod =
         dto.payment_method ||
         latestPayment?.payment_method ||

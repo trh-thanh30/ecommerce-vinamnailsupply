@@ -1,19 +1,25 @@
-import { type Order, type PaymentMethod, type PaymentStatus } from '@repo/shared';
+import { type Order, type PaymentSummaryMethod, type PaymentSummaryStatus } from '@repo/shared';
 import { cn } from '@repo/ui/lib/utils';
 import { Banknote, CreditCard, HelpCircle } from 'lucide-react';
 
 export const getLatestPayment = (order: Order) => order.payments?.[0];
 
-export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
+export const getPaymentMethodLabel = (method?: PaymentSummaryMethod) => {
   switch (method) {
     case 'STRIPE':
       return 'Card';
+    case 'CARD':
+      return 'Card';
+    case 'CASH':
+      return 'Cash';
     case 'CASH_ON_DELIVERY':
       return 'Cash on Delivery';
     case 'BANK_TRANSFER':
       return 'Bank Transfer';
     case 'PAYPAL':
       return 'PayPal';
+    case 'MIXED':
+      return 'Mixed';
     default:
       return 'Not set';
   }
@@ -21,7 +27,7 @@ export const getPaymentMethodLabel = (method?: PaymentMethod | null) => {
 
 import { Badge } from '@repo/ui/badge';
 
-export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
+export const getPaymentStatusLabel = (status?: PaymentSummaryStatus | null) => {
   switch (status) {
     case 'PAID':
       return 'Paid';
@@ -33,6 +39,8 @@ export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
       return 'Partially Refunded';
     case 'REFUNDED':
       return 'Refunded';
+    case 'PARTIALLY_PAID':
+      return 'Partially Paid';
     default:
       return 'Not set';
   }
@@ -42,7 +50,7 @@ export function PaymentStatusBadge({
   status,
   className,
 }: {
-  status?: PaymentStatus | null;
+  status?: PaymentSummaryStatus | null;
   className?: string;
 }) {
   const variantMap: Record<
@@ -54,6 +62,7 @@ export function PaymentStatusBadge({
     FAILED: 'error',
     PARTIALLY_REFUNDED: 'secondary',
     REFUNDED: 'secondary',
+    PARTIALLY_PAID: 'warning',
   };
 
   const variant = (status && variantMap[status]) || 'outline';
@@ -75,10 +84,10 @@ export function PaymentMethodBadge({
   method,
   className,
 }: {
-  method?: PaymentMethod | null;
+  method?: PaymentSummaryMethod;
   className?: string;
 }) {
-  if (method === 'STRIPE') {
+  if (method === 'STRIPE' || method === 'CARD') {
     return (
       <span
         className={cn(
@@ -92,7 +101,7 @@ export function PaymentMethodBadge({
     );
   }
 
-  if (method === 'CASH_ON_DELIVERY') {
+  if (method === 'CASH_ON_DELIVERY' || method === 'CASH') {
     return (
       <span
         className={cn(
@@ -101,7 +110,7 @@ export function PaymentMethodBadge({
         )}
       >
         <Banknote className="h-3 w-3 shrink-0" />
-        Cash on Delivery
+        {method === 'CASH' ? 'Cash' : 'Cash on Delivery'}
       </span>
     );
   }
@@ -116,6 +125,20 @@ export function PaymentMethodBadge({
       >
         <Banknote className="h-3 w-3 shrink-0" />
         Bank Transfer
+      </span>
+    );
+  }
+
+  if (method === 'MIXED') {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300',
+          className,
+        )}
+      >
+        <CreditCard className="h-3 w-3 shrink-0" />
+        Mixed
       </span>
     );
   }

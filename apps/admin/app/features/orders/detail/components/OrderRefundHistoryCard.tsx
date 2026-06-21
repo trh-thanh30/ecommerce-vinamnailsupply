@@ -1,3 +1,4 @@
+import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
 import { formatDate, type OrderRefund } from '@repo/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { RotateCcw } from 'lucide-react';
@@ -31,7 +32,7 @@ export function OrderRefundHistoryCard({ refunds }: { refunds: OrderRefund[] }) 
                         {refund.refund_type === 'FULL' ? 'Full Refund' : 'Partial Refund'}
                       </span>
                       <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                        {refund.status}
+                        {getRefundStatusLabel(refund.status)}
                       </span>
                     </div>
                     <p className="mt-3 text-sm font-semibold text-gray-800">{refund.reason}</p>
@@ -40,10 +41,7 @@ export function OrderRefundHistoryCard({ refunds }: { refunds: OrderRefund[] }) 
                     </p>
                   </div>
                   <p className="text-lg font-bold text-emerald-600">
-                    £
-                    {Number(refund.refund_amount).toLocaleString(undefined, {
-                      maximumFractionDigits: 2,
-                    })}
+                    £{Number(refund.refund_amount).toFixed(2)}
                   </p>
                 </div>
                 {refund.items?.length ? (
@@ -57,10 +55,7 @@ export function OrderRefundHistoryCard({ refunds }: { refunds: OrderRefund[] }) 
                           {refundItem.order_item?.name || refundItem.order_item_id}
                         </span>
                         <span className="shrink-0 font-bold text-gray-600">
-                          x{refundItem.quantity} · £
-                          {Number(refundItem.refund_amount).toLocaleString(undefined, {
-                            maximumFractionDigits: 2,
-                          })}
+                          x{refundItem.quantity} · £{Number(refundItem.refund_amount).toFixed(2)}
                         </span>
                       </div>
                     ))}

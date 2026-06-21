@@ -2,7 +2,7 @@ import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/features/orders/components/PaymentMeta';
-import type { Order, Payment, PaymentStatus } from '@repo/shared';
+import { formatGBP, type Order, type PaymentStatus, type PaymentSummary } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -10,7 +10,7 @@ import { BanknoteIcon, CreditCard } from 'lucide-react';
 
 export function OrderPaymentCard({
   order,
-  latestPayment,
+  paymentSummary,
   vatAmount,
   showVat,
   vatLabel,
@@ -22,7 +22,7 @@ export function OrderPaymentCard({
   onPaymentStatusChange,
 }: {
   order: Order;
-  latestPayment?: Payment;
+  paymentSummary: PaymentSummary;
   vatAmount: number;
   showVat: boolean;
   vatLabel: string;
@@ -42,9 +42,9 @@ export function OrderPaymentCard({
             Payment
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <PaymentStatusBadge status={latestPayment?.status} />
+            <PaymentStatusBadge status={paymentSummary.status} />
             <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs font-semibold">
-              {getPaymentMethodLabel(latestPayment?.payment_method)}
+              {getPaymentMethodLabel(paymentSummary.method)}
             </span>
           </div>
         </div>
@@ -53,51 +53,68 @@ export function OrderPaymentCard({
         <div className="ml-auto max-w-sm space-y-4">
           <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Subtotal</span>
-            <span className="text-sm font-semibold tracking-widest">
-              <span className="mr-1 font-mono text-sm font-medium opacity-70">$</span>
-              {Number(order.subtotal).toLocaleString()}
+            <span className="font-sans font-medium tabular-nums text-foreground">
+              {formatGBP(order.subtotal)}
             </span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Shipping Fee</span>
-            <span className="text-sm tracking-widest">
-              +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">$</span>
-              {Number(order.shipping_fee).toLocaleString()}
+            <span className="font-sans font-medium tabular-nums text-foreground">
+              + {formatGBP(order.shipping_fee)}
             </span>
           </div>
-          <div className="flex justify-between text-sm text-red-500">
+          <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Discount</span>
-            <span className="text-sm font-semibold tracking-widest">
-              -<span className="mr-0.5 font-mono text-sm font-medium opacity-70">$</span>
-              {Number(order.discount_amount).toLocaleString()}
+            <span className="font-sans font-medium tabular-nums text-foreground">
+              - {formatGBP(order.discount_amount)}
             </span>
           </div>
           {showVat ? (
             <div className="flex justify-between text-sm">
               <span className="font-medium text-muted-foreground">{vatLabel}</span>
-              <span className="text-sm font-semibold tracking-widest">
-                +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">$</span>
-                {vatAmount.toLocaleString()}
+              <span className="font-sans font-medium tabular-nums text-foreground">
+                + {formatGBP(vatAmount)}
               </span>
             </div>
           ) : null}
           <div className="mt-4 flex items-center justify-between border-t pt-4">
-            <span className="text-lg font-semibold uppercase tracking-wider">Total</span>
-            <span className="text-2xl font-semibold tracking-widest text-green-500">
-              <span className="mr-1 font-sans text-xl font-medium opacity-70">$</span>
-              {Number(order.total_amount).toLocaleString()}
+            <span className="text-lg font-semibold uppercase">Total</span>
+            <span className="font-sans text-2xl font-semibold tabular-nums text-foreground">
+              {formatGBP(order.total_amount)}
             </span>
           </div>
+          {paymentSummary.allocations.length ? (
+            <div className="space-y-2 border-t pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Payment breakdown
+              </p>
+              {paymentSummary.allocations.map((allocation, index) => (
+                <div
+                  key={`${allocation.method}-${index}`}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="text-muted-foreground">
+                    {getPaymentMethodLabel(allocation.method)}
+                  </span>
+                  <span className="font-sans font-medium tabular-nums text-foreground">
+                    {formatGBP(allocation.amount)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </CardContent>
       <div className="border-t bg-muted/20 px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-0.5">
             <p className="text-xs font-semibold text-gray-800">
-              {latestPayment?.status === 'PAID' ? 'Payment received' : 'Payment requires attention'}
+              {paymentSummary.status === 'PAID' ? 'Payment received' : 'Payment requires attention'}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Update payment after receiving cash, bank transfer, or manual confirmation.
+              {paymentSummary.isMixed
+                ? 'Mixed payment breakdown is locked after order creation.'
+                : 'Update payment after receiving cash, bank transfer, or manual confirmation.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:justify-end">

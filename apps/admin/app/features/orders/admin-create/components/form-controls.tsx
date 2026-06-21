@@ -1,6 +1,7 @@
 import { Button } from '@repo/ui/button';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { NumericInput } from '@repo/ui/numeric-input';
 import { Loader2, Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -92,13 +93,15 @@ export function NumberField({
   return (
     <div>
       <Label>{label}</Label>
-      <Input
+      <NumericInput
         className="mt-1 text-left"
-        type="number"
         min={0}
         step="0.01"
+        allowDecimals
+        useGrouping={false}
+        emptyValue={0}
         value={value}
-        onChange={(event) => onChange(Number(event.target.value || 0))}
+        onValueChange={(nextValue) => onChange(nextValue as number)}
       />
     </div>
   );

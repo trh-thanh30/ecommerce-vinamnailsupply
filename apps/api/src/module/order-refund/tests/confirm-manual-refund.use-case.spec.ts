@@ -16,6 +16,8 @@ function makeRepository(overrides: Record<string, jest.Mock> = {}) {
     returnInventoryForItem: jest.fn(),
     markPaymentRefunded: jest.fn(),
     markPaymentPartiallyRefunded: jest.fn(),
+    markPaymentGroupRefunded: jest.fn(),
+    markPaymentGroupPartiallyRefunded: jest.fn(),
     markOrderFullyRefunded: jest.fn(),
     markOrderPartiallyRefunded: jest.fn(),
     reverseCoupon: jest.fn(),
@@ -149,6 +151,27 @@ describe('ConfirmManualRefundUseCase', () => {
       'order-1',
     );
     expect(repository.markOrderFullyRefunded).not.toHaveBeenCalled();
+  });
+
+  it('updates every allocation in a mixed payment group', async () => {
+    const repository = makeRepository();
+    repository.findById.mockResolvedValue(
+      makeRefund({ payment: { id: 'payment-1', group_ref: 'mixed-1' } }),
+    );
+    tx.order.findUnique.mockResolvedValue({
+      id: 'order-1',
+      coupon_usages: [],
+    });
+    const { useCase } = makeUseCase(repository);
+
+    await useCase.execute('refund-1', 'admin-1');
+
+    expect(repository.markPaymentGroupRefunded).toHaveBeenCalledWith(
+      tx,
+      'mixed-1',
+      'order-1',
+    );
+    expect(repository.markPaymentRefunded).not.toHaveBeenCalled();
   });
 
   it('marks a partial refund as full when all items are fully refunded after confirmation', async () => {

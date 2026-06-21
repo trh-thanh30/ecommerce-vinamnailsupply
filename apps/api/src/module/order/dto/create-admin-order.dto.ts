@@ -1,3 +1,4 @@
+import { payment_method } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -5,15 +6,17 @@ import {
   IsBoolean,
   IsEmail,
   IsEnum,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
-import { payment_method } from '@prisma/client';
 
 export class CreateAdminOrderItemDto {
   @IsUUID()
@@ -35,7 +38,55 @@ export class CreateAdminOrderItemDto {
   unit_price: number;
 }
 
+export enum AdminOrderPaymentType {
+  CASH = 'CASH',
+  CARD = 'CARD',
+  BANK_TRANSFER = 'BANK_TRANSFER',
+  CASH_ON_DELIVERY = 'CASH_ON_DELIVERY',
+  MIXED = 'MIXED',
+}
+
+export class CreateAdminOrderPaymentAllocationDto {
+  @IsIn([
+    payment_method.CASH,
+    payment_method.CARD,
+    payment_method.BANK_TRANSFER,
+  ])
+  method: payment_method;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  amount: number;
+}
+
+export class CreateAdminOrderPaymentDto {
+  @IsEnum(AdminOrderPaymentType)
+  type: AdminOrderPaymentType;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => CreateAdminOrderPaymentAllocationDto)
+  allocations?: CreateAdminOrderPaymentAllocationDto[];
+}
+
 export class CreateAdminOrderDto {
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim()
+      ? value.trim().toUpperCase()
+      : undefined,
+  )
+  @IsString()
+  @MaxLength(50)
+  @Matches(/^[A-Z0-9][A-Z0-9/_-]*$/, {
+    message:
+      'invoice_number may only contain letters, numbers, hyphens, underscores, and slashes',
+  })
+  invoice_number?: string;
+
   @IsUUID()
   customer_id: string;
 
@@ -51,13 +102,19 @@ export class CreateAdminOrderDto {
   @IsNotEmpty()
   receiver_name: string;
 
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsEmail()
-  @IsNotEmpty()
-  email: string;
+  email?: string | null;
 
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsString()
-  @IsNotEmpty()
-  receiver_phone: string;
+  receiver_phone?: string | null;
 
   @IsString()
   @IsNotEmpty()
@@ -104,6 +161,11 @@ export class CreateAdminOrderDto {
   @IsOptional()
   @IsEnum(payment_method)
   payment_method: payment_method = payment_method.CASH_ON_DELIVERY;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreateAdminOrderPaymentDto)
+  payment?: CreateAdminOrderPaymentDto;
 
   @IsOptional()
   @IsString()

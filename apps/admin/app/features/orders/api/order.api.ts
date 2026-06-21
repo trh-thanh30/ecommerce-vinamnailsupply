@@ -50,7 +50,13 @@ export interface PartialRefundPayload extends FullRefundPayload {
   }>;
 }
 
+export interface UpdateInvoiceNumberPayload {
+  invoice_number: string;
+  reason?: string;
+}
+
 export interface CreateAdminOrderPayload {
+  invoice_number?: string;
   customer_id: string;
   address_id?: string | null;
   save_address: boolean;
@@ -65,7 +71,14 @@ export interface CreateAdminOrderPayload {
   state?: string | null;
   country: string;
   postal_code: string;
-  payment_method: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
+  payment_method?: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
+  payment: {
+    type: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY' | 'MIXED';
+    allocations?: Array<{
+      method: Extract<PaymentMethod, 'CASH' | 'CARD' | 'BANK_TRANSFER'>;
+      amount: number;
+    }>;
+  };
   discount_amount: number;
   shipping_fee: number;
   note?: string | null;
@@ -218,6 +231,17 @@ export const orderApi = {
   updatePayment: async (order_code: string, payload: UpdateOrderPaymentPayload): Promise<Order> => {
     const { data } = await http.patch<{ data: Order }>(
       `/order/admin/${order_code}/payment`,
+      payload,
+    );
+    return data.data;
+  },
+
+  updateInvoiceNumber: async (
+    order_code: string,
+    payload: UpdateInvoiceNumberPayload,
+  ): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${order_code}/invoice-number`,
       payload,
     );
     return data.data;

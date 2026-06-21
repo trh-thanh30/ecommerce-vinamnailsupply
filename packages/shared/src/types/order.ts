@@ -8,7 +8,13 @@ export type OrderStatus =
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
 
-export type PaymentMethod = 'STRIPE' | 'PAYPAL' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY';
+export type PaymentMethod =
+  | 'STRIPE'
+  | 'PAYPAL'
+  | 'BANK_TRANSFER'
+  | 'CASH_ON_DELIVERY'
+  | 'CASH'
+  | 'CARD';
 export type OrderSource = 'CLIENT' | 'ADMIN';
 export type OrderRefundType = 'FULL' | 'PARTIAL';
 export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'COMPLETED' | 'FAILED';
@@ -36,6 +42,7 @@ export interface Payment {
   client_secret?: string | null;
   transaction_id?: string | null;
   gateway_ref?: string | null;
+  group_ref?: string | null;
   paid_at?: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
@@ -125,6 +132,7 @@ export interface OrderRefund {
 export interface Order {
   id: string;
   order_code: string;
+  invoice_number: string;
   user_id?: string | null;
   address_id?: string | null;
   coupon_id?: string | null;
@@ -157,6 +165,7 @@ export interface Order {
   items?: OrderItem[];
   payments?: Payment[];
   refunds?: OrderRefund[];
+  invoice_number_changes?: InvoiceNumberChange[];
   user?: {
     id: string;
     email: string;
@@ -175,6 +184,19 @@ export interface Order {
     email: string;
     full_name?: string | null;
   } | null;
+}
+
+export interface InvoiceNumberChange {
+  id: string;
+  previous_number: string;
+  new_number: string;
+  reason: string;
+  created_at: Date | string;
+  changed_by?: {
+    id: string;
+    email: string;
+    full_name?: string | null;
+  };
 }
 
 export interface OrderQueryParams {

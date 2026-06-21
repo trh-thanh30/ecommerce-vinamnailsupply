@@ -1,6 +1,14 @@
+import { useAuth } from '@/app/features/auth/hooks/use-auth';
+import { EditInvoiceNumberDialog } from '@/app/features/orders/components/EditInvoiceNumberDialog';
 import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
 import { PaymentStatusBadge } from '@/app/features/orders/components/PaymentMeta';
-import { formatDate, type Order, type OrderStatus, type Payment } from '@repo/shared';
+import {
+  formatDate,
+  resolveInvoiceNumber,
+  type Order,
+  type OrderStatus,
+  type PaymentSummary,
+} from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { ArrowLeft, Calendar, CheckCircle2, Loader2, Printer, Truck } from 'lucide-react';
@@ -12,7 +20,7 @@ export function OrderDetailHeader({
   nextStatusAction,
   canRunNextStatusAction,
   canCancelOrder,
-  latestPayment,
+  paymentSummary,
   isPrintingInvoice,
   isUpdatingStatus,
   onPrintInvoice,
@@ -22,12 +30,14 @@ export function OrderDetailHeader({
   nextStatusAction?: OrderStatusAction;
   canRunNextStatusAction: boolean;
   canCancelOrder: boolean;
-  latestPayment?: Payment;
+  paymentSummary: PaymentSummary;
   isPrintingInvoice: boolean;
   isUpdatingStatus: boolean;
   onPrintInvoice: () => void;
   onStatusChange: (status: OrderStatus) => void;
 }) {
+  const { user } = useAuth();
+
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
@@ -47,7 +57,7 @@ export function OrderDetailHeader({
             </h1>
             <div className="flex flex-wrap items-center gap-2">
               <OrderStatusBadge status={order.status} className="h-6 px-3" />
-              <PaymentStatusBadge status={latestPayment?.status} className="h-6 px-3" />
+              <PaymentStatusBadge status={paymentSummary.status} className="h-6 px-3" />
               {order.refund_status && order.refund_status !== 'NONE' ? (
                 <span className="h-6 w-fit self-start whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                   {order.refund_status.replaceAll('_', ' ')}
@@ -59,6 +69,15 @@ export function OrderDetailHeader({
             <Calendar className="h-3.5 w-3.5" />
             Placed on {formatDate(order.created_at, { showTime: true })}
           </p>
+          <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+            <span>
+              Invoice:{' '}
+              <span className=" font-semibold text-foreground">
+                {resolveInvoiceNumber(order.invoice_number, order.order_code)}
+              </span>
+            </span>
+            {user?.role === 'ADMIN' ? <EditInvoiceNumberDialog order={order} /> : null}
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

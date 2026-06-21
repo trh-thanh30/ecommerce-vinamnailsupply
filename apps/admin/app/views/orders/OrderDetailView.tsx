@@ -62,7 +62,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         nextStatusAction={nextStatusAction}
         canRunNextStatusAction={canRunNextStatusAction}
         canCancelOrder={state.canCancelOrder}
-        latestPayment={state.latestPayment}
+        paymentSummary={state.paymentSummary}
         isPrintingInvoice={actions.isPrintingInvoice}
         isUpdatingStatus={actions.isUpdatingStatus}
         onPrintInvoice={actions.handlePrintInvoice}
@@ -96,7 +96,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
 
           <OrderPaymentCard
             order={order}
-            latestPayment={state.latestPayment}
+            paymentSummary={state.paymentSummary}
             vatAmount={state.vatAmount}
             showVat={state.showVat}
             vatLabel={state.vatLabel}
@@ -116,7 +116,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           <OrderCustomerCard
             order={order}
             customerEmail={state.customerEmail}
-            latestPayment={state.latestPayment}
+            paymentSummary={state.paymentSummary}
           />
 
           <OrderQuickActionsCard

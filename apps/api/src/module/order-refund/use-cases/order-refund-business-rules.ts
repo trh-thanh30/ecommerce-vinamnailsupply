@@ -24,6 +24,15 @@ export function assertRefundableOrder(order: RefundableOrder | null) {
     throw new NotFoundError('Order not found');
   }
 
+  const latestPayment = order.payments[0];
+  const activePayments = latestPayment?.group_ref
+    ? order.payments.filter(
+        (payment) => payment.group_ref === latestPayment.group_ref,
+      )
+    : latestPayment
+      ? [latestPayment]
+      : [];
+
   if (
     order.status !== order_status.CONFIRMED &&
     order.status !== order_status.PROCESSING
@@ -33,7 +42,7 @@ export function assertRefundableOrder(order: RefundableOrder | null) {
     );
   }
 
-  const payment = order.payments.find(
+  const payment = activePayments.find(
     (item) =>
       item.status === payment_status.PAID ||
       item.status === payment_status.PARTIALLY_REFUNDED,

@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import { resolveInvoiceNumber } from '@repo/shared';
 import {
   escapeCss,
   escapeCssFont,
   escapeHtml,
   formatMoney,
+  getInvoicePaymentSummary,
   getInvoiceVatLine,
   getInvoiceCustomerInfo,
+  getPaymentBreakdownTextLines,
+  renderPaymentBreakdownHtml,
   truncate,
 } from '../invoice-template.utils';
 import {
@@ -23,12 +27,13 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const lines: string[] = [
       setting.brand_name,
       `Address: ${setting.business_address}`,
       setting.contact_email ? `Email: ${setting.contact_email}` : '',
       setting.invoice_title,
-      `${setting.invoice_number_label}: ${order.order_code}`,
+      `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
       `${setting.invoice_date_label}: ${createdAt}`,
       '',
       `${setting.customer_label}: ${customerName}`,
@@ -66,7 +71,11 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     }
     if (!hidePaymentBlock) {
       lines.push(
-        `${`Total payment:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
+        ...getPaymentBreakdownTextLines(
+          paymentSummary,
+          setting.payment_label,
+          36,
+        ),
       );
     }
     lines.push('');
@@ -82,6 +91,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const { primary, secondary } = resolveTemplateColors(setting, this.key);
     const logoHtml = setting.logo_url
       ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
@@ -167,7 +177,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
               <div>Address: ${escapeHtml(setting.business_address)}</div>
               <div>Email: ${escapeHtml(setting.contact_email)}</div>
               <div class="title">${escapeHtml(setting.invoice_title)}</div>
-              <div>${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(order.order_code)}</div>
+              <div>${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(resolveInvoiceNumber(order.invoice_number, order.order_code))}</div>
               <div>${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
             </section>
 
@@ -200,7 +210,10 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
               ${
                 hidePaymentBlock
                   ? ''
-                  : `<div class="total-row"><span>Total payment:</span><span>${formatMoney(order.total_amount)}</span></div>`
+                  : renderPaymentBreakdownHtml(
+                      paymentSummary,
+                      setting.payment_label,
+                    )
               }
             </section>
 

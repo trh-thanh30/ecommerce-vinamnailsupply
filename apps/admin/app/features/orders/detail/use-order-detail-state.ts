@@ -2,6 +2,7 @@
 
 import { getLatestPayment } from '@/app/features/orders/components/PaymentMeta';
 import { useOrderDetail, useOrderRefunds } from '@/app/features/orders/hooks/useOrders';
+import { summarizePayments } from '@repo/shared';
 import {
   buildOrderActivities,
   canMoveOrderToShipping,
@@ -20,6 +21,7 @@ export function useOrderDetailState(orderCode: string) {
       order,
       refunds,
       latestPayment,
+      paymentSummary: summarizePayments([], 0),
       isLoading,
       customerEmail: undefined,
       vatAmount: 0,
@@ -42,10 +44,11 @@ export function useOrderDetailState(orderCode: string) {
   }
 
   const customerEmail = order.customer?.user?.email || order.user?.email;
+  const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
   const vatAmount = Number(order.vat_amount ?? 0);
   const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
   const vatLabel = order.vat_label?.trim() || 'VAT';
-  const paymentReady = isPaymentReadyForShipping(latestPayment);
+  const paymentReady = isPaymentReadyForShipping(paymentSummary);
   const readinessIssues = getOrderReadinessIssues({ order, paymentReady });
   const canMoveToShipping = canMoveOrderToShipping({ order, paymentReady });
   const canRefund = canRefundOrder({ order, refunds, latestPayment });
@@ -59,18 +62,22 @@ export function useOrderDetailState(orderCode: string) {
   const canCancelOrder =
     !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
   const canConfirmPayment =
+    !paymentSummary.isMixed &&
     latestPayment?.status !== 'PAID' &&
     latestPayment?.status !== 'REFUNDED' &&
     latestPayment?.status !== 'PARTIALLY_REFUNDED';
   const canMarkPaymentPending =
-    latestPayment?.status === 'PAID' || latestPayment?.status === 'FAILED';
-  const canMarkPaymentFailed = latestPayment?.status === 'PENDING' || !latestPayment;
+    !paymentSummary.isMixed &&
+    (latestPayment?.status === 'PAID' || latestPayment?.status === 'FAILED');
+  const canMarkPaymentFailed =
+    !paymentSummary.isMixed && (latestPayment?.status === 'PENDING' || !latestPayment);
   const activities = buildOrderActivities({ order, latestPayment, refunds });
 
   return {
     order,
     refunds,
     latestPayment,
+    paymentSummary,
     isLoading,
     customerEmail,
     vatAmount,

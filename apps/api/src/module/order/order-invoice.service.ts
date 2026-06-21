@@ -11,6 +11,10 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { InvoicePdfRendererService } from './invoice/invoice-pdf-renderer.service';
 import { InvoiceTemplateRegistry } from './invoice/invoice-template.registry';
 import type { InvoiceOrder, InvoiceSetting } from './invoice/invoice.types';
+import {
+  resolveInvoiceNumber,
+  sanitizeInvoiceFilenameSegment,
+} from '@repo/shared';
 import { OrderRepository } from './repository/order.repository';
 
 interface InvoiceTokenPayload {
@@ -78,9 +82,13 @@ export class OrderInvoiceService {
 
   private async createInvoicePdf(order: NonNullable<InvoiceOrder>) {
     const setting = await this.invoiceSettingService.getSetting();
+    const invoiceNumber = resolveInvoiceNumber(
+      order.invoice_number,
+      order.order_code,
+    );
 
     return {
-      filename: `invoice-${order.order_code}.pdf`,
+      filename: `invoice-${sanitizeInvoiceFilenameSegment(invoiceNumber)}.pdf`,
       buffer: await this.renderPdf(order, setting as unknown as InvoiceSetting),
     };
   }

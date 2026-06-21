@@ -48,18 +48,30 @@ export class CustomerRepository {
     });
   }
 
-  findCustomerByEmailOrPhone(email: string, phone?: string) {
+  findCustomerByEmailOrPhone(email?: string | null, phone?: string | null) {
+    const emailTerm = email?.trim();
+    const phoneTerm = phone?.trim();
+    const orClauses: Prisma.CustomerWhereInput[] = [];
+    if (emailTerm) orClauses.push({ email: emailTerm });
+    if (phoneTerm) orClauses.push({ phone: phoneTerm });
+    if (orClauses.length === 0) return null;
     return this.prisma.customer.findFirst({
       where: {
-        OR: [{ email }, ...(phone ? [{ phone }] : [])],
+        OR: orClauses,
       },
     });
   }
 
-  findUserByEmailOrPhone(email: string, phone?: string) {
+  findUserByEmailOrPhone(email?: string | null, phone?: string | null) {
+    const emailTerm = email?.trim();
+    const phoneTerm = phone?.trim();
+    const orClauses: Prisma.UserWhereInput[] = [];
+    if (emailTerm) orClauses.push({ email: emailTerm });
+    if (phoneTerm) orClauses.push({ phone: phoneTerm });
+    if (orClauses.length === 0) return null;
     return this.prisma.user.findFirst({
       where: {
-        OR: [{ email }, ...(phone ? [{ phone }] : [])],
+        OR: orClauses,
       },
     });
   }
@@ -177,9 +189,9 @@ export class CustomerRepository {
     return this.prisma.$transaction(async (tx) => {
       const customer = await tx.customer.create({
         data: {
-          email: dto.email,
+          email: dto.email || '',
           username: dto.full_name,
-          phone: dto.phone,
+          phone: dto.phone || null,
           user_id: null,
           is_guest: false,
           customer_tier: dto.customer_tier ?? customer_tier.MEMBER,
@@ -194,11 +206,11 @@ export class CustomerRepository {
       await tx.address.create({
         data: {
           customer_id: customer.id,
-          email: dto.email,
+          email: dto.email || null,
           receiver_name: dto.full_name,
           first_name: firstName,
           last_name: lastName,
-          phone: dto.phone,
+          phone: dto.phone || '',
           address_line1: dto.address,
           address_line2: dto.address_line2?.trim() || null,
           city: dto.city.trim(),

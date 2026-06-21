@@ -13,7 +13,7 @@ export function AdminOrderCreateView() {
   const controller = useAdminOrderCreateForm();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-12">
+    <div className="mx-auto max-w-6xl space-y-4 ">
       <AdminOrderHeader controller={controller} />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">

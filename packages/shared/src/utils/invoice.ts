@@ -1,0 +1,13 @@
+export function resolveInvoiceNumber(invoiceNumber: string | null | undefined, orderCode: string) {
+  return invoiceNumber?.trim() || orderCode;
+}
+
+export function sanitizeInvoiceFilenameSegment(invoiceNumber: string) {
+  const sanitized = invoiceNumber
+    .trim()
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[.-]+|[.-]+$/g, '');
+
+  return sanitized || 'invoice';
+}

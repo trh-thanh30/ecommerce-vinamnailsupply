@@ -1,0 +1,72 @@
+import { Injectable } from '@nestjs/common';
+import { type User } from '@prisma/client';
+import { resolveInvoiceNumber } from '@repo/shared';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from 'app/common/response';
+import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
+import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
+import { OrderRepository } from '../repository/order.repository';
+
+@Injectable()
+export class UpdateInvoiceNumberUseCase {
+  constructor(private readonly orderRepository: OrderRepository) {}
+
+  async execute(orderCode: string, dto: UpdateInvoiceNumberDto, actor: User) {
+    const invoiceNumber = dto.invoice_number.trim().toUpperCase();
+
+    try {
+      await this.orderRepository.transaction(async (tx) => {
+        const order = await this.orderRepository.findByCode(orderCode, tx);
+
+        if (!order) {
+          throw new NotFoundError('Order not found');
+        }
+
+        const previousInvoiceNumber = resolveInvoiceNumber(
+          order.invoice_number,
+          order.order_code,
+        );
+
+        if (previousInvoiceNumber === invoiceNumber) {
+          throw new BadRequestError('Invoice number has not changed');
+        }
+
+        const existing = await this.orderRepository.findByInvoiceNumber(
+          invoiceNumber,
+          tx,
+        );
+
+        if (existing) {
+          throw new ConflictError('Invoice number already exists');
+        }
+
+        await this.orderRepository.updateInvoiceNumber(
+          order.id,
+          invoiceNumber,
+          tx,
+        );
+        await this.orderRepository.createInvoiceNumberChange(
+          {
+            order_id: order.id,
+            previous_number: previousInvoiceNumber,
+            new_number: invoiceNumber,
+            reason: dto.reason?.trim() || 'Invoice number updated by admin',
+            changed_by_id: actor.id,
+          },
+          tx,
+        );
+      });
+    } catch (error) {
+      if (isInvoiceNumberUniqueViolation(error)) {
+        throw new ConflictError('Invoice number already exists');
+      }
+
+      throw error;
+    }
+
+    return this.orderRepository.findAdminByCode(orderCode);
+  }
+}

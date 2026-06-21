@@ -58,9 +58,12 @@ export class CreateOrderUseCase {
       itemTaxSnapshots.map((snapshot) => [snapshot.cart_item_id, snapshot]),
     );
 
+    const orderCode = await this.generateCodeOrder.generateOrderCode();
+
     return this.orderRepository.create(
       {
-        order_code: await this.generateCodeOrder.generateOrderCode(),
+        order_code: orderCode,
+        invoice_number: orderCode,
         customer_id: customerId,
         address_id: address.id,
         coupon_id: coupon?.id ?? null,

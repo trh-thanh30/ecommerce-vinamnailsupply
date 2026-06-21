@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import { resolveInvoiceNumber } from '@repo/shared';
 import {
   escapeCss,
   escapeCssFont,
   escapeHtml,
   formatMoney,
+  getInvoicePaymentSummary,
   getInvoiceVatLine,
   getInvoiceCustomerInfo,
+  getPaymentBreakdownTextLines,
+  renderPaymentBreakdownHtml,
   truncate,
 } from '../invoice-template.utils';
 import {
@@ -21,7 +25,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
 
   renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
-    const latestPayment = order.payments[0];
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
 
@@ -31,7 +35,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
       `Email: ${setting.contact_email}`,
       '',
       setting.invoice_title,
-      `${setting.invoice_number_label}: ${order.order_code}`,
+      `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
       `${setting.invoice_date_label}: ${createdAt}`,
       '',
       `${setting.customer_label}: ${customerName}`,
@@ -72,10 +76,22 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
       `${`${setting.grand_total_label}:`.padStart(42)} ${formatMoney(order.total_amount).padStart(12)}`,
     );
 
-    if (!hidePaymentBlock && setting.show_payment_status && latestPayment) {
+    if (!hidePaymentBlock) {
       lines.push(
-        `${`${setting.payment_label}:`.padStart(42)} ${latestPayment.status}`,
+        ...getPaymentBreakdownTextLines(
+          paymentSummary,
+          setting.payment_label,
+          42,
+        ),
       );
+    }
+
+    if (
+      !hidePaymentBlock &&
+      setting.show_payment_status &&
+      paymentSummary.allocations.length
+    ) {
+      lines.push(`${`Status:`.padStart(42)} ${paymentSummary.status}`);
     }
 
     lines.push('');
@@ -90,7 +106,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
 
   renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
-    const latestPayment = order.payments[0];
+    const paymentSummary = getInvoicePaymentSummary({ order });
     const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
     const { primary, secondary, accent } = resolveTemplateColors(
@@ -163,7 +179,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
               </div>
               <div class="title">
                 <h1>${escapeHtml(setting.invoice_title)}</h1>
-                <div class="muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(order.order_code)}</div>
+                <div class="muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(resolveInvoiceNumber(order.invoice_number, order.order_code))}</div>
                 <div class="muted">${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
               </div>
             </div>
@@ -182,7 +198,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
                       <div class="label">${escapeHtml(setting.payment_label)}</div>
                       ${
                         setting.show_payment_status
-                          ? `<div class="value">${escapeHtml(latestPayment?.status ?? 'PENDING')}</div>`
+                          ? `<div class="value">${escapeHtml(paymentSummary.status)}</div>`
                           : ''
                       }
                       ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
@@ -213,6 +229,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
                   : ''
               }
               <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}</span><span>${formatMoney(order.total_amount)}</span></div>
+              ${hidePaymentBlock ? '' : renderPaymentBreakdownHtml(paymentSummary, setting.payment_label)}
             </div>
 
             <div class="footer">
