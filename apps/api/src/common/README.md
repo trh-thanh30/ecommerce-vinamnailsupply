@@ -23,7 +23,7 @@ The application uses a standardized JSON structure for all API interactions, ens
 We provide a set of decorators to simplify common tasks like authorization and response wrapping.
 
 - **`@ApiSuccess(message)`**: Wraps the method's return value in a `SuccessResponse`.
-- **`@Roles(...roles)`**: Restricts endpoint access to specific user roles.
+- **`@RequirePermissions(...permissions)`**: Restricts an endpoint to business capabilities.
 - **`@CurrentUser()`**: Injects the authenticated user object into the controller method.
 - **`@Public()`**: Explicitly marks an endpoint as accessible without authentication.
 
@@ -34,7 +34,7 @@ We provide a set of decorators to simplify common tasks like authorization and r
 export class ProfileController {
   @Get()
   @ApiSuccess('Profile retrieved')
-  @Roles('USER', 'ADMIN')
+  @RequirePermissions(Permission.CUSTOMER_READ)
   getProfile(@CurrentUser() user: User) {
     return user;
   }

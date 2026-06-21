@@ -8,9 +8,9 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
-import { Roles } from 'common/decorators/roles.decorator';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { JwtAuthGuard } from 'common/guards/jwt-auth.guard';
-import { RolesGuard } from 'common/guards/roles.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './user.service';
@@ -19,7 +19,7 @@ import { UsersService } from './user.service';
  * Controller for user management endpoints
  */
 @Controller('users')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
@@ -29,7 +29,7 @@ export class UsersController {
    * @returns Created user
    */
   @Post()
-  @Roles(['ADMIN'])
+  @RequirePermissions(Permission.STAFF_CREATE)
   async create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
@@ -39,7 +39,7 @@ export class UsersController {
    * @returns List of all users
    */
   @Get()
-  @Roles(['ADMIN'])
+  @RequirePermissions(Permission.STAFF_READ)
   async findAll() {
     // Implement pagination later
     return this.usersService.findAll();
@@ -51,7 +51,7 @@ export class UsersController {
    * @returns User data
    */
   @Get(':id')
-  @Roles(['ADMIN'])
+  @RequirePermissions(Permission.STAFF_READ)
   async findOne(@Param('id') id: string) {
     return this.usersService.findById(id);
   }
@@ -63,7 +63,7 @@ export class UsersController {
    * @returns Updated user
    */
   @Put(':id')
-  @Roles(['ADMIN'])
+  @RequirePermissions(Permission.STAFF_UPDATE)
   async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(id, updateUserDto);
   }
@@ -74,7 +74,7 @@ export class UsersController {
    * @returns Deleted user
    */
   @Delete(':id')
-  @Roles(['ADMIN'])
+  @RequirePermissions(Permission.STAFF_DELETE)
   async remove(@Param('id') id: string) {
     return this.usersService.delete(id);
   }

@@ -1,11 +1,11 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { BadRequestError } from 'app/common/response';
-import { Roles } from 'app/common/decorators/roles.decorator';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { DashboardService } from './dashboard.service';
 
 @Controller('dashboard')
-@Roles([user_role.ADMIN, user_role.STAFF])
+@RequirePermissions(Permission.DASHBOARD_READ)
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 

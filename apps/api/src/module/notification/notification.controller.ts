@@ -8,7 +8,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { user_role } from '@prisma/client';
-import { Roles } from 'app/common/decorators/roles.decorator';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import { PaginatedResponse } from 'app/common/response';
 import { CreateAdminNotificationDto } from './dto/create-admin-notification.dto';
@@ -26,7 +27,7 @@ export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
 
   @Post('admin')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.NOTIFICATION_CREATE)
   createAdminNotification(
     @Body() dto: CreateAdminNotificationDto,
     @User() user: AuthUser,
@@ -35,7 +36,7 @@ export class NotificationController {
   }
 
   @Get('admin')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.NOTIFICATION_READ)
   async listAdmin(@Query() query: ListAdminNotificationsDto) {
     const { data, total } = await this.notificationService.listAdmin(query);
 
@@ -49,7 +50,7 @@ export class NotificationController {
   }
 
   @Post('admin/scheduled/publish')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.NOTIFICATION_PUBLISH)
   publishScheduledNotifications() {
     return this.notificationService.publishScheduled();
   }

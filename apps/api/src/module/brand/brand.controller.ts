@@ -11,9 +11,10 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { brand_status, user_role } from '@prisma/client';
+import { brand_status } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { Public } from 'app/common/decorators/public.decorator';
-import { Roles } from 'app/common/decorators/roles.decorator';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import type { FilterParseResult } from 'common/decorators/filter-parse.decorator';
 import { FilterParse } from 'common/decorators/filter-parse.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
@@ -34,7 +35,7 @@ export class BrandController {
     private readonly excelTemplateService: ExcelTemplateService,
   ) {}
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.BRAND_CREATE)
   @Post()
   @ApiOperation({ summary: 'Create new brand' })
   create(@Body() dto: CreateBrandDto) {
@@ -94,7 +95,7 @@ export class BrandController {
   }
 
   @Get('export')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.BRAND_EXPORT)
   @ApiOperation({ summary: 'Export brands list to Excel (.xlsx)' })
   @ApiQuery({ name: 'status', required: false, enum: brand_status })
   @ApiQuery({ name: 'q', required: false, type: String })
@@ -117,14 +118,14 @@ export class BrandController {
     return this.brandService.findOne(id);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.BRAND_UPDATE)
   @Patch(':id')
   @ApiOperation({ summary: 'Update brand' })
   update(@Param('id') id: string, @Body() dto: UpdateBrandDto) {
     return this.brandService.update(id, dto);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.BRAND_DELETE)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete brand' })
   remove(@Param('id') id: string) {

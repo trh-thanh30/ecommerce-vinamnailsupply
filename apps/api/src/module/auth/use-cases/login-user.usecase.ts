@@ -35,7 +35,7 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
 
   async execute(
     dto: LoginDto,
-    requiredRole?: user_role,
+    allowedRoles?: user_role | readonly user_role[],
   ): Promise<AuthResponse> {
     // Find user by email or username
     const user = await this.prismaService.user.findFirst({
@@ -54,8 +54,13 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
       throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
     }
 
-    // Check role if required
-    if (requiredRole && user.role !== requiredRole) {
+    const roles = allowedRoles
+      ? Array.isArray(allowedRoles)
+        ? allowedRoles
+        : [allowedRoles]
+      : undefined;
+
+    if (roles && !roles.includes(user.role)) {
       throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
     }
 

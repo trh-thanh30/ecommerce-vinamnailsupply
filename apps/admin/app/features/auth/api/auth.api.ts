@@ -14,7 +14,7 @@ export interface AdminUser {
   full_name?: string | null;
   phone?: string | null;
   avatar_url?: string | null;
-  role: string;
+  role: 'ADMIN' | 'STAFF';
   customer_tier?: string;
   status?: string;
   is_verified?: boolean;

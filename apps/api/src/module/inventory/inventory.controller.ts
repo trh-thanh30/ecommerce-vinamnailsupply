@@ -1,13 +1,10 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import {
-  inventory_action,
-  type User as IUser,
-  user_role,
-} from '@prisma/client';
+import { inventory_action, type User as IUser } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import type { FilterParseResult } from 'common/decorators/filter-parse.decorator';
 import { FilterParse } from 'common/decorators/filter-parse.decorator';
-import { Roles } from 'common/decorators/roles.decorator';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { User } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
 import { z } from 'zod';
@@ -26,7 +23,7 @@ type InventoryListFilters = {
 
 @ApiTags('Inventory')
 @Controller('inventory')
-@Roles([user_role.ADMIN, user_role.STAFF])
+@RequirePermissions(Permission.INVENTORY_READ)
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
@@ -124,6 +121,7 @@ export class InventoryController {
   }
 
   @Post(':id/update')
+  @RequirePermissions(Permission.INVENTORY_ADJUST)
   @ApiOperation({ summary: 'Update stock levels' })
   @ApiResponse({ status: 200, description: 'Stock updated and logged' })
   updateStock(

@@ -13,8 +13,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { user_role } from '@prisma/client';
-import { Roles } from 'common/decorators/roles.decorator';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { CategoryImportService } from './category-import.service';
 import {
   CommitCategoryImportDto,
@@ -24,7 +24,7 @@ import {
 
 @ApiTags('Category Import')
 @Controller('category-import')
-@Roles([user_role.ADMIN, user_role.STAFF])
+@RequirePermissions(Permission.CATEGORY_IMPORT)
 export class CategoryImportController {
   constructor(private readonly categoryImportService: CategoryImportService) {}
 

@@ -38,8 +38,9 @@ import { ExcelTemplateModule } from './common/excel-template/excel-template.modu
 // modules
 import { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { OptionalAuthGuard } from 'app/common/guards/optional-auth.guard';
+import { PermissionService } from './common/authorization/permission.service';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
-import { RolesGuard } from './common/guards/roles.guard';
+import { PermissionGuard } from './common/guards/permission.guard';
 import { IdentityMiddleware } from './common/middleware/identity.middleware';
 import { PrismaModule } from './database/prisma/prisma.module';
 import { RedisModule } from './database/redis/redis.module';
@@ -195,6 +196,7 @@ const envPath = join(rootDir, envFile);
     HttpLogInterceptor,
     ResponseInterceptor,
     AllExceptionsFilter,
+    PermissionService,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
@@ -209,7 +211,7 @@ const envPath = join(rootDir, envFile);
     },
     {
       provide: APP_GUARD,
-      useClass: RolesGuard,
+      useClass: PermissionGuard,
     },
   ],
 })

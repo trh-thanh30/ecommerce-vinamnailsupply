@@ -12,13 +12,13 @@ import {
   Res,
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import {
   FilterParse,
   type FilterParseResult,
 } from 'common/decorators/filter-parse.decorator';
 import { Public } from 'common/decorators/public.decorator';
-import { Roles } from 'common/decorators/roles.decorator';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { PaginatedResponse } from 'common/response/success/success';
 import type { Response } from 'express';
@@ -36,7 +36,7 @@ export class CategoryController {
   ) {}
 
   @Post()
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.CATEGORY_CREATE)
   @ApiOperation({ summary: 'Create a new category' })
   @ApiResponse({ status: 201, description: 'Category created successfully' })
   create(@Body() createCategoryDto: CreateCategoryDto) {
@@ -107,7 +107,7 @@ export class CategoryController {
   }
 
   @Get('export')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CATEGORY_EXPORT)
   @ApiOperation({ summary: 'Export categories list to Excel (.xlsx)' })
   @ApiQuery({ name: 'is_active', required: false, type: Boolean })
   @ApiQuery({
@@ -149,7 +149,7 @@ export class CategoryController {
   }
 
   @Patch(':id')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CATEGORY_UPDATE)
   @ApiOperation({ summary: 'Update a category' })
   update(
     @Param('id') id: string,
@@ -159,7 +159,7 @@ export class CategoryController {
   }
 
   @Delete(':id')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.CATEGORY_DELETE)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a category (soft delete)' })
   remove(@Param('id') id: string) {
@@ -167,7 +167,7 @@ export class CategoryController {
   }
 
   @Post('reorder')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CATEGORY_REORDER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reorder categories' })
   reorder(@Body() orders: { id: string; sort_order: number }[]) {

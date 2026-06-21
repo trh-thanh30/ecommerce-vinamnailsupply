@@ -13,8 +13,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { user_role } from '@prisma/client';
-import { Roles } from 'common/decorators/roles.decorator';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import {
   CommitProductImportDto,
   UpdateProductImportItemDto,
@@ -25,7 +25,7 @@ import { ProductImportService } from './product-import.service';
 
 @ApiTags('Product Import')
 @Controller('product-import')
-@Roles([user_role.ADMIN, user_role.STAFF])
+@RequirePermissions(Permission.PRODUCT_IMPORT)
 export class ProductImportController {
   constructor(private readonly productImportService: ProductImportService) {}
 

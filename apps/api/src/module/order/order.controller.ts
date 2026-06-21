@@ -12,16 +12,16 @@ import {
 import {
   order_source,
   order_status,
-  user_role,
   type User as UserEntity,
 } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import {
   FilterParse,
   type FilterParseResult,
 } from 'app/common/decorators/filter-parse.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
-import { Roles } from 'app/common/decorators/roles.decorator';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import { PaginatedResponse } from 'app/common/response';
 import type { Response } from 'express';
@@ -44,13 +44,13 @@ export class OrderController {
   ) {}
 
   @Get('admin/stats')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_READ)
   async getStatsAdmin() {
     return this.orderAdminService.getStats();
   }
 
   @Get('admin')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_READ)
   async findAllAdmin(
     @FilterParse({
       allowPagination: true,
@@ -94,13 +94,13 @@ export class OrderController {
   }
 
   @Get('admin/suggest/customers')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_CREATE)
   suggestCustomers(@Query('q') q = '', @Query('limit') limit?: string) {
     return this.orderAdminService.searchCustomers(q, Number(limit) || 8);
   }
 
   @Get('admin/suggest/products')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_CREATE)
   suggestProducts(
     @Query('q') q = '',
     @Query('customer_id') customerId?: string,
@@ -114,7 +114,7 @@ export class OrderController {
   }
 
   @Post('admin')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_CREATE)
   async createAdminOrder(
     @Body() dto: CreateAdminOrderDto,
     @User() user: UserEntity,
@@ -123,13 +123,13 @@ export class OrderController {
   }
 
   @Post('admin/shipping-quote')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_CREATE)
   calculateAdminOrderShipping(@Body() dto: CalculateAdminOrderShippingDto) {
     return this.orderAdminService.calculateShipping(dto);
   }
 
   @Patch('admin/:order_code/confirm')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_CONFIRM)
   async confirmAdminOrder(
     @Param('order_code') orderCode: string,
     @Body() dto: ConfirmAdminOrderDto,
@@ -138,13 +138,13 @@ export class OrderController {
   }
 
   @Get('admin/:order_code')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_READ)
   async findOneAdmin(@Param('order_code') order_code: string) {
     return this.orderAdminService.findOneByCode(order_code);
   }
 
   @Get('admin/:order_code/invoice.pdf')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_READ)
   async downloadInvoiceAdmin(
     @Param('order_code') orderCode: string,
     @Res() res: Response,
@@ -156,7 +156,7 @@ export class OrderController {
   }
 
   @Patch('admin/:order_code/status')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_UPDATE_STATUS)
   async updateStatus(
     @Param('order_code') order_code: string,
     @Body('status') status: order_status,
@@ -165,7 +165,7 @@ export class OrderController {
   }
 
   @Patch('admin/:order_code/payment')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_UPDATE_PAYMENT)
   async updatePayment(
     @Param('order_code') order_code: string,
     @Body() dto: UpdateOrderPaymentDto,
@@ -174,7 +174,7 @@ export class OrderController {
   }
 
   @Patch('admin/:order_code/invoice-number')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.ORDER_UPDATE_INVOICE_NUMBER)
   async updateInvoiceNumber(
     @Param('order_code') orderCode: string,
     @Body() dto: UpdateInvoiceNumberDto,
@@ -184,7 +184,7 @@ export class OrderController {
   }
 
   @Post('admin/:order_code/send-confirmation-email')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_SEND_CONFIRMATION)
   async sendConfirmationEmail(@Param('order_code') order_code: string) {
     return this.orderAdminService.sendConfirmationEmailByCode(order_code);
   }

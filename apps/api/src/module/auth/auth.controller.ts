@@ -52,6 +52,9 @@ import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
 
 type AuthRequestUser = CurrentUser & { customer_tier?: customer_tier };
 
+const ADMIN_APP_ROLES = [user_role.ADMIN, user_role.STAFF] as const;
+const CLIENT_APP_ROLES = [user_role.USER] as const;
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -87,7 +90,7 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: express.Response,
   ) {
-    const result = await this.loginUserUseCase.execute(dto, user_role.ADMIN);
+    const result = await this.loginUserUseCase.execute(dto, ADMIN_APP_ROLES);
     this.setRefreshCookies(res, 'admin', result.refresh_token);
 
     return {
@@ -129,7 +132,7 @@ export class AuthController {
     try {
       const result = await this.refreshTokenUseCase.execute(
         refreshToken,
-        this.getRequiredRole(context),
+        this.getAllowedRoles(context),
       );
 
       this.setRefreshCookies(res, context, result.refresh_token);
@@ -336,15 +339,15 @@ export class AuthController {
       : { refreshToken: 'client_refresh_token', refreshFlag: 'client_has_rt' };
   }
 
-  private getRequiredRole(context: 'client' | 'admin'): user_role {
-    return context === 'admin' ? user_role.ADMIN : user_role.USER;
+  private getAllowedRoles(context: 'client' | 'admin'): readonly user_role[] {
+    return context === 'admin' ? ADMIN_APP_ROLES : CLIENT_APP_ROLES;
   }
 
   private assertUserMatchesAuthContext(
     user: AuthRequestUser,
     context: 'client' | 'admin',
   ): void {
-    if (user.role !== this.getRequiredRole(context)) {
+    if (!this.getAllowedRoles(context).includes(user.role)) {
       throw new UnauthorizedError('Invalid session for this app');
     }
   }

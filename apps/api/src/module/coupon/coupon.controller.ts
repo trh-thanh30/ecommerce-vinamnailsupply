@@ -9,8 +9,8 @@ import {
 } from '@nestjs/common';
 import { CouponService } from './coupon.service';
 import { CreateCouponDto, UpdateCouponDto } from './dto/coupon.dto';
-import { Roles } from 'app/common/decorators/roles.decorator';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import {
   FilterParse,
   type FilterParseResult,
@@ -24,13 +24,13 @@ import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 export class CouponController {
   constructor(private readonly couponService: CouponService) {}
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.COUPON_CREATE)
   @Post()
   create(@Body() createCouponDto: CreateCouponDto) {
     return this.couponService.create(createCouponDto);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.COUPON_READ)
   @Get()
   async findAll(
     @FilterParse({
@@ -60,19 +60,19 @@ export class CouponController {
     );
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.COUPON_READ)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.couponService.findOne(id);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.COUPON_UPDATE)
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateCouponDto: UpdateCouponDto) {
     return this.couponService.update(id, updateCouponDto);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.COUPON_DELETE)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.couponService.deactivate(id);

@@ -25,10 +25,10 @@ import type { Response } from 'express';
 import {
   customer_tier,
   product_status,
-  user_role,
   type Customer,
   type User,
 } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { CurrentCustomer } from 'common/decorators/customer.decorator';
 import {
   FilterParse,
@@ -36,7 +36,7 @@ import {
 } from 'common/decorators/filter-parse.decorator';
 import { OptionalAuth } from 'common/decorators/option-auth.decorator';
 import { Public } from 'common/decorators/public.decorator';
-import { Roles } from 'common/decorators/roles.decorator';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
 import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
@@ -73,7 +73,7 @@ export class ProductController {
   ) {}
 
   @Post()
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.PRODUCT_CREATE)
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
   @ApiOperation({ summary: 'Create a new product with images' })
@@ -157,14 +157,14 @@ export class ProductController {
   }
 
   @Get('stats/global')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.PRODUCT_READ_STATS)
   @ApiOperation({ summary: 'Get global product statistics' })
   async getGlobalStats() {
     return this.productService.getGlobalStats();
   }
 
   @Get('export')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.PRODUCT_EXPORT)
   @ApiOperation({ summary: 'Export products list to Excel (.xlsx)' })
   @ApiQuery({ name: 'status', required: false, enum: product_status })
   @ApiQuery({ name: 'category_id', required: false, type: String })
@@ -217,7 +217,7 @@ export class ProductController {
   }
 
   @Get(':id/stats')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.PRODUCT_READ_STATS)
   @ApiOperation({ summary: 'Get product statistics' })
   @ApiResponse({ status: 200, type: ProductStatsDto })
   findStats(@Param('id') id: string) {
@@ -245,7 +245,7 @@ export class ProductController {
   }
 
   @Patch(':id')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.PRODUCT_UPDATE)
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
   @ApiOperation({ summary: 'Update a product' })
@@ -262,7 +262,7 @@ export class ProductController {
   }
 
   @Delete(':id')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.PRODUCT_DELETE)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a product (soft delete)' })
   remove(@Param('id') id: string) {

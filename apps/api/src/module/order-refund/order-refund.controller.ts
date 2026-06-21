@@ -7,13 +7,10 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import {
-  order_refund_status,
-  order_refund_type,
-  user_role,
-} from '@prisma/client';
+import { order_refund_status, order_refund_type } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
-import { Roles } from 'app/common/decorators/roles.decorator';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { User as CurrentUser } from 'app/common/decorators/user.decorator';
 import { PaginatedResponse } from 'app/common/response';
 import type { User } from '@prisma/client';
@@ -25,7 +22,7 @@ export class OrderRefundController {
   constructor(private readonly orderRefundService: OrderRefundService) {}
 
   @Get('admin/refunds')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_REFUND_READ)
   async listAllRefundsAdmin(
     @Query('page') page = '1',
     @Query('limit') limit = '10',
@@ -56,13 +53,13 @@ export class OrderRefundController {
   }
 
   @Get('admin/refunds/stats')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_REFUND_READ)
   async getRefundStatsAdmin() {
     return this.orderRefundService.getStats();
   }
 
   @Get('admin/refunds/:refund_ref')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_REFUND_READ)
   async findRefundAdmin(@Param('refund_ref') refundRef: string) {
     return this.orderRefundService.findByIdOrCode(refundRef);
   }
@@ -73,7 +70,7 @@ export class OrderRefundController {
    * Moves refund: MANUAL_REVIEW → COMPLETED, updates order/payment status.
    */
   @Patch('admin/refunds/:refund_id/confirm')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.ORDER_REFUND_CONFIRM)
   async confirmManualRefund(
     @Param('refund_id') refundId: string,
     @CurrentUser() user: User,
@@ -82,13 +79,13 @@ export class OrderRefundController {
   }
 
   @Patch('admin/refunds/:refund_ref/retry-stripe')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.ORDER_REFUND_RETRY)
   async retryStripeRefund(@Param('refund_ref') refundRef: string) {
     return this.orderRefundService.retryStripeRefund(refundRef);
   }
 
   @Post('admin/:order_code/refund')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_REFUND_CREATE)
   async fullRefundOutOfStock(
     @Param('order_code') orderCode: string,
     @Body() dto: FullRefundDto,
@@ -98,7 +95,7 @@ export class OrderRefundController {
   }
 
   @Post('admin/:order_code/partial-refund')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_REFUND_CREATE)
   async partialRefundOutOfStock(
     @Param('order_code') orderCode: string,
     @Body() dto: PartialRefundDto,
@@ -108,7 +105,7 @@ export class OrderRefundController {
   }
 
   @Get('admin/:order_code/refunds')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.ORDER_REFUND_READ)
   async listRefundsAdmin(@Param('order_code') orderCode: string) {
     return this.orderRefundService.listByOrderCode(orderCode);
   }

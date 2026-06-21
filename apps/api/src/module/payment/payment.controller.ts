@@ -1,9 +1,9 @@
 import { Body, Controller, Param, Post } from '@nestjs/common';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { GuestId } from 'app/common/decorators/guest.decorator';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
-import { Roles } from 'app/common/decorators/roles.decorator';
 import { ForbiddenError } from 'app/common/response';
 import { CustomerService } from 'app/module/customer/customer.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -51,7 +51,7 @@ export class PaymentController {
   }
 
   @Post('refund/:id')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.PAYMENT_REFUND)
   refund(@Param('id') id: string) {
     return this.paymentService.refund(id);
   }

@@ -14,10 +14,11 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { user_role, type Customer, type User } from '@prisma/client';
+import { type Customer, type User } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { CurrentCustomer } from 'common/decorators/customer.decorator';
 import { OptionalAuth } from 'common/decorators/option-auth.decorator';
-import { Roles } from 'common/decorators/roles.decorator';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { CreateWholesaleApplicationDto } from './dto/create-wholesale-application.dto';
 import { ListWholesaleApplicationsDto } from './dto/list-wholesale-applications.dto';
@@ -60,7 +61,7 @@ export class WholesaleApplicationController {
   })
   @ApiQuery({ name: 'sort', required: false, enum: ['asc', 'desc'] })
   @Get('admin')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.WHOLESALE_APPLICATION_READ)
   findAllAdmin(@Query() query: ListWholesaleApplicationsDto) {
     return this.wholesaleApplicationService.findAllAdmin(query);
   }
@@ -69,7 +70,7 @@ export class WholesaleApplicationController {
   @ApiOperation({ summary: 'Admin: get wholesale application detail' })
   @ApiParam({ name: 'id', description: 'Wholesale application id' })
   @Get('admin/:id')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.WHOLESALE_APPLICATION_READ)
   findOneAdmin(@Param('id') id: string) {
     return this.wholesaleApplicationService.findOneAdmin(id);
   }
@@ -78,7 +79,7 @@ export class WholesaleApplicationController {
   @ApiOperation({ summary: 'Admin: approve wholesale application' })
   @ApiParam({ name: 'id', description: 'Wholesale application id' })
   @Patch('admin/:id/approve')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.WHOLESALE_APPLICATION_REVIEW)
   approve(
     @CurrentUser() user: User,
     @Param('id') id: string,
@@ -91,7 +92,7 @@ export class WholesaleApplicationController {
   @ApiOperation({ summary: 'Admin: reject wholesale application' })
   @ApiParam({ name: 'id', description: 'Wholesale application id' })
   @Patch('admin/:id/reject')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.WHOLESALE_APPLICATION_REVIEW)
   reject(
     @CurrentUser() user: User,
     @Param('id') id: string,

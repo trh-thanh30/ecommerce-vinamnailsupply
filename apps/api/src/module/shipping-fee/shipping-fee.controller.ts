@@ -8,6 +8,8 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 import {
   CreateShippingCarrierDto,
@@ -24,6 +26,7 @@ import { ShippingService } from './shipping-fee.service';
 
 @ApiTags('Shipping')
 @Controller('shipping')
+@RequirePermissions(Permission.SHIPPING_SETTINGS_READ)
 export class ShippingController {
   constructor(private readonly shippingService: ShippingService) {}
 
@@ -46,16 +49,19 @@ export class ShippingController {
   }
 
   @Post('zones')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   createZone(@Body() dto: CreateShippingZoneDto) {
     return this.shippingService.createZone(dto);
   }
 
   @Put('zones/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   updateZone(@Param('id') id: string, @Body() dto: UpdateShippingZoneDto) {
     return this.shippingService.updateZone(id, dto);
   }
 
   @Delete('zones/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   removeZone(@Param('id') id: string) {
     return this.shippingService.removeZone(id);
   }
@@ -66,11 +72,13 @@ export class ShippingController {
   }
 
   @Post('carriers')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   createCarrier(@Body() dto: CreateShippingCarrierDto) {
     return this.shippingService.createCarrier(dto);
   }
 
   @Put('carriers/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   updateCarrier(
     @Param('id') id: string,
     @Body() dto: UpdateShippingCarrierDto,
@@ -79,6 +87,7 @@ export class ShippingController {
   }
 
   @Delete('carriers/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   removeCarrier(@Param('id') id: string) {
     return this.shippingService.removeCarrier(id);
   }
@@ -89,11 +98,13 @@ export class ShippingController {
   }
 
   @Post('services')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   createService(@Body() dto: CreateShippingServiceDto) {
     return this.shippingService.createService(dto);
   }
 
   @Put('services/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   updateService(
     @Param('id') id: string,
     @Body() dto: UpdateShippingServiceDto,
@@ -102,6 +113,7 @@ export class ShippingController {
   }
 
   @Delete('services/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   removeService(@Param('id') id: string) {
     return this.shippingService.removeService(id);
   }
@@ -112,16 +124,19 @@ export class ShippingController {
   }
 
   @Post('rates')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   createRate(@Body() dto: CreateShippingRateDto) {
     return this.shippingService.createRate(dto);
   }
 
   @Put('rates/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   updateRate(@Param('id') id: string, @Body() dto: UpdateShippingRateDto) {
     return this.shippingService.updateRate(id, dto);
   }
 
   @Delete('rates/:id')
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   removeRate(@Param('id') id: string) {
     return this.shippingService.removeRate(id);
   }

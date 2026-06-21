@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
-import { Roles } from 'app/common/decorators/roles.decorator';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import {
   AdjustLoyaltyPointsDto,
   LoyaltyLedgerQueryDto,
@@ -15,13 +15,13 @@ import { LoyaltyService } from './loyalty.service';
 export class LoyaltyController {
   constructor(private readonly loyaltyService: LoyaltyService) {}
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.LOYALTY_SETTINGS_READ)
   @Get('settings')
   getSetting() {
     return this.loyaltyService.getSetting();
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.LOYALTY_SETTINGS_UPDATE)
   @Put('settings')
   updateSetting(@Body() dto: UpdateLoyaltySettingDto) {
     return this.loyaltyService.updateSetting(dto);
@@ -48,13 +48,13 @@ export class LoyaltyController {
     return this.loyaltyService.redeemPoints(customerId, dto);
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.LOYALTY_CUSTOMER_READ)
   @Get('customers/:customerId')
   getCustomerLoyalty(@Param('customerId') customerId: string) {
     return this.loyaltyService.getCustomerLoyalty(customerId);
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.LOYALTY_CUSTOMER_READ)
   @Get('customers/:customerId/ledger')
   listCustomerLedger(
     @Param('customerId') customerId: string,
@@ -63,7 +63,7 @@ export class LoyaltyController {
     return this.loyaltyService.listCustomerLedger(customerId, query);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.LOYALTY_ADJUST)
   @Post('customers/:customerId/adjust')
   adjustCustomerPoints(
     @Param('customerId') customerId: string,
@@ -72,7 +72,7 @@ export class LoyaltyController {
     return this.loyaltyService.adjustCustomerPoints(customerId, dto);
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.LOYALTY_AWARD)
   @Post('orders/:orderId/award')
   awardOrderPoints(@Param('orderId') orderId: string) {
     return this.loyaltyService.awardOrderPoints(orderId);

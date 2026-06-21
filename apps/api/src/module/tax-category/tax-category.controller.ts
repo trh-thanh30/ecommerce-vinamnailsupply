@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
-import { Roles } from 'app/common/decorators/roles.decorator';
 import {
   CreateTaxCategoryDto,
   UpdateTaxCategoryDto,
@@ -18,31 +18,31 @@ export class TaxCategoryController {
     return this.taxCategoryService.listActive();
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.TAX_CATEGORY_AUDIT)
   @Get('admin/audit')
   getProductionAudit() {
     return this.taxCategoryService.getProductionAudit();
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.TAX_CATEGORY_READ)
   @Get('admin')
   listAll() {
     return this.taxCategoryService.listAll();
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.TAX_CATEGORY_READ)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.taxCategoryService.findOne(id);
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.TAX_CATEGORY_CREATE)
   @Post()
   create(@Body() dto: CreateTaxCategoryDto) {
     return this.taxCategoryService.create(dto);
   }
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.TAX_CATEGORY_UPDATE)
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateTaxCategoryDto) {
     return this.taxCategoryService.update(id, dto);

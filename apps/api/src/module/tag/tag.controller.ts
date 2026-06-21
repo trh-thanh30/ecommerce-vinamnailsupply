@@ -11,9 +11,9 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
 import { Public } from 'common/decorators/public.decorator';
-import { Roles } from 'common/decorators/roles.decorator';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
 import { CreateTagDto } from './dto/create-tag.dto';
 import { UpdateTagDto } from './dto/update-tag.dto';
@@ -25,7 +25,7 @@ export class TagController {
   constructor(private readonly tagService: TagService) {}
 
   @Post()
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.TAG_CREATE)
   @ApiOperation({ summary: 'Create a new tag' })
   @ApiResponse({ status: 201, description: 'Tag created successfully' })
   create(@Body() createTagDto: CreateTagDto) {
@@ -66,14 +66,14 @@ export class TagController {
   }
 
   @Patch(':id')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.TAG_UPDATE)
   @ApiOperation({ summary: 'Update a tag' })
   update(@Param('id') id: string, @Body() updateTagDto: UpdateTagDto) {
     return this.tagService.update(id, updateTagDto);
   }
 
   @Delete(':id')
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.TAG_DELETE)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a tag' })
   remove(@Param('id') id: string) {

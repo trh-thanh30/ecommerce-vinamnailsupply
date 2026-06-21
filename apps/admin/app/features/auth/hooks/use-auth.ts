@@ -75,7 +75,9 @@ export const useAuth = () => {
   return {
     user: userQuery.data,
     isLoading: userQuery.isLoading && (hasAccessToken || hasRefreshToken),
-    isAuthenticated: !isAuthServiceUnavailable && userQuery.data?.role === 'ADMIN',
+    isAuthenticated:
+      !isAuthServiceUnavailable &&
+      (userQuery.data?.role === 'ADMIN' || userQuery.data?.role === 'STAFF'),
     isAuthServiceUnavailable,
     authError,
     retryAuthCheck: userQuery.refetch,

@@ -24,7 +24,7 @@ export class RefreshTokenUseCase extends BaseUseCase<
 
   async execute(
     refreshToken: string,
-    requiredRole?: user_role,
+    allowedRoles?: user_role | readonly user_role[],
   ): Promise<RefreshTokenResponse> {
     if (!refreshToken) {
       throw new UnauthorizedError('Refresh token is missing');
@@ -66,7 +66,13 @@ export class RefreshTokenUseCase extends BaseUseCase<
         });
       }
 
-      if (requiredRole && user.role !== requiredRole) {
+      const roles = allowedRoles
+        ? Array.isArray(allowedRoles)
+          ? allowedRoles
+          : [allowedRoles]
+        : undefined;
+
+      if (roles && !roles.includes(user.role)) {
         throw new UnauthorizedError('Invalid refresh token for this app');
       }
 

@@ -46,6 +46,7 @@ model User {
   processed_order_refunds         OrderRefund[]           @relation("OrderRefundProcessor")
   created_orders                  Order[]                 @relation("OrderCreatedBy")
   invoice_number_changes          InvoiceNumberChange[]   @relation("InvoiceNumberChangedBy")
+  permissions                     UserPermission[]
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -53,6 +54,23 @@ model User {
   @@index([role, status])
   @@index([email])
   @@map("user")
+}
+
+/// Per-user overrides applied on top of the STAFF default permission set.
+/// No row means the default policy applies; true grants and false revokes.
+model UserPermission {
+  id             String   @id @default(uuid()) @db.Uuid
+  user_id        String   @db.Uuid
+  permission_key String
+  granted        Boolean
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, permission_key])
+  @@index([user_id])
+  @@map("user_permission")
 }
 
 model Customer {

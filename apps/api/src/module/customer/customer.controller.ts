@@ -12,15 +12,15 @@ import {
 import {
   customer_tier,
   order_status,
-  user_role,
   type User as UserEntity,
 } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import {
   FilterParse,
   type FilterParseResult,
 } from 'common/decorators/filter-parse.decorator';
-import { Roles } from 'common/decorators/roles.decorator';
 import { PaginatedResponse } from 'common/response';
 import z from 'zod';
 import { CustomerService } from './customer.service';
@@ -35,19 +35,19 @@ export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
 
   @Post('offline')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_CREATE)
   createOffline(@Body() dto: CreateOfflineCustomerDto) {
     return this.customerService.createOffline(dto);
   }
 
   @Post()
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_CREATE)
   create(@Body() createCustomerDto: CreateCustomerDto) {
     return this.customerService.create(createCustomerDto);
   }
 
   @Get()
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_READ)
   async findAll(
     @FilterParse({
       allowPagination: true,
@@ -81,13 +81,13 @@ export class CustomerController {
   }
 
   @Get('loyalty/eligible')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_READ)
   findLoyaltyEligible(@User() user: UserEntity) {
     return this.customerService.findLoyaltyEligible(user);
   }
 
   @Patch('loyalty/enabled')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_MANAGE_LOYALTY)
   updateLoyaltyEnabled(
     @Body() dto: UpdateCustomerLoyaltyDto,
     @User() user: UserEntity,
@@ -96,13 +96,13 @@ export class CustomerController {
   }
 
   @Get(':id')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_READ)
   findOne(@Param('id') id: string, @User() user: UserEntity) {
     return this.customerService.findOne(id, user);
   }
 
   @Get(':id/orders')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_READ)
   async findOrders(
     @Param('id') id: string,
     @FilterParse({
@@ -137,7 +137,7 @@ export class CustomerController {
   }
 
   @Patch(':id')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_UPDATE)
   update(
     @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
@@ -147,7 +147,7 @@ export class CustomerController {
   }
 
   @Patch(':id/password')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_UPDATE_PASSWORD)
   changePassword(
     @Param('id') id: string,
     @Body() dto: ChangeCustomerPasswordDto,
@@ -157,7 +157,7 @@ export class CustomerController {
   }
 
   @Delete(':id')
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.CUSTOMER_DELETE)
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id') id: string, @User() user: UserEntity) {
     return this.customerService.remove(id, user);

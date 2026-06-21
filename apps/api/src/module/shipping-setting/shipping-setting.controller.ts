@@ -7,9 +7,9 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { user_role } from '@prisma/client';
+import { Permission } from 'app/common/authorization/permission.constants';
+import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
-import { Roles } from 'app/common/decorators/roles.decorator';
 import {
   CreateShippingSettingDto,
   UpdateShippingSettingDto,
@@ -22,7 +22,7 @@ export class ShippingSettingController {
     private readonly shippingSettingService: ShippingSettingService,
   ) {}
 
-  @Roles([user_role.ADMIN, user_role.STAFF])
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_READ)
   @Get()
   list() {
     return this.shippingSettingService.list();
@@ -34,25 +34,25 @@ export class ShippingSettingController {
     return this.shippingSettingService.getDefault();
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   @Post()
   create(@Body() dto: CreateShippingSettingDto) {
     return this.shippingSettingService.create(dto);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   @Put(':id')
   update(@Param('id') id: string, @Body() dto: UpdateShippingSettingDto) {
     return this.shippingSettingService.update(id, dto);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   @Post(':id/default')
   setDefault(@Param('id') id: string) {
     return this.shippingSettingService.setDefault(id);
   }
 
-  @Roles([user_role.ADMIN])
+  @RequirePermissions(Permission.SHIPPING_SETTINGS_UPDATE)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.shippingSettingService.remove(id);

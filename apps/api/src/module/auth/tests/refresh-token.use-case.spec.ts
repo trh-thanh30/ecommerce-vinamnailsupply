@@ -56,6 +56,29 @@ describe('RefreshTokenUseCase', () => {
         tokenService,
       ).execute('refresh-token', user_role.ADMIN),
     ).rejects.toThrow('Invalid refresh token for this app');
+
+    await expect(
+      new RefreshTokenUseCase(
+        {
+          user: {
+            findUnique: jest.fn().mockResolvedValue(
+              user({
+                role: user_role.STAFF,
+              }),
+            ),
+          },
+        } as any,
+        {
+          ...tokenService,
+          generateTokenPair: jest.fn().mockReturnValue({
+            access_token: 'staff-access-token',
+          }),
+        },
+      ).execute('refresh-token', [user_role.ADMIN, user_role.STAFF]),
+    ).resolves.toEqual({
+      access_token: 'staff-access-token',
+      refresh_token: 'refresh-token',
+    });
   });
 
   it('returns a new access token while preserving refresh token', async () => {
