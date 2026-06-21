@@ -10,6 +10,8 @@ export interface NumericInputProps extends Omit<
 > {
   value?: number;
   onValueChange?: (value: number | undefined) => void;
+  /** Value emitted for an empty field. The display remains empty. */
+  emptyValue?: number;
   prefix?: string;
   suffix?: string;
   useGrouping?: boolean;
@@ -32,7 +34,7 @@ function formatDecimalDisplay(intRaw: string, decRaw: string | null): string {
 
 /**
  * Normalize a decimal input without thousand grouping.
- * Preserves the user's separator for display, but converts `,` to `.` for JS number parsing.
+ * Converts either decimal separator to `.` for display and JS number parsing.
  */
 function normalizeUngroupedDecimalInput(rawValue: string): {
   displayValue: string;
@@ -40,17 +42,17 @@ function normalizeUngroupedDecimalInput(rawValue: string): {
 } {
   const cleaned = rawValue.replace(/[^\d.,]/g, '');
   const firstSeparator = cleaned.search(/[.,]/);
+  const normalizeInteger = (integer: string) => integer.replace(/^0+(?=\d)/, '');
   const displayValue =
     firstSeparator === -1
-      ? cleaned
-      : `${cleaned.slice(0, firstSeparator + 1)}${cleaned
+      ? normalizeInteger(cleaned)
+      : `${normalizeInteger(cleaned.slice(0, firstSeparator))}.${cleaned
           .slice(firstSeparator + 1)
           .replace(/[.,]/g, '')}`;
-  const parseableValue = displayValue.replace(',', '.');
 
   return {
     displayValue,
-    numericValue: /^[.,]$/.test(displayValue) ? 0 : parseFloat(parseableValue) || 0,
+    numericValue: displayValue === '.' ? 0 : parseFloat(displayValue) || 0,
   };
 }
 
@@ -60,6 +62,7 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       className,
       value,
       onValueChange,
+      emptyValue,
       prefix,
       suffix,
       useGrouping = true,
@@ -70,6 +73,14 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
   ) => {
     /** Whether the user has intentionally entered a decimal point. */
     const decimalIntentRef = React.useRef(false);
+
+    /**
+     * The last value emitted while typing. Controlled parents commonly echo this
+     * value straight back. Skipping that echo preserves transient input such as
+     * an empty field or `1.` until the user finishes the decimal.
+     */
+    const lastEmittedValueRef = React.useRef<number | undefined>(undefined);
+    const hasPendingEmittedValueRef = React.useRef(false);
 
     /** Compute the initial display string from a JS number. */
     const initialDisplay = React.useMemo(() => {
@@ -89,6 +100,14 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
 
     // Sync display when external value changes (form reset, programmatic update).
     React.useEffect(() => {
+      if (hasPendingEmittedValueRef.current && Object.is(value, lastEmittedValueRef.current)) {
+        hasPendingEmittedValueRef.current = false;
+        lastEmittedValueRef.current = undefined;
+        return;
+      }
+
+      hasPendingEmittedValueRef.current = false;
+      lastEmittedValueRef.current = undefined;
       if (value === undefined || value === null || isNaN(value)) {
         setDisplayValue('');
         return;
@@ -117,7 +136,9 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       if (rawValue.trim() === '') {
         decimalIntentRef.current = false;
         setDisplayValue('');
-        onValueChange?.(undefined);
+        hasPendingEmittedValueRef.current = true;
+        lastEmittedValueRef.current = emptyValue;
+        onValueChange?.(emptyValue);
         return;
       }
 
@@ -126,7 +147,10 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
         const cleanValue = rawValue.replace(/[^\d]/g, '');
         const formatted = useGrouping ? formatNumeric(cleanValue, false) : cleanValue;
         setDisplayValue(formatted);
-        onValueChange?.(parseNumeric(formatted, false));
+        const numericValue = parseNumeric(formatted, false);
+        hasPendingEmittedValueRef.current = true;
+        lastEmittedValueRef.current = numericValue;
+        onValueChange?.(numericValue);
         return;
       }
 
@@ -135,6 +159,8 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
 
         decimalIntentRef.current = /[.,]/.test(normalized.displayValue);
         setDisplayValue(normalized.displayValue);
+        hasPendingEmittedValueRef.current = true;
+        lastEmittedValueRef.current = normalized.numericValue;
         onValueChange?.(normalized.numericValue);
         return;
       }
@@ -152,7 +178,10 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
         const intRaw = parts[0] ?? '';
         const formatted = intRaw.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         setDisplayValue(formatted);
-        onValueChange?.(parseInt(intRaw, 10) || 0);
+        const numericValue = parseInt(intRaw, 10) || 0;
+        hasPendingEmittedValueRef.current = true;
+        lastEmittedValueRef.current = numericValue;
+        onValueChange?.(numericValue);
         return;
       }
 
@@ -176,13 +205,18 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
         const formatted = formatDecimalDisplay(intRaw, decRaw);
         setDisplayValue(formatted);
         const numericVal = parseFloat(`${intRaw || '0'}.${decRaw}`) || 0;
+        hasPendingEmittedValueRef.current = true;
+        lastEmittedValueRef.current = numericVal;
         onValueChange?.(numericVal);
       } else {
         // All dots are thousand separators → pure integer.
         const intRaw = parts.join('');
         const formatted = intRaw.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         setDisplayValue(formatted);
-        onValueChange?.(parseInt(intRaw, 10) || 0);
+        const numericValue = parseInt(intRaw, 10) || 0;
+        hasPendingEmittedValueRef.current = true;
+        lastEmittedValueRef.current = numericValue;
+        onValueChange?.(numericValue);
       }
     };
 

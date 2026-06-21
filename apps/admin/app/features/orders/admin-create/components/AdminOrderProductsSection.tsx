@@ -3,6 +3,7 @@ import { money } from '@/app/features/orders/admin-create/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
+import { NumericInput } from '@repo/ui/numeric-input';
 import { Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { ErrorText, SearchBox, SuggestionMenu } from './form-controls';
@@ -157,14 +158,16 @@ export function AdminOrderProductsSection({
                       <span className="text-xs font-medium text-muted-foreground md:hidden">
                         Unit price
                       </span>
-                      <Input
-                        type="number"
+                      <NumericInput
                         min={0}
                         step="0.01"
+                        allowDecimals
+                        useGrouping={false}
+                        emptyValue={0}
                         className="h-9 w-full text-left md:h-8 md:text-right"
                         value={item.unit_price}
-                        onChange={(event) =>
-                          updateItem(item.key, { unit_price: Number(event.target.value || 0) })
+                        onValueChange={(value) =>
+                          updateItem(item.key, { unit_price: value as number })
                         }
                       />
                     </label>

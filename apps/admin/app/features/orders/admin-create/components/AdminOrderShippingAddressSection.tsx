@@ -6,8 +6,8 @@ import {
 } from '@/app/features/orders/admin-create/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
+import { NumericInput } from '@repo/ui/numeric-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Calculator, Loader2 } from 'lucide-react';
 import { SummaryLine } from './form-controls';
@@ -89,17 +89,19 @@ export function AdminOrderShippingAddressSection({
                     className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]"
                   >
                     <Label htmlFor={`payment-${method.toLowerCase()}`}>{label}</Label>
-                    <Input
+                    <NumericInput
                       id={`payment-${method.toLowerCase()}`}
-                      type="number"
                       min={0}
                       step="0.01"
+                      allowDecimals
+                      useGrouping={false}
+                      emptyValue={0}
                       className="h-8 text-left"
                       value={form.payment_allocations[method]}
-                      onChange={(event) =>
+                      onValueChange={(value) =>
                         setFormValue('payment_allocations', {
                           ...form.payment_allocations,
-                          [method]: Number(event.target.value || 0),
+                          [method]: value as number,
                         })
                       }
                     />
@@ -133,26 +135,28 @@ export function AdminOrderShippingAddressSection({
             ) : null}
             <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
               <span className="text-sm text-muted-foreground">Discount</span>
-              <Input
-                type="number"
+              <NumericInput
                 min={0}
                 step="0.01"
+                allowDecimals
+                useGrouping={false}
+                emptyValue={0}
                 className="h-8 text-left"
                 value={form.discount_amount}
-                onChange={(event) =>
-                  setFormValue('discount_amount', Number(event.target.value || 0))
-                }
+                onValueChange={(value) => setFormValue('discount_amount', value as number)}
               />
             </div>
             <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
               <span className="text-sm text-muted-foreground">Shipping fee</span>
-              <Input
-                type="number"
+              <NumericInput
                 min={0}
                 step="0.01"
+                allowDecimals
+                useGrouping={false}
+                emptyValue={0}
                 className="h-8 text-left"
                 value={form.shipping_fee}
-                onChange={(event) => setFormValue('shipping_fee', Number(event.target.value || 0))}
+                onValueChange={(value) => setFormValue('shipping_fee', value as number)}
               />
             </div>
             <div className="rounded-md border  p-3">
