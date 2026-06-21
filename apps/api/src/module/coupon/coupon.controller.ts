@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { CouponService } from './coupon.service';
 import { CreateCouponDto, UpdateCouponDto } from './dto/coupon.dto';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import {
   FilterParse,

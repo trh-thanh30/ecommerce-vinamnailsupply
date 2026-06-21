@@ -8,7 +8,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { order_refund_status, order_refund_type } from '@prisma/client';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { User as CurrentUser } from 'app/common/decorators/user.decorator';

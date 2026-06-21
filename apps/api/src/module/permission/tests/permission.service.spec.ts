@@ -1,6 +1,6 @@
 import { user_role, user_status } from '@prisma/client';
-import { Permission, STAFF_DEFAULT_PERMISSIONS } from './permission.constants';
-import { PermissionService } from './permission.service';
+import { Permission, STAFF_DEFAULT_PERMISSIONS } from '../permission.constants';
+import { PermissionService } from '../permission.service';
 
 const activeSubject = {
   id: 'staff-1',
@@ -12,7 +12,7 @@ describe('PermissionService', () => {
   it('gives active admins every permission without querying overrides', async () => {
     const findMany = jest.fn();
     const service = new PermissionService({
-      userPermission: { findMany },
+      findOverridesByUserId: findMany,
     } as any);
 
     await expect(
@@ -26,13 +26,11 @@ describe('PermissionService', () => {
 
   it('applies STAFF grants and revocations on top of defaults', async () => {
     const service = new PermissionService({
-      userPermission: {
-        findMany: jest.fn().mockResolvedValue([
-          { permission_key: Permission.ORDER_READ, granted: false },
-          { permission_key: Permission.COUPON_READ, granted: true },
-          { permission_key: 'removed.permission', granted: true },
-        ]),
-      },
+      findOverridesByUserId: jest.fn().mockResolvedValue([
+        { permission_key: Permission.ORDER_READ, granted: false },
+        { permission_key: Permission.COUPON_READ, granted: true },
+        { permission_key: 'removed.permission', granted: true },
+      ]),
     } as any);
 
     const effective = await service.getEffectivePermissions(activeSubject);
@@ -46,7 +44,7 @@ describe('PermissionService', () => {
   it('denies USER and inactive subjects without querying overrides', async () => {
     const findMany = jest.fn();
     const service = new PermissionService({
-      userPermission: { findMany },
+      findOverridesByUserId: findMany,
     } as any);
 
     await expect(
@@ -67,7 +65,7 @@ describe('PermissionService', () => {
   it('loads effective permissions only once per request', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const service = new PermissionService({
-      userPermission: { findMany },
+      findOverridesByUserId: findMany,
     } as any);
     const request = { user: activeSubject } as any;
 

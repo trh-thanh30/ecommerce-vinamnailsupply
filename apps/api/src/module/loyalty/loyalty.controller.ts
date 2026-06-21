@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import {

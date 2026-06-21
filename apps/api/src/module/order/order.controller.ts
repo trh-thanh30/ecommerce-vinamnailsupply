@@ -14,7 +14,7 @@ import {
   order_status,
   type User as UserEntity,
 } from '@prisma/client';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import {
   FilterParse,

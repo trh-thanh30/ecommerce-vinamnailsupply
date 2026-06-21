@@ -1,8 +1,8 @@
 /**
  * Stable business capabilities used by the admin application.
  *
- * Release 1 only defines the catalogue. Enforcement and per-user overrides are
- * introduced in later releases.
+ * Keys are persisted as strings in UserPermission and therefore must remain
+ * stable once released.
  */
 export const Permission = {
   ASSET_READ: 'asset.read',

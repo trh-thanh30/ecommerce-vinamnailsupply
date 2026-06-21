@@ -8,7 +8,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 import {

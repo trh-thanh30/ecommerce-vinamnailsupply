@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { type User as UserEntity } from '@prisma/client';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { ListAssetsDto } from 'app/module/assets/dto/list-assets.dto';
 import { User } from 'app/common/decorators/user.decorator';

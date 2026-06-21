@@ -8,7 +8,7 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { JwtAuthGuard } from 'common/guards/jwt-auth.guard';
 import { CreateUserDto } from './dto/create-user.dto';

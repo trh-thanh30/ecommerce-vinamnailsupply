@@ -11,7 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { Public } from 'common/decorators/public.decorator';
 import { RequirePermissions } from 'common/decorators/permissions.decorator';
 import { PaginatedResponse } from 'common/response/success/success';

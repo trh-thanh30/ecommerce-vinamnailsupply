@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Permission } from './permission.constants';
+import { Permission } from '../permission.constants';
 
 function controllerFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -11,7 +11,7 @@ function controllerFiles(directory: string): string[] {
 }
 
 describe('backend permission architecture', () => {
-  const files = controllerFiles(join(__dirname, '../../module'));
+  const files = controllerFiles(join(__dirname, '../..'));
 
   function sourceFor(suffix: string): string {
     const file = files.find((candidate) => candidate.endsWith(suffix));

@@ -12,7 +12,7 @@ import {
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { brand_status } from '@prisma/client';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { Public } from 'app/common/decorators/public.decorator';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import type { FilterParseResult } from 'common/decorators/filter-parse.decorator';

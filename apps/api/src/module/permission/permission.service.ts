@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { user_role, user_status } from '@prisma/client';
-import { PrismaService } from 'app/database/prisma/prisma.service';
 import type { Request } from 'express';
+import { PermissionRepository } from './permission.repository';
 import {
   Permission,
   type PermissionKey,
@@ -27,7 +27,7 @@ const NO_PERMISSIONS: ReadonlySet<PermissionKey> = new Set();
 
 @Injectable()
 export class PermissionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly repository: PermissionRepository) {}
 
   async hasPermission(
     subject: PermissionSubject,
@@ -53,10 +53,7 @@ export class PermissionService {
     }
 
     const effective = new Set(STAFF_DEFAULT_PERMISSIONS);
-    const overrides = await this.prisma.userPermission.findMany({
-      where: { user_id: subject.id },
-      select: { permission_key: true, granted: true },
-    });
+    const overrides = await this.repository.findOverridesByUserId(subject.id);
 
     for (const override of overrides) {
       if (!this.isPermissionKey(override.permission_key)) {

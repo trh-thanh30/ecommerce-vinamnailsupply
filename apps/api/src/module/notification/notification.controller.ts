@@ -8,7 +8,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { user_role } from '@prisma/client';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import { PaginatedResponse } from 'app/common/response';

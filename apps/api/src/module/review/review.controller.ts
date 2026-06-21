@@ -21,7 +21,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { type User } from '@prisma/client';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { OptionalAuth } from 'app/common/decorators/option-auth.decorator';
 import { Public } from 'app/common/decorators/public.decorator';

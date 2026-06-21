@@ -1,4 +1,4 @@
-import { Permission, STAFF_DEFAULT_PERMISSIONS } from './permission.constants';
+import { Permission, STAFF_DEFAULT_PERMISSIONS } from '../permission.constants';
 import { PERMISSIONS_KEY } from 'app/common/decorators/permissions.decorator';
 import { OrderRefundController } from 'app/module/order-refund/order-refund.controller';
 import { OrderController } from 'app/module/order/order.controller';

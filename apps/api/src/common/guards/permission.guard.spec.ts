@@ -1,7 +1,7 @@
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Permission } from 'app/common/authorization/permission.constants';
-import { PermissionService } from 'app/common/authorization/permission.service';
+import { Permission } from 'app/module/permission/permission.constants';
+import { PermissionService } from 'app/module/permission/permission.service';
 import { PERMISSIONS_KEY } from 'app/common/decorators/permissions.decorator';
 import { IS_PUBLIC_KEY } from 'app/common/decorators/public.decorator';
 import { PermissionGuard } from './permission.guard';

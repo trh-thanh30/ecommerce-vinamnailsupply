@@ -20,7 +20,7 @@ import {
   review_report_reason,
   review_report_status,
 } from '@prisma/client';
-import { Permission } from 'app/common/authorization/permission.constants';
+import { Permission } from 'app/module/permission/permission.constants';
 import { RequirePermissions } from 'app/common/decorators/permissions.decorator';
 import { User as CurrentUser } from 'app/common/decorators/user.decorator';
 import { JwtAuthGuard } from 'app/common/guards/jwt-auth.guard';
