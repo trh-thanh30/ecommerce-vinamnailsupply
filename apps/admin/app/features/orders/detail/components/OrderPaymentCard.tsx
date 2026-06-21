@@ -53,39 +53,34 @@ export function OrderPaymentCard({
         <div className="ml-auto max-w-sm space-y-4">
           <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Subtotal</span>
-            <span className="text-sm font-semibold tracking-widest">
-              <span className="mr-1 font-mono text-sm font-medium opacity-70">£</span>
-              {Number(order.subtotal).toFixed(2)}
+            <span className="font-sans font-medium tabular-nums text-foreground">
+              {formatGBP(order.subtotal)}
             </span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Shipping Fee</span>
-            <span className="text-sm tracking-widest">
-              +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">£</span>
-              {Number(order.shipping_fee).toFixed(2)}
+            <span className="font-sans font-medium tabular-nums text-foreground">
+              + {formatGBP(order.shipping_fee)}
             </span>
           </div>
-          <div className="flex justify-between text-sm text-red-500">
+          <div className="flex justify-between text-sm">
             <span className="font-medium text-muted-foreground">Discount</span>
-            <span className="text-sm font-semibold tracking-widest">
-              -<span className="mr-0.5 font-mono text-sm font-medium opacity-70">£</span>
-              {Number(order.discount_amount).toFixed(2)}
+            <span className="font-sans font-medium tabular-nums text-foreground">
+              - {formatGBP(order.discount_amount)}
             </span>
           </div>
           {showVat ? (
             <div className="flex justify-between text-sm">
               <span className="font-medium text-muted-foreground">{vatLabel}</span>
-              <span className="text-sm font-semibold tracking-widest">
-                +<span className="mr-0.5 font-mono text-sm font-medium opacity-70">£</span>
-                {vatAmount.toFixed(2)}
+              <span className="font-sans font-medium tabular-nums text-foreground">
+                + {formatGBP(vatAmount)}
               </span>
             </div>
           ) : null}
           <div className="mt-4 flex items-center justify-between border-t pt-4">
-            <span className="text-lg font-semibold uppercase tracking-wider">Total</span>
-            <span className="text-2xl font-semibold tracking-widest text-green-500">
-              <span className="mr-1 font-sans text-xl font-medium opacity-70">£</span>
-              {Number(order.total_amount).toFixed(2)}
+            <span className="text-lg font-semibold uppercase">Total</span>
+            <span className="font-sans text-2xl font-semibold tabular-nums text-foreground">
+              {formatGBP(order.total_amount)}
             </span>
           </div>
           {paymentSummary.allocations.length ? (
@@ -101,7 +96,9 @@ export function OrderPaymentCard({
                   <span className="text-muted-foreground">
                     {getPaymentMethodLabel(allocation.method)}
                   </span>
-                  <span className="font-semibold">{formatGBP(allocation.amount)}</span>
+                  <span className="font-sans font-medium tabular-nums text-foreground">
+                    {formatGBP(allocation.amount)}
+                  </span>
                 </div>
               ))}
             </div>
