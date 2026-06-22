@@ -47,6 +47,8 @@ model User {
   created_orders                  Order[]                 @relation("OrderCreatedBy")
   invoice_number_changes          InvoiceNumberChange[]   @relation("InvoiceNumberChangedBy")
   permissions                     UserPermission[]
+  permission_audit_targets        PermissionAuditLog[]    @relation("PermissionAuditTarget")
+  permission_audit_actors         PermissionAuditLog[]    @relation("PermissionAuditActor")
 
   /// Ghi chú: Các quan hệ mua sắm (Order, Cart, Wishlist, Address) 
   /// giờ đây được quản lý thông qua Customer.
@@ -71,6 +73,24 @@ model UserPermission {
   @@unique([user_id, permission_key])
   @@index([user_id])
   @@map("user_permission")
+}
+
+/// Immutable audit trail for grants, revocations and resets.
+model PermissionAuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  target_user_id String?  @db.Uuid
+  actor_user_id  String?  @db.Uuid
+  permission_key String
+  previous_value Boolean?
+  new_value      Boolean?
+  created_at     DateTime @default(now())
+
+  target_user User? @relation("PermissionAuditTarget", fields: [target_user_id], references: [id], onDelete: SetNull)
+  actor_user  User? @relation("PermissionAuditActor", fields: [actor_user_id], references: [id], onDelete: SetNull)
+
+  @@index([target_user_id, created_at])
+  @@index([actor_user_id])
+  @@map("permission_audit_log")
 }
 
 model Customer {

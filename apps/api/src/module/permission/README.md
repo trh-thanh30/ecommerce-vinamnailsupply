@@ -42,3 +42,16 @@ backend authorization source. Controllers declare capabilities with
 When a controller is migrated, its route-level mapping and tests become the
 source of truth. Update this catalogue before introducing a new admin
 capability.
+
+## Management API
+
+All management endpoints require `staff.manage_permissions` and currently
+enforce an active ADMIN actor in the service layer.
+
+- `GET /users/:userId/permissions` returns default, override and effective values.
+- `PUT /users/:userId/permission-overrides` batch grants, revokes or resets keys.
+- `DELETE /users/:userId/permission-overrides` resets every override.
+
+An override value of `null` removes the row and falls back to the STAFF default.
+Every actual change is written to `permission_audit_log` in the same database
+transaction as the override mutation.
