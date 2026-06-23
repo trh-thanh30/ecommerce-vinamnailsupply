@@ -21,7 +21,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BLANK_ADMIN_ORDER_FORM, BLANK_OFFLINE_CUSTOMER } from './constants';
+import {
+  BLANK_ADMIN_ORDER_FORM,
+  BLANK_OFFLINE_CUSTOMER,
+  getCurrentDateTimeString,
+} from './constants';
 import { buildQuickCreateCustomerSchema, createAdminOrderSchema } from './schema';
 import type {
   AdminOrderCreateErrors,
@@ -71,7 +75,10 @@ export function useAdminOrderCreateForm() {
   const toast = useToast();
   const createOrder = useCreateAdminOrder();
   const calculateShippingQuote = useCalculateAdminOrderShipping();
-  const [form, setForm] = useState<AdminOrderFormState>(BLANK_ADMIN_ORDER_FORM);
+  const [form, setForm] = useState<AdminOrderFormState>(() => ({
+    ...BLANK_ADMIN_ORDER_FORM,
+    created_at: getCurrentDateTimeString(),
+  }));
   const [items, setItems] = useState<DraftItem[]>([]);
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteState>(null);
   const [shippingFeeSource, setShippingFeeSource] = useState<ShippingFeeSource>(null);

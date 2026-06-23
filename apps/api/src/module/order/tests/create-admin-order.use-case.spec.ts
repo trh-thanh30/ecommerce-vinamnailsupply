@@ -227,6 +227,7 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.total_amount.toString()).toBe('235');
     expect(data.vat_enabled).toBe(true);
     expect(data.vat_amount.toString()).toBe('39.17');
+    expect(data.created_at).toBeUndefined();
     expect(data.items.create).toHaveLength(1);
     expect(data.items.create[0]).toEqual(
       expect.objectContaining({
@@ -246,6 +247,27 @@ describe('CreateAdminOrderUseCase', () => {
       'order-id',
     );
     expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the provided create date when creating an admin order', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-DATE'),
+      } as any,
+      buildNotificationService() as any,
+    );
+    const createdAt = new Date('2026-06-01T09:30:00.000Z');
+
+    await useCase.execute(
+      buildDto({ created_at: createdAt }) as any,
+      actor as any,
+    );
+
+    expect(repository.create.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ created_at: createdAt }),
+    );
   });
 
   it('calculates admin order VAT from grand total including shipping', async () => {

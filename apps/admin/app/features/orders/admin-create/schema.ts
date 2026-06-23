@@ -109,6 +109,12 @@ export const createAdminOrderSchema = z
         'Invoice number may only contain letters, numbers, hyphens, underscores, and slashes',
       )
       .optional(),
+    created_at: z
+      .string()
+      .trim()
+      .optional()
+      .or(z.literal(''))
+      .refine((value) => !value || !Number.isNaN(Date.parse(value)), 'Invalid create date'),
     fulfillment_method: z.enum(['SHIPPING', 'PICKUP']),
     customer_id: z.string().optional().or(z.literal('')),
     receiver_name: z.string().trim().optional().or(z.literal('')),

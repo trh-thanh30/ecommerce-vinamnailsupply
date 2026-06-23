@@ -44,6 +44,14 @@ export function createDraftItemKey() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+function toIsoDateTime(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+
+  const date = new Date(trimmed);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 export function errorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError) return error.message;
   return error instanceof Error ? error.message : fallback;
@@ -120,6 +128,7 @@ export function buildCreateAdminOrderPayload(
     ...orderFields,
     customer_id: form.customer_id || undefined,
     invoice_number: form.invoice_number.trim().toUpperCase() || undefined,
+    created_at: toIsoDateTime(form.created_at),
     address_id: form.fulfillment_method === 'SHIPPING' ? form.address_id || undefined : undefined,
     receiver_name: form.receiver_name || undefined,
     shipping_address:

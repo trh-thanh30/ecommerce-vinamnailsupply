@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDate,
   IsEmail,
   IsEnum,
   IsIn,
@@ -85,6 +86,11 @@ export class CreateAdminOrderDto {
       'invoice_number may only contain letters, numbers, hyphens, underscores, and slashes',
   })
   invoice_number?: string;
+
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  created_at?: Date;
 
   @IsOptional()
   @Transform(({ value }) =>

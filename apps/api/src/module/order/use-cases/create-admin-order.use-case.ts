@@ -146,6 +146,7 @@ export class CreateAdminOrderUseCase {
           {
             order_code: orderCode,
             invoice_number: invoiceNumber,
+            ...(dto.created_at ? { created_at: dto.created_at } : {}),
             customer_id: dto.customer_id ?? null,
             address_id: addressId,
             coupon_id: null,
