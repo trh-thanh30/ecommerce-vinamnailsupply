@@ -5,6 +5,7 @@ import {
   type AdminOrderShippingQuotePayload,
   type ConfirmAdminOrderPayload,
   type CreateAdminOrderPayload,
+  type UpdateOrderCustomerInfoPayload,
   type UpdateOrderPaymentPayload,
   type UpdateInvoiceNumberPayload,
 } from '../api/order.api';
@@ -144,6 +145,24 @@ export const useUpdateOrderPayment = () => {
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
       queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
+      queryClient.setQueryData(orderKeys.detail(order.order_code), order);
+    },
+  });
+};
+
+export const useUpdateOrderCustomerInfo = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      order_code,
+      payload,
+    }: {
+      order_code: string;
+      payload: UpdateOrderCustomerInfoPayload;
+    }) => orderApi.updateCustomerInfo(order_code, payload),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
       queryClient.setQueryData(orderKeys.detail(order.order_code), order);
     },
   });

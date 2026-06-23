@@ -130,6 +130,14 @@ export interface UpdateOrderPaymentPayload {
   paid_at?: string | null;
 }
 
+export interface UpdateOrderCustomerInfoPayload {
+  receiver_name?: string | null;
+  email?: string | null;
+  receiver_phone?: string | null;
+  shipping_address?: string | null;
+  zip_code?: string | null;
+}
+
 export interface AdminOrderCustomerSuggestion {
   id: string;
   name: string;
@@ -232,6 +240,17 @@ export const orderApi = {
   updatePayment: async (order_code: string, payload: UpdateOrderPaymentPayload): Promise<Order> => {
     const { data } = await http.patch<{ data: Order }>(
       `/order/admin/${order_code}/payment`,
+      payload,
+    );
+    return data.data;
+  },
+
+  updateCustomerInfo: async (
+    order_code: string,
+    payload: UpdateOrderCustomerInfoPayload,
+  ): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${order_code}/customer-info`,
       payload,
     );
     return data.data;

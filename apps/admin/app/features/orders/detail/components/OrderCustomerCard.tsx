@@ -6,6 +6,7 @@ import { mapStockActionToDisplayText } from '@/app/views/orders/utils/mapping-st
 import type { Order, PaymentSummary } from '@repo/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { AlertCircle, Mail, MapPin, Package2, Phone, User } from 'lucide-react';
+import { EditOrderCustomerInfoDialog } from './EditOrderCustomerInfoDialog';
 
 export function OrderCustomerCard({
   order,
@@ -22,10 +23,13 @@ export function OrderCustomerCard({
   return (
     <Card className="overflow-hidden rounded-2xl border-none shadow-xl shadow-gray-200/50">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-xl font-semibold uppercase tracking-tight">
-          <User className="h-4 w-4 text-primary" />
-          Customer Profile
-        </CardTitle>
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle className="flex items-center gap-2 text-xl font-semibold uppercase tracking-tight">
+            <User className="h-4 w-4 text-primary" />
+            Customer Profile
+          </CardTitle>
+          <EditOrderCustomerInfoDialog order={order} />
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-center gap-3">

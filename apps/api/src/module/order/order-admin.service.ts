@@ -5,6 +5,7 @@ import { CalculateAdminOrderShippingDto } from './dto/calculate-admin-order-ship
 import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
 import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
 import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
+import { UpdateOrderCustomerInfoDto } from './dto/update-order-customer-info.dto';
 import { OrderNotificationService } from './order-notification.service';
 import { CalculateAdminOrderShippingUseCase } from './use-cases/calculate-admin-order-shipping.use-case';
 import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
@@ -15,6 +16,7 @@ import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
 import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order-customers.use-case';
 import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
 import { UpdateOrderPaymentUseCase } from './use-cases/update-order-payment.use-case';
+import { UpdateOrderCustomerInfoUseCase } from './use-cases/update-order-customer-info.use-case';
 import { UpdateInvoiceNumberDto } from './dto/update-invoice-number.dto';
 import { UpdateInvoiceNumberUseCase } from './use-cases/update-invoice-number.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
@@ -30,6 +32,7 @@ export class OrderAdminService {
     private readonly createAdminOrderUseCase: CreateAdminOrderUseCase,
     private readonly confirmAdminOrderUseCase: ConfirmAdminOrderUseCase,
     private readonly updateOrderPaymentUseCase: UpdateOrderPaymentUseCase,
+    private readonly updateOrderCustomerInfoUseCase: UpdateOrderCustomerInfoUseCase,
     private readonly calculateAdminOrderShippingUseCase: CalculateAdminOrderShippingUseCase,
     private readonly searchAdminOrderCustomersUseCase: SearchAdminOrderCustomersUseCase,
     private readonly searchAdminOrderProductsUseCase: SearchAdminOrderProductsUseCase,
@@ -83,6 +86,10 @@ export class OrderAdminService {
 
   updatePaymentByCode(orderCode: string, dto: UpdateOrderPaymentDto) {
     return this.updateOrderPaymentUseCase.byCode(orderCode, dto);
+  }
+
+  updateCustomerInfoByCode(orderCode: string, dto: UpdateOrderCustomerInfoDto) {
+    return this.updateOrderCustomerInfoUseCase.execute(orderCode, dto);
   }
 
   updateInvoiceNumber(

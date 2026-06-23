@@ -95,7 +95,9 @@ export function AdminOrderShippingAddressSection({
           </div>
         ) : (
           <div className="rounded-md border border-emerald-200 bg-emerald-50 md:p-4 p-2 text-sm text-emerald-900">
-            No shipping details are required. Shipping fee is set to £0.00.
+            There is no need to provide any shipping information for this order. No physical
+            shipment is required, and you will not be charged any delivery fees. Shipping cost:
+            £0.00.
           </div>
         )}
 

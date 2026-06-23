@@ -33,6 +33,7 @@ import { CalculateAdminOrderShippingDto } from './dto/calculate-admin-order-ship
 import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
 import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
 import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
+import { UpdateOrderCustomerInfoDto } from './dto/update-order-customer-info.dto';
 import { UpdateInvoiceNumberDto } from './dto/update-invoice-number.dto';
 
 @Controller('order')
@@ -171,6 +172,15 @@ export class OrderController {
     @Body() dto: UpdateOrderPaymentDto,
   ) {
     return this.orderAdminService.updatePaymentByCode(order_code, dto);
+  }
+
+  @Patch('admin/:order_code/customer-info')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async updateCustomerInfo(
+    @Param('order_code') order_code: string,
+    @Body() dto: UpdateOrderCustomerInfoDto,
+  ) {
+    return this.orderAdminService.updateCustomerInfoByCode(order_code, dto);
   }
 
   @Patch('admin/:order_code/invoice-number')
