@@ -16,6 +16,9 @@ export function OrderCustomerCard({
   customerEmail?: string;
   paymentSummary: PaymentSummary;
 }) {
+  const customerName = order.receiver_name || 'Walk-in customer';
+  const isPickup = order.fulfillment_method === 'PICKUP';
+
   return (
     <Card className="overflow-hidden rounded-2xl border-none shadow-xl shadow-gray-200/50">
       <CardHeader>
@@ -27,12 +30,10 @@ export function OrderCustomerCard({
       <CardContent className="space-y-6">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-xl font-semibold uppercase text-primary">
-            {order.receiver_name.charAt(0)}
+            {customerName.charAt(0)}
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-semibold uppercase md:text-lg">
-              {order.receiver_name}
-            </span>
+            <span className="text-sm font-semibold uppercase md:text-lg">{customerName}</span>
             <span className="text-xs font-bold text-muted-foreground">REGULAR CUSTOMER</span>
           </div>
         </div>
@@ -51,7 +52,9 @@ export function OrderCustomerCard({
           </div>
           <div className="flex items-start gap-3">
             <Phone className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <span className="text-xs font-semibold text-gray-700">{order.receiver_phone}</span>
+            <span className="text-xs font-semibold text-gray-700">
+              {order.receiver_phone || 'No phone number'}
+            </span>
           </div>
           {customerEmail ? (
             <div className="flex items-start gap-3">
@@ -65,10 +68,10 @@ export function OrderCustomerCard({
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold leading-relaxed text-gray-700">
-                {order.shipping_address}
+                {isPickup ? 'In-store pickup' : order.shipping_address || 'No shipping address'}
               </span>
               <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Zip: {order.zip_code}
+                {isPickup ? 'Collected in store' : `Zip: ${order.zip_code || '-'}`}
               </span>
             </div>
           </div>

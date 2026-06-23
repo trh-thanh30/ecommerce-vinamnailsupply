@@ -1,4 +1,5 @@
 import {
+  fulfillment_method,
   order_refund_summary_status,
   order_status,
   payment_method,
@@ -45,6 +46,30 @@ describe('order business rules', () => {
           order_status.SHIPPING,
         ),
       ).not.toThrow();
+    });
+
+    it('allows pickup orders to complete without entering shipping', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.PROCESSING,
+            fulfillment_method: fulfillment_method.PICKUP,
+          },
+          order_status.DELIVERED,
+        ),
+      ).not.toThrow();
+    });
+
+    it('prevents pickup orders from entering shipping', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.PROCESSING,
+            fulfillment_method: fulfillment_method.PICKUP,
+          },
+          order_status.SHIPPING,
+        ),
+      ).toThrow('Pickup orders cannot move to Shipping');
     });
   });
 

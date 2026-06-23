@@ -252,8 +252,8 @@ export class DashboardService {
     return {
       orders: orders.map((order) => ({
         id: order.order_code,
-        customer: order.receiver_name,
-        email: order.customer.email,
+        customer: order.receiver_name || 'Walk-in customer',
+        email: order.customer?.email || '',
         amount: Number(order.total_amount),
         status: order.status,
         date: dayjs(order.created_at).format('YYYY-MM-DD'),

@@ -73,10 +73,18 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
               Bill To
             </h3>
-            <p className="text-base font-semibold">{order.receiver_name}</p>
-            <p className="mt-1 text-sm text-gray-600">{order.shipping_address}</p>
-            <p className="text-sm text-gray-600">Zip Code: {order.zip_code}</p>
-            <p className="text-sm text-gray-600">Phone: {order.receiver_phone}</p>
+            <p className="text-base font-semibold">{order.receiver_name || 'Walk-in customer'}</p>
+            <p className="mt-1 text-sm text-gray-600">
+              {order.fulfillment_method === 'PICKUP'
+                ? 'In-store pickup'
+                : order.shipping_address || 'No shipping address'}
+            </p>
+            {order.fulfillment_method !== 'PICKUP' ? (
+              <p className="text-sm text-gray-600">Zip Code: {order.zip_code || '-'}</p>
+            ) : null}
+            {order.receiver_phone ? (
+              <p className="text-sm text-gray-600">Phone: {order.receiver_phone}</p>
+            ) : null}
           </div>
           <div>
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">

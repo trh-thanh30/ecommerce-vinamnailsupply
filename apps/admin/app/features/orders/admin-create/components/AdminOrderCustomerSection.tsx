@@ -39,12 +39,15 @@ export function AdminOrderCustomerSection({
   } = controller;
   const { success } = useToast();
   const hasSelectedCustomer = Boolean(form.customer_id);
-  const missingShippingAddressFields = getMissingShippingAddressFields(form);
+  const missingShippingAddressFields =
+    form.fulfillment_method === 'SHIPPING' ? getMissingShippingAddressFields(form) : [];
 
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Customer</CardTitle>
+        <CardTitle className="text-base">
+          Customer{form.fulfillment_method === 'PICKUP' ? ' (optional)' : ''}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {isApplyingCustomer ? (
@@ -191,6 +194,7 @@ export function AdminOrderCustomerSection({
             <div className="relative">
               <SearchBox
                 label="Find customer"
+                className="placeholder:text-sm text-sm"
                 value={customerQuery}
                 placeholder="Search name, email, or phone"
                 loading={customerSuggestions.isLoading || customerSuggestions.isFetching}
@@ -243,8 +247,14 @@ export function AdminOrderCustomerSection({
                 </SuggestionMenu>
               ) : null}
             </div>
+            {form.fulfillment_method === 'PICKUP' ? (
+              <p className="text-xs text-muted-foreground">
+                Leave this empty for an anonymous walk-in sale.
+              </p>
+            ) : null}
             <QuickCreateCustomerDialog
               open={isQuickCreateOpen}
+              addressRequired={form.fulfillment_method === 'SHIPPING'}
               value={offlineCustomer}
               errors={offlineCustomerErrors}
               onOpenChange={setIsQuickCreateOpen}

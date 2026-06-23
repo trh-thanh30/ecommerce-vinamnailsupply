@@ -19,6 +19,7 @@ export function getOrderReadinessIssues({
   paymentReady: boolean;
 }) {
   const hasOrderItems = Boolean(order.items?.length);
+  const isPickup = order.fulfillment_method === 'PICKUP';
   const hasCustomerInfo = Boolean(order.receiver_name && order.receiver_phone);
   const hasShippingAddress = Boolean(order.shipping_address && order.zip_code);
 
@@ -27,8 +28,8 @@ export function getOrderReadinessIssues({
       'Order must be Confirmed or Processing before Shipping.',
     order.refund_status === 'REFUNDED' && 'Fully refunded orders cannot be shipped.',
     !hasOrderItems && 'Order has no items.',
-    !hasCustomerInfo && 'Customer name or phone is missing.',
-    !hasShippingAddress && 'Shipping address or ZIP code is missing.',
+    !isPickup && !hasCustomerInfo && 'Customer name or phone is missing.',
+    !isPickup && !hasShippingAddress && 'Shipping address or ZIP code is missing.',
     !paymentReady && 'Payment is not paid, partially refunded, or COD.',
   ].filter(Boolean) as string[];
 }
@@ -44,8 +45,9 @@ export function canMoveOrderToShipping({
     ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
     order.refund_status !== 'REFUNDED' &&
     Boolean(order.items?.length) &&
-    Boolean(order.receiver_name && order.receiver_phone) &&
-    Boolean(order.shipping_address && order.zip_code) &&
+    (order.fulfillment_method === 'PICKUP' ||
+      (Boolean(order.receiver_name && order.receiver_phone) &&
+        Boolean(order.shipping_address && order.zip_code))) &&
     paymentReady
   );
 }

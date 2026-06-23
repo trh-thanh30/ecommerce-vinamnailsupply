@@ -32,6 +32,7 @@ interface AddressSearchResult {
 
 export function QuickCreateCustomerDialog({
   open,
+  addressRequired,
   value,
   errors,
   onOpenChange,
@@ -39,6 +40,7 @@ export function QuickCreateCustomerDialog({
   onSubmit,
 }: {
   open: boolean;
+  addressRequired: boolean;
   value: OfflineCustomerState;
   errors?: OfflineCustomerErrors;
   onOpenChange: (open: boolean) => void;
@@ -163,7 +165,21 @@ export function QuickCreateCustomerDialog({
 
             <div className="md:col-span-2 relative" ref={searchRef}>
               <hr className="mb-4" />
-              <h4 className="text-base font-medium mb-4">Shipping Address</h4>
+              <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h4 className="text-base font-medium">Shipping Address</h4>
+                  {!addressRequired ? (
+                    <p className="text-xs text-muted-foreground">
+                      Optional for in-store pickup. Fill this only if you want to save an address.
+                    </p>
+                  ) : null}
+                </div>
+                {!addressRequired ? (
+                  <span className="w-fit rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                    Optional
+                  </span>
+                ) : null}
+              </div>
               <Label>Search Address</Label>
               <div className="relative mt-1">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -208,7 +224,7 @@ export function QuickCreateCustomerDialog({
             </div>
 
             <Field
-              label="Address line 1 *"
+              label={addressRequired ? 'Address line 1 *' : 'Address line 1'}
               value={value.address}
               error={errors?.address}
               placeholder="1 Test Street"
@@ -222,14 +238,14 @@ export function QuickCreateCustomerDialog({
               onChange={(v) => setValue('address_line2', v)}
             />
             <Field
-              label="City *"
+              label={addressRequired ? 'City *' : 'City'}
               value={value.city}
               error={errors?.city}
               placeholder="London"
               onChange={(v) => setValue('city', v)}
             />
             <Field
-              label="Postcode *"
+              label={addressRequired ? 'Postcode *' : 'Postcode'}
               value={value.postcode}
               error={errors?.postcode}
               placeholder="SW1A 1AA"
@@ -243,7 +259,7 @@ export function QuickCreateCustomerDialog({
               onChange={(v) => setValue('state', v)}
             />
             <Field
-              label="Country *"
+              label={addressRequired ? 'Country *' : 'Country'}
               value={value.country}
               error={errors?.country}
               placeholder="United Kingdom"

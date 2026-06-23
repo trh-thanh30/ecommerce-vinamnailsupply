@@ -11,6 +11,7 @@ export function SearchBox({
   placeholder,
   loading,
   disabled,
+  className,
   onChange,
   onFocus,
   onBlur,
@@ -20,6 +21,7 @@ export function SearchBox({
   placeholder: string;
   loading?: boolean;
   disabled?: boolean;
+  className?: string;
   onChange: (value: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -30,7 +32,7 @@ export function SearchBox({
       <div className="relative mt-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          className="pl-9 pr-9"
+          className={`pl-9 pr-9 ${className}`}
           value={value}
           disabled={disabled}
           placeholder={placeholder}

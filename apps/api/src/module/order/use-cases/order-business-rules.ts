@@ -1,5 +1,6 @@
 import {
   Address,
+  fulfillment_method,
   order_refund_summary_status,
   order_status,
 } from '@prisma/client';
@@ -84,6 +85,7 @@ export function assertCanUpdateOrderStatus(
   order: {
     status: order_status;
     refund_status?: order_refund_summary_status | null;
+    fulfillment_method?: fulfillment_method;
   },
   nextStatus: order_status,
 ) {
@@ -98,6 +100,21 @@ export function assertCanUpdateOrderStatus(
     throw new BadRequestError(
       'Fully refunded orders cannot change fulfillment status',
     );
+  }
+
+  if (
+    order.fulfillment_method === fulfillment_method.PICKUP &&
+    nextStatus === order_status.SHIPPING
+  ) {
+    throw new BadRequestError('Pickup orders cannot move to Shipping');
+  }
+
+  if (
+    order.fulfillment_method === fulfillment_method.PICKUP &&
+    order.status === order_status.PROCESSING &&
+    nextStatus === order_status.DELIVERED
+  ) {
+    return;
   }
 
   const allowedNextStatuses = ALLOWED_STATUS_TRANSITIONS[order.status] ?? [];

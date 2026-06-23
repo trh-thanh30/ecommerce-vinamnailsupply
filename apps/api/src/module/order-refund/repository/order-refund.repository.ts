@@ -567,8 +567,11 @@ export class OrderRefundRepository {
 
   async reverseLoyalty(
     tx: Prisma.TransactionClient,
-    order: { id: string; customer_id: string },
+    order: { id: string; customer_id: string | null },
   ) {
+    if (!order.customer_id) {
+      return;
+    }
     const redeemLedger = await tx.loyaltyLedger.findFirst({
       where: {
         order_id: order.id,

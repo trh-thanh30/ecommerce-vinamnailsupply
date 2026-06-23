@@ -1,4 +1,5 @@
 import {
+  fulfillment_method,
   Prisma,
   order_source,
   order_status,
@@ -14,6 +15,7 @@ const tx = { tx: true };
 
 function buildDto(overrides: Record<string, unknown> = {}) {
   return {
+    fulfillment_method: fulfillment_method.SHIPPING,
     customer_id: 'customer-id',
     save_address: true,
     receiver_name: 'Jane Doe',
@@ -87,6 +89,93 @@ function buildNotificationService() {
 }
 
 describe('CreateAdminOrderUseCase', () => {
+  it('creates an anonymous in-store pickup without customer or shipping details', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-001'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        fulfillment_method: fulfillment_method.PICKUP,
+        customer_id: null,
+        receiver_name: null,
+        receiver_phone: null,
+        shipping_address: null,
+        zip_code: null,
+        address_line1: null,
+        city: null,
+        country: null,
+        postal_code: null,
+        shipping_fee: 99,
+        payment: { type: 'CASH' },
+      }) as any,
+      actor as any,
+    );
+
+    expect(repository.findCustomerForAdminOrder).not.toHaveBeenCalled();
+    expect(repository.createAddress).not.toHaveBeenCalled();
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fulfillment_method: fulfillment_method.PICKUP,
+        customer_id: null,
+        address_id: null,
+        receiver_name: null,
+        shipping_address: null,
+      }),
+      tx,
+    );
+    const data = repository.create.mock.calls[0][0];
+    expect(data.shipping_fee.toString()).toBe('0');
+    expect(data.total_amount.toString()).toBe('230');
+  });
+
+  it('rejects cash on delivery for in-store pickup', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-002'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({
+          fulfillment_method: fulfillment_method.PICKUP,
+          customer_id: null,
+          payment: { type: 'CASH_ON_DELIVERY' },
+        }) as any,
+        actor as any,
+      ),
+    ).rejects.toThrow(
+      'Cash on delivery is not available for in-store pickup orders',
+    );
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps customer and shipping details mandatory for shipping orders', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      { generateOrderCode: jest.fn().mockResolvedValue('ORD-SHIP-001') } as any,
+      buildNotificationService() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({ customer_id: null, shipping_address: '' }) as any,
+        actor as any,
+      ),
+    ).rejects.toThrow('Shipping orders require: Customer, Shipping address');
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
   it('creates a real pending admin order with a pending payment snapshot and no inventory side effects', async () => {
     const repository = buildRepository();
     const generateOrderCodeUseCase = {

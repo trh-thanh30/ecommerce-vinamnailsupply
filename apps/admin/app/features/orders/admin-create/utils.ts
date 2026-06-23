@@ -105,10 +105,23 @@ export function buildCreateAdminOrderPayload(
 
   return {
     ...orderFields,
+    customer_id: form.customer_id || undefined,
     invoice_number: form.invoice_number.trim().toUpperCase() || undefined,
-    address_id: form.address_id || undefined,
-    address_line2: form.address_line2 || undefined,
-    state: form.state || undefined,
+    address_id: form.fulfillment_method === 'SHIPPING' ? form.address_id || undefined : undefined,
+    receiver_name: form.receiver_name || undefined,
+    shipping_address:
+      form.fulfillment_method === 'SHIPPING' ? form.shipping_address || undefined : undefined,
+    zip_code: form.fulfillment_method === 'SHIPPING' ? form.zip_code || undefined : undefined,
+    address_line1:
+      form.fulfillment_method === 'SHIPPING' ? form.address_line1 || undefined : undefined,
+    address_line2:
+      form.fulfillment_method === 'SHIPPING' ? form.address_line2 || undefined : undefined,
+    city: form.fulfillment_method === 'SHIPPING' ? form.city || undefined : undefined,
+    state: form.fulfillment_method === 'SHIPPING' ? form.state || undefined : undefined,
+    country: form.fulfillment_method === 'SHIPPING' ? form.country || undefined : undefined,
+    postal_code: form.fulfillment_method === 'SHIPPING' ? form.postal_code || undefined : undefined,
+    save_address: form.fulfillment_method === 'SHIPPING' && form.save_address,
+    shipping_fee: form.fulfillment_method === 'PICKUP' ? 0 : form.shipping_fee,
     note: form.note || undefined,
     payment: {
       type: payment_type,

@@ -65,7 +65,7 @@ export class OrderNotificationService {
 
     const emailContext = this.buildOrderEmailContext(order);
     const recipientEmail =
-      order.email || order.customer.email || order.address?.email;
+      order.email || order.customer?.email || order.address?.email;
     const emailJobs: Promise<void>[] = [
       this.sendAdminNewOrderEmails(order, emailContext),
     ];
@@ -123,7 +123,7 @@ export class OrderNotificationService {
 
     const recipientEmail =
       refund.order.email ||
-      refund.order.customer.email ||
+      refund.order.customer?.email ||
       refund.order.address?.email;
     if (!recipientEmail) {
       this.logger.warn(
@@ -229,7 +229,7 @@ export class OrderNotificationService {
   }
 
   private createCustomerOrderNotification(order: OrderForNotification) {
-    if (!order.customer.user_id) {
+    if (!order.customer?.user_id) {
       return Promise.resolve();
     }
 
@@ -287,7 +287,7 @@ export class OrderNotificationService {
       }),
     ];
 
-    if (order.customer.user_id) {
+    if (order.customer?.user_id) {
       jobs.push(
         this.notificationService.createSystem({
           ...notificationInput,
@@ -345,7 +345,7 @@ export class OrderNotificationService {
       }),
     ];
 
-    if (refund.order.customer.user_id) {
+    if (refund.order.customer?.user_id) {
       jobs.push(
         this.notificationService.createSystem({
           ...notificationInput,
@@ -390,8 +390,8 @@ export class OrderNotificationService {
           context: {
             ...emailContext,
             subject: `New order ${order.order_code}`,
-            customerEmail: order.email || order.customer.email,
-            customerUsername: order.customer.username,
+            customerEmail: order.email || order.customer?.email || '',
+            customerUsername: order.customer?.username || 'Walk-in customer',
             orderNote: order.note,
           },
           idempotencyKey: `admin-new-order:${order.id}:${admin.email}`,
@@ -426,10 +426,13 @@ export class OrderNotificationService {
         order.id,
         order.order_code,
       ),
-      receiverName: order.receiver_name,
-      receiverPhone: order.receiver_phone,
-      shippingAddress: order.shipping_address,
-      zipCode: order.zip_code,
+      receiverName: order.receiver_name || 'Walk-in customer',
+      receiverPhone: order.receiver_phone || '',
+      shippingAddress:
+        order.fulfillment_method === 'PICKUP'
+          ? 'In-store pickup'
+          : order.shipping_address || '',
+      zipCode: order.zip_code || '',
       orderNote: order.note,
       createdAt: order.created_at.toLocaleString('en-GB', {
         dateStyle: 'medium',

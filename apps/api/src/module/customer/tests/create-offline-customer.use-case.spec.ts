@@ -1,6 +1,6 @@
 import { customer_tier } from '@prisma/client';
 import { CreateOfflineCustomerUseCase } from '../use-cases/create-offline-customer.use-case';
-import { ConflictError } from 'app/common/response';
+import { BadRequestError, ConflictError } from 'app/common/response';
 
 const mockDto = {
   email: 'offline@example.com',
@@ -66,6 +66,64 @@ describe('CreateOfflineCustomerUseCase', () => {
       undefined,
     );
     expect(repository.createOfflineCustomer).toHaveBeenCalledWith(sparseDto);
+  });
+
+  it('should successfully create an offline customer without an address', async () => {
+    const repository = makeRepository();
+    const useCase = new CreateOfflineCustomerUseCase(repository);
+    const walkInDto = {
+      full_name: 'Walk In Customer',
+      customer_tier: customer_tier.MEMBER,
+    };
+
+    const result = await useCase.execute(walkInDto);
+
+    expect(result).toEqual({ id: 'customer-1' });
+    expect(repository.createOfflineCustomer).toHaveBeenCalledWith(walkInDto);
+  });
+
+  it('should ignore a default country when no address core fields are provided', async () => {
+    const repository = makeRepository();
+    const useCase = new CreateOfflineCustomerUseCase(repository);
+    const walkInDto = {
+      full_name: 'Walk In Customer',
+      country: 'United Kingdom',
+      customer_tier: customer_tier.MEMBER,
+    };
+
+    const result = await useCase.execute(walkInDto);
+
+    expect(result).toEqual({ id: 'customer-1' });
+    expect(repository.createOfflineCustomer).toHaveBeenCalledWith(walkInDto);
+  });
+
+  it('should still reject partial address data when only city is provided', async () => {
+    const repository = makeRepository();
+    const useCase = new CreateOfflineCustomerUseCase(repository);
+
+    await expect(
+      useCase.execute({
+        full_name: 'Walk In Customer',
+        city: 'London',
+        country: 'United Kingdom',
+        customer_tier: customer_tier.MEMBER,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+    expect(repository.createOfflineCustomer).not.toHaveBeenCalled();
+  });
+
+  it('should reject partial address data', async () => {
+    const repository = makeRepository();
+    const useCase = new CreateOfflineCustomerUseCase(repository);
+
+    await expect(
+      useCase.execute({
+        full_name: 'Walk In Customer',
+        address: '123 Main St',
+        customer_tier: customer_tier.MEMBER,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+    expect(repository.createOfflineCustomer).not.toHaveBeenCalled();
   });
 
   it('should throw ConflictError if email or phone already belongs to a customer', async () => {

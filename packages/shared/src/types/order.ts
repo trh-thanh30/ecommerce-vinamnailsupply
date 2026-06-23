@@ -16,6 +16,7 @@ export type PaymentMethod =
   | 'CASH'
   | 'CARD';
 export type OrderSource = 'CLIENT' | 'ADMIN';
+export type FulfillmentMethod = 'SHIPPING' | 'PICKUP';
 export type OrderRefundType = 'FULL' | 'PARTIAL';
 export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'COMPLETED' | 'FAILED';
 export type OrderItemRefundStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
@@ -138,14 +139,16 @@ export interface Order {
   coupon_id?: string | null;
   status: OrderStatus;
   source?: OrderSource;
+  fulfillment_method?: FulfillmentMethod;
+  customer_id?: string | null;
   created_by_id?: string | null;
   refund_status?: OrderRefundSummaryStatus;
   out_of_stock_action?: OutOfStockAction;
-  receiver_name: string;
+  receiver_name?: string | null;
   email?: string | null;
-  receiver_phone: string;
-  shipping_address: string;
-  zip_code: string;
+  receiver_phone?: string | null;
+  shipping_address?: string | null;
+  zip_code?: string | null;
   subtotal: number;
   discount_amount: number;
   shipping_fee: number;
@@ -170,7 +173,7 @@ export interface Order {
     id: string;
     email: string;
     full_name?: string | null;
-  };
+  } | null;
   customer?: {
     id: string;
     user: {
@@ -178,7 +181,7 @@ export interface Order {
       email: string;
       full_name?: string | null;
     };
-  };
+  } | null;
   created_by?: {
     id: string;
     email: string;

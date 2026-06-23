@@ -37,16 +37,27 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   }
 
   const order = state.order;
-  const nextStatusAction = NEXT_STATUS_ACTION[order.status];
+  const isPickup = order.fulfillment_method === 'PICKUP';
+  const nextStatusAction =
+    isPickup && order.status === 'PROCESSING'
+      ? {
+          status: 'DELIVERED' as const,
+          label: 'Complete pickup',
+          description: 'Mark this in-store order as collected and complete.',
+        }
+      : NEXT_STATUS_ACTION[order.status];
+  const requiresFulfillmentReadiness =
+    nextStatusAction?.status === 'SHIPPING' ||
+    (isPickup && nextStatusAction?.status === 'DELIVERED');
   const canRunNextStatusAction =
     Boolean(nextStatusAction) &&
     state.canChangeFulfillment &&
-    (nextStatusAction?.status !== 'SHIPPING' || state.canMoveToShipping);
+    (!requiresFulfillmentReadiness || state.canMoveToShipping);
   const nextStatusActionIssues = [
     nextStatusAction &&
       !state.canChangeFulfillment &&
       'This order cannot change fulfillment status.',
-    nextStatusAction?.status === 'SHIPPING' && state.readinessIssues[0],
+    requiresFulfillmentReadiness && state.readinessIssues[0],
   ].filter(Boolean) as string[];
 
   return (
@@ -92,6 +103,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             readinessIssues={state.readinessIssues}
             isUpdatingStatus={actions.isUpdatingStatus}
             onMarkAsShipping={actions.handleMarkAsShipping}
+            isPickup={isPickup}
           />
 
           <OrderPaymentCard
@@ -127,6 +139,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             canRefund={state.canRefund}
             createRefundHref={state.createRefundHref}
             onMarkAsShipping={actions.handleMarkAsShipping}
+            isPickup={isPickup}
             onSendConfirmationEmail={actions.handleSendConfirmationEmail}
           />
         </div>

@@ -24,6 +24,7 @@ export type AdminOrderPaymentAllocations = {
 };
 
 export type AdminOrderFormState = {
+  fulfillment_method: 'SHIPPING' | 'PICKUP';
   invoice_number: string;
   customer_id: string;
   address_id: string;

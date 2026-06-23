@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  fulfillment_method,
   Prisma,
   order_source,
   order_status,
@@ -40,9 +41,13 @@ export class CreateAdminOrderUseCase {
   ) {}
 
   async execute(dto: CreateAdminOrderDto, actor: User) {
+    dto.fulfillment_method ??= fulfillment_method.SHIPPING;
+
     if (!dto.items.length) {
       throw new BadRequestError('At least one product is required');
     }
+
+    this.validateFulfillment(dto);
 
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
     const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || orderCode;
@@ -60,13 +65,15 @@ export class CreateAdminOrderUseCase {
           throw new ConflictError('Invoice number already exists');
         }
 
-        const customer = await this.orderRepository.findCustomerForAdminOrder(
-          dto.customer_id,
-          tx,
-        );
+        if (dto.customer_id) {
+          const customer = await this.orderRepository.findCustomerForAdminOrder(
+            dto.customer_id,
+            tx,
+          );
 
-        if (!customer) {
-          throw new NotFoundError('Customer not found');
+          if (!customer) {
+            throw new NotFoundError('Customer not found');
+          }
         }
 
         const addressId = await this.resolveAddressId(dto, tx);
@@ -84,7 +91,10 @@ export class CreateAdminOrderUseCase {
           ),
         );
         const discountAmount = this.roundMoney(dto.discount_amount || 0);
-        const shippingFee = this.roundMoney(dto.shipping_fee || 0);
+        const shippingFee =
+          dto.fulfillment_method === fulfillment_method.PICKUP
+            ? 0
+            : this.roundMoney(dto.shipping_fee || 0);
         const itemSnapshots = dto.items.map((item) => {
           const product = productById.get(item.product_id);
 
@@ -130,17 +140,18 @@ export class CreateAdminOrderUseCase {
           {
             order_code: orderCode,
             invoice_number: invoiceNumber,
-            customer_id: dto.customer_id,
+            customer_id: dto.customer_id ?? null,
             address_id: addressId,
             coupon_id: null,
             status: order_status.PENDING,
             source: order_source.ADMIN,
+            fulfillment_method: dto.fulfillment_method,
             created_by_id: actor.id,
-            receiver_name: dto.receiver_name.trim(),
+            receiver_name: dto.receiver_name?.trim() || null,
             email: dto.email?.trim() || null,
-            receiver_phone: dto.receiver_phone?.trim() || '',
-            shipping_address: dto.shipping_address.trim(),
-            zip_code: dto.zip_code.trim(),
+            receiver_phone: dto.receiver_phone?.trim() || null,
+            shipping_address: dto.shipping_address?.trim() || null,
+            zip_code: dto.zip_code?.trim() || null,
             subtotal: new Prisma.Decimal(subtotal),
             discount_amount: new Prisma.Decimal(discountAmount),
             shipping_fee: new Prisma.Decimal(shippingFee),
@@ -277,6 +288,14 @@ export class CreateAdminOrderUseCase {
     dto: CreateAdminOrderDto,
     tx: Prisma.TransactionClient,
   ) {
+    if (dto.fulfillment_method === fulfillment_method.PICKUP) {
+      return null;
+    }
+
+    if (!dto.customer_id) {
+      throw new BadRequestError('Customer is required for shipping orders');
+    }
+
     if (dto.address_id) {
       const address = await this.orderRepository.findCustomerAddress(
         dto.customer_id,
@@ -295,31 +314,67 @@ export class CreateAdminOrderUseCase {
       return null;
     }
 
-    const nameParts = dto.receiver_name.trim().split(/\s+/).filter(Boolean);
-    const firstName = nameParts[0] || dto.receiver_name.trim();
+    const receiverName = dto.receiver_name?.trim() || '';
+    const nameParts = receiverName.split(/\s+/).filter(Boolean);
+    const firstName = nameParts[0] || receiverName;
     const lastName = nameParts.slice(1).join(' ') || firstName;
 
     const address = await this.orderRepository.createAddress(
       {
         customer_id: dto.customer_id,
         email: dto.email?.trim() || null,
-        receiver_name: dto.receiver_name.trim(),
+        receiver_name: receiverName,
         first_name: firstName,
         last_name: lastName,
         phone: dto.receiver_phone?.trim() || '',
-        address_line1: dto.address_line1.trim(),
+        address_line1: dto.address_line1!.trim(),
         address_line2: dto.address_line2?.trim() || null,
-        city: dto.city.trim(),
+        city: dto.city!.trim(),
         state: dto.state?.trim() || null,
-        postal_code: dto.postal_code.trim(),
-        country: dto.country.trim(),
-        note: dto.shipping_address.trim(),
+        postal_code: dto.postal_code!.trim(),
+        country: dto.country!.trim(),
+        note: dto.shipping_address!.trim(),
         is_default: false,
       },
       tx,
     );
 
     return address.id;
+  }
+
+  private validateFulfillment(dto: CreateAdminOrderDto) {
+    if (dto.fulfillment_method === fulfillment_method.PICKUP) {
+      const paymentType =
+        dto.payment?.type ??
+        dto.payment_method ??
+        payment_method.CASH_ON_DELIVERY;
+      if (paymentType === AdminOrderPaymentType.CASH_ON_DELIVERY) {
+        throw new BadRequestError(
+          'Cash on delivery is not available for in-store pickup orders',
+        );
+      }
+      return;
+    }
+
+    const requiredFields: Array<[unknown, string]> = [
+      [dto.customer_id, 'Customer'],
+      [dto.receiver_name, 'Receiver name'],
+      [dto.shipping_address, 'Shipping address'],
+      [dto.zip_code, 'Postcode'],
+      [dto.address_line1, 'Address line 1'],
+      [dto.city, 'City'],
+      [dto.country, 'Country'],
+      [dto.postal_code, 'Postal code'],
+    ];
+    const missing = requiredFields
+      .filter(([value]) => typeof value !== 'string' || !value.trim())
+      .map(([, label]) => label);
+
+    if (missing.length) {
+      throw new BadRequestError(
+        `Shipping orders require: ${missing.join(', ')}`,
+      );
+    }
   }
 
   private buildItemSnapshot(

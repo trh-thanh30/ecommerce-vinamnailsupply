@@ -64,11 +64,18 @@ export function useOrderDetailActions({
   };
 
   const handleMarkAsShipping = async () => {
+    const nextStatus = order?.fulfillment_method === 'PICKUP' ? 'DELIVERED' : 'SHIPPING';
     try {
-      await updateStatus.mutateAsync({ order_code: orderCode, status: 'SHIPPING' });
-      toastSuccess('Order moved to Shipping');
+      await updateStatus.mutateAsync({ order_code: orderCode, status: nextStatus });
+      toastSuccess(
+        nextStatus === 'DELIVERED' ? 'Pickup order completed' : 'Order moved to Shipping',
+      );
     } catch {
-      toastError('Failed to move order to Shipping');
+      toastError(
+        nextStatus === 'DELIVERED'
+          ? 'Failed to complete pickup'
+          : 'Failed to move order to Shipping',
+      );
     }
   };
 

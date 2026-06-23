@@ -81,12 +81,14 @@ export function OrderItemsCard({
   readinessIssues,
   isUpdatingStatus,
   onMarkAsShipping,
+  isPickup,
 }: {
   items: OrderItem[];
   canMoveToShipping: boolean;
   readinessIssues: string[];
   isUpdatingStatus: boolean;
   onMarkAsShipping: () => void;
+  isPickup: boolean;
 }) {
   return (
     <Card className="overflow-hidden rounded-2xl border-none shadow-xl shadow-gray-200/50">
@@ -193,9 +195,13 @@ export function OrderItemsCard({
             <p className="mr-auto text-xs text-muted-foreground">{readinessIssues[0]}</p>
           ) : null}
           <ConfirmDialog
-            title="Confirm shipment?"
-            description="The order will be moved to Shipping. Make sure all products have been packed."
-            confirmText="Confirm shipment"
+            title={isPickup ? 'Complete pickup?' : 'Confirm shipment?'}
+            description={
+              isPickup
+                ? 'Confirm that the customer has collected this in-store order.'
+                : 'The order will be moved to Shipping. Make sure all products have been packed.'
+            }
+            confirmText={isPickup ? 'Complete pickup' : 'Confirm shipment'}
             cancelText="Cancel"
             variant="default"
             onConfirm={onMarkAsShipping}
@@ -209,7 +215,7 @@ export function OrderItemsCard({
                 ) : (
                   <Truck className="h-4 w-4" />
                 )}
-                Confirm shipment
+                {isPickup ? 'Complete pickup' : 'Confirm shipment'}
               </Button>
             }
           />
