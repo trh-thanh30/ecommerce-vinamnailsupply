@@ -2,7 +2,7 @@ import type {
   AdminOrderShippingQuotePayload,
   CreateAdminOrderPayload,
 } from '@/app/features/orders/api/order.api';
-import { ApiError } from '@repo/shared';
+import { ApiError, calculateIncludedVat } from '@repo/shared';
 import type { AdminOrderCreateErrors, AdminOrderFormState, DraftItem } from './types';
 
 const REQUIRED_SHIPPING_ADDRESS_FIELDS: Array<{
@@ -25,6 +25,19 @@ export function money(value: number) {
     style: 'currency',
     currency: 'GBP',
   }).format(roundedValue);
+}
+
+export function calculateAdminOrderIncludedVat(items: DraftItem[], grandTotal: number) {
+  if (!items.length || grandTotal <= 0) return 0;
+
+  const itemRates = new Set(items.map((item) => Number(item.tax_rate || 0)));
+  const positiveRates = [...itemRates].filter((rate) => rate > 0);
+
+  if (itemRates.size !== 1 || positiveRates.length !== 1) {
+    return 0;
+  }
+
+  return calculateIncludedVat(grandTotal, positiveRates[0]);
 }
 
 export function createDraftItemKey() {

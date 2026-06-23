@@ -73,7 +73,7 @@ export function OrderPaymentCard({
             <div className="flex justify-between text-sm">
               <span className="font-medium text-muted-foreground">{vatLabel}</span>
               <span className="font-sans font-medium tabular-nums text-foreground">
-                + {formatGBP(vatAmount)}
+                {formatGBP(vatAmount)}
               </span>
             </div>
           ) : null}

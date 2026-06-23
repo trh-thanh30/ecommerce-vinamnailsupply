@@ -226,6 +226,7 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.shipping_fee.toString()).toBe('5');
     expect(data.total_amount.toString()).toBe('235');
     expect(data.vat_enabled).toBe(true);
+    expect(data.vat_amount.toString()).toBe('39.17');
     expect(data.items.create).toHaveLength(1);
     expect(data.items.create[0]).toEqual(
       expect.objectContaining({
@@ -245,6 +246,40 @@ describe('CreateAdminOrderUseCase', () => {
       'order-id',
     );
     expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it('calculates admin order VAT from grand total including shipping', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-VAT'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        discount_amount: 0,
+        shipping_fee: 5,
+        items: [
+          {
+            product_id: 'product-id',
+            variant_id: null,
+            quantity: 1,
+            unit_price: 18,
+          },
+        ],
+      }) as any,
+      actor as any,
+    );
+
+    const data = repository.create.mock.calls[0][0];
+    expect(data.subtotal.toString()).toBe('18');
+    expect(data.shipping_fee.toString()).toBe('5');
+    expect(data.total_amount.toString()).toBe('23');
+    expect(data.vat_rate.toString()).toBe('20');
+    expect(data.vat_amount.toString()).toBe('3.84');
   });
 
   it('creates a paid cash payment for a structured single payment', async () => {

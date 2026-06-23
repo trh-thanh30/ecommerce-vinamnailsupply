@@ -1,5 +1,5 @@
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
-import { money } from '@/app/features/orders/admin-create/utils';
+import { calculateAdminOrderIncludedVat, money } from '@/app/features/orders/admin-create/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { NumberField, SummaryLine } from './form-controls';
 
@@ -8,7 +8,8 @@ export function AdminOrderTotalsSection({
 }: {
   controller: AdminOrderCreateFormController;
 }) {
-  const { form, subtotal, grandTotal, setFormValue } = controller;
+  const { form, items, subtotal, grandTotal, setFormValue } = controller;
+  const vatAmount = calculateAdminOrderIncludedVat(items, grandTotal);
 
   return (
     <Card>
@@ -27,6 +28,7 @@ export function AdminOrderTotalsSection({
           value={form.shipping_fee}
           onChange={(value) => setFormValue('shipping_fee', value)}
         />
+        {vatAmount > 0 ? <SummaryLine label="VAT included" value={money(vatAmount)} /> : null}
         <SummaryLine label="Grand total" value={money(grandTotal)} strong />
       </CardContent>
     </Card>

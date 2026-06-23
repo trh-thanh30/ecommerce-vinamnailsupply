@@ -1,22 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   fulfillment_method,
-  Prisma,
   order_source,
   order_status,
   out_of_stock_action,
   payment_method,
   payment_status,
+  Prisma,
   tax_mode,
   type User,
 } from '@prisma/client';
 import { calculateIncludedVat } from '@repo/shared';
-import { randomUUID } from 'node:crypto';
 import {
   BadRequestError,
   ConflictError,
   NotFoundError,
 } from 'app/common/response';
+import { randomUUID } from 'node:crypto';
 import {
   AdminOrderPaymentType,
   CreateAdminOrderDto,
@@ -120,9 +120,6 @@ export class CreateAdminOrderUseCase {
             discountAmount,
           );
         });
-        const vatAmount = this.roundMoney(
-          itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
-        );
         const positiveRates = [
           ...new Set(
             itemSnapshots
@@ -130,10 +127,19 @@ export class CreateAdminOrderUseCase {
               .filter((taxRate) => taxRate > 0),
           ),
         ];
+        const itemRates = new Set(itemSnapshots.map((item) => item.taxRate));
+        const hasSingleTaxableRate =
+          itemRates.size === 1 && positiveRates.length === 1;
         const totalAmount = Math.max(
           0,
           this.roundMoney(subtotal - discountAmount + shippingFee),
         );
+        const vatRate = hasSingleTaxableRate ? positiveRates[0] : 0;
+        const vatAmount = hasSingleTaxableRate
+          ? this.roundMoney(calculateIncludedVat(totalAmount, vatRate))
+          : this.roundMoney(
+              itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
+            );
         const paymentRecords = this.buildPaymentRecords(dto, totalAmount);
 
         const order = await this.orderRepository.create(
@@ -156,9 +162,7 @@ export class CreateAdminOrderUseCase {
             discount_amount: new Prisma.Decimal(discountAmount),
             shipping_fee: new Prisma.Decimal(shippingFee),
             vat_enabled: vatAmount > 0,
-            vat_rate: new Prisma.Decimal(
-              positiveRates.length === 1 ? positiveRates[0] : 0,
-            ),
+            vat_rate: new Prisma.Decimal(vatRate),
             vat_label: 'VAT',
             vat_amount: new Prisma.Decimal(vatAmount),
             tax_mode: tax_mode.INCLUDED,

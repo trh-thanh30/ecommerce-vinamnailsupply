@@ -202,9 +202,6 @@ export class CheckoutStateUseCase {
       subtotal,
       productTaxDiscountAmount,
     );
-    const vatAmount = this.roundMoney(
-      itemTaxSnapshots.reduce((total, item) => total + item.tax_amount, 0),
-    );
     const positiveRates = [
       ...new Set(
         itemTaxSnapshots
@@ -212,7 +209,15 @@ export class CheckoutStateUseCase {
           .filter((rate) => rate > 0),
       ),
     ];
-    const vatRate = positiveRates.length === 1 ? positiveRates[0] : 0;
+    const itemRates = new Set(itemTaxSnapshots.map((item) => item.tax_rate));
+    const hasSingleTaxableRate =
+      itemRates.size === 1 && positiveRates.length === 1;
+    const vatRate = hasSingleTaxableRate ? positiveRates[0] : 0;
+    const vatAmount = hasSingleTaxableRate
+      ? this.roundMoney(calculateIncludedVat(grossTotalAmount, vatRate))
+      : this.roundMoney(
+          itemTaxSnapshots.reduce((total, item) => total + item.tax_amount, 0),
+        );
     const vatEnabled = vatAmount > 0;
 
     return {

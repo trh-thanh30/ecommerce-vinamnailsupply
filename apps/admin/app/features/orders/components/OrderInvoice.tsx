@@ -204,7 +204,7 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
             {showVat && (
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">{vatLabel}</span>
-                <span className="font-semibold">+${vatAmount.toLocaleString()}</span>
+                <span className="font-semibold">${vatAmount.toLocaleString()}</span>
               </div>
             )}
             <div className="flex items-center justify-between border-t border-gray-200 pt-4">

@@ -1,5 +1,6 @@
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
 import {
+  calculateAdminOrderIncludedVat,
   MIXED_PAYMENT_FIELDS,
   money,
   PAYMENT_METHOD_OPTIONS,
@@ -31,6 +32,8 @@ export function AdminOrderShippingAddressSection({
   const shippingFee = Math.max(0, form.shipping_fee || 0);
   const totalBeforeDiscount = subtotal + shippingFee;
   const hasDiscount = discountAmount > 0;
+  const vatAmount = calculateAdminOrderIncludedVat(controller.items, grandTotal);
+  const showVat = vatAmount > 0;
   const allocatedPayment = Object.values(form.payment_allocations).reduce(
     (sum, amount) => sum + Number(amount || 0),
     0,
@@ -272,6 +275,7 @@ export function AdminOrderShippingAddressSection({
                   label="Discount"
                   value={discountAmount > 0 ? `- ${money(discountAmount)}` : money(0)}
                 />
+                {showVat ? <SummaryLine label="VAT included" value={money(vatAmount)} /> : null}
               </div>
               <div className="mt-3 flex items-center justify-between border-t pt-3">
                 <span className="text-sm font-semibold">Grand total</span>
