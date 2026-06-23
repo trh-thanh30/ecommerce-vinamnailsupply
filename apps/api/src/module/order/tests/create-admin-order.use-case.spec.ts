@@ -84,7 +84,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
 
 function buildNotificationService() {
   return {
-    sendOrderConfirmation: jest.fn().mockResolvedValue(undefined),
+    sendAdminCreatedOrderConfirmation: jest.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -243,10 +243,12 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.items.create[0].unit_price.toString()).toBe('120');
     expect(data.items.create[0].total_price.toString()).toBe('240');
     expect(data.items.create[0].tax_rate.toString()).toBe('20');
-    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
-      'order-id',
-    );
-    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
+    expect(
+      notificationService.sendAdminCreatedOrderConfirmation,
+    ).toHaveBeenCalledWith('order-id');
+    expect(
+      notificationService.sendAdminCreatedOrderConfirmation,
+    ).toHaveBeenCalledTimes(1);
   });
 
   it('uses the provided create date when creating an admin order', async () => {
@@ -505,7 +507,7 @@ describe('CreateAdminOrderUseCase', () => {
   it('still returns the created order when confirmation email queueing fails', async () => {
     const repository = buildRepository();
     const notificationService = {
-      sendOrderConfirmation: jest
+      sendAdminCreatedOrderConfirmation: jest
         .fn()
         .mockRejectedValue(new Error('Email queue unavailable')),
     };
@@ -520,9 +522,9 @@ describe('CreateAdminOrderUseCase', () => {
     const result = await useCase.execute(buildDto() as any, actor as any);
 
     expect(result.order_code).toBe('ORD-ADMIN-001');
-    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
-      'order-id',
-    );
+    expect(
+      notificationService.sendAdminCreatedOrderConfirmation,
+    ).toHaveBeenCalledWith('order-id');
     expect(repository.findAdminByCode).toHaveBeenCalledWith('ORD-ADMIN-005');
   });
 
@@ -540,7 +542,7 @@ describe('CreateAdminOrderUseCase', () => {
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(
-      missingCustomerNotificationService.sendOrderConfirmation,
+      missingCustomerNotificationService.sendAdminCreatedOrderConfirmation,
     ).not.toHaveBeenCalled();
 
     const missingProductNotificationService = buildNotificationService();
@@ -556,7 +558,7 @@ describe('CreateAdminOrderUseCase', () => {
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(
-      missingProductNotificationService.sendOrderConfirmation,
+      missingProductNotificationService.sendAdminCreatedOrderConfirmation,
     ).not.toHaveBeenCalled();
   });
 });
