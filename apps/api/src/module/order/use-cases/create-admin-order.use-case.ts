@@ -191,7 +191,9 @@ export class CreateAdminOrderUseCase {
     }
 
     try {
-      await this.orderNotificationService.sendOrderConfirmation(createdOrderId);
+      await this.orderNotificationService.sendAdminCreatedOrderConfirmation(
+        createdOrderId,
+      );
     } catch (error) {
       this.logger.warn(
         `Admin order confirmation email failed for ${createdOrderId}: ${

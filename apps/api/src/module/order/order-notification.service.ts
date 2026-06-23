@@ -108,6 +108,60 @@ export class OrderNotificationService {
     });
   }
 
+  /**
+   * Gửi thông báo cho đơn hàng do admin tạo thủ công.
+   * - Chỉ gửi mail xác nhận cho customer (nếu có email).
+   * - KHÔNG gửi mail thông báo đến admin (tránh spam khi tạo đơn hàng loạt).
+   * - Vẫn tạo in-app notification cho customer (nếu có user).
+   */
+  async sendAdminCreatedOrderConfirmation(orderId: string) {
+    const order = await this.findOrderForNotification(orderId);
+
+    if (!order) {
+      this.logger.warn(
+        `Cannot send admin-created order confirmation. Order ${orderId} not found.`,
+      );
+      return;
+    }
+
+    // Chỉ tạo in-app notification cho customer, bỏ qua notification admin
+    await this.createCustomerOrderNotification(order).catch((error) => {
+      this.logger.warn(
+        `Cannot create customer notification for order ${order.order_code}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
+
+    const recipientEmail =
+      order.email || order.customer?.email || order.address?.email;
+
+    if (!recipientEmail) {
+      this.logger.warn(
+        `Cannot send order confirmation for order ${order.order_code}: missing recipient email.`,
+      );
+      return;
+    }
+
+    await this.emailService
+      .sendJob({
+        to: recipientEmail,
+        template: 'order-confirmation',
+        context: {
+          ...this.buildOrderEmailContext(order),
+          subject: `Order ${order.order_code} confirmation`,
+        },
+        idempotencyKey: `order-confirmation:${order.id}`,
+      })
+      .catch((error) => {
+        this.logger.warn(
+          `Cannot queue customer order email for order ${order.order_code}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+  }
+
   async sendRefundNotification(refundId: string) {
     const refund =
       await this.orderRepository.findRefundForNotification(refundId);
