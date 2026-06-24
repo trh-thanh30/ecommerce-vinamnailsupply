@@ -1,5 +1,6 @@
 import {
   Address,
+  fulfillment_method,
   order_refund_summary_status,
   order_status,
 } from '@prisma/client';
@@ -84,6 +85,7 @@ export function assertCanUpdateOrderStatus(
   order: {
     status: order_status;
     refund_status?: order_refund_summary_status | null;
+    fulfillment_method?: fulfillment_method;
   },
   nextStatus: order_status,
 ) {
@@ -100,6 +102,21 @@ export function assertCanUpdateOrderStatus(
     );
   }
 
+  if (
+    order.fulfillment_method === fulfillment_method.PICKUP &&
+    nextStatus === order_status.SHIPPING
+  ) {
+    throw new BadRequestError('Pickup orders cannot move to Shipping');
+  }
+
+  if (
+    order.fulfillment_method === fulfillment_method.PICKUP &&
+    order.status === order_status.PROCESSING &&
+    nextStatus === order_status.DELIVERED
+  ) {
+    return;
+  }
+
   const allowedNextStatuses = ALLOWED_STATUS_TRANSITIONS[order.status] ?? [];
 
   if (!allowedNextStatuses.includes(nextStatus)) {
@@ -114,10 +131,15 @@ export function assertPaymentReadyForFulfillment(
   payments: PaymentSummaryInput[],
   orderTotal: unknown,
 ) {
-  if (
-    nextStatus !== order_status.SHIPPING &&
-    nextStatus !== order_status.DELIVERED
-  ) {
+  // Apply payment guard for any fulfillment final step:
+  // - SHIPPING flow: PROCESSING → SHIPPING
+  // - PICKUP flow:   PROCESSING → DELIVERED (skips SHIPPING)
+  // - SHIPPING flow: SHIPPING → DELIVERED
+  const isFulfillmentFinalStep =
+    nextStatus === order_status.SHIPPING ||
+    nextStatus === order_status.DELIVERED;
+
+  if (!isFulfillmentFinalStep) {
     return;
   }
 
@@ -132,7 +154,7 @@ export function assertPaymentReadyForFulfillment(
   }
 
   throw new BadRequestError(
-    'Structured payments must equal the order total before the order can be shipped',
+    'Structured payments must equal the order total before the order can be fulfilled',
   );
 }
 

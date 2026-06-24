@@ -1,34 +1,68 @@
 import { z } from 'zod';
 
 const textField = (message: string) => z.string().trim().min(1, message);
+const optionalText = (max: number, message: string) =>
+  z.string().trim().max(max, message).optional().or(z.literal(''));
 
-export const quickCreateCustomerSchema = z.object({
-  full_name: textField('Full name is required').max(160, 'Full name is too long'),
-  email: z
-    .string()
-    .trim()
-    .max(160, 'Email is too long')
-    .email('Enter a valid email address')
-    .optional()
-    .or(z.literal('')),
-  phone: z
-    .string()
-    .trim()
-    .min(7, 'Phone is too short')
-    .max(32, 'Phone is too long')
-    .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols')
-    .optional()
-    .or(z.literal('')),
-  customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
-  address: textField('Address line 1 is required').max(255, 'Address line 1 is too long'),
-  address_line2: z.string().trim().max(255, 'Address line 2 is too long').optional(),
-  city: textField('City is required').max(120, 'City is too long'),
-  postcode: textField('Postcode is required')
-    .min(3, 'Postcode is too short')
-    .max(20, 'Postcode is too long'),
-  state: z.string().trim().max(120, 'State is too long').optional(),
-  country: textField('Country is required').max(120, 'Country is too long'),
-  shipping_address: z.string().trim().max(500, 'Shipping details are too long').optional(),
+export const buildQuickCreateCustomerSchema = ({ requireAddress }: { requireAddress: boolean }) =>
+  z
+    .object({
+      full_name: textField('Full name is required').max(160, 'Full name is too long'),
+      email: z
+        .string()
+        .trim()
+        .max(160, 'Email is too long')
+        .email('Enter a valid email address')
+        .optional()
+        .or(z.literal('')),
+      phone: z
+        .string()
+        .trim()
+        .min(7, 'Phone is too short')
+        .max(32, 'Phone is too long')
+        .regex(/^[0-9+()\-\s.]+$/, 'Phone can only contain numbers and phone symbols')
+        .optional()
+        .or(z.literal('')),
+      customer_tier: z.enum(['MEMBER', 'WHOLESALE']),
+      address: optionalText(255, 'Address line 1 is too long'),
+      address_line2: optionalText(255, 'Address line 2 is too long'),
+      city: optionalText(120, 'City is too long'),
+      postcode: z.string().trim().max(20, 'Postcode is too long').optional().or(z.literal('')),
+      state: optionalText(120, 'State is too long'),
+      country: optionalText(120, 'Country is too long'),
+      shipping_address: optionalText(500, 'Shipping details are too long'),
+    })
+    .superRefine((value, context) => {
+      const hasAddressCore = Boolean(
+        value.address?.trim() || value.city?.trim() || value.postcode?.trim(),
+      );
+      const addressFields = [
+        ['address', value.address, 'Address line 1 is required'],
+        ['city', value.city, 'City is required'],
+        ['postcode', value.postcode, 'Postcode is required'],
+        ['country', value.country, 'Country is required'],
+      ] as const;
+      const shouldValidateAddress = requireAddress || hasAddressCore;
+
+      if (!shouldValidateAddress) return;
+
+      addressFields.forEach(([path, fieldValue, message]) => {
+        if (!fieldValue?.trim()) {
+          context.addIssue({ code: 'custom', path: [path], message });
+        }
+      });
+
+      if (value.postcode?.trim() && value.postcode.trim().length < 3) {
+        context.addIssue({
+          code: 'custom',
+          path: ['postcode'],
+          message: 'Postcode is too short',
+        });
+      }
+    });
+
+export const quickCreateCustomerSchema = buildQuickCreateCustomerSchema({
+  requireAddress: true,
 });
 
 export const editCustomerContactSchema = z.object({
@@ -82,16 +116,23 @@ export const createAdminOrderSchema = z
       .max(40, 'Seller phone is too long')
       .optional()
       .or(z.literal('')),
-    customer_id: z.string().min(1, 'Please select a customer'),
-    receiver_name: z.string().trim().min(1, 'Receiver name is required'),
+    created_at: z
+      .string()
+      .trim()
+      .optional()
+      .or(z.literal(''))
+      .refine((value) => !value || !Number.isNaN(Date.parse(value)), 'Invalid create date'),
+    fulfillment_method: z.enum(['SHIPPING', 'PICKUP']),
+    customer_id: z.string().optional().or(z.literal('')),
+    receiver_name: z.string().trim().optional().or(z.literal('')),
     email: z.string().trim().email('Invalid email address').optional().or(z.literal('')),
     receiver_phone: z.string().trim().optional().or(z.literal('')),
-    shipping_address: z.string().trim().min(1, 'Shipping address is required'),
-    zip_code: z.string().trim().min(1, 'Postcode is required'),
-    address_line1: z.string().trim().min(1, 'Address line 1 is required'),
-    city: z.string().trim().min(1, 'City is required'),
-    country: z.string().trim().min(1, 'Country is required'),
-    postal_code: z.string().trim().min(1, 'Postal code is required'),
+    shipping_address: z.string().trim().optional().or(z.literal('')),
+    zip_code: z.string().trim().optional().or(z.literal('')),
+    address_line1: z.string().trim().optional().or(z.literal('')),
+    city: z.string().trim().optional().or(z.literal('')),
+    country: z.string().trim().optional().or(z.literal('')),
+    postal_code: z.string().trim().optional().or(z.literal('')),
     discount_amount: z.coerce.number().min(0),
     shipping_fee: z.coerce.number().min(0),
     payment: structuredPaymentSchema,
@@ -106,6 +147,33 @@ export const createAdminOrderSchema = z
       .min(1, 'Please add at least one product'),
   })
   .superRefine((value, context) => {
+    if (value.fulfillment_method === 'SHIPPING') {
+      const requiredFields = [
+        ['customer_id', value.customer_id, 'Please select a customer'],
+        ['receiver_name', value.receiver_name, 'Receiver name is required'],
+        ['shipping_address', value.shipping_address, 'Shipping address is required'],
+        ['zip_code', value.zip_code, 'Postcode is required'],
+        ['address_line1', value.address_line1, 'Address line 1 is required'],
+        ['city', value.city, 'City is required'],
+        ['country', value.country, 'Country is required'],
+        ['postal_code', value.postal_code, 'Postal code is required'],
+      ] as const;
+
+      requiredFields.forEach(([path, fieldValue, message]) => {
+        if (!fieldValue?.trim()) {
+          context.addIssue({ code: 'custom', path: [path], message });
+        }
+      });
+    }
+
+    if (value.fulfillment_method === 'PICKUP' && value.payment.type === 'CASH_ON_DELIVERY') {
+      context.addIssue({
+        code: 'custom',
+        path: ['payment', 'type'],
+        message: 'Cash on delivery is not available for in-store pickup',
+      });
+    }
+
     if (value.payment.type !== 'MIXED') return;
 
     const allocations = value.payment.allocations ?? [];
@@ -116,8 +184,12 @@ export const createAdminOrderSchema = z
     );
     const grandTotal = Math.max(
       0,
-      Math.round((subtotal - Number(value.discount_amount) + Number(value.shipping_fee)) * 100) /
-        100,
+      Math.round(
+        (subtotal -
+          Number(value.discount_amount) +
+          (value.fulfillment_method === 'PICKUP' ? 0 : Number(value.shipping_fee))) *
+          100,
+      ) / 100,
     );
     const allocated =
       allocations.reduce((sum, allocation) => sum + Math.round(allocation.amount * 100), 0) / 100;

@@ -26,6 +26,7 @@ import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order
 import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
 import { UpdateOrderPaymentUseCase } from './use-cases/update-order-payment.use-case';
+import { UpdateOrderCustomerInfoUseCase } from './use-cases/update-order-customer-info.use-case';
 import { ProcessAdminOrderStockUseCase } from './use-cases/process-admin-order-stock.use-case';
 import { UpdateInvoiceNumberUseCase } from './use-cases/update-invoice-number.use-case';
 
@@ -58,6 +59,7 @@ import { UpdateInvoiceNumberUseCase } from './use-cases/update-invoice-number.us
     GetAdminOrderUseCase,
     UpdateOrderStatusUseCase,
     UpdateOrderPaymentUseCase,
+    UpdateOrderCustomerInfoUseCase,
     ProcessAdminOrderStockUseCase,
     GetOrderStatsUseCase,
     IncrementSoldCountForCompletedOrderUseCase,

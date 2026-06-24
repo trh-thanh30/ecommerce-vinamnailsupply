@@ -21,8 +21,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BLANK_ADMIN_ORDER_FORM, BLANK_OFFLINE_CUSTOMER } from './constants';
-import { createAdminOrderSchema, quickCreateCustomerSchema } from './schema';
+import {
+  BLANK_ADMIN_ORDER_FORM,
+  BLANK_OFFLINE_CUSTOMER,
+  getCurrentDateTimeString,
+} from './constants';
+import { buildQuickCreateCustomerSchema, createAdminOrderSchema } from './schema';
 import type {
   AdminOrderCreateErrors,
   AdminOrderFormState,
@@ -71,7 +75,10 @@ export function useAdminOrderCreateForm() {
   const toast = useToast();
   const createOrder = useCreateAdminOrder();
   const calculateShippingQuote = useCalculateAdminOrderShipping();
-  const [form, setForm] = useState<AdminOrderFormState>(BLANK_ADMIN_ORDER_FORM);
+  const [form, setForm] = useState<AdminOrderFormState>(() => ({
+    ...BLANK_ADMIN_ORDER_FORM,
+    created_at: getCurrentDateTimeString(),
+  }));
   const [items, setItems] = useState<DraftItem[]>([]);
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteState>(null);
   const [shippingFeeSource, setShippingFeeSource] = useState<ShippingFeeSource>(null);
@@ -112,7 +119,21 @@ export function useAdminOrderCreateForm() {
     key: Key,
     value: AdminOrderFormState[Key],
   ) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    setForm((current) => {
+      const next = { ...current, [key]: value };
+      if (key === 'fulfillment_method' && value === 'PICKUP') {
+        next.shipping_fee = 0;
+        next.save_address = false;
+        if (next.payment_type === 'CASH_ON_DELIVERY') {
+          next.payment_type = 'CASH';
+        }
+      }
+      return next;
+    });
+    if (key === 'fulfillment_method') {
+      setShippingQuote(null);
+      setShippingFeeSource(null);
+    }
     if (key === 'shipping_fee' && shippingFeeSource === 'calculated') {
       setShippingFeeSource('manual');
     }
@@ -372,7 +393,10 @@ export function useAdminOrderCreateForm() {
   };
 
   const quickCreateCustomer = async () => {
-    const parsed = quickCreateCustomerSchema.safeParse(offlineCustomer);
+    const isPickup = form.fulfillment_method === 'PICKUP';
+    const parsed = buildQuickCreateCustomerSchema({
+      requireAddress: !isPickup,
+    }).safeParse(offlineCustomer);
 
     if (!parsed.success) {
       setOfflineCustomerErrors(mapValidationErrors(parsed.error.issues) as OfflineCustomerErrors);
@@ -382,25 +406,33 @@ export function useAdminOrderCreateForm() {
 
     try {
       const customerInput = parsed.data;
-      const shippingAddress = formatOfflineShippingAddress({
-        shipping_address: customerInput.shipping_address ?? '',
-        address: customerInput.address,
-        address_line2: customerInput.address_line2 ?? '',
-        city: customerInput.city,
-        state: customerInput.state ?? '',
-        country: customerInput.country,
-      });
+      const hasCompleteAddress = Boolean(
+        customerInput.address?.trim() &&
+        customerInput.city?.trim() &&
+        customerInput.postcode?.trim() &&
+        customerInput.country?.trim(),
+      );
+      const shippingAddress = hasCompleteAddress
+        ? formatOfflineShippingAddress({
+            shipping_address: customerInput.shipping_address ?? '',
+            address: customerInput.address ?? '',
+            address_line2: customerInput.address_line2 ?? '',
+            city: customerInput.city ?? '',
+            state: customerInput.state ?? '',
+            country: customerInput.country ?? '',
+          })
+        : '';
       const customer = await customerApi.createOffline({
         email: customerInput.email,
         full_name: customerInput.full_name,
         phone: customerInput.phone,
-        address: customerInput.address,
+        address: hasCompleteAddress ? customerInput.address : undefined,
         address_line2: customerInput.address_line2 || undefined,
-        city: customerInput.city,
+        city: hasCompleteAddress ? customerInput.city : undefined,
         state: customerInput.state || undefined,
-        country: customerInput.country,
-        postcode: customerInput.postcode,
-        shipping_address: shippingAddress,
+        country: hasCompleteAddress ? customerInput.country : undefined,
+        postcode: hasCompleteAddress ? customerInput.postcode : undefined,
+        shipping_address: hasCompleteAddress ? shippingAddress : undefined,
         customer_tier: customerInput.customer_tier,
       });
       applyCustomer({
@@ -413,19 +445,21 @@ export function useAdminOrderCreateForm() {
         address_count: 0,
         default_address_summary: '',
       });
-      setForm((current) => ({
-        ...current,
-        address_id: '',
-        shipping_address: shippingAddress,
-        zip_code: customerInput.postcode,
-        address_line1: customerInput.address,
-        address_line2: customerInput.address_line2 ?? '',
-        city: customerInput.city,
-        state: customerInput.state ?? '',
-        country: customerInput.country,
-        postal_code: customerInput.postcode,
-        save_address: true,
-      }));
+      if (!isPickup && hasCompleteAddress) {
+        setForm((current) => ({
+          ...current,
+          address_id: '',
+          shipping_address: shippingAddress,
+          zip_code: customerInput.postcode ?? '',
+          address_line1: customerInput.address ?? '',
+          address_line2: customerInput.address_line2 ?? '',
+          city: customerInput.city ?? '',
+          state: customerInput.state ?? '',
+          country: customerInput.country ?? '',
+          postal_code: customerInput.postcode ?? '',
+          save_address: true,
+        }));
+      }
       setOfflineCustomer(BLANK_OFFLINE_CUSTOMER);
       setOfflineCustomerErrors({});
       setIsQuickCreateOpen(false);

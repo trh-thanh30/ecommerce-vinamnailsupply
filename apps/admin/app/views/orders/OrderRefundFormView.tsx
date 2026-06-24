@@ -294,7 +294,7 @@ export function OrderRefundFormView() {
             </CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-4">
               <SummaryItem label="Order" value={`#${order.order_code}`} />
-              <SummaryItem label="Customer" value={order.receiver_name} />
+              <SummaryItem label="Customer" value={order.receiver_name || 'Walk-in customer'} />
               <SummaryItem label="Total" value={`£${Number(order.total_amount).toFixed(2)}`} />
               <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">

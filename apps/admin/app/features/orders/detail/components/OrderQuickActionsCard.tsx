@@ -13,6 +13,7 @@ export function OrderQuickActionsCard({
   createRefundHref,
   onMarkAsShipping,
   onSendConfirmationEmail,
+  isPickup,
 }: {
   readinessIssues: string[];
   canMoveToShipping: boolean;
@@ -22,17 +23,21 @@ export function OrderQuickActionsCard({
   createRefundHref: string;
   onMarkAsShipping: () => void;
   onSendConfirmationEmail: () => void;
+  isPickup: boolean;
 }) {
   return (
     <Card className="rounded-2xl border-none bg-white shadow-xl">
       <CardContent className="flex flex-col gap-4 p-6">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-          <span className="text-sm font-semibold uppercase tracking-wider">Ready to ship?</span>
+          <span className="text-sm font-semibold uppercase tracking-wider">
+            {isPickup ? 'Ready for collection?' : 'Ready to ship?'}
+          </span>
         </div>
         <p className="text-xs font-medium text-gray-400">
-          Verify all items, customer details, and shipping address before moving this order to
-          Shipping.
+          {isPickup
+            ? 'Verify all items and payment before completing this walk-in order.'
+            : 'Verify all items, customer details, and shipping address before moving this order to Shipping.'}
         </p>
         {readinessIssues.length > 0 ? (
           <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-gray-300">
@@ -49,9 +54,13 @@ export function OrderQuickActionsCard({
         ) : null}
         <div className="flex flex-col gap-2 pt-2">
           <ConfirmDialog
-            title="Move order to Shipping?"
-            description="This will update the order status to Shipping. Confirm only after checking the items, customer information, and shipping address."
-            confirmText="Confirm Shipping"
+            title={isPickup ? 'Complete pickup?' : 'Move order to Shipping?'}
+            description={
+              isPickup
+                ? 'This marks the walk-in order as collected and complete.'
+                : 'This will update the order status to Shipping. Confirm only after checking the items, customer information, and shipping address.'
+            }
+            confirmText={isPickup ? 'Complete pickup' : 'Confirm Shipping'}
             cancelText="Cancel"
             variant="default"
             onConfirm={onMarkAsShipping}
@@ -61,7 +70,11 @@ export function OrderQuickActionsCard({
                 disabled={!canMoveToShipping || isUpdatingStatus}
               >
                 <Truck className="mr-2 h-4 w-4" />
-                {isUpdatingStatus ? 'Updating...' : 'Mark as Shipping'}
+                {isUpdatingStatus
+                  ? 'Updating...'
+                  : isPickup
+                    ? 'Complete pickup'
+                    : 'Mark as Shipping'}
               </Button>
             }
           />

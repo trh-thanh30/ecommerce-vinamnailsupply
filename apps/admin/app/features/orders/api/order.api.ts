@@ -56,23 +56,25 @@ export interface UpdateInvoiceNumberPayload {
 }
 
 export interface CreateAdminOrderPayload {
+  fulfillment_method: 'SHIPPING' | 'PICKUP';
   invoice_number?: string;
   seller_name?: string | null;
   seller_phone?: string | null;
-  customer_id: string;
+  created_at?: string;
+  customer_id?: string | null;
   address_id?: string | null;
   save_address: boolean;
-  receiver_name: string;
+  receiver_name?: string | null;
   email: string;
   receiver_phone: string;
-  shipping_address: string;
-  zip_code: string;
-  address_line1: string;
+  shipping_address?: string | null;
+  zip_code?: string | null;
+  address_line1?: string | null;
   address_line2?: string | null;
-  city: string;
+  city?: string | null;
   state?: string | null;
-  country: string;
-  postal_code: string;
+  country?: string | null;
+  postal_code?: string | null;
   payment_method?: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
   payment: {
     type: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY' | 'MIXED';
@@ -129,6 +131,14 @@ export interface UpdateOrderPaymentPayload {
   payment_method?: PaymentMethod;
   transaction_id?: string | null;
   paid_at?: string | null;
+}
+
+export interface UpdateOrderCustomerInfoPayload {
+  receiver_name?: string | null;
+  email?: string | null;
+  receiver_phone?: string | null;
+  shipping_address?: string | null;
+  zip_code?: string | null;
 }
 
 export interface AdminOrderCustomerSuggestion {
@@ -233,6 +243,17 @@ export const orderApi = {
   updatePayment: async (order_code: string, payload: UpdateOrderPaymentPayload): Promise<Order> => {
     const { data } = await http.patch<{ data: Order }>(
       `/order/admin/${order_code}/payment`,
+      payload,
+    );
+    return data.data;
+  },
+
+  updateCustomerInfo: async (
+    order_code: string,
+    payload: UpdateOrderCustomerInfoPayload,
+  ): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${order_code}/customer-info`,
       payload,
     );
     return data.data;

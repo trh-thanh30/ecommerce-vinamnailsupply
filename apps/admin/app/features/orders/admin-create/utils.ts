@@ -2,7 +2,7 @@ import type {
   AdminOrderShippingQuotePayload,
   CreateAdminOrderPayload,
 } from '@/app/features/orders/api/order.api';
-import { ApiError } from '@repo/shared';
+import { ApiError, calculateIncludedVat } from '@repo/shared';
 import type { AdminOrderCreateErrors, AdminOrderFormState, DraftItem } from './types';
 
 const REQUIRED_SHIPPING_ADDRESS_FIELDS: Array<{
@@ -27,8 +27,29 @@ export function money(value: number) {
   }).format(roundedValue);
 }
 
+export function calculateAdminOrderIncludedVat(items: DraftItem[], grandTotal: number) {
+  if (!items.length || grandTotal <= 0) return 0;
+
+  const itemRates = new Set(items.map((item) => Number(item.tax_rate || 0)));
+  const positiveRates = [...itemRates].filter((rate) => rate > 0);
+
+  if (itemRates.size !== 1 || positiveRates.length !== 1) {
+    return 0;
+  }
+
+  return calculateIncludedVat(grandTotal, positiveRates[0]);
+}
+
 export function createDraftItemKey() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function toIsoDateTime(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+
+  const date = new Date(trimmed);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 export function errorMessage(error: unknown, fallback: string) {
@@ -105,12 +126,26 @@ export function buildCreateAdminOrderPayload(
 
   return {
     ...orderFields,
+    customer_id: form.customer_id || undefined,
     invoice_number: form.invoice_number.trim().toUpperCase() || undefined,
     seller_name: form.seller_name.trim() || undefined,
     seller_phone: form.seller_phone.trim() || undefined,
-    address_id: form.address_id || undefined,
-    address_line2: form.address_line2 || undefined,
-    state: form.state || undefined,
+    created_at: toIsoDateTime(form.created_at),
+    address_id: form.fulfillment_method === 'SHIPPING' ? form.address_id || undefined : undefined,
+    receiver_name: form.receiver_name || undefined,
+    shipping_address:
+      form.fulfillment_method === 'SHIPPING' ? form.shipping_address || undefined : undefined,
+    zip_code: form.fulfillment_method === 'SHIPPING' ? form.zip_code || undefined : undefined,
+    address_line1:
+      form.fulfillment_method === 'SHIPPING' ? form.address_line1 || undefined : undefined,
+    address_line2:
+      form.fulfillment_method === 'SHIPPING' ? form.address_line2 || undefined : undefined,
+    city: form.fulfillment_method === 'SHIPPING' ? form.city || undefined : undefined,
+    state: form.fulfillment_method === 'SHIPPING' ? form.state || undefined : undefined,
+    country: form.fulfillment_method === 'SHIPPING' ? form.country || undefined : undefined,
+    postal_code: form.fulfillment_method === 'SHIPPING' ? form.postal_code || undefined : undefined,
+    save_address: form.fulfillment_method === 'SHIPPING' && form.save_address,
+    shipping_fee: form.fulfillment_method === 'PICKUP' ? 0 : form.shipping_fee,
     note: form.note || undefined,
     payment: {
       type: payment_type,

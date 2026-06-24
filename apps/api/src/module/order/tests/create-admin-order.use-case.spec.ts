@@ -1,4 +1,5 @@
 import {
+  fulfillment_method,
   Prisma,
   order_source,
   order_status,
@@ -14,6 +15,7 @@ const tx = { tx: true };
 
 function buildDto(overrides: Record<string, unknown> = {}) {
   return {
+    fulfillment_method: fulfillment_method.SHIPPING,
     customer_id: 'customer-id',
     save_address: true,
     receiver_name: 'Jane Doe',
@@ -82,11 +84,98 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
 
 function buildNotificationService() {
   return {
-    sendOrderConfirmation: jest.fn().mockResolvedValue(undefined),
+    sendAdminCreatedOrderConfirmation: jest.fn().mockResolvedValue(undefined),
   };
 }
 
 describe('CreateAdminOrderUseCase', () => {
+  it('creates an anonymous in-store pickup without customer or shipping details', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-001'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        fulfillment_method: fulfillment_method.PICKUP,
+        customer_id: null,
+        receiver_name: null,
+        receiver_phone: null,
+        shipping_address: null,
+        zip_code: null,
+        address_line1: null,
+        city: null,
+        country: null,
+        postal_code: null,
+        shipping_fee: 99,
+        payment: { type: 'CASH' },
+      }) as any,
+      actor as any,
+    );
+
+    expect(repository.findCustomerForAdminOrder).not.toHaveBeenCalled();
+    expect(repository.createAddress).not.toHaveBeenCalled();
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fulfillment_method: fulfillment_method.PICKUP,
+        customer_id: null,
+        address_id: null,
+        receiver_name: null,
+        shipping_address: null,
+      }),
+      tx,
+    );
+    const data = repository.create.mock.calls[0][0];
+    expect(data.shipping_fee.toString()).toBe('0');
+    expect(data.total_amount.toString()).toBe('230');
+  });
+
+  it('rejects cash on delivery for in-store pickup', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-002'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({
+          fulfillment_method: fulfillment_method.PICKUP,
+          customer_id: null,
+          payment: { type: 'CASH_ON_DELIVERY' },
+        }) as any,
+        actor as any,
+      ),
+    ).rejects.toThrow(
+      'Cash on delivery is not available for in-store pickup orders',
+    );
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps customer and shipping details mandatory for shipping orders', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      { generateOrderCode: jest.fn().mockResolvedValue('ORD-SHIP-001') } as any,
+      buildNotificationService() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({ customer_id: null, shipping_address: '' }) as any,
+        actor as any,
+      ),
+    ).rejects.toThrow('Shipping orders require: Customer, Shipping address');
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
   it('creates a real pending admin order with a pending payment snapshot and no inventory side effects', async () => {
     const repository = buildRepository();
     const generateOrderCodeUseCase = {
@@ -137,6 +226,8 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.shipping_fee.toString()).toBe('5');
     expect(data.total_amount.toString()).toBe('235');
     expect(data.vat_enabled).toBe(true);
+    expect(data.vat_amount.toString()).toBe('39.17');
+    expect(data.created_at).toBeUndefined();
     expect(data.items.create).toHaveLength(1);
     expect(data.items.create[0]).toEqual(
       expect.objectContaining({
@@ -152,10 +243,67 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.items.create[0].unit_price.toString()).toBe('120');
     expect(data.items.create[0].total_price.toString()).toBe('240');
     expect(data.items.create[0].tax_rate.toString()).toBe('20');
-    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
-      'order-id',
+    expect(
+      notificationService.sendAdminCreatedOrderConfirmation,
+    ).toHaveBeenCalledWith('order-id');
+    expect(
+      notificationService.sendAdminCreatedOrderConfirmation,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the provided create date when creating an admin order', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-DATE'),
+      } as any,
+      buildNotificationService() as any,
     );
-    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledTimes(1);
+    const createdAt = new Date('2026-06-01T09:30:00.000Z');
+
+    await useCase.execute(
+      buildDto({ created_at: createdAt }) as any,
+      actor as any,
+    );
+
+    expect(repository.create.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ created_at: createdAt }),
+    );
+  });
+
+  it('calculates admin order VAT from grand total including shipping', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-VAT'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        discount_amount: 0,
+        shipping_fee: 5,
+        items: [
+          {
+            product_id: 'product-id',
+            variant_id: null,
+            quantity: 1,
+            unit_price: 18,
+          },
+        ],
+      }) as any,
+      actor as any,
+    );
+
+    const data = repository.create.mock.calls[0][0];
+    expect(data.subtotal.toString()).toBe('18');
+    expect(data.shipping_fee.toString()).toBe('5');
+    expect(data.total_amount.toString()).toBe('23');
+    expect(data.vat_rate.toString()).toBe('20');
+    expect(data.vat_amount.toString()).toBe('3.84');
   });
 
   it('creates a paid cash payment for a structured single payment', async () => {
@@ -359,7 +507,7 @@ describe('CreateAdminOrderUseCase', () => {
   it('still returns the created order when confirmation email queueing fails', async () => {
     const repository = buildRepository();
     const notificationService = {
-      sendOrderConfirmation: jest
+      sendAdminCreatedOrderConfirmation: jest
         .fn()
         .mockRejectedValue(new Error('Email queue unavailable')),
     };
@@ -374,9 +522,9 @@ describe('CreateAdminOrderUseCase', () => {
     const result = await useCase.execute(buildDto() as any, actor as any);
 
     expect(result.order_code).toBe('ORD-ADMIN-001');
-    expect(notificationService.sendOrderConfirmation).toHaveBeenCalledWith(
-      'order-id',
-    );
+    expect(
+      notificationService.sendAdminCreatedOrderConfirmation,
+    ).toHaveBeenCalledWith('order-id');
     expect(repository.findAdminByCode).toHaveBeenCalledWith('ORD-ADMIN-005');
   });
 
@@ -394,7 +542,7 @@ describe('CreateAdminOrderUseCase', () => {
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(
-      missingCustomerNotificationService.sendOrderConfirmation,
+      missingCustomerNotificationService.sendAdminCreatedOrderConfirmation,
     ).not.toHaveBeenCalled();
 
     const missingProductNotificationService = buildNotificationService();
@@ -410,7 +558,7 @@ describe('CreateAdminOrderUseCase', () => {
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(
-      missingProductNotificationService.sendOrderConfirmation,
+      missingProductNotificationService.sendAdminCreatedOrderConfirmation,
     ).not.toHaveBeenCalled();
   });
 });

@@ -1,10 +1,22 @@
 import { DEFAULT_SELLER_NAME, DEFAULT_SELLER_PHONE } from '@repo/shared';
 import type { AdminOrderFormState, OfflineCustomerState } from './types';
 
+export function getCurrentDateTimeString() {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+}
+
 export const BLANK_ADMIN_ORDER_FORM: AdminOrderFormState = {
+  fulfillment_method: 'SHIPPING',
   invoice_number: '',
   seller_name: DEFAULT_SELLER_NAME,
   seller_phone: DEFAULT_SELLER_PHONE,
+  created_at: getCurrentDateTimeString(),
   customer_id: '',
   address_id: '',
   receiver_name: '',

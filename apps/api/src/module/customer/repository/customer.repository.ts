@@ -185,6 +185,12 @@ export class CustomerRepository {
     const names = dto.full_name.trim().split(/\s+/);
     const firstName = names[0] || dto.full_name.trim();
     const lastName = names.slice(1).join(' ') || '-';
+    const hasCompleteAddress = Boolean(
+      dto.address?.trim() &&
+      dto.city?.trim() &&
+      dto.country?.trim() &&
+      dto.postcode?.trim(),
+    );
 
     return this.prisma.$transaction(async (tx) => {
       const customer = await tx.customer.create({
@@ -203,24 +209,26 @@ export class CustomerRepository {
         },
       });
 
-      await tx.address.create({
-        data: {
-          customer_id: customer.id,
-          email: dto.email || null,
-          receiver_name: dto.full_name,
-          first_name: firstName,
-          last_name: lastName,
-          phone: dto.phone || '',
-          address_line1: dto.address,
-          address_line2: dto.address_line2?.trim() || null,
-          city: dto.city.trim(),
-          state: dto.state?.trim() || null,
-          postal_code: dto.postcode,
-          country: dto.country.trim(),
-          note: dto.shipping_address?.trim() || null,
-          is_default: true,
-        },
-      });
+      if (hasCompleteAddress) {
+        await tx.address.create({
+          data: {
+            customer_id: customer.id,
+            email: dto.email || null,
+            receiver_name: dto.full_name,
+            first_name: firstName,
+            last_name: lastName,
+            phone: dto.phone || '',
+            address_line1: dto.address!.trim(),
+            address_line2: dto.address_line2?.trim() || null,
+            city: dto.city!.trim(),
+            state: dto.state?.trim() || null,
+            postal_code: dto.postcode!.trim(),
+            country: dto.country!.trim(),
+            note: dto.shipping_address?.trim() || null,
+            is_default: true,
+          },
+        });
+      }
 
       return customer;
     });

@@ -19,14 +19,17 @@ export function getInvoiceCustomerInfo({
     [order.address?.first_name, order.address?.last_name]
       .filter(Boolean)
       .join(' ') ||
-    order.customer.user?.full_name ||
-    order.customer.username;
+    order.customer?.user?.full_name ||
+    order.customer?.username ||
+    'Walk-in customer';
   const phone = order.receiver_phone || order.address?.phone || '';
   const address =
-    order.shipping_address ||
-    [order.address?.address_line1, order.address?.city, order.zip_code]
-      .filter(Boolean)
-      .join(', ');
+    order.fulfillment_method === 'PICKUP'
+      ? 'In-store pickup'
+      : order.shipping_address ||
+        [order.address?.address_line1, order.address?.city, order.zip_code]
+          .filter(Boolean)
+          .join(', ');
   const email = order.email || order.customer?.email || '';
 
   return { customerName, phone, address, email };

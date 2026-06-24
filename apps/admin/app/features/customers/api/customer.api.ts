@@ -121,12 +121,12 @@ export interface CreateOfflineCustomerPayload {
   email?: string;
   full_name: string;
   phone?: string;
-  address: string;
+  address?: string;
   address_line2?: string;
-  city: string;
+  city?: string;
   state?: string;
-  country: string;
-  postcode: string;
+  country?: string;
+  postcode?: string;
   shipping_address?: string;
   customer_tier?: CustomerTier;
 }
