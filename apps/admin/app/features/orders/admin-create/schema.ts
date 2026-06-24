@@ -109,6 +109,13 @@ export const createAdminOrderSchema = z
         'Invoice number may only contain letters, numbers, hyphens, underscores, and slashes',
       )
       .optional(),
+    seller_name: z.string().trim().max(100, 'Seller name is too long').optional().or(z.literal('')),
+    seller_phone: z
+      .string()
+      .trim()
+      .max(40, 'Seller phone is too long')
+      .optional()
+      .or(z.literal('')),
     created_at: z
       .string()
       .trim()

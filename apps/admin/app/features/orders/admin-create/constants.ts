@@ -1,3 +1,4 @@
+import { DEFAULT_SELLER_NAME, DEFAULT_SELLER_PHONE } from '@repo/shared';
 import type { AdminOrderFormState, OfflineCustomerState } from './types';
 
 export function getCurrentDateTimeString() {
@@ -13,6 +14,8 @@ export function getCurrentDateTimeString() {
 export const BLANK_ADMIN_ORDER_FORM: AdminOrderFormState = {
   fulfillment_method: 'SHIPPING',
   invoice_number: '',
+  seller_name: DEFAULT_SELLER_NAME,
+  seller_phone: DEFAULT_SELLER_PHONE,
   created_at: getCurrentDateTimeString(),
   customer_id: '',
   address_id: '',

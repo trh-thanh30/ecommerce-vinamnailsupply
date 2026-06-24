@@ -8,6 +8,7 @@ import {
   getInvoicePaymentSummary,
   getInvoiceVatLine,
   getInvoiceCustomerInfo,
+  getInvoiceSellerInfo,
   getPaymentBreakdownTextLines,
   renderPaymentBreakdownHtml,
   truncate,
@@ -25,23 +26,34 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
 
   renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
-    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { customerName, phone, address, email } = getInvoiceCustomerInfo({
+      order,
+    });
+    const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
     const paymentSummary = getInvoicePaymentSummary({ order });
     const lines: string[] = [
       setting.brand_name,
+      `Seller By: ${sellerName}`,
+      `Phone: ${sellerPhone}`,
       `Address: ${setting.business_address}`,
       setting.contact_email ? `Email: ${setting.contact_email}` : '',
       setting.invoice_title,
       `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
       `${setting.invoice_date_label}: ${createdAt}`,
       '',
-      `${setting.customer_label}: ${customerName}`,
-      `Phone: ${phone}`,
-      `Address: ${address}`,
+      setting.customer_label,
+      `Name: ${customerName}`,
+    ];
+
+    if (phone) lines.push(`Phone: ${phone}`);
+    if (email) lines.push(`Email: ${email}`);
+    if (address) lines.push(`Address: ${address}`);
+
+    lines.push(
       '--------------------------------------------------------',
       `${setting.products_label}/${setting.price_label}           ${setting.quantity_label}       ${setting.amount_label}`,
-    ].filter(Boolean);
+    );
 
     order.items.forEach((item) => {
       lines.push(truncate(item.name, 54));
@@ -89,7 +101,10 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
 
   renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
-    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { customerName, phone, address, email } = getInvoiceCustomerInfo({
+      order,
+    });
+    const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
     const paymentSummary = getInvoicePaymentSummary({ order });
     const { primary, secondary } = resolveTemplateColors(setting, this.key);
@@ -174,6 +189,8 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
             <section class="header">
               ${logoHtml}
               <div class="brand">${escapeHtml(setting.brand_name)}</div>
+              <div>Seller By: ${escapeHtml(sellerName)}</div>
+              <div>Phone: ${escapeHtml(sellerPhone)}</div>
               <div>Address: ${escapeHtml(setting.business_address)}</div>
               <div>Email: ${escapeHtml(setting.contact_email)}</div>
               <div class="title">${escapeHtml(setting.invoice_title)}</div>
@@ -182,9 +199,11 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
             </section>
 
             <section class="customer">
-              <div>${escapeHtml(setting.customer_label)}: ${escapeHtml(customerName)}</div>
-              <div>Phone: ${escapeHtml(phone)}</div>
-              <div>Address: ${escapeHtml(address)}</div>
+              <div>${escapeHtml(setting.customer_label)}</div>
+              <div>Name: ${escapeHtml(customerName)}</div>
+              ${phone ? `<div>Phone: ${escapeHtml(phone)}</div>` : ''}
+              ${email ? `<div>Email: ${escapeHtml(email)}</div>` : ''}
+              ${address ? `<div>Address: ${escapeHtml(address)}</div>` : ''}
             </section>
 
             <table>

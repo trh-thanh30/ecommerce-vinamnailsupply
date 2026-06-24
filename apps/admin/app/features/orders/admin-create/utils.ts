@@ -128,6 +128,8 @@ export function buildCreateAdminOrderPayload(
     ...orderFields,
     customer_id: form.customer_id || undefined,
     invoice_number: form.invoice_number.trim().toUpperCase() || undefined,
+    seller_name: form.seller_name.trim() || undefined,
+    seller_phone: form.seller_phone.trim() || undefined,
     created_at: toIsoDateTime(form.created_at),
     address_id: form.fulfillment_method === 'SHIPPING' ? form.address_id || undefined : undefined,
     receiver_name: form.receiver_name || undefined,

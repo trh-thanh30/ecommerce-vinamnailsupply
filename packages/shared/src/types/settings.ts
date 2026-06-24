@@ -115,7 +115,7 @@ export const DEFAULT_INVOICE_SETTING_VALUES = {
   sold_by_label: 'Sold by',
   template_colors: DEFAULT_TEMPLATE_COLORS,
   font_family: 'Arial',
-  show_sku: true,
+  show_sku: false,
   show_payment_status: true,
 } satisfies Omit<InvoiceSetting, 'id' | 'created_at' | 'updated_at'>;
 

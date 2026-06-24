@@ -88,6 +88,16 @@ export class CreateAdminOrderDto {
   invoice_number?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  seller_name?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  seller_phone?: string | null;
+
+  @IsOptional()
   @Type(() => Date)
   @IsDate()
   created_at?: Date;

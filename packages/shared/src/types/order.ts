@@ -134,6 +134,8 @@ export interface Order {
   id: string;
   order_code: string;
   invoice_number: string;
+  seller_name?: string | null;
+  seller_phone?: string | null;
   user_id?: string | null;
   address_id?: string | null;
   coupon_id?: string | null;

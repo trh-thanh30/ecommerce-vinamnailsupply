@@ -58,6 +58,8 @@ export interface UpdateInvoiceNumberPayload {
 export interface CreateAdminOrderPayload {
   fulfillment_method: 'SHIPPING' | 'PICKUP';
   invoice_number?: string;
+  seller_name?: string | null;
+  seller_phone?: string | null;
   created_at?: string;
   customer_id?: string | null;
   address_id?: string | null;
