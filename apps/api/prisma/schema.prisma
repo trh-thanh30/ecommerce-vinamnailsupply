@@ -869,7 +869,7 @@ model InvoiceSetting {
   /// Per-template color palettes: { default: {primary,secondary,accent}, modern: {...}, receipt: {...} }
   template_colors      Json     @default("{\"default\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"modern\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"},\"receipt\":{\"primary\":\"#111827\",\"secondary\":\"#6b7280\",\"accent\":\"#f3f4f6\"}}")
   font_family          String   @default("Arial")
-  show_sku             Boolean  @default(true)
+  show_sku             Boolean  @default(false)
   show_payment_status  Boolean  @default(true)
   created_at           DateTime @default(now())
   updated_at           DateTime @updatedAt
