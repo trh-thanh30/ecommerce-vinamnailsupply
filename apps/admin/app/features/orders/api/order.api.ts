@@ -57,6 +57,8 @@ export interface UpdateInvoiceNumberPayload {
 
 export interface CreateAdminOrderPayload {
   invoice_number?: string;
+  seller_name?: string | null;
+  seller_phone?: string | null;
   customer_id: string;
   address_id?: string | null;
   save_address: boolean;

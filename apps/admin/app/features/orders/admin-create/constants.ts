@@ -1,7 +1,10 @@
+import { DEFAULT_SELLER_NAME, DEFAULT_SELLER_PHONE } from '@repo/shared';
 import type { AdminOrderFormState, OfflineCustomerState } from './types';
 
 export const BLANK_ADMIN_ORDER_FORM: AdminOrderFormState = {
   invoice_number: '',
+  seller_name: DEFAULT_SELLER_NAME,
+  seller_phone: DEFAULT_SELLER_PHONE,
   customer_id: '',
   address_id: '',
   receiver_name: '',

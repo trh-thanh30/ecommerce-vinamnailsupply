@@ -589,6 +589,12 @@ model Order {
   /// Mã chứng từ hiển thị trên invoice; độc lập với mã đơn hàng.
   invoice_number String @unique
 
+  /// Tên người bán hàng cho đơn này
+  seller_name String?
+
+  /// Số điện thoại người bán hàng cho đơn này
+  seller_phone String?
+
   /// ID khách hàng
   customer_id String @db.Uuid
 

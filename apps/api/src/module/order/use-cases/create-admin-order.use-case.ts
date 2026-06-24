@@ -130,6 +130,8 @@ export class CreateAdminOrderUseCase {
           {
             order_code: orderCode,
             invoice_number: invoiceNumber,
+            seller_name: dto.seller_name?.trim() || null,
+            seller_phone: dto.seller_phone?.trim() || null,
             customer_id: dto.customer_id,
             address_id: addressId,
             coupon_id: null,

@@ -106,6 +106,8 @@ export function buildCreateAdminOrderPayload(
   return {
     ...orderFields,
     invoice_number: form.invoice_number.trim().toUpperCase() || undefined,
+    seller_name: form.seller_name.trim() || undefined,
+    seller_phone: form.seller_phone.trim() || undefined,
     address_id: form.address_id || undefined,
     address_line2: form.address_line2 || undefined,
     state: form.state || undefined,
