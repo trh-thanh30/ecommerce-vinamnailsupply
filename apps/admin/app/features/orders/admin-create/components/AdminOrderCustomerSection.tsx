@@ -122,61 +122,63 @@ export function AdminOrderCustomerSection({
               )}
             </div>
 
-            <div className=" border-t pt-4">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold">Shipping address</h3>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  disabled={isCustomerHydrating}
-                  onClick={() => setIsShippingDialogOpen(true)}
-                >
-                  <Pencil className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </div>
-              {isCustomerHydrating ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-5/6" />
-                  <Skeleton className="h-4 w-1/3" />
-                  <div className="mt-3 rounded-md border border-muted bg-muted/30 p-3">
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="mt-2 h-3 w-4/5" />
-                  </div>
+            {form.fulfillment_method === 'SHIPPING' && (
+              <div className="border-t pt-4">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-semibold">Shipping address</h3>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    disabled={isCustomerHydrating}
+                    onClick={() => setIsShippingDialogOpen(true)}
+                  >
+                    <Pencil className="h-4 w-4 text-muted-foreground" />
+                  </Button>
                 </div>
-              ) : (
-                <>
-                  <p className="whitespace-pre-line text-sm">{form.shipping_address || '-'}</p>
-                  <p className="mt-1 text-sm">{form.country || '-'}</p>
-                </>
-              )}
-              {!isCustomerHydrating && missingShippingAddressFields.length ? (
-                <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-900">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div>
-                        <p className="text-sm font-semibold">Shipping address needs attention</p>
-                        <p className="mt-1 text-xs text-amber-800">
-                          Missing: {missingShippingAddressFields.join(', ')}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-8 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
-                        onClick={() => setIsShippingDialogOpen(true)}
-                      >
-                        Complete address
-                      </Button>
+                {isCustomerHydrating ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                    <Skeleton className="h-4 w-1/3" />
+                    <div className="mt-3 rounded-md border border-muted bg-muted/30 p-3">
+                      <Skeleton className="h-4 w-2/3" />
+                      <Skeleton className="mt-2 h-3 w-4/5" />
                     </div>
                   </div>
-                </div>
-              ) : null}
-            </div>
+                ) : (
+                  <>
+                    <p className="whitespace-pre-line text-sm">{form.shipping_address || '-'}</p>
+                    <p className="mt-1 text-sm">{form.country || '-'}</p>
+                  </>
+                )}
+                {!isCustomerHydrating && missingShippingAddressFields.length ? (
+                  <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div>
+                          <p className="text-sm font-semibold">Shipping address needs attention</p>
+                          <p className="mt-1 text-xs text-amber-800">
+                            Missing: {missingShippingAddressFields.join(', ')}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                          onClick={() => setIsShippingDialogOpen(true)}
+                        >
+                          Complete address
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            )}
 
             <EditCustomerContactDialog
               controller={controller}

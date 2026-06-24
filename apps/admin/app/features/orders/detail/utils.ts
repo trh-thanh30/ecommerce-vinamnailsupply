@@ -24,8 +24,10 @@ export function getOrderReadinessIssues({
   const hasShippingAddress = Boolean(order.shipping_address && order.zip_code);
 
   return [
-    !['CONFIRMED', 'PROCESSING'].includes(order.status) &&
-      'Order must be Confirmed or Processing before Shipping.',
+    order.status !== 'PROCESSING' &&
+      (isPickup
+        ? 'Order must be prepared before pickup can be completed.'
+        : 'Order must be in preparation before Shipping.'),
     order.refund_status === 'REFUNDED' && 'Fully refunded orders cannot be shipped.',
     !hasOrderItems && 'Order has no items.',
     !isPickup && !hasCustomerInfo && 'Customer name or phone is missing.',
@@ -42,7 +44,7 @@ export function canMoveOrderToShipping({
   paymentReady: boolean;
 }) {
   return (
-    ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
+    order.status === 'PROCESSING' &&
     order.refund_status !== 'REFUNDED' &&
     Boolean(order.items?.length) &&
     (order.fulfillment_method === 'PICKUP' ||
@@ -125,7 +127,7 @@ export function buildOrderActivities({
     });
   }
 
-  if (order.shipped_at) {
+  if (order.shipped_at && order.fulfillment_method !== 'PICKUP') {
     activities.push({
       key: 'shipping',
       title: 'Order moved to shipping',
@@ -135,7 +137,17 @@ export function buildOrderActivities({
     });
   }
 
-  if (order.delivered_at) {
+  if (order.delivered_at && order.fulfillment_method === 'PICKUP') {
+    activities.push({
+      key: 'picked_up',
+      title: 'Order picked up',
+      description: 'The customer collected this order in store.',
+      timestamp: order.delivered_at,
+      tone: 'success',
+    });
+  }
+
+  if (order.delivered_at && order.fulfillment_method !== 'PICKUP') {
     activities.push({
       key: 'delivered',
       title: 'Order delivered',

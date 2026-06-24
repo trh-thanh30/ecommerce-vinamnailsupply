@@ -131,10 +131,15 @@ export function assertPaymentReadyForFulfillment(
   payments: PaymentSummaryInput[],
   orderTotal: unknown,
 ) {
-  if (
-    nextStatus !== order_status.SHIPPING &&
-    nextStatus !== order_status.DELIVERED
-  ) {
+  // Apply payment guard for any fulfillment final step:
+  // - SHIPPING flow: PROCESSING → SHIPPING
+  // - PICKUP flow:   PROCESSING → DELIVERED (skips SHIPPING)
+  // - SHIPPING flow: SHIPPING → DELIVERED
+  const isFulfillmentFinalStep =
+    nextStatus === order_status.SHIPPING ||
+    nextStatus === order_status.DELIVERED;
+
+  if (!isFulfillmentFinalStep) {
     return;
   }
 
@@ -149,7 +154,7 @@ export function assertPaymentReadyForFulfillment(
   }
 
   throw new BadRequestError(
-    'Structured payments must equal the order total before the order can be shipped',
+    'Structured payments must equal the order total before the order can be fulfilled',
   );
 }
 

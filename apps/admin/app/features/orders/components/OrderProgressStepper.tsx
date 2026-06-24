@@ -11,7 +11,7 @@ interface Step {
   getTimestamp: (timestamps: OrderProgressTimestamps) => string | null | undefined;
 }
 
-const STEPS: Step[] = [
+const STEPS_SHIPPING: Step[] = [
   { label: 'Placed', statuses: ['PENDING'], getTimestamp: (timestamps) => timestamps.createdAt },
   {
     label: 'Confirmed',
@@ -31,12 +31,39 @@ const STEPS: Step[] = [
   },
 ];
 
-function getStepIndex(status: OrderStatus): number {
+const STEPS_PICKUP: Step[] = [
+  { label: 'Placed', statuses: ['PENDING'], getTimestamp: (timestamps) => timestamps.createdAt },
+  {
+    label: 'Confirmed',
+    statuses: ['CONFIRMED'],
+    getTimestamp: (timestamps) => timestamps.confirmedAt,
+  },
+  {
+    label: 'Preparing',
+    statuses: ['PROCESSING'],
+    getTimestamp: (timestamps) => timestamps.updatedAt,
+  },
+  {
+    label: 'Picked Up',
+    statuses: ['DELIVERED'],
+    getTimestamp: (timestamps) => timestamps.deliveredAt,
+  },
+];
+
+function getStepIndexShipping(status: OrderStatus): number {
   if (status === 'PENDING') return 0;
   if (status === 'CONFIRMED' || status === 'PROCESSING') return 1;
   if (status === 'SHIPPING') return 2;
   if (status === 'DELIVERED') return 4; // jump to last (Completed)
   return -1; // CANCELLED / REFUNDED
+}
+
+function getStepIndexPickup(status: OrderStatus): number {
+  if (status === 'PENDING') return 0;
+  if (status === 'CONFIRMED') return 1;
+  if (status === 'PROCESSING') return 2;
+  if (status === 'DELIVERED') return 3;
+  return -1;
 }
 
 interface OrderProgressTimestamps {
@@ -49,6 +76,7 @@ interface OrderProgressTimestamps {
 
 interface OrderProgressStepperProps {
   status: OrderStatus;
+  fulfillmentMethod?: 'SHIPPING' | 'PICKUP';
   createdAt: string;
   confirmedAt?: string | null;
   shippedAt?: string | null;
@@ -59,6 +87,7 @@ interface OrderProgressStepperProps {
 
 export function OrderProgressStepper({
   status,
+  fulfillmentMethod = 'SHIPPING',
   createdAt,
   confirmedAt,
   shippedAt,
@@ -66,11 +95,13 @@ export function OrderProgressStepper({
   updatedAt,
   className,
 }: OrderProgressStepperProps) {
+  const isPickup = fulfillmentMethod === 'PICKUP';
+  const STEPS = isPickup ? STEPS_PICKUP : STEPS_SHIPPING;
+  const currentStep = isPickup ? getStepIndexPickup(status) : getStepIndexShipping(status);
   const isCancelled =
     (status as string) === 'CANCELLED' ||
     (status as string) === 'REFUNDED' ||
     (status as string) === 'PARTIALLY_REFUNDED';
-  const currentStep = getStepIndex(status);
   const timestamps = {
     createdAt,
     confirmedAt,

@@ -12,7 +12,7 @@ import { OrderItemsCard } from '@/app/features/orders/detail/components/OrderIte
 import { OrderPaymentCard } from '@/app/features/orders/detail/components/OrderPaymentCard';
 import { OrderQuickActionsCard } from '@/app/features/orders/detail/components/OrderQuickActionsCard';
 import { OrderRefundHistoryCard } from '@/app/features/orders/detail/components/OrderRefundHistoryCard';
-import { NEXT_STATUS_ACTION } from '@/app/features/orders/detail/constants';
+import { getNextStatusAction } from '@/app/features/orders/detail/constants';
 import { useOrderDetailActions } from '@/app/features/orders/detail/use-order-detail-actions';
 import { useOrderDetailState } from '@/app/features/orders/detail/use-order-detail-state';
 
@@ -38,14 +38,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
 
   const order = state.order;
   const isPickup = order.fulfillment_method === 'PICKUP';
-  const nextStatusAction =
-    isPickup && order.status === 'PROCESSING'
-      ? {
-          status: 'DELIVERED' as const,
-          label: 'Complete pickup',
-          description: 'Mark this in-store order as collected and complete.',
-        }
-      : NEXT_STATUS_ACTION[order.status];
+  const nextStatusAction = getNextStatusAction(order.status, isPickup ? 'PICKUP' : 'SHIPPING');
   const requiresFulfillmentReadiness =
     nextStatusAction?.status === 'SHIPPING' ||
     (isPickup && nextStatusAction?.status === 'DELIVERED');
@@ -88,6 +81,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
 
       <OrderProgressStepper
         status={order.status}
+        fulfillmentMethod={isPickup ? 'PICKUP' : 'SHIPPING'}
         createdAt={String(order.created_at)}
         confirmedAt={order.confirmed_at ? String(order.confirmed_at) : null}
         shippedAt={order.shipped_at ? String(order.shipped_at) : null}
