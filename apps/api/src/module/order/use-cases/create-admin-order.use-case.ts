@@ -214,7 +214,7 @@ export class CreateAdminOrderUseCase {
     try {
       await this.orderNotificationService.sendAdminCreatedOrderConfirmation(
         createdOrderId,
-        { stripePaymentLinkUrl },
+        ...(stripePaymentLinkUrl ? [{ stripePaymentLinkUrl }] : []),
       );
     } catch (error) {
       this.logger.warn(
