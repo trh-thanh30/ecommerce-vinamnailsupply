@@ -14,7 +14,6 @@ import {
   useAdminOrderProductSuggestions,
   useCalculateAdminOrderShipping,
   useCreateAdminOrder,
-  useCreateAdminOrderPaymentLink,
 } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
@@ -70,12 +69,31 @@ function formatOfflineShippingAddress(customer: {
   );
 }
 
+function buildAutoShippingQuoteSignature(form: AdminOrderFormState, items: DraftItem[]) {
+  return JSON.stringify({
+    customer_id: form.customer_id,
+    address_id: form.address_id,
+    address_line1: form.address_line1,
+    address_line2: form.address_line2,
+    city: form.city,
+    state: form.state,
+    country: form.country,
+    postal_code: form.postal_code,
+    shipping_address: form.shipping_address,
+    items: items.map((item) => ({
+      product_id: item.product_id,
+      variant_id: item.variant_id,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+    })),
+  });
+}
+
 export function useAdminOrderCreateForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const toast = useToast();
   const createOrder = useCreateAdminOrder();
-  const createPaymentLink = useCreateAdminOrderPaymentLink();
   const calculateShippingQuote = useCalculateAdminOrderShipping();
   const [form, setForm] = useState<AdminOrderFormState>(() => ({
     ...BLANK_ADMIN_ORDER_FORM,
@@ -107,6 +125,7 @@ export function useAdminOrderCreateForm() {
     staleTime: 0,
   });
   const autoAppliedAddressCustomerRef = useRef<string | null>(null);
+  const autoShippingQuoteSignatureRef = useRef<string | null>(null);
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0),
     [items],
@@ -318,6 +337,55 @@ export function useAdminOrderCreateForm() {
     }
   }, [customerDetail.data, form.customer_id]);
 
+  useEffect(() => {
+    if (
+      form.fulfillment_method !== 'SHIPPING' ||
+      !form.customer_id ||
+      !items.length ||
+      shippingFeeSource === 'manual' ||
+      calculateShippingQuote.isPending
+    ) {
+      return;
+    }
+
+    const missingFields = getMissingShippingAddressFields(form).filter(
+      (field) => field !== 'Shipping details',
+    );
+
+    if (missingFields.length > 0) {
+      return;
+    }
+
+    const signature = buildAutoShippingQuoteSignature(form, items);
+
+    if (autoShippingQuoteSignatureRef.current === signature) {
+      return;
+    }
+
+    autoShippingQuoteSignatureRef.current = signature;
+
+    void calculateShippingQuote
+      .mutateAsync(buildAdminOrderShippingQuotePayload(form, items))
+      .then((quote) => {
+        if (autoShippingQuoteSignatureRef.current !== signature) {
+          return;
+        }
+
+        setShippingQuote(quote);
+        setShippingFeeSource('calculated');
+        setForm((current) =>
+          current.fulfillment_method === 'SHIPPING'
+            ? { ...current, shipping_fee: quote.shipping_fee }
+            : current,
+        );
+      })
+      .catch((error) => {
+        if (autoShippingQuoteSignatureRef.current === signature) {
+          toast.error(errorMessage(error, 'Failed to calculate shipping'));
+        }
+      });
+  }, [calculateShippingQuote, form, items, shippingFeeSource, toast]);
+
   const addProduct = (product: AdminOrderProductSuggestion) => {
     setItems((current) => {
       const existingIndex = current.findIndex(
@@ -484,20 +552,16 @@ export function useAdminOrderCreateForm() {
     try {
       const order = await createOrder.mutateAsync(payload);
       if (payload.payment.type === 'STRIPE') {
-        try {
-          const paymentLink = await createPaymentLink.mutateAsync(order.order_code);
-          if (paymentLink.payment_link_url && navigator.clipboard) {
-            try {
-              await navigator.clipboard.writeText(paymentLink.payment_link_url);
-              toast.success('Admin order created and Stripe payment link copied');
-            } catch {
-              toast.success('Admin order created and Stripe payment link generated');
-            }
-          } else {
+        const paymentLinkUrl = order.payments?.[0]?.payment_link_url;
+        if (paymentLinkUrl && navigator.clipboard) {
+          try {
+            await navigator.clipboard.writeText(paymentLinkUrl);
+            toast.success('Admin order created and Stripe payment link copied');
+          } catch {
             toast.success('Admin order created and Stripe payment link generated');
           }
-        } catch {
-          toast.error('Admin order created, but failed to generate Stripe payment link');
+        } else {
+          toast.success('Admin order created and Stripe payment link generated');
         }
       } else {
         toast.success('Admin order created');
@@ -531,7 +595,7 @@ export function useAdminOrderCreateForm() {
     isCustomerHydrating,
     subtotal,
     grandTotal,
-    isSubmitting: createOrder.isPending || createPaymentLink.isPending,
+    isSubmitting: createOrder.isPending,
     isCalculatingShipping: calculateShippingQuote.isPending,
     shippingQuote,
     shippingFeeSource,

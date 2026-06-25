@@ -10,8 +10,27 @@ import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Label } from '@repo/ui/label';
 import { NumericInput } from '@repo/ui/numeric-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Calculator, Loader2, ShoppingBag, Truck } from 'lucide-react';
+import {
+  Banknote,
+  Calculator,
+  CreditCard,
+  Landmark,
+  Link2,
+  Loader2,
+  Shuffle,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react';
 import { SummaryLine } from './form-controls';
+
+const paymentMethodIcons = {
+  CASH: Banknote,
+  CARD: CreditCard,
+  BANK_TRANSFER: Landmark,
+  STRIPE: Link2,
+  MIXED: Shuffle,
+  CASH_ON_DELIVERY: Truck,
+} as const;
 
 export function AdminOrderShippingAddressSection({
   controller,
@@ -119,11 +138,18 @@ export function AdminOrderShippingAddressSection({
                   {PAYMENT_METHOD_OPTIONS.filter(
                     (option) =>
                       form.fulfillment_method === 'SHIPPING' || option.value !== 'CASH_ON_DELIVERY',
-                  ).map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
+                  ).map((option) => {
+                    const Icon = paymentMethodIcons[option.value];
+
+                    return (
+                      <SelectItem key={option.value} value={option.value}>
+                        <span className="flex items-center gap-2">
+                          <Icon className="h-4 w-4 text-muted-foreground" />
+                          <span>{option.label}</span>
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>

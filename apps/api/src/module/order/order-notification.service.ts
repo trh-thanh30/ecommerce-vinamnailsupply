@@ -114,7 +114,10 @@ export class OrderNotificationService {
    * - KHÔNG gửi mail thông báo đến admin (tránh spam khi tạo đơn hàng loạt).
    * - Vẫn tạo in-app notification cho customer (nếu có user).
    */
-  async sendAdminCreatedOrderConfirmation(orderId: string) {
+  async sendAdminCreatedOrderConfirmation(
+    orderId: string,
+    options?: { stripePaymentLinkUrl?: string | null },
+  ) {
     const order = await this.findOrderForNotification(orderId);
 
     if (!order) {
@@ -148,10 +151,12 @@ export class OrderNotificationService {
         to: recipientEmail,
         template: 'order-confirmation',
         context: {
-          ...this.buildOrderEmailContext(order),
+          ...this.buildOrderEmailContext(order, options),
           subject: `Order ${order.order_code} confirmation`,
         },
-        idempotencyKey: `order-confirmation:${order.id}`,
+        idempotencyKey: options?.stripePaymentLinkUrl
+          ? `order-confirmation:${order.id}:stripe-link`
+          : `order-confirmation:${order.id}`,
       })
       .catch((error) => {
         this.logger.warn(
@@ -454,10 +459,18 @@ export class OrderNotificationService {
     );
   }
 
-  private buildOrderEmailContext(order: OrderForNotification) {
+  private buildOrderEmailContext(
+    order: OrderForNotification,
+    options?: { stripePaymentLinkUrl?: string | null },
+  ) {
     const paymentSummary = summarizePayments(
       order.payments,
       order.total_amount,
+    );
+    const stripePayment = order.payments.find(
+      (payment) =>
+        payment.payment_method === payment_method.STRIPE &&
+        payment.payment_link_url,
     );
     const subtotal = Number(order.subtotal);
     const discountAmount = Number(order.discount_amount);
@@ -465,6 +478,8 @@ export class OrderNotificationService {
     const totalAmount = Number(order.total_amount);
     const vatAmount = Number(order.vat_amount ?? 0);
     const showVatLine = Boolean(order.vat_enabled) && vatAmount > 0;
+    const stripePaymentLinkUrl =
+      options?.stripePaymentLinkUrl ?? stripePayment?.payment_link_url ?? null;
 
     return {
       orderCode: order.order_code,
@@ -475,6 +490,8 @@ export class OrderNotificationService {
         method: this.formatPaymentMethod(allocation.method),
         amount: allocation.amount.toFixed(2),
       })),
+      hasStripePaymentLink: Boolean(stripePaymentLinkUrl),
+      stripePaymentLinkUrl,
       showPaymentBreakdown: paymentSummary.isMixed,
       invoiceDownloadUrl: this.orderInvoiceService.buildDownloadUrl(
         order.id,
@@ -544,7 +561,7 @@ export class OrderNotificationService {
     }
 
     if (method === payment_method.STRIPE) {
-      return 'Card';
+      return 'Stripe payment link';
     }
 
     if (method === payment_method.CARD) {

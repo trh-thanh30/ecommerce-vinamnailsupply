@@ -24,6 +24,7 @@ import {
 import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
+import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 
 type AdminOrderProduct = Awaited<
@@ -38,6 +39,7 @@ export class CreateAdminOrderUseCase {
     private readonly orderRepository: OrderRepository,
     private readonly generateOrderCodeUseCase: GenerateOrderCodeUseCase,
     private readonly orderNotificationService: OrderNotificationService,
+    private readonly createAdminOrderPaymentLinkUseCase: CreateAdminOrderPaymentLinkUseCase,
   ) {}
 
   async execute(dto: CreateAdminOrderDto, actor: User) {
@@ -192,9 +194,27 @@ export class CreateAdminOrderUseCase {
       throw error;
     }
 
+    let stripePaymentLinkUrl: string | null = null;
+
+    if (dto.payment?.type === AdminOrderPaymentType.STRIPE) {
+      try {
+        const paymentLink =
+          await this.createAdminOrderPaymentLinkUseCase.execute(orderCode);
+
+        stripePaymentLinkUrl = paymentLink.payment_link_url ?? null;
+      } catch (error) {
+        this.logger.warn(
+          `Admin order Stripe payment link failed for ${createdOrderId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
     try {
       await this.orderNotificationService.sendAdminCreatedOrderConfirmation(
         createdOrderId,
+        { stripePaymentLinkUrl },
       );
     } catch (error) {
       this.logger.warn(

@@ -127,6 +127,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
     let itemLines: Stripe.Checkout.SessionCreateParams.LineItem[] =
       order.items.map((item, index) => {
         const lineTotalPence = this.toPence(item.total_price);
+        const imageUrl = this.getStripeCheckoutImageUrl(item.image_url);
         const discountShare =
           subtotalPence > 0
             ? index === order.items.length - 1
@@ -154,7 +155,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
             product_data: {
               name: `${item.name} x ${item.quantity}`,
               description: descriptionParts.join(' | ') || undefined,
-              images: item.image_url ? [item.image_url] : undefined,
+              images: imageUrl ? [imageUrl] : undefined,
             },
           },
         } satisfies Stripe.Checkout.SessionCreateParams.LineItem;
@@ -213,6 +214,32 @@ export class CreateAdminOrderPaymentLinkUseCase {
     }
 
     return itemLines;
+  }
+
+  private getStripeCheckoutImageUrl(imageUrl: string | null | undefined) {
+    const trimmed = imageUrl?.trim();
+
+    if (!trimmed) {
+      return undefined;
+    }
+
+    try {
+      const parsedUrl = new URL(trimmed);
+      const hostname = parsedUrl.hostname.toLowerCase();
+      const isLocalhost =
+        hostname === 'localhost' ||
+        hostname === '127.0.0.1' ||
+        hostname === '::1' ||
+        hostname.endsWith('.localhost');
+
+      if (parsedUrl.protocol !== 'https:' || isLocalhost) {
+        return undefined;
+      }
+
+      return trimmed;
+    } catch {
+      return undefined;
+    }
   }
 
   private toPence(value: unknown) {

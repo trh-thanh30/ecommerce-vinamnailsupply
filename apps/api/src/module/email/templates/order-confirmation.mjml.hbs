@@ -154,6 +154,15 @@
     </mj-section>
     <mj-section background-color='#ffffff' padding='30px 24px 40px'>
       <mj-column>
+        {{#if stripePaymentLinkUrl}}<mj-button
+            href='{{stripePaymentLinkUrl}}'
+            background-color='#635bff'
+            color='#ffffff'
+            font-size='18px'
+            font-weight='700'
+            border-radius='3px'
+            padding='0 0 12px'
+          >Pay securely with Stripe</mj-button>{{/if}}
         <mj-button
           href='#'
           background-color='#fb2f9a'
