@@ -110,8 +110,11 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             canMarkPaymentPending={state.canMarkPaymentPending}
             canMarkPaymentFailed={state.canMarkPaymentFailed}
             isUpdatingPayment={actions.isUpdatingPayment}
+            isCreatingPaymentLink={actions.isCreatingPaymentLink}
             onOpenConfirmPayment={() => actions.setConfirmPaymentOpen(true)}
             onPaymentStatusChange={actions.handlePaymentStatusChange}
+            onCreatePaymentLink={actions.handleCreatePaymentLink}
+            onCopyPaymentLink={actions.handleCopyPaymentLink}
           />
 
           <OrderRefundHistoryCard refunds={state.refunds} />

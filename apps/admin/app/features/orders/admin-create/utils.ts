@@ -163,6 +163,7 @@ export const PAYMENT_METHOD_OPTIONS = [
   { value: 'CASH', label: 'Cash' },
   { value: 'CARD', label: 'Card' },
   { value: 'BANK_TRANSFER', label: 'Bank transfer' },
+  { value: 'STRIPE', label: 'Stripe payment link' },
   { value: 'MIXED', label: 'Mix' },
   { value: 'CASH_ON_DELIVERY', label: 'Cash on delivery' },
 ] as const;

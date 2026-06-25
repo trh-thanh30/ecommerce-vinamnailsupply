@@ -63,6 +63,7 @@ export function useOrderDetailState(orderCode: string) {
     !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
   const canConfirmPayment =
     !paymentSummary.isMixed &&
+    latestPayment?.payment_method !== 'STRIPE' &&
     latestPayment?.status !== 'PAID' &&
     latestPayment?.status !== 'REFUNDED' &&
     latestPayment?.status !== 'PARTIALLY_REFUNDED';

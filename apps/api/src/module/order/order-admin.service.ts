@@ -10,6 +10,7 @@ import { OrderNotificationService } from './order-notification.service';
 import { CalculateAdminOrderShippingUseCase } from './use-cases/calculate-admin-order-shipping.use-case';
 import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
 import { CreateAdminOrderUseCase } from './use-cases/create-admin-order.use-case';
+import { CreateAdminOrderPaymentLinkUseCase } from './use-cases/create-admin-order-payment-link.use-case';
 import { GetAdminOrderUseCase } from './use-cases/get-admin-order.use-case';
 import { GetOrderStatsUseCase } from './use-cases/get-order-stats.use-case';
 import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
@@ -30,6 +31,7 @@ export class OrderAdminService {
     private readonly getOrderStatsUseCase: GetOrderStatsUseCase,
     private readonly orderNotificationService: OrderNotificationService,
     private readonly createAdminOrderUseCase: CreateAdminOrderUseCase,
+    private readonly createAdminOrderPaymentLinkUseCase: CreateAdminOrderPaymentLinkUseCase,
     private readonly confirmAdminOrderUseCase: ConfirmAdminOrderUseCase,
     private readonly updateOrderPaymentUseCase: UpdateOrderPaymentUseCase,
     private readonly updateOrderCustomerInfoUseCase: UpdateOrderCustomerInfoUseCase,
@@ -50,6 +52,10 @@ export class OrderAdminService {
 
   create(dto: CreateAdminOrderDto, actor: User) {
     return this.createAdminOrderUseCase.execute(dto, actor);
+  }
+
+  createPaymentLink(orderCode: string) {
+    return this.createAdminOrderPaymentLinkUseCase.execute(orderCode);
   }
 
   confirm(orderCode: string, dto: ConfirmAdminOrderDto) {

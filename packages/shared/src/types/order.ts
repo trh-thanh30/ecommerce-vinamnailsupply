@@ -40,6 +40,9 @@ export interface Payment {
   payment_method: PaymentMethod;
   amount: number;
   payment_intent_id?: string | null;
+  checkout_session_id?: string | null;
+  payment_link_url?: string | null;
+  payment_link_expires_at?: Date | string | null;
   client_secret?: string | null;
   transaction_id?: string | null;
   gateway_ref?: string | null;

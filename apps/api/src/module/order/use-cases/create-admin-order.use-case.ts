@@ -272,14 +272,16 @@ export class CreateAdminOrderUseCase {
     }
 
     const method = dto.payment.type as payment_method;
-    const isCod = method === payment_method.CASH_ON_DELIVERY;
+    const isDeferred =
+      method === payment_method.CASH_ON_DELIVERY ||
+      method === payment_method.STRIPE;
 
     return [
       {
-        status: isCod ? payment_status.PENDING : payment_status.PAID,
+        status: isDeferred ? payment_status.PENDING : payment_status.PAID,
         payment_method: method,
         amount: new Prisma.Decimal(totalAmount),
-        paid_at: isCod ? null : new Date(),
+        paid_at: isDeferred ? null : new Date(),
         group_ref: groupRef,
       },
     ];

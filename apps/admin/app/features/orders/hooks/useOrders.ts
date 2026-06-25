@@ -3,6 +3,7 @@ import {
   orderApi,
   orderKeys,
   type AdminOrderShippingQuotePayload,
+  type AdminOrderPaymentLink,
   type ConfirmAdminOrderPayload,
   type CreateAdminOrderPayload,
   type UpdateOrderCustomerInfoPayload,
@@ -62,6 +63,18 @@ export const useCreateAdminOrder = () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
       queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
       queryClient.setQueryData(orderKeys.detail(order.order_code), order);
+    },
+  });
+};
+
+export const useCreateAdminOrderPaymentLink = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderCode: string) => orderApi.createPaymentLink(orderCode),
+    onSuccess: (paymentLink: AdminOrderPaymentLink) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(paymentLink.order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
     },
   });
 };

@@ -2,6 +2,7 @@
 
 import {
   useSendOrderConfirmationEmail,
+  useCreateAdminOrderPaymentLink,
   useUpdateOrderPayment,
   useUpdateOrderStatus,
 } from '@/app/features/orders/hooks/useOrders';
@@ -27,6 +28,7 @@ export function useOrderDetailActions({
   const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const updateStatus = useUpdateOrderStatus();
   const updatePayment = useUpdateOrderPayment();
+  const createPaymentLink = useCreateAdminOrderPaymentLink();
   const sendConfirmationEmail = useSendOrderConfirmationEmail();
   const { success: toastSuccess, error: toastError } = useToast();
   const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
@@ -88,16 +90,47 @@ export function useOrderDetailActions({
     }
   };
 
+  const handleCreatePaymentLink = async () => {
+    try {
+      const paymentLink = await createPaymentLink.mutateAsync(orderCode);
+      if (paymentLink.payment_link_url && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(paymentLink.payment_link_url);
+          toastSuccess('Stripe payment link copied');
+          return;
+        } catch {
+          toastSuccess('Stripe payment link generated');
+          return;
+        }
+      }
+      toastSuccess('Stripe payment link generated');
+    } catch {
+      toastError('Failed to create Stripe payment link');
+    }
+  };
+
+  const handleCopyPaymentLink = async (paymentLinkUrl: string) => {
+    try {
+      await navigator.clipboard.writeText(paymentLinkUrl);
+      toastSuccess('Stripe payment link copied');
+    } catch {
+      toastError('Failed to copy Stripe payment link');
+    }
+  };
+
   return {
     confirmPaymentOpen,
     setConfirmPaymentOpen,
     isPrintingInvoice,
     isUpdatingStatus: updateStatus.isPending,
     isUpdatingPayment: updatePayment.isPending,
+    isCreatingPaymentLink: createPaymentLink.isPending,
     isSendingConfirmationEmail: sendConfirmationEmail.isPending,
     handlePrintInvoice,
     handleStatusChange,
     handlePaymentStatusChange,
+    handleCreatePaymentLink,
+    handleCopyPaymentLink,
     handleMarkAsShipping,
     handleSendConfirmationEmail,
   };

@@ -77,7 +77,7 @@ export interface CreateAdminOrderPayload {
   postal_code?: string | null;
   payment_method?: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
   payment: {
-    type: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY' | 'MIXED';
+    type: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'STRIPE' | 'CASH_ON_DELIVERY' | 'MIXED';
     allocations?: Array<{
       method: Extract<PaymentMethod, 'CASH' | 'CARD' | 'BANK_TRANSFER'>;
       amount: number;
@@ -92,6 +92,13 @@ export interface CreateAdminOrderPayload {
     quantity: number;
     unit_price: number;
   }>;
+}
+
+export interface AdminOrderPaymentLink {
+  order_code: string;
+  checkout_session_id: string;
+  payment_link_url: string | null;
+  payment_link_expires_at: string | null;
 }
 
 export interface AdminOrderShippingQuotePayload {
@@ -244,6 +251,13 @@ export const orderApi = {
     const { data } = await http.patch<{ data: Order }>(
       `/order/admin/${order_code}/payment`,
       payload,
+    );
+    return data.data;
+  },
+
+  createPaymentLink: async (order_code: string): Promise<AdminOrderPaymentLink> => {
+    const { data } = await http.post<{ data: AdminOrderPaymentLink }>(
+      `/order/admin/${order_code}/payment-link`,
     );
     return data.data;
   },

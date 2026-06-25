@@ -397,6 +397,21 @@ export class OrderRepository {
     });
   }
 
+  findAdminOrderForPaymentLink(
+    orderCode: string,
+    client: DbClient = this.prisma,
+  ) {
+    return client.order.findFirst({
+      where: { order_code: orderCode, source: order_source.ADMIN },
+      include: {
+        items: true,
+        payments: {
+          orderBy: { created_at: 'desc' },
+        },
+      },
+    });
+  }
+
   updateById(
     id: string,
     data: Prisma.OrderUpdateInput,

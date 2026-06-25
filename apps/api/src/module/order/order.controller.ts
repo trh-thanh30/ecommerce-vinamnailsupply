@@ -138,6 +138,12 @@ export class OrderController {
     return this.orderAdminService.confirm(orderCode, dto);
   }
 
+  @Post('admin/:order_code/payment-link')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  createAdminOrderPaymentLink(@Param('order_code') orderCode: string) {
+    return this.orderAdminService.createPaymentLink(orderCode);
+  }
+
   @Get('admin/:order_code')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async findOneAdmin(@Param('order_code') order_code: string) {

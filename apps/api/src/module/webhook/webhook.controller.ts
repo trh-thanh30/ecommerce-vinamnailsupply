@@ -56,6 +56,12 @@ export class WebhookController {
     // Tách try riêng — lỗi signature vs lỗi business logic khác nhau
     try {
       switch (event.type) {
+        case 'checkout.session.completed':
+          await this.webhookService.handleCheckoutSessionCompleted(
+            event.data.object,
+          );
+          break;
+
         case 'payment_intent.succeeded':
           await this.webhookService.handlePaymentSucceeded(event.data.object);
           break;

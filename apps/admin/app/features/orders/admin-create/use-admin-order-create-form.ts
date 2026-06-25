@@ -14,6 +14,7 @@ import {
   useAdminOrderProductSuggestions,
   useCalculateAdminOrderShipping,
   useCreateAdminOrder,
+  useCreateAdminOrderPaymentLink,
 } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
@@ -74,6 +75,7 @@ export function useAdminOrderCreateForm() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const createOrder = useCreateAdminOrder();
+  const createPaymentLink = useCreateAdminOrderPaymentLink();
   const calculateShippingQuote = useCalculateAdminOrderShipping();
   const [form, setForm] = useState<AdminOrderFormState>(() => ({
     ...BLANK_ADMIN_ORDER_FORM,
@@ -481,7 +483,25 @@ export function useAdminOrderCreateForm() {
 
     try {
       const order = await createOrder.mutateAsync(payload);
-      toast.success('Admin order created');
+      if (payload.payment.type === 'STRIPE') {
+        try {
+          const paymentLink = await createPaymentLink.mutateAsync(order.order_code);
+          if (paymentLink.payment_link_url && navigator.clipboard) {
+            try {
+              await navigator.clipboard.writeText(paymentLink.payment_link_url);
+              toast.success('Admin order created and Stripe payment link copied');
+            } catch {
+              toast.success('Admin order created and Stripe payment link generated');
+            }
+          } else {
+            toast.success('Admin order created and Stripe payment link generated');
+          }
+        } catch {
+          toast.error('Admin order created, but failed to generate Stripe payment link');
+        }
+      } else {
+        toast.success('Admin order created');
+      }
       router.push(`/orders/${order.order_code}`);
     } catch (error) {
       toast.error(errorMessage(error, 'Failed to create order'));
@@ -511,7 +531,7 @@ export function useAdminOrderCreateForm() {
     isCustomerHydrating,
     subtotal,
     grandTotal,
-    isSubmitting: createOrder.isPending,
+    isSubmitting: createOrder.isPending || createPaymentLink.isPending,
     isCalculatingShipping: calculateShippingQuote.isPending,
     shippingQuote,
     shippingFeeSource,

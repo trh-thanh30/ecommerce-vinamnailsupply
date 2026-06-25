@@ -14,6 +14,7 @@ export type AdminOrderPaymentType =
   | 'CASH'
   | 'CARD'
   | 'BANK_TRANSFER'
+  | 'STRIPE'
   | 'CASH_ON_DELIVERY'
   | 'MIXED';
 

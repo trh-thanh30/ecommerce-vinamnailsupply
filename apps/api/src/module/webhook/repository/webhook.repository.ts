@@ -21,6 +21,21 @@ export class WebhookRepository {
     });
   }
 
+  findPaymentById(paymentId: string, client: DbClient = this.prisma) {
+    return client.payment.findUnique({
+      where: { id: paymentId },
+    });
+  }
+
+  findPaymentByCheckoutSessionId(
+    checkoutSessionId: string,
+    client: DbClient = this.prisma,
+  ) {
+    return client.payment.findUnique({
+      where: { checkout_session_id: checkoutSessionId },
+    });
+  }
+
   upsertPaymentByTransaction(
     transactionId: string,
     create: Prisma.PaymentUncheckedCreateInput,

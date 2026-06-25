@@ -86,7 +86,7 @@ export const editCustomerContactSchema = z.object({
 });
 
 const structuredPaymentSchema = z.object({
-  type: z.enum(['CASH', 'CARD', 'BANK_TRANSFER', 'CASH_ON_DELIVERY', 'MIXED']),
+  type: z.enum(['CASH', 'CARD', 'BANK_TRANSFER', 'STRIPE', 'CASH_ON_DELIVERY', 'MIXED']),
   allocations: z
     .array(
       z.object({

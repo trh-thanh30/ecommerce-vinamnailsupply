@@ -42,6 +42,7 @@ export enum AdminOrderPaymentType {
   CASH = 'CASH',
   CARD = 'CARD',
   BANK_TRANSFER = 'BANK_TRANSFER',
+  STRIPE = 'STRIPE',
   CASH_ON_DELIVERY = 'CASH_ON_DELIVERY',
   MIXED = 'MIXED',
 }
