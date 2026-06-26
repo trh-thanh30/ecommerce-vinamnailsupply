@@ -8,6 +8,9 @@ import {
   tax_mode,
 } from '@prisma/client';
 import { ConflictError, NotFoundError } from 'app/common/response';
+
+jest.mock('stripe', () => jest.fn(), { virtual: true });
+
 import { CreateAdminOrderUseCase } from '../use-cases/create-admin-order.use-case';
 
 const actor = { id: 'staff-id' };

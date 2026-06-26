@@ -87,4 +87,22 @@ describe('summarizePayments', () => {
       status: 'PAID',
     });
   });
+
+  it('ignores duplicate overpayments when summarizing the order payment state', () => {
+    expect(
+      summarizePayments(
+        [
+          { payment_method: 'STRIPE', status: 'DUPLICATE', amount: 100 },
+          { payment_method: 'STRIPE', status: 'PAID', amount: 100 },
+        ],
+        100,
+      ),
+    ).toMatchObject({
+      method: 'STRIPE',
+      status: 'PAID',
+      allocatedAmount: 100,
+      paidAmount: 100,
+      remainingAmount: 0,
+    });
+  });
 });

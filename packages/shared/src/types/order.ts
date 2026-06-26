@@ -6,7 +6,13 @@ export type OrderStatus =
   | 'DELIVERED'
   | 'CANCELLED';
 
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
+export type PaymentStatus =
+  | 'PENDING'
+  | 'PAID'
+  | 'FAILED'
+  | 'DUPLICATE'
+  | 'PARTIALLY_REFUNDED'
+  | 'REFUNDED';
 
 export type PaymentMethod =
   | 'STRIPE'
@@ -43,6 +49,10 @@ export interface Payment {
   checkout_session_id?: string | null;
   payment_link_url?: string | null;
   payment_link_expires_at?: Date | string | null;
+  payment_link_generated_at?: Date | string | null;
+  payment_link_next_generate_at?: Date | string | null;
+  payment_link_server_now?: Date | string | null;
+  payment_link_server_received_at?: Date | string | null;
   client_secret?: string | null;
   transaction_id?: string | null;
   gateway_ref?: string | null;

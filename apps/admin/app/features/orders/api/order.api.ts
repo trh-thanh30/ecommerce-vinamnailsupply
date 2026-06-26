@@ -99,6 +99,11 @@ export interface AdminOrderPaymentLink {
   checkout_session_id: string;
   payment_link_url: string | null;
   payment_link_expires_at: string | null;
+  payment_link_generated_at: string | null;
+  server_now: string;
+  next_generate_at: string | null;
+  can_regenerate: boolean;
+  regenerate_available_in_seconds: number;
 }
 
 export interface AdminOrderShippingQuotePayload {

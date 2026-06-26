@@ -10,7 +10,12 @@ import {
   type UpdateOrderPaymentPayload,
   type UpdateInvoiceNumberPayload,
 } from '../api/order.api';
-import { type OrderQueryParams, type OrderRefundQueryParams, type OrderStatus } from '@repo/shared';
+import {
+  type Order,
+  type OrderQueryParams,
+  type OrderRefundQueryParams,
+  type OrderStatus,
+} from '@repo/shared';
 import { useRef } from 'react';
 
 const REFUND_POLL_INTERVAL_MS = 5000;
@@ -73,6 +78,37 @@ export const useCreateAdminOrderPaymentLink = () => {
   return useMutation({
     mutationFn: (orderCode: string) => orderApi.createPaymentLink(orderCode),
     onSuccess: (paymentLink: AdminOrderPaymentLink) => {
+      queryClient.setQueryData<Order | undefined>(
+        orderKeys.detail(paymentLink.order_code),
+        (order) => {
+          if (!order?.payments?.length) return order;
+
+          let updated = false;
+          const payments = order.payments.map((payment) => {
+            if (updated || payment.status === 'DUPLICATE') {
+              return payment;
+            }
+
+            updated = true;
+
+            return {
+              ...payment,
+              checkout_session_id: paymentLink.checkout_session_id,
+              payment_link_url: paymentLink.payment_link_url,
+              payment_link_expires_at: paymentLink.payment_link_expires_at,
+              payment_link_generated_at: paymentLink.payment_link_generated_at,
+              payment_link_next_generate_at: paymentLink.next_generate_at,
+              payment_link_server_now: paymentLink.server_now,
+              payment_link_server_received_at: new Date().toISOString(),
+            };
+          });
+
+          return {
+            ...order,
+            payments,
+          };
+        },
+      );
       queryClient.invalidateQueries({ queryKey: orderKeys.detail(paymentLink.order_code) });
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
     },

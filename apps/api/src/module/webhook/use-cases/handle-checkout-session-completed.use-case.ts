@@ -2,6 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { payment_method, payment_status } from '@prisma/client';
 import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
+import {
+  duplicateStripeGatewayData,
+  DUPLICATE_PAYMENT_STATUS,
+} from './webhook-payment.util';
 
 @Injectable()
 export class HandleCheckoutSessionCompletedUseCase {
@@ -40,32 +44,54 @@ export class HandleCheckoutSessionCompletedUseCase {
         ));
 
       if (payment?.status === payment_status.PAID) {
+        if (paymentIntentId && payment.transaction_id !== paymentIntentId) {
+          await this.recordDuplicatePayment(
+            orderId,
+            payment.id,
+            session,
+            paymentIntentId,
+            tx,
+          );
+        }
+
         return;
       }
 
-      const paidAt = new Date();
-      const amount = Number(session.amount_total ?? 0) / 100;
-      const paymentData = {
-        status: payment_status.PAID,
-        payment_method: payment_method.STRIPE,
-        amount,
-        payment_intent_id: paymentIntentId,
-        transaction_id: paymentIntentId,
-        checkout_session_id: session.id,
-        payment_link_url: session.url,
-        payment_link_expires_at: session.expires_at
-          ? new Date(session.expires_at * 1000)
-          : null,
-        gateway_ref: paymentIntentId || session.id,
-        gateway_data: {
-          provider: 'stripe',
-          checkout_session_id: session.id,
-          payment_intent_id: paymentIntentId ?? null,
-          payment_status: session.payment_status,
-          status: session.status,
-        },
-        paid_at: paidAt,
-      };
+      if (
+        payment?.checkout_session_id &&
+        payment.checkout_session_id !== session.id
+      ) {
+        await this.recordDuplicatePayment(
+          orderId,
+          payment.id,
+          session,
+          paymentIntentId,
+          tx,
+        );
+        return;
+      }
+
+      const paidPayment = await this.webhookRepository.findPaidPaymentForOrder(
+        orderId,
+        tx,
+      );
+
+      if (
+        paidPayment &&
+        (!payment || paidPayment.id !== payment.id) &&
+        (!paymentIntentId || paidPayment.transaction_id !== paymentIntentId)
+      ) {
+        await this.recordDuplicatePayment(
+          orderId,
+          paidPayment.id,
+          session,
+          paymentIntentId,
+          tx,
+        );
+        return;
+      }
+
+      const paymentData = this.buildPaidPaymentData(session, paymentIntentId);
 
       if (payment) {
         await this.webhookRepository.updatePayment(payment.id, paymentData, tx);
@@ -90,5 +116,97 @@ export class HandleCheckoutSessionCompletedUseCase {
         tx,
       );
     });
+  }
+
+  private async recordDuplicatePayment(
+    orderId: string,
+    duplicateOfPaymentId: string | null,
+    session: Stripe.Checkout.Session,
+    paymentIntentId: string | undefined,
+    tx: Parameters<WebhookRepository['updatePayment']>[2],
+  ) {
+    if (!paymentIntentId) {
+      this.logger.error(
+        `No payment_intent found for duplicate Checkout Session ${session.id}`,
+      );
+      return;
+    }
+
+    const paymentData = this.buildDuplicatePaymentData(
+      session,
+      paymentIntentId,
+      duplicateOfPaymentId,
+    );
+
+    await this.webhookRepository.upsertPaymentByTransaction(
+      paymentIntentId,
+      {
+        order_id: orderId,
+        ...paymentData,
+      },
+      paymentData,
+      tx,
+    );
+  }
+
+  private buildPaidPaymentData(
+    session: Stripe.Checkout.Session,
+    paymentIntentId: string | undefined,
+  ) {
+    return {
+      status: payment_status.PAID,
+      payment_method: payment_method.STRIPE,
+      amount: this.resolveCheckoutSessionAmount(session),
+      payment_intent_id: paymentIntentId,
+      transaction_id: paymentIntentId,
+      checkout_session_id: session.id,
+      payment_link_url: session.url,
+      payment_link_expires_at: this.resolveCheckoutSessionExpiresAt(session),
+      gateway_ref: paymentIntentId || session.id,
+      gateway_data: {
+        provider: 'stripe',
+        checkout_session_id: session.id,
+        payment_intent_id: paymentIntentId ?? null,
+        payment_status: session.payment_status,
+        status: session.status,
+      },
+      paid_at: new Date(),
+    };
+  }
+
+  private buildDuplicatePaymentData(
+    session: Stripe.Checkout.Session,
+    paymentIntentId: string,
+    duplicateOfPaymentId: string | null,
+  ) {
+    return {
+      status: DUPLICATE_PAYMENT_STATUS,
+      payment_method: payment_method.STRIPE,
+      amount: this.resolveCheckoutSessionAmount(session),
+      payment_intent_id: paymentIntentId,
+      transaction_id: paymentIntentId,
+      checkout_session_id: session.id,
+      payment_link_url: session.url,
+      payment_link_expires_at: this.resolveCheckoutSessionExpiresAt(session),
+      gateway_ref: paymentIntentId,
+      gateway_data: duplicateStripeGatewayData(
+        {
+          checkout_session_id: session.id,
+          payment_intent_id: paymentIntentId,
+          payment_status: session.payment_status,
+          status: session.status,
+        },
+        duplicateOfPaymentId,
+      ),
+      paid_at: new Date(),
+    };
+  }
+
+  private resolveCheckoutSessionAmount(session: Stripe.Checkout.Session) {
+    return Number(session.amount_total ?? 0) / 100;
+  }
+
+  private resolveCheckoutSessionExpiresAt(session: Stripe.Checkout.Session) {
+    return session.expires_at ? new Date(session.expires_at * 1000) : null;
   }
 }

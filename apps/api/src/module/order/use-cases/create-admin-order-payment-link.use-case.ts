@@ -3,12 +3,16 @@ import type { ConfigType } from '@nestjs/config';
 import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { stripeConfig } from 'app/config';
+import { PAYMENT_LINK_REGENERATE_COOLDOWN_MS } from '@repo/shared';
 import Stripe from 'stripe';
 import { OrderRepository } from '../repository/order.repository';
 
 type PaymentLinkOrder = NonNullable<
   Awaited<ReturnType<OrderRepository['findAdminOrderForPaymentLink']>>
 >;
+type PaymentLinkPayment = PaymentLinkOrder['payments'][number] & {
+  payment_link_generated_at?: Date | null;
+};
 
 const CHECKOUT_SESSION_TTL_SECONDS = 30 * 60;
 
@@ -33,7 +37,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
       throw new BadRequestError('Cancelled orders cannot be paid');
     }
 
-    const latestPayment = order.payments[0];
+    const latestPayment = order.payments[0] as PaymentLinkPayment | undefined;
 
     if (
       !latestPayment ||
@@ -61,9 +65,22 @@ export class CreateAdminOrderPaymentLinkUseCase {
         process.env.FRONTEND_URL ||
         'http://localhost:3001',
     );
+    const now = new Date();
+
+    if (this.isRegenerateCoolingDown(latestPayment, now)) {
+      return this.buildPaymentLinkResponse(
+        order.order_code,
+        latestPayment,
+        now,
+      );
+    }
+
     const orderCodeParam = encodeURIComponent(order.order_code);
     const expiresAtUnix =
-      Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_TTL_SECONDS;
+      Math.floor(now.getTime() / 1000) + CHECKOUT_SESSION_TTL_SECONDS;
+
+    await this.expirePreviousCheckoutSession(latestPayment.checkout_session_id);
+
     const session = await this.stripe.checkout.sessions.create({
       mode: 'payment',
       customer_email: order.email || undefined,
@@ -96,25 +113,130 @@ export class CreateAdminOrderPaymentLinkUseCase {
       checkout_session_id: session.id,
       payment_link_url: session.url,
       payment_link_expires_at: expiresAt,
+      payment_link_generated_at: now,
       gateway_ref: session.id,
       gateway_data: {
         provider: 'stripe',
         checkout_session_id: session.id,
         payment_link_url: session.url,
         payment_link_expires_at: expiresAt?.toISOString() ?? null,
+        payment_link_generated_at: now.toISOString(),
       },
     });
 
+    return this.buildPaymentLinkResponse(
+      order.order_code,
+      {
+        ...latestPayment,
+        checkout_session_id: session.id,
+        payment_link_url: session.url,
+        payment_link_expires_at: expiresAt,
+        payment_link_generated_at: now,
+      },
+      now,
+    );
+  }
+
+  private isRegenerateCoolingDown(payment: PaymentLinkPayment, now: Date) {
+    if (!payment.payment_link_url || !payment.payment_link_generated_at) {
+      return false;
+    }
+
+    return this.getNextGenerateAt(payment).getTime() > now.getTime();
+  }
+
+  private buildPaymentLinkResponse(
+    orderCode: string,
+    payment: Pick<
+      PaymentLinkPayment,
+      | 'checkout_session_id'
+      | 'payment_link_url'
+      | 'payment_link_expires_at'
+      | 'payment_link_generated_at'
+    >,
+    now: Date,
+  ) {
+    const nextGenerateAt = payment.payment_link_generated_at
+      ? this.getNextGenerateAt(payment)
+      : null;
+    const remainingSeconds = nextGenerateAt
+      ? Math.max(
+          0,
+          Math.ceil((nextGenerateAt.getTime() - now.getTime()) / 1000),
+        )
+      : 0;
+
     return {
-      order_code: order.order_code,
-      checkout_session_id: session.id,
-      payment_link_url: session.url,
-      payment_link_expires_at: expiresAt,
+      order_code: orderCode,
+      checkout_session_id: payment.checkout_session_id,
+      payment_link_url: payment.payment_link_url,
+      payment_link_expires_at: payment.payment_link_expires_at,
+      payment_link_generated_at: payment.payment_link_generated_at,
+      server_now: now.toISOString(),
+      next_generate_at: nextGenerateAt,
+      can_regenerate: remainingSeconds === 0,
+      regenerate_available_in_seconds: remainingSeconds,
     };
+  }
+
+  private getNextGenerateAt(
+    payment: Pick<PaymentLinkPayment, 'payment_link_generated_at'>,
+  ) {
+    return new Date(
+      payment.payment_link_generated_at!.getTime() +
+        PAYMENT_LINK_REGENERATE_COOLDOWN_MS,
+    );
   }
 
   private normalizeUrl(url: string) {
     return url.replace(/\/+$/, '');
+  }
+
+  private async expirePreviousCheckoutSession(
+    checkoutSessionId: string | null | undefined,
+  ) {
+    if (!checkoutSessionId) {
+      return;
+    }
+
+    const session = await this.retrieveCheckoutSession(checkoutSessionId);
+
+    if (!session || session.status !== 'open') {
+      return;
+    }
+
+    try {
+      await this.stripe.checkout.sessions.expire(checkoutSessionId);
+    } catch (error) {
+      if (this.canIgnoreCheckoutSessionExpireError(error)) {
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  private async retrieveCheckoutSession(checkoutSessionId: string) {
+    try {
+      return await this.stripe.checkout.sessions.retrieve(checkoutSessionId);
+    } catch (error) {
+      if (this.canIgnoreCheckoutSessionExpireError(error)) {
+        return null;
+      }
+
+      throw error;
+    }
+  }
+
+  private canIgnoreCheckoutSessionExpireError(error: unknown) {
+    const message = error instanceof Error ? error.message.toLowerCase() : '';
+
+    return (
+      message.includes('already expired') ||
+      message.includes('has a status of `expired`') ||
+      message.includes('has a status of expired') ||
+      message.includes('no such checkout.session')
+    );
   }
 
   private buildLineItems(

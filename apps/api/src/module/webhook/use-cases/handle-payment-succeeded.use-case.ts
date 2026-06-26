@@ -7,6 +7,8 @@ import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
 import { FulfillWebhookPaidOrderUseCase } from './fulfill-webhook-paid-order.use-case';
 import {
+  duplicateStripeGatewayData,
+  DUPLICATE_PAYMENT_STATUS,
   resolveStripePaymentAmount,
   stripeGatewayData,
 } from './webhook-payment.util';
@@ -24,7 +26,9 @@ export class HandlePaymentSucceededUseCase {
 
   async execute(intent: Stripe.PaymentIntent) {
     if (intent.metadata.source === 'admin_manual_order') {
-      await this.markAdminManualOrderPaymentPaid(intent);
+      this.logger.debug?.(
+        `Admin manual PaymentIntent ${intent.id} received; Checkout Session webhook will reconcile active payment link.`,
+      );
       return;
     }
 
@@ -51,7 +55,31 @@ export class HandlePaymentSucceededUseCase {
           return;
         }
 
+        if (existingPayment?.status === DUPLICATE_PAYMENT_STATUS) {
+          this.logger.warn(
+            `Duplicate Payment Intent ${intent.id} already recorded. Skipping.`,
+          );
+          return;
+        }
+
         const amount = resolveStripePaymentAmount(intent);
+        const paidPayment =
+          await this.webhookRepository.findPaidPaymentForOrder(orderId, tx);
+
+        if (
+          paidPayment &&
+          paidPayment.transaction_id !== intent.id &&
+          existingPayment?.status !== DUPLICATE_PAYMENT_STATUS
+        ) {
+          await this.recordDuplicatePayment(
+            orderId,
+            paidPayment.id,
+            intent,
+            amount,
+            tx,
+          );
+          return;
+        }
 
         await this.webhookRepository.upsertPaymentByTransaction(
           intent.id,
@@ -128,60 +156,33 @@ export class HandlePaymentSucceededUseCase {
     }
   }
 
-  private async markAdminManualOrderPaymentPaid(intent: Stripe.PaymentIntent) {
-    const orderId = intent.metadata.order_id;
-    const paymentId = intent.metadata.payment_id;
+  private async recordDuplicatePayment(
+    orderId: string,
+    duplicateOfPaymentId: string | null,
+    intent: Stripe.PaymentIntent,
+    amount: number,
+    tx: Parameters<WebhookRepository['updatePayment']>[2],
+  ) {
+    const paymentData = {
+      status: DUPLICATE_PAYMENT_STATUS,
+      payment_method: payment_method.STRIPE,
+      amount,
+      payment_intent_id: intent.id,
+      transaction_id: intent.id,
+      client_secret: intent.client_secret,
+      gateway_ref: intent.id,
+      gateway_data: duplicateStripeGatewayData(intent, duplicateOfPaymentId),
+      paid_at: new Date(),
+    };
 
-    if (!orderId) {
-      this.logger.error(
-        `No order_id found in metadata for admin manual PaymentIntent ${intent.id}`,
-      );
-      return;
-    }
-
-    await this.webhookRepository.transaction(async (tx) => {
-      const amount = resolveStripePaymentAmount(intent);
-      const paymentData = {
-        status: payment_status.PAID,
-        payment_method: payment_method.STRIPE,
-        amount,
-        payment_intent_id: intent.id,
-        transaction_id: intent.id,
-        client_secret: intent.client_secret,
-        gateway_ref: intent.id,
-        gateway_data: stripeGatewayData(intent),
-        paid_at: new Date(),
-      };
-
-      if (paymentId) {
-        const payment = await this.webhookRepository.findPaymentById(
-          paymentId,
-          tx,
-        );
-
-        if (payment?.status === payment_status.PAID) {
-          return;
-        }
-
-        if (payment) {
-          await this.webhookRepository.updatePayment(
-            payment.id,
-            paymentData,
-            tx,
-          );
-          return;
-        }
-      }
-
-      await this.webhookRepository.upsertPaymentByTransaction(
-        intent.id,
-        {
-          order_id: orderId,
-          ...paymentData,
-        },
-        paymentData,
-        tx,
-      );
-    });
+    await this.webhookRepository.upsertPaymentByTransaction(
+      intent.id,
+      {
+        order_id: orderId,
+        ...paymentData,
+      },
+      paymentData,
+      tx,
+    );
   }
 }

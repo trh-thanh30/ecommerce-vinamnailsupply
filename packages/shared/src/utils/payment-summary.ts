@@ -39,9 +39,10 @@ export function summarizePayments(
   payments: PaymentSummaryInput[],
   orderTotal: unknown,
 ): PaymentSummary {
-  const latestPayment = payments[0];
+  const summaryPayments = payments.filter((payment) => payment.status !== 'DUPLICATE');
+  const latestPayment = summaryPayments[0];
   const activePayments = latestPayment?.group_ref
-    ? payments.filter((payment) => payment.group_ref === latestPayment.group_ref)
+    ? summaryPayments.filter((payment) => payment.group_ref === latestPayment.group_ref)
     : latestPayment
       ? [latestPayment]
       : [];

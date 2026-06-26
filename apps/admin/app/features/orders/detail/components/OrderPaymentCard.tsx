@@ -1,7 +1,11 @@
+'use client';
+
 import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/features/orders/components/PaymentMeta';
+import { usePaymentLinkCooldown } from '@/app/features/orders/detail/hooks/usePaymentLinkCooldown';
+import { formatCountdown } from '@/app/features/orders/detail/payment-link-countdown';
 import { formatGBP, type Order, type PaymentStatus, type PaymentSummary } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -39,7 +43,8 @@ export function OrderPaymentCard({
   onCreatePaymentLink: () => void;
   onCopyPaymentLink: (paymentLinkUrl: string) => void;
 }) {
-  const latestPayment = order.payments?.[0];
+  const latestPayment = order.payments?.find((payment) => payment.status !== 'DUPLICATE');
+  const paymentLinkCooldown = usePaymentLinkCooldown(latestPayment);
   const isStripePayablePayment =
     latestPayment?.payment_method === 'STRIPE' &&
     (latestPayment.status === 'PENDING' || latestPayment.status === 'FAILED');
@@ -163,10 +168,14 @@ export function OrderPaymentCard({
                   variant={paymentLinkUrl ? 'outline' : 'default'}
                   className="h-9 gap-2 rounded-full text-xs font-semibold"
                   onClick={onCreatePaymentLink}
-                  disabled={isCreatingPaymentLink}
+                  disabled={isCreatingPaymentLink || paymentLinkCooldown.isCoolingDown}
                 >
                   <RefreshCw className={`h-4 w-4 ${isCreatingPaymentLink ? 'animate-spin' : ''}`} />
-                  {paymentLinkUrl ? 'Regenerate link' : 'Generate link'}
+                  {paymentLinkCooldown.isCoolingDown
+                    ? `Regenerate in ${formatCountdown(paymentLinkCooldown.remainingMs)}`
+                    : paymentLinkUrl
+                      ? 'Regenerate link'
+                      : 'Generate link'}
                 </Button>
               </div>
               {paymentLinkExpiresAt ? (
