@@ -134,6 +134,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
         payment_link_generated_at: now,
       },
       now,
+      true,
     );
   }
 
@@ -155,6 +156,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
       | 'payment_link_generated_at'
     >,
     now: Date,
+    generatedNewLink = false,
   ) {
     const nextGenerateAt = payment.payment_link_generated_at
       ? this.getNextGenerateAt(payment)
@@ -176,6 +178,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
       next_generate_at: nextGenerateAt,
       can_regenerate: remainingSeconds === 0,
       regenerate_available_in_seconds: remainingSeconds,
+      generated_new_link: generatedNewLink,
     };
   }
 

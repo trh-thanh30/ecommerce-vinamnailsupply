@@ -54,8 +54,23 @@ export class OrderAdminService {
     return this.createAdminOrderUseCase.execute(dto, actor);
   }
 
-  createPaymentLink(orderCode: string) {
-    return this.createAdminOrderPaymentLinkUseCase.execute(orderCode);
+  async createPaymentLink(orderCode: string) {
+    const paymentLink =
+      await this.createAdminOrderPaymentLinkUseCase.execute(orderCode);
+
+    if (paymentLink.generated_new_link && paymentLink.payment_link_url) {
+      const order = await this.getAdminOrderUseCase.byCode(orderCode);
+
+      if (order) {
+        await this.orderNotificationService.sendOrderPaymentLink(
+          order.id,
+          paymentLink.payment_link_url,
+          paymentLink.checkout_session_id,
+        );
+      }
+    }
+
+    return paymentLink;
   }
 
   confirm(orderCode: string, dto: ConfirmAdminOrderDto) {

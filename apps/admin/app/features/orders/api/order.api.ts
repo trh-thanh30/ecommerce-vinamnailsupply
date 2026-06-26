@@ -104,6 +104,7 @@ export interface AdminOrderPaymentLink {
   next_generate_at: string | null;
   can_regenerate: boolean;
   regenerate_available_in_seconds: number;
+  generated_new_link: boolean;
 }
 
 export interface AdminOrderShippingQuotePayload {

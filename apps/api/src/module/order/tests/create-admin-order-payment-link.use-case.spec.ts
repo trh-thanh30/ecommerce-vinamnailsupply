@@ -102,6 +102,7 @@ describe('CreateAdminOrderPaymentLinkUseCase', () => {
         payment_link_url: 'https://checkout.stripe.test/new',
         can_regenerate: false,
         regenerate_available_in_seconds: 300,
+        generated_new_link: true,
       }),
     );
   });
@@ -178,6 +179,7 @@ describe('CreateAdminOrderPaymentLinkUseCase', () => {
         next_generate_at: new Date('2026-06-26T10:05:00.000Z'),
         can_regenerate: false,
         regenerate_available_in_seconds: 240,
+        generated_new_link: false,
       }),
     );
   });

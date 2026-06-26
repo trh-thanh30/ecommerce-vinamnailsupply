@@ -167,6 +167,51 @@ export class OrderNotificationService {
       });
   }
 
+  async sendOrderPaymentLink(
+    orderId: string,
+    stripePaymentLinkUrl: string,
+    checkoutSessionId?: string | null,
+  ) {
+    const order = await this.findOrderForNotification(orderId);
+
+    if (!order) {
+      this.logger.warn(
+        `Cannot send payment link email. Order ${orderId} not found.`,
+      );
+      return;
+    }
+
+    const recipientEmail =
+      order.email || order.customer?.email || order.address?.email;
+
+    if (!recipientEmail) {
+      this.logger.warn(
+        `Cannot send payment link email for order ${order.order_code}: missing recipient email.`,
+      );
+      return;
+    }
+
+    await this.emailService
+      .sendJob({
+        to: recipientEmail,
+        template: 'order-payment-link',
+        context: {
+          ...this.buildOrderEmailContext(order, { stripePaymentLinkUrl }),
+          subject: `Payment link for order ${order.order_code}`,
+        },
+        idempotencyKey: `order-payment-link:${order.id}:${
+          checkoutSessionId || stripePaymentLinkUrl
+        }`,
+      })
+      .catch((error) => {
+        this.logger.warn(
+          `Cannot queue payment link email for order ${order.order_code}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+  }
+
   async sendRefundNotification(refundId: string) {
     const refund =
       await this.orderRepository.findRefundForNotification(refundId);
