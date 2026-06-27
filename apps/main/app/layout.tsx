@@ -86,6 +86,7 @@ export default function RootLayout({
           }}
         />
       </head>
+
       <body className={`${poppins.variable} font-poppins bg-white min-h-screen flex flex-col`}>
         <Analytics />
         <Suspense fallback={null}>

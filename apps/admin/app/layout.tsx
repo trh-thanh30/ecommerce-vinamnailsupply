@@ -54,6 +54,7 @@ export default function RootLayout({
           }}
         />
       </head>
+
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <Providers>{children}</Providers>
       </body>
