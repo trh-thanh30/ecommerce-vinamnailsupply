@@ -6,7 +6,13 @@ export type OrderStatus =
   | 'DELIVERED'
   | 'CANCELLED';
 
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
+export type PaymentStatus =
+  | 'PENDING'
+  | 'PAID'
+  | 'FAILED'
+  | 'DUPLICATE'
+  | 'PARTIALLY_REFUNDED'
+  | 'REFUNDED';
 
 export type PaymentMethod =
   | 'STRIPE'
@@ -16,6 +22,7 @@ export type PaymentMethod =
   | 'CASH'
   | 'CARD';
 export type OrderSource = 'CLIENT' | 'ADMIN';
+export type FulfillmentMethod = 'SHIPPING' | 'PICKUP';
 export type OrderRefundType = 'FULL' | 'PARTIAL';
 export type OrderRefundStatus = 'PENDING' | 'PROCESSING' | 'MANUAL_REVIEW' | 'COMPLETED' | 'FAILED';
 export type OrderItemRefundStatus = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
@@ -39,6 +46,13 @@ export interface Payment {
   payment_method: PaymentMethod;
   amount: number;
   payment_intent_id?: string | null;
+  checkout_session_id?: string | null;
+  payment_link_url?: string | null;
+  payment_link_expires_at?: Date | string | null;
+  payment_link_generated_at?: Date | string | null;
+  payment_link_next_generate_at?: Date | string | null;
+  payment_link_server_now?: Date | string | null;
+  payment_link_server_received_at?: Date | string | null;
   client_secret?: string | null;
   transaction_id?: string | null;
   gateway_ref?: string | null;
@@ -133,19 +147,23 @@ export interface Order {
   id: string;
   order_code: string;
   invoice_number: string;
+  seller_name?: string | null;
+  seller_phone?: string | null;
   user_id?: string | null;
   address_id?: string | null;
   coupon_id?: string | null;
   status: OrderStatus;
   source?: OrderSource;
+  fulfillment_method?: FulfillmentMethod;
+  customer_id?: string | null;
   created_by_id?: string | null;
   refund_status?: OrderRefundSummaryStatus;
   out_of_stock_action?: OutOfStockAction;
-  receiver_name: string;
+  receiver_name?: string | null;
   email?: string | null;
-  receiver_phone: string;
-  shipping_address: string;
-  zip_code: string;
+  receiver_phone?: string | null;
+  shipping_address?: string | null;
+  zip_code?: string | null;
   subtotal: number;
   discount_amount: number;
   shipping_fee: number;
@@ -170,7 +188,7 @@ export interface Order {
     id: string;
     email: string;
     full_name?: string | null;
-  };
+  } | null;
   customer?: {
     id: string;
     user: {
@@ -178,7 +196,7 @@ export interface Order {
       email: string;
       full_name?: string | null;
     };
-  };
+  } | null;
   created_by?: {
     id: string;
     email: string;

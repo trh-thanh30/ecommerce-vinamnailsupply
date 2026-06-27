@@ -5,16 +5,19 @@ import { CalculateAdminOrderShippingDto } from './dto/calculate-admin-order-ship
 import { ConfirmAdminOrderDto } from './dto/confirm-admin-order.dto';
 import { CreateAdminOrderDto } from './dto/create-admin-order.dto';
 import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
+import { UpdateOrderCustomerInfoDto } from './dto/update-order-customer-info.dto';
 import { OrderNotificationService } from './order-notification.service';
 import { CalculateAdminOrderShippingUseCase } from './use-cases/calculate-admin-order-shipping.use-case';
 import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
 import { CreateAdminOrderUseCase } from './use-cases/create-admin-order.use-case';
+import { CreateAdminOrderPaymentLinkUseCase } from './use-cases/create-admin-order-payment-link.use-case';
 import { GetAdminOrderUseCase } from './use-cases/get-admin-order.use-case';
 import { GetOrderStatsUseCase } from './use-cases/get-order-stats.use-case';
 import { ListAdminOrdersUseCase } from './use-cases/list-admin-orders.use-case';
 import { SearchAdminOrderCustomersUseCase } from './use-cases/search-admin-order-customers.use-case';
 import { SearchAdminOrderProductsUseCase } from './use-cases/search-admin-order-products.use-case';
 import { UpdateOrderPaymentUseCase } from './use-cases/update-order-payment.use-case';
+import { UpdateOrderCustomerInfoUseCase } from './use-cases/update-order-customer-info.use-case';
 import { UpdateInvoiceNumberDto } from './dto/update-invoice-number.dto';
 import { UpdateInvoiceNumberUseCase } from './use-cases/update-invoice-number.use-case';
 import { UpdateOrderStatusUseCase } from './use-cases/update-order-status.use-case';
@@ -28,8 +31,10 @@ export class OrderAdminService {
     private readonly getOrderStatsUseCase: GetOrderStatsUseCase,
     private readonly orderNotificationService: OrderNotificationService,
     private readonly createAdminOrderUseCase: CreateAdminOrderUseCase,
+    private readonly createAdminOrderPaymentLinkUseCase: CreateAdminOrderPaymentLinkUseCase,
     private readonly confirmAdminOrderUseCase: ConfirmAdminOrderUseCase,
     private readonly updateOrderPaymentUseCase: UpdateOrderPaymentUseCase,
+    private readonly updateOrderCustomerInfoUseCase: UpdateOrderCustomerInfoUseCase,
     private readonly calculateAdminOrderShippingUseCase: CalculateAdminOrderShippingUseCase,
     private readonly searchAdminOrderCustomersUseCase: SearchAdminOrderCustomersUseCase,
     private readonly searchAdminOrderProductsUseCase: SearchAdminOrderProductsUseCase,
@@ -47,6 +52,25 @@ export class OrderAdminService {
 
   create(dto: CreateAdminOrderDto, actor: User) {
     return this.createAdminOrderUseCase.execute(dto, actor);
+  }
+
+  async createPaymentLink(orderCode: string) {
+    const paymentLink =
+      await this.createAdminOrderPaymentLinkUseCase.execute(orderCode);
+
+    if (paymentLink.generated_new_link && paymentLink.payment_link_url) {
+      const order = await this.getAdminOrderUseCase.byCode(orderCode);
+
+      if (order) {
+        await this.orderNotificationService.sendOrderPaymentLink(
+          order.id,
+          paymentLink.payment_link_url,
+          paymentLink.checkout_session_id,
+        );
+      }
+    }
+
+    return paymentLink;
   }
 
   confirm(orderCode: string, dto: ConfirmAdminOrderDto) {
@@ -83,6 +107,10 @@ export class OrderAdminService {
 
   updatePaymentByCode(orderCode: string, dto: UpdateOrderPaymentDto) {
     return this.updateOrderPaymentUseCase.byCode(orderCode, dto);
+  }
+
+  updateCustomerInfoByCode(orderCode: string, dto: UpdateOrderCustomerInfoDto) {
+    return this.updateOrderCustomerInfoUseCase.execute(orderCode, dto);
   }
 
   updateInvoiceNumber(

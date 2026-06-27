@@ -59,7 +59,9 @@ export class WorkerEmailService implements OnModuleInit {
   }
 
   private getCompiledTemplate(templateName: string): EmailTemplate {
-    if (!this.templateCache.has(templateName)) {
+    const shouldUseTemplateCache = process.env.NODE_ENV === 'production';
+
+    if (!shouldUseTemplateCache || !this.templateCache.has(templateName)) {
       const mjmlTemplatePath = path.join(
         process.cwd(),
         this.emailConfig.templatesPath,

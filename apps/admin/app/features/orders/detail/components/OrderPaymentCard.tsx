@@ -1,12 +1,16 @@
+'use client';
+
 import {
   getPaymentMethodLabel,
   PaymentStatusBadge,
 } from '@/app/features/orders/components/PaymentMeta';
+import { usePaymentLinkCooldown } from '@/app/features/orders/detail/hooks/usePaymentLinkCooldown';
+import { formatCountdown } from '@/app/features/orders/detail/payment-link-countdown';
 import { formatGBP, type Order, type PaymentStatus, type PaymentSummary } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { BanknoteIcon, CreditCard } from 'lucide-react';
+import { BanknoteIcon, Copy, CreditCard, ExternalLink, RefreshCw } from 'lucide-react';
 
 export function OrderPaymentCard({
   order,
@@ -18,8 +22,11 @@ export function OrderPaymentCard({
   canMarkPaymentPending,
   canMarkPaymentFailed,
   isUpdatingPayment,
+  isCreatingPaymentLink,
   onOpenConfirmPayment,
   onPaymentStatusChange,
+  onCreatePaymentLink,
+  onCopyPaymentLink,
 }: {
   order: Order;
   paymentSummary: PaymentSummary;
@@ -30,9 +37,24 @@ export function OrderPaymentCard({
   canMarkPaymentPending: boolean;
   canMarkPaymentFailed: boolean;
   isUpdatingPayment: boolean;
+  isCreatingPaymentLink: boolean;
   onOpenConfirmPayment: () => void;
   onPaymentStatusChange: (paymentStatus: PaymentStatus) => void;
+  onCreatePaymentLink: () => void;
+  onCopyPaymentLink: (paymentLinkUrl: string) => void;
 }) {
+  const latestPayment = order.payments?.find((payment) => payment.status !== 'DUPLICATE');
+  const paymentLinkCooldown = usePaymentLinkCooldown(latestPayment);
+  const isStripePayablePayment =
+    latestPayment?.payment_method === 'STRIPE' &&
+    (latestPayment.status === 'PENDING' || latestPayment.status === 'FAILED');
+  const paymentLinkUrl = latestPayment?.payment_link_url || '';
+  const paymentLinkExpiresAt = latestPayment?.payment_link_expires_at
+    ? new Date(latestPayment.payment_link_expires_at)
+    : null;
+  const isPaymentLinkExpired =
+    Boolean(paymentLinkExpiresAt) && paymentLinkExpiresAt!.getTime() <= Date.now();
+
   return (
     <Card className="rounded-2xl border-none shadow-xl shadow-gray-200/50">
       <CardHeader className="border-b py-4">
@@ -73,7 +95,7 @@ export function OrderPaymentCard({
             <div className="flex justify-between text-sm">
               <span className="font-medium text-muted-foreground">{vatLabel}</span>
               <span className="font-sans font-medium tabular-nums text-foreground">
-                + {formatGBP(vatAmount)}
+                {formatGBP(vatAmount)}
               </span>
             </div>
           ) : null}
@@ -101,6 +123,66 @@ export function OrderPaymentCard({
                   </span>
                 </div>
               ))}
+            </div>
+          ) : null}
+          {isStripePayablePayment ? (
+            <div className="space-y-3 border-t pt-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Stripe payment link
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {paymentLinkUrl
+                    ? isPaymentLinkExpired
+                      ? 'The current link has expired. Generate a new link before sending it.'
+                      : 'Send this Stripe Checkout link to the customer so they can pay securely.'
+                    : 'Generate a Stripe Checkout link for this pending payment.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {paymentLinkUrl && !isPaymentLinkExpired ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-9 gap-2 rounded-full text-xs font-semibold"
+                      onClick={() => onCopyPaymentLink(paymentLinkUrl)}
+                    >
+                      <Copy className="h-4 w-4" />
+                      Copy link
+                    </Button>
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="h-9 gap-2 rounded-full text-xs font-semibold"
+                    >
+                      <a href={paymentLinkUrl} target="_blank" rel="noreferrer">
+                        <ExternalLink className="h-4 w-4" />
+                        Open
+                      </a>
+                    </Button>
+                  </>
+                ) : null}
+                <Button
+                  type="button"
+                  variant={paymentLinkUrl ? 'outline' : 'default'}
+                  className="h-9 gap-2 rounded-full text-xs font-semibold"
+                  onClick={onCreatePaymentLink}
+                  disabled={isCreatingPaymentLink || paymentLinkCooldown.isCoolingDown}
+                >
+                  <RefreshCw className={`h-4 w-4 ${isCreatingPaymentLink ? 'animate-spin' : ''}`} />
+                  {paymentLinkCooldown.isCoolingDown
+                    ? `Regenerate in ${formatCountdown(paymentLinkCooldown.remainingMs)}`
+                    : paymentLinkUrl
+                      ? 'Regenerate link'
+                      : 'Generate link'}
+                </Button>
+              </div>
+              {paymentLinkExpiresAt ? (
+                <p className="text-[11px] text-muted-foreground">
+                  Expires at {paymentLinkExpiresAt.toLocaleString()}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>

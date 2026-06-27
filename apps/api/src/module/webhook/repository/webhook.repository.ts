@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, order_status } from '@prisma/client';
+import { Prisma, order_status, payment_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
@@ -18,6 +18,33 @@ export class WebhookRepository {
   ) {
     return client.payment.findUnique({
       where: { transaction_id: transactionId },
+    });
+  }
+
+  findPaymentById(paymentId: string, client: DbClient = this.prisma) {
+    return client.payment.findUnique({
+      where: { id: paymentId },
+    });
+  }
+
+  findPaymentByCheckoutSessionId(
+    checkoutSessionId: string,
+    client: DbClient = this.prisma,
+  ) {
+    return client.payment.findUnique({
+      where: { checkout_session_id: checkoutSessionId },
+    });
+  }
+
+  findPaidPaymentForOrder(orderId: string, client: DbClient = this.prisma) {
+    return client.payment.findFirst({
+      where: {
+        order_id: orderId,
+        status: payment_status.PAID,
+      },
+      orderBy: {
+        paid_at: 'asc',
+      },
     });
   }
 

@@ -8,6 +8,7 @@ import {
   getInvoicePaymentSummary,
   getInvoiceVatLine,
   getInvoiceCustomerInfo,
+  getInvoiceSellerInfo,
   getPaymentBreakdownTextLines,
   renderPaymentBreakdownHtml,
   truncate,
@@ -26,25 +27,36 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
   renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const paymentSummary = getInvoicePaymentSummary({ order });
-    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { customerName, phone, address, email } = getInvoiceCustomerInfo({
+      order,
+    });
+    const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
 
     const lines: string[] = [
       setting.brand_name,
-      setting.business_address,
+      `Seller By: ${sellerName}`,
+      `Phone: ${sellerPhone}`,
+      `Address: ${setting.business_address}`,
       `Email: ${setting.contact_email}`,
       '',
       setting.invoice_title,
       `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
       `${setting.invoice_date_label}: ${createdAt}`,
       '',
-      `${setting.customer_label}: ${customerName}`,
-      `Phone: ${phone}`,
-      `Address: ${address}`,
+      setting.customer_label,
+      `Name: ${customerName}`,
+    ];
+
+    if (phone) lines.push(`Phone: ${phone}`);
+    if (email) lines.push(`Email: ${email}`);
+    if (address) lines.push(`Address: ${address}`);
+
+    lines.push(
       '',
       `${setting.products_label}/${setting.price_label}                         ${setting.quantity_label}        ${setting.amount_label}`,
       '--------------------------------------------------------',
-    ];
+    );
 
     order.items.forEach((item) => {
       lines.push(truncate(item.name, 44));
@@ -107,7 +119,10 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
   renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const paymentSummary = getInvoicePaymentSummary({ order });
-    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { customerName, phone, address, email } = getInvoiceCustomerInfo({
+      order,
+    });
+    const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
     const { primary, secondary, accent } = resolveTemplateColors(
       setting,
@@ -174,7 +189,9 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
                   ${logoHtml}
                   <div class="brand">${escapeHtml(setting.brand_name)}</div>
                 </div>
-                <div class="muted">${escapeHtml(setting.business_address)}</div>
+                <div class="muted">Seller By: ${escapeHtml(sellerName)}</div>
+                <div class="muted">Phone: ${escapeHtml(sellerPhone)}</div>
+                <div class="muted">Address: ${escapeHtml(setting.business_address)}</div>
                 <div class="muted">Email: ${escapeHtml(setting.contact_email)}</div>
               </div>
               <div class="title">
@@ -187,9 +204,10 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
             <div class="section grid">
               <div>
                 <div class="label">${escapeHtml(setting.customer_label)}</div>
-                <div class="value">${escapeHtml(customerName)}</div>
-                <div class="muted">${escapeHtml(phone)}</div>
-                <div class="muted">${escapeHtml(address)}</div>
+                <div class="value">Name: ${escapeHtml(customerName)}</div>
+                ${phone ? `<div class="muted">Phone: ${escapeHtml(phone)}</div>` : ''}
+                ${email ? `<div class="muted">Email: ${escapeHtml(email)}</div>` : ''}
+                ${address ? `<div class="muted">Address: ${escapeHtml(address)}</div>` : ''}
               </div>
               ${
                 hidePaymentBlock

@@ -1,4 +1,5 @@
 import {
+  fulfillment_method,
   order_refund_summary_status,
   order_status,
   payment_method,
@@ -43,6 +44,42 @@ describe('order business rules', () => {
             refund_status: order_refund_summary_status.PARTIALLY_REFUNDED,
           },
           order_status.SHIPPING,
+        ),
+      ).not.toThrow();
+    });
+
+    it('allows pickup orders to complete without entering shipping', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.PROCESSING,
+            fulfillment_method: fulfillment_method.PICKUP,
+          },
+          order_status.DELIVERED,
+        ),
+      ).not.toThrow();
+    });
+
+    it('prevents pickup orders from entering shipping', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.PROCESSING,
+            fulfillment_method: fulfillment_method.PICKUP,
+          },
+          order_status.SHIPPING,
+        ),
+      ).toThrow('Pickup orders cannot move to Shipping');
+    });
+
+    it('allows pickup orders to transition CONFIRMED → PROCESSING', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.CONFIRMED,
+            fulfillment_method: fulfillment_method.PICKUP,
+          },
+          order_status.PROCESSING,
         ),
       ).not.toThrow();
     });
@@ -97,6 +134,68 @@ describe('order business rules', () => {
               payment_method: payment_method.CARD,
               amount: 60,
               group_ref: 'mixed-1',
+            },
+          ],
+          100,
+        ),
+      ).not.toThrow();
+    });
+
+    it('blocks unpaid PICKUP orders from being marked as delivered', () => {
+      expect(() =>
+        assertPaymentReadyForFulfillment(
+          order_status.DELIVERED,
+          [
+            {
+              status: payment_status.PENDING,
+              payment_method: payment_method.STRIPE,
+              amount: 150,
+            },
+          ],
+          150,
+        ),
+      ).toThrow('Structured payments must equal the order total');
+    });
+
+    it('allows a paid PICKUP order to be marked as delivered', () => {
+      expect(() =>
+        assertPaymentReadyForFulfillment(
+          order_status.DELIVERED,
+          [
+            {
+              status: payment_status.PAID,
+              payment_method: payment_method.CASH,
+              amount: 150,
+            },
+          ],
+          150,
+        ),
+      ).not.toThrow();
+    });
+
+    it('skips payment guard for intermediate statuses (CONFIRMED, PROCESSING)', () => {
+      expect(() =>
+        assertPaymentReadyForFulfillment(
+          order_status.PROCESSING,
+          [
+            {
+              status: payment_status.PENDING,
+              payment_method: payment_method.STRIPE,
+              amount: 100,
+            },
+          ],
+          100,
+        ),
+      ).not.toThrow();
+
+      expect(() =>
+        assertPaymentReadyForFulfillment(
+          order_status.CONFIRMED,
+          [
+            {
+              status: payment_status.PENDING,
+              payment_method: payment_method.STRIPE,
+              amount: 100,
             },
           ],
           100,

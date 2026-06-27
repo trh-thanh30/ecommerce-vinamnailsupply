@@ -1,13 +1,13 @@
-import { payment_method } from '@prisma/client';
+import { fulfillment_method, payment_method } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDate,
   IsEmail,
   IsEnum,
   IsIn,
-  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -42,6 +42,7 @@ export enum AdminOrderPaymentType {
   CASH = 'CASH',
   CARD = 'CARD',
   BANK_TRANSFER = 'BANK_TRANSFER',
+  STRIPE = 'STRIPE',
   CASH_ON_DELIVERY = 'CASH_ON_DELIVERY',
   MIXED = 'MIXED',
 }
@@ -87,8 +88,31 @@ export class CreateAdminOrderDto {
   })
   invoice_number?: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  seller_name?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  seller_phone?: string | null;
+
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  created_at?: Date;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === '' || value === null ? undefined : value,
+  )
   @IsUUID()
-  customer_id: string;
+  customer_id?: string | null;
+
+  @IsOptional()
+  @IsEnum(fulfillment_method)
+  fulfillment_method: fulfillment_method = fulfillment_method.SHIPPING;
 
   @IsOptional()
   @Transform(({ value }) => (value === '' ? undefined : value))
@@ -98,9 +122,9 @@ export class CreateAdminOrderDto {
   @IsBoolean()
   save_address = true;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  receiver_name: string;
+  receiver_name?: string | null;
 
   @IsOptional()
   @Transform(({ value }) =>
@@ -116,37 +140,37 @@ export class CreateAdminOrderDto {
   @IsString()
   receiver_phone?: string | null;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  shipping_address: string;
+  shipping_address?: string | null;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  zip_code: string;
+  zip_code?: string | null;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  address_line1: string;
+  address_line1?: string | null;
 
   @IsOptional()
   @IsString()
   address_line2?: string | null;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  city: string;
+  city?: string | null;
 
   @IsOptional()
   @IsString()
   state?: string | null;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  country: string;
+  country?: string | null;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  postal_code: string;
+  postal_code?: string | null;
 
   @Type(() => Number)
   @IsNumber()

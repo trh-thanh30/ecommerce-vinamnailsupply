@@ -12,7 +12,7 @@ import { OrderItemsCard } from '@/app/features/orders/detail/components/OrderIte
 import { OrderPaymentCard } from '@/app/features/orders/detail/components/OrderPaymentCard';
 import { OrderQuickActionsCard } from '@/app/features/orders/detail/components/OrderQuickActionsCard';
 import { OrderRefundHistoryCard } from '@/app/features/orders/detail/components/OrderRefundHistoryCard';
-import { NEXT_STATUS_ACTION } from '@/app/features/orders/detail/constants';
+import { getNextStatusAction } from '@/app/features/orders/detail/constants';
 import { useOrderDetailActions } from '@/app/features/orders/detail/use-order-detail-actions';
 import { useOrderDetailState } from '@/app/features/orders/detail/use-order-detail-state';
 
@@ -37,16 +37,20 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   }
 
   const order = state.order;
-  const nextStatusAction = NEXT_STATUS_ACTION[order.status];
+  const isPickup = order.fulfillment_method === 'PICKUP';
+  const nextStatusAction = getNextStatusAction(order.status, isPickup ? 'PICKUP' : 'SHIPPING');
+  const requiresFulfillmentReadiness =
+    nextStatusAction?.status === 'SHIPPING' ||
+    (isPickup && nextStatusAction?.status === 'DELIVERED');
   const canRunNextStatusAction =
     Boolean(nextStatusAction) &&
     state.canChangeFulfillment &&
-    (nextStatusAction?.status !== 'SHIPPING' || state.canMoveToShipping);
+    (!requiresFulfillmentReadiness || state.canMoveToShipping);
   const nextStatusActionIssues = [
     nextStatusAction &&
       !state.canChangeFulfillment &&
       'This order cannot change fulfillment status.',
-    nextStatusAction?.status === 'SHIPPING' && state.readinessIssues[0],
+    requiresFulfillmentReadiness && state.readinessIssues[0],
   ].filter(Boolean) as string[];
 
   return (
@@ -77,6 +81,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
 
       <OrderProgressStepper
         status={order.status}
+        fulfillmentMethod={isPickup ? 'PICKUP' : 'SHIPPING'}
         createdAt={String(order.created_at)}
         confirmedAt={order.confirmed_at ? String(order.confirmed_at) : null}
         shippedAt={order.shipped_at ? String(order.shipped_at) : null}
@@ -92,6 +97,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             readinessIssues={state.readinessIssues}
             isUpdatingStatus={actions.isUpdatingStatus}
             onMarkAsShipping={actions.handleMarkAsShipping}
+            isPickup={isPickup}
           />
 
           <OrderPaymentCard
@@ -104,8 +110,11 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             canMarkPaymentPending={state.canMarkPaymentPending}
             canMarkPaymentFailed={state.canMarkPaymentFailed}
             isUpdatingPayment={actions.isUpdatingPayment}
+            isCreatingPaymentLink={actions.isCreatingPaymentLink}
             onOpenConfirmPayment={() => actions.setConfirmPaymentOpen(true)}
             onPaymentStatusChange={actions.handlePaymentStatusChange}
+            onCreatePaymentLink={actions.handleCreatePaymentLink}
+            onCopyPaymentLink={actions.handleCopyPaymentLink}
           />
 
           <OrderRefundHistoryCard refunds={state.refunds} />
@@ -127,6 +136,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             canRefund={state.canRefund}
             createRefundHref={state.createRefundHref}
             onMarkAsShipping={actions.handleMarkAsShipping}
+            isPickup={isPickup}
             onSendConfirmationEmail={actions.handleSendConfirmationEmail}
           />
         </div>

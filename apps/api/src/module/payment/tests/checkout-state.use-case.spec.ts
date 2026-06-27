@@ -183,17 +183,32 @@ describe('CheckoutStateUseCase VAT included', () => {
     });
   });
 
-  it('does not add shipping to the product-level VAT snapshot', async () => {
+  it('extracts order-level VAT from the grand total including shipping', async () => {
     const { useCase } = buildUseCase({ shippingFee: 10 });
 
     const result = await useCase.execute(checkoutDto, 'customer-id');
 
-    expect(result.vatAmount).toBe(65.34);
     expect(result.totalAmount).toBe(402);
+    expect(result.vatAmount).toBe(67);
     expect(result.vatSnapshot).toMatchObject({
       vat_enabled: true,
       vat_rate: 20,
-      vat_amount: 65.34,
+      vat_amount: 67,
+      tax_mode: tax_mode.INCLUDED,
+    });
+  });
+
+  it('uses grand total divided by six for the common 20% VAT invoice case', async () => {
+    const { useCase } = buildUseCase({ subtotal: 18, shippingFee: 5 });
+
+    const result = await useCase.execute(checkoutDto, 'customer-id');
+
+    expect(result.totalAmount).toBe(23);
+    expect(result.vatAmount).toBe(3.84);
+    expect(result.vatSnapshot).toMatchObject({
+      vat_enabled: true,
+      vat_rate: 20,
+      vat_amount: 3.84,
       tax_mode: tax_mode.INCLUDED,
     });
   });
@@ -282,7 +297,7 @@ describe('CheckoutStateUseCase VAT included', () => {
 
     expect(result.discountAmount).toBe(92);
     expect(result.totalAmount).toBe(300);
-    expect(result.vatAmount).toBe(50.02);
+    expect(result.vatAmount).toBe(50);
     expect(result.itemTaxSnapshots).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

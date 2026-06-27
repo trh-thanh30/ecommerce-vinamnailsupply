@@ -2,6 +2,8 @@ import {
   DEFAULT_TEMPLATE_COLORS,
   getVatLabel,
   summarizePayments,
+  DEFAULT_SELLER_NAME,
+  DEFAULT_SELLER_PHONE,
   type PaymentSummary,
   type InvoiceTemplateColorMap,
   type InvoiceTemplateKey,
@@ -17,16 +19,28 @@ export function getInvoiceCustomerInfo({
     [order.address?.first_name, order.address?.last_name]
       .filter(Boolean)
       .join(' ') ||
-    order.customer.user?.full_name ||
-    order.customer.username;
+    order.customer?.user?.full_name ||
+    order.customer?.username ||
+    'Walk-in customer';
   const phone = order.receiver_phone || order.address?.phone || '';
   const address =
-    order.shipping_address ||
-    [order.address?.address_line1, order.address?.city, order.zip_code]
-      .filter(Boolean)
-      .join(', ');
+    order.fulfillment_method === 'PICKUP'
+      ? 'In-store pickup'
+      : order.shipping_address ||
+        [order.address?.address_line1, order.address?.city, order.zip_code]
+          .filter(Boolean)
+          .join(', ');
+  const email = order.email || order.customer?.email || '';
 
-  return { customerName, phone, address };
+  return { customerName, phone, address, email };
+}
+
+export function getInvoiceSellerInfo({
+  order,
+}: Pick<InvoiceRenderContext, 'order'>) {
+  const sellerName = order.seller_name || DEFAULT_SELLER_NAME;
+  const sellerPhone = order.seller_phone || DEFAULT_SELLER_PHONE;
+  return { sellerName, sellerPhone };
 }
 
 export function escapeHtml(value: unknown) {

@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 export const RETRY_PAYMENT_WINDOW_HOURS = 24;
 const RETRY_PAYMENT_WINDOW_MS = RETRY_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000;
 
-export const getLatestPayment = (order: Order) => order.payments?.[0];
+export const getLatestPayment = (order: Order) =>
+  order.payments?.find((payment) => payment.status !== 'DUPLICATE');
 
 export const getRetryPaymentExpiresAt = (order: Order) => {
   const latestPayment = getLatestPayment(order);
@@ -59,6 +60,8 @@ export const getPaymentStatusLabel = (status?: PaymentStatus | null) => {
       return 'Pending';
     case 'FAILED':
       return 'Failed';
+    case 'DUPLICATE':
+      return 'Duplicate Payment';
     case 'PARTIALLY_REFUNDED':
       return 'Partially Refunded';
     case 'REFUNDED':
@@ -76,6 +79,8 @@ export const getPaymentStatusClassName = (status?: PaymentStatus | null) => {
       return 'bg-amber-50 text-amber-600';
     case 'FAILED':
       return 'bg-red-50 text-red-600';
+    case 'DUPLICATE':
+      return 'bg-orange-50 text-orange-600';
     case 'PARTIALLY_REFUNDED':
       return 'bg-zinc-100 text-zinc-600';
     case 'REFUNDED':

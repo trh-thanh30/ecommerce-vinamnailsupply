@@ -15,6 +15,11 @@ export class HandlePaymentFailedUseCase {
   ) {}
 
   async execute(intent: Stripe.PaymentIntent) {
+    if (intent.metadata.source === 'admin_manual_order') {
+      await this.markAdminManualOrderPaymentFailed(intent);
+      return;
+    }
+
     const orderId = intent.metadata.order_id;
     if (!orderId) {
       this.logger.error(
@@ -63,5 +68,59 @@ export class HandlePaymentFailedUseCase {
       );
       throw error;
     }
+  }
+
+  private async markAdminManualOrderPaymentFailed(
+    intent: Stripe.PaymentIntent,
+  ) {
+    const orderId = intent.metadata.order_id;
+    const paymentId = intent.metadata.payment_id;
+
+    if (!orderId) {
+      this.logger.error(
+        `No order_id found in metadata for admin manual PaymentIntent ${intent.id}`,
+      );
+      return;
+    }
+
+    await this.webhookRepository.transaction(async (tx) => {
+      const amount = resolveStripePaymentAmount(intent);
+      const paymentData = {
+        status: payment_status.FAILED,
+        payment_method: payment_method.STRIPE,
+        amount,
+        payment_intent_id: intent.id,
+        transaction_id: intent.id,
+        client_secret: intent.client_secret,
+        gateway_ref: intent.id,
+        gateway_data: stripeGatewayData(intent),
+      };
+
+      if (paymentId) {
+        const payment = await this.webhookRepository.findPaymentById(
+          paymentId,
+          tx,
+        );
+
+        if (payment) {
+          await this.webhookRepository.updatePayment(
+            payment.id,
+            paymentData,
+            tx,
+          );
+          return;
+        }
+      }
+
+      await this.webhookRepository.upsertPaymentByTransaction(
+        intent.id,
+        {
+          order_id: orderId,
+          ...paymentData,
+        },
+        paymentData,
+        tx,
+      );
+    });
   }
 }

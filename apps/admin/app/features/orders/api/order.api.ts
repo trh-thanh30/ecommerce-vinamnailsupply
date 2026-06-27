@@ -56,24 +56,28 @@ export interface UpdateInvoiceNumberPayload {
 }
 
 export interface CreateAdminOrderPayload {
+  fulfillment_method: 'SHIPPING' | 'PICKUP';
   invoice_number?: string;
-  customer_id: string;
+  seller_name?: string | null;
+  seller_phone?: string | null;
+  created_at?: string;
+  customer_id?: string | null;
   address_id?: string | null;
   save_address: boolean;
-  receiver_name: string;
+  receiver_name?: string | null;
   email: string;
   receiver_phone: string;
-  shipping_address: string;
-  zip_code: string;
-  address_line1: string;
+  shipping_address?: string | null;
+  zip_code?: string | null;
+  address_line1?: string | null;
   address_line2?: string | null;
-  city: string;
+  city?: string | null;
   state?: string | null;
-  country: string;
-  postal_code: string;
+  country?: string | null;
+  postal_code?: string | null;
   payment_method?: Extract<PaymentMethod, 'STRIPE' | 'CASH_ON_DELIVERY'>;
   payment: {
-    type: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY' | 'MIXED';
+    type: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'STRIPE' | 'CASH_ON_DELIVERY' | 'MIXED';
     allocations?: Array<{
       method: Extract<PaymentMethod, 'CASH' | 'CARD' | 'BANK_TRANSFER'>;
       amount: number;
@@ -88,6 +92,19 @@ export interface CreateAdminOrderPayload {
     quantity: number;
     unit_price: number;
   }>;
+}
+
+export interface AdminOrderPaymentLink {
+  order_code: string;
+  checkout_session_id: string;
+  payment_link_url: string | null;
+  payment_link_expires_at: string | null;
+  payment_link_generated_at: string | null;
+  server_now: string;
+  next_generate_at: string | null;
+  can_regenerate: boolean;
+  regenerate_available_in_seconds: number;
+  generated_new_link: boolean;
 }
 
 export interface AdminOrderShippingQuotePayload {
@@ -127,6 +144,14 @@ export interface UpdateOrderPaymentPayload {
   payment_method?: PaymentMethod;
   transaction_id?: string | null;
   paid_at?: string | null;
+}
+
+export interface UpdateOrderCustomerInfoPayload {
+  receiver_name?: string | null;
+  email?: string | null;
+  receiver_phone?: string | null;
+  shipping_address?: string | null;
+  zip_code?: string | null;
 }
 
 export interface AdminOrderCustomerSuggestion {
@@ -231,6 +256,24 @@ export const orderApi = {
   updatePayment: async (order_code: string, payload: UpdateOrderPaymentPayload): Promise<Order> => {
     const { data } = await http.patch<{ data: Order }>(
       `/order/admin/${order_code}/payment`,
+      payload,
+    );
+    return data.data;
+  },
+
+  createPaymentLink: async (order_code: string): Promise<AdminOrderPaymentLink> => {
+    const { data } = await http.post<{ data: AdminOrderPaymentLink }>(
+      `/order/admin/${order_code}/payment-link`,
+    );
+    return data.data;
+  },
+
+  updateCustomerInfo: async (
+    order_code: string,
+    payload: UpdateOrderCustomerInfoPayload,
+  ): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${order_code}/customer-info`,
       payload,
     );
     return data.data;

@@ -2,7 +2,8 @@ import { type Order, type PaymentSummaryMethod, type PaymentSummaryStatus } from
 import { cn } from '@repo/ui/lib/utils';
 import { Banknote, CreditCard, HelpCircle } from 'lucide-react';
 
-export const getLatestPayment = (order: Order) => order.payments?.[0];
+export const getLatestPayment = (order: Order) =>
+  order.payments?.find((payment) => payment.status !== 'DUPLICATE');
 
 export const getPaymentMethodLabel = (method?: PaymentSummaryMethod) => {
   switch (method) {
@@ -35,6 +36,8 @@ export const getPaymentStatusLabel = (status?: PaymentSummaryStatus | null) => {
       return 'Pending';
     case 'FAILED':
       return 'Failed';
+    case 'DUPLICATE':
+      return 'Duplicate Payment';
     case 'PARTIALLY_REFUNDED':
       return 'Partially Refunded';
     case 'REFUNDED':
@@ -60,6 +63,7 @@ export function PaymentStatusBadge({
     PAID: 'success',
     PENDING: 'warning',
     FAILED: 'error',
+    DUPLICATE: 'warning',
     PARTIALLY_REFUNDED: 'secondary',
     REFUNDED: 'secondary',
     PARTIALLY_PAID: 'warning',

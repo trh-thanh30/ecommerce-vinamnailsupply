@@ -7,6 +7,8 @@ import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
 import { FulfillWebhookPaidOrderUseCase } from './fulfill-webhook-paid-order.use-case';
 import {
+  duplicateStripeGatewayData,
+  DUPLICATE_PAYMENT_STATUS,
   resolveStripePaymentAmount,
   stripeGatewayData,
 } from './webhook-payment.util';
@@ -23,6 +25,13 @@ export class HandlePaymentSucceededUseCase {
   ) {}
 
   async execute(intent: Stripe.PaymentIntent) {
+    if (intent.metadata.source === 'admin_manual_order') {
+      this.logger.debug?.(
+        `Admin manual PaymentIntent ${intent.id} received; Checkout Session webhook will reconcile active payment link.`,
+      );
+      return;
+    }
+
     const orderId = intent.metadata.order_id;
     const customerId = intent.metadata.customer_id || undefined;
     if (!orderId) {
@@ -46,7 +55,31 @@ export class HandlePaymentSucceededUseCase {
           return;
         }
 
+        if (existingPayment?.status === DUPLICATE_PAYMENT_STATUS) {
+          this.logger.warn(
+            `Duplicate Payment Intent ${intent.id} already recorded. Skipping.`,
+          );
+          return;
+        }
+
         const amount = resolveStripePaymentAmount(intent);
+        const paidPayment =
+          await this.webhookRepository.findPaidPaymentForOrder(orderId, tx);
+
+        if (
+          paidPayment &&
+          paidPayment.transaction_id !== intent.id &&
+          existingPayment?.status !== DUPLICATE_PAYMENT_STATUS
+        ) {
+          await this.recordDuplicatePayment(
+            orderId,
+            paidPayment.id,
+            intent,
+            amount,
+            tx,
+          );
+          return;
+        }
 
         await this.webhookRepository.upsertPaymentByTransaction(
           intent.id,
@@ -121,5 +154,35 @@ export class HandlePaymentSucceededUseCase {
       );
       throw error;
     }
+  }
+
+  private async recordDuplicatePayment(
+    orderId: string,
+    duplicateOfPaymentId: string | null,
+    intent: Stripe.PaymentIntent,
+    amount: number,
+    tx: Parameters<WebhookRepository['updatePayment']>[2],
+  ) {
+    const paymentData = {
+      status: DUPLICATE_PAYMENT_STATUS,
+      payment_method: payment_method.STRIPE,
+      amount,
+      payment_intent_id: intent.id,
+      transaction_id: intent.id,
+      client_secret: intent.client_secret,
+      gateway_ref: intent.id,
+      gateway_data: duplicateStripeGatewayData(intent, duplicateOfPaymentId),
+      paid_at: new Date(),
+    };
+
+    await this.webhookRepository.upsertPaymentByTransaction(
+      intent.id,
+      {
+        order_id: orderId,
+        ...paymentData,
+      },
+      paymentData,
+      tx,
+    );
   }
 }

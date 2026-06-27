@@ -65,7 +65,7 @@ export class OrderNotificationService {
 
     const emailContext = this.buildOrderEmailContext(order);
     const recipientEmail =
-      order.email || order.customer.email || order.address?.email;
+      order.email || order.customer?.email || order.address?.email;
     const emailJobs: Promise<void>[] = [
       this.sendAdminNewOrderEmails(order, emailContext),
     ];
@@ -108,6 +108,110 @@ export class OrderNotificationService {
     });
   }
 
+  /**
+   * Gửi thông báo cho đơn hàng do admin tạo thủ công.
+   * - Chỉ gửi mail xác nhận cho customer (nếu có email).
+   * - KHÔNG gửi mail thông báo đến admin (tránh spam khi tạo đơn hàng loạt).
+   * - Vẫn tạo in-app notification cho customer (nếu có user).
+   */
+  async sendAdminCreatedOrderConfirmation(
+    orderId: string,
+    options?: { stripePaymentLinkUrl?: string | null },
+  ) {
+    const order = await this.findOrderForNotification(orderId);
+
+    if (!order) {
+      this.logger.warn(
+        `Cannot send admin-created order confirmation. Order ${orderId} not found.`,
+      );
+      return;
+    }
+
+    // Chỉ tạo in-app notification cho customer, bỏ qua notification admin
+    await this.createCustomerOrderNotification(order).catch((error) => {
+      this.logger.warn(
+        `Cannot create customer notification for order ${order.order_code}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
+
+    const recipientEmail =
+      order.email || order.customer?.email || order.address?.email;
+
+    if (!recipientEmail) {
+      this.logger.warn(
+        `Cannot send order confirmation for order ${order.order_code}: missing recipient email.`,
+      );
+      return;
+    }
+
+    await this.emailService
+      .sendJob({
+        to: recipientEmail,
+        template: 'order-confirmation',
+        context: {
+          ...this.buildOrderEmailContext(order, options),
+          subject: `Order ${order.order_code} confirmation`,
+        },
+        idempotencyKey: options?.stripePaymentLinkUrl
+          ? `order-confirmation:${order.id}:stripe-link`
+          : `order-confirmation:${order.id}`,
+      })
+      .catch((error) => {
+        this.logger.warn(
+          `Cannot queue customer order email for order ${order.order_code}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+  }
+
+  async sendOrderPaymentLink(
+    orderId: string,
+    stripePaymentLinkUrl: string,
+    checkoutSessionId?: string | null,
+  ) {
+    const order = await this.findOrderForNotification(orderId);
+
+    if (!order) {
+      this.logger.warn(
+        `Cannot send payment link email. Order ${orderId} not found.`,
+      );
+      return;
+    }
+
+    const recipientEmail =
+      order.email || order.customer?.email || order.address?.email;
+
+    if (!recipientEmail) {
+      this.logger.warn(
+        `Cannot send payment link email for order ${order.order_code}: missing recipient email.`,
+      );
+      return;
+    }
+
+    await this.emailService
+      .sendJob({
+        to: recipientEmail,
+        template: 'order-payment-link',
+        context: {
+          ...this.buildOrderEmailContext(order, { stripePaymentLinkUrl }),
+          subject: `Payment link for order ${order.order_code}`,
+        },
+        idempotencyKey: `order-payment-link:${order.id}:${
+          checkoutSessionId || stripePaymentLinkUrl
+        }`,
+      })
+      .catch((error) => {
+        this.logger.warn(
+          `Cannot queue payment link email for order ${order.order_code}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+  }
+
   async sendRefundNotification(refundId: string) {
     const refund =
       await this.orderRepository.findRefundForNotification(refundId);
@@ -123,7 +227,7 @@ export class OrderNotificationService {
 
     const recipientEmail =
       refund.order.email ||
-      refund.order.customer.email ||
+      refund.order.customer?.email ||
       refund.order.address?.email;
     if (!recipientEmail) {
       this.logger.warn(
@@ -229,7 +333,7 @@ export class OrderNotificationService {
   }
 
   private createCustomerOrderNotification(order: OrderForNotification) {
-    if (!order.customer.user_id) {
+    if (!order.customer?.user_id) {
       return Promise.resolve();
     }
 
@@ -287,7 +391,7 @@ export class OrderNotificationService {
       }),
     ];
 
-    if (order.customer.user_id) {
+    if (order.customer?.user_id) {
       jobs.push(
         this.notificationService.createSystem({
           ...notificationInput,
@@ -345,7 +449,7 @@ export class OrderNotificationService {
       }),
     ];
 
-    if (refund.order.customer.user_id) {
+    if (refund.order.customer?.user_id) {
       jobs.push(
         this.notificationService.createSystem({
           ...notificationInput,
@@ -390,8 +494,8 @@ export class OrderNotificationService {
           context: {
             ...emailContext,
             subject: `New order ${order.order_code}`,
-            customerEmail: order.email || order.customer.email,
-            customerUsername: order.customer.username,
+            customerEmail: order.email || order.customer?.email || '',
+            customerUsername: order.customer?.username || 'Walk-in customer',
             orderNote: order.note,
           },
           idempotencyKey: `admin-new-order:${order.id}:${admin.email}`,
@@ -400,10 +504,18 @@ export class OrderNotificationService {
     );
   }
 
-  private buildOrderEmailContext(order: OrderForNotification) {
+  private buildOrderEmailContext(
+    order: OrderForNotification,
+    options?: { stripePaymentLinkUrl?: string | null },
+  ) {
     const paymentSummary = summarizePayments(
       order.payments,
       order.total_amount,
+    );
+    const stripePayment = order.payments.find(
+      (payment) =>
+        payment.payment_method === payment_method.STRIPE &&
+        payment.payment_link_url,
     );
     const subtotal = Number(order.subtotal);
     const discountAmount = Number(order.discount_amount);
@@ -411,6 +523,8 @@ export class OrderNotificationService {
     const totalAmount = Number(order.total_amount);
     const vatAmount = Number(order.vat_amount ?? 0);
     const showVatLine = Boolean(order.vat_enabled) && vatAmount > 0;
+    const stripePaymentLinkUrl =
+      options?.stripePaymentLinkUrl ?? stripePayment?.payment_link_url ?? null;
 
     return {
       orderCode: order.order_code,
@@ -421,15 +535,20 @@ export class OrderNotificationService {
         method: this.formatPaymentMethod(allocation.method),
         amount: allocation.amount.toFixed(2),
       })),
+      hasStripePaymentLink: Boolean(stripePaymentLinkUrl),
+      stripePaymentLinkUrl,
       showPaymentBreakdown: paymentSummary.isMixed,
       invoiceDownloadUrl: this.orderInvoiceService.buildDownloadUrl(
         order.id,
         order.order_code,
       ),
-      receiverName: order.receiver_name,
-      receiverPhone: order.receiver_phone,
-      shippingAddress: order.shipping_address,
-      zipCode: order.zip_code,
+      receiverName: order.receiver_name || 'Walk-in customer',
+      receiverPhone: order.receiver_phone || '',
+      shippingAddress:
+        order.fulfillment_method === 'PICKUP'
+          ? 'In-store pickup'
+          : order.shipping_address || '',
+      zipCode: order.zip_code || '',
       orderNote: order.note,
       createdAt: order.created_at.toLocaleString('en-GB', {
         dateStyle: 'medium',
@@ -487,7 +606,7 @@ export class OrderNotificationService {
     }
 
     if (method === payment_method.STRIPE) {
-      return 'Card';
+      return 'Stripe payment link';
     }
 
     if (method === payment_method.CARD) {

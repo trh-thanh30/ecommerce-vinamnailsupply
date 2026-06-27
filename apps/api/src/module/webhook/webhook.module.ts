@@ -9,6 +9,7 @@ import { OrderRefundModule } from 'app/module/order-refund/order-refund.module';
 import Stripe from 'stripe';
 import { WebhookRepository } from './repository/webhook.repository';
 import { FulfillWebhookPaidOrderUseCase } from './use-cases/fulfill-webhook-paid-order.use-case';
+import { HandleCheckoutSessionCompletedUseCase } from './use-cases/handle-checkout-session-completed.use-case';
 import { HandlePaymentFailedUseCase } from './use-cases/handle-payment-failed.use-case';
 import { HandlePaymentSucceededUseCase } from './use-cases/handle-payment-succeeded.use-case';
 import { HandleRefundSucceededUseCase } from './use-cases/handle-refund-succeeded.use-case';
@@ -20,6 +21,7 @@ import { WebhookService } from './webhook.service';
     WebhookService,
     WebhookRepository,
     FulfillWebhookPaidOrderUseCase,
+    HandleCheckoutSessionCompletedUseCase,
     HandlePaymentSucceededUseCase,
     HandlePaymentFailedUseCase,
     HandleRefundSucceededUseCase,

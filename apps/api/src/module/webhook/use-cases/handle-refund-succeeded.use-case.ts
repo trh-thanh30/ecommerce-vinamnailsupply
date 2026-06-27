@@ -240,7 +240,7 @@ export class HandleRefundSucceededUseCase {
       }>;
       order: {
         id: string;
-        customer_id: string;
+        customer_id: string | null;
         coupon_id: string | null;
         coupon_usages: Array<{ id: string }>;
       } | null;

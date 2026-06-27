@@ -1,21 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
-  Prisma,
+  fulfillment_method,
   order_source,
   order_status,
   out_of_stock_action,
   payment_method,
   payment_status,
+  Prisma,
   tax_mode,
   type User,
 } from '@prisma/client';
 import { calculateIncludedVat } from '@repo/shared';
-import { randomUUID } from 'node:crypto';
 import {
   BadRequestError,
   ConflictError,
   NotFoundError,
 } from 'app/common/response';
+import { randomUUID } from 'node:crypto';
 import {
   AdminOrderPaymentType,
   CreateAdminOrderDto,
@@ -23,6 +24,7 @@ import {
 import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
+import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 
 type AdminOrderProduct = Awaited<
@@ -37,12 +39,17 @@ export class CreateAdminOrderUseCase {
     private readonly orderRepository: OrderRepository,
     private readonly generateOrderCodeUseCase: GenerateOrderCodeUseCase,
     private readonly orderNotificationService: OrderNotificationService,
+    private readonly createAdminOrderPaymentLinkUseCase: CreateAdminOrderPaymentLinkUseCase,
   ) {}
 
   async execute(dto: CreateAdminOrderDto, actor: User) {
+    dto.fulfillment_method ??= fulfillment_method.SHIPPING;
+
     if (!dto.items.length) {
       throw new BadRequestError('At least one product is required');
     }
+
+    this.validateFulfillment(dto);
 
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
     const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || orderCode;
@@ -60,13 +67,15 @@ export class CreateAdminOrderUseCase {
           throw new ConflictError('Invoice number already exists');
         }
 
-        const customer = await this.orderRepository.findCustomerForAdminOrder(
-          dto.customer_id,
-          tx,
-        );
+        if (dto.customer_id) {
+          const customer = await this.orderRepository.findCustomerForAdminOrder(
+            dto.customer_id,
+            tx,
+          );
 
-        if (!customer) {
-          throw new NotFoundError('Customer not found');
+          if (!customer) {
+            throw new NotFoundError('Customer not found');
+          }
         }
 
         const addressId = await this.resolveAddressId(dto, tx);
@@ -84,7 +93,10 @@ export class CreateAdminOrderUseCase {
           ),
         );
         const discountAmount = this.roundMoney(dto.discount_amount || 0);
-        const shippingFee = this.roundMoney(dto.shipping_fee || 0);
+        const shippingFee =
+          dto.fulfillment_method === fulfillment_method.PICKUP
+            ? 0
+            : this.roundMoney(dto.shipping_fee || 0);
         const itemSnapshots = dto.items.map((item) => {
           const product = productById.get(item.product_id);
 
@@ -110,9 +122,6 @@ export class CreateAdminOrderUseCase {
             discountAmount,
           );
         });
-        const vatAmount = this.roundMoney(
-          itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
-        );
         const positiveRates = [
           ...new Set(
             itemSnapshots
@@ -120,34 +129,45 @@ export class CreateAdminOrderUseCase {
               .filter((taxRate) => taxRate > 0),
           ),
         ];
+        const itemRates = new Set(itemSnapshots.map((item) => item.taxRate));
+        const hasSingleTaxableRate =
+          itemRates.size === 1 && positiveRates.length === 1;
         const totalAmount = Math.max(
           0,
           this.roundMoney(subtotal - discountAmount + shippingFee),
         );
+        const vatRate = hasSingleTaxableRate ? positiveRates[0] : 0;
+        const vatAmount = hasSingleTaxableRate
+          ? this.roundMoney(calculateIncludedVat(totalAmount, vatRate))
+          : this.roundMoney(
+              itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
+            );
         const paymentRecords = this.buildPaymentRecords(dto, totalAmount);
 
         const order = await this.orderRepository.create(
           {
             order_code: orderCode,
             invoice_number: invoiceNumber,
-            customer_id: dto.customer_id,
+            seller_name: dto.seller_name?.trim() || null,
+            seller_phone: dto.seller_phone?.trim() || null,
+            ...(dto.created_at ? { created_at: dto.created_at } : {}),
+            customer_id: dto.customer_id ?? null,
             address_id: addressId,
             coupon_id: null,
             status: order_status.PENDING,
             source: order_source.ADMIN,
+            fulfillment_method: dto.fulfillment_method,
             created_by_id: actor.id,
-            receiver_name: dto.receiver_name.trim(),
+            receiver_name: dto.receiver_name?.trim() || null,
             email: dto.email?.trim() || null,
-            receiver_phone: dto.receiver_phone?.trim() || '',
-            shipping_address: dto.shipping_address.trim(),
-            zip_code: dto.zip_code.trim(),
+            receiver_phone: dto.receiver_phone?.trim() || null,
+            shipping_address: dto.shipping_address?.trim() || null,
+            zip_code: dto.zip_code?.trim() || null,
             subtotal: new Prisma.Decimal(subtotal),
             discount_amount: new Prisma.Decimal(discountAmount),
             shipping_fee: new Prisma.Decimal(shippingFee),
             vat_enabled: vatAmount > 0,
-            vat_rate: new Prisma.Decimal(
-              positiveRates.length === 1 ? positiveRates[0] : 0,
-            ),
+            vat_rate: new Prisma.Decimal(vatRate),
             vat_label: 'VAT',
             vat_amount: new Prisma.Decimal(vatAmount),
             tax_mode: tax_mode.INCLUDED,
@@ -174,8 +194,28 @@ export class CreateAdminOrderUseCase {
       throw error;
     }
 
+    let stripePaymentLinkUrl: string | null = null;
+
+    if (dto.payment?.type === AdminOrderPaymentType.STRIPE) {
+      try {
+        const paymentLink =
+          await this.createAdminOrderPaymentLinkUseCase.execute(orderCode);
+
+        stripePaymentLinkUrl = paymentLink.payment_link_url ?? null;
+      } catch (error) {
+        this.logger.warn(
+          `Admin order Stripe payment link failed for ${createdOrderId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
     try {
-      await this.orderNotificationService.sendOrderConfirmation(createdOrderId);
+      await this.orderNotificationService.sendAdminCreatedOrderConfirmation(
+        createdOrderId,
+        ...(stripePaymentLinkUrl ? [{ stripePaymentLinkUrl }] : []),
+      );
     } catch (error) {
       this.logger.warn(
         `Admin order confirmation email failed for ${createdOrderId}: ${
@@ -252,14 +292,16 @@ export class CreateAdminOrderUseCase {
     }
 
     const method = dto.payment.type as payment_method;
-    const isCod = method === payment_method.CASH_ON_DELIVERY;
+    const isDeferred =
+      method === payment_method.CASH_ON_DELIVERY ||
+      method === payment_method.STRIPE;
 
     return [
       {
-        status: isCod ? payment_status.PENDING : payment_status.PAID,
+        status: isDeferred ? payment_status.PENDING : payment_status.PAID,
         payment_method: method,
         amount: new Prisma.Decimal(totalAmount),
-        paid_at: isCod ? null : new Date(),
+        paid_at: isDeferred ? null : new Date(),
         group_ref: groupRef,
       },
     ];
@@ -277,6 +319,14 @@ export class CreateAdminOrderUseCase {
     dto: CreateAdminOrderDto,
     tx: Prisma.TransactionClient,
   ) {
+    if (dto.fulfillment_method === fulfillment_method.PICKUP) {
+      return null;
+    }
+
+    if (!dto.customer_id) {
+      throw new BadRequestError('Customer is required for shipping orders');
+    }
+
     if (dto.address_id) {
       const address = await this.orderRepository.findCustomerAddress(
         dto.customer_id,
@@ -295,31 +345,67 @@ export class CreateAdminOrderUseCase {
       return null;
     }
 
-    const nameParts = dto.receiver_name.trim().split(/\s+/).filter(Boolean);
-    const firstName = nameParts[0] || dto.receiver_name.trim();
+    const receiverName = dto.receiver_name?.trim() || '';
+    const nameParts = receiverName.split(/\s+/).filter(Boolean);
+    const firstName = nameParts[0] || receiverName;
     const lastName = nameParts.slice(1).join(' ') || firstName;
 
     const address = await this.orderRepository.createAddress(
       {
         customer_id: dto.customer_id,
         email: dto.email?.trim() || null,
-        receiver_name: dto.receiver_name.trim(),
+        receiver_name: receiverName,
         first_name: firstName,
         last_name: lastName,
         phone: dto.receiver_phone?.trim() || '',
-        address_line1: dto.address_line1.trim(),
+        address_line1: dto.address_line1!.trim(),
         address_line2: dto.address_line2?.trim() || null,
-        city: dto.city.trim(),
+        city: dto.city!.trim(),
         state: dto.state?.trim() || null,
-        postal_code: dto.postal_code.trim(),
-        country: dto.country.trim(),
-        note: dto.shipping_address.trim(),
+        postal_code: dto.postal_code!.trim(),
+        country: dto.country!.trim(),
+        note: dto.shipping_address!.trim(),
         is_default: false,
       },
       tx,
     );
 
     return address.id;
+  }
+
+  private validateFulfillment(dto: CreateAdminOrderDto) {
+    if (dto.fulfillment_method === fulfillment_method.PICKUP) {
+      const paymentType =
+        dto.payment?.type ??
+        dto.payment_method ??
+        payment_method.CASH_ON_DELIVERY;
+      if (paymentType === AdminOrderPaymentType.CASH_ON_DELIVERY) {
+        throw new BadRequestError(
+          'Cash on delivery is not available for in-store pickup orders',
+        );
+      }
+      return;
+    }
+
+    const requiredFields: Array<[unknown, string]> = [
+      [dto.customer_id, 'Customer'],
+      [dto.receiver_name, 'Receiver name'],
+      [dto.shipping_address, 'Shipping address'],
+      [dto.zip_code, 'Postcode'],
+      [dto.address_line1, 'Address line 1'],
+      [dto.city, 'City'],
+      [dto.country, 'Country'],
+      [dto.postal_code, 'Postal code'],
+    ];
+    const missing = requiredFields
+      .filter(([value]) => typeof value !== 'string' || !value.trim())
+      .map(([, label]) => label);
+
+    if (missing.length) {
+      throw new BadRequestError(
+        `Shipping orders require: ${missing.join(', ')}`,
+      );
+    }
   }
 
   private buildItemSnapshot(

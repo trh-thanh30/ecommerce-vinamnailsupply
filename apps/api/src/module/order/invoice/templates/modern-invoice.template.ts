@@ -8,6 +8,7 @@ import {
   getInvoicePaymentSummary,
   getInvoiceVatLine,
   getInvoiceCustomerInfo,
+  getInvoiceSellerInfo,
   getPaymentBreakdownTextLines,
   renderPaymentBreakdownHtml,
   truncate,
@@ -26,23 +27,34 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
   renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const paymentSummary = getInvoicePaymentSummary({ order });
-    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { customerName, phone, address, email } = getInvoiceCustomerInfo({
+      order,
+    });
+    const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
 
     const lines: string[] = [
       `${setting.invoice_title} ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
       setting.brand_name,
-      setting.business_address,
+      `Seller By: ${sellerName}`,
+      `Phone: ${sellerPhone}`,
+      `Address: ${setting.business_address}`,
       `Email: ${setting.contact_email}`,
       `${setting.invoice_date_label}: ${createdAt}`,
       '',
-      `${setting.customer_label}: ${customerName}`,
-      `Phone: ${phone}`,
-      `Address: ${address}`,
+      setting.customer_label,
+      `Name: ${customerName}`,
+    ];
+
+    if (phone) lines.push(`Phone: ${phone}`);
+    if (email) lines.push(`Email: ${email}`);
+    if (address) lines.push(`Address: ${address}`);
+
+    lines.push(
       '',
       `${setting.products_label}/${setting.price_label}                         ${setting.quantity_label}        ${setting.amount_label}`,
       '--------------------------------------------------------',
-    ];
+    );
 
     order.items.forEach((item) => {
       lines.push(truncate(item.name, 44));
@@ -105,7 +117,10 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
   renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
     const createdAt = order.created_at.toLocaleDateString('en-GB');
     const paymentSummary = getInvoicePaymentSummary({ order });
-    const { customerName, phone, address } = getInvoiceCustomerInfo({ order });
+    const { customerName, phone, address, email } = getInvoiceCustomerInfo({
+      order,
+    });
+    const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
     const { primary, secondary, accent } = resolveTemplateColors(
       setting,
@@ -241,7 +256,9 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
                   ${logoHtml}
                   <div class="brand">${escapeHtml(setting.brand_name)}</div>
                 </div>
-                <div class="hero-muted">${escapeHtml(setting.business_address)}</div>
+                <div class="hero-muted">Seller By: ${escapeHtml(sellerName)}</div>
+                <div class="hero-muted">Phone: ${escapeHtml(sellerPhone)}</div>
+                <div class="hero-muted">Address: ${escapeHtml(setting.business_address)}</div>
                 <div class="hero-muted">Email: ${escapeHtml(setting.contact_email)}</div>
               </div>
               <div class="title">
@@ -257,9 +274,10 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
               <div class="info-card">
                 <div class="label">${escapeHtml(setting.customer_label)}</div>
                 <div class="value">
-                  <strong>${escapeHtml(customerName)}</strong>
-                  <div class="muted">${escapeHtml(phone)}</div>
-                  <div class="muted">${escapeHtml(address)}</div>
+                  <strong>Name: ${escapeHtml(customerName)}</strong>
+                  ${phone ? `<div class="muted">Phone: ${escapeHtml(phone)}</div>` : ''}
+                  ${email ? `<div class="muted">Email: ${escapeHtml(email)}</div>` : ''}
+                  ${address ? `<div class="muted">Address: ${escapeHtml(address)}</div>` : ''}
                 </div>
               </div>
               ${
