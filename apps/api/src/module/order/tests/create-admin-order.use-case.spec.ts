@@ -162,6 +162,46 @@ describe('CreateAdminOrderUseCase', () => {
     expect(repository.create).not.toHaveBeenCalled();
   });
 
+  it('keeps an optional saved customer address for in-store pickup', async () => {
+    const repository = buildRepository({
+      findCustomerAddress: jest
+        .fn()
+        .mockResolvedValue({ id: 'pickup-address-id' }),
+    });
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-003'),
+      } as any,
+      buildNotificationService() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        fulfillment_method: fulfillment_method.PICKUP,
+        customer_id: 'customer-id',
+        address_id: 'pickup-address-id',
+        shipping_address: '1 Pickup Street, London',
+        payment: { type: 'CASH' },
+      }) as any,
+      actor as any,
+    );
+
+    expect(repository.findCustomerAddress).toHaveBeenCalledWith(
+      'customer-id',
+      'pickup-address-id',
+      tx,
+    );
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fulfillment_method: fulfillment_method.PICKUP,
+        address_id: 'pickup-address-id',
+        shipping_address: '1 Pickup Street, London',
+      }),
+      tx,
+    );
+  });
+
   it('keeps customer and shipping details mandatory for shipping orders', async () => {
     const repository = buildRepository();
     const useCase = new CreateAdminOrderUseCase(

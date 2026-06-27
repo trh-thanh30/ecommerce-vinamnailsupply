@@ -124,6 +124,8 @@ export const createAdminOrderSchema = z
       .refine((value) => !value || !Number.isNaN(Date.parse(value)), 'Invalid create date'),
     fulfillment_method: z.enum(['SHIPPING', 'PICKUP']),
     customer_id: z.string().optional().or(z.literal('')),
+    address_id: z.string().optional().or(z.literal('')),
+    save_address: z.boolean(),
     receiver_name: z.string().trim().optional().or(z.literal('')),
     email: z.string().trim().email('Invalid email address').optional().or(z.literal('')),
     receiver_phone: z.string().trim().optional().or(z.literal('')),
@@ -160,6 +162,21 @@ export const createAdminOrderSchema = z
       ] as const;
 
       requiredFields.forEach(([path, fieldValue, message]) => {
+        if (!fieldValue?.trim()) {
+          context.addIssue({ code: 'custom', path: [path], message });
+        }
+      });
+    }
+
+    if (value.fulfillment_method === 'PICKUP' && value.save_address && !value.address_id) {
+      const requiredAddressFields = [
+        ['address_line1', value.address_line1, 'Address line 1 is required'],
+        ['city', value.city, 'City is required'],
+        ['country', value.country, 'Country is required'],
+        ['postal_code', value.postal_code, 'Postal code is required'],
+      ] as const;
+
+      requiredAddressFields.forEach(([path, fieldValue, message]) => {
         if (!fieldValue?.trim()) {
           context.addIssue({ code: 'custom', path: [path], message });
         }

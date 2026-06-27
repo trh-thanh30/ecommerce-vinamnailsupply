@@ -24,12 +24,18 @@ export function getInvoiceCustomerInfo({
     'Walk-in customer';
   const phone = order.receiver_phone || order.address?.phone || '';
   const address =
-    order.fulfillment_method === 'PICKUP'
-      ? 'In-store pickup'
-      : order.shipping_address ||
-        [order.address?.address_line1, order.address?.city, order.zip_code]
-          .filter(Boolean)
-          .join(', ');
+    order.shipping_address ||
+    [
+      order.address?.address_line1,
+      order.address?.address_line2,
+      order.address?.city,
+      order.address?.state,
+      order.address?.postal_code || order.zip_code,
+      order.address?.country,
+    ]
+      .filter(Boolean)
+      .join(', ') ||
+    (order.fulfillment_method === 'PICKUP' ? 'In-store pickup' : '');
   const email = order.email || order.customer?.email || '';
 
   return { customerName, phone, address, email };

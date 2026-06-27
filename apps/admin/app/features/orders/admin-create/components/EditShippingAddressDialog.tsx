@@ -185,7 +185,11 @@ export function EditShippingAddressDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-6xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Shipping address</DialogTitle>
+          <DialogTitle>
+            {form.fulfillment_method === 'PICKUP'
+              ? 'Customer address (optional)'
+              : 'Shipping address'}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
