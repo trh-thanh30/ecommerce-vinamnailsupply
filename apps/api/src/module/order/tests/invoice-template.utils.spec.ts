@@ -4,6 +4,7 @@ import {
   sanitizeInvoiceFilenameSegment,
 } from '@repo/shared';
 import {
+  getInvoiceCustomerInfo,
   getInvoicePaymentSummary,
   getInvoiceVatLine,
   getPaymentBreakdownTextLines,
@@ -44,6 +45,34 @@ const order = {
   items: [],
   customer: null,
 } as any;
+
+describe('getInvoiceCustomerInfo', () => {
+  it('uses a captured customer address for a pickup order', () => {
+    expect(
+      getInvoiceCustomerInfo({
+        order: {
+          ...order,
+          fulfillment_method: 'PICKUP',
+          shipping_address: '1 Pickup Street, London',
+        },
+      }),
+    ).toEqual(expect.objectContaining({ address: '1 Pickup Street, London' }));
+  });
+
+  it('uses the pickup label when no customer address was captured', () => {
+    expect(
+      getInvoiceCustomerInfo({
+        order: {
+          ...order,
+          fulfillment_method: 'PICKUP',
+          shipping_address: null,
+          zip_code: null,
+          address: null,
+        },
+      }),
+    ).toEqual(expect.objectContaining({ address: 'In-store pickup' }));
+  });
+});
 
 describe('getInvoiceVatLine', () => {
   it('uses the VAT snapshot stored on the order', () => {

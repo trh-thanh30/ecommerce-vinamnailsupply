@@ -319,11 +319,10 @@ export class CreateAdminOrderUseCase {
     dto: CreateAdminOrderDto,
     tx: Prisma.TransactionClient,
   ) {
-    if (dto.fulfillment_method === fulfillment_method.PICKUP) {
-      return null;
-    }
-
     if (!dto.customer_id) {
+      if (dto.fulfillment_method === fulfillment_method.PICKUP) {
+        return null;
+      }
       throw new BadRequestError('Customer is required for shipping orders');
     }
 
@@ -339,6 +338,16 @@ export class CreateAdminOrderUseCase {
       }
 
       return address.id;
+    }
+
+    if (
+      dto.fulfillment_method === fulfillment_method.PICKUP &&
+      !dto.shipping_address?.trim() &&
+      !dto.address_line1?.trim() &&
+      !dto.city?.trim() &&
+      !dto.postal_code?.trim()
+    ) {
+      return null;
     }
 
     if (!dto.save_address) {
@@ -383,6 +392,30 @@ export class CreateAdminOrderUseCase {
         throw new BadRequestError(
           'Cash on delivery is not available for in-store pickup orders',
         );
+      }
+
+      const hasPickupAddressInput = Boolean(
+        dto.shipping_address?.trim() ||
+        dto.address_line1?.trim() ||
+        dto.city?.trim() ||
+        dto.postal_code?.trim(),
+      );
+      if (dto.save_address && !dto.address_id && hasPickupAddressInput) {
+        const requiredAddressFields: Array<[unknown, string]> = [
+          [dto.address_line1, 'Address line 1'],
+          [dto.city, 'City'],
+          [dto.country, 'Country'],
+          [dto.postal_code, 'Postal code'],
+        ];
+        const missing = requiredAddressFields
+          .filter(([value]) => !String(value || '').trim())
+          .map(([, label]) => label);
+
+        if (missing.length) {
+          throw new BadRequestError(
+            `Pickup address is optional, but a saved address requires: ${missing.join(', ')}`,
+          );
+        }
       }
       return;
     }
