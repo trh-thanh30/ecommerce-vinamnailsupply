@@ -25,12 +25,6 @@ function buildInvoiceEndpoint({ orderCode, scope = 'customer', endpoint }: Print
   return `/order/code/${encodedOrderCode}/invoice.pdf`;
 }
 
-function isIosDevice() {
-  const { userAgent, platform, maxTouchPoints } = window.navigator;
-
-  return /iPad|iPhone|iPod/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1);
-}
-
 export function usePrintInvoice() {
   const [isPrintingInvoice, setIsPrintingInvoice] = useState(false);
   const { error: toastError } = useToast();
@@ -38,9 +32,6 @@ export function usePrintInvoice() {
   const printInvoice = useCallback(
     async (input: PrintInvoiceInput) => {
       if (!input.orderCode) return;
-
-      const shouldOpenPdfDirectly = isIosDevice();
-      const pdfViewer = shouldOpenPdfDirectly ? window.open('', '_blank') : null;
 
       setIsPrintingInvoice(true);
 
@@ -50,17 +41,6 @@ export function usePrintInvoice() {
         });
         const pdfBlob = data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' });
         const pdfUrl = URL.createObjectURL(pdfBlob);
-
-        if (shouldOpenPdfDirectly) {
-          if (pdfViewer) {
-            pdfViewer.location.href = pdfUrl;
-            window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 300_000);
-          } else {
-            window.location.assign(pdfUrl);
-          }
-          return;
-        }
-
         const frame = document.createElement('iframe');
 
         frame.style.position = 'fixed';
@@ -87,7 +67,6 @@ export function usePrintInvoice() {
 
         document.body.appendChild(frame);
       } catch {
-        pdfViewer?.close();
         toastError('Failed to print invoice');
       } finally {
         setIsPrintingInvoice(false);
