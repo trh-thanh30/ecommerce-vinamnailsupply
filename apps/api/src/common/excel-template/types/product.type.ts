@@ -36,6 +36,7 @@ export interface ProductExportRow {
   avg_rating?: string | number | null;
   created_at: Date;
   updated_at: Date;
+  images?: string[] | null;
   tags?: { name: string }[] | null;
   category?: { slug: string } | null;
   brand?: { slug: string } | null;
@@ -257,6 +258,20 @@ export const AVAILABLE_COLUMNS: Record<
     style: DATE_COLUMN_STYLE,
     valueFormatter: (row) =>
       dayjs(row.updated_at).format('YYYY-MM-DD HH:mm:ss'),
+  },
+  main_image: {
+    header: 'main_image',
+    key: 'main_image',
+    width: 55,
+    alignment: { vertical: 'middle', wrapText: true },
+    valueFormatter: (row) => row.images?.[0] ?? '—',
+  },
+  gallery_images: {
+    header: 'gallery_images',
+    key: 'gallery_images',
+    width: 70,
+    alignment: { vertical: 'middle', wrapText: true },
+    valueFormatter: (row) => row.images?.slice(1).join(' | ') || '—',
   },
   tags: {
     header: 'tags',

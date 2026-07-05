@@ -102,6 +102,8 @@ export class ExportProductsUseCase {
         };
       } else if (field === 'category_path') {
         select.category_id = true;
+      } else if (field === 'main_image' || field === 'gallery_images') {
+        select.images = true;
       } else if (AVAILABLE_COLUMNS[field]) {
         select[field] = true;
       }

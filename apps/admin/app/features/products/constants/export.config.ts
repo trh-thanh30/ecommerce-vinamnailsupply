@@ -1,4 +1,4 @@
-import { LucideIcon, Info, BadgeDollarSign, Ruler, Network, Boxes } from 'lucide-react';
+import { LucideIcon, Info, BadgeDollarSign, Ruler, Network, Boxes, Images } from 'lucide-react';
 
 export interface ExportField {
   key: string;
@@ -69,6 +69,14 @@ export const EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
       { key: 'tax_category_code', label: 'Tax Category Code' },
       { key: 'tax_category_rate', label: 'Tax Rate' },
       { key: 'tags', label: 'Tags' },
+    ],
+  },
+  {
+    title: 'Media',
+    icon: Images,
+    fields: [
+      { key: 'main_image', label: 'Main Image' },
+      { key: 'gallery_images', label: 'Gallery Images' },
     ],
   },
   {

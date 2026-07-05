@@ -16,6 +16,11 @@ describe('ExportProductsUseCase', () => {
       category_id: 'cat-child',
       sku: 'PROD-1',
       barcode: '123456789',
+      images: [
+        'http://localhost:3000/cdn/products/main.jpg',
+        'http://localhost:3000/cdn/products/gallery-a.jpg',
+        'http://localhost:3000/cdn/products/gallery-b.jpg',
+      ],
       base_price: 100000,
       sale_price: 90000,
       quantity: 50,
@@ -168,6 +173,40 @@ describe('ExportProductsUseCase', () => {
           },
         },
       }),
+    );
+  });
+
+  it('should export product image URL columns when requested', async () => {
+    await useCase.execute({
+      fields: ['name', 'main_image', 'gallery_images'],
+    });
+
+    expect(productFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: {
+          name: true,
+          images: true,
+        },
+      }),
+    );
+    expect(buildWorkbookMock).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.arrayContaining([
+        AVAILABLE_COLUMNS.main_image,
+        AVAILABLE_COLUMNS.gallery_images,
+      ]),
+      expect.any(Object),
+    );
+    expect(
+      AVAILABLE_COLUMNS.main_image.valueFormatter?.(mockProducts[0] as any, 0),
+    ).toBe('http://localhost:3000/cdn/products/main.jpg');
+    expect(
+      AVAILABLE_COLUMNS.gallery_images.valueFormatter?.(
+        mockProducts[0] as any,
+        0,
+      ),
+    ).toBe(
+      'http://localhost:3000/cdn/products/gallery-a.jpg | http://localhost:3000/cdn/products/gallery-b.jpg',
     );
   });
 });
