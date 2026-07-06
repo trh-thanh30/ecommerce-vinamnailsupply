@@ -55,6 +55,10 @@ export function ProductImportView() {
   const cancelledToastSessionIdRef = useRef<string | undefined>(undefined);
   const latestSessionRef = useRef<ProductImportSession | undefined>(undefined);
   const progressPhaseRef = useRef<string | undefined>(undefined);
+  const initialMappingRef = useRef<{
+    sessionId: string;
+    mapping: ProductImportColumnMapping;
+  }>(undefined);
   const previewSectionRef = useRef<HTMLDivElement | null>(null);
   const scrollToOffsetY = useOffsetScrollY(88);
   const [sessionId, setSessionId] = useState<string | undefined>(() => getStoredActiveSessionId());
@@ -118,6 +122,17 @@ export function ProductImportView() {
 
   useEffect(() => {
     latestSessionRef.current = session;
+  }, [session]);
+
+  useEffect(() => {
+    if (!session || session.status !== 'ready') return;
+    if (initialMappingRef.current?.sessionId === session.id) return;
+
+    initialMappingRef.current = {
+      sessionId: session.id,
+      mapping: { ...session.mapping },
+    };
+    setMappingDraft(session.mapping);
   }, [session]);
 
   useEffect(() => {
@@ -357,6 +372,11 @@ export function ProductImportView() {
       toast.error(getErrorMessage(error, 'Could not apply mapping'));
       throw error;
     }
+  }
+
+  function restoreDefaultMapping() {
+    if (initialMappingRef.current?.sessionId !== sessionId) return;
+    setMappingDraft({ ...initialMappingRef?.current?.mapping });
   }
 
   async function commitSelected() {
@@ -620,6 +640,7 @@ export function ProductImportView() {
                   mappingDraft={mappingDraft}
                   updateMapping={updateMapping}
                   applyMapping={applyMapping}
+                  restoreDefaultMapping={restoreDefaultMapping}
                   onMappingApplied={() => scrollToOffsetY(previewSectionRef.current)}
                   setMappingDraft={setMappingDraft}
                   onSelect={(itemKey, selected) => {

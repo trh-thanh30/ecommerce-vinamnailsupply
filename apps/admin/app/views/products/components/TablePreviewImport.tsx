@@ -308,6 +308,7 @@ export function PreviewTable({
   updateMapping,
   setMappingDraft,
   applyMapping,
+  restoreDefaultMapping,
   onMappingApplied,
   onEdit,
   onSelect,
@@ -328,6 +329,7 @@ export function PreviewTable({
   >;
   setMappingDraft: (mapping: ProductImportSession['mapping']) => void;
   applyMapping: () => Promise<void>;
+  restoreDefaultMapping: () => void;
   onMappingApplied?: () => void;
   onEdit: (item: ProductImportDraftItem) => void;
   onSelect: (itemKey: string, selected: boolean) => void;
@@ -709,6 +711,15 @@ export function PreviewTable({
             >
               <RotateCcw className="mr-2 h-4 w-4" />
               Clear mapping
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={restoreDefaultMapping}
+              disabled={isReadOnly || updateMapping.isPending}
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Restore default
             </Button>
             <Button onClick={handleApplyMapping} disabled={isReadOnly || updateMapping.isPending}>
               Apply mapping
