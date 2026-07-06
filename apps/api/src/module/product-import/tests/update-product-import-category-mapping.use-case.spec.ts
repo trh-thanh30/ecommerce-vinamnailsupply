@@ -38,6 +38,23 @@ describe('UpdateProductImportCategoryMappingUseCase', () => {
           'cnd acrylic sculpting powder > coloured acrylic powders',
         ),
         item('item-3', 'Nail Brushes'),
+        {
+          ...item(
+            'item-4',
+            'CND Acrylic Sculpting Powder | Coloured Acrylic Powders',
+            'warning',
+          ),
+          manually_edited: true,
+          resolved_error: true,
+          product: {
+            ...item(
+              'item-4',
+              'CND Acrylic Sculpting Powder | Coloured Acrylic Powders',
+              'warning',
+            ).product,
+            category_id: 'previous-manual-category-id',
+          },
+        },
       ],
     };
     const mapper = {
@@ -113,6 +130,9 @@ describe('UpdateProductImportCategoryMappingUseCase', () => {
       }),
     );
     expect(updated.items[2].product.category_id).toBeUndefined();
+    expect(updated.items[3].product.category_id).toBe(
+      'previous-manual-category-id',
+    );
     expect(sessionRepository.saveSession).toHaveBeenCalled();
   });
 

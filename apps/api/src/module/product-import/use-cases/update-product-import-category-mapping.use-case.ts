@@ -34,7 +34,10 @@ export class UpdateProductImportCategoryMappingUseCase {
       session.items
         .filter(
           (item) =>
-            this.normalizePath(item.product.category_path) === sourcePath,
+            this.normalizePath(item.product.category_path) === sourcePath &&
+            item.errors.some(
+              (issue) => issue.code === 'category_path_mismatch',
+            ),
         )
         .map((item) => item.key),
     );

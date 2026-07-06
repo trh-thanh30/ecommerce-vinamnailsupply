@@ -25,6 +25,7 @@ import { useEffect, useMemo, useState } from 'react';
 type ConflictGroup = {
   sourcePath: string;
   itemCount: number;
+  examples: Array<{ name: string; sku?: string }>;
 };
 
 function normalizePath(path?: string) {
@@ -64,9 +65,14 @@ export function BulkCategoryMappingDialog({
       const key = normalizePath(sourcePath);
       if (!sourcePath || !key) continue;
       const current = groups.get(key);
+      const examples = current?.examples ?? [];
       groups.set(key, {
         sourcePath: current?.sourcePath ?? sourcePath,
         itemCount: (current?.itemCount ?? 0) + 1,
+        examples:
+          examples.length < 5
+            ? [...examples, { name: item.product.name, sku: item.product.sku }]
+            : examples,
       });
     }
     return Array.from(groups.values());
@@ -80,6 +86,7 @@ export function BulkCategoryMappingDialog({
   }, [categoryOptions, categoryQuery]);
   const activeGroup =
     conflictGroups.find((group) => group.sourcePath === activeSourcePath) ?? conflictGroups[0];
+  const selectedCategory = categoryOptions.find((category) => category.id === selectedCategoryId);
 
   useEffect(() => {
     if (!conflictGroups.length) {
@@ -149,10 +156,22 @@ export function BulkCategoryMappingDialog({
           </div>
 
           {activeGroup && (
-            <p className="text-sm text-muted-foreground">
-              This will update {activeGroup.itemCount} matching product
-              {activeGroup.itemCount === 1 ? '' : 's'}.
-            </p>
+            <div className="space-y-2 rounded-md border bg-muted/20 p-3">
+              <p className="text-sm font-medium">Affected products: {activeGroup.itemCount}</p>
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {activeGroup.examples.map((product) => (
+                  <li key={`${product.name}-${product.sku ?? ''}`}>
+                    {product.name}
+                    {product.sku ? ` · ${product.sku}` : ''}
+                  </li>
+                ))}
+              </ul>
+              {activeGroup.itemCount > activeGroup.examples.length && (
+                <p className="text-xs text-muted-foreground">
+                  +{activeGroup.itemCount - activeGroup.examples.length} more
+                </p>
+              )}
+            </div>
           )}
 
           <div className="space-y-2">
@@ -164,6 +183,11 @@ export function BulkCategoryMappingDialog({
               onQueryChange={setCategoryQuery}
               onChange={(category) => setSelectedCategoryId(category?.id ?? '')}
             />
+            {selectedCategory && (
+              <p className="text-sm">
+                Target: <strong>{selectedCategory.path}</strong>
+              </p>
+            )}
           </div>
         </div>
 
