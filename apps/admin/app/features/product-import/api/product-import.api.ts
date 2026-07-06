@@ -71,6 +71,8 @@ export type ProductImportDraftItem = {
   key: string;
   row_numbers: number[];
   selected: boolean;
+  manually_edited?: boolean;
+  resolved_error?: boolean;
   status: 'valid' | 'warning' | 'error';
   product: ProductImportProductDraft;
   variants: ProductImportVariantDraft[];

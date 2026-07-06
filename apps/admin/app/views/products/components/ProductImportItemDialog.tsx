@@ -128,11 +128,9 @@ export function ProductImportItemDialog({
   const handleSave = () => {
     if (hasFormValidationErrors) {
       setShowValidationErrors(true);
-      const firstInvalidField = getFirstValidationField(
-        pricingErrors,
-        inventoryErrors,
-        shippingErrors,
-      );
+      const firstInvalidField = categorySelectionError
+        ? 'category_id'
+        : getFirstValidationField(pricingErrors, inventoryErrors, shippingErrors);
       window.requestAnimationFrame(() => {
         scrollToValidationField(dialogBodyRef.current, firstInvalidField);
       });
@@ -225,8 +223,13 @@ export function ProductImportItemDialog({
   const hasShippingValidationErrors = Object.values(shippingErrors).some(Boolean);
   const hasInventoryValidationErrors = Object.values(inventoryErrors).some(Boolean);
   const hasPricingValidationErrors = Object.values(pricingErrors).some(Boolean);
+  const categorySelectionError =
+    showCategoryPicker && !product.category_id ? 'Please select an existing category.' : undefined;
   const hasFormValidationErrors =
-    hasShippingValidationErrors || hasInventoryValidationErrors || hasPricingValidationErrors;
+    Boolean(categorySelectionError) ||
+    hasShippingValidationErrors ||
+    hasInventoryValidationErrors ||
+    hasPricingValidationErrors;
   const visibleShippingErrors = showValidationErrors ? shippingErrors : {};
   const visibleInventoryErrors = showValidationErrors ? inventoryErrors : {};
   const visiblePricingErrors = showValidationErrors ? pricingErrors : {};
@@ -266,6 +269,7 @@ export function ProductImportItemDialog({
             <div className="min-w-0 space-y-6">
               <StatusOrganizationSection
                 product={product}
+                categorySelectionError={showValidationErrors ? categorySelectionError : undefined}
                 categoryOptions={filteredCategoryOptions}
                 categoryQuery={categoryQuery}
                 showCategoryPicker={showCategoryPicker}

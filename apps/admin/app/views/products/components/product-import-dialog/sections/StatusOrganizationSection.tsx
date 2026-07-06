@@ -20,6 +20,7 @@ type NamedEntity = {
 
 export function StatusOrganizationSection({
   product,
+  categorySelectionError,
   categoryOptions,
   categoryQuery,
   showCategoryPicker,
@@ -45,6 +46,7 @@ export function StatusOrganizationSection({
   onToggleTag,
 }: {
   product: ProductImportProductDraft;
+  categorySelectionError?: string;
   categoryOptions: CategoryOption[];
   categoryQuery: string;
   showCategoryPicker: boolean;
@@ -133,7 +135,11 @@ export function StatusOrganizationSection({
             </Select>
           </div>
           {showCategoryPicker && (
-            <div className="space-y-2">
+            <div
+              className="space-y-2"
+              data-validation-field="category_id"
+              data-invalid={Boolean(categorySelectionError) || undefined}
+            >
               <Label>Existing categories</Label>
               <CategoryTreePicker
                 options={categoryOptions}
@@ -142,9 +148,11 @@ export function StatusOrganizationSection({
                 onQueryChange={onCategoryQueryChange}
                 onChange={(category) => {
                   onProductChange('category_id', category?.id ?? '');
-                  onProductChange('category_path', category?.path ?? '');
                 }}
               />
+              {categorySelectionError && (
+                <p className="text-xs text-red-500">{categorySelectionError}</p>
+              )}
             </div>
           )}
           <TextInput

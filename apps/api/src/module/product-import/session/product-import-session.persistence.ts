@@ -124,6 +124,8 @@ const draftItemSchema = z.object({
   key: z.string(),
   row_numbers: z.array(z.number()),
   selected: z.boolean(),
+  manually_edited: z.boolean().optional(),
+  resolved_error: z.boolean().optional(),
   status: z.enum(['valid', 'warning', 'error']),
   product: productDraftSchema,
   variants: z.array(variantDraftSchema),

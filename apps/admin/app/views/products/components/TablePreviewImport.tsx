@@ -354,7 +354,14 @@ export function PreviewTable({
     const statusFilter = status.toLowerCase();
 
     return session.items.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) {
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'edited'
+          ? Boolean(item.manually_edited) && item.status !== 'error'
+          : statusFilter === 'resolved'
+            ? Boolean(item.resolved_error) && item.status !== 'error'
+            : item.status === statusFilter);
+      if (!matchesStatus) {
         return false;
       }
 
@@ -378,6 +385,18 @@ export function PreviewTable({
   const validFilteredItems = useMemo(
     () => filteredItems.filter((item) => item.status === 'valid'),
     [filteredItems],
+  );
+  const editedItemCount = useMemo(
+    () =>
+      session.items.filter((item) => Boolean(item.manually_edited) && item.status !== 'error')
+        .length,
+    [session.items],
+  );
+  const resolvedItemCount = useMemo(
+    () =>
+      session.items.filter((item) => Boolean(item.resolved_error) && item.status !== 'error')
+        .length,
+    [session.items],
   );
   const hasSelectableFilteredItems = selectableFilteredItems.length > 0;
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
@@ -658,6 +677,8 @@ export function PreviewTable({
                 <SelectItem value="warning">
                   Warning ({session.summary.warning_products})
                 </SelectItem>
+                <SelectItem value="resolved">Resolved ({resolvedItemCount})</SelectItem>
+                <SelectItem value="edited">Edited ({editedItemCount})</SelectItem>
                 <SelectItem value="error">Error ({session.summary.error_products})</SelectItem>
               </SelectContent>
             </Select>
