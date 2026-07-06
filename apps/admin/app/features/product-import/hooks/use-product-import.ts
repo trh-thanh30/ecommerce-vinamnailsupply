@@ -7,6 +7,7 @@ import {
   type ProductImportCommitPayload,
   type ProductImportSession,
   type ProductImportUpdateItemPayload,
+  type ProductImportUpdateCategoryMappingPayload,
   type ProductImportUpdateSelectionPayload,
 } from '../api/product-import.api';
 import { productKeys } from '../../products/api/product.api';
@@ -64,6 +65,16 @@ export function useUpdateProductImportSelection(id: string) {
   const queryClient = useQueryClient();
   return useMutation<ProductImportSession, ApiError, ProductImportUpdateSelectionPayload>({
     mutationFn: (payload) => productImportApi.updateSelection(id, payload),
+    onSuccess: (session) => {
+      queryClient.setQueryData(productImportKeys.session(session.id), session);
+    },
+  });
+}
+
+export function useUpdateProductImportCategoryMapping(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation<ProductImportSession, ApiError, ProductImportUpdateCategoryMappingPayload>({
+    mutationFn: (payload) => productImportApi.updateCategoryMapping(id, payload),
     onSuccess: (session) => {
       queryClient.setQueryData(productImportKeys.session(session.id), session);
     },

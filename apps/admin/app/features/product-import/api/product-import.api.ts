@@ -134,6 +134,11 @@ export type ProductImportUpdateSelectionPayload = {
   item_keys?: string[];
 };
 
+export type ProductImportUpdateCategoryMappingPayload = {
+  source_path: string;
+  category_id: string;
+};
+
 export const productImportKeys = {
   all: ['product-import'] as const,
   session: (id: string) => [...productImportKeys.all, id] as const,
@@ -187,6 +192,17 @@ export const productImportApi = {
   ): Promise<ProductImportSession> => {
     const { data } = await http.patch<{ data: ProductImportSession }>(
       `/product-import/sessions/${id}/items-selection`,
+      payload,
+    );
+    return data.data;
+  },
+
+  updateCategoryMapping: async (
+    id: string,
+    payload: ProductImportUpdateCategoryMappingPayload,
+  ): Promise<ProductImportSession> => {
+    const { data } = await http.patch<{ data: ProductImportSession }>(
+      `/product-import/sessions/${id}/category-mapping`,
       payload,
     );
     return data.data;

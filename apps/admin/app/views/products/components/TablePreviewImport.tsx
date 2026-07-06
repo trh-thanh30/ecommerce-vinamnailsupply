@@ -7,6 +7,7 @@ import {
 } from '@/app/features/product-import/api/product-import.api';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { IssueList } from '@/app/views/products/components/IssueList';
+import { BulkCategoryMappingDialog } from '@/app/views/products/components/BulkCategoryMappingDialog';
 import { ImportMappingPanel, MappingPanel } from '@/app/views/products/components/MappingPanel';
 import { formatImportStatus, statusVariant } from '@/app/views/products/utils';
 import { ApiError, formatGBP, useDropdown, useToast } from '@repo/shared';
@@ -669,6 +670,11 @@ export function PreviewTable({
             >
               Open setting mapping
             </Button>
+            <BulkCategoryMappingDialog
+              sessionId={session.id}
+              session={session}
+              disabled={isReadOnly || isUpdating}
+            />
             <Select value={status} onValueChange={handleStatusChange}>
               <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
                 <SelectValue />

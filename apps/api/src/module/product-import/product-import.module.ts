@@ -27,6 +27,7 @@ import { QueueProductImportCommitUseCase } from './use-cases/queue-product-impor
 import { UpdateProductImportItemUseCase } from './use-cases/update-product-import-item.use-case';
 import { UpdateProductImportMappingUseCase } from './use-cases/update-product-import-mapping.use-case';
 import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-import-selection.use-case';
+import { UpdateProductImportCategoryMappingUseCase } from './use-cases/update-product-import-category-mapping.use-case';
 import { ProductImportValidator } from './validators/product-import.validator';
 
 const sessionProviders = [
@@ -37,6 +38,7 @@ const sessionProviders = [
   UpdateProductImportMappingUseCase,
   UpdateProductImportItemUseCase,
   UpdateProductImportSelectionUseCase,
+  UpdateProductImportCategoryMappingUseCase,
   DeleteProductImportSessionUseCase,
 ];
 

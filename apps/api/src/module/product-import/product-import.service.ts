@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   CommitProductImportDto,
+  UpdateProductImportCategoryMappingDto,
   UpdateProductImportItemDto,
   UpdateProductImportMappingDto,
   UpdateProductImportSelectionDto,
@@ -14,6 +15,7 @@ import { QueueProductImportCommitUseCase } from './use-cases/queue-product-impor
 import { UpdateProductImportItemUseCase } from './use-cases/update-product-import-item.use-case';
 import { UpdateProductImportMappingUseCase } from './use-cases/update-product-import-mapping.use-case';
 import { UpdateProductImportSelectionUseCase } from './use-cases/update-product-import-selection.use-case';
+import { UpdateProductImportCategoryMappingUseCase } from './use-cases/update-product-import-category-mapping.use-case';
 import { ProductImportSessionRepository } from './session/product-import-session.repository';
 import { CancelProductImportSessionUseCase } from './use-cases/cancel-product-import-session.use-case';
 
@@ -26,6 +28,7 @@ export class ProductImportService {
     private readonly updateMappingUseCase: UpdateProductImportMappingUseCase,
     private readonly updateItemUseCase: UpdateProductImportItemUseCase,
     private readonly updateSelectionUseCase: UpdateProductImportSelectionUseCase,
+    private readonly updateCategoryMappingUseCase: UpdateProductImportCategoryMappingUseCase,
     private readonly queueCommitUseCase: QueueProductImportCommitUseCase,
     private readonly commitUseCase: CommitProductImportUseCase,
     private readonly cancelUseCase: CancelProductImportSessionUseCase,
@@ -59,6 +62,13 @@ export class ProductImportService {
 
   updateSelection(sessionId: string, dto: UpdateProductImportSelectionDto) {
     return this.updateSelectionUseCase.execute(sessionId, dto);
+  }
+
+  updateCategoryMapping(
+    sessionId: string,
+    dto: UpdateProductImportCategoryMappingDto,
+  ) {
+    return this.updateCategoryMappingUseCase.execute(sessionId, dto);
   }
 
   commit(sessionId: string, dto: CommitProductImportDto) {

@@ -17,6 +17,7 @@ import { user_role } from '@prisma/client';
 import { Roles } from 'common/decorators/roles.decorator';
 import {
   CommitProductImportDto,
+  UpdateProductImportCategoryMappingDto,
   UpdateProductImportItemDto,
   UpdateProductImportMappingDto,
   UpdateProductImportSelectionDto,
@@ -72,6 +73,15 @@ export class ProductImportController {
     @Body() dto: UpdateProductImportSelectionDto,
   ) {
     return this.productImportService.updateSelection(id, dto);
+  }
+
+  @Patch('sessions/:id/category-mapping')
+  @ApiOperation({ summary: 'Map an imported category path in bulk' })
+  updateCategoryMapping(
+    @Param('id') id: string,
+    @Body() dto: UpdateProductImportCategoryMappingDto,
+  ) {
+    return this.productImportService.updateCategoryMapping(id, dto);
   }
 
   @Post('sessions/:id/commit')

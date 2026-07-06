@@ -54,6 +54,20 @@ export class UpdateProductImportSelectionDto {
   item_keys?: string[];
 }
 
+export class UpdateProductImportCategoryMappingDto {
+  @ApiProperty({
+    description: 'Original category path from the imported file',
+  })
+  @IsString()
+  source_path: string;
+
+  @ApiProperty({
+    description: 'Existing category ID applied to matching items',
+  })
+  @IsUUID('4')
+  category_id: string;
+}
+
 export class CommitProductImportDto {
   @ApiProperty({ type: [String] })
   @IsArray()
