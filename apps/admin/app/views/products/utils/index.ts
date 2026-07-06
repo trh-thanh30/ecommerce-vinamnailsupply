@@ -14,6 +14,15 @@ function formatImportStatus(
   statusOrItem: ProductImportDraftItem['status'] | ProductImportDraftItem,
 ) {
   if (typeof statusOrItem === 'object') {
+    if (statusOrItem.status === 'error') return 'Error';
+    if (statusOrItem.resolved_error && hasExistingProductWarning(statusOrItem)) {
+      return 'Resolved · Existing';
+    }
+    if (statusOrItem.resolved_error) return 'Resolved';
+    if (statusOrItem.manually_edited && hasExistingProductWarning(statusOrItem)) {
+      return 'Edited · Existing';
+    }
+    if (statusOrItem.manually_edited) return 'Edited';
     if (hasExistingProductWarning(statusOrItem)) return 'Existing';
     return formatImportStatus(statusOrItem.status);
   }

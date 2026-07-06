@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { GenerateProductSkuUseCase } from '../../product/use-cases/generate-sku.use-case';
 import { CommitProductImportDto } from '../dto/product-import.dto';
 import { ProductImportCatalogRepository } from '../committing/product-import-catalog.repository';
+import { CategoryPathConflictError } from '../category-path-conflict.error';
 import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 import {
   ProductImportCommitResult,
@@ -182,17 +183,25 @@ export class CommitProductImportUseCase {
           }
         });
       } catch (error) {
-        if (!this.isUniqueConstraintError(error)) {
+        if (error instanceof CategoryPathConflictError) {
+          result.failed += 1;
+          result.issues.push({
+            level: 'error',
+            code: 'category_path_mismatch',
+            message: error.message,
+            field: 'category_path',
+          });
+        } else if (!this.isUniqueConstraintError(error)) {
           throw error;
+        } else {
+          result.failed += 1;
+          result.issues.push({
+            level: 'error',
+            code: 'unique_constraint',
+            message: this.uniqueConstraintMessage(item.product.name, error),
+            field: this.uniqueConstraintField(error),
+          });
         }
-
-        result.failed += 1;
-        result.issues.push({
-          level: 'error',
-          code: 'unique_constraint',
-          message: this.uniqueConstraintMessage(item.product.name, error),
-          field: this.uniqueConstraintField(error),
-        });
       }
 
       const committedItemCount = index + 1;

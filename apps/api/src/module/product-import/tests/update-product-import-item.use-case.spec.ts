@@ -79,6 +79,7 @@ describe('UpdateProductImportItemUseCase', () => {
 
     expect(validator.validate).toHaveBeenCalledWith([
       expect.objectContaining({
+        manually_edited: true,
         selected: false,
         product: expect.objectContaining({
           name: 'New Name',
@@ -95,6 +96,7 @@ describe('UpdateProductImportItemUseCase', () => {
       }),
     );
     expect(updated.items[0].product.name).toBe('New Name');
+    expect(updated.items[0].manually_edited).toBe(true);
   });
 
   it('keeps explicit empty optional fields when a draft field is cleared', async () => {
@@ -121,5 +123,80 @@ describe('UpdateProductImportItemUseCase', () => {
     expect(updated.items[0].product.sku).toBe('');
     expect(updated.items[0].product.barcode).toBe('');
     expect(updated.items[0].product.brand_name).toBe('');
+  });
+
+  it('marks an edited item as resolved when validation clears its error', async () => {
+    const { useCase } = buildUseCase({
+      items: [
+        {
+          key: 'item-1',
+          selected: false,
+          status: 'error',
+          product: {
+            name: 'Product',
+            category_path: 'Pedicure Chairs',
+            images: [],
+            tags: [],
+          },
+          variants: [],
+          errors: [{ level: 'error', code: 'category_path_mismatch' }],
+          warnings: [],
+        },
+      ],
+    });
+
+    const updated = await useCase.execute('session-id', 'item-1', {
+      product: {
+        category_id: 'pedicure-chairs-id',
+        category_path: 'Salon Furniture > Pedicure Chairs',
+      },
+    });
+
+    expect(updated.items[0]).toEqual(
+      expect.objectContaining({
+        manually_edited: true,
+        resolved_error: true,
+        status: 'valid',
+      }),
+    );
+  });
+
+  it('clears resolved status when a later edit produces an error', async () => {
+    const { useCase, validator } = buildUseCase({
+      items: [
+        {
+          key: 'item-1',
+          selected: false,
+          manually_edited: true,
+          resolved_error: true,
+          status: 'warning',
+          product: {
+            name: 'Product',
+            images: [],
+            tags: [],
+          },
+          variants: [],
+          errors: [],
+          warnings: [],
+        },
+      ],
+    });
+    validator.validate.mockImplementationOnce((items) =>
+      Promise.resolve(
+        items.map((item: any) => ({
+          ...item,
+          status: 'error',
+          errors: [{ level: 'error', code: 'missing_price' }],
+          warnings: [],
+        })),
+      ),
+    );
+
+    const updated = await useCase.execute('session-id', 'item-1', {
+      product: { base_price: undefined },
+    });
+
+    expect(updated.items[0].resolved_error).toBe(false);
+    expect(updated.items[0].status).toBe('error');
   });
 });

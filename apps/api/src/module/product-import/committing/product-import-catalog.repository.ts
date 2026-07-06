@@ -3,6 +3,7 @@ import { Category, Prisma, brand_status, product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { toSlug } from 'common/helpers/string.util';
 import { ProductImportSession } from '../types/product-import.types';
+import { CategoryPathConflictError } from '../category-path-conflict.error';
 
 @Injectable()
 export class ProductImportCatalogRepository {
@@ -60,6 +61,13 @@ export class ProductImportCatalogRepository {
       select: { sku: true },
     });
     return new Set(variants.map((variant) => variant.sku));
+  }
+
+  async findActiveCategories() {
+    return this.prisma.category.findMany({
+      where: { is_deleted: false },
+      select: { id: true, name: true, parent_id: true },
+    });
   }
 
   async findBrandByName(
@@ -133,16 +141,6 @@ export class ProductImportCatalogRepository {
     const names = this.splitPath(path);
     if (!names.length) return null;
 
-    if (names.length === 1) {
-      const existingByName = await client.category.findFirst({
-        where: {
-          name: { equals: names[0], mode: 'insensitive' },
-          is_deleted: false,
-        },
-      });
-      if (existingByName) return existingByName;
-    }
-
     let parentId: string | null = null;
     let category: Category | null = null;
 
@@ -156,6 +154,19 @@ export class ProductImportCatalogRepository {
       });
 
       if (!category) {
+        const existingUnderAnotherParent = await client.category.findFirst({
+          where: {
+            name: { equals: name, mode: 'insensitive' },
+            is_deleted: false,
+          },
+        });
+        if (existingUnderAnotherParent) {
+          throw new CategoryPathConflictError(
+            name,
+            path,
+            await this.categoryPath(existingUnderAnotherParent, client),
+          );
+        }
         if (!createMissing) return null;
         category = await client.category.create({
           data: {
@@ -563,6 +574,27 @@ export class ProductImportCatalogRepository {
       .split(/>|\/|,|\|/)
       .map((part) => part.trim())
       .filter(Boolean);
+  }
+
+  private async categoryPath(
+    category: Category,
+    client: Prisma.TransactionClient,
+  ) {
+    const names = [category.name];
+    const visited = new Set([category.id]);
+    let parentId = category.parent_id;
+
+    while (parentId && !visited.has(parentId)) {
+      visited.add(parentId);
+      const parent = await client.category.findFirst({
+        where: { id: parentId, is_deleted: false },
+      });
+      if (!parent) break;
+      names.unshift(parent.name);
+      parentId = parent.parent_id;
+    }
+
+    return names.join(' | ');
   }
 
   private async uniqueBrandSlug(

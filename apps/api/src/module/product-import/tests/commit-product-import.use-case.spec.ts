@@ -4,6 +4,7 @@ jest.mock('app/module/assets/assets.service', () => ({
 
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { CategoryPathConflictError } from '../category-path-conflict.error';
 import { CommitProductImportUseCase } from '../use-cases/commit-product-import.use-case';
 
 function validItem(overrides: Record<string, unknown> = {}) {
@@ -415,5 +416,31 @@ describe('CommitProductImportUseCase', () => {
         field: 'barcode',
       }),
     ]);
+  });
+
+  it('converts category path conflicts into failed import issues', async () => {
+    const { useCase, repository } = buildUseCase();
+    repository.transaction.mockRejectedValueOnce(
+      new CategoryPathConflictError(
+        'DND Duo Gel Polish',
+        'DND Duo Gel Polish | Sheer Collection',
+        'Gel Polish | DND Duo Gel Polish',
+      ),
+    );
+
+    const result = await useCase.execute('session-id', {
+      selected_item_keys: ['item-1'],
+      mode: 'create_only',
+      create_missing_category: true,
+    });
+
+    expect(result.failed).toBe(1);
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        code: 'category_path_mismatch',
+        field: 'category_path',
+      }),
+    ]);
+    expect(repository.createProductWithVariants).not.toHaveBeenCalled();
   });
 });

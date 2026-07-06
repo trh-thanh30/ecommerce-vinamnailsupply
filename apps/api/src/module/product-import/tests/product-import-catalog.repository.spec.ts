@@ -80,6 +80,7 @@ describe('ProductImportCatalogRepository', () => {
       },
       category: {
         findFirst: jest.fn(),
+        findUnique: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
       },
     };
@@ -179,7 +180,7 @@ describe('ProductImportCatalogRepository', () => {
     });
   });
 
-  it('resolves a single category name even when the category is nested', async () => {
+  it('rejects a single root category name when the category is nested', async () => {
     const { repository, client } = buildRepository();
     const nestedCategory = {
       id: 'category-dc-duo',
@@ -187,21 +188,99 @@ describe('ProductImportCatalogRepository', () => {
       parent_id: 'gel-polish-id',
       is_deleted: false,
     };
-    client.category.findFirst.mockResolvedValueOnce(nestedCategory);
+    client.category.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(nestedCategory);
 
-    const category = await repository.findOrCreateCategoryPath(
-      'DC Duo',
-      true,
-      client as any,
-    );
-
-    expect(category).toBe(nestedCategory);
-    expect(client.category.findFirst).toHaveBeenCalledWith({
+    await expect(
+      repository.findOrCreateCategoryPath('DC Duo', true, client as any),
+    ).rejects.toMatchObject({
+      name: 'CategoryPathConflictError',
+      categoryName: 'DC Duo',
+      importedPath: 'DC Duo',
+    });
+    expect(client.category.findFirst).toHaveBeenNthCalledWith(2, {
       where: {
         name: { equals: 'DC Duo', mode: 'insensitive' },
         is_deleted: false,
       },
     });
     expect(client.category.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an existing category when the imported parent is different', async () => {
+    const { repository, client } = buildRepository();
+    const importedParent = {
+      id: 'wax-parent-id',
+      name: 'Wax Parent',
+      parent_id: null,
+      is_deleted: false,
+    };
+    const existingCategory = {
+      id: 'wax-heaters-id',
+      name: 'Wax Heaters',
+      parent_id: null,
+      is_deleted: false,
+    };
+    client.category.findFirst
+      .mockResolvedValueOnce(importedParent)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(existingCategory);
+
+    await expect(
+      repository.findOrCreateCategoryPath(
+        'Wax Parent | Wax Heaters',
+        true,
+        client as any,
+      ),
+    ).rejects.toMatchObject({
+      name: 'CategoryPathConflictError',
+      categoryName: 'Wax Heaters',
+      importedPath: 'Wax Parent | Wax Heaters',
+    });
+    expect(client.category.findFirst).toHaveBeenNthCalledWith(3, {
+      where: {
+        name: { equals: 'Wax Heaters', mode: 'insensitive' },
+        is_deleted: false,
+      },
+    });
+    expect(client.category.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a missing child under an existing category at the expected location', async () => {
+    const { repository, client } = buildRepository();
+    const existingParent = {
+      id: 'equipment-id',
+      name: 'Equipment',
+      parent_id: null,
+      is_deleted: false,
+    };
+    const createdChild = {
+      id: 'wax-heaters-id',
+      name: 'Wax Heaters',
+      parent_id: 'equipment-id',
+      is_deleted: false,
+    };
+    client.category.findFirst
+      .mockResolvedValueOnce(existingParent)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    client.category.create.mockResolvedValueOnce(createdChild);
+
+    const category = await repository.findOrCreateCategoryPath(
+      'Equipment | Wax Heaters',
+      true,
+      client as any,
+    );
+
+    expect(category).toBe(createdChild);
+    expect(client.category.create).toHaveBeenCalledWith({
+      data: {
+        name: 'Wax Heaters',
+        slug: 'wax-heaters',
+        parent_id: 'equipment-id',
+        is_active: true,
+      },
+    });
   });
 });

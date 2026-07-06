@@ -25,8 +25,10 @@ export class ProductImportValidator {
           barcode: item.product.barcode,
         })),
       );
-    const existingVariantSkus =
-      await this.catalogRepository.findExistingVariantSkus(variantSkus);
+    const [existingVariantSkus, activeCategories] = await Promise.all([
+      this.catalogRepository.findExistingVariantSkus(variantSkus),
+      this.catalogRepository.findActiveCategories(),
+    ]);
     const seenSkus = new Map<string, number>();
 
     return items.map((item) => {
@@ -43,7 +45,20 @@ export class ProductImportValidator {
           this.issue('missing_price', 'Base price is required', 'base_price'),
         );
       }
-      if (!item.product.category_path) {
+      if (item.product.category_id) {
+        const selectedCategoryExists = activeCategories.some(
+          (category) => category.id === item.product.category_id,
+        );
+        if (!selectedCategoryExists) {
+          errors.push(
+            this.issue(
+              'category_not_found',
+              'The selected category no longer exists',
+              'category_id',
+            ),
+          );
+        }
+      } else if (!item.product.category_path) {
         warnings.push(
           this.warning(
             'missing_category',
@@ -51,6 +66,20 @@ export class ProductImportValidator {
             'category_path',
           ),
         );
+      } else {
+        const categoryConflict = this.findCategoryPathConflict(
+          item.product.category_path,
+          activeCategories,
+        );
+        if (categoryConflict) {
+          errors.push(
+            this.issue(
+              'category_path_mismatch',
+              `Category "${categoryConflict.name}" currently exists at "${categoryConflict.existingPath}", but the import expects "${item.product.category_path}"`,
+              'category_path',
+            ),
+          );
+        }
       }
       const existingProduct = this.findExistingProduct(item, existingProducts);
       if (existingProduct) {
@@ -172,6 +201,68 @@ export class ProductImportValidator {
     }
 
     return null;
+  }
+
+  private findCategoryPathConflict(
+    path: string,
+    categories: Array<{ id: string; name: string; parent_id: string | null }>,
+  ) {
+    const names = path
+      .split(/>|\/|,|\|/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const categoriesByName = new Map(
+      categories.map((category) => [
+        category.name.trim().toLowerCase(),
+        category,
+      ]),
+    );
+    const categoriesById = new Map(
+      categories.map((category) => [category.id, category]),
+    );
+    let expectedParentId: string | null | undefined = null;
+
+    for (const name of names) {
+      const existing = categoriesByName.get(name.toLowerCase());
+      if (!existing) {
+        expectedParentId = undefined;
+        continue;
+      }
+      if (
+        expectedParentId === undefined ||
+        existing.parent_id !== expectedParentId
+      ) {
+        return {
+          name,
+          existingPath: this.categoryPath(existing, categoriesById),
+        };
+      }
+      expectedParentId = existing.id;
+    }
+
+    return null;
+  }
+
+  private categoryPath(
+    category: { id: string; name: string; parent_id: string | null },
+    categoriesById: Map<
+      string,
+      { id: string; name: string; parent_id: string | null }
+    >,
+  ) {
+    const names = [category.name];
+    const visited = new Set([category.id]);
+    let parentId = category.parent_id;
+
+    while (parentId && !visited.has(parentId)) {
+      visited.add(parentId);
+      const parent = categoriesById.get(parentId);
+      if (!parent) break;
+      names.unshift(parent.name);
+      parentId = parent.parent_id;
+    }
+
+    return names.join(' | ');
   }
 
   private existingProductMessage(

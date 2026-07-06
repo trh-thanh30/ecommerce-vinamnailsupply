@@ -42,6 +42,7 @@ describe('ProductImportValidator', () => {
       findExistingVariantSkus: jest
         .fn()
         .mockResolvedValue(new Set(existingVariantSkus)),
+      findActiveCategories: jest.fn().mockResolvedValue([]),
     };
 
     return {
@@ -178,6 +179,88 @@ describe('ProductImportValidator', () => {
         code: 'missing_variant_sku',
         field: 'variant_sku',
         row: 4,
+      }),
+    ]);
+  });
+
+  it('blocks an item when a category exists under a different parent', async () => {
+    const { validator, repository } = buildValidator();
+    repository.findActiveCategories.mockResolvedValueOnce([
+      {
+        id: 'gel-polish-id',
+        name: 'Gel Polish',
+        parent_id: null,
+      },
+      {
+        id: 'dnd-id',
+        name: 'DND Duo Gel Polish',
+        parent_id: 'gel-polish-id',
+      },
+    ]);
+
+    const [result] = await validator.validate([
+      item({
+        product: {
+          ...item().product,
+          category_path: 'DND Duo Gel Polish | Sheer Collection',
+        },
+      }),
+    ] as any);
+
+    expect(result.status).toBe('error');
+    expect(result.selected).toBe(false);
+    expect(result.errors).toEqual([
+      expect.objectContaining({
+        code: 'category_path_mismatch',
+        field: 'category_path',
+        message:
+          'Category "DND Duo Gel Polish" currently exists at "Gel Polish | DND Duo Gel Polish", but the import expects "DND Duo Gel Polish | Sheer Collection"',
+      }),
+    ]);
+  });
+
+  it('uses a selected existing category without changing the mapped Excel path', async () => {
+    const { validator, repository } = buildValidator();
+    repository.findActiveCategories.mockResolvedValueOnce([
+      {
+        id: 'pedicure-chairs-id',
+        name: 'Pedicure Chairs',
+        parent_id: 'salon-furniture-id',
+      },
+    ]);
+
+    const [result] = await validator.validate([
+      item({
+        product: {
+          ...item().product,
+          category_id: 'pedicure-chairs-id',
+          category_path: 'Pedicure Chairs',
+        },
+      }),
+    ] as any);
+
+    expect(result.status).toBe('valid');
+    expect(result.product.category_path).toBe('Pedicure Chairs');
+    expect(result.errors).toEqual([]);
+  });
+
+  it('blocks an item when its selected category no longer exists', async () => {
+    const { validator } = buildValidator();
+
+    const [result] = await validator.validate([
+      item({
+        product: {
+          ...item().product,
+          category_id: 'deleted-category-id',
+        },
+      }),
+    ] as any);
+
+    expect(result.status).toBe('error');
+    expect(result.errors).toEqual([
+      expect.objectContaining({
+        code: 'category_not_found',
+        field: 'category_id',
       }),
     ]);
   });

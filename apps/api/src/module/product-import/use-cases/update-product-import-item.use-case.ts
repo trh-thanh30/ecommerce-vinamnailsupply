@@ -28,6 +28,7 @@ export class UpdateProductImportItemUseCase {
       item.key === itemKey
         ? {
             ...item,
+            manually_edited: true,
             selected: dto.selected ?? item.selected,
             product: dto.product
               ? {
@@ -39,7 +40,21 @@ export class UpdateProductImportItemUseCase {
           }
         : item,
     );
-    const items = await this.validator.validate(mergedItems);
+    const validatedItems = await this.validator.validate(mergedItems);
+    const previousItem = session.items.find((item) => item.key === itemKey);
+    const items = validatedItems.map((item) =>
+      item.key === itemKey
+        ? {
+            ...item,
+            resolved_error:
+              item.status !== 'error' &&
+              Boolean(
+                previousItem?.status === 'error' ||
+                previousItem?.resolved_error,
+              ),
+          }
+        : item,
+    );
     const updated = {
       ...session,
       items,
