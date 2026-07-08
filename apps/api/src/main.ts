@@ -30,7 +30,6 @@ import cookieParser from 'cookie-parser';
 async function bootstrap() {
   // Ensure logs directory exists
   const logDir = path.join(process.cwd(), 'logs');
-
   if (!fs.existsSync(logDir)) {
     fs.mkdirSync(logDir, { recursive: true });
   }
