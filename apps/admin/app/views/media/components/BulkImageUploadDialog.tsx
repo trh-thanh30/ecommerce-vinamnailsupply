@@ -1,0 +1,280 @@
+'use client';
+
+import { UploadPanel } from '@/app/components/ui/upload-input';
+import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
+import { useToast } from '@repo/shared';
+import { Button } from '@repo/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
+import { format } from 'date-fns';
+import { ArrowLeft, Copy, Download, Image as ImageIcon } from 'lucide-react';
+import Image from 'next/image';
+import { useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
+
+type UploadedMediaRow = {
+  id: string;
+  fileName: string;
+  url: string;
+  size: number;
+};
+
+type BulkImageUploadDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+const MAX_IMAGE_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = {
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/gif': ['.gif'],
+  'image/webp': ['.webp'],
+  'image/svg+xml': ['.svg'],
+};
+const ALLOWED_IMAGE_TYPES_LABEL = 'Allowed types: JPG, JPEG, PNG, GIF, WebP, SVG.';
+
+export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDialogProps) {
+  const [uploadedRows, setUploadedRows] = useState<UploadedMediaRow[]>([]);
+  const [isBulkUploading, setIsBulkUploading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'upload' | 'links'>('upload');
+  const uploadAssetMutation = useUploadAsset({ showSuccessToast: false });
+  const toast = useToast();
+  const uploadedUrls = useMemo(() => uploadedRows.map((row) => row.url), [uploadedRows]);
+
+  const handleBulkUpload = async (selectedFiles: File[]) => {
+    const files = selectedFiles.filter((file) => file.type.startsWith('image/'));
+
+    if (!files.length) {
+      toast.error('Please choose at least one image file.');
+      return;
+    }
+
+    setIsBulkUploading(true);
+    const nextRows: UploadedMediaRow[] = [];
+    let failedCount = 0;
+
+    for (const file of files) {
+      try {
+        const uploaded = await uploadAssetMutation.mutateAsync({
+          file,
+          params: { type: 'IMAGE', folder: 'products/manual' },
+        });
+        const asset = uploaded.data;
+        if (asset?.url) {
+          nextRows.push({
+            id: asset.id,
+            fileName: asset.original_name || file.name,
+            url: asset.url,
+            size: asset.size || file.size,
+          });
+        } else {
+          failedCount += 1;
+        }
+      } catch {
+        failedCount += 1;
+      }
+    }
+
+    setUploadedRows((current) => [...nextRows, ...current]);
+    setIsBulkUploading(false);
+    if (nextRows.length) {
+      setActiveTab('links');
+    }
+
+    if (nextRows.length) {
+      toast.success(`Uploaded ${nextRows.length} image${nextRows.length > 1 ? 's' : ''}.`);
+    }
+    if (failedCount) {
+      toast.error(`${failedCount} image${failedCount > 1 ? 's' : ''} failed to upload.`);
+    }
+  };
+
+  const copyText = async (text: string, successMessage: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(successMessage);
+    } catch {
+      toast.error('Failed to copy link.');
+    }
+  };
+
+  const handleCopyAll = () => {
+    if (!uploadedUrls.length) return;
+    copyText(uploadedUrls.join('\n'), 'Copied all image links.');
+  };
+
+  const handleExportExcel = () => {
+    if (!uploadedRows.length) return;
+
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      ['File name', 'Image URL'],
+      ...uploadedRows.map((row) => [row.fileName, row.url]),
+    ]);
+    worksheet['!cols'] = [{ wch: 36 }, { wch: 100 }];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Image Links');
+    XLSX.writeFile(workbook, `uploaded-product-images-${format(new Date(), 'yyyyMMdd-HHmm')}.xlsx`);
+    toast.success('Exported Excel file.');
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-screen max-w-6xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Bulk Product Image Upload</DialogTitle>
+          <DialogDescription>
+            Upload product images to VPS asset storage, then copy these URLs into product import
+            Excel columns.
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)}>
+          <TabsList>
+            <TabsTrigger value="upload">Upload</TabsTrigger>
+            <TabsTrigger value="links" disabled={!uploadedRows.length}>
+              Links
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="upload" className="mt-4">
+            <UploadPanel
+              title="Upload Images"
+              icon={ImageIcon}
+              isPending={isBulkUploading}
+              isProcessing={false}
+              progress={0}
+              maxSize={MAX_IMAGE_UPLOAD_SIZE_BYTES}
+              accept={ALLOWED_IMAGE_MIME_TYPES}
+              multiple
+              idleLabel="Drag images here or click to choose"
+              activeLabel="Drop images here"
+              pendingLabel="Uploading..."
+              chooseButtonLabel="Choose images"
+              supportLabel={`${ALLOWED_IMAGE_TYPES_LABEL} Multiple files are allowed. Max size: 10 MB per image.`}
+              onFile={() => undefined}
+              onFiles={handleBulkUpload}
+            />
+          </TabsContent>
+
+          <TabsContent value="links" className="mt-4">
+            {uploadedRows.length > 0 ? (
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold">Uploaded links</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Paste these links into Main image, Gallery images, or variant Image URL
+                      columns.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setActiveTab('upload')}
+                      disabled={isBulkUploading}
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      Back to Upload
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleCopyAll}
+                      disabled={isBulkUploading}
+                    >
+                      <Copy className="h-4 w-4" />
+                      Copy All Links
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleExportExcel}
+                      disabled={isBulkUploading}
+                    >
+                      <Download className="h-4 w-4" />
+                      Export Excel
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-lg border">
+                  <div className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
+                    <span>Preview</span>
+                    <span>File</span>
+                    <span>Asset link</span>
+                    <span className="text-right">Copy</span>
+                  </div>
+                  <div className="max-h-72 overflow-auto">
+                    {uploadedRows.map((row) => (
+                      <div
+                        key={row.id}
+                        className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] items-center gap-3 border-b px-3 py-2 last:border-b-0"
+                      >
+                        <a
+                          href={row.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="relative block h-12 w-12 overflow-hidden rounded-md border bg-muted"
+                          title={`Open ${row.fileName}`}
+                        >
+                          <Image
+                            src={row.url}
+                            alt={row.fileName}
+                            fill
+                            unoptimized
+                            sizes="48px"
+                            className="object-cover"
+                          />
+                        </a>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{row.fileName}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {(row.size / 1024).toFixed(1)} KB
+                          </p>
+                        </div>
+                        <a
+                          href={row.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="min-w-0 truncate text-sm text-primary underline-offset-2 hover:underline"
+                        >
+                          {row.url}
+                        </a>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={`Copy link for ${row.fileName}`}
+                          title={`Copy link for ${row.fileName}`}
+                          onClick={() => copyText(row.url, 'Copied image link.')}
+                        >
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            ) : (
+              <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                Upload images first to see generated links.
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  );
+}
