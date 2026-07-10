@@ -30,7 +30,7 @@ export function formatPrice(price: string | number | null | undefined): string {
     numericPrice = numericPrice / 100;
   }
 
-  const roundedPrice = Math.ceil(Math.round(numericPrice * 1e9) / 1e7) / 100;
+  const roundedPrice = Math.round(numericPrice * 100) / 100;
   return roundedPrice.toFixed(2);
 }
 

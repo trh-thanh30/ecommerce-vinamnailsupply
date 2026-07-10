@@ -346,7 +346,7 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.shipping_fee.toString()).toBe('5');
     expect(data.total_amount.toString()).toBe('23');
     expect(data.vat_rate.toString()).toBe('20');
-    expect(data.vat_amount.toString()).toBe('3.84');
+    expect(data.vat_amount.toString()).toBe('3.83');
   });
 
   it('creates a paid cash payment for a structured single payment', async () => {

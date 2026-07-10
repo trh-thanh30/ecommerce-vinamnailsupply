@@ -20,7 +20,7 @@ const REQUIRED_SHIPPING_ADDRESS_FIELDS: Array<{
 ];
 
 export function money(value: number) {
-  const roundedValue = Math.ceil((value || 0) * 100) / 100;
+  const roundedValue = Math.round((value || 0) * 100) / 100;
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency: 'GBP',

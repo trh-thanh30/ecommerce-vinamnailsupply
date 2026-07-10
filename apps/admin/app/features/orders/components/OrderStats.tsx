@@ -19,7 +19,7 @@ export function OrderStats() {
       {
         title: 'Total Revenue',
         value: stats?.total_revenue
-          ? `£${(Math.ceil(Number(stats.total_revenue) * 100) / 100).toFixed(2)}`
+          ? `£${(Math.round(Number(stats.total_revenue) * 100) / 100).toFixed(2)}`
           : '—',
         icon: Banknote,
         description: 'Combined order value',

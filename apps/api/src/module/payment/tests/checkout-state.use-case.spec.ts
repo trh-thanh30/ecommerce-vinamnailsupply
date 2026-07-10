@@ -172,13 +172,13 @@ describe('CheckoutStateUseCase VAT included', () => {
 
     const result = await useCase.execute(checkoutDto, 'customer-id');
 
-    expect(result.vatAmount).toBe(65.34);
+    expect(result.vatAmount).toBe(65.33);
     expect(result.totalAmount).toBe(392);
     expect(result.vatSnapshot).toEqual({
       vat_enabled: true,
       vat_rate: 20,
       vat_label: 'VAT',
-      vat_amount: 65.34,
+      vat_amount: 65.33,
       tax_mode: tax_mode.INCLUDED,
     });
   });
@@ -204,11 +204,11 @@ describe('CheckoutStateUseCase VAT included', () => {
     const result = await useCase.execute(checkoutDto, 'customer-id');
 
     expect(result.totalAmount).toBe(23);
-    expect(result.vatAmount).toBe(3.84);
+    expect(result.vatAmount).toBe(3.83);
     expect(result.vatSnapshot).toMatchObject({
       vat_enabled: true,
       vat_rate: 20,
-      vat_amount: 3.84,
+      vat_amount: 3.83,
       tax_mode: tax_mode.INCLUDED,
     });
   });
@@ -259,11 +259,11 @@ describe('CheckoutStateUseCase VAT included', () => {
 
     const result = await useCase.execute(checkoutDto, 'customer-id');
 
-    expect(result.vatAmount).toBe(18.44);
+    expect(result.vatAmount).toBe(18.43);
     expect(result.vatSnapshot).toMatchObject({
       vat_enabled: true,
       vat_rate: 0,
-      vat_amount: 18.44,
+      vat_amount: 18.43,
       tax_mode: tax_mode.INCLUDED,
     });
     expect(result.itemTaxSnapshots).toEqual(
@@ -276,7 +276,7 @@ describe('CheckoutStateUseCase VAT included', () => {
         expect.objectContaining({
           cart_item_id: 'cart-item-2',
           tax_rate: 5,
-          tax_amount: 14.77,
+          tax_amount: 14.76,
         }),
         expect.objectContaining({
           cart_item_id: 'cart-item-3',
@@ -306,11 +306,11 @@ describe('CheckoutStateUseCase VAT included', () => {
         }),
         expect.objectContaining({
           cart_item_id: 'cart-item-2',
-          tax_amount: 39.55,
+          tax_amount: 39.54,
         }),
         expect.objectContaining({
           cart_item_id: 'cart-item-3',
-          tax_amount: 7.66,
+          tax_amount: 7.65,
         }),
       ]),
     );
@@ -330,6 +330,6 @@ describe('CheckoutStateUseCase VAT included', () => {
 
     expect(result.discountAmount).toBe(10);
     expect(result.totalAmount).toBe(392);
-    expect(result.vatAmount).toBe(65.34);
+    expect(result.vatAmount).toBe(65.33);
   });
 });

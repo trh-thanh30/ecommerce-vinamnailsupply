@@ -282,7 +282,7 @@ export class CheckoutStateUseCase {
   }
 
   private roundMoney(value: number) {
-    return Math.ceil(Math.round(value * 1e9) / 1e7) / 100;
+    return Math.round(value * 100) / 100;
   }
 
   async syncGuestCustomerProfile(
