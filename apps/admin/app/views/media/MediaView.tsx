@@ -1,18 +1,30 @@
 'use client';
 
-import { useInfiniteAssetsQuery, useDeleteAsset } from '@/app/features/assets/hooks/use-assets';
+import { useDeleteAsset, useInfiniteAssetsQuery } from '@/app/features/assets/hooks/use-assets';
+import { BulkImageUploadDialog } from '@/app/views/media/components/BulkImageUploadDialog';
 import { type Asset } from '@repo/shared';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Button } from '@repo/ui/button';
-import { Trash2, FileIcon, ExternalLink, Loader2, Image as ImageIcon } from 'lucide-react';
+import {
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  FileIcon,
+  Image as ImageIcon,
+  Loader2,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import Image from 'next/image';
 import { format } from 'date-fns';
 import { Skeleton } from '@repo/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import { useToast } from '@repo/shared';
 
 export default function MediaView() {
   const [assetToDelete, setAssetToDelete] = useState<Asset | null>(null);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteAssetsQuery({ limit: 10 });
   const deleteAssetMutation = useDeleteAsset();
@@ -46,18 +58,27 @@ export default function MediaView() {
     <div className="space-y-4 sm:space-y-6">
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">System Assets</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Media Library</h1>
           <p className="text-muted-foreground">
-            Browse and manage uploaded assets. Storefront banners are uploaded from Storefront
-            Setting.
+            Upload product images first, copy their asset links, then paste those links into the
+            product import Excel file.
           </p>
         </div>
+        <Button type="button" onClick={() => setIsUploadDialogOpen(true)}>
+          <Upload className="h-4 w-4" />
+          Upload Images
+        </Button>
       </div>
+
+      <BulkImageUploadDialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen} />
 
       <Card className="border-none shadow-none bg-transparent">
         <CardHeader className="px-0">
           <CardTitle className="text-xl">Asset Gallery</CardTitle>
-          <CardDescription>Showing {assetList.length} assets.</CardDescription>
+          <CardDescription>
+            Showing {assetList.length} assets. Product import accepts these URLs in the image
+            columns.
+          </CardDescription>
         </CardHeader>
         <CardContent className="px-0">
           {isLoading && assetList.length === 0 ? (
@@ -130,6 +151,16 @@ interface AssetItemProps {
 
 function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
   const isImage = ['IMAGE', 'THUMBNAIL', 'BANNER'].includes(asset.type);
+  const toast = useToast();
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(asset.url);
+      toast.success('Copied asset link.');
+    } catch {
+      toast.error('Failed to copy asset link.');
+    }
+  };
 
   return (
     <div className="group relative aspect-square overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-300 hover:border-primary/50 hover:shadow-md">
@@ -178,6 +209,18 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
             size="icon-xs"
             variant="secondary"
             className="rounded-full h-8 w-8"
+            aria-label={`Copy link for ${asset.original_name}`}
+            title={`Copy link for ${asset.original_name}`}
+            onClick={handleCopyLink}
+          >
+            <Copy className="size-3.5" />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="secondary"
+            className="rounded-full h-8 w-8"
+            aria-label={`Open ${asset.original_name}`}
+            title={`Open ${asset.original_name}`}
             onClick={() => window.open(asset.url, '_blank')}
           >
             <ExternalLink className="size-3.5" />
@@ -190,6 +233,8 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
               e.stopPropagation();
               onDelete();
             }}
+            aria-label={`Delete ${asset.original_name}`}
+            title={`Delete ${asset.original_name}`}
             disabled={isDeleting}
           >
             {isDeleting ? (
@@ -200,6 +245,14 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
           </Button>
         </div>
         <div className="mt-auto text-[10px] text-white/90 md:mt-0 md:px-3 md:text-center">
+          {asset.folder === 'products/manual' && (
+            <div className="mb-1 flex justify-start md:justify-center">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/60 bg-emerald-50/80 px-1.5 py-[2px] text-[7px] font-semibold uppercase tracking-[0.12em] text-emerald-700 shadow-sm backdrop-blur-sm">
+                <CheckCircle2 className="h-2.5 w-2.5" />
+                Product
+              </span>
+            </div>
+          )}
           <p className="truncate font-bold uppercase tracking-tight md:w-28">
             {asset.original_name}
           </p>
