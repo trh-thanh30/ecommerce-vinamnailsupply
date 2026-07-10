@@ -113,13 +113,42 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
   const handleExportExcel = () => {
     if (!uploadedRows.length) return;
 
+    const exportedAt = format(new Date(), 'yyyy-MM-dd HH:mm');
     const worksheet = XLSX.utils.aoa_to_sheet([
-      ['File name', 'Image URL'],
-      ...uploadedRows.map((row) => [row.fileName, row.url]),
+      ['Uploaded Product Image Links'],
+      [`Exported at: ${exportedAt}`],
+      [`Total images: ${uploadedRows.length}`],
+      [],
+      ['No.', 'File name', 'Size (KB)', 'Image URL'],
+      ...uploadedRows.map((row, index) => [
+        index + 1,
+        row.fileName,
+        Number((row.size / 1024).toFixed(1)),
+        row.url,
+      ]),
     ]);
-    worksheet['!cols'] = [{ wch: 36 }, { wch: 100 }];
+    worksheet['!cols'] = [{ wch: 8 }, { wch: 42 }, { wch: 12 }, { wch: 120 }];
+    worksheet['!rows'] = [{ hpt: 24 }, { hpt: 18 }, { hpt: 18 }, { hpt: 8 }, { hpt: 22 }];
+    worksheet['!freeze'] = { xSplit: 0, ySplit: 5 };
+    worksheet['!autofilter'] = {
+      ref: `A5:D${uploadedRows.length + 5}`,
+    };
+    worksheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
+
+    uploadedRows.forEach((row, index) => {
+      const cellAddress = XLSX.utils.encode_cell({ r: index + 5, c: 3 });
+      const cell = worksheet[cellAddress];
+      if (cell) {
+        cell.l = { Target: row.url, Tooltip: `Open ${row.fileName}` };
+      }
+    });
 
     const workbook = XLSX.utils.book_new();
+    workbook.Props = {
+      Title: 'Uploaded Product Image Links',
+      Subject: 'Product image asset URLs',
+      CreatedDate: new Date(),
+    };
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Image Links');
     XLSX.writeFile(workbook, `uploaded-product-images-${format(new Date(), 'yyyyMMdd-HHmm')}.xlsx`);
     toast.success('Exported Excel file.');
