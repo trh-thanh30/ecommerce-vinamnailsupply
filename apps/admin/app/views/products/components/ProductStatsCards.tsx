@@ -49,7 +49,7 @@ export function ProductStatsCards({ id }: ProductStatsCardsProps) {
     },
     {
       title: 'Total Revenue',
-      value: `£${(Math.ceil(Number(stats.total_revenue) * 100) / 100).toFixed(2)}`,
+      value: `£${(Math.round(Number(stats.total_revenue) * 100) / 100).toFixed(2)}`,
       icon: TrendingUp,
       className: 'text-indigo-600',
     },
