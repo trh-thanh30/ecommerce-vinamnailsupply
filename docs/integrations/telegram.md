@@ -2,6 +2,8 @@
 
 This repo ships reusable Telegram notification code at `packages/telegram`.
 
+GitHub workflows should call `.github/actions/send-telegram-notification`; that action only prepares the runtime, collects workflow job metadata, and delegates rendering/delivery to `pnpm notify:telegram`.
+
 ## Modes
 
 - `text` sends a Telegram `sendMessage` payload with `parse_mode: HTML`.
@@ -18,6 +20,10 @@ Telegram does not render arbitrary CSS inside normal text messages. For styled n
 Optional:
 
 - `CI_TELEGRAM_MESSAGE_THREAD_ID`
+
+## Optional GitHub Variables
+
+- `CI_TELEGRAM_MODE` - `text`, `image`, or `both`. Defaults to `text`.
 
 ## CLI Usage
 

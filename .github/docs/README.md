@@ -15,33 +15,33 @@ GitHub Actions workflows cho `ecommerce-base`.
 
 ```text
 push / pull_request -> Telegram start -> CI -> Telegram result
-push main/develop   -> Telegram start -> build image -> push Docker Hub -> deploy production when ENABLE_PROD_DEPLOY=true -> Telegram result
+push main/develop   -> Telegram start -> build image -> push Docker Hub -> deploy production khi ENABLE_PROD_DEPLOY=true -> Telegram result
 ```
 
 ## `ci.yml`
 
 Trigger:
 
-1. `push` vao moi branch
-2. `pull_request` vao `main`, `develop`
+1. `push` vào mọi branch
+2. `pull_request` vào `main`, `develop`
 
-No detect thay doi theo tung app:
+Workflow phát hiện thay đổi theo từng app:
 
 1. `api`
 2. `main`
 3. `admin`
 
-Va chi chay lint / test / build cho phan lien quan.
+Và chỉ chạy lint / test / build cho phần liên quan.
 
 ## `docker-build.yml`
 
-Reusable workflow de:
+Reusable workflow để:
 
 1. build Docker image
-2. tag image bang custom tag + commit SHA
-3. push len Docker Hub
+2. tag image bằng custom tag + commit SHA
+3. push lên Docker Hub
 
-Inputs chinh:
+Inputs chính:
 
 1. `image_name`
 2. `image_tag`
@@ -53,18 +53,18 @@ Inputs chinh:
 
 Trigger:
 
-1. `push` vao `main`, `develop`
+1. `push` vào `main`, `develop`
 2. `workflow_dispatch`
 
-No se:
+Workflow sẽ:
 
-1. detect service thay doi
-2. build image can thiet
-3. push image len Docker Hub
-4. chi deploy len VPS khi `ENABLE_PROD_DEPLOY=true` va branch la `main`
-5. SSH vao VPS
+1. phát hiện service thay đổi
+2. build image cần thiết
+3. push image lên Docker Hub
+4. chỉ deploy lên VPS khi `ENABLE_PROD_DEPLOY=true` và branch là `main`
+5. SSH vào VPS
 6. ghi file `.env`
-7. tai `docker-compose.deploy.yml`
+7. tải `docker-compose.deploy.yml`
 8. `docker compose pull`
 9. `docker compose up -d`
 10. `prisma migrate deploy`
@@ -84,27 +84,29 @@ No se:
 
 ## Telegram notifications
 
-Telegram notifications are sent by `.github/actions/telegram-notify`.
+Thông báo Telegram được gửi qua `.github/actions/send-telegram-notification`, action này gọi package `packages/telegram` để render nội dung và gửi message.
 
-Required setup in GitHub repository settings:
+Cấu hình cần có trong GitHub repository settings:
 
-1. Add `CI_TELEGRAM_BOT_TOKEN` and `CI_TELEGRAM_CHAT_ID` to Actions secrets for CI/CD workflow messages.
-2. Add `OPS_TELEGRAM_BOT_TOKEN` and `OPS_TELEGRAM_CHAT_ID` to Actions secrets for backup DB and cron job messages on the VPS.
-3. Make sure both bots have been started by the user or added to the target groups/channels.
+1. Thêm `CI_TELEGRAM_BOT_TOKEN` và `CI_TELEGRAM_CHAT_ID` vào Actions secrets cho thông báo CI/CD.
+2. Thêm `OPS_TELEGRAM_BOT_TOKEN` và `OPS_TELEGRAM_CHAT_ID` vào Actions secrets cho thông báo backup DB và cron job trên VPS.
+3. Nếu dùng Telegram forum topic, thêm `CI_TELEGRAM_MESSAGE_THREAD_ID`.
+4. Đảm bảo bot đã được user start hoặc đã được thêm vào group/channel đích.
+5. Có thể đặt GitHub variable `CI_TELEGRAM_MODE` là `text`, `image`, hoặc `both`; nếu không đặt thì mặc định là `text`.
 
-Each message includes:
+Mỗi message bao gồm:
 
 1. repository
-2. workflow name
+2. tên workflow
 3. event
 4. branch/ref
-5. actor who triggered the workflow
-6. commit author
+5. actor kích hoạt workflow
+6. tác giả commit
 7. commit SHA
-8. commit message
-9. commit link
-10. GitHub Actions run link
-11. per-job result summary
+8. message của commit
+9. link commit
+10. link GitHub Actions run
+11. tóm tắt kết quả theo từng job
 
 ## Required GitHub variables
 
@@ -117,6 +119,6 @@ Each message includes:
 
 ## Deployment reference
 
-Chi tiet deploy production nam o:
+Chi tiết deploy production nằm ở:
 
 [DEPLOYMENT.md](/home/trh_thanh30/Documents/ecommerce-base/DEPLOYMENT.md)

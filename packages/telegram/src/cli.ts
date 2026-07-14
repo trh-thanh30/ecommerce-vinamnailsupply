@@ -14,6 +14,7 @@ import type {
   TelegramStatus,
 } from '@/telegram.types.js';
 import { requiredEnv } from '@/utils/env.js';
+import { normalizeTelegramStatus } from '@/utils/status.js';
 
 type CliOptions = Record<string, string | boolean>;
 
@@ -54,11 +55,7 @@ function modeOption(value: string | undefined): TelegramNotifyMode {
 }
 
 function statusOption(value: string | undefined): TelegramStatus {
-  if (value === 'failure' || value === 'failed' || value === 'false') return 'failed';
-  if (value === 'started' || value === 'running' || value === 'in_progress') return 'running';
-  if (value === 'cancelled' || value === 'canceled') return 'cancelled';
-  if (value === 'skipped' || value === 'skip') return 'skipped';
-  return 'success';
+  return normalizeTelegramStatus(value);
 }
 
 function eventOption(value: string | undefined): TelegramEventType {

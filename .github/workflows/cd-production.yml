@@ -30,43 +30,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Send CD start notification
-        env:
-          CI_TELEGRAM_BOT_TOKEN: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
-          CI_TELEGRAM_CHAT_ID: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
-          CI_COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.workflow }}
-        run: |
-          if [ -z "$CI_TELEGRAM_BOT_TOKEN" ] || [ -z "$CI_TELEGRAM_CHAT_ID" ]; then
-            echo "Telegram secrets are not configured. Skipping notification."
-            exit 0
-          fi
-
-          pnpm notify:telegram \
-            --event deploy \
-            --status running \
-            --mode text \
-            --project "${{ github.event.repository.name }}" \
-            --environment production \
-            --branch "${{ github.ref_name }}" \
-            --repository "${{ github.repository }}" \
-            --commit "${{ github.sha }}" \
-            --message "$CI_COMMIT_MESSAGE" \
-            --author "${{ github.actor }}" \
-            --workflow "${{ github.workflow }}" \
-            --job "CD pipeline started" \
-            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        uses: ./.github/actions/send-telegram-notification
+        with:
+          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
+          message_thread_id: ${{ secrets.CI_TELEGRAM_MESSAGE_THREAD_ID }}
+          node_version: '22'
+          event: deploy
+          status: running
+          mode: ${{ vars.CI_TELEGRAM_MODE || 'text' }}
+          project: ${{ github.event.repository.name }}
+          environment: production
+          message: ${{ github.event.head_commit.message || github.workflow }}
+          job: CD pipeline started
 
   detect_changes:
     name: Detect Changes
@@ -296,18 +273,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Resolve CD status
         id: status
         shell: bash
@@ -323,47 +288,18 @@ jobs:
           fi
 
       - name: Send CD result notification
-        env:
-          CI_TELEGRAM_BOT_TOKEN: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
-          CI_TELEGRAM_CHAT_ID: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
-          CI_COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.workflow }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          if [ -z "$CI_TELEGRAM_BOT_TOKEN" ] || [ -z "$CI_TELEGRAM_CHAT_ID" ]; then
-            echo "Telegram secrets are not configured. Skipping notification."
-            exit 0
-          fi
-
-          JOBS_JSON_PATH="$RUNNER_TEMP/jobs.json"
-          JOB_TOTALS_PATH="$RUNNER_TEMP/job-totals.json"
-          export JOBS_JSON_PATH JOB_TOTALS_PATH
-          node .github/scripts/collect-github-actions-jobs.mjs
-
-          JOBS_JSON="$(cat "$JOBS_JSON_PATH")"
-          PASSED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).success)" "$JOB_TOTALS_PATH")"
-          FAILED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).failed)" "$JOB_TOTALS_PATH")"
-          RUNNING="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).running)" "$JOB_TOTALS_PATH")"
-          CANCELLED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).cancelled)" "$JOB_TOTALS_PATH")"
-          SKIPPED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).skipped)" "$JOB_TOTALS_PATH")"
-
-          pnpm notify:telegram \
-            --event deploy \
-            --status "${{ steps.status.outputs.value }}" \
-            --mode text \
-            --project "${{ github.event.repository.name }}" \
-            --environment production \
-            --branch "${{ github.ref_name }}" \
-            --repository "${{ github.repository }}" \
-            --commit "${{ github.sha }}" \
-            --message "$CI_COMMIT_MESSAGE" \
-            --author "${{ github.actor }}" \
-            --workflow "${{ github.workflow }}" \
-            --job "Build images and deploy VPS" \
-            --jobs-json "$JOBS_JSON" \
-            --passed "$PASSED" \
-            --failed "$FAILED" \
-            --running "$RUNNING" \
-            --cancelled "$CANCELLED" \
-            --skipped "$SKIPPED" \
-            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            --dashboard-url "${{ vars.PRODUCTION_URL }}"
+        uses: ./.github/actions/send-telegram-notification
+        with:
+          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
+          message_thread_id: ${{ secrets.CI_TELEGRAM_MESSAGE_THREAD_ID }}
+          node_version: '22'
+          event: deploy
+          status: ${{ steps.status.outputs.value }}
+          mode: ${{ vars.CI_TELEGRAM_MODE || 'text' }}
+          project: ${{ github.event.repository.name }}
+          environment: production
+          message: ${{ github.event.head_commit.message || github.workflow }}
+          job: Build images and deploy VPS
+          collect_jobs: 'true'
+          dashboard_url: ${{ vars.PRODUCTION_URL }}

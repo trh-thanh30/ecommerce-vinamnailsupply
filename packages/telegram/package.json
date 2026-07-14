@@ -16,7 +16,8 @@
     "build": "tsc && tsc-alias -p tsconfig.json",
     "check-types": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "notify": "pnpm build && node dist/cli.js"
+    "notify": "pnpm build && node dist/cli.js",
+    "test": "pnpm build && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "sharp": "^0.34.5"

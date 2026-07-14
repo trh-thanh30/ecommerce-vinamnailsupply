@@ -1,0 +1,21 @@
+{
+  "event": "ci",
+  "status": "success",
+  "project": "ecommerce-base",
+  "environment": "ci",
+  "branch": "main",
+  "repository": "owner/ecommerce-base",
+  "commitSha": "abc123def456",
+  "commitMessage": "feat: preview telegram notification",
+  "author": "thanh",
+  "workflow": "CI Pipeline",
+  "job": "API, Storefront, Admin",
+  "totals": {
+    "passed": 3,
+    "failed": 0,
+    "running": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "runUrl": "https://github.com/owner/ecommerce-base/actions/runs/1"
+}
