@@ -7,6 +7,10 @@ on:
       - develop
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
   group: cd-production
   cancel-in-progress: false
@@ -26,15 +30,43 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Send CD start notification
-        uses: ./.github/actions/telegram-notify
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
         with:
-          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
-          status: started
-          title: CD Production
-          details: |
-            Status: CD pipeline has started.
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Send CD start notification
+        env:
+          CI_TELEGRAM_BOT_TOKEN: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          CI_TELEGRAM_CHAT_ID: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
+          CI_COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.workflow }}
+        run: |
+          if [ -z "$CI_TELEGRAM_BOT_TOKEN" ] || [ -z "$CI_TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets are not configured. Skipping notification."
+            exit 0
+          fi
+
+          pnpm notify:telegram \
+            --event deploy \
+            --status running \
+            --mode text \
+            --project "${{ github.event.repository.name }}" \
+            --environment production \
+            --branch "${{ github.ref_name }}" \
+            --repository "${{ github.repository }}" \
+            --commit "${{ github.sha }}" \
+            --message "$CI_COMMIT_MESSAGE" \
+            --author "${{ github.actor }}" \
+            --workflow "${{ github.workflow }}" \
+            --job "CD pipeline started" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
   detect_changes:
     name: Detect Changes
@@ -264,12 +296,24 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Resolve CD status
         id: status
         shell: bash
         run: |
           if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
-            echo "value=failure" >> "$GITHUB_OUTPUT"
+            echo "value=failed" >> "$GITHUB_OUTPUT"
           elif [[ "${{ contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
             echo "value=cancelled" >> "$GITHUB_OUTPUT"
           elif [[ "${{ needs.detect_changes.outputs.should_deploy }}" != "true" ]]; then
@@ -279,16 +323,47 @@ jobs:
           fi
 
       - name: Send CD result notification
-        uses: ./.github/actions/telegram-notify
-        with:
-          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
-          status: ${{ steps.status.outputs.value }}
-          title: CD Production
-          details: |
-            Should deploy: ${{ needs.detect_changes.outputs.should_deploy }}
-            Detect changes: ${{ needs.detect_changes.result }}
-            Build API image: ${{ needs.build_api.result }}
-            Build Storefront image: ${{ needs.build_main.result }}
-            Build Admin image: ${{ needs.build_admin.result }}
-            Deploy VPS: ${{ needs.deploy.result }}
+        env:
+          CI_TELEGRAM_BOT_TOKEN: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
+          CI_TELEGRAM_CHAT_ID: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
+          CI_COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.workflow }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$CI_TELEGRAM_BOT_TOKEN" ] || [ -z "$CI_TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets are not configured. Skipping notification."
+            exit 0
+          fi
+
+          JOBS_JSON_PATH="$RUNNER_TEMP/jobs.json"
+          JOB_TOTALS_PATH="$RUNNER_TEMP/job-totals.json"
+          export JOBS_JSON_PATH JOB_TOTALS_PATH
+          node .github/scripts/collect-github-actions-jobs.mjs
+
+          JOBS_JSON="$(cat "$JOBS_JSON_PATH")"
+          PASSED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).success)" "$JOB_TOTALS_PATH")"
+          FAILED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).failed)" "$JOB_TOTALS_PATH")"
+          RUNNING="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).running)" "$JOB_TOTALS_PATH")"
+          CANCELLED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).cancelled)" "$JOB_TOTALS_PATH")"
+          SKIPPED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).skipped)" "$JOB_TOTALS_PATH")"
+
+          pnpm notify:telegram \
+            --event deploy \
+            --status "${{ steps.status.outputs.value }}" \
+            --mode text \
+            --project "${{ github.event.repository.name }}" \
+            --environment production \
+            --branch "${{ github.ref_name }}" \
+            --repository "${{ github.repository }}" \
+            --commit "${{ github.sha }}" \
+            --message "$CI_COMMIT_MESSAGE" \
+            --author "${{ github.actor }}" \
+            --workflow "${{ github.workflow }}" \
+            --job "Build images and deploy VPS" \
+            --jobs-json "$JOBS_JSON" \
+            --passed "$PASSED" \
+            --failed "$FAILED" \
+            --running "$RUNNING" \
+            --cancelled "$CANCELLED" \
+            --skipped "$SKIPPED" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --dashboard-url "${{ vars.PRODUCTION_URL }}"
