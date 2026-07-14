@@ -1,0 +1,138 @@
+name: Send Telegram Notification
+description: Send a CI/CD Telegram notification through packages/telegram.
+
+inputs:
+  bot_token:
+    description: Telegram bot token.
+    required: false
+    default: ''
+  chat_id:
+    description: Telegram chat id.
+    required: false
+    default: ''
+  message_thread_id:
+    description: Optional Telegram forum topic message thread id.
+    required: false
+    default: ''
+  node_version:
+    description: Node.js version.
+    required: false
+    default: '22'
+  event:
+    description: Notification event type, either ci or deploy.
+    required: true
+  status:
+    description: Notification status.
+    required: true
+  mode:
+    description: Notification mode, either text, image, or both.
+    required: false
+    default: text
+  project:
+    description: Project name.
+    required: true
+  environment:
+    description: Target environment.
+    required: true
+  message:
+    description: Commit or deployment message.
+    required: false
+    default: ''
+  job:
+    description: Fallback job label.
+    required: false
+    default: ''
+  collect_jobs:
+    description: Collect current GitHub Actions jobs and steps.
+    required: false
+    default: 'false'
+  dashboard_url:
+    description: Optional deployment dashboard URL.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: ${{ inputs.node_version }}
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Collect GitHub Actions jobs
+      if: inputs.collect_jobs == 'true'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        JOBS_JSON_PATH: ${{ runner.temp }}/telegram-jobs.json
+        JOB_TOTALS_PATH: ${{ runner.temp }}/telegram-job-totals.json
+      run: node .github/scripts/collect-github-actions-jobs.mjs
+
+    - name: Send Telegram notification
+      shell: bash
+      env:
+        CI_TELEGRAM_BOT_TOKEN: ${{ inputs.bot_token }}
+        CI_TELEGRAM_CHAT_ID: ${{ inputs.chat_id }}
+        CI_TELEGRAM_MESSAGE_THREAD_ID: ${{ inputs.message_thread_id }}
+        TELEGRAM_EVENT: ${{ inputs.event }}
+        TELEGRAM_STATUS: ${{ inputs.status }}
+        TELEGRAM_MODE: ${{ inputs.mode }}
+        TELEGRAM_PROJECT: ${{ inputs.project }}
+        TELEGRAM_ENVIRONMENT: ${{ inputs.environment }}
+        TELEGRAM_MESSAGE: ${{ inputs.message }}
+        TELEGRAM_JOB: ${{ inputs.job }}
+        TELEGRAM_DASHBOARD_URL: ${{ inputs.dashboard_url }}
+        COLLECT_JOBS: ${{ inputs.collect_jobs }}
+        JOBS_JSON_PATH: ${{ runner.temp }}/telegram-jobs.json
+        JOB_TOTALS_PATH: ${{ runner.temp }}/telegram-job-totals.json
+      run: |
+        if [ -z "$CI_TELEGRAM_BOT_TOKEN" ] || [ -z "$CI_TELEGRAM_CHAT_ID" ]; then
+          echo "Telegram secrets are not configured. Skipping notification."
+          exit 0
+        fi
+
+        JOBS_JSON=""
+        PASSED="0"
+        FAILED="0"
+        RUNNING="0"
+        CANCELLED="0"
+        SKIPPED="0"
+
+        if [ "$COLLECT_JOBS" = "true" ]; then
+          JOBS_JSON="$(cat "$JOBS_JSON_PATH")"
+          PASSED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).success)" "$JOB_TOTALS_PATH")"
+          FAILED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).failed)" "$JOB_TOTALS_PATH")"
+          RUNNING="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).running)" "$JOB_TOTALS_PATH")"
+          CANCELLED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).cancelled)" "$JOB_TOTALS_PATH")"
+          SKIPPED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).skipped)" "$JOB_TOTALS_PATH")"
+        fi
+
+        pnpm notify:telegram \
+          --event "$TELEGRAM_EVENT" \
+          --status "$TELEGRAM_STATUS" \
+          --mode "$TELEGRAM_MODE" \
+          --project "$TELEGRAM_PROJECT" \
+          --environment "$TELEGRAM_ENVIRONMENT" \
+          --branch "${{ github.ref_name }}" \
+          --repository "${{ github.repository }}" \
+          --commit "${{ github.sha }}" \
+          --message "$TELEGRAM_MESSAGE" \
+          --author "${{ github.actor }}" \
+          --workflow "${{ github.workflow }}" \
+          --job "$TELEGRAM_JOB" \
+          --jobs-json "$JOBS_JSON" \
+          --passed "$PASSED" \
+          --failed "$FAILED" \
+          --running "$RUNNING" \
+          --cancelled "$CANCELLED" \
+          --skipped "$SKIPPED" \
+          --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+          --dashboard-url "$TELEGRAM_DASHBOARD_URL"
