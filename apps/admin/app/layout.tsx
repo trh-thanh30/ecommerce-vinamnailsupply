@@ -17,7 +17,6 @@ export const metadata: Metadata = {
   title: 'Admin Portal',
   description: 'Ecommerce Admin Dashboard',
 };
-
 export default function RootLayout({
   children,
 }: Readonly<{

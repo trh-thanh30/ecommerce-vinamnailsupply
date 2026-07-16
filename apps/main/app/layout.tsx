@@ -52,6 +52,7 @@ export const metadata: Metadata = {
     follow: true,
   },
 };
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,

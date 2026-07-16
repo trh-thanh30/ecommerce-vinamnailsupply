@@ -7,15 +7,26 @@ BACKUP_DIR="${BACKUP_DIR:-}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-}"
 BACKUP_LABEL="${BACKUP_LABEL:-}"
 BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-}"
+BACKUP_ASSETS_ENABLED="${BACKUP_ASSETS_ENABLED:-}"
+BACKUP_ASSETS_REMOTE="${BACKUP_ASSETS_REMOTE:-}"
+BACKUP_ASSETS_BUCKETS="${BACKUP_ASSETS_BUCKETS:-}"
+BACKUP_ASSETS_RETENTION_DAYS="${BACKUP_ASSETS_RETENTION_DAYS:-}"
+BACKUP_MINIO_ENDPOINT="${BACKUP_MINIO_ENDPOINT:-}"
 OPS_TELEGRAM_BOT_TOKEN="${OPS_TELEGRAM_BOT_TOKEN:-}"
 OPS_TELEGRAM_CHAT_ID="${OPS_TELEGRAM_CHAT_ID:-}"
 APP_NAME="${APP_NAME:-}"
 NODE_ENV="${NODE_ENV:-}"
+MINIO_ROOT_USER="${MINIO_ROOT_USER:-}"
+MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-}"
+MINIO_PUBLIC_HOST="${MINIO_PUBLIC_HOST:-}"
+MINIO_BUCKET_PUBLIC="${MINIO_BUCKET_PUBLIC:-}"
+MINIO_BUCKET_PRIVATE="${MINIO_BUCKET_PRIVATE:-}"
 
 DB_BACKUP_DIR=""
 LOG_FILE=""
 TIMESTAMP="$(date -u +%Y%m%d_%H%M%S)"
 BACKUP_FILE=""
+ASSET_BACKUP_SUMMARY="Assets: skipped"
 
 log() {
   printf '%s\n' "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"
@@ -56,16 +67,35 @@ load_config() {
   BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-$(read_env_value BACKUP_RETENTION_DAYS)}"
   BACKUP_LABEL="${BACKUP_LABEL:-daily}"
   BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-$(read_env_value BACKUP_TELEGRAM_ENABLED)}"
+  BACKUP_ASSETS_ENABLED="${BACKUP_ASSETS_ENABLED:-$(read_env_value BACKUP_ASSETS_ENABLED)}"
+  BACKUP_ASSETS_REMOTE="${BACKUP_ASSETS_REMOTE:-$(read_env_value BACKUP_ASSETS_REMOTE)}"
+  BACKUP_ASSETS_BUCKETS="${BACKUP_ASSETS_BUCKETS:-$(read_env_value BACKUP_ASSETS_BUCKETS)}"
+  BACKUP_ASSETS_RETENTION_DAYS="${BACKUP_ASSETS_RETENTION_DAYS:-$(read_env_value BACKUP_ASSETS_RETENTION_DAYS)}"
+  BACKUP_MINIO_ENDPOINT="${BACKUP_MINIO_ENDPOINT:-$(read_env_value BACKUP_MINIO_ENDPOINT)}"
   OPS_TELEGRAM_BOT_TOKEN="${OPS_TELEGRAM_BOT_TOKEN:-$(read_env_value OPS_TELEGRAM_BOT_TOKEN)}"
   OPS_TELEGRAM_CHAT_ID="${OPS_TELEGRAM_CHAT_ID:-$(read_env_value OPS_TELEGRAM_CHAT_ID)}"
   APP_NAME="${APP_NAME:-$(read_env_value APP_NAME)}"
   NODE_ENV="${NODE_ENV:-$(read_env_value NODE_ENV)}"
+  MINIO_ROOT_USER="${MINIO_ROOT_USER:-$(read_env_value MINIO_ROOT_USER)}"
+  MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-$(read_env_value MINIO_ROOT_PASSWORD)}"
+  MINIO_PUBLIC_HOST="${MINIO_PUBLIC_HOST:-$(read_env_value MINIO_PUBLIC_HOST)}"
+  MINIO_BUCKET_PUBLIC="${MINIO_BUCKET_PUBLIC:-$(read_env_value MINIO_BUCKET_PUBLIC)}"
+  MINIO_BUCKET_PRIVATE="${MINIO_BUCKET_PRIVATE:-$(read_env_value MINIO_BUCKET_PRIVATE)}"
 
   BACKUP_DIR="${BACKUP_DIR:-./backups}"
   BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
   BACKUP_TELEGRAM_ENABLED="${BACKUP_TELEGRAM_ENABLED:-true}"
+  BACKUP_ASSETS_ENABLED="${BACKUP_ASSETS_ENABLED:-false}"
+  BACKUP_ASSETS_RETENTION_DAYS="${BACKUP_ASSETS_RETENTION_DAYS:-3}"
   APP_NAME="${APP_NAME:-Ecommerce API}"
   NODE_ENV="${NODE_ENV:-production}"
+  if [ -z "$BACKUP_MINIO_ENDPOINT" ] && [ -n "$MINIO_PUBLIC_HOST" ]; then
+    BACKUP_MINIO_ENDPOINT="https://${MINIO_PUBLIC_HOST}"
+  fi
+  BACKUP_MINIO_ENDPOINT="${BACKUP_MINIO_ENDPOINT:-http://127.0.0.1:9000}"
+  if [ -z "$BACKUP_ASSETS_BUCKETS" ]; then
+    BACKUP_ASSETS_BUCKETS="${MINIO_BUCKET_PUBLIC:-} ${MINIO_BUCKET_PRIVATE:-}"
+  fi
 
   DB_BACKUP_DIR="$BACKUP_DIR/db"
   LOG_FILE="$BACKUP_DIR/backup.log"
@@ -93,7 +123,7 @@ send_telegram() {
   app_name="$(html_escape "${APP_NAME:-Ecommerce API}")"
   env_name="$(html_escape "${NODE_ENV:-production}")"
   escaped_message="$(html_escape "$message")"
-  text="<b>Database backup ${status}</b>
+  text="<b>Production backup ${status}</b>
 
 <b>App:</b> <code>${app_name}</code>
 <b>Environment:</b> <code>${env_name}</code>
@@ -150,6 +180,83 @@ backup_database() {
   log "Database backup completed: $BACKUP_FILE ($size)"
 }
 
+backup_minio_assets_to_drive() {
+  if [ "$BACKUP_ASSETS_ENABLED" != "true" ]; then
+    log "Asset backup skipped: BACKUP_ASSETS_ENABLED is not true"
+    ASSET_BACKUP_SUMMARY="Assets: skipped"
+    return 0
+  fi
+
+  if ! command -v rclone >/dev/null 2>&1; then
+    log "ERROR: rclone is required for asset backup but was not found"
+    return 1
+  fi
+
+  if [ -z "$BACKUP_ASSETS_REMOTE" ]; then
+    log "ERROR: BACKUP_ASSETS_REMOTE is required when asset backup is enabled"
+    return 1
+  fi
+
+  if [ -z "$MINIO_ROOT_USER" ] || [ -z "$MINIO_ROOT_PASSWORD" ]; then
+    log "ERROR: MINIO_ROOT_USER and MINIO_ROOT_PASSWORD are required for asset backup"
+    return 1
+  fi
+
+  bucket_count=0
+  synced_buckets=""
+  remote_root="${BACKUP_ASSETS_REMOTE%/}"
+  old_root="${remote_root}/old"
+
+  log "Starting MinIO asset backup to: ${remote_root}/current"
+
+  for bucket in $(printf '%s' "$BACKUP_ASSETS_BUCKETS" | tr ',' ' '); do
+    if [ -z "$bucket" ]; then
+      continue
+    fi
+
+    destination="${remote_root}/current/${bucket}"
+    backup_dir="${old_root}/${bucket}/${TIMESTAMP}"
+    log "Syncing MinIO bucket '${bucket}' to '${destination}'"
+    if ! env \
+      RCLONE_CONFIG_BACKUPMINIO_TYPE=s3 \
+      RCLONE_CONFIG_BACKUPMINIO_PROVIDER=Minio \
+      RCLONE_CONFIG_BACKUPMINIO_ENDPOINT="$BACKUP_MINIO_ENDPOINT" \
+      RCLONE_CONFIG_BACKUPMINIO_ACCESS_KEY_ID="$MINIO_ROOT_USER" \
+      RCLONE_CONFIG_BACKUPMINIO_SECRET_ACCESS_KEY="$MINIO_ROOT_PASSWORD" \
+      rclone sync "backupminio:${bucket}" "$destination" \
+        --backup-dir "$backup_dir" \
+        --fast-list \
+        --create-empty-src-dirs \
+        --stats-one-line \
+        --stats=30s; then
+      log "ERROR: asset backup failed for bucket '${bucket}'"
+      return 1
+    fi
+
+    bucket_count=$((bucket_count + 1))
+    synced_buckets="${synced_buckets}${synced_buckets:+, }${bucket}"
+  done
+
+  if [ "$bucket_count" -eq 0 ]; then
+    log "Asset backup skipped: no MinIO buckets configured"
+    ASSET_BACKUP_SUMMARY="Assets: skipped, no buckets configured"
+    return 0
+  fi
+
+  log "Removing old asset history older than ${BACKUP_ASSETS_RETENTION_DAYS} day(s)"
+  if ! rclone delete "$old_root" --min-age "${BACKUP_ASSETS_RETENTION_DAYS}d"; then
+    log "ERROR: asset history cleanup failed"
+    return 1
+  fi
+  if ! rclone rmdirs "$old_root" --leave-root; then
+    log "ERROR: empty asset history directory cleanup failed"
+    return 1
+  fi
+
+  ASSET_BACKUP_SUMMARY="Assets: synced ${bucket_count} bucket(s): ${synced_buckets}; old versions retained ${BACKUP_ASSETS_RETENTION_DAYS} day(s)"
+  log "MinIO asset backup completed: ${ASSET_BACKUP_SUMMARY}"
+}
+
 cleanup_old_backups() {
   log "Removing database backups older than ${BACKUP_RETENTION_DAYS} day(s)"
   find "$DB_BACKUP_DIR" -name "*.dump" -type f -mtime +"$BACKUP_RETENTION_DAYS" -print -delete \
@@ -164,10 +271,10 @@ main() {
   touch "$LOG_FILE"
   exec > >(tee -a "$LOG_FILE") 2>&1
 
-  if backup_database; then
+  if backup_database && backup_minio_assets_to_drive; then
     cleanup_old_backups
     size="$(du -h "$BACKUP_FILE" | cut -f1)"
-    send_telegram "SUCCESS" "Created ${BACKUP_FILE} (${size})"
+    send_telegram "SUCCESS" "DB: created ${BACKUP_FILE} (${size}); ${ASSET_BACKUP_SUMMARY}"
   else
     send_telegram "FAILED" "Backup command failed"
     exit 1
