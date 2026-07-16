@@ -227,8 +227,9 @@ backup_minio_assets_to_drive() {
         --backup-dir "$backup_dir" \
         --fast-list \
         --create-empty-src-dirs \
-        --stats-one-line \
-        --stats=30s; then
+        --stats=30s \
+        --stats-log-level NOTICE \
+        --log-level INFO; then
       log "ERROR: asset backup failed for bucket '${bucket}'"
       return 1
     fi
