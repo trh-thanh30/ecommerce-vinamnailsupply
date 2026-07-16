@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import type { Category, Product } from '@repo/shared';
+import type { Brand, Category, Product } from '@repo/shared';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vinamnailsupply.co.uk';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
@@ -81,11 +81,27 @@ const getCategoryEntries = async (): Promise<SitemapEntry[]> => {
     );
 };
 
+const getBrandEntries = async (): Promise<SitemapEntry[]> => {
+  const brands = await fetchJson<PaginatedApiResponse<Brand>>('/brand?limit=1000&status=ACTIVE');
+
+  return (brands?.data ?? [])
+    .filter((brand) => brand.slug && brand.status === 'ACTIVE')
+    .map((brand) =>
+      createEntry(`/brand/${brand.slug}`, {
+        lastModified: brand.updated_at ? new Date(brand.updated_at) : new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.65,
+      }),
+    );
+};
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: SitemapEntry[] = [
     createEntry('/', { changeFrequency: 'daily', priority: 1 }),
     createEntry('/shop', { changeFrequency: 'daily', priority: 0.9 }),
     createEntry('/product-category', { changeFrequency: 'daily', priority: 0.9 }),
+    createEntry('/brands', { changeFrequency: 'weekly', priority: 0.75 }),
+    createEntry('/sale', { changeFrequency: 'daily', priority: 0.8 }),
     createEntry('/new-product', { changeFrequency: 'daily', priority: 0.8 }),
     createEntry('/about', { priority: 0.6 }),
     createEntry('/contact', { priority: 0.6 }),
@@ -96,10 +112,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     createEntry('/cookies', { changeFrequency: 'monthly', priority: 0.3 }),
   ];
 
-  const [categoryEntries, productEntries] = await Promise.all([
+  const [categoryEntries, productEntries, brandEntries] = await Promise.all([
     getCategoryEntries(),
     getProductEntries(),
+    getBrandEntries(),
   ]);
 
-  return [...staticRoutes, ...categoryEntries, ...productEntries];
+  return [...staticRoutes, ...categoryEntries, ...productEntries, ...brandEntries];
 }

@@ -3,10 +3,17 @@ import { Poppins } from 'next/font/google';
 import Script from 'next/script';
 import { Suspense } from 'react';
 import Analytics from './analytics';
+import JsonLd from './components/seo/JsonLd';
 import GAListener from './ga-listener';
 import './globals.css';
 import { Providers } from './providers';
-import { SEO_KEYWORDS, SITE_NAME, SITE_URL } from './seo';
+import {
+  buildOrganizationJsonLd,
+  buildWebsiteJsonLd,
+  SEO_KEYWORDS,
+  SITE_NAME,
+  SITE_URL,
+} from './seo';
 const poppins = Poppins({
   subsets: ['latin'],
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
@@ -88,6 +95,7 @@ export default function RootLayout({
       </head>
 
       <body className={`${poppins.variable} font-poppins bg-white min-h-screen flex flex-col`}>
+        <JsonLd data={[buildOrganizationJsonLd(), buildWebsiteJsonLd()]} />
         <Analytics />
         <Suspense fallback={null}>
           <GAListener />

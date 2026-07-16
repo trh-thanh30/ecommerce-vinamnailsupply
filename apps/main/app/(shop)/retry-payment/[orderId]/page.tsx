@@ -1,10 +1,16 @@
+import { buildSeoMetadata } from '@/app/seo';
 import RetryPaymentView from '@/app/views/retry-payment/RetryPaymentView';
 import { Metadata } from 'next';
 import { Suspense } from 'react';
-export const metadata: Metadata = {
-  title: 'Retry Payment',
-  description: 'Retry Payment',
-};
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: 'Retry Payment | Vietnam Nail Supply UK',
+  description: 'Retry payment for your Vietnam Nail Supply UK order.',
+  robots: {
+    index: false,
+    follow: false,
+  },
+});
 
 export default function RetryPaymentPage() {
   return (

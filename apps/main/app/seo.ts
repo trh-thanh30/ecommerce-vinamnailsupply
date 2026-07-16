@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import type { Brand, Product } from '@repo/shared';
 
 export const SITE_URL = 'https://vinamnailsupply.co.uk';
 export const SITE_NAME = 'Vietnam Nail Supply UK';
+export const SITE_LOGO_URL = `${SITE_URL}/logo_pink_280.png`;
+export const DEFAULT_CURRENCY = 'GBP';
 
 export const SEO_KEYWORDS: string[] = [
   'Nail supply uk',
@@ -680,4 +683,127 @@ export function titleFromSlug(slug: string) {
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
+}
+
+export type JsonLdValue = Record<string, unknown> | Record<string, unknown>[];
+
+export function absoluteUrl(pathOrUrl: string) {
+  return new URL(pathOrUrl, SITE_URL).toString();
+}
+
+export function cleanSeoText(value?: string | null, maxLength = 160) {
+  if (!value) return '';
+
+  return value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+}
+
+export function buildOrganizationJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: SITE_LOGO_URL,
+  };
+}
+
+export function buildWebsiteJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    url: SITE_URL,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/search?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+export function buildBreadcrumbJsonLd(items: { name: string; url: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.url),
+    })),
+  };
+}
+
+export function buildProductJsonLd(product: Product) {
+  const price = product.display_price ?? product.sale_price ?? product.base_price;
+  const description =
+    cleanSeoText(product.description || product.short_desc) ||
+    `Buy ${product.name} from ${SITE_NAME}.`;
+  const productUrl = absoluteUrl(`/product/${product.slug}`);
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description,
+    sku: product.sku ?? undefined,
+    image: product.images?.map((image) => absoluteUrl(image)).filter(Boolean),
+    brand: product.brand_name
+      ? {
+          '@type': 'Brand',
+          name: product.brand_name,
+        }
+      : undefined,
+    category: product.category_name,
+    aggregateRating:
+      product.review_count > 0
+        ? {
+            '@type': 'AggregateRating',
+            ratingValue: product.avg_rating,
+            reviewCount: product.review_count,
+          }
+        : undefined,
+    offers: {
+      '@type': 'Offer',
+      url: productUrl,
+      priceCurrency: DEFAULT_CURRENCY,
+      price,
+      availability:
+        product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+    },
+  };
+}
+
+export function buildBrandMetadata(brand: Brand): Metadata {
+  const title = `${brand.name} Nail Products | ${SITE_NAME}`;
+  const description =
+    cleanSeoText(brand.description) ||
+    `Shop ${brand.name} professional nail products, salon supplies, and nail essentials in the UK.`;
+
+  return buildSeoMetadata({
+    title,
+    description,
+    alternates: {
+      canonical: `/brand/${brand.slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: absoluteUrl(`/brand/${brand.slug}`),
+      siteName: SITE_NAME,
+      images: brand.logo_url ? [absoluteUrl(brand.logo_url)] : [SITE_LOGO_URL],
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: brand.logo_url ? [absoluteUrl(brand.logo_url)] : [SITE_LOGO_URL],
+    },
+  });
 }
