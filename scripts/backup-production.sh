@@ -245,6 +245,10 @@ backup_minio_assets_to_drive() {
   fi
 
   log "Removing old asset history older than ${BACKUP_ASSETS_RETENTION_DAYS} day(s)"
+  if ! rclone mkdir "$old_root"; then
+    log "ERROR: could not create asset history root"
+    return 1
+  fi
   if ! rclone delete "$old_root" --min-age "${BACKUP_ASSETS_RETENTION_DAYS}d"; then
     log "ERROR: asset history cleanup failed"
     return 1
