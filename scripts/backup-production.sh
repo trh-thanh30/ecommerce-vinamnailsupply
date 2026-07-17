@@ -27,6 +27,12 @@ LOG_FILE=""
 TIMESTAMP="$(date -u +%Y%m%d_%H%M%S)"
 BACKUP_FILE=""
 ASSET_BACKUP_SUMMARY="Assets: skipped"
+DB_BACKUP_SIZE=""
+ASSET_BACKUP_STATUS="SKIPPED"
+ASSET_BUCKET_COUNT="0"
+ASSET_SYNCED_BUCKETS="-"
+ASSET_REMOTE_CURRENT="-"
+ASSET_HISTORY_ROOT="-"
 
 log() {
   printf '%s\n' "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"
@@ -109,7 +115,7 @@ html_escape() {
 
 send_telegram() {
   status="$1"
-  message="$2"
+  body="$2"
 
   if [ "$BACKUP_TELEGRAM_ENABLED" != "true" ]; then
     return 0
@@ -122,14 +128,14 @@ send_telegram() {
 
   app_name="$(html_escape "${APP_NAME:-Ecommerce API}")"
   env_name="$(html_escape "${NODE_ENV:-production}")"
-  escaped_message="$(html_escape "$message")"
-  text="<b>Production backup ${status}</b>
+  text="<b>Production Backup: ${status}</b>
 
 <b>App:</b> <code>${app_name}</code>
 <b>Environment:</b> <code>${env_name}</code>
 <b>Label:</b> <code>$(html_escape "$BACKUP_LABEL")</code>
 <b>Time:</b> <code>$(date -u +%Y-%m-%dT%H:%M:%SZ)</code>
-<b>Result:</b> <code>${escaped_message}</code>"
+
+${body}"
 
   if command -v curl >/dev/null 2>&1; then
     curl -fsS -X POST "https://api.telegram.org/bot${OPS_TELEGRAM_BOT_TOKEN}/sendMessage" \
@@ -148,6 +154,43 @@ send_telegram() {
   fi
 
   log "Telegram notification skipped: curl/wget not available"
+}
+
+build_success_message() {
+  cat <<EOF
+<b>Database</b>
+Status: <b>OK</b>
+File: <code>$(html_escape "$BACKUP_FILE")</code>
+Size: <code>$(html_escape "$DB_BACKUP_SIZE")</code>
+Local retention: <code>$(html_escape "$BACKUP_RETENTION_DAYS") day(s)</code>
+
+<b>Assets / MinIO</b>
+Status: <b>$(html_escape "$ASSET_BACKUP_STATUS")</b>
+Buckets: <code>$(html_escape "$ASSET_SYNCED_BUCKETS")</code>
+Bucket count: <code>$(html_escape "$ASSET_BUCKET_COUNT")</code>
+Current mirror: <code>$(html_escape "$ASSET_REMOTE_CURRENT")</code>
+Old versions: <code>$(html_escape "$ASSET_HISTORY_ROOT")</code>
+Old retention: <code>$(html_escape "$BACKUP_ASSETS_RETENTION_DAYS") day(s)</code>
+
+<b>Log</b>
+File: <code>$(html_escape "$LOG_FILE")</code>
+EOF
+}
+
+build_failure_message() {
+  reason="$1"
+  cat <<EOF
+<b>Result</b>
+Status: <b>FAILED</b>
+Reason: <code>$(html_escape "$reason")</code>
+
+<b>Last known state</b>
+Database file: <code>$(html_escape "${BACKUP_FILE:-unknown}")</code>
+Assets: <code>$(html_escape "$ASSET_BACKUP_SUMMARY")</code>
+
+<b>Debug</b>
+Check log: <code>$(html_escape "$LOG_FILE")</code>
+EOF
 }
 
 compose() {
@@ -177,6 +220,7 @@ backup_database() {
   fi
 
   size="$(du -h "$BACKUP_FILE" | cut -f1)"
+  DB_BACKUP_SIZE="$size"
   log "Database backup completed: $BACKUP_FILE ($size)"
 }
 
@@ -184,6 +228,7 @@ backup_minio_assets_to_drive() {
   if [ "$BACKUP_ASSETS_ENABLED" != "true" ]; then
     log "Asset backup skipped: BACKUP_ASSETS_ENABLED is not true"
     ASSET_BACKUP_SUMMARY="Assets: skipped"
+    ASSET_BACKUP_STATUS="SKIPPED"
     return 0
   fi
 
@@ -206,8 +251,10 @@ backup_minio_assets_to_drive() {
   synced_buckets=""
   remote_root="${BACKUP_ASSETS_REMOTE%/}"
   old_root="${remote_root}/old"
+  ASSET_REMOTE_CURRENT="${remote_root}/current"
+  ASSET_HISTORY_ROOT="$old_root"
 
-  log "Starting MinIO asset backup to: ${remote_root}/current"
+  log "Starting MinIO asset backup to: ${ASSET_REMOTE_CURRENT}"
 
   for bucket in $(printf '%s' "$BACKUP_ASSETS_BUCKETS" | tr ',' ' '); do
     if [ -z "$bucket" ]; then
@@ -241,6 +288,7 @@ backup_minio_assets_to_drive() {
   if [ "$bucket_count" -eq 0 ]; then
     log "Asset backup skipped: no MinIO buckets configured"
     ASSET_BACKUP_SUMMARY="Assets: skipped, no buckets configured"
+    ASSET_BACKUP_STATUS="SKIPPED"
     return 0
   fi
 
@@ -259,6 +307,9 @@ backup_minio_assets_to_drive() {
   fi
 
   ASSET_BACKUP_SUMMARY="Assets: synced ${bucket_count} bucket(s): ${synced_buckets}; old versions retained ${BACKUP_ASSETS_RETENTION_DAYS} day(s)"
+  ASSET_BACKUP_STATUS="OK"
+  ASSET_BUCKET_COUNT="$bucket_count"
+  ASSET_SYNCED_BUCKETS="$synced_buckets"
   log "MinIO asset backup completed: ${ASSET_BACKUP_SUMMARY}"
 }
 
@@ -278,10 +329,9 @@ main() {
 
   if backup_database && backup_minio_assets_to_drive; then
     cleanup_old_backups
-    size="$(du -h "$BACKUP_FILE" | cut -f1)"
-    send_telegram "SUCCESS" "DB: created ${BACKUP_FILE} (${size}); ${ASSET_BACKUP_SUMMARY}"
+    send_telegram "SUCCESS" "$(build_success_message)"
   else
-    send_telegram "FAILED" "Backup command failed"
+    send_telegram "FAILED" "$(build_failure_message "Backup command failed")"
     exit 1
   fi
 }
