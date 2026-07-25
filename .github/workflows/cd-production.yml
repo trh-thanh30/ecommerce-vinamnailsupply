@@ -23,32 +23,8 @@ env:
   DEPLOY_COMPOSE_FILE: docker-compose.deploy.yml
 
 jobs:
-  notify_start:
-    name: Notify Telegram - CD Started
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-
-      - name: Send CD start notification
-        uses: ./.github/actions/send-telegram-notification
-        with:
-          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
-          message_thread_id: ${{ secrets.CI_TELEGRAM_MESSAGE_THREAD_ID }}
-          node_version: '22'
-          event: deploy
-          status: running
-          mode: ${{ vars.CI_TELEGRAM_MODE || 'text' }}
-          project: ${{ github.event.repository.name }}
-          environment: production
-          message: ${{ github.event.head_commit.message || github.workflow }}
-          job: CD pipeline started
-
   detect_changes:
     name: Detect Changes
-    needs: notify_start
-    if: always()
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.filter.outputs.api }}
