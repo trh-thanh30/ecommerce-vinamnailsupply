@@ -11,6 +11,12 @@ export interface SaveResult {
   size: number;
 }
 
+export interface StorageFile {
+  buffer: Buffer;
+  size: number;
+  mimetype: string;
+}
+
 export interface IStorageService {
   /**
    * Save a file to storage.
@@ -20,7 +26,7 @@ export interface IStorageService {
    * @param accessType - 'PUBLIC' | 'PRIVATE' | 'TEMP'
    */
   save(
-    file: Express.Multer.File,
+    file: StorageFile,
     folder: string,
     filename: string,
     accessType: 'PUBLIC' | 'PRIVATE' | 'TEMP',

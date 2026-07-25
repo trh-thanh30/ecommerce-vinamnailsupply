@@ -1,4 +1,4 @@
-import type { InvoiceTemplateKey, InvoiceSetting } from '@repo/shared';
+import type { InvoiceTemplateKey, InvoiceSetting } from '@repo/shared/core';
 import type { OrderRepository } from '../repository/order.repository';
 
 export type { InvoiceTemplateKey, InvoiceSetting };

@@ -5,7 +5,7 @@ import {
   Prisma,
   user_role,
 } from '@prisma/client';
-import { getVatLabel, summarizePayments } from '@repo/shared';
+import { getVatLabel, summarizePayments } from '@repo/shared/core';
 import { EmailService } from 'app/module/email/email.service';
 import { NotificationService } from 'app/module/notification/service/notification.service';
 import { OrderInvoiceService } from './order-invoice.service';

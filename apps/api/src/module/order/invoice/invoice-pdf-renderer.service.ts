@@ -11,6 +11,25 @@ export class InvoicePdfRendererService {
   ) {}
 
   async createHtmlPdf(html: string) {
+    if (this.invoiceCfg.rendererUrl) {
+      const response = await fetch(`${this.invoiceCfg.rendererUrl}/render`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ html }),
+        signal: AbortSignal.timeout(45_000),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `PDF renderer failed with status ${response.status}: ${await response.text()}`,
+        );
+      }
+
+      return Buffer.from(await response.arrayBuffer());
+    }
+
     const executablePath = this.getChromiumExecutablePath();
 
     if (!executablePath) {

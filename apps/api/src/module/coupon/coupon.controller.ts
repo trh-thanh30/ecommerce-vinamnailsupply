@@ -75,7 +75,7 @@ export class CouponController {
   @Roles([user_role.ADMIN])
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.couponService.deactivate(id);
+    return this.couponService.hardRemove(id);
   }
 
   @Public()

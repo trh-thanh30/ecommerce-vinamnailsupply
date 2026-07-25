@@ -62,6 +62,33 @@ export class ProductRepository {
     return client.product.update({ where: { id }, data });
   }
 
+  findHardDeleteContext(id: string, client: DbClient = this.prisma) {
+    return client.product.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        images: true,
+        variants: {
+          select: {
+            image_url: true,
+          },
+        },
+        reviews: {
+          select: {
+            images: true,
+          },
+        },
+      },
+    });
+  }
+
+  async hardDelete(id: string, client: DbClient = this.prisma) {
+    await client.cartItem.deleteMany({ where: { product_id: id } });
+    await client.comboItem.deleteMany({ where: { product_id: id } });
+    await client.review.deleteMany({ where: { product_id: id } });
+    await client.product.delete({ where: { id } });
+  }
+
   findFullById(id: string, client: DbClient = this.prisma) {
     return client.product.findUnique({
       where: { id },

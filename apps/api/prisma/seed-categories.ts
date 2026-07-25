@@ -1,13 +1,17 @@
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { asset_access_type, asset_type, PrismaClient } from '@prisma/client';
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { decodeHtmlEntities, downloadFile, replaceCdnUrl } from './seed-utils';
+import { decodeHtmlEntities, replaceCdnUrl } from './seed-utils';
 
-const storageRootDir = process.env.STORAGE_ROOT_DIR || '/app/storage';
-const publicDir = path.join(
-  storageRootDir,
-  process.env.STORAGE_PUBLIC_DIR_NAME || 'public',
-);
+const publicDirName = process.env.STORAGE_PUBLIC_DIR_NAME || 'public';
+const assetCdnUrl = (
+  process.env.ASSET_CDN_URL || 'http://localhost:3000/cdn'
+).replace(/\/$/, '');
+const minioPublicBucket = process.env.MINIO_BUCKET_PUBLIC || 'ecommerce-public';
+
+let minioClient: S3Client | undefined;
 
 export interface CategorySeed {
   id: number;
@@ -31,6 +35,51 @@ function getCategoryImageSource(category: CategorySeed): string | null {
   return category.image?.src || category.image?.thumbnail || null;
 }
 
+function createMinioClient() {
+  const accessKey = process.env.MINIO_ACCESS_KEY;
+  const secretKey = process.env.MINIO_SECRET_KEY;
+  if (!accessKey || !secretKey) {
+    throw new Error(
+      'MINIO_ACCESS_KEY and MINIO_SECRET_KEY are required to seed category images into MinIO',
+    );
+  }
+
+  const protocol = process.env.MINIO_USE_SSL === 'true' ? 'https' : 'http';
+  const endpoint = process.env.MINIO_ENDPOINT || 'minio';
+  const port = Number(process.env.MINIO_PORT || 9000);
+
+  return new S3Client({
+    region: process.env.MINIO_REGION || 'us-east-1',
+    endpoint: `${protocol}://${endpoint}:${port}`,
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: accessKey,
+      secretAccessKey: secretKey,
+    },
+  });
+}
+
+function categoryImageFileName(imageUrl: string, contentType: string) {
+  const url = new URL(imageUrl);
+  const basename = path.basename(url.pathname) || 'category-image';
+  const sourceExtension = path.extname(basename);
+  const extension =
+    sourceExtension ||
+    (contentType === 'image/png'
+      ? '.png'
+      : contentType === 'image/webp'
+        ? '.webp'
+        : contentType === 'image/svg+xml'
+          ? '.svg'
+          : '.jpg');
+  const safeName = path
+    .basename(basename, sourceExtension)
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .slice(0, 80);
+  const hash = createHash('sha1').update(imageUrl).digest('hex').slice(0, 12);
+  return `${hash}-${safeName}${extension}`;
+}
+
 async function syncCategoryImage(
   prisma: PrismaClient,
   imageSource: string | null,
@@ -44,34 +93,73 @@ async function syncCategoryImage(
   }
 
   try {
-    const urlObj = new URL(imageSource);
-    const fileName = path.basename(urlObj.pathname);
-    const localPath = path.join(publicDir, urlObj.pathname);
-
-    await downloadFile(imageSource, localPath);
-
-    const stats = fs.statSync(localPath);
-    const ext = path.extname(fileName).slice(1).toLowerCase();
-    const mimeType = ext ? `image/${ext}` : 'image/jpeg';
-
     const existingAsset = await prisma.asset.findFirst({
-      where: { filename: fileName, path: urlObj.pathname },
+      where: {
+        type: asset_type.IMAGE,
+        access_type: asset_access_type.PUBLIC,
+        is_deleted: false,
+        metadata: {
+          path: ['source_url'],
+          equals: imageSource,
+        },
+      },
     });
 
-    if (!existingAsset) {
-      await prisma.asset.create({
-        data: {
-          original_name: fileName,
-          filename: fileName,
-          mime_type: mimeType,
-          size: stats.size,
-          path: urlObj.pathname,
-          access_type: asset_access_type.PUBLIC,
-          type: asset_type.IMAGE,
-          folder: path.dirname(urlObj.pathname),
-        },
-      });
+    if (existingAsset) {
+      const cleanPath = existingAsset.path.startsWith(`${publicDirName}/`)
+        ? existingAsset.path.slice(publicDirName.length + 1)
+        : existingAsset.path;
+      return `${assetCdnUrl}/${cleanPath}`;
     }
+
+    const response = await fetch(imageSource, {
+      headers: { 'User-Agent': 'ecommerce-category-seed/1.0' },
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to download remote image (${response.status})`);
+    }
+
+    const mimeType =
+      response.headers.get('content-type')?.split(';')[0]?.trim() ||
+      'image/jpeg';
+    if (!mimeType.startsWith('image/')) {
+      throw new Error(`Remote URL is not an image (${mimeType})`);
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    const fileName = categoryImageFileName(imageSource, mimeType);
+    const objectKey = `category-seed/${fileName}`;
+    minioClient ??= createMinioClient();
+    await minioClient.send(
+      new PutObjectCommand({
+        Bucket: minioPublicBucket,
+        Key: objectKey,
+        Body: buffer,
+        ContentLength: buffer.length,
+        ContentType: mimeType,
+      }),
+    );
+
+    await prisma.asset.create({
+      data: {
+        original_name: path.basename(new URL(imageSource).pathname) || fileName,
+        filename: fileName,
+        mime_type: mimeType,
+        size: buffer.length,
+        path: `${publicDirName}/${objectKey}`,
+        access_type: asset_access_type.PUBLIC,
+        type: asset_type.IMAGE,
+        folder: 'category-seed',
+        metadata: {
+          source_url: imageSource,
+          storage_driver: 'minio',
+          minio_bucket: minioPublicBucket,
+          minio_key: objectKey,
+        },
+      },
+    });
+
+    return `${assetCdnUrl}/${objectKey}`;
   } catch (error) {
     console.error(
       `Failed to sync category image ${imageSource}:`,

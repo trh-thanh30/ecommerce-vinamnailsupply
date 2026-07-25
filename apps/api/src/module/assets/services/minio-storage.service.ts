@@ -9,7 +9,11 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { storageConfig } from 'app/config';
 import { Readable } from 'stream';
-import type { IStorageService, SaveResult } from './storage.interface';
+import type {
+  IStorageService,
+  SaveResult,
+  StorageFile,
+} from './storage.interface';
 
 type AccessType = 'PUBLIC' | 'PRIVATE' | 'TEMP';
 
@@ -51,7 +55,7 @@ export class MinioStorageService implements IStorageService {
   }
 
   async save(
-    file: Express.Multer.File,
+    file: StorageFile,
     folder: string,
     filename: string,
     accessType: AccessType,
@@ -107,9 +111,16 @@ export class MinioStorageService implements IStorageService {
       }
 
       return this.toReadable(response.Body);
-    } catch (error: any) {
-      const statusCode = error?.$metadata?.httpStatusCode;
-      if (statusCode === 404 || error?.name === 'NoSuchKey') {
+    } catch (error: unknown) {
+      const storageError =
+        typeof error === 'object' && error !== null
+          ? (error as {
+              name?: string;
+              $metadata?: { httpStatusCode?: number };
+            })
+          : {};
+      const statusCode = storageError.$metadata?.httpStatusCode;
+      if (statusCode === 404 || storageError.name === 'NoSuchKey') {
         throw new NotFoundException(`File not found: ${relativePath}`);
       }
       throw error;
@@ -176,7 +187,7 @@ export class MinioStorageService implements IStorageService {
       return body;
     }
 
-    if (body && typeof (body as any).pipe === 'function') {
+    if (body && typeof (body as { pipe?: unknown }).pipe === 'function') {
       return body as Readable;
     }
 

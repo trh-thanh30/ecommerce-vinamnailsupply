@@ -135,6 +135,10 @@ const envPath = join(rootDir, envFile);
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
+        if (config.get<string>('storage.driver') === 'minio') {
+          return [];
+        }
+
         const storageRootDir =
           config.get<string>('storage.rootDir') ?? '/app/storage';
         const publicDirName =

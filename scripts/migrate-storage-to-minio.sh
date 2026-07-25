@@ -47,5 +47,13 @@ if [ -d /source/storage/temp ]; then
   mc mirror --overwrite /source/storage/temp "minio/$MINIO_BUCKET_TEMP"
 fi
 
+if [ -d /source/storage/imports ]; then
+  mc mirror --overwrite /source/storage/imports "minio/$MINIO_BUCKET_TEMP/imports"
+fi
+
+if [ -d /source/storage/category-imports ]; then
+  mc mirror --overwrite /source/storage/category-imports "minio/$MINIO_BUCKET_TEMP/category-imports"
+fi
+
 echo "Storage migration to MinIO completed."
 '

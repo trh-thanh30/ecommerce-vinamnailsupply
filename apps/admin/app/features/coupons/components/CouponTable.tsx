@@ -171,7 +171,7 @@ export function CouponTable() {
             </Link>
             <ConfirmDialog
               title="Delete Coupon"
-              description={`Are you sure you want to delete coupon "${coupon.code}"?`}
+              description={`Are you sure you want to permanently delete coupon "${coupon.code}"? This action cannot be undone.`}
               trigger={
                 <Button variant="ghost" size="icon" className="text-destructive">
                   <Trash2 className="h-4 w-4" />
@@ -350,7 +350,7 @@ export function CouponTable() {
           </Link>
           <ConfirmDialog
             title="Delete Coupon"
-            description={`Are you sure you want to delete coupon "${coupon.code}"?`}
+            description={`Are you sure you want to permanently delete coupon "${coupon.code}"? This action cannot be undone.`}
             trigger={
               <Button
                 variant="ghost"

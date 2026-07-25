@@ -4,6 +4,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { ExcelImportParser } from 'app/common/importing/excel-import.parser';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { memoryStorage } from 'multer';
+import { AssetsModule } from '../assets/assets.module';
 import { CategoryImportController } from './category-import.controller';
 import { CategoryImportMapper } from './category-import.mapper';
 import { CategoryImportProcessor } from './category-import.processor';
@@ -48,6 +49,7 @@ const committingProviders = [
 @Module({
   imports: [
     PrismaModule,
+    AssetsModule,
     MulterModule.register({
       storage: memoryStorage(),
     }),

@@ -32,6 +32,23 @@ require_env() {
   fi
 }
 
+require_running_container() {
+  container_name="$1"
+  if [ "$(docker inspect --format '{{.State.Running}}' "$container_name" 2>/dev/null || true)" != "true" ]; then
+    log "Required container is not running: $container_name"
+    exit 1
+  fi
+}
+
+has_legacy_storage() {
+  for directory in storage/public storage/private storage/temp storage/imports storage/category-imports; do
+    if [ -d "$directory" ] && find "$directory" -type f -print -quit | grep -q .; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 wait_for_health() {
   deadline=$(( $(date +%s) + HEALTH_TIMEOUT_SECONDS ))
 
@@ -53,27 +70,44 @@ wait_for_health() {
 }
 
 log "Preparing persistent directories"
-mkdir -p storage/public storage/private storage/temp prisma-data
-chown -R 1001:1001 storage prisma-data || true
-chmod -R 775 storage prisma-data || true
+mkdir -p prisma-data
+chown -R 1001:1001 prisma-data || true
+chmod -R 775 prisma-data || true
 
-if [ "$(env_value STORAGE_DRIVER || true)" = "minio" ]; then
-  log "Validating MinIO environment"
-  require_env MINIO_ROOT_USER
-  require_env MINIO_ROOT_PASSWORD
-  require_env MINIO_ACCESS_KEY
-  require_env MINIO_SECRET_KEY
-  require_env MINIO_BUCKET_PUBLIC
-  require_env MINIO_BUCKET_PRIVATE
-  require_env MINIO_BUCKET_TEMP
-  require_env MINIO_PUBLIC_HOST
-fi
+log "Validating reverse proxy environment"
+require_env TRAEFIK_CONTAINER_NAME
+require_env TRAEFIK_DOCKER_NETWORK
+require_env TRAEFIK_HTTPS_ENTRYPOINT
+require_env TRAEFIK_CERT_RESOLVER
+require_running_container "$(env_value TRAEFIK_CONTAINER_NAME)"
+
+log "Validating MinIO environment"
+require_env MINIO_ROOT_USER
+require_env MINIO_ROOT_PASSWORD
+require_env MINIO_ACCESS_KEY
+require_env MINIO_SECRET_KEY
+require_env MINIO_BUCKET_PUBLIC
+require_env MINIO_BUCKET_PRIVATE
+require_env MINIO_BUCKET_TEMP
+require_env MINIO_PUBLIC_HOST
 
 log "Pulling production images"
 compose pull
+compose pull migration
+
+if [ ! -f .minio-storage-migration-complete ] && has_legacy_storage; then
+  log "Migrating legacy filesystem storage to MinIO"
+  compose up -d minio
+  ENV_FILE="$ENV_FILE" \
+    COMPOSE_FILE="$COMPOSE_FILE" \
+    STORAGE_SOURCE_DIR=storage \
+    sh ./scripts/migrate-storage-to-minio.sh
+  touch .minio-storage-migration-complete
+  log "Legacy storage migration completed"
+fi
 
 log "Running Prisma migrations before recreating application containers"
-compose run --rm --no-deps backend sh -lc 'DATABASE_URL="postgresql://$DB_USER:$DB_PASSWORD@db:5432/$DB_NAME?schema=${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
+compose run --rm migration
 
 log "Starting/recreating services"
 if ! compose up -d --remove-orphans; then
@@ -81,6 +115,7 @@ if ! compose up -d --remove-orphans; then
   compose ps || true
   compose logs --tail=120 minio || true
   compose logs --tail=120 minio-init || true
+  compose logs --tail=120 pdf-renderer || true
   exit 1
 fi
 
@@ -89,6 +124,7 @@ if ! wait_for_health; then
   log "Backend did not become healthy in ${HEALTH_TIMEOUT_SECONDS}s"
   compose ps
   compose logs --tail=120 backend
+  compose logs --tail=120 pdf-renderer
   exit 1
 fi
 

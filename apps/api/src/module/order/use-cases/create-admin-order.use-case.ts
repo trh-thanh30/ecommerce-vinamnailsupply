@@ -10,7 +10,7 @@ import {
   tax_mode,
   type User,
 } from '@prisma/client';
-import { calculateIncludedVat } from '@repo/shared';
+import { calculateIncludedVat } from '@repo/shared/core';
 import {
   BadRequestError,
   ConflictError,

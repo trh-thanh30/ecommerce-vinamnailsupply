@@ -319,13 +319,13 @@ deploy-ps:
 	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) ps
 
 deploy-generate:
-	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts generate --schema=apps/api/prisma/schema.prisma'
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm migration sh -lc 'node node_modules/prisma/build/index.js --config apps/api/prisma.config.ts generate --schema=apps/api/prisma/schema.prisma'
 
 deploy-migrate:
-	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm migration
 
 deploy-seed:
-	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" TS_NODE_COMPILER_OPTIONS="{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}" node -r ./apps/api/node_modules/ts-node/register/transpile-only apps/api/prisma/seed.production.ts'
+	DEPLOY_RUNTIME_ENV_FILE=$(DEPLOY_ENV_FILE) docker compose --env-file $(DEPLOY_ENV_FILE) -f $(DEPLOY_COMPOSE_FILE) run --rm migration sh -lc 'TS_NODE_COMPILER_OPTIONS="{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}" node -r ./node_modules/ts-node/register/transpile-only apps/api/prisma/seed.production.ts'
 
 deploy-prune:
 	docker image prune -f
@@ -424,7 +424,7 @@ vps-migrate:
 	$(MAKE) prod-migrate DEPLOY_ENV_FILE=.env
 
 vps-migrate-reset:
-	DEPLOY_RUNTIME_ENV_FILE=.env docker compose --env-file .env -f $(DEPLOY_COMPOSE_FILE) run --rm backend sh -lc 'DATABASE_URL="postgresql://$$DB_USER:$$DB_PASSWORD@db:5432/$$DB_NAME?schema=$${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate reset --force --schema=apps/api/prisma/schema.prisma'
+	DEPLOY_RUNTIME_ENV_FILE=.env docker compose --env-file .env -f $(DEPLOY_COMPOSE_FILE) run --rm migration sh -lc 'node node_modules/prisma/build/index.js --config apps/api/prisma.config.ts migrate reset --force --schema=apps/api/prisma/schema.prisma'
 
 vps-seed:
 	$(MAKE) prod-seed DEPLOY_ENV_FILE=.env

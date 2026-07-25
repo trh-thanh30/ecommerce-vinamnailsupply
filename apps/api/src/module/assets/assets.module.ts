@@ -11,6 +11,7 @@ import { AssetsService } from './assets.service';
 import { FileValidatorService } from './services/file-validator.service';
 import { LocalStorageService } from './services/local-storage.service';
 import { MinioStorageService } from './services/minio-storage.service';
+import { TemporaryStorageService } from './services/temporary-storage.service';
 import { UploadAssetService } from './services/upload-asset.service';
 
 @Module({
@@ -26,6 +27,7 @@ import { UploadAssetService } from './services/upload-asset.service';
     AuthTokenService,
     AssetsService,
     UploadAssetService,
+    TemporaryStorageService,
     FileValidatorService,
     {
       provide: 'IStorageService',
@@ -36,6 +38,6 @@ import { UploadAssetService } from './services/upload-asset.service';
           : new LocalStorageService(config),
     },
   ],
-  exports: [AssetsService, UploadAssetService],
+  exports: [AssetsService, UploadAssetService, TemporaryStorageService],
 })
 export class AssetsModule {}

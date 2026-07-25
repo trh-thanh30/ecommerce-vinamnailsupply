@@ -1,8 +1,15 @@
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: ${DOCKER_LOG_MAX_FILES:-3}
+
 services:
   db:
     image: postgres:15-alpine
     container_name: ecommerce-db
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     environment:
@@ -23,6 +30,7 @@ services:
     image: redis:7-alpine
     container_name: ecommerce-redis
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     command: redis-server --requirepass ${REDIS_PASSWORD}
@@ -38,6 +46,7 @@ services:
     image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     container_name: ecommerce-minio
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     command: server /data --console-address ":9001"
@@ -50,20 +59,28 @@ services:
       - '127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'
     labels:
       - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
       - traefik.http.routers.ecommerce-assets.rule=Host(`${MINIO_PUBLIC_HOST}`)
-      - traefik.http.routers.ecommerce-assets.entrypoints=websecure
+      - traefik.http.routers.ecommerce-assets.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
       - traefik.http.routers.ecommerce-assets.tls=true
-      - traefik.http.routers.ecommerce-assets.tls.certresolver=letsencrypt
+      - traefik.http.routers.ecommerce-assets.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-assets.middlewares=ecommerce-assets-security
       - traefik.http.services.ecommerce-assets.loadbalancer.server.port=9000
+      - traefik.http.middlewares.ecommerce-assets-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-assets-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-assets-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-assets-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
 
   minio-init:
     image: minio/mc:RELEASE.2025-08-13T08-35-41Z
     container_name: ecommerce-minio-init
     restart: 'no'
+    logging: *default-logging
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
-    volumes:
-      - ./storage:/source/storage:ro
     entrypoint: ['/bin/sh', '-c']
     command:
       - >
@@ -80,29 +97,73 @@ services:
       minio:
         condition: service_started
 
+  migration:
+    image: ${API_MIGRATION_IMAGE:-${API_IMAGE}-migrate}:${API_IMAGE_TAG:-latest}
+    profiles: ['tools']
+    restart: 'no'
+    logging: *default-logging
+    env_file:
+      - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: 5432
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?schema=${DB_SCHEMA:-public}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  pdf-renderer:
+    image: ${API_PDF_IMAGE:-${API_IMAGE}-pdf}:${API_IMAGE_TAG:-latest}
+    container_name: ecommerce-pdf-renderer
+    restart: unless-stopped
+    logging: *default-logging
+    init: true
+    stop_grace_period: 30s
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      HOST: 0.0.0.0
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+      PDF_MAX_BODY_BYTES: ${PDF_MAX_BODY_BYTES:-10485760}
+    expose:
+      - '3001'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(''http'').get(''http://127.0.0.1:3001/health'', r => process.exit(r.statusCode === 200 ? 0 : 1)).on(''error'', () => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   backend:
-    image: ${API_IMAGE}:${IMAGE_TAG}
+    image: ${API_IMAGE}:${API_IMAGE_TAG:-latest}
     container_name: ecommerce-api
     restart: unless-stopped
+    logging: *default-logging
     init: true
     stop_grace_period: 30s
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     volumes:
       - ./prisma-data:/app/apps/api/prisma/data:ro
-      - ./storage:/app/storage
     environment:
       NODE_ENV: production
       PORT: 3000
       APP_ROLE: api
+      STORAGE_DRIVER: minio
       DB_HOST: db
       DB_PORT: 5432
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      PDF_RENDERER_URL: http://pdf-renderer:3001
       DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?schema=${DB_SCHEMA:-public}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     healthcheck:
       test:
         [
@@ -115,10 +176,21 @@ services:
       start_period: 20s
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-api.rule=Host(`api.vinamnailsupply.co.uk`)
-      - traefik.http.routers.ecommerce-api.entrypoints=websecure
-      - traefik.http.routers.ecommerce-api.tls.certresolver=letsencrypt
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
+      - traefik.http.routers.ecommerce-api.rule=Host(`${API_HOST:-api.vinamnailsupply.co.uk}`)
+      - traefik.http.routers.ecommerce-api.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
+      - traefik.http.routers.ecommerce-api.tls=true
+      - traefik.http.routers.ecommerce-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-api.middlewares=ecommerce-api-compress,ecommerce-api-security
       - traefik.http.services.ecommerce-api.loadbalancer.server.port=3000
+      - traefik.http.middlewares.ecommerce-api-compress.compress=true
+      - traefik.http.middlewares.ecommerce-api-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-api-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-api-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-api-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
     depends_on:
       db:
         condition: service_healthy
@@ -126,11 +198,14 @@ services:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+      pdf-renderer:
+        condition: service_healthy
 
   worker:
-    image: ${API_IMAGE}:${IMAGE_TAG}
+    image: ${API_WORKER_IMAGE:-${API_IMAGE}-worker}:${API_IMAGE_TAG:-latest}
     container_name: ecommerce-worker
     restart: unless-stopped
+    logging: *default-logging
     init: true
     stop_grace_period: 30s
     env_file:
@@ -138,10 +213,10 @@ services:
     command: ['node', 'apps/api/dist/workers/email/worker.main.js']
     volumes:
       - ./prisma-data:/app/apps/api/prisma/data:ro
-      - ./storage:/app/storage
     environment:
       NODE_ENV: production
       APP_ROLE: worker
+      STORAGE_DRIVER: minio
       DB_HOST: db
       DB_PORT: 5432
       REDIS_HOST: redis
@@ -157,9 +232,10 @@ services:
         condition: service_completed_successfully
 
   product-import-worker:
-    image: ${API_IMAGE}:${IMAGE_TAG}
+    image: ${API_WORKER_IMAGE:-${API_IMAGE}-worker}:${API_IMAGE_TAG:-latest}
     container_name: ecommerce-product-import-worker
     restart: unless-stopped
+    logging: *default-logging
     init: true
     stop_grace_period: 60s
     env_file:
@@ -167,10 +243,10 @@ services:
     command: ['node', 'apps/api/dist/workers/product-import/worker.main.js']
     volumes:
       - ./prisma-data:/app/apps/api/prisma/data:ro
-      - ./storage:/app/storage
     environment:
       NODE_ENV: production
       APP_ROLE: worker-product-import
+      STORAGE_DRIVER: minio
       DB_HOST: db
       DB_PORT: 5432
       REDIS_HOST: redis
@@ -186,9 +262,10 @@ services:
         condition: service_completed_successfully
 
   storefront:
-    image: ${MAIN_IMAGE}:${IMAGE_TAG}
+    image: ${MAIN_IMAGE}:${MAIN_IMAGE_TAG:-latest}
     container_name: ecommerce-main
     restart: unless-stopped
+    logging: *default-logging
     init: true
     stop_grace_period: 30s
     env_file:
@@ -198,23 +275,47 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_MAIN:-false}
-    ports:
-      - '3001:3000'
+    expose:
+      - '3000'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(''http'').get(''http://127.0.0.1:3000/'', r => process.exit(r.statusCode < 500 ? 0 : 1)).on(''error'', () => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-main.rule=Host(`vinamnailsupply.co.uk`) || Host(`www.vinamnailsupply.co.uk`)
-      - traefik.http.routers.ecommerce-main.entrypoints=websecure
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
+      - traefik.http.routers.ecommerce-main.rule=Host(`${STOREFRONT_HOST:-vinamnailsupply.co.uk}`) || Host(`${STOREFRONT_WWW_HOST:-www.vinamnailsupply.co.uk}`)
+      - traefik.http.routers.ecommerce-main.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
       - traefik.http.routers.ecommerce-main.tls=true
-      - traefik.http.routers.ecommerce-main.tls.certresolver=letsencrypt
+      - traefik.http.routers.ecommerce-main.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-main.middlewares=ecommerce-www-redirect,ecommerce-main-compress,ecommerce-main-security
       - traefik.http.services.ecommerce-main.loadbalancer.server.port=3000
+      - traefik.http.middlewares.ecommerce-www-redirect.redirectregex.regex=^https://${STOREFRONT_WWW_HOST:-www.vinamnailsupply.co.uk}(.*)
+      - traefik.http.middlewares.ecommerce-www-redirect.redirectregex.replacement=https://${STOREFRONT_HOST:-vinamnailsupply.co.uk}$${1}
+      - traefik.http.middlewares.ecommerce-www-redirect.redirectregex.permanent=true
+      - traefik.http.middlewares.ecommerce-main-compress.compress=true
+      - traefik.http.middlewares.ecommerce-main-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-main-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-main-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-main-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
     depends_on:
       backend:
         condition: service_healthy
 
   admin:
-    image: ${ADMIN_IMAGE}:${IMAGE_TAG}
+    image: ${ADMIN_IMAGE}:${ADMIN_IMAGE_TAG:-latest}
     container_name: ecommerce-admin
     restart: unless-stopped
+    logging: *default-logging
     init: true
     stop_grace_period: 30s
     env_file:
@@ -224,14 +325,35 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_ADMIN:-false}
-    ports:
-      - '3002:3000'
+    expose:
+      - '3000'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(''http'').get(''http://127.0.0.1:3000/'', r => process.exit(r.statusCode < 500 ? 0 : 1)).on(''error'', () => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-admin.rule=Host(`admin.vinamnailsupply.co.uk`)
-      - traefik.http.routers.ecommerce-admin.entrypoints=websecure
-      - traefik.http.routers.ecommerce-admin.tls.certresolver=letsencrypt
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
+      - traefik.http.routers.ecommerce-admin.rule=Host(`${ADMIN_HOST:-admin.vinamnailsupply.co.uk}`)
+      - traefik.http.routers.ecommerce-admin.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
+      - traefik.http.routers.ecommerce-admin.tls=true
+      - traefik.http.routers.ecommerce-admin.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-admin.middlewares=ecommerce-admin-compress,ecommerce-admin-security
       - traefik.http.services.ecommerce-admin.loadbalancer.server.port=3000
+      - traefik.http.middlewares.ecommerce-admin-compress.compress=true
+      - traefik.http.middlewares.ecommerce-admin-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-admin-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-admin-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-admin-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
     depends_on:
       backend:
         condition: service_healthy
@@ -240,6 +362,7 @@ services:
     image: grafana/loki:2.9.8
     container_name: ecommerce-loki
     restart: unless-stopped
+    logging: *default-logging
     command: -config.file=/etc/ecommerce-observability/loki-config.yml
     volumes:
       - ./infra/observability:/etc/ecommerce-observability:ro
@@ -249,6 +372,7 @@ services:
     image: grafana/promtail:2.9.8
     container_name: ecommerce-promtail
     restart: unless-stopped
+    logging: *default-logging
     command: -config.file=/etc/ecommerce-observability/promtail-config.yml
     volumes:
       - ./infra/observability:/etc/ecommerce-observability:ro
@@ -263,6 +387,7 @@ services:
     image: grafana/grafana:10.4.14
     container_name: ecommerce-grafana
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     environment:
@@ -288,3 +413,7 @@ volumes:
   grafana_data:
   promtail_positions:
   minio_data:
+
+networks:
+  proxy:
+    name: ${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}

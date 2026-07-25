@@ -1,52 +1,63 @@
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as https from 'https';
 
 const DOWNLOAD_CONCURRENCY = 10;
 
-const downloadFile = (url: string, dest: string): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    if (fs.existsSync(dest)) {
-      // Skip if already downloaded
-      return resolve();
-    }
+function createMinioClient() {
+  const accessKey = process.env.MINIO_ACCESS_KEY;
+  const secretKey = process.env.MINIO_SECRET_KEY;
+  if (!accessKey || !secretKey) {
+    throw new Error(
+      'MINIO_ACCESS_KEY and MINIO_SECRET_KEY are required to import images',
+    );
+  }
 
-    // Ensure directory exists
-    const dir = path.dirname(dest);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    const file = fs.createWriteStream(dest);
-    https
-      .get(url, (response) => {
-        if (response.statusCode === 200) {
-          response.pipe(file);
-          file.on('finish', () => {
-            file.close();
-            resolve();
-          });
-        } else {
-          file.close();
-          fs.unlinkSync(dest);
-          reject(
-            new Error(
-              `Server responded with ${response.statusCode}: ${response.statusMessage}`,
-            ),
-          );
-        }
-      })
-      .on('error', (err) => {
-        file.close();
-        fs.unlinkSync(dest);
-        reject(err);
-      });
+  const protocol = process.env.MINIO_USE_SSL === 'true' ? 'https' : 'http';
+  return new S3Client({
+    region: process.env.MINIO_REGION || 'us-east-1',
+    endpoint: `${protocol}://${process.env.MINIO_ENDPOINT || 'minio'}:${Number(process.env.MINIO_PORT || 9000)}`,
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: accessKey,
+      secretAccessKey: secretKey,
+    },
   });
-};
+}
+
+async function uploadImageToMinio(
+  client: S3Client,
+  bucket: string,
+  url: string,
+) {
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'ecommerce-image-import/1.0' },
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Server responded with ${response.status}: ${response.statusText}`,
+    );
+  }
+
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const objectKey = new URL(url).pathname.replace(/^\/+/, '');
+  await client.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: objectKey,
+      Body: buffer,
+      ContentLength: buffer.length,
+      ContentType:
+        response.headers.get('content-type')?.split(';')[0] ||
+        'application/octet-stream',
+    }),
+  );
+}
 
 async function main() {
   const dataDir = path.join(__dirname, 'data');
-  const publicDir = path.join(__dirname, '..', 'storage', 'public');
+  const client = createMinioClient();
+  const bucket = process.env.MINIO_BUCKET_PUBLIC || 'ecommerce-public';
 
   const filesToRead = ['brands.json', 'categories.json', 'products.json'];
   const urlsToDownload = new Set<string>();
@@ -56,11 +67,7 @@ async function main() {
     if (!fs.existsSync(filePath)) continue;
 
     const content = fs.readFileSync(filePath, 'utf-8');
-    const data = JSON.parse(content);
-    const arr = Array.isArray(data) ? data : [data];
 
-    // Naively extract anything that looks like the hollywood nails URL
-    // We can also extract specifically but a regex over JSON strings is simple
     const regex =
       /"https:\/\/www\.hollywoodnailssupply\.co\.uk\/([^"]+\.(png|jpg|jpeg|webp|gif|svg))"/g;
     let match;
@@ -80,11 +87,7 @@ async function main() {
     await Promise.all(
       chunk.map(async (url) => {
         try {
-          // url is https://www.hollywoodnailssupply.co.uk/wp-content/uploads/...
-          // We want it to be stored at /wp-content/uploads/...
-          const urlObj = new URL(url);
-          const localPath = path.join(publicDir, urlObj.pathname);
-          await downloadFile(url, localPath);
+          await uploadImageToMinio(client, bucket, url);
           downloadedCount++;
         } catch (e) {
           failedCount++;

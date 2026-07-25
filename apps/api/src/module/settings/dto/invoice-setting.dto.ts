@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   INVOICE_TEMPLATE_KEYS,
   type InvoiceTemplateColorMap,
-} from '@repo/shared';
+} from '@repo/shared/core';
 import {
   IsBoolean,
   IsIn,

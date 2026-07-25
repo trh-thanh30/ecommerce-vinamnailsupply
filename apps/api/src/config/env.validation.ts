@@ -1,4 +1,4 @@
-import { INVOICE_TEMPLATE_KEYS } from '@repo/shared';
+import { INVOICE_TEMPLATE_KEYS } from '@repo/shared/core';
 import { z } from 'zod';
 
 const paymentDisabledSchema = z
@@ -20,6 +20,7 @@ export const envSchema = z
     PUBLIC_API_URL: z.string().url().optional(),
     INVOICE_TOKEN_SECRET: z.string().optional(),
     INVOICE_TEMPLATE: z.enum(INVOICE_TEMPLATE_KEYS).default('default'),
+    PDF_RENDERER_URL: z.string().url().optional(),
     PUPPETEER_EXECUTABLE_PATH: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
 
@@ -92,7 +93,6 @@ export const envSchema = z
     REDIS_PASSWORD: z.string().default(''),
 
     // File Upload Configuration
-    UPLOAD_DEST: z.string().default('./uploads'),
     MAX_FILE_SIZE: z.coerce.number().int().positive().default(10485760),
 
     // Logging Configuration

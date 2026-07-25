@@ -10,18 +10,29 @@
       "browser": "./src/index.ts",
       "react-server": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./src/core.ts",
+      "browser": "./src/core.ts",
+      "react-server": "./src/core.ts",
+      "default": "./dist/core.js"
     }
   },
   "scripts": {
     "build": "tsc",
     "check-types": "tsc --noEmit"
   },
-  "dependencies": {
+  "optionalDependencies": {
     "axios": "^1.11.0",
     "sonner": "^2.0.7"
   },
   "peerDependencies": {
     "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

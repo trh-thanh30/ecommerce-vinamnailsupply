@@ -1,8 +1,11 @@
 import type { MetadataRoute } from 'next';
 import type { Brand, Category, Product } from '@repo/shared';
+import { collectPaginatedItems } from './sitemap-pagination.js';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vinamnailsupply.co.uk';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+const SITEMAP_PAGE_SIZE = 250;
+const MAX_SITEMAP_PAGES = 200;
 
 export const revalidate = 3600;
 
@@ -49,13 +52,36 @@ const fetchJson = async <T>(path: string): Promise<T | null> => {
   }
 };
 
+export const fetchAllPaginated = async <T>(
+  path: string,
+  params: Record<string, string> = {},
+): Promise<T[]> => {
+  return collectPaginatedItems<T>(async (page) => {
+    const query = new URLSearchParams({
+      ...params,
+      page: String(page),
+      limit: String(SITEMAP_PAGE_SIZE),
+    });
+    const response = await fetchJson<PaginatedApiResponse<T>>(`${path}?${query.toString()}`);
+
+    if (!response) {
+      return null;
+    }
+
+    return {
+      data: response.data,
+      totalPages: response.pagination?.totalPages ?? 1,
+    };
+  }, MAX_SITEMAP_PAGES);
+};
+
 const flattenCategories = (categories: Category[] = []): Category[] =>
   categories.flatMap((category) => [category, ...flattenCategories(category.children ?? [])]);
 
 const getProductEntries = async (): Promise<SitemapEntry[]> => {
-  const products = await fetchJson<PaginatedApiResponse<Product>>('/products?limit=1000');
+  const products = await fetchAllPaginated<Product>('/products');
 
-  return (products?.data ?? [])
+  return products
     .filter((product) => product.slug)
     .map((product) =>
       createEntry(`/product/${product.slug}`, {
@@ -82,9 +108,11 @@ const getCategoryEntries = async (): Promise<SitemapEntry[]> => {
 };
 
 const getBrandEntries = async (): Promise<SitemapEntry[]> => {
-  const brands = await fetchJson<PaginatedApiResponse<Brand>>('/brand?limit=1000&status=ACTIVE');
+  const brands = await fetchAllPaginated<Brand>('/brand', {
+    status: 'ACTIVE',
+  });
 
-  return (brands?.data ?? [])
+  return brands
     .filter((brand) => brand.slug && brand.status === 'ACTIVE')
     .map((brand) =>
       createEntry(`/brand/${brand.slug}`, {

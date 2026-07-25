@@ -51,7 +51,9 @@ function buildUseCase(
       .mockResolvedValue({ id: 'category-id', name: 'Nails' }),
     createProductWithVariants: jest.fn().mockResolvedValue(savedResult),
     findExistingProductImportMatches: jest.fn().mockResolvedValue([]),
-    archiveProductsOutsideCatalog: jest.fn().mockResolvedValue(2),
+    findProductIdsOutsideCatalog: jest
+      .fn()
+      .mockResolvedValue(['obsolete-1', 'obsolete-2']),
     saveSession: jest.fn(),
     updateSessionProgress: jest.fn(),
   };
@@ -61,6 +63,9 @@ function buildUseCase(
   const generateSku = {
     generateSkuWithTransaction: jest.fn().mockResolvedValue('SKU000999'),
   };
+  const hardDeleteProduct = {
+    executeMany: jest.fn().mockResolvedValue(2),
+  };
 
   return {
     useCase: new CommitProductImportUseCase(
@@ -68,10 +73,12 @@ function buildUseCase(
       repository as any,
       convertImages as any,
       generateSku as any,
+      hardDeleteProduct as any,
     ),
     repository,
     convertImages,
     generateSku,
+    hardDeleteProduct,
   };
 }
 
@@ -119,7 +126,7 @@ describe('CommitProductImportUseCase', () => {
   });
 
   it('archives products outside the committed import when replacing the catalog', async () => {
-    const { useCase, repository } = buildUseCase();
+    const { useCase, repository, hardDeleteProduct } = buildUseCase();
 
     const result = await useCase.execute('session-id', {
       selected_item_keys: ['item-1'],
@@ -129,8 +136,12 @@ describe('CommitProductImportUseCase', () => {
       replace_catalog: true,
     });
 
-    expect(repository.archiveProductsOutsideCatalog).toHaveBeenCalledWith([
+    expect(repository.findProductIdsOutsideCatalog).toHaveBeenCalledWith([
       'product-id',
+    ]);
+    expect(hardDeleteProduct.executeMany).toHaveBeenCalledWith([
+      'obsolete-1',
+      'obsolete-2',
     ]);
     expect(result).toMatchObject({ created: 1, archived: 2, failed: 0 });
   });
@@ -150,7 +161,7 @@ describe('CommitProductImportUseCase', () => {
       replace_catalog: true,
     });
 
-    expect(repository.archiveProductsOutsideCatalog).toHaveBeenCalled();
+    expect(repository.findProductIdsOutsideCatalog).toHaveBeenCalled();
     expect(result).toMatchObject({ failed: 1, archived: 2 });
   });
 
@@ -173,7 +184,7 @@ describe('CommitProductImportUseCase', () => {
       replace_catalog: true,
     });
 
-    expect(repository.archiveProductsOutsideCatalog).toHaveBeenCalledWith([
+    expect(repository.findProductIdsOutsideCatalog).toHaveBeenCalledWith([
       'existing-product-id',
     ]);
     expect(result).toMatchObject({ failed: 1, archived: 2 });

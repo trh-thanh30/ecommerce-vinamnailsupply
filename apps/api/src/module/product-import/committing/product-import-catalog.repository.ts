@@ -384,15 +384,15 @@ export class ProductImportCatalogRepository {
     };
   }
 
-  async archiveProductsOutsideCatalog(
+  async findProductIdsOutsideCatalog(
     keptProductIds: string[],
     client: Prisma.TransactionClient | PrismaService = this.prisma,
-  ) {
-    if (!keptProductIds.length) return 0;
-
+  ): Promise<string[]> {
     const productsToDelete = await client.product.findMany({
       where: {
-        id: { notIn: keptProductIds },
+        ...(keptProductIds.length
+          ? { id: { notIn: keptProductIds } }
+          : undefined),
         is_deleted: false,
       },
       select: {
@@ -400,51 +400,7 @@ export class ProductImportCatalogRepository {
       },
     });
 
-    if (!productsToDelete.length) return 0;
-
-    const deletedProductIds = productsToDelete.map((p) => p.id);
-
-    // 1. Delete associated cart items
-    await client.cartItem.deleteMany({
-      where: { product_id: { in: deletedProductIds } },
-    });
-
-    // 2. Delete associated combo items
-    await client.comboItem.deleteMany({
-      where: { product_id: { in: deletedProductIds } },
-    });
-
-    // 3. Delete associated reviews
-    await client.review.deleteMany({
-      where: { product_id: { in: deletedProductIds } },
-    });
-
-    // 4. Update OrderItems referencing these products to set product_id to null
-    await client.orderItem.updateMany({
-      where: { product_id: { in: deletedProductIds } },
-      data: { product_id: null },
-    });
-
-    // 5. Fetch and update OrderItems referencing any variants of these products to set variant_id to null
-    const variants = await client.productVariant.findMany({
-      where: { product_id: { in: deletedProductIds } },
-      select: { id: true },
-    });
-    const variantIds = variants.map((v) => v.id);
-
-    if (variantIds.length > 0) {
-      await client.orderItem.updateMany({
-        where: { variant_id: { in: variantIds } },
-        data: { variant_id: null },
-      });
-    }
-
-    // 6. Hard-delete the products (this will cascade delete variants, inventory, logs, and wish items)
-    const deleteResult = await client.product.deleteMany({
-      where: { id: { in: deletedProductIds } },
-    });
-
-    return deleteResult.count;
+    return productsToDelete.map((product) => product.id);
   }
 
   private cleanUniqueValue(value?: string | null) {

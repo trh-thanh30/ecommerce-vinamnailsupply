@@ -22,32 +22,8 @@ env:
   NODE_VERSION: '22'
 
 jobs:
-  notify_start:
-    name: Notify Telegram - CI Started
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-
-      - name: Send CI start notification
-        uses: ./.github/actions/send-telegram-notification
-        with:
-          bot_token: ${{ secrets.CI_TELEGRAM_BOT_TOKEN }}
-          chat_id: ${{ secrets.CI_TELEGRAM_CHAT_ID }}
-          message_thread_id: ${{ secrets.CI_TELEGRAM_MESSAGE_THREAD_ID }}
-          node_version: ${{ env.NODE_VERSION }}
-          event: ci
-          status: running
-          mode: ${{ vars.CI_TELEGRAM_MODE || 'text' }}
-          project: ${{ github.event.repository.name }}
-          environment: ci
-          message: ${{ github.event.head_commit.message || github.event.pull_request.title || github.workflow }}
-          job: CI pipeline started
-
   detect_changes:
     name: Detect Changes
-    needs: notify_start
-    if: always()
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.filter.outputs.api }}
@@ -58,6 +34,9 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 2
+
+      - name: Validate Telegram notification configuration
+        run: node .github/scripts/validate-telegram-notifications.mjs
 
       - name: Detect changed paths
         id: filter
@@ -150,6 +129,9 @@ jobs:
 
       - name: Typecheck storefront
         run: pnpm --filter @repo/main run check-types
+
+      - name: Test storefront
+        run: pnpm --filter @repo/main run test
 
       - name: Build storefront
         run: pnpm --filter @repo/main run build

@@ -9,6 +9,7 @@ import { ApplyCouponUseCase } from './use-cases/apply-coupon.use-case';
 import { CreateCouponUseCase } from './use-cases/create-coupon.use-case';
 import { DeactivateCouponUseCase } from './use-cases/deactivate-coupon.use-case';
 import { GetCouponUseCase } from './use-cases/get-coupon.use-case';
+import { HardDeleteCouponUseCase } from './use-cases/hard-delete-coupon.use-case';
 import { ListCouponsUseCase } from './use-cases/list-coupons.use-case';
 import { UpdateCouponUseCase } from './use-cases/update-coupon.use-case';
 import { ValidateAndCalcCouponUseCase } from './use-cases/validate-and-calc-coupon.use-case';
@@ -20,6 +21,7 @@ export class CouponService {
     private readonly createCouponUseCase: CreateCouponUseCase,
     private readonly listCouponsUseCase: ListCouponsUseCase,
     private readonly getCouponUseCase: GetCouponUseCase,
+    private readonly hardDeleteCouponUseCase: HardDeleteCouponUseCase,
     private readonly updateCouponUseCase: UpdateCouponUseCase,
     private readonly deactivateCouponUseCase: DeactivateCouponUseCase,
     private readonly validateCouponUseCase: ValidateCouponUseCase,
@@ -50,6 +52,10 @@ export class CouponService {
 
   deactivate(id: string) {
     return this.deactivateCouponUseCase.execute(id);
+  }
+
+  hardRemove(id: string) {
+    return this.hardDeleteCouponUseCase.execute(id);
   }
 
   validateCoupon(

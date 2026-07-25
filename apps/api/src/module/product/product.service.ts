@@ -9,6 +9,7 @@ import { GetGlobalProductStatsUseCase } from './use-cases/get-global-product-sta
 import { GetPopularProductsUseCase } from './use-cases/get-popular-products.use-case';
 import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
+import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
 import {
   ProductPricingUser,
@@ -24,6 +25,7 @@ export class ProductService {
     private readonly createProductUseCase: CreateProductUseCase,
     private readonly listProductsUseCase: ListProductsUseCase,
     private readonly getProductUseCase: GetProductUseCase,
+    private readonly hardDeleteProductUseCase: HardDeleteProductUseCase,
     private readonly updateProductUseCase: UpdateProductUseCase,
     private readonly removeProductUseCase: RemoveProductUseCase,
     private readonly getProductStatsUseCase: GetProductStatsUseCase,
@@ -83,6 +85,10 @@ export class ProductService {
 
   remove(id: string): Promise<void> {
     return this.removeProductUseCase.execute(id);
+  }
+
+  hardRemove(id: string): Promise<void> {
+    return this.hardDeleteProductUseCase.execute(id);
   }
 
   getProductsPopular() {

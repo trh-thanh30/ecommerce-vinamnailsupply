@@ -7,7 +7,7 @@ Flow deploy hien tai cua repo:
 1. GitHub Actions build image
 2. Push image len Docker Hub
 3. GitHub Actions SSH vao VPS
-4. Ghi `.env`, `docker-compose.deploy.yml`, va `Makefile` len VPS
+4. Ghi `.env`, Compose, Makefile va cac deploy/migration script len VPS
 5. VPS chay `make vps-deploy`
 6. VPS `docker compose pull`
 7. VPS `docker compose up -d`
@@ -68,15 +68,19 @@ Can dat cac variable sau:
 
 1. `DOCKER_USERNAME`
 2. `PRODUCTION_NEXT_PUBLIC_API_URL`
-3. `PRODUCTION_STRIPE_PUBLIC_KEY`
-4. `PRODUCTION_URL`
-5. `ENABLE_PROD_DEPLOY`
+3. `PRODUCTION_NEXT_PUBLIC_SITE_URL`
+4. `PRODUCTION_ASSET_HOST`
+5. `PRODUCTION_STRIPE_PUBLIC_KEY`
+6. `PRODUCTION_URL`
+7. `ENABLE_PROD_DEPLOY`
 
 Vi du:
 
 ```text
 DOCKER_USERNAME=your-dockerhub-user
 PRODUCTION_NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
+PRODUCTION_NEXT_PUBLIC_SITE_URL=https://shop.example.com
+PRODUCTION_ASSET_HOST=assets.example.com
 PRODUCTION_STRIPE_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxxx
 PRODUCTION_URL=https://shop.example.com
 ENABLE_PROD_DEPLOY=true
@@ -151,7 +155,7 @@ Neu lenh nay con hoi root password, nghia la SSH key auth chua dung.
 
 Tren local, tao file env production dua theo:
 
-[.env.production.example](/home/trh_thanh30/Documents/ecommerce-base/.env.production.example)
+[.env.example](/home/trh_thanh30/Documents/ecommerce-base/.env.example)
 
 Luu y:
 
@@ -163,6 +167,11 @@ Luu y:
 6. Production admin/API cung site nen cookie nen dat:
    `COOKIE_DOMAIN=.vinamnailsupply.co.uk`, `COOKIE_SECURE=true`,
    `COOKIE_SAME_SITE=lax`, `COOKIE_PARTITIONED=false`
+7. `TRAEFIK_CONTAINER_NAME`, `TRAEFIK_DOCKER_NETWORK`,
+   `TRAEFIK_HTTPS_ENTRYPOINT`, va `TRAEFIK_CERT_RESOLVER` phai khop voi
+   Traefik global.
+8. Dat `STOREFRONT_HOST`, `STOREFRONT_WWW_HOST`, `API_HOST`,
+   `ADMIN_HOST`, va `MINIO_PUBLIC_HOST` dung voi DNS production.
 
 ## Docker compose deploy
 
@@ -170,19 +179,29 @@ File deploy:
 
 [docker-compose.deploy.yml](/home/trh_thanh30/Documents/ecommerce-base/docker-compose.deploy.yml)
 
-Services:
+Compose nay khong tao Traefik rieng. Cac service public duoc dat sau Traefik
+global dang chay tren VPS:
 
-1. `db`
-2. `redis`
-3. `backend`
-4. `storefront`
-5. `admin`
+1. `backend -> internal 3000` (`127.0.0.1:3000` chi dung cho health check tren VPS)
+2. `storefront -> internal 3000`
+3. `admin -> internal 3000`
+4. `minio -> internal 9000`
 
-Port mapping mac dinh:
+Postgres, Redis, workers, Loki, Promtail va cac app port khong duoc
+publish truc tiep ra Internet. Docker labels cua tung service cung cap:
 
-1. `backend -> 3000`
-2. `storefront -> 3001`
-3. `admin -> 3002`
+1. host routing cho storefront, API, admin va MinIO
+2. TLS qua certificate resolver cua Traefik global
+3. redirect `www` ve canonical storefront host
+4. response compression
+5. HSTS, `nosniff`, va referrer policy headers
+
+Redirect HTTP sang HTTPS va viec cap/gia han certificate thuoc Traefik global,
+khong thuoc lifecycle cua project ecommerce.
+
+Production bat buoc dung MinIO cho public, private va temporary storage.
+Compose ep `STORAGE_DRIVER=minio`; backend va workers khong mount `./storage`.
+Raw Excel cua product/category import duoc luu trong `MINIO_BUCKET_TEMP`.
 
 ## Make commands
 
@@ -214,11 +233,16 @@ make vps-shell SERVICE=backend
 
 Y nghia:
 
-1. `make vps-deploy` = safe deploy flow: `prepare storage + pull + migrate + up -d + wait /health/live`
+1. `make vps-deploy` = safe deploy flow: `pull + local-to-MinIO migration + database migration + up -d + wait /health/live`
 2. `make vps-seed` = seed data vao database dang chay tren VPS
 3. `make vps-health` = xem nhanh logs cua `backend`, `storefront`, `admin`
 
 Safe deploy khong stop stack truoc khi deploy. Migration chay truoc khi recreate app containers de tranh app moi boot tren schema cu. Sau `up -d`, script se poll `http://127.0.0.1:3000/health/live`; neu health fail thi in logs backend va fail deploy.
+
+Neu VPS con file trong `storage/public`, `storage/private`, `storage/temp`,
+`storage/imports` hoac `storage/category-imports`, lan deploy dau se mirror chung
+vao cac MinIO bucket va tao marker `.minio-storage-migration-complete`.
+Chi archive/xoa thu muc `storage` sau khi da kiem tra object tren MinIO.
 
 Luu y: voi Docker Compose single backend, van co the co mot khoang reconnect rat ngan khi container backend bi recreate. De gan nhu zero downtime tuyet doi can blue-green hoac scale nhieu backend replica qua reverse proxy.
 
@@ -293,17 +317,37 @@ Truoc khi deploy, check cac muc sau:
 
 ## Reverse proxy
 
-Repo hien moi dung Docker Compose. Reverse proxy co the dat ben ngoai bang:
+Production dung mot Traefik global tren VPS. Khong them service Traefik vao
+Compose ecommerce va khong down project Traefik global khi deploy ecommerce.
 
-1. Nginx tren VPS
-2. Caddy
-3. Traefik
+Kiem tra container Traefik thuc te:
 
-Neu chua dung reverse proxy, ban van co the test tam bang:
+```bash
+docker ps --filter ancestor=traefik \
+  --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Networks}}"
 
-1. `http://<vps-ip>:3000`
-2. `http://<vps-ip>:3001`
-3. `http://<vps-ip>:3002`
+docker inspect traefik-xivy-traefik-1 \
+  --format 'Command={{json .Config.Cmd}}'
+
+docker inspect traefik-xivy-traefik-1 \
+  --format 'Mounts={{json .Mounts}}'
+```
+
+Neu Traefik dung `network_mode: host`, no co the route toi IP cua container
+tren bridge network. Labels `traefik.docker.network` buoc Traefik chon dung
+network cua service khi service tham gia nhieu network.
+
+Truoc lan deploy dau sau khi chuyen sang Traefik global:
+
+1. Lay ten HTTPS entrypoint va certificate resolver tu command/config Traefik.
+2. Dat `TRAEFIK_CONTAINER_NAME=traefik-xivy-traefik-1`.
+3. Cap nhat `TRAEFIK_HTTPS_ENTRYPOINT` va `TRAEFIK_CERT_RESOLVER`.
+4. Dat `TRAEFIK_DOCKER_NETWORK=ecommerce-proxy`.
+5. Chay `docker compose config` de kiem tra labels da resolve dung.
+6. Deploy ecommerce ma khong dung/down `traefik-xivy-traefik-1`.
+
+Script deploy se fail som neu container trong `TRAEFIK_CONTAINER_NAME` khong
+ton tai hoac khong o trang thai running.
 
 ## First deployment checklist
 

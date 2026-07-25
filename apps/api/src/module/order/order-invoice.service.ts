@@ -14,7 +14,7 @@ import type { InvoiceOrder, InvoiceSetting } from './invoice/invoice.types';
 import {
   resolveInvoiceNumber,
   sanitizeInvoiceFilenameSegment,
-} from '@repo/shared';
+} from '@repo/shared/core';
 import { OrderRepository } from './repository/order.repository';
 
 interface InvoiceTokenPayload {

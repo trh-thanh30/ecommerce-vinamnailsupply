@@ -98,9 +98,9 @@ export class ProductVariantController {
 
   @Delete(':id')
   @Roles([user_role.ADMIN])
-  @ApiOperation({ summary: 'Delete a variant (soft delete)' })
+  @ApiOperation({ summary: 'Permanently delete a variant' })
   async remove(@Param('id') id: string) {
-    await this.variantService.remove(id);
+    await this.variantService.hardRemove(id);
     return {
       success: true,
       message: 'Product variant deleted successfully',

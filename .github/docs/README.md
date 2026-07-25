@@ -53,21 +53,21 @@ Inputs chính:
 
 Trigger:
 
-1. `push` vào `main`, `develop`
+1. `push` vào `main`
 2. `workflow_dispatch`
 
 Workflow sẽ:
 
 1. phát hiện service thay đổi
-2. build image cần thiết
-3. push image lên Docker Hub
+2. build image cần thiết; bốn API target dùng chung một Buildx runner/cache
+3. push cả tag `latest` và tag bất biến `sha-<full-commit-sha>` lên Docker Hub
 4. chỉ deploy lên VPS khi `ENABLE_PROD_DEPLOY=true` và branch là `main`
 5. SSH vào VPS
 6. ghi file `.env`
 7. tải `docker-compose.deploy.yml`
-8. `docker compose pull`
-9. `docker compose up -d`
-10. `prisma migrate deploy`
+8. giữ lại SHA tag đã deploy của service không đổi và `docker compose pull`
+9. chạy `prisma migrate deploy` bằng image migrator một lần
+10. `docker compose up -d`, gồm PDF renderer nội bộ không expose ra Internet
 
 ## Required GitHub secrets
 

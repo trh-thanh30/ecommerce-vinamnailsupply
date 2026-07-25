@@ -4,7 +4,11 @@ import { storageConfig } from 'app/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Readable } from 'stream';
-import type { IStorageService, SaveResult } from './storage.interface';
+import type {
+  IStorageService,
+  SaveResult,
+  StorageFile,
+} from './storage.interface';
 
 /**
  * Local filesystem storage driver.
@@ -33,7 +37,7 @@ export class LocalStorageService implements IStorageService {
   }
 
   save(
-    file: Express.Multer.File,
+    file: StorageFile,
     folder: string,
     filename: string,
     accessType: 'PUBLIC' | 'PRIVATE' | 'TEMP',

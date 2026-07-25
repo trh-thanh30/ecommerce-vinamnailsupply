@@ -16,6 +16,11 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: 'Admin Portal',
   description: 'Ecommerce Admin Dashboard',
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+  },
 };
 export default function RootLayout({
   children,

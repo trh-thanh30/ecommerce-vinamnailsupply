@@ -216,6 +216,26 @@ export class AssetsService {
     });
   }
 
+  async hardDeleteAsset(id: string, user: User): Promise<void> {
+    const asset = await this.prisma.asset.findUnique({ where: { id } });
+
+    if (!asset) {
+      throw new NotFoundException('Asset not found');
+    }
+
+    if (asset.uploaded_by_id !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenException(
+        'You do not have permission to delete this asset',
+      );
+    }
+
+    await this.uploadAssetService.delete(asset.path);
+
+    await this.prisma.asset.delete({
+      where: { id },
+    });
+  }
+
   async deleteAssetByUrl(
     url: string,
     options: { folder?: string; types?: asset_type[] } = {},
@@ -245,7 +265,6 @@ export class AssetsService {
 
     const assets = await this.prisma.asset.findMany({
       where: {
-        is_deleted: false,
         folder: options.folder,
         type: options.types?.length ? { in: options.types } : undefined,
       },

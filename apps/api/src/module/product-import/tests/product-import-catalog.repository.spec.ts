@@ -135,15 +135,15 @@ describe('ProductImportCatalogRepository', () => {
     );
   });
 
-  it('hard deletes products outside the imported catalog', async () => {
+  it('finds products outside the imported catalog for centralized deletion', async () => {
     const { repository, client } = buildRepository();
 
-    const count = await repository.archiveProductsOutsideCatalog(
+    const ids = await repository.findProductIdsOutsideCatalog(
       ['kept-product-id'],
       client as any,
     );
 
-    expect(count).toBe(2);
+    expect(ids).toEqual(['product-1', 'product-2']);
     expect(client.product.findMany).toHaveBeenCalledWith({
       where: {
         id: { notIn: ['kept-product-id'] },
@@ -152,31 +152,6 @@ describe('ProductImportCatalogRepository', () => {
       select: {
         id: true,
       },
-    });
-
-    expect(client.cartItem.deleteMany).toHaveBeenCalledWith({
-      where: { product_id: { in: ['product-1', 'product-2'] } },
-    });
-    expect(client.comboItem.deleteMany).toHaveBeenCalledWith({
-      where: { product_id: { in: ['product-1', 'product-2'] } },
-    });
-    expect(client.review.deleteMany).toHaveBeenCalledWith({
-      where: { product_id: { in: ['product-1', 'product-2'] } },
-    });
-    expect(client.orderItem.updateMany).toHaveBeenCalledWith({
-      where: { product_id: { in: ['product-1', 'product-2'] } },
-      data: { product_id: null },
-    });
-    expect(client.productVariant.findMany).toHaveBeenCalledWith({
-      where: { product_id: { in: ['product-1', 'product-2'] } },
-      select: { id: true },
-    });
-    expect(client.orderItem.updateMany).toHaveBeenCalledWith({
-      where: { variant_id: { in: ['variant-1'] } },
-      data: { variant_id: null },
-    });
-    expect(client.product.deleteMany).toHaveBeenCalledWith({
-      where: { id: { in: ['product-1', 'product-2'] } },
     });
   });
 

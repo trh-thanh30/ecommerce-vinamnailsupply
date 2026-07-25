@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { payment_status } from '@prisma/client';
-import { summarizePayments } from '@repo/shared';
+import { summarizePayments } from '@repo/shared/core';
 import { NotFoundError } from 'app/common/response';
 import { ConfirmAdminOrderDto } from '../dto/confirm-admin-order.dto';
 import { OrderRepository } from '../repository/order.repository';

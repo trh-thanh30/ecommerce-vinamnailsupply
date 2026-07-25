@@ -10,7 +10,7 @@ import {
   type StorefrontFooterConfig,
   type StorefrontHeroBanner,
   type StorefrontMiniBanner,
-} from '@repo/shared';
+} from '@repo/shared/core';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AssetsService } from 'app/module/assets/assets.service';
 import { AssetAccessTypeDto } from 'app/module/assets/dto/upload-asset.dto';
