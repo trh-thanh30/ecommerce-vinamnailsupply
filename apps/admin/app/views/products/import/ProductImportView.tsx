@@ -73,6 +73,7 @@ export function ProductImportView() {
   const [displayedProgress, setDisplayedProgress] = useState(0);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
+  const [catalogImportMode, setCatalogImportMode] = useState<'keep' | 'replace'>('keep');
   const [uploadPanelKey, setUploadPanelKey] = useState(0);
 
   const createSession = useCreateProductImportSession();
@@ -386,6 +387,7 @@ export function ProductImportView() {
       return;
     }
 
+    setCatalogImportMode('keep');
     setIsCommitDialogOpen(true);
   }
 
@@ -444,8 +446,8 @@ export function ProductImportView() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className={`space-y-6 ${canReviewImport || isSessionCommitting ? 'pb-10 sm:pb-20' : ''}`}>
+      <div>
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm" className="h-8 px-2">
@@ -459,48 +461,6 @@ export function ProductImportView() {
           <p className="text-sm text-muted-foreground">
             Upload Excel, review mapped products, then commit only selected valid rows.
           </p>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <Button
-            onClick={commitSelected}
-            size="lg"
-            className=" justify-center"
-            disabled={
-              !selectedKeys.length ||
-              isSavingSelection ||
-              commitImport.isPending ||
-              isSessionProcessing ||
-              isSessionCommitting
-            }
-          >
-            {commitImport.isPending || isSessionCommitting ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <DatabaseZap className="mr-2 h-4 w-4" />
-            )}
-            {isSavingSelection
-              ? 'Saving selection...'
-              : isSessionCommitting
-                ? `Saving... ${visibleProgress}%`
-                : commitActionLabel}
-          </Button>
-          {isSessionCommitting ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={cancelImport.isPending}
-              onClick={() => setIsCancelDialogOpen(true)}
-            >
-              {cancelImport.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <XCircle className="mr-2 h-4 w-4" />
-              )}
-              Cancel import
-            </Button>
-          ) : null}
         </div>
       </div>
 
@@ -552,7 +512,7 @@ export function ProductImportView() {
       />
 
       <Dialog open={isCommitDialogOpen} onOpenChange={setIsCommitDialogOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl sm:p-7">
           <DialogHeader>
             <DialogTitle>Xác nhận import sản phẩm</DialogTitle>
             <DialogDescription>
@@ -560,28 +520,65 @@ export function ProductImportView() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 text-sm text-muted-foreground">
-            <div className="rounded-md border bg-muted/30 p-3">
-              <div className="font-medium text-foreground">Chỉ import sản phẩm trong file</div>
-              <p className="mt-1">
-                Hệ thống sẽ tạo mới hoặc cập nhật {selectedKeys.length} sản phẩm đã chọn. Các sản
-                phẩm hiện có nhưng không nằm trong file sẽ được giữ nguyên.
-              </p>
-            </div>
-            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900">
-              <div className="font-medium">
-                Thay thế catalog bằng file này (Phù hợp cho việc chạy lần đầu để xóa các sản phẩm
-                demo)
-              </div>
-              <p className="mt-1">
-                Hệ thống sẽ tạo mới hoặc cập nhật các sản phẩm đã chọn, sau đó xóa vĩnh viễn những
-                sản phẩm hiện có nhưng không nằm trong file Excel này. Các sản phẩm bị xóa sẽ không
-                thể khôi phục từ catalog.
-              </p>
-            </div>
-          </div>
+          <fieldset className="space-y-4" disabled={commitImport.isPending || isSessionCommitting}>
+            <legend className="mb-2 text-sm font-medium text-foreground">Phương thức xử lý</legend>
 
-          <DialogFooter className="gap-2 sm:justify-between">
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 text-[15px] leading-relaxed transition-colors ${
+                catalogImportMode === 'keep'
+                  ? 'border-foreground bg-muted/50 ring-1 ring-foreground'
+                  : 'border-border hover:border-foreground/40 hover:bg-muted/30'
+              }`}
+            >
+              <input
+                type="radio"
+                name="catalog-import-mode"
+                value="keep"
+                checked={catalogImportMode === 'keep'}
+                onChange={() => setCatalogImportMode('keep')}
+                className="mt-1 size-4 shrink-0 accent-black"
+              />
+              <span>
+                <span className="block font-medium text-foreground">
+                  Chỉ import sản phẩm trong file
+                </span>
+                <span className="mt-1 block text-muted-foreground">
+                  Hệ thống sẽ tạo mới hoặc cập nhật {selectedKeys.length} sản phẩm đã chọn. Các sản
+                  phẩm hiện có nhưng không nằm trong file sẽ được giữ nguyên.
+                </span>
+              </span>
+            </label>
+
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 text-[15px] leading-relaxed transition-colors ${
+                catalogImportMode === 'replace'
+                  ? 'border-red-500 bg-red-50 ring-1 ring-red-500'
+                  : 'border-border hover:border-red-300 hover:bg-red-50/50'
+              }`}
+            >
+              <input
+                type="radio"
+                name="catalog-import-mode"
+                value="replace"
+                checked={catalogImportMode === 'replace'}
+                onChange={() => setCatalogImportMode('replace')}
+                className="mt-1 size-4 shrink-0 accent-red-500"
+              />
+              <span className="text-red-500">
+                <span className="block font-medium">
+                  Thay thế catalog bằng file này (Phù hợp cho việc chạy lần đầu để xóa các sản phẩm
+                  demo)
+                </span>
+                <span className="mt-1 block">
+                  Hệ thống sẽ tạo mới hoặc cập nhật các sản phẩm đã chọn, sau đó xóa vĩnh viễn những
+                  sản phẩm hiện có nhưng không nằm trong file Excel này. Các sản phẩm bị xóa sẽ
+                  không thể khôi phục từ catalog.
+                </span>
+              </span>
+            </label>
+          </fieldset>
+
+          <DialogFooter className="flex-row justify-end gap-2 sm:space-x-0">
             <Button
               type="button"
               variant="outline"
@@ -590,23 +587,18 @@ export function ProductImportView() {
             >
               Hủy
             </Button>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => commitSelectedWithCatalogMode(false)}
-                disabled={commitImport.isPending || isSessionCommitting}
-              >
-                Chỉ import
-              </Button>
-              <Button
-                type="button"
-                onClick={() => commitSelectedWithCatalogMode(true)}
-                disabled={commitImport.isPending || isSessionCommitting}
-              >
-                Thay thế catalog
-              </Button>
-            </div>
+            <Button
+              type="button"
+              onClick={() => commitSelectedWithCatalogMode(catalogImportMode === 'replace')}
+              disabled={commitImport.isPending || isSessionCommitting}
+              className={
+                catalogImportMode === 'replace'
+                  ? 'bg-red-600 text-white hover:bg-red-700'
+                  : undefined
+              }
+            >
+              {catalogImportMode === 'replace' ? 'Thay thế catalog' : 'Chỉ import'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -722,6 +714,68 @@ export function ProductImportView() {
           ) : null}
         </>
       )}
+
+      {canReviewImport || isSessionCommitting ? (
+        <div className="sm:fixed sm:bottom-4 sm:right-6 sm:z-30 sm:w-auto">
+          <div className="flex flex-col gap-3 rounded-xl border bg-background/95 p-3 shadow-xl backdrop-blur sm:flex-row sm:items-center">
+            <div className="min-w-40 px-1">
+              <div className="text-sm font-semibold text-foreground" aria-live="polite">
+                {isSessionCommitting
+                  ? `Importing ${visibleProgress}%`
+                  : `${selectedKeys.length} products selected`}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {isSessionCommitting
+                  ? commitEtaLabel || 'Import is running in the background'
+                  : 'Review complete? Start the import from here.'}
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                onClick={commitSelected}
+                size="lg"
+                className="flex-1 justify-center sm:flex-none"
+                disabled={
+                  !selectedKeys.length ||
+                  isSavingSelection ||
+                  commitImport.isPending ||
+                  isSessionProcessing ||
+                  isSessionCommitting
+                }
+              >
+                {commitImport.isPending || isSessionCommitting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <DatabaseZap className="mr-2 h-4 w-4" />
+                )}
+                {isSavingSelection
+                  ? 'Saving selection...'
+                  : isSessionCommitting
+                    ? `Saving... ${visibleProgress}%`
+                    : commitActionLabel}
+              </Button>
+
+              {isSessionCommitting ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={cancelImport.isPending}
+                  onClick={() => setIsCancelDialogOpen(true)}
+                >
+                  {cancelImport.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <XCircle className="mr-2 h-4 w-4" />
+                  )}
+                  Cancel
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
