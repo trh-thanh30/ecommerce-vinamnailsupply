@@ -1,6 +1,4 @@
-import * as fs from 'fs';
-import * as https from 'https';
-import * as path from 'path';
+let cdnWarningLogged = false;
 
 export const decodeHtmlEntities = (str: string) => {
   if (!str) return str;
@@ -22,53 +20,13 @@ export const replaceCdnUrl = (url: string) => {
 
   if (!process.env.ASSET_CDN_URL) {
     // Only log once to avoid noise
-    if (!(global as any)._cdnWarningLogged) {
+    if (!cdnWarningLogged) {
       console.warn(
         `⚠️  ASSET_CDN_URL not set, defaulting to: ${cdnUrl}. Use this variable to override for production seeding.`,
       );
-      (global as any)._cdnWarningLogged = true;
+      cdnWarningLogged = true;
     }
   }
 
   return url.replace('https://www.hollywoodnailssupply.co.uk', cdnUrl);
-};
-
-export const downloadFile = (url: string, dest: string): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    if (fs.existsSync(dest)) {
-      // Skip if already downloaded
-      return resolve();
-    }
-
-    // Ensure directory exists
-    const dir = path.dirname(dest);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    const file = fs.createWriteStream(dest);
-    https
-      .get(url, (response) => {
-        if (response.statusCode === 200) {
-          response.pipe(file);
-          file.on('finish', () => {
-            file.close();
-            resolve();
-          });
-        } else {
-          file.close();
-          fs.unlinkSync(dest);
-          reject(
-            new Error(
-              `Server responded with ${response.statusCode}: ${response.statusMessage}`,
-            ),
-          );
-        }
-      })
-      .on('error', (err) => {
-        file.close();
-        fs.unlinkSync(dest);
-        reject(err);
-      });
-  });
 };

@@ -50,11 +50,20 @@ services:
       - '127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'
     labels:
       - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
       - traefik.http.routers.ecommerce-assets.rule=Host(`${MINIO_PUBLIC_HOST}`)
-      - traefik.http.routers.ecommerce-assets.entrypoints=websecure
+      - traefik.http.routers.ecommerce-assets.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
       - traefik.http.routers.ecommerce-assets.tls=true
-      - traefik.http.routers.ecommerce-assets.tls.certresolver=letsencrypt
+      - traefik.http.routers.ecommerce-assets.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-assets.middlewares=ecommerce-assets-security
       - traefik.http.services.ecommerce-assets.loadbalancer.server.port=9000
+      - traefik.http.middlewares.ecommerce-assets-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-assets-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-assets-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-assets-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
 
   minio-init:
     image: minio/mc:RELEASE.2025-08-13T08-35-41Z
@@ -62,8 +71,6 @@ services:
     restart: 'no'
     env_file:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
-    volumes:
-      - ./storage:/source/storage:ro
     entrypoint: ['/bin/sh', '-c']
     command:
       - >
@@ -90,11 +97,11 @@ services:
       - ${DEPLOY_RUNTIME_ENV_FILE:-.env}
     volumes:
       - ./prisma-data:/app/apps/api/prisma/data:ro
-      - ./storage:/app/storage
     environment:
       NODE_ENV: production
       PORT: 3000
       APP_ROLE: api
+      STORAGE_DRIVER: minio
       DB_HOST: db
       DB_PORT: 5432
       REDIS_HOST: redis
@@ -102,7 +109,7 @@ services:
       DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?schema=${DB_SCHEMA:-public}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     healthcheck:
       test:
         [
@@ -115,10 +122,21 @@ services:
       start_period: 20s
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-api.rule=Host(`api.vinamnailsupply.co.uk`)
-      - traefik.http.routers.ecommerce-api.entrypoints=websecure
-      - traefik.http.routers.ecommerce-api.tls.certresolver=letsencrypt
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
+      - traefik.http.routers.ecommerce-api.rule=Host(`${API_HOST:-api.vinamnailsupply.co.uk}`)
+      - traefik.http.routers.ecommerce-api.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
+      - traefik.http.routers.ecommerce-api.tls=true
+      - traefik.http.routers.ecommerce-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-api.middlewares=ecommerce-api-compress,ecommerce-api-security
       - traefik.http.services.ecommerce-api.loadbalancer.server.port=3000
+      - traefik.http.middlewares.ecommerce-api-compress.compress=true
+      - traefik.http.middlewares.ecommerce-api-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-api-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-api-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-api-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
     depends_on:
       db:
         condition: service_healthy
@@ -138,10 +156,10 @@ services:
     command: ['node', 'apps/api/dist/workers/email/worker.main.js']
     volumes:
       - ./prisma-data:/app/apps/api/prisma/data:ro
-      - ./storage:/app/storage
     environment:
       NODE_ENV: production
       APP_ROLE: worker
+      STORAGE_DRIVER: minio
       DB_HOST: db
       DB_PORT: 5432
       REDIS_HOST: redis
@@ -167,10 +185,10 @@ services:
     command: ['node', 'apps/api/dist/workers/product-import/worker.main.js']
     volumes:
       - ./prisma-data:/app/apps/api/prisma/data:ro
-      - ./storage:/app/storage
     environment:
       NODE_ENV: production
       APP_ROLE: worker-product-import
+      STORAGE_DRIVER: minio
       DB_HOST: db
       DB_PORT: 5432
       REDIS_HOST: redis
@@ -198,15 +216,38 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_MAIN:-false}
-    ports:
-      - '3001:3000'
+    expose:
+      - '3000'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(''http'').get(''http://127.0.0.1:3000/'', r => process.exit(r.statusCode < 500 ? 0 : 1)).on(''error'', () => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-main.rule=Host(`vinamnailsupply.co.uk`) || Host(`www.vinamnailsupply.co.uk`)
-      - traefik.http.routers.ecommerce-main.entrypoints=websecure
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
+      - traefik.http.routers.ecommerce-main.rule=Host(`${STOREFRONT_HOST:-vinamnailsupply.co.uk}`) || Host(`${STOREFRONT_WWW_HOST:-www.vinamnailsupply.co.uk}`)
+      - traefik.http.routers.ecommerce-main.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
       - traefik.http.routers.ecommerce-main.tls=true
-      - traefik.http.routers.ecommerce-main.tls.certresolver=letsencrypt
+      - traefik.http.routers.ecommerce-main.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-main.middlewares=ecommerce-www-redirect,ecommerce-main-compress,ecommerce-main-security
       - traefik.http.services.ecommerce-main.loadbalancer.server.port=3000
+      - traefik.http.middlewares.ecommerce-www-redirect.redirectregex.regex=^https://${STOREFRONT_WWW_HOST:-www.vinamnailsupply.co.uk}(.*)
+      - traefik.http.middlewares.ecommerce-www-redirect.redirectregex.replacement=https://${STOREFRONT_HOST:-vinamnailsupply.co.uk}$${1}
+      - traefik.http.middlewares.ecommerce-www-redirect.redirectregex.permanent=true
+      - traefik.http.middlewares.ecommerce-main-compress.compress=true
+      - traefik.http.middlewares.ecommerce-main-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-main-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-main-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-main-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
     depends_on:
       backend:
         condition: service_healthy
@@ -224,14 +265,35 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_ADMIN:-false}
-    ports:
-      - '3002:3000'
+    expose:
+      - '3000'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(''http'').get(''http://127.0.0.1:3000/'', r => process.exit(r.statusCode < 500 ? 0 : 1)).on(''error'', () => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ecommerce-admin.rule=Host(`admin.vinamnailsupply.co.uk`)
-      - traefik.http.routers.ecommerce-admin.entrypoints=websecure
-      - traefik.http.routers.ecommerce-admin.tls.certresolver=letsencrypt
+      - traefik.docker.network=${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}
+      - traefik.http.routers.ecommerce-admin.rule=Host(`${ADMIN_HOST:-admin.vinamnailsupply.co.uk}`)
+      - traefik.http.routers.ecommerce-admin.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
+      - traefik.http.routers.ecommerce-admin.tls=true
+      - traefik.http.routers.ecommerce-admin.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.ecommerce-admin.middlewares=ecommerce-admin-compress,ecommerce-admin-security
       - traefik.http.services.ecommerce-admin.loadbalancer.server.port=3000
+      - traefik.http.middlewares.ecommerce-admin-compress.compress=true
+      - traefik.http.middlewares.ecommerce-admin-security.headers.stsseconds=31536000
+      - traefik.http.middlewares.ecommerce-admin-security.headers.stsincludesubdomains=true
+      - traefik.http.middlewares.ecommerce-admin-security.headers.contenttypenosniff=true
+      - traefik.http.middlewares.ecommerce-admin-security.headers.referrerpolicy=strict-origin-when-cross-origin
+    networks:
+      - default
+      - proxy
     depends_on:
       backend:
         condition: service_healthy
@@ -288,3 +350,7 @@ volumes:
   grafana_data:
   promtail_positions:
   minio_data:
+
+networks:
+  proxy:
+    name: ${TRAEFIK_DOCKER_NETWORK:-ecommerce-proxy}

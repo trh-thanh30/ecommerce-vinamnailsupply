@@ -99,6 +99,10 @@ The MinIO driver maps those paths to the configured bucket and stores the
 object key without the access prefix, e.g. `2026/06/image.jpg` in
 `MINIO_BUCKET_PUBLIC`.
 
+Product and category import workbooks use the same storage abstraction. With
+the MinIO driver, they are stored under `imports/` and `category-imports/` in
+`MINIO_BUCKET_TEMP`; no shared application filesystem is required.
+
 For public assets served directly from MinIO path-style URLs, set
 `ASSET_CDN_URL` to include the public bucket name, for example:
 
@@ -118,6 +122,9 @@ healthy:
 ```bash
 ENV_FILE=.env.production ./scripts/migrate-storage-to-minio.sh
 ```
+
+The migration also mirrors legacy `storage/imports` and
+`storage/category-imports` directories into `MINIO_BUCKET_TEMP`.
 
 ## 4. Key Methods
 

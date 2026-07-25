@@ -74,10 +74,9 @@ Tất cả biến môi trường được validate bởi **Zod schema** tại [`
 
 ### File Upload
 
-| Biến            | Loại   | Default     | Mô tả                                           |
-| --------------- | ------ | ----------- | ----------------------------------------------- |
-| `UPLOAD_DEST`   | string | `./uploads` | Thư mục lưu file upload                         |
-| `MAX_FILE_SIZE` | number | `10485760`  | Giới hạn kích thước file (bytes, default: 10MB) |
+| Biến            | Loại   | Default    | Mô tả                                           |
+| --------------- | ------ | ---------- | ----------------------------------------------- |
+| `MAX_FILE_SIZE` | number | `10485760` | Giới hạn kích thước file (bytes, default: 10MB) |
 
 ### Logging
 

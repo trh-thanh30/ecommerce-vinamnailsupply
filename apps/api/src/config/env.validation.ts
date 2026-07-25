@@ -92,7 +92,6 @@ export const envSchema = z
     REDIS_PASSWORD: z.string().default(''),
 
     // File Upload Configuration
-    UPLOAD_DEST: z.string().default('./uploads'),
     MAX_FILE_SIZE: z.coerce.number().int().positive().default(10485760),
 
     // Logging Configuration

@@ -1,9 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { TemporaryStorageService } from 'app/module/assets/services/temporary-storage.service';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { ProductImportSession } from '../types/product-import.types';
 import {
   toProductImportSession,
@@ -19,31 +17,29 @@ type ProductImportSessionProgressUpdate = Pick<
 
 @Injectable()
 export class ProductImportSessionRepository {
-  private readonly importsRoot: string;
-
   constructor(
-    private readonly config: ConfigService,
     private readonly prisma: PrismaService,
-  ) {
-    const storageRoot =
-      this.config.get<string>('storage.rootDir') ?? '/app/storage';
-    this.importsRoot = join(storageRoot, 'imports');
-  }
+    private readonly temporaryStorage: TemporaryStorageService,
+  ) {}
 
   createSessionId() {
     return `import_${randomUUID()}`;
   }
 
   async saveRawFile(sessionId: string, fileName: string, buffer: Buffer) {
-    const dir = this.sessionDir(sessionId);
-    await mkdir(dir, { recursive: true });
     const storedFileName = `raw-${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-    await writeFile(join(dir, storedFileName), buffer);
-    return storedFileName;
+    return this.temporaryStorage.save(
+      buffer,
+      `imports/${sessionId}`,
+      storedFileName,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
   }
 
   async readRawFile(sessionId: string, rawFileName: string) {
-    return readFile(join(this.sessionDir(sessionId), rawFileName));
+    return this.temporaryStorage.read(
+      this.resolveRawFilePath(sessionId, rawFileName),
+    );
   }
 
   async saveSession(session: ProductImportSession) {
@@ -86,18 +82,25 @@ export class ProductImportSessionRepository {
   }
 
   async deleteSession(sessionId: string) {
-    await this.prisma.importSession
-      .deleteMany({
-        where: { id: sessionId, type: 'product' },
-      })
-      .catch(() => {});
-    await rm(this.sessionDir(sessionId), {
-      recursive: true,
-      force: true,
-    }).catch(() => {});
+    const session = await this.prisma.importSession.findFirst({
+      where: { id: sessionId, type: 'product' },
+      select: { raw_file_name: true },
+    });
+
+    if (session?.raw_file_name) {
+      await this.temporaryStorage.delete(
+        this.resolveRawFilePath(sessionId, session.raw_file_name),
+      );
+    }
+
+    await this.prisma.importSession.deleteMany({
+      where: { id: sessionId, type: 'product' },
+    });
   }
 
-  private sessionDir(sessionId: string) {
-    return join(this.importsRoot, sessionId);
+  private resolveRawFilePath(sessionId: string, rawFileName: string) {
+    return rawFileName.includes('/')
+      ? rawFileName
+      : `temp/imports/${sessionId}/${rawFileName}`;
   }
 }

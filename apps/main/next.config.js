@@ -7,6 +7,27 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const sharedSource = path.resolve(__dirname, '../../packages/shared/src/index.ts');
 const sharedSourceRelative = '../../packages/shared/src/index.ts';
+const assetHostname = process.env.NEXT_PUBLIC_ASSET_HOST || 'assets.vinamnailsupply.co.uk';
+const developmentImagePatterns =
+  process.env.NODE_ENV === 'production'
+    ? []
+    : [
+        {
+          protocol: 'http',
+          hostname: 'localhost',
+          port: '3000',
+        },
+        {
+          protocol: 'http',
+          hostname: '127.0.0.1',
+          port: '3000',
+        },
+        {
+          protocol: 'http',
+          hostname: '172.20.10.2',
+          port: '3000',
+        },
+      ];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -34,19 +55,13 @@ const nextConfig = {
     ];
   },
   images: {
-    unoptimized: true,
+    unoptimized: false,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [
       {
-        protocol: 'http',
-        hostname: 'localhost',
-        port: '3000',
-      },
-      {
-        protocol: 'http',
-        hostname: '127.0.0.1',
-        port: '3000',
+        protocol: 'https',
+        hostname: assetHostname,
       },
       {
         protocol: 'https',
@@ -60,11 +75,7 @@ const nextConfig = {
         protocol: 'https',
         hostname: 's.w.org',
       },
-      {
-        protocol: 'http',
-        hostname: '172.20.10.2',
-        port: '3000',
-      },
+      ...developmentImagePatterns,
     ],
   },
 };

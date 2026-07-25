@@ -116,6 +116,7 @@ jobs:
         NEXT_PUBLIC_SENTRY_DSN_MAIN=${{ vars.PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_MAIN }}
         NEXT_PUBLIC_GA_ID=${{ vars.PRODUCTION_NEXT_PUBLIC_GA_ID }}
         NEXT_PUBLIC_SITE_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_SITE_URL }}
+        NEXT_PUBLIC_ASSET_HOST=${{ vars.PRODUCTION_ASSET_HOST }}
         NEXT_PUBLIC_PAYMENT_DISABLED=${{ vars.NEXT_PUBLIC_PAYMENT_DISABLED }}
       push: true
     secrets:
@@ -177,6 +178,9 @@ jobs:
             echo 'vps_deploy_safe_script<<VPS_DEPLOY_SAFE_EOF'
             cat scripts/vps-deploy-safe.sh
             echo 'VPS_DEPLOY_SAFE_EOF'
+            echo 'storage_migration_script<<STORAGE_MIGRATION_EOF'
+            cat scripts/migrate-storage-to-minio.sh
+            echo 'STORAGE_MIGRATION_EOF'
             echo 'observability_archive<<OBSERVABILITY_EOF'
             tar -czf - infra/observability | base64 -w0
             echo
@@ -212,6 +216,11 @@ jobs:
             ${{ steps.deploy_files.outputs.vps_deploy_safe_script }}
             VPSDEPLOYSAFEEOF
             chmod +x ${{ env.DEPLOY_DIR }}/scripts/vps-deploy-safe.sh
+
+            cat > ${{ env.DEPLOY_DIR }}/scripts/migrate-storage-to-minio.sh <<'STORAGEMIGRATIONEOF'
+            ${{ steps.deploy_files.outputs.storage_migration_script }}
+            STORAGEMIGRATIONEOF
+            chmod +x ${{ env.DEPLOY_DIR }}/scripts/migrate-storage-to-minio.sh
 
             rm -rf ${{ env.DEPLOY_DIR }}/infra/observability
             mkdir -p ${{ env.DEPLOY_DIR }}/infra

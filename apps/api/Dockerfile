@@ -71,8 +71,8 @@ RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 # node_modules tree with build/test tooling.
 COPY --from=builder --chown=nestjs:nodejs /prod/api ./apps/api
 
-# Prepare persistent directories
-RUN mkdir -p logs storage && chown -R nestjs:nodejs logs storage
+# Prepare the local log directory. Production file storage is provided by MinIO.
+RUN mkdir -p logs && chown -R nestjs:nodejs logs
 
 USER nestjs
 EXPOSE 3000

@@ -278,7 +278,6 @@ Trong Vercel project → **Settings** → **Environment Variables**:
 # Chọn Environment: Preview & Production
 
 NEXT_PUBLIC_API_URL=https://<your-api>.railway.app/api/v1
-NEXT_ASSET_API_URL=https://<your-api>.railway.app/uploads/public/
 
 # Stripe (public key)
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_<your_stripe_publishable_key>
@@ -366,7 +365,6 @@ git push origin develop
 
 ```env
 NEXT_PUBLIC_API_URL=https://<your-api>.railway.app/api/v1
-NEXT_ASSET_API_URL=https://<your-api>.railway.app/uploads/public/
 ```
 
 ### 5.4 Cập nhật `apps/admin/next.config.js`

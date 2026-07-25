@@ -130,6 +130,9 @@ jobs:
       - name: Typecheck storefront
         run: pnpm --filter @repo/main run check-types
 
+      - name: Test storefront
+        run: pnpm --filter @repo/main run test
+
       - name: Build storefront
         run: pnpm --filter @repo/main run build
         env:
