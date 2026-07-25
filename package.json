@@ -81,7 +81,7 @@
     "dev:worker:product-import": "pnpm --filter @repo/api run start:worker:product-import",
     "start:worker:product-import": "pnpm --filter @repo/api run start:worker:product-import:prod",
     "------ Infrastructure ------": "---",
-    "infra:up:dev": "docker compose -f docker-compose.dev.yml up db redis -d",
+    "infra:up:dev": "docker compose --env-file .env.development -f docker-compose.dev.yml up db redis minio minio-init -d",
     "minio:up:dev": "docker compose --env-file .env.development -f docker-compose.dev.yml up minio minio-init -d",
     "minio:migrate:dev": "ENV_FILE=.env.development ./scripts/migrate-storage-to-minio.sh",
     "infra:down": "docker compose -f docker-compose.dev.yml down",
