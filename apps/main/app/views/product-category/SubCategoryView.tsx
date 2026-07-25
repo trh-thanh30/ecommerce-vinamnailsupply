@@ -1,23 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useState, useMemo } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useParams } from 'next/navigation';
-import { ChevronRight, ChevronLeft, ShoppingBag } from 'lucide-react';
-import { cn, getGridClasses } from '@/lib/utils';
-import SectionDivider from '@/app/components/ui/SectionDivider';
-import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
-import ListPagination from '@/app/components/ui/ListPagination';
-import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
-import ProductToolbar from '@/app/components/products/ProductToolbar';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
-import EmptyState from '@/app/components/ui/EmptyState';
+import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
-import { type ProductQueryParams } from '@repo/shared';
-import { useProducts } from '@/app/hooks/useProduct';
+import ProductToolbar from '@/app/components/products/ProductToolbar';
+import EmptyState from '@/app/components/ui/EmptyState';
+import ListPagination from '@/app/components/ui/ListPagination';
+import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import SectionDivider from '@/app/components/ui/SectionDivider';
+import { useCategories, useCategoryBySlug, useCategoryTree } from '@/app/hooks/useCategory';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
-import { useCategories, useCategoryBySlug } from '@/app/hooks/useCategory';
+import { useProducts } from '@/app/hooks/useProduct';
+import { flattenCategoryOptions } from '@/app/utils/category-display';
+import { cn, getGridClasses } from '@/lib/utils';
+import { type ProductQueryParams } from '@repo/shared';
+import { ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import CategoryFilterSidebar from './components/CategoryFilterSidebar';
 import SubCategoryNavigator from './components/SubCategoryNavigator';
 
 export default function SubCategoryView() {
@@ -46,6 +48,7 @@ export default function SubCategoryView() {
     isError: isCategoryError,
   } = useCategoryBySlug(subslug || slug);
   const { data: parentCategory } = useCategoryBySlug(slug);
+  const { data: categoryTree = [] } = useCategoryTree();
   const { data: childCategoriesData } = useCategories(
     { parent_id: currentCategory?.id, limit: 100 },
     { enabled: !!currentCategory?.id },
@@ -55,6 +58,20 @@ export default function SubCategoryView() {
     () => childCategoriesData?.data.filter((category) => category.is_active) || [],
     [childCategoriesData],
   );
+  const categoryOptions = useMemo(() => flattenCategoryOptions(categoryTree), [categoryTree]);
+
+  useEffect(() => {
+    if (!currentCategory?.id || window.location.hash !== '#product-listing-top') {
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      document.getElementById('product-listing-top')?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+  }, [currentCategory?.id]);
 
   const sortParams = useMemo((): Partial<ProductQueryParams> => {
     switch (sortBy) {
@@ -201,72 +218,80 @@ export default function SubCategoryView() {
         />
       )}
 
-      <div className="relative z-10">
+      <div id="product-listing-top" className="relative z-10 scroll-mt-28 md:scroll-mt-32">
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
-        <div id="subcategory-listing-top" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ProductToolbar
-            currentPage={currentPage}
-            itemsPerPage={itemsPerPage}
-            totalItems={totalItems}
-            setItemsPerPage={setItemsPerPage}
-            gridCols={gridCols}
-            setGridCols={setGridCols}
-            sortValue={sortBy}
-            onSortSelect={setSortBy}
-            advancedFilters={advancedFilters}
-            setAdvancedFilters={applyFilters}
-            onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
-          />
+        <div className="mx-auto flex w-full max-w-360 items-start gap-8 px-4 sm:px-6 lg:px-8">
+          <CategoryFilterSidebar activeSlug={subslug} rootSlug={slug} />
 
-          <MoreFiltersSidebar
-            isOpen={isMoreFiltersOpen}
-            onClose={() => setIsMoreFiltersOpen(false)}
-            initialFilters={advancedFilters}
-            onApply={applyFilters}
-            priceRange={response?.meta?.priceRange}
-            isLoading={isApplyingFilters}
-            closeOnApply={false}
-            applyOnClear
-          />
+          <div className="min-w-0 flex-1">
+            <ProductToolbar
+              currentPage={currentPage}
+              itemsPerPage={itemsPerPage}
+              totalItems={totalItems}
+              setItemsPerPage={setItemsPerPage}
+              gridCols={gridCols}
+              setGridCols={setGridCols}
+              sortValue={sortBy}
+              onSortSelect={setSortBy}
+              categoryOptions={categoryOptions}
+              advancedFilters={advancedFilters}
+              setAdvancedFilters={applyFilters}
+              onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
+            />
 
-          {/* Product Grid */}
-          <div className={cn('w-full', getGridClasses(gridCols))}>
-            {isPageLoading ? (
-              <div className="col-span-full">
-                <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
-              </div>
-            ) : productList.length > 0 ? (
-              productList.map((product) => (
-                <ProductCardItem
-                  key={product.id}
-                  product={product}
-                  variant={gridCols === 1 ? 'list' : 'default'}
-                  className={gridCols === 1 ? 'max-w-full' : ''}
+            <MoreFiltersSidebar
+              isOpen={isMoreFiltersOpen}
+              onClose={() => setIsMoreFiltersOpen(false)}
+              initialFilters={advancedFilters}
+              onApply={applyFilters}
+              categoryOptions={categoryOptions}
+              categoryTree={categoryTree}
+              activeCategoryId={currentCategory?.id}
+              priceRange={response?.meta?.priceRange}
+              isLoading={isApplyingFilters}
+              closeOnApply={false}
+              applyOnClear
+            />
+
+            {/* Product Grid */}
+            <div className={cn('w-full', getGridClasses(gridCols))}>
+              {isPageLoading ? (
+                <div className="col-span-full">
+                  <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
+                </div>
+              ) : productList.length > 0 ? (
+                productList.map((product) => (
+                  <ProductCardItem
+                    key={product.id}
+                    product={product}
+                    variant={gridCols === 1 ? 'list' : 'default'}
+                    className={gridCols === 1 ? 'max-w-full' : ''}
+                  />
+                ))
+              ) : (
+                <EmptyState
+                  title="No products found"
+                  description="We couldn't find any products in this sub-category. Try adjusting your filters
+                  or checking back later."
+                  icon={ShoppingBag}
+                  className="col-span-full"
                 />
-              ))
-            ) : (
-              <EmptyState
-                title="No products found"
-                description="We couldn't find any products in this sub-category. Try adjusting your filters
-              or checking back later."
-                icon={ShoppingBag}
-                className="col-span-full"
-              />
+              )}
+            </div>
+
+            {/* Pagination */}
+            {totalItems > 0 && (
+              <div className="mt-16 flex flex-col items-center gap-4 border-t border-gray-400/50 pt-12">
+                <ListPagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  scrollTargetId="product-listing-top"
+                />
+              </div>
             )}
           </div>
-
-          {/* Pagination */}
-          {totalItems > 0 && (
-            <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/50">
-              <ListPagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-                scrollTargetId="subcategory-listing-top"
-              />
-            </div>
-          )}
         </div>
       </div>
     </div>

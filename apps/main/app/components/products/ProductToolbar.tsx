@@ -174,7 +174,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
               onClick={onOpenAdvancedFilters}
               className="flex items-center gap-1.5 text-sm font-semibold  tracking-widest text-primary-400 bg-white px-3 py-1.5 rounded-full border border-primary-400 shadow-sm shrink-0"
             >
-              <SlidersHorizontal size={14} />
+              <SlidersHorizontal size={14} className="text-primary-500" />
               <span className="hidden sm:inline">Filter</span>
             </button>
 
@@ -196,10 +196,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
             ${countAdvancedFilters > 0 ? 'bg-primary-50' : 'bg-white'}
           `}
         >
-          <SlidersHorizontal
-            size={14}
-            className={countAdvancedFilters > 0 ? 'text-primary-400' : 'text-gray-400'}
-          />
+          <SlidersHorizontal size={14} className="text-primary-500" />
           Filters
           {countAdvancedFilters > 0 && (
             <span className="ml-1 bg-white text-primary-400 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold shadow-xs">

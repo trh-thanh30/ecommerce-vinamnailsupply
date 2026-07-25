@@ -1,10 +1,13 @@
 'use client';
 
-import { X, Loader2 } from 'lucide-react';
+import { type Category } from '@repo/shared';
+import { ChevronDown, Loader2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Slider } from '@repo/ui/slider';
 
+import { isVisibleCategory } from '@/app/utils/category-display';
+import { cn } from '@/lib/utils';
 import {
   EMPTY_ADVANCED_FILTERS,
   DEFAULT_PRICE_RANGE,
@@ -22,6 +25,8 @@ interface MoreFiltersSidebarProps {
   onApply: (filters: AdvancedFilters) => void | Promise<void>;
   brandOptions?: FilterOption[];
   categoryOptions?: FilterOption[];
+  categoryTree?: Category[];
+  activeCategoryId?: string;
   isLoading?: boolean;
   closeOnApply?: boolean;
   applyOnClear?: boolean;
@@ -35,6 +40,8 @@ export default function MoreFiltersSidebar({
   onApply,
   brandOptions = [],
   categoryOptions = [],
+  categoryTree = [],
+  activeCategoryId,
   isLoading = false,
   closeOnApply = true,
   applyOnClear = false,
@@ -74,6 +81,7 @@ export default function MoreFiltersSidebar({
 
   const currentMinPrice = clampPrice(localFilters.minPrice ?? resolvedPriceRange.min);
   const currentMaxPrice = clampPrice(localFilters.maxPrice ?? resolvedPriceRange.max);
+  const selectedCategoryId = localFilters.categoryId ?? activeCategoryId ?? null;
 
   const handleApply = async () => {
     setIsApplying(true);
@@ -315,41 +323,49 @@ export default function MoreFiltersSidebar({
           )}
 
           {/* Categories Section */}
-          {categoryOptions.length > 0 && (
+          {(categoryTree.length > 0 || categoryOptions.length > 0) && (
             <div>
               <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
                 Categories
               </h3>
-              <div className="space-y-3">
-                {categoryOptions.map((cat) => {
-                  const isSelected = localFilters.categoryId === cat.value;
-                  return (
-                    <div
-                      key={cat.value}
-                      className="flex items-center gap-3 cursor-pointer group"
-                      onClick={() =>
-                        setLocalFilters((prev) => ({
-                          ...prev,
-                          categoryId: prev.categoryId === cat.value ? null : cat.value,
+              {categoryTree.length > 0 ? (
+                <ul className="space-y-1">
+                  {categoryTree.filter(isVisibleCategory).map((category) => (
+                    <CategoryFilterTreeItem
+                      key={category.id}
+                      category={category}
+                      selectedCategoryId={selectedCategoryId}
+                      onSelect={(categoryId) =>
+                        setLocalFilters((previous) => ({
+                          ...previous,
+                          categoryId: previous.categoryId === categoryId ? null : categoryId,
                         }))
                       }
-                    >
-                      <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors
-                        ${isSelected ? 'bg-primary-400 border-primary-400 text-white' : 'border-zinc-300 bg-white group-hover:border-primary-400'}
-                      `}
-                      >
-                        {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
-                      </div>
-                      <span
-                        className={`text-sm tracking-tight transition-colors ${isSelected ? 'text-primary-400 font-semibold' : 'text-zinc-600 group-hover:text-primary-400'}`}
-                      >
-                        {cat.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <div className="space-y-3">
+                  {categoryOptions.map((category) => {
+                    const isSelected = selectedCategoryId === category.value;
+
+                    return (
+                      <CategoryRadio
+                        key={category.value}
+                        label={category.label}
+                        isSelected={isSelected}
+                        onSelect={() =>
+                          setLocalFilters((previous) => ({
+                            ...previous,
+                            categoryId:
+                              previous.categoryId === category.value ? null : category.value,
+                          }))
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -375,5 +391,121 @@ export default function MoreFiltersSidebar({
       </div>
     </>,
     document.body,
+  );
+}
+
+function CategoryFilterTreeItem({
+  category,
+  selectedCategoryId,
+  onSelect,
+  depth = 0,
+}: {
+  category: Category;
+  selectedCategoryId: string | null;
+  onSelect: (categoryId: string) => void;
+  depth?: number;
+}) {
+  const children = (category.children ?? []).filter(isVisibleCategory);
+  const isSelected = selectedCategoryId === category.id;
+  const containsSelectedCategory = categoryContainsId(category, selectedCategoryId);
+  const [isExpanded, setIsExpanded] = useState(isSelected || containsSelectedCategory);
+
+  useEffect(() => {
+    if (isSelected || containsSelectedCategory) {
+      setIsExpanded(true);
+    }
+  }, [containsSelectedCategory, isSelected]);
+
+  return (
+    <li>
+      <div
+        className="flex min-h-10 items-stretch"
+        style={{ paddingLeft: `${Math.min(depth, 3) * 12}px` }}
+      >
+        <CategoryRadio
+          label={category.name}
+          isSelected={isSelected}
+          onSelect={() => onSelect(category.id)}
+          className="min-w-0 flex-1"
+        />
+
+        {children.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded((current) => !current)}
+            className="flex w-9 shrink-0 items-center justify-center text-zinc-400 transition-colors hover:text-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400"
+            aria-expanded={isExpanded}
+            aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${category.name}`}
+          >
+            <ChevronDown
+              size={15}
+              className={cn('transition-transform duration-200', !isExpanded && '-rotate-90')}
+            />
+          </button>
+        )}
+      </div>
+
+      {children.length > 0 && isExpanded && (
+        <ul className="ml-2 border-l border-zinc-100">
+          {children.map((child) => (
+            <CategoryFilterTreeItem
+              key={child.id}
+              category={child}
+              selectedCategoryId={selectedCategoryId}
+              onSelect={onSelect}
+              depth={depth + 1}
+            />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function CategoryRadio({
+  label,
+  isSelected,
+  onSelect,
+  className,
+}: {
+  label: string;
+  isSelected: boolean;
+  onSelect: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={cn(
+        'group flex items-center gap-3 py-2 text-left text-sm tracking-tight transition-colors',
+        isSelected ? 'font-semibold text-primary-400' : 'text-zinc-600 hover:text-primary-400',
+        className,
+      )}
+      aria-pressed={isSelected}
+    >
+      <span
+        className={cn(
+          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors',
+          isSelected
+            ? 'border-primary-400 bg-primary-400'
+            : 'border-zinc-300 bg-white group-hover:border-primary-400',
+        )}
+        aria-hidden="true"
+      >
+        {isSelected && <span className="h-2 w-2 rounded-full bg-white" />}
+      </span>
+      <span className="min-w-0 leading-5">{label}</span>
+    </button>
+  );
+}
+
+function categoryContainsId(category: Category, categoryId: string | null): boolean {
+  if (!categoryId) {
+    return false;
+  }
+
+  return (category.children ?? []).some(
+    (child) => child.id === categoryId || categoryContainsId(child, categoryId),
   );
 }

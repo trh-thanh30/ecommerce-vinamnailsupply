@@ -126,6 +126,7 @@ async function bootstrap() {
     process.exit(1);
   }
 }
+
 bootstrap().catch((err) => {
   console.error('Failed to start application:', err);
   process.exit(1);

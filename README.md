@@ -187,7 +187,7 @@ git commit -m "docs: update API authentication guide"
 | :------------------ | :----------------------------- | :---------------------------- |
 | `ci.yml`            | Push / PR to `main`, `develop` | Lint, type-check, test, build |
 | `cd-staging.yml`    | Push to `develop`              | Deploy to Staging             |
-| `cd-production.yml` | Push to `main`                 | Deploy to Production          |
+| `cd-production.yml` | Push to `main`, `develop`      | Deploy to Production          |
 | `docker-build.yml`  | Reusable                       | Build & push Docker image     |
 
 ## Documentation

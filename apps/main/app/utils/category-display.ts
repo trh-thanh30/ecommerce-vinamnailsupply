@@ -43,3 +43,19 @@ export function getCategoryDisplayDescription(category: Category) {
 
   return DEFAULT_CATEGORY_DESCRIPTION;
 }
+
+export function flattenCategoryOptions(categories: Category[]): Array<{
+  label: string;
+  value: string;
+}> {
+  return categories.flatMap((category) => {
+    if (!isVisibleCategory(category)) {
+      return [];
+    }
+
+    return [
+      { label: category.name, value: category.id },
+      ...flattenCategoryOptions(category.children ?? []),
+    ];
+  });
+}

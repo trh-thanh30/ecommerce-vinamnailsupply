@@ -61,7 +61,7 @@ Workflow sẽ:
 1. phát hiện service thay đổi
 2. build image cần thiết; bốn API target dùng chung một Buildx runner/cache
 3. push cả tag `latest` và tag bất biến `sha-<full-commit-sha>` lên Docker Hub
-4. chỉ deploy lên VPS khi `ENABLE_PROD_DEPLOY=true` và branch là `main`
+4. chỉ deploy lên VPS khi `ENABLE_PROD_DEPLOY=true` và branch là `main` hoặc `develop`
 5. SSH vào VPS
 6. ghi file `.env`
 7. tải `docker-compose.deploy.yml`

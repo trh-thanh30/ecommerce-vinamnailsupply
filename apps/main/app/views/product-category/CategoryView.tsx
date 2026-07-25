@@ -14,8 +14,10 @@ import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
+import { flattenCategoryOptions } from '@/app/utils/category-display';
 
-import { useCategoryBySlug, useCategories } from '@/app/hooks/useCategory';
+import { useCategoryBySlug, useCategories, useCategoryTree } from '@/app/hooks/useCategory';
+import CategoryFilterSidebar from './components/CategoryFilterSidebar';
 import SubCategoryNavigator from './components/SubCategoryNavigator';
 
 export default function CategoryView({ slug }: { slug: string }) {
@@ -65,6 +67,7 @@ export default function CategoryView({ slug }: { slug: string }) {
     isError: isCategoryError,
   } = useCategoryBySlug(slug);
   const categoryTitle = categoryData?.name;
+  const { data: categoryTree = [] } = useCategoryTree();
 
   const { data: subCategoriesData } = useCategories(
     { parent_id: categoryData?.id, limit: 100 },
@@ -76,10 +79,20 @@ export default function CategoryView({ slug }: { slug: string }) {
     [subCategoriesData],
   );
 
-  const categoryOptions = useMemo(
-    () => subCategories.map((c) => ({ label: c.name, value: c.id })),
-    [subCategories],
-  );
+  useEffect(() => {
+    if (!categoryData?.id || window.location.hash !== '#product-listing-top') {
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      document.getElementById('product-listing-top')?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+  }, [categoryData?.id]);
+
+  const categoryOptions = useMemo(() => flattenCategoryOptions(categoryTree), [categoryTree]);
 
   const {
     data: productsData,
@@ -178,73 +191,79 @@ export default function CategoryView({ slug }: { slug: string }) {
         <SubCategoryNavigator parentSlug={slug} subCategories={subCategories} />
       )}
 
-      <div className="relative z-10">
+      <div id="product-listing-top" className="relative z-10 scroll-mt-28 md:scroll-mt-32">
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
-        <div id="category-listing-top" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <ProductToolbar
-            currentPage={currentPage}
-            itemsPerPage={itemsPerPage}
-            totalItems={totalItems}
-            setItemsPerPage={setItemsPerPage}
-            gridCols={gridCols}
-            setGridCols={setGridCols}
-            sortValue={sortValue}
-            onSortSelect={setSortValue}
-            categoryOptions={categoryOptions}
-            advancedFilters={advancedFilters}
-            setAdvancedFilters={applyFilters}
-            onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
-          />
+        <div className="mx-auto flex w-full max-w-[1440px] items-start gap-8 px-4 sm:px-6 lg:px-8">
+          <CategoryFilterSidebar activeSlug={slug} />
 
-          <MoreFiltersSidebar
-            isOpen={isMoreFiltersOpen}
-            onClose={() => setIsMoreFiltersOpen(false)}
-            initialFilters={advancedFilters}
-            onApply={applyFilters}
-            categoryOptions={categoryOptions}
-            priceRange={productsData?.meta?.priceRange}
-            isLoading={isApplyingFilters}
-            closeOnApply={false}
-            applyOnClear
-          />
+          <div className="min-w-0 flex-1">
+            <ProductToolbar
+              currentPage={currentPage}
+              itemsPerPage={itemsPerPage}
+              totalItems={totalItems}
+              setItemsPerPage={setItemsPerPage}
+              gridCols={gridCols}
+              setGridCols={setGridCols}
+              sortValue={sortValue}
+              onSortSelect={setSortValue}
+              categoryOptions={categoryOptions}
+              advancedFilters={advancedFilters}
+              setAdvancedFilters={applyFilters}
+              onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
+            />
 
-          {/* Product Grid matching home page ProductCard styling */}
-          <div className={cn('w-full', getGridClasses(gridCols))}>
-            {isPageLoading ? (
-              <div className="col-span-full">
-                <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
-              </div>
-            ) : currentProducts.length > 0 ? (
-              currentProducts.map((product) => (
-                <ProductCardItem
-                  key={product.id}
-                  product={product}
-                  variant={gridCols === 1 ? 'list' : 'default'}
-                  className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+            <MoreFiltersSidebar
+              isOpen={isMoreFiltersOpen}
+              onClose={() => setIsMoreFiltersOpen(false)}
+              initialFilters={advancedFilters}
+              onApply={applyFilters}
+              categoryOptions={categoryOptions}
+              categoryTree={categoryTree}
+              activeCategoryId={categoryData?.id}
+              priceRange={productsData?.meta?.priceRange}
+              isLoading={isApplyingFilters}
+              closeOnApply={false}
+              applyOnClear
+            />
+
+            {/* Product Grid matching home page ProductCard styling */}
+            <div className={cn('w-full', getGridClasses(gridCols))}>
+              {isPageLoading ? (
+                <div className="col-span-full">
+                  <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
+                </div>
+              ) : currentProducts.length > 0 ? (
+                currentProducts.map((product) => (
+                  <ProductCardItem
+                    key={product.id}
+                    product={product}
+                    variant={gridCols === 1 ? 'list' : 'default'}
+                    className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+                  />
+                ))
+              ) : (
+                <EmptyState
+                  title="No products found"
+                  description="We couldn't find any products in this category at the moment. Try adjusting
+                  your filters or checking back later."
+                  icon={ShoppingBag}
+                  className="col-span-full"
                 />
-              ))
-            ) : (
-              <EmptyState
-                title="No products found"
-                description="We couldn't find any products in this category at the moment. Try adjusting
-                your filters or checking back later."
-                icon={ShoppingBag}
-                className="col-span-full"
-              />
+              )}
+            </div>
+
+            {totalItems > 0 && (
+              <div className="mt-16 flex flex-col items-center gap-4 pt-12">
+                <ListPagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  scrollTargetId="product-listing-top"
+                />
+              </div>
             )}
           </div>
-
-          {totalItems > 0 && (
-            <div className="mt-16 flex flex-col items-center gap-4 pt-12">
-              <ListPagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-                scrollTargetId="category-listing-top"
-              />
-            </div>
-          )}
         </div>
       </div>
     </div>

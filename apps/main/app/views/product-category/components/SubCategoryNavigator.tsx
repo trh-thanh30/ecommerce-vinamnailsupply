@@ -120,7 +120,7 @@ export default function SubCategoryNavigator({
         {subCategories.length <= 8 && (
           <div className="hidden sm:flex flex-wrap justify-center gap-x-8 gap-y-8 py-2">
             {subCategories.map((sub) => {
-              const subUrl = `/product-category/${parentSlug}/${sub.slug}`;
+              const subUrl = `/product-category/${parentSlug}/${sub.slug}#product-listing-top`;
 
               return (
                 <Link
@@ -163,7 +163,7 @@ export default function SubCategoryNavigator({
               className="flex gap-x-9 overflow-x-auto px-12 pb-4 pt-1 scroll-smooth w-full [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
             >
               {subCategories.map((sub) => {
-                const subUrl = `/product-category/${parentSlug}/${sub.slug}`;
+                const subUrl = `/product-category/${parentSlug}/${sub.slug}#product-listing-top`;
 
                 return (
                   <Link
@@ -217,7 +217,7 @@ export default function SubCategoryNavigator({
                   }
                 }}
               >
-                <SelectTrigger className="w-full bg-white border border-primary-100 rounded-xl text-sm font-medium text-zinc-700 focus:ring-primary-500 focus:border-primary-500 shadow-xs h-12 px-4 flex items-center justify-between [&>svg]:hidden">
+                <SelectTrigger className="h-12 w-full justify-center rounded-xl border border-primary-100 bg-white px-4 text-center text-sm font-medium text-zinc-700 shadow-xs focus:border-primary-500 focus:ring-primary-500 [&>span]:w-full [&>span]:text-center [&>svg]:hidden">
                   <SelectValue placeholder="Select a sub-category" />
                 </SelectTrigger>
                 <SelectContent
@@ -230,7 +230,7 @@ export default function SubCategoryNavigator({
                   {subCategories.map((sub) => (
                     <SelectItem
                       key={sub.id}
-                      value={`/product-category/${parentSlug}/${sub.slug}`}
+                      value={`/product-category/${parentSlug}/${sub.slug}#product-listing-top`}
                       className="text-zinc-700 hover:bg-primary-50 hover:text-primary-600 font-medium cursor-pointer"
                     >
                       {sub.name}

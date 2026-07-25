@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     nocache: true,
   },
 };
+
 export default function RootLayout({
   children,
 }: Readonly<{
