@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { GenerateProductSkuUseCase } from '../../product/use-cases/generate-sku.use-case';
+import { HardDeleteProductUseCase } from '../../product/use-cases/hard-delete-product.use-case';
 import { CommitProductImportDto } from '../dto/product-import.dto';
 import { ProductImportCatalogRepository } from '../committing/product-import-catalog.repository';
 import { CategoryPathConflictError } from '../category-path-conflict.error';
@@ -33,6 +34,7 @@ export class CommitProductImportUseCase {
     private readonly catalogRepository: ProductImportCatalogRepository,
     private readonly convertImages: ConvertProductImportImagesUseCase,
     private readonly generateSku: GenerateProductSkuUseCase,
+    private readonly hardDeleteProduct: HardDeleteProductUseCase,
   ) {}
 
   async execute(
@@ -221,10 +223,12 @@ export class CommitProductImportUseCase {
         ...existingMatchIds,
         ...committedProductIds,
       ]);
-      result.archived =
-        await this.catalogRepository.archiveProductsOutsideCatalog(
+      const deletedProductIds =
+        await this.catalogRepository.findProductIdsOutsideCatalog(
           Array.from(keptProductIds),
         );
+      result.archived =
+        await this.hardDeleteProduct.executeMany(deletedProductIds);
     }
 
     await this.sessionRepository.saveSession({

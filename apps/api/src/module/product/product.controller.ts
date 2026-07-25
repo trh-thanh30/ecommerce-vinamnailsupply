@@ -264,9 +264,9 @@ export class ProductController {
   @Delete(':id')
   @Roles([user_role.ADMIN])
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a product (soft delete)' })
+  @ApiOperation({ summary: 'Permanently delete a product' })
   remove(@Param('id') id: string) {
-    return this.productService.remove(id);
+    return this.productService.hardRemove(id);
   }
 
   @Get('views/popular')

@@ -18,6 +18,10 @@ export type CouponWithRelations = Prisma.CouponGetPayload<{
 export class CouponRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.prisma.$transaction(fn);
+  }
+
   client(tx?: Prisma.TransactionClient): DbClient {
     return tx || this.prisma;
   }
@@ -75,6 +79,14 @@ export class CouponRepository {
       data,
       include: couponInclude,
     });
+  }
+
+  async hardDelete(id: string, client: DbClient = this.prisma) {
+    await client.order.updateMany({
+      where: { coupon_id: id },
+      data: { coupon_id: null },
+    });
+    return client.coupon.delete({ where: { id } });
   }
 
   countCustomerUsage(

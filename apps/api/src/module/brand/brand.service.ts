@@ -3,8 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Brand, brand_status, Prisma } from '@prisma/client';
+import { asset_type, Brand, brand_status, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { AssetsService } from 'app/module/assets/assets.service';
 import { toSlug } from 'common/helpers/string.util';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { UpdateBrandDto } from './dto/update-brand.dto';
@@ -15,6 +16,7 @@ export class BrandService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly exportBrandsUseCase: ExportBrandsUseCase,
+    private readonly assetsService: AssetsService,
   ) {}
 
   async create(dto: CreateBrandDto): Promise<Brand> {
@@ -140,6 +142,12 @@ export class BrandService {
     await this.prisma.brand.delete({
       where: { id },
     });
+
+    if (brand.logo_url) {
+      await this.assetsService.deleteAssetByUrl(brand.logo_url, {
+        types: [asset_type.IMAGE, asset_type.THUMBNAIL],
+      });
+    }
   }
 
   async getStats() {

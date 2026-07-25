@@ -17,6 +17,7 @@ import { GetGlobalProductStatsUseCase } from './use-cases/get-global-product-sta
 import { GetPopularProductsUseCase } from './use-cases/get-popular-products.use-case';
 import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
+import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
 import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
 import { UpdateProductUseCase } from './use-cases/update-product.use-case';
@@ -40,6 +41,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
     CreateProductUseCase,
     ListProductsUseCase,
     GetProductUseCase,
+    HardDeleteProductUseCase,
     UpdateProductUseCase,
     RemoveProductUseCase,
     GetProductStatsUseCase,
@@ -47,6 +49,10 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
     GetGlobalProductStatsUseCase,
     ExportProductsUseCase,
   ],
-  exports: [ProductService, GenerateProductSkuUseCase],
+  exports: [
+    ProductService,
+    GenerateProductSkuUseCase,
+    HardDeleteProductUseCase,
+  ],
 })
 export class ProductModule {}

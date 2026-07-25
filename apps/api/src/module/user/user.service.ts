@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { Prisma, User } from '@prisma/client';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { asset_type, Prisma, User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { AssetsService } from 'app/module/assets/assets.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -16,6 +17,7 @@ export class UsersService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly bcryptService: BcryptService,
+    private readonly assetsService: AssetsService,
   ) {}
 
   /**
@@ -136,9 +138,22 @@ export class UsersService {
    * @returns Deleted user
    */
   async delete(id: string): Promise<User> {
-    return this.prismaService.user.delete({
+    const user = await this.prismaService.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new NotFoundException(`User with ID "${id}" not found`);
+    }
+
+    const deletedUser = await this.prismaService.user.delete({
       where: { id },
     });
+
+    if (user.avatar_url) {
+      await this.assetsService.deleteAssetByUrl(user.avatar_url, {
+        types: [asset_type.IMAGE, asset_type.THUMBNAIL],
+      });
+    }
+
+    return deletedUser;
   }
 }
 export type UserWithCustomerTier = Prisma.UserGetPayload<{

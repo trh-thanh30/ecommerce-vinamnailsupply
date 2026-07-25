@@ -161,9 +161,9 @@ export class CategoryController {
   @Delete(':id')
   @Roles([user_role.ADMIN])
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a category (soft delete)' })
+  @ApiOperation({ summary: 'Permanently delete a category' })
   remove(@Param('id') id: string) {
-    return this.categoryService.remove(id);
+    return this.categoryService.hardRemove(id);
   }
 
   @Post('reorder')

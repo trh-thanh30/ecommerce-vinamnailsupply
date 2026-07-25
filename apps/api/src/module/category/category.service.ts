@@ -9,6 +9,7 @@ import { ExportCategoriesUseCase } from './use-cases/export-categories.use-case'
 import { GetCategoryStatsUseCase } from './use-cases/get-category-stats.use-case';
 import { GetCategoryTreeUseCase } from './use-cases/get-category-tree.use-case';
 import { GetCategoryUseCase } from './use-cases/get-category.use-case';
+import { HardDeleteCategoryUseCase } from './use-cases/hard-delete-category.use-case';
 import { ListCategoriesUseCase } from './use-cases/list-categories.use-case';
 import { RemoveCategoryUseCase } from './use-cases/remove-category.use-case';
 import { ReorderCategoriesUseCase } from './use-cases/reorder-categories.use-case';
@@ -23,6 +24,7 @@ export class CategoryService {
     private readonly getCategoryUseCase: GetCategoryUseCase,
     private readonly getCategoryTreeUseCase: GetCategoryTreeUseCase,
     private readonly getCategoryStatsUseCase: GetCategoryStatsUseCase,
+    private readonly hardDeleteCategoryUseCase: HardDeleteCategoryUseCase,
     private readonly updateCategoryUseCase: UpdateCategoryUseCase,
     private readonly removeCategoryUseCase: RemoveCategoryUseCase,
     private readonly reorderCategoriesUseCase: ReorderCategoriesUseCase,
@@ -63,6 +65,10 @@ export class CategoryService {
 
   remove(id: string): Promise<void> {
     return this.removeCategoryUseCase.execute(id);
+  }
+
+  hardRemove(id: string): Promise<void> {
+    return this.hardDeleteCategoryUseCase.execute(id);
   }
 
   reorder(orders: { id: string; sort_order: number }[]): Promise<void> {

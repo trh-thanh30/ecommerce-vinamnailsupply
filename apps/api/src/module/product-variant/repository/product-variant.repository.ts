@@ -109,6 +109,18 @@ export class ProductVariantRepository {
     });
   }
 
+  async hardDelete(id: string, client: DbClient = this.prisma) {
+    await client.cartItem.updateMany({
+      where: { variant_id: id },
+      data: { variant_id: null },
+    });
+    await client.orderItem.updateMany({
+      where: { variant_id: id },
+      data: { variant_id: null },
+    });
+    await client.productVariant.delete({ where: { id } });
+  }
+
   countOrderItems(variantId: string) {
     return this.prisma.orderItem.count({
       where: { variant_id: variantId },

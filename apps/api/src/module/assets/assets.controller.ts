@@ -12,15 +12,14 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { type User as UserEntity } from '@prisma/client';
-import { ListAssetsDto } from 'app/module/assets/dto/list-assets.dto';
+import { Public } from 'app/common/decorators/public.decorator';
 import { Roles } from 'app/common/decorators/roles.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import { JwtAuthGuard } from 'app/common/guards/jwt-auth.guard';
 import { RolesGuard } from 'app/common/guards/roles.guard';
-import { type Response } from 'express';
+import { ListAssetsDto } from 'app/module/assets/dto/list-assets.dto';
 import { AssetsService } from './assets.service';
 import { UploadAssetDto } from './dto/upload-asset.dto';
-import { Public } from 'app/common/decorators/public.decorator';
 
 @Controller('assets')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -71,6 +70,6 @@ export class AssetsController {
     @User() user: UserEntity,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.assetsService.deleteAsset(id, user);
+    return this.assetsService.hardDeleteAsset(id, user);
   }
 }

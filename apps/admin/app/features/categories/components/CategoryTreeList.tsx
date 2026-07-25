@@ -114,6 +114,7 @@ function CategoryTreeItem({ category, level }: CategoryTreeItemProps) {
               <>
                 Are you sure you want to delete &quot;<strong>{category.name}</strong>&quot;?
                 {hasChildren && ' All subcategories must be moved or deleted first.'}
+                {' This action cannot be undone.'}
               </>
             }
             trigger={

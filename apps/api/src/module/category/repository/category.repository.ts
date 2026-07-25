@@ -28,6 +28,10 @@ export class CategoryRepository {
     return client.category.update({ where: { id }, data });
   }
 
+  hardDelete(id: string, client: DbClient = this.prisma) {
+    return client.category.delete({ where: { id } });
+  }
+
   updateMany(
     where: Prisma.CategoryWhereInput,
     data: Prisma.CategoryUncheckedUpdateManyInput,
@@ -216,9 +220,21 @@ export class CategoryRepository {
     });
   }
 
+  countAllProducts(categoryId: string) {
+    return this.prisma.product.count({
+      where: { category_id: categoryId },
+    });
+  }
+
   countChildren(categoryId: string) {
     return this.prisma.category.count({
       where: { parent_id: categoryId, is_deleted: false },
+    });
+  }
+
+  countAllChildren(categoryId: string) {
+    return this.prisma.category.count({
+      where: { parent_id: categoryId },
     });
   }
 
