@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - develop
   workflow_dispatch:
 
 permissions:
@@ -17,6 +16,9 @@ concurrency:
 
 env:
   API_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-api
+  API_MIGRATION_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-api-migrate
+  API_PDF_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-api-pdf
+  API_WORKER_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-api-worker
   MAIN_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-main
   ADMIN_IMAGE: ${{ vars.DOCKER_USERNAME }}/ecommerce-admin
   DEPLOY_DIR: ~/ecommerce-production
@@ -45,28 +47,39 @@ jobs:
           filters: |
             api:
               - 'apps/api/**'
-              - 'packages/**'
+              - 'packages/shared/src/core.ts'
+              - 'packages/shared/src/constants/**'
+              - 'packages/shared/src/types/**'
+              - 'packages/shared/src/utils/**'
+              - 'packages/shared/package.json'
+              - 'packages/shared/tsconfig.json'
+              - 'packages/api-migrator/**'
+              - 'packages/api-pdf-renderer/**'
+              - 'packages/typescript-config/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'turbo.json'
-              - 'apps/api/Dockerfile'
             main:
               - 'apps/main/**'
-              - 'packages/**'
+              - 'packages/shared/**'
+              - 'packages/ui/**'
+              - 'packages/eslint-config/**'
+              - 'packages/typescript-config/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'turbo.json'
-              - 'apps/main/Dockerfile'
             admin:
               - 'apps/admin/**'
-              - 'packages/**'
+              - 'packages/shared/**'
+              - 'packages/ui/**'
+              - 'packages/eslint-config/**'
+              - 'packages/typescript-config/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'turbo.json'
-              - 'apps/admin/Dockerfile'
             deploy_config:
               - 'docker-compose.deploy.yml'
               - 'Makefile'
@@ -83,21 +96,77 @@ jobs:
             echo "value=false" >> "$GITHUB_OUTPUT"
           fi
 
-  build_api:
-    name: Build & Push API
+  build_api_images:
+    name: Build & Push API Images
     needs: detect_changes
     if: needs.detect_changes.outputs.should_deploy == 'true' && (github.event_name
       == 'workflow_dispatch' || needs.detect_changes.outputs.api == 'true')
-    uses: ./.github/workflows/docker-build.yml
-    with:
-      image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-api
-      image_tag: latest
-      dockerfile: apps/api/Dockerfile
-      target: runner
-      push: true
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          target: runner
+          push: true
+          tags: |
+            ${{ env.API_IMAGE }}:latest
+            ${{ env.API_IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha,scope=api-images
+
+      - name: Build and push API migrator
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          target: migrator
+          push: true
+          tags: |
+            ${{ env.API_MIGRATION_IMAGE }}:latest
+            ${{ env.API_MIGRATION_IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha,scope=api-images
+
+      - name: Build and push API worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          target: worker-runner
+          push: true
+          tags: |
+            ${{ env.API_WORKER_IMAGE }}:latest
+            ${{ env.API_WORKER_IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha,scope=api-images
+
+      - name: Build and push API PDF renderer
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          target: pdf-runner
+          push: true
+          tags: |
+            ${{ env.API_PDF_IMAGE }}:latest
+            ${{ env.API_PDF_IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha,scope=api-images
+          cache-to: type=gha,mode=max,scope=api-images
 
   build_main:
     name: Build & Push Storefront
@@ -147,13 +216,13 @@ jobs:
     name: Deploy to Production VPS
     needs:
       - detect_changes
-      - build_api
+      - build_api_images
       - build_main
       - build_admin
     if: |
       always() &&
       vars.ENABLE_PROD_DEPLOY == 'true' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') &&
+      github.ref == 'refs/heads/main' &&
       needs.detect_changes.outputs.should_deploy == 'true' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
@@ -236,19 +305,47 @@ jobs:
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
 
             export API_IMAGE=${{ env.API_IMAGE }}
+            export API_MIGRATION_IMAGE=${{ env.API_MIGRATION_IMAGE }}
+            export API_PDF_IMAGE=${{ env.API_PDF_IMAGE }}
+            export API_WORKER_IMAGE=${{ env.API_WORKER_IMAGE }}
             export MAIN_IMAGE=${{ env.MAIN_IMAGE }}
             export ADMIN_IMAGE=${{ env.ADMIN_IMAGE }}
-            export IMAGE_TAG=latest
 
             cd ${{ env.DEPLOY_DIR }}
+
+            API_IMAGE_TAG=latest
+            MAIN_IMAGE_TAG=latest
+            ADMIN_IMAGE_TAG=latest
+            if [ -f .deploy-image-tags ]; then
+              . ./.deploy-image-tags
+            fi
+
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ needs.detect_changes.outputs.api }}" = "true" ]; then
+              API_IMAGE_TAG=sha-${{ github.sha }}
+            fi
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ needs.detect_changes.outputs.main }}" = "true" ]; then
+              MAIN_IMAGE_TAG=sha-${{ github.sha }}
+            fi
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ needs.detect_changes.outputs.admin }}" = "true" ]; then
+              ADMIN_IMAGE_TAG=sha-${{ github.sha }}
+            fi
+
+            export API_IMAGE_TAG MAIN_IMAGE_TAG ADMIN_IMAGE_TAG
+            {
+              printf 'API_IMAGE_TAG=%s\n' "$API_IMAGE_TAG"
+              printf 'MAIN_IMAGE_TAG=%s\n' "$MAIN_IMAGE_TAG"
+              printf 'ADMIN_IMAGE_TAG=%s\n' "$ADMIN_IMAGE_TAG"
+            } > .deploy-image-tags.next
+
             make vps-deploy
+            mv .deploy-image-tags.next .deploy-image-tags
             make vps-prune
 
   notify_result:
     name: Notify Telegram - CD Result
     needs:
       - detect_changes
-      - build_api
+      - build_api_images
       - build_main
       - build_admin
       - deploy

@@ -93,6 +93,7 @@ require_env MINIO_PUBLIC_HOST
 
 log "Pulling production images"
 compose pull
+compose pull migration
 
 if [ ! -f .minio-storage-migration-complete ] && has_legacy_storage; then
   log "Migrating legacy filesystem storage to MinIO"
@@ -106,7 +107,7 @@ if [ ! -f .minio-storage-migration-complete ] && has_legacy_storage; then
 fi
 
 log "Running Prisma migrations before recreating application containers"
-compose run --rm --no-deps backend sh -lc 'DATABASE_URL="postgresql://$DB_USER:$DB_PASSWORD@db:5432/$DB_NAME?schema=${DB_SCHEMA:-public}" ./apps/api/node_modules/.bin/prisma --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma'
+compose run --rm migration
 
 log "Starting/recreating services"
 if ! compose up -d --remove-orphans; then
@@ -114,6 +115,7 @@ if ! compose up -d --remove-orphans; then
   compose ps || true
   compose logs --tail=120 minio || true
   compose logs --tail=120 minio-init || true
+  compose logs --tail=120 pdf-renderer || true
   exit 1
 fi
 
@@ -122,6 +124,7 @@ if ! wait_for_health; then
   log "Backend did not become healthy in ${HEALTH_TIMEOUT_SECONDS}s"
   compose ps
   compose logs --tail=120 backend
+  compose logs --tail=120 pdf-renderer
   exit 1
 fi
 

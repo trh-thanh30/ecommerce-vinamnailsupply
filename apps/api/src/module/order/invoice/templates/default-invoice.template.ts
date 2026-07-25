@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { resolveInvoiceNumber } from '@repo/shared';
+import { resolveInvoiceNumber } from '@repo/shared/core';
 import {
   escapeCss,
   escapeCssFont,

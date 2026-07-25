@@ -2,7 +2,7 @@ import { Prisma, order_status, tax_mode } from '@prisma/client';
 import {
   resolveInvoiceNumber,
   sanitizeInvoiceFilenameSegment,
-} from '@repo/shared';
+} from '@repo/shared/core';
 import {
   getInvoiceCustomerInfo,
   getInvoicePaymentSummary,

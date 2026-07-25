@@ -4,7 +4,7 @@ import {
   order_refund_summary_status,
   order_status,
 } from '@prisma/client';
-import { summarizePayments, type PaymentSummaryInput } from '@repo/shared';
+import { summarizePayments, type PaymentSummaryInput } from '@repo/shared/core';
 import { BadRequestError } from 'app/common/response';
 
 type ShippingAddressInput = Pick<

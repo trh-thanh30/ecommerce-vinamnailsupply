@@ -8,7 +8,7 @@ import {
   type InvoiceTemplateColorMap,
   type InvoiceTemplateKey,
   type InvoiceSetting,
-} from '@repo/shared';
+} from '@repo/shared/core';
 import { InvoiceRenderContext } from './invoice.types';
 
 export function getInvoiceCustomerInfo({

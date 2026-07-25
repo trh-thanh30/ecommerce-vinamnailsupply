@@ -3,7 +3,7 @@ import type { ConfigType } from '@nestjs/config';
 import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { stripeConfig } from 'app/config';
-import { PAYMENT_LINK_REGENERATE_COOLDOWN_MS } from '@repo/shared';
+import { PAYMENT_LINK_REGENERATE_COOLDOWN_MS } from '@repo/shared/core';
 import Stripe from 'stripe';
 import { OrderRepository } from '../repository/order.repository';
 

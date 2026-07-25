@@ -1,4 +1,4 @@
-import { summarizePayments } from '@repo/shared';
+import { summarizePayments } from '@repo/shared/core';
 
 describe('summarizePayments', () => {
   it('summarizes a fully paid mixed payment using penny-safe totals', () => {

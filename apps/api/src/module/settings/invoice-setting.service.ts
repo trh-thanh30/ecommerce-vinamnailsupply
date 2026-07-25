@@ -12,7 +12,7 @@ import {
   type InvoiceTemplateColorMap,
   type InvoiceTemplateKey,
   type InvoiceSetting as SharedInvoiceSetting,
-} from '@repo/shared';
+} from '@repo/shared/core';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { InvoiceTemplateRegistry } from 'app/module/order/invoice/invoice-template.registry';
 import type { InvoiceOrder } from 'app/module/order/invoice/invoice.types';

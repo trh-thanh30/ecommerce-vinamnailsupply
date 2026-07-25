@@ -1,18 +1,19 @@
+# syntax=docker/dockerfile:1.7
 # Optimized Dockerfile for NestJS Monorepo
 
-FROM node:22-alpine AS base
+FROM node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 # Install common system dependencies for Node.js on Alpine
 RUN apk add --no-cache libc6-compat openssl libstdc++ ca-certificates
 
 # Stage 3: Pruner - Prepare subsets of the monorepo
 FROM base AS pruner
-RUN npm install -g turbo
+RUN npm install -g turbo@2.8.10
 WORKDIR /app
 COPY . .
-RUN turbo prune --scope=@repo/api --docker
+RUN turbo prune @repo/api @repo/api-migrator @repo/api-pdf-renderer --docker
 
 # Stage 4: Builder - Install dependencies and build the app
 FROM base AS builder
@@ -24,45 +25,54 @@ COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 # Prisma postinstall reads the schema path from the root package.json config.
 COPY --from=pruner /app/out/full/apps/api/prisma ./apps/api/prisma
 
-# Install ALL dependencies (including devDependencies for building)
-RUN pnpm install --frozen-lockfile
+# Install ALL dependencies (including devDependencies for building). The cache
+# remains outside image layers and is reused by BuildKit/GitHub Actions.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile
 
 # Copy pruned source code
 COPY --from=pruner /app/out/full/ .
 
-# Build the application
-RUN pnpm run build --filter=@repo/api...
+# Build the API and its generated Tailwind stylesheet while build dependencies
+# are still available. Tailwind is not needed in the production runtime.
+RUN pnpm --filter @repo/shared run build \
+    && pnpm --filter @repo/api run tw:build \
+    && pnpm --filter @repo/api run build
 
-# Create a production-only deployable package for the API workspace.
-RUN pnpm --filter @repo/api deploy --prod /prod/api
+# Create independent production artifacts for the long-running API and the
+# one-shot migration tool.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm --filter @repo/api deploy --prod --no-optional --ignore-scripts /prod/api \
+    && pnpm --filter @repo/api-migrator deploy --prod --ignore-scripts /prod/migrator \
+    && pnpm --filter @repo/api-pdf-renderer deploy --prod --ignore-scripts /prod/pdf \
+    && mkdir -p /prod/migrator/apps/api \
+    && cp -R apps/api/prisma /prod/migrator/apps/api/prisma \
+    && cp apps/api/prisma.config.ts /prod/migrator/apps/api/prisma.config.ts
 
-# The root workspace still has older API dependencies, so pnpm deploy can leave
-# @prisma/client linked to the root version. Force the deployed API package to
-# use the version declared by apps/api/package.json.
-RUN set -eux; \
-    prisma_client_version="$(node -p "require('/prod/api/package.json').dependencies['@prisma/client'].replace(/^[~^]/, '')")"; \
-    prisma_client_dir="$(find /prod/api/node_modules/.pnpm -maxdepth 1 -type d -name "@prisma+client@${prisma_client_version}*" | head -n 1)"; \
-    test -n "$prisma_client_dir"; \
-    rm -f /prod/api/node_modules/@prisma/client; \
-    ln -s "../.pnpm/$(basename "$prisma_client_dir")/node_modules/@prisma/client" /prod/api/node_modules/@prisma/client; \
-    cd /prod/api; \
-    node node_modules/prisma/build/index.js generate
+# Generate Prisma Client in the lean runtime artifact with the CLI available in
+# the builder. The generated client remains available after the CLI is omitted.
+RUN cd /prod/api \
+    && node /app/apps/api/node_modules/prisma/build/index.js generate \
+      --config prisma.config.ts \
+      --schema prisma/schema.prisma
 
-# Stage 5: Runner - Final production image
-FROM base AS runner
+# Generate the client used by optional production seed commands in the
+# migration image.
+RUN cd /prod/migrator \
+    && node node_modules/prisma/build/index.js generate \
+      --config apps/api/prisma.config.ts \
+      --schema apps/api/prisma/schema.prisma
+
+# One-shot image used only by deployment jobs for schema migrations.
+FROM base AS migrator
 WORKDIR /app
+COPY --from=builder --chown=node:node /prod/migrator ./
+USER node
+CMD ["sh", "-lc", "node node_modules/prisma/build/index.js --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma"]
 
-# Chromium is required by puppeteer-core for HTML invoice PDF rendering.
-RUN apk add --no-cache \
-    chromium \
-    nss \
-    freetype \
-    harfbuzz \
-    ca-certificates \
-    ttf-freefont
-
-ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+# Shared production runtime for the API and background workers.
+FROM base AS runtime
+WORKDIR /app
 
 # Security: Don't run as root
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
@@ -74,10 +84,37 @@ COPY --from=builder --chown=nestjs:nodejs /prod/api ./apps/api
 # Prepare the local log directory. Production file storage is provided by MinIO.
 RUN mkdir -p logs && chown -R nestjs:nodejs logs
 
+# Background workers do not render invoice PDFs. Compose overrides the command
+# for each worker process.
+FROM runtime AS worker-runner
+USER nestjs
+CMD ["node", "apps/api/dist/workers/email/worker.main.js"]
+
+# The HTTP API delegates invoice rendering to the internal PDF service.
+FROM runtime AS runner
 USER nestjs
 EXPOSE 3000
-
 CMD ["node", "apps/api/dist/main"]
+
+# Chromium is isolated in a small internal PDF rendering service.
+FROM base AS pdf-runner
+WORKDIR /app
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
+
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+
+COPY --from=builder --chown=node:node /prod/pdf ./
+
+USER node
+EXPOSE 3001
+CMD ["node", "server.mjs"]
 
 # Stage 7: Development - For local dev with volumes
 FROM base AS development

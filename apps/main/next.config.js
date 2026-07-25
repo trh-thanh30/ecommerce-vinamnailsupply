@@ -15,6 +15,16 @@ const developmentImagePatterns =
         {
           protocol: 'http',
           hostname: 'localhost',
+          port: '9000',
+        },
+        {
+          protocol: 'http',
+          hostname: '127.0.0.1',
+          port: '9000',
+        },
+        {
+          protocol: 'http',
+          hostname: 'localhost',
           port: '3000',
         },
         {
@@ -55,7 +65,7 @@ const nextConfig = {
     ];
   },
   images: {
-    unoptimized: false,
+    unoptimized: process.env.NODE_ENV !== 'production',
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [

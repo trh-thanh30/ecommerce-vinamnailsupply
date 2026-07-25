@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ProductStats } from '@repo/shared';
+import { ProductStats } from '@repo/shared/core';
 
 export class ProductStatsDto implements ProductStats {
   @ApiProperty({ description: 'Number of views' })

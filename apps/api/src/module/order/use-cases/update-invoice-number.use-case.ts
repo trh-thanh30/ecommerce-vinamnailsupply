@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type User } from '@prisma/client';
-import { resolveInvoiceNumber } from '@repo/shared';
+import { resolveInvoiceNumber } from '@repo/shared/core';
 import {
   BadRequestError,
   ConflictError,
