@@ -671,9 +671,22 @@ export const SEO_KEYWORDS: string[] = [
 ];
 
 export function buildSeoMetadata(metadata: Metadata): Metadata {
+  const canonicalPath = (metadata.alternates?.canonical as string) || '/';
+  const canonicalUrl = absoluteUrl(canonicalPath);
+
   return {
     keywords: SEO_KEYWORDS,
     ...metadata,
+    alternates: {
+      canonical: canonicalPath,
+      languages: {
+        'en-GB': canonicalUrl,
+        en: canonicalUrl,
+        'x-default': canonicalUrl,
+        ...(metadata.alternates?.languages || {}),
+      },
+      ...metadata.alternates,
+    },
   };
 }
 
@@ -735,6 +748,31 @@ export function buildBreadcrumbJsonLd(items: { name: string; url: string }[]) {
       name: item.name,
       item: absoluteUrl(item.url),
     })),
+  };
+}
+
+export function buildItemListJsonLd(items: { name: string; url: string; image?: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: absoluteUrl(item.url),
+      image: item.image ? absoluteUrl(item.image) : undefined,
+    })),
+  };
+}
+
+export function buildBrandJsonLd(brand: Brand) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Brand',
+    name: brand.name,
+    url: absoluteUrl(`/brand/${brand.slug}`),
+    logo: brand.logo_url ? absoluteUrl(brand.logo_url) : SITE_LOGO_URL,
+    description: cleanSeoText(brand.description),
   };
 }
 

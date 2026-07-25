@@ -1,4 +1,5 @@
-import { buildSeoMetadata } from '@/app/seo';
+import JsonLd from '@/app/components/seo/JsonLd';
+import { buildBreadcrumbJsonLd, buildSeoMetadata } from '@/app/seo';
 import SearchView from '@/app/views/search/SearchView';
 import type { Metadata } from 'next';
 
@@ -15,5 +16,15 @@ export const metadata: Metadata = buildSeoMetadata({
 });
 
 export default function SearchPage() {
-  return <SearchView />;
+  const breadcrumbData = buildBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Search', url: '/search' },
+  ]);
+
+  return (
+    <>
+      <JsonLd data={breadcrumbData} />
+      <SearchView />
+    </>
+  );
 }

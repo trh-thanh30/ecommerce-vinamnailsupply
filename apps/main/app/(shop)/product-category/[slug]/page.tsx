@@ -1,4 +1,5 @@
-import { buildSeoMetadata, titleFromSlug } from '@/app/seo';
+import JsonLd from '@/app/components/seo/JsonLd';
+import { buildBreadcrumbJsonLd, buildSeoMetadata, titleFromSlug } from '@/app/seo';
 import { CategoryView } from '@/app/views';
 import type { Metadata } from 'next';
 
@@ -21,6 +22,18 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 
 export default async function Page({ params }: CategoryPageProps) {
   const { slug } = await params;
+  const title = titleFromSlug(slug);
 
-  return <CategoryView slug={slug} />;
+  const breadcrumbData = buildBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Product Categories', url: '/product-category' },
+    { name: title, url: `/product-category/${slug}` },
+  ]);
+
+  return (
+    <>
+      <JsonLd data={breadcrumbData} />
+      <CategoryView slug={slug} />
+    </>
+  );
 }

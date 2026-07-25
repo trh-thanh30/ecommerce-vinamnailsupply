@@ -1,4 +1,5 @@
-import { buildSeoMetadata, titleFromSlug } from '@/app/seo';
+import JsonLd from '@/app/components/seo/JsonLd';
+import { buildBreadcrumbJsonLd, buildSeoMetadata, titleFromSlug } from '@/app/seo';
 import { SubCategoryView } from '@/app/views';
 import type { Metadata } from 'next';
 
@@ -20,6 +21,22 @@ export async function generateMetadata({ params }: SubCategoryPageProps): Promis
   });
 }
 
-export default function Page() {
-  return <SubCategoryView />;
+export default async function Page({ params }: SubCategoryPageProps) {
+  const { slug, subslug } = await params;
+  const categoryTitle = titleFromSlug(slug);
+  const subCategoryTitle = titleFromSlug(subslug);
+
+  const breadcrumbData = buildBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Product Categories', url: '/product-category' },
+    { name: categoryTitle, url: `/product-category/${slug}` },
+    { name: subCategoryTitle, url: `/product-category/${slug}/${subslug}` },
+  ]);
+
+  return (
+    <>
+      <JsonLd data={breadcrumbData} />
+      <SubCategoryView />
+    </>
+  );
 }

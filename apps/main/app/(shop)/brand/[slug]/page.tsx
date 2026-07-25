@@ -1,5 +1,12 @@
 import { brandApi } from '@/app/api/brand.api';
-import { buildBrandMetadata, buildSeoMetadata, titleFromSlug } from '@/app/seo';
+import JsonLd from '@/app/components/seo/JsonLd';
+import {
+  buildBrandJsonLd,
+  buildBrandMetadata,
+  buildBreadcrumbJsonLd,
+  buildSeoMetadata,
+  titleFromSlug,
+} from '@/app/seo';
 import { BrandView } from '@/app/views';
 import type { Metadata } from 'next';
 
@@ -28,6 +35,31 @@ export async function generateMetadata({ params }: BrandPageProps): Promise<Meta
 
 export default async function Page({ params }: BrandPageProps) {
   const { slug } = await params;
+  let structuredData: unknown = null;
+  const brandTitle = titleFromSlug(slug);
 
-  return <BrandView slug={slug} />;
+  try {
+    const brand = await brandApi.getBrandBySlug(slug);
+    structuredData = [
+      buildBrandJsonLd(brand),
+      buildBreadcrumbJsonLd([
+        { name: 'Home', url: '/' },
+        { name: 'Brands', url: '/brands' },
+        { name: brand.name, url: `/brand/${brand.slug}` },
+      ]),
+    ];
+  } catch {
+    structuredData = buildBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'Brands', url: '/brands' },
+      { name: brandTitle, url: `/brand/${slug}` },
+    ]);
+  }
+
+  return (
+    <>
+      <JsonLd data={structuredData as Record<string, unknown>[]} />
+      <BrandView slug={slug} />
+    </>
+  );
 }
