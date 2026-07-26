@@ -1,8 +1,9 @@
 import { forwardRef, Module } from '@nestjs/common';
-import { ExcelTemplateModule } from 'common/excel-template/excel-template.module';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { RedisModule } from 'app/database/redis/redis.module';
 import { TagModule } from 'app/module/tag/tag.module';
 import { TaxCategoryModule } from 'app/module/tax-category/tax-category.module';
+import { ExcelTemplateModule } from 'common/excel-template/excel-template.module';
 import { AssetsModule } from '../assets/assets.module';
 import { CategoryModule } from '../category/category.module';
 import { InventoryModule } from '../inventory/inventory.module';
@@ -19,8 +20,8 @@ import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
-import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
 import { RecordProductViewUseCase } from './use-cases/record-product-view.use-case';
+import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
 import { UpdateProductUseCase } from './use-cases/update-product.use-case';
 
 @Module({
@@ -29,6 +30,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
     AssetsModule,
     CategoryModule,
     TagModule,
+    RedisModule,
     TaxCategoryModule,
     InventoryModule,
     forwardRef(() => ProductVariantModule),
