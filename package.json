@@ -38,6 +38,8 @@
     "test:be:debug": "pnpm --filter @repo/api run test:debug",
     "test:all": "turbo run test",
     "notify:telegram": "pnpm --filter @repo/telegram notify",
+    "dns-aid:publish": "node scripts/publish-dns-aid.mjs",
+    "dns-aid:verify": "node scripts/publish-dns-aid.mjs --verify-only",
     "------ Benchmark ------": "---",
     "benchmark:smoke": "k6 run benchmarks/k6/smoke-test.js",
     "benchmark:load": "k6 run --env VUS=100 benchmarks/k6/load-test.js",

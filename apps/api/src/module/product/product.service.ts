@@ -16,6 +16,7 @@ import {
   ProductRequestUser,
 } from './use-cases/product-business-rules';
 import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
+import { RecordProductViewUseCase } from './use-cases/record-product-view.use-case';
 import { UpdateProductUseCase } from './use-cases/update-product.use-case';
 
 @Injectable()
@@ -32,6 +33,7 @@ export class ProductService {
     private readonly getPopularProductsUseCase: GetPopularProductsUseCase,
     private readonly getGlobalProductStatsUseCase: GetGlobalProductStatsUseCase,
     private readonly exportProductsUseCase: ExportProductsUseCase,
+    private readonly recordProductViewUseCase: RecordProductViewUseCase,
   ) {}
 
   create(
@@ -95,8 +97,8 @@ export class ProductService {
     return this.getPopularProductsUseCase.execute();
   }
 
-  async incrementViewCount(id: string): Promise<void> {
-    await this.productRepository.incrementViewCount(id);
+  recordView(id: string, visitorId: string) {
+    return this.recordProductViewUseCase.execute(id, visitorId);
   }
 
   getProductStats(id: string): Promise<any> {

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
@@ -11,6 +11,7 @@ import RelatedProducts from '@/app/(shop)/product-category/components/RelatedPro
 import StickyAddToBasket from '@/app/(shop)/product-category/components/StickyAddToBasket';
 import ReviewList from '@/app/components/reviews/ReviewList';
 import { useProductBySlug } from '@/app/hooks/useProduct';
+import { productApi } from '@/app/api/product.api';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
 
@@ -30,6 +31,7 @@ export default function ProductDetailView() {
       }
     | undefined
   >();
+  const trackedProductId = useRef<string | null>(null);
 
   const {
     data: product,
@@ -38,6 +40,17 @@ export default function ProductDetailView() {
   } = useProductBySlug(slug, {
     includeDiscount: true,
   });
+
+  useEffect(() => {
+    if (!product?.id || trackedProductId.current === product.id) {
+      return;
+    }
+
+    trackedProductId.current = product.id;
+    void productApi.recordProductView(product.id).catch(() => {
+      trackedProductId.current = null;
+    });
+  }, [product?.id]);
 
   if (isLoading) {
     return <ProductDetailSkeleton />;

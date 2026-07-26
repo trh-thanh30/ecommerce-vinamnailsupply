@@ -20,6 +20,7 @@ import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
 import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
+import { RecordProductViewUseCase } from './use-cases/record-product-view.use-case';
 import { UpdateProductUseCase } from './use-cases/update-product.use-case';
 
 @Module({
@@ -48,6 +49,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
     GetPopularProductsUseCase,
     GetGlobalProductStatsUseCase,
     ExportProductsUseCase,
+    RecordProductViewUseCase,
   ],
   exports: [
     ProductService,

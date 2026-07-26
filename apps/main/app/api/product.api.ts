@@ -31,6 +31,17 @@ export const productApi = {
     }
     return response.data.data;
   },
+
+  /**
+   * Record one deduplicated browser view for a product.
+   */
+  recordProductView: async (productId: string) => {
+    const response = await http.post<ApiResponse<{ counted: boolean; view_count?: number }>>(
+      `/products/${productId}/views`,
+    );
+    return response.data.data;
+  },
+
   /**
    * Fetch popular product and category names as search suggestions
    */

@@ -30,6 +30,7 @@ import {
   type User,
 } from '@prisma/client';
 import { CurrentCustomer } from 'common/decorators/customer.decorator';
+import { GuestId } from 'common/decorators/guest.decorator';
 import {
   FilterParse,
   type FilterParseResult,
@@ -39,6 +40,7 @@ import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
 import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
+import { BadRequestError } from 'common/response';
 import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { z } from 'zod';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -207,13 +209,11 @@ export class ProductController {
     @CurrentCustomer() customer?: Customer,
   ) {
     const pricingUser = resolveProductPricingUser(user, customer);
-    const product = await this.productService.findOne(
+    return this.productService.findOne(
       id,
       pricingUser,
       discount === 'true' || includeDiscount === 'true',
     );
-    await this.productService.incrementViewCount(id);
-    return product;
   }
 
   @Get(':id/stats')
@@ -235,13 +235,33 @@ export class ProductController {
     @CurrentCustomer() customer?: Customer,
   ) {
     const pricingUser = resolveProductPricingUser(user, customer);
-    const product = await this.productService.findBySlug(
+    return this.productService.findBySlug(
       slug,
       pricingUser,
       discount === 'true' || includeDiscount === 'true',
     );
-    await this.productService.incrementViewCount(product.id);
-    return product;
+  }
+
+  @Post(':id/views')
+  @OptionalAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Record a product view' })
+  recordView(
+    @Param('id') id: string,
+    @CurrentUser() user?: User,
+    @GuestId() guestId?: string,
+  ) {
+    const visitorId = user?.id
+      ? `user:${user.id}`
+      : guestId
+        ? `guest:${guestId}`
+        : null;
+
+    if (!visitorId) {
+      throw new BadRequestError('Viewer identity is required');
+    }
+
+    return this.productService.recordView(id, visitorId);
   }
 
   @Patch(':id')
