@@ -54,6 +54,20 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/',
+        headers: [
+          {
+            key: 'Link',
+            value:
+              '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json", </docs/api>; rel="service-doc"; type="text/html", </.well-known/agent-skills/index.json>; rel="service-meta"; type="application/json", </>; rel="alternate"; type="text/markdown"',
+          },
+          {
+            key: 'Vary',
+            value: 'Accept',
+          },
+        ],
+      },
+      {
         source: '/:path*\\.(jpg|jpeg|png|webp|avif|svg|ico)',
         headers: [
           {

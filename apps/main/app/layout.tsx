@@ -3,6 +3,7 @@ import { Poppins } from 'next/font/google';
 import Script from 'next/script';
 import { Suspense } from 'react';
 import Analytics from './analytics';
+import WebMcpProvider from './components/agent/WebMcpProvider';
 import JsonLd from './components/seo/JsonLd';
 import GAListener from './ga-listener';
 import './globals.css';
@@ -95,6 +96,7 @@ export default function RootLayout({
       </head>
 
       <body className={`${poppins.variable} font-poppins bg-white min-h-screen flex flex-col`}>
+        <WebMcpProvider />
         <JsonLd data={[buildOrganizationJsonLd(), buildWebsiteJsonLd()]} />
         <Analytics />
         <Suspense fallback={null}>
