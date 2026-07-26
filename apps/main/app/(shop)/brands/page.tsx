@@ -11,7 +11,6 @@ export const metadata: Metadata = buildSeoMetadata({
     canonical: '/brands',
   },
 });
-
 export default function Page() {
   const breadcrumbData = buildBreadcrumbJsonLd([
     { name: 'Home', url: '/' },

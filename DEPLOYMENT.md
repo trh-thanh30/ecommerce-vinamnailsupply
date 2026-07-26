@@ -1,57 +1,118 @@
-# Deployment
+# Triển khai production
 
-## Muc tieu
+Tài liệu này mô tả đúng quy trình CD production hiện tại của dự án
+`ecommerce-base`.
 
-Flow deploy hien tai cua repo:
+## 1. Tổng quan
 
-1. GitHub Actions build image
-2. Push image len Docker Hub
-3. GitHub Actions SSH vao VPS
-4. Ghi `.env`, Compose, Makefile va cac deploy/migration script len VPS
-5. VPS chay `make vps-deploy`
-6. VPS `docker compose pull`
-7. VPS `docker compose up -d`
-8. VPS chay `prisma migrate deploy`
+Workflow production nằm tại
+[`.github/workflows/cd-production.yml`](.github/workflows/cd-production.yml).
 
-Repo hien khong co staging rieng. Workflow dang cho phep deploy tu `main` va `develop`, nen can can nhac ky truoc khi de `develop` deploy vao production VPS.
+Luồng triển khai hiện tại:
 
-## Docker Hub repositories
+1. Workflow phát hiện nhóm mã nguồn thay đổi.
+2. GitHub Actions chỉ build các image cần thiết.
+3. Image được đẩy lên Docker Hub với tag `latest` và `sha-<commit-sha>`.
+4. GitHub Actions kết nối VPS bằng SSH.
+5. Workflow ghi file `.env`, Compose, Makefile và script triển khai lên VPS.
+6. VPS chạy `make vps-deploy`.
+7. Prisma migration chạy trước khi các container ứng dụng được cập nhật.
+8. Docker Compose khởi động hoặc cập nhật các service.
+9. Script chờ API vượt qua health check.
+10. Các image không còn được tham chiếu sẽ được dọn bằng `docker image prune -f`.
 
-Ban can tao 3 repository tren Docker Hub:
+Repo chưa có môi trường staging riêng. Workflow nhận sự kiện từ cả `main` và
+`develop`; khi `ENABLE_PROD_DEPLOY=true`, hai nhánh này đều có thể deploy lên
+cùng VPS production.
 
-1. `your-dockerhub-user/ecommerce-api`
-2. `your-dockerhub-user/ecommerce-main`
-3. `your-dockerhub-user/ecommerce-admin`
+## 2. Docker Compose project
 
-Trang tao repo:
-
-`https://hub.docker.com/repositories/<your-dockerhub-user>`
-
-Workflow su dung cac image:
+Stack đang chạy trên VPS có thông tin:
 
 ```text
-<docker-username>/ecommerce-api:latest
-<docker-username>/ecommerce-main:latest
-<docker-username>/ecommerce-admin:latest
+NAME                   STATUS        CONFIG FILES
+ecommerce-production   running(13)   /root/ecommerce-production/docker-compose.deploy.yml
 ```
 
-## GitHub configuration
+Docker Compose hiện suy ra tên project `ecommerce-production` từ tên thư mục
+`/root/ecommerce-production`.
 
-### Secrets
+Để tên project không thay đổi nếu sau này đổi thư mục hoặc cách gọi Compose,
+file môi trường production nên khai báo:
 
-Can dat cac secret sau trong GitHub repository:
+```env
+COMPOSE_PROJECT_NAME=ecommerce-production
+```
 
-1. `DOCKER_USERNAME`
-2. `DOCKERHUB_TOKEN`
-3. `PROD_SSH_HOST`
-4. `PROD_SSH_USER`
-5. `PROD_SSH_PRIVATE_KEY`
-6. `PROD_SSH_PORT`
-7. `ENV_FILE_PRODUCTION`
+Giá trị phải giữ nguyên là `ecommerce-production`. Không đổi sang tên khác khi
+stack đang chạy vì Compose sẽ xem đó là project mới và có thể tạo network,
+volume hoặc container mới.
 
-Luu y:
+Workflow ghi nội dung secret `ENV_FILE_PRODUCTION` đè lên file
+`/root/ecommerce-production/.env` ở mỗi lần deploy. Vì vậy, hãy thêm
+`COMPOSE_PROJECT_NAME` vào file production nguồn rồi cập nhật lại secret này.
 
-1. `PROD_SSH_PRIVATE_KEY` phai la private key dang:
+Có thể kiểm tra project hiện tại bằng:
+
+```bash
+docker compose ls
+
+docker inspect ecommerce-api \
+  --format '{{ index .Config.Labels "com.docker.compose.project" }}'
+```
+
+Kết quả mong đợi:
+
+```text
+ecommerce-production
+```
+
+Project name dùng để nhóm container, default network và named volume. Docker
+images vẫn nằm chung trong image store của Docker daemon; chúng không được lưu
+trong một thư mục riêng theo project.
+
+## 3. Docker images
+
+Workflow hiện build sáu Docker Hub image:
+
+1. `<docker-username>/ecommerce-api`
+2. `<docker-username>/ecommerce-api-migrate`
+3. `<docker-username>/ecommerce-api-pdf`
+4. `<docker-username>/ecommerce-api-worker`
+5. `<docker-username>/ecommerce-main`
+6. `<docker-username>/ecommerce-admin`
+
+Mỗi image được đẩy với hai loại tag:
+
+```text
+latest
+sha-<commit-sha>
+```
+
+File `.deploy-image-tags` trên VPS ghi lại tag đang dùng của API, storefront và
+admin. Khi chỉ một nhóm mã nguồn thay đổi, workflow giữ nguyên tag đã deploy
+của các nhóm còn lại.
+
+Trước lần deploy đầu tiên, cần tạo đủ sáu repository trên Docker Hub hoặc bảo
+đảm tài khoản/token có quyền tự tạo và push repository tương ứng.
+
+## 4. Cấu hình GitHub
+
+### Secrets bắt buộc
+
+Cấu hình tại **GitHub repository → Settings → Secrets and variables → Actions**:
+
+| Secret                 | Mục đích                                    |
+| ---------------------- | ------------------------------------------- |
+| `DOCKER_USERNAME`      | Tài khoản đăng nhập Docker Hub              |
+| `DOCKERHUB_TOKEN`      | Docker Hub Personal Access Token            |
+| `PROD_SSH_HOST`        | IP hoặc hostname của VPS                    |
+| `PROD_SSH_USER`        | Người dùng SSH; hiện thường là `root`       |
+| `PROD_SSH_PRIVATE_KEY` | Private key dùng cho GitHub Actions         |
+| `PROD_SSH_PORT`        | Cổng SSH; nếu bỏ trống sẽ dùng `22`         |
+| `ENV_FILE_PRODUCTION`  | Toàn bộ nội dung file môi trường production |
+
+Private key phải giữ nguyên đầy đủ định dạng:
 
 ```text
 -----BEGIN OPENSSH PRIVATE KEY-----
@@ -59,55 +120,81 @@ Luu y:
 -----END OPENSSH PRIVATE KEY-----
 ```
 
-2. `ENV_FILE_PRODUCTION` la toan bo noi dung file env production, nhung khi deploy len VPS se duoc ghi thanh file `.env`.
-3. `DOCKERHUB_TOKEN` nen la Docker Hub Personal Access Token, khong dung password account.
+Nên dùng Docker Hub access token, không dùng mật khẩu tài khoản.
 
-### Variables
+### Secrets Telegram tùy chọn
 
-Can dat cac variable sau:
+| Secret                          | Mục đích                            |
+| ------------------------------- | ----------------------------------- |
+| `CI_TELEGRAM_BOT_TOKEN`         | Token bot gửi kết quả CD            |
+| `CI_TELEGRAM_CHAT_ID`           | Chat hoặc group nhận thông báo      |
+| `CI_TELEGRAM_MESSAGE_THREAD_ID` | Topic ID nếu group dùng forum topic |
 
-1. `DOCKER_USERNAME`
-2. `PRODUCTION_NEXT_PUBLIC_API_URL`
-3. `PRODUCTION_NEXT_PUBLIC_SITE_URL`
-4. `PRODUCTION_ASSET_HOST`
-5. `PRODUCTION_STRIPE_PUBLIC_KEY`
-6. `PRODUCTION_URL`
-7. `ENABLE_PROD_DEPLOY`
+Nếu không cấu hình Telegram, bước thông báo không được ảnh hưởng đến dữ liệu
+ứng dụng nhưng cần kiểm tra hành vi của action thông báo trước khi bỏ trống.
 
-Vi du:
+### Repository variables
+
+Các variable dùng trực tiếp trong workflow:
+
+| Variable                                  | Mục đích                                   |
+| ----------------------------------------- | ------------------------------------------ |
+| `DOCKER_USERNAME`                         | Namespace của các Docker image             |
+| `ENABLE_PROD_DEPLOY`                      | Phải là `true` để cho phép deploy lên VPS  |
+| `PRODUCTION_URL`                          | URL hiển thị trong GitHub Environment      |
+| `PRODUCTION_NEXT_PUBLIC_API_URL`          | Public API URL được build vào frontend     |
+| `PRODUCTION_NEXT_PUBLIC_SITE_URL`         | URL storefront                             |
+| `PRODUCTION_NEXT_PUBLIC_STOREFRONT_URL`   | Storefront URL dùng trong admin            |
+| `PRODUCTION_ASSET_HOST`                   | Host public của asset/MinIO                |
+| `PRODUCTION_STRIPE_PUBLIC_KEY`            | Stripe publishable key                     |
+| `NEXT_PUBLIC_PAYMENT_DISABLED`            | Bật/tắt thanh toán ở frontend              |
+| `PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_MAIN`  | Sentry DSN của storefront                  |
+| `PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_ADMIN` | Sentry DSN của admin                       |
+| `PRODUCTION_NEXT_PUBLIC_GA_ID`            | Google Analytics ID                        |
+| `CI_TELEGRAM_MODE`                        | Chế độ thông báo Telegram, mặc định `text` |
+
+`DOCKER_USERNAME` hiện được dùng ở cả Secrets và Variables. Hai giá trị phải
+trùng nhau.
+
+Ví dụ các variable tối thiểu:
 
 ```text
 DOCKER_USERNAME=your-dockerhub-user
-PRODUCTION_NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
-PRODUCTION_NEXT_PUBLIC_SITE_URL=https://shop.example.com
-PRODUCTION_ASSET_HOST=assets.example.com
-PRODUCTION_STRIPE_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxxx
-PRODUCTION_URL=https://shop.example.com
 ENABLE_PROD_DEPLOY=true
+PRODUCTION_URL=https://example.com
+PRODUCTION_NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
+PRODUCTION_NEXT_PUBLIC_SITE_URL=https://example.com
+PRODUCTION_NEXT_PUBLIC_STOREFRONT_URL=https://example.com
+PRODUCTION_ASSET_HOST=assets.example.com
+PRODUCTION_STRIPE_PUBLIC_KEY=pk_live_xxxxxxxxx
+NEXT_PUBLIC_PAYMENT_DISABLED=false
 ```
 
-## VPS preparation
+## 5. Chuẩn bị VPS
 
-Tren VPS, can co:
+VPS cần có:
 
-1. Ubuntu LTS
-2. Docker
-3. Docker Compose plugin
-4. `make`
-5. SSH access
-6. Port mo cho reverse proxy hoac app
+1. Ubuntu LTS hoặc hệ điều hành Linux tương thích.
+2. Docker Engine.
+3. Docker Compose plugin.
+4. `make`.
+5. `curl` hoặc `wget` cho health check.
+6. Quyền SSH bằng key.
+7. Traefik global đang hoạt động.
 
-Vi du cai dependency tren Ubuntu:
+Cài các thành phần cơ bản trên Ubuntu:
 
 ```bash
-apt update && apt upgrade -y
+apt update
 apt install -y ca-certificates curl gnupg ufw git make
 curl -fsSL https://get.docker.com | sh
+
 docker --version
 docker compose version
+make --version
 ```
 
-Neu dung firewall:
+Nếu dùng UFW:
 
 ```bash
 ufw allow OpenSSH
@@ -116,211 +203,147 @@ ufw allow 443
 ufw enable
 ```
 
-## SSH setup cho GitHub Actions
+Database, Redis, MinIO Console, Grafana và API health port chỉ bind vào
+`127.0.0.1` hoặc không publish ra host. Không cần mở các cổng này ra Internet.
 
-GitHub Actions can SSH key hop le de vao VPS.
+## 6. Thiết lập SSH cho GitHub Actions
 
-Flow dung:
-
-1. Tao key tren may local:
+Tạo key riêng cho deployment trên máy quản trị:
 
 ```bash
 ssh-keygen -t ed25519 -C "github-actions-deploy"
 ```
 
-2. Lay public key:
-
-```bash
-cat ~/.ssh/id_ed25519.pub
-```
-
-3. Add public key vao VPS, vi du voi `root`:
+Thêm public key vào VPS:
 
 ```bash
 mkdir -p /root/.ssh
 chmod 700 /root/.ssh
-printf '%s\n' 'ssh-ed25519 AAAA... github-actions-deploy' >> /root/.ssh/authorized_keys
+printf '%s\n' 'ssh-ed25519 AAAA... github-actions-deploy' \
+  >> /root/.ssh/authorized_keys
 chmod 600 /root/.ssh/authorized_keys
 ```
 
-4. Test tu local:
+Kiểm tra từ máy quản trị:
 
 ```bash
 ssh -i ~/.ssh/id_ed25519 root@<vps-ip>
 ```
 
-Neu lenh nay con hoi root password, nghia la SSH key auth chua dung.
+Nếu lệnh vẫn hỏi mật khẩu của `root`, cần sửa SSH key authentication trước khi
+chạy workflow.
 
-## Production env file
+## 7. File môi trường production
 
-Tren local, tao file env production dua theo:
+Dùng [`.env.example`](.env.example) làm mẫu và tạo file production ở máy quản
+trị. Không commit secret thật vào Git.
 
-[.env.example](/home/trh_thanh30/Documents/ecommerce-base/.env.example)
+Phần đầu file nên có:
 
-Luu y:
-
-1. Noi dung file nay duoc copy vao GitHub secret `ENV_FILE_PRODUCTION`
-2. Tren VPS, workflow se ghi noi dung do thanh `~/ecommerce-production/.env`
-3. `DB_HOST=db` va `REDIS_HOST=redis` khi chay trong [docker-compose.deploy.yml](/home/trh_thanh30/Documents/ecommerce-base/docker-compose.deploy.yml)
-4. `NEXT_PUBLIC_API_URL` phai la public URL cua API
-5. `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` la publishable key, khong phai secret key
-6. Production admin/API cung site nen cookie nen dat:
-   `COOKIE_DOMAIN=.vinamnailsupply.co.uk`, `COOKIE_SECURE=true`,
-   `COOKIE_SAME_SITE=lax`, `COOKIE_PARTITIONED=false`
-7. `TRAEFIK_CONTAINER_NAME`, `TRAEFIK_DOCKER_NETWORK`,
-   `TRAEFIK_HTTPS_ENTRYPOINT`, va `TRAEFIK_CERT_RESOLVER` phai khop voi
-   Traefik global.
-8. Dat `STOREFRONT_HOST`, `STOREFRONT_WWW_HOST`, `API_HOST`,
-   `ADMIN_HOST`, va `MINIO_PUBLIC_HOST` dung voi DNS production.
-
-## Docker compose deploy
-
-File deploy:
-
-[docker-compose.deploy.yml](/home/trh_thanh30/Documents/ecommerce-base/docker-compose.deploy.yml)
-
-Compose nay khong tao Traefik rieng. Cac service public duoc dat sau Traefik
-global dang chay tren VPS:
-
-1. `backend -> internal 3000` (`127.0.0.1:3000` chi dung cho health check tren VPS)
-2. `storefront -> internal 3000`
-3. `admin -> internal 3000`
-4. `minio -> internal 9000`
-
-Postgres, Redis, workers, Loki, Promtail va cac app port khong duoc
-publish truc tiep ra Internet. Docker labels cua tung service cung cap:
-
-1. host routing cho storefront, API, admin va MinIO
-2. TLS qua certificate resolver cua Traefik global
-3. redirect `www` ve canonical storefront host
-4. response compression
-5. HSTS, `nosniff`, va referrer policy headers
-
-Redirect HTTP sang HTTPS va viec cap/gia han certificate thuoc Traefik global,
-khong thuoc lifecycle cua project ecommerce.
-
-Production bat buoc dung MinIO cho public, private va temporary storage.
-Compose ep `STORAGE_DRIVER=minio`; backend va workers khong mount `./storage`.
-Raw Excel cua product/category import duoc luu trong `MINIO_BUCKET_TEMP`.
-
-## Make commands
-
-Repo hien dung chung [Makefile](/home/trh_thanh30/Documents/ecommerce-base/Makefile) cho local va VPS.
-
-### Local / generic deploy targets
-
-Co the dung voi env file tuy chon:
-
-```bash
-make prod-pull DEPLOY_ENV_FILE=.env.production
-make prod-up DEPLOY_ENV_FILE=.env.production
-make prod-migrate DEPLOY_ENV_FILE=.env.production
-make prod-seed DEPLOY_ENV_FILE=.env.production
-make prod-logs DEPLOY_ENV_FILE=.env.production SERVICE=backend
+```env
+NODE_ENV=production
+TZ=Asia/Ho_Chi_Minh
+COMPOSE_PROJECT_NAME=ecommerce-production
 ```
 
-### VPS targets
+Các nhóm biến quan trọng:
 
-Tren VPS, workflow ghi runtime env thanh `.env`, vi vay dung nhom lenh `vps-*`:
+- Database: `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SCHEMA`.
+- Redis: `REDIS_PASSWORD`.
+- MinIO: root credentials, access credentials, bucket names và public host.
+- Routing: storefront, API, admin và asset host.
+- Traefik: container name, network, HTTPS entrypoint và certificate resolver.
+- Auth: JWT secrets, invoice token secret và cookie settings.
+- Email, Stripe, Sentry và các tích hợp production khác.
+- Grafana, log rotation và backup nếu các tính năng này được sử dụng.
 
-```bash
-make vps-deploy
-make vps-seed
-make vps-health
-make vps-logs SERVICE=backend
-make vps-shell SERVICE=backend
+Khi chạy trong Compose, API và worker dùng hostname nội bộ:
+
+```env
+DB_HOST=db
+DB_PORT=5432
+REDIS_HOST=redis
+REDIS_PORT=6379
 ```
 
-Y nghia:
+Compose tự thiết lập lại các giá trị kết nối quan trọng cho container. Không
+dùng IP container vì IP có thể thay đổi khi recreate.
 
-1. `make vps-deploy` = safe deploy flow: `pull + local-to-MinIO migration + database migration + up -d + wait /health/live`
-2. `make vps-seed` = seed data vao database dang chay tren VPS
-3. `make vps-health` = xem nhanh logs cua `backend`, `storefront`, `admin`
+Production nên cấu hình cookie:
 
-Safe deploy khong stop stack truoc khi deploy. Migration chay truoc khi recreate app containers de tranh app moi boot tren schema cu. Sau `up -d`, script se poll `http://127.0.0.1:3000/health/live`; neu health fail thi in logs backend va fail deploy.
-
-Neu VPS con file trong `storage/public`, `storage/private`, `storage/temp`,
-`storage/imports` hoac `storage/category-imports`, lan deploy dau se mirror chung
-vao cac MinIO bucket va tao marker `.minio-storage-migration-complete`.
-Chi archive/xoa thu muc `storage` sau khi da kiem tra object tren MinIO.
-
-Luu y: voi Docker Compose single backend, van co the co mot khoang reconnect rat ngan khi container backend bi recreate. De gan nhu zero downtime tuyet doi can blue-green hoac scale nhieu backend replica qua reverse proxy.
-
-## GitHub Actions production flow
-
-Workflow:
-
-[.github/workflows/cd-production.yml](/home/trh_thanh30/Documents/ecommerce-base/.github/workflows/cd-production.yml)
-
-No se:
-
-1. detect service nao thay doi
-2. build va push image can thiet
-3. deploy khi:
-   `ENABLE_PROD_DEPLOY=true`
-4. branch deploy duoc phep hien tai la:
-   `main` hoac `develop`
-5. `checkout` repo trong runner
-6. doc `docker-compose.deploy.yml` va `Makefile` tu repo
-7. SSH vao VPS
-8. ghi `.env`, `docker-compose.deploy.yml`, `Makefile` len VPS
-9. chay:
-
-```bash
-make vps-deploy
-make vps-prune
+```env
+COOKIE_DOMAIN=.example.com
+COOKIE_SECURE=true
+COOKIE_HTTP_ONLY=true
+COOKIE_SAME_SITE=lax
+COOKIE_PARTITIONED=false
+COOKIE_PATH=/
 ```
 
-Luu y:
+Routing và Traefik:
 
-1. Workflow khong con `curl` file tu `raw.githubusercontent.com`
-2. Cach nay phu hop hon cho repo private
+```env
+TRAEFIK_CONTAINER_NAME=traefik-xivy-traefik-1
+TRAEFIK_DOCKER_NETWORK=ecommerce-proxy
+TRAEFIK_HTTPS_ENTRYPOINT=websecure
+TRAEFIK_CERT_RESOLVER=letsencrypt
 
-## Manual deploy tren VPS
-
-Neu muon deploy tay tren VPS:
-
-```bash
-cd ~/ecommerce-production
-make vps-deploy
+STOREFRONT_HOST=example.com
+STOREFRONT_WWW_HOST=www.example.com
+API_HOST=api.example.com
+ADMIN_HOST=admin.example.com
+MINIO_PUBLIC_HOST=assets.example.com
 ```
 
-Neu muon seed data:
+Sau khi hoàn thiện, sao chép toàn bộ nội dung file vào GitHub secret
+`ENV_FILE_PRODUCTION`. Workflow sẽ ghi secret này thành:
 
-```bash
-cd ~/ecommerce-production
-make vps-seed
+```text
+/root/ecommerce-production/.env
 ```
 
-Neu muon xem trang thai:
+Không chỉ sửa `.env` trực tiếp trên VPS vì lần deploy tiếp theo sẽ ghi đè file.
 
-```bash
-cd ~/ecommerce-production
-make vps-status
-make vps-health
+## 8. Docker Compose và cách ly tài nguyên
+
+File production là
+[`docker-compose.deploy.yml`](docker-compose.deploy.yml).
+
+Stack dùng các container name có tiền tố `ecommerce-`, vì vậy không trùng với
+project warranty nếu project kia dùng tên riêng.
+
+Các port host đáng chú ý:
+
+| Thành phần       | Binding production             |
+| ---------------- | ------------------------------ |
+| PostgreSQL       | `127.0.0.1:5432:5432`          |
+| API health/local | `127.0.0.1:3000:3000`          |
+| MinIO Console    | `127.0.0.1:9001:9001` mặc định |
+| Grafana          | `127.0.0.1:3003:3000` mặc định |
+
+Redis không publish host port. Storefront, admin và MinIO object API được
+Traefik truy cập qua Docker network.
+
+Named volume được Compose gắn với project `ecommerce-production`, ví dụ:
+
+```text
+ecommerce-production_postgres_data
+ecommerce-production_redis_data
+ecommerce-production_minio_data
 ```
 
-## Docker Hub checklist
+Default network cũng thuộc project. Network proxy có tên cố định
+`ecommerce-proxy` để Traefik global kết nối tới các service public.
 
-Truoc khi deploy, check cac muc sau:
+Không chạy `docker compose down -v` trên production nếu chưa có backup đã kiểm
+tra, vì tùy chọn `-v` xóa named volume chứa database và dữ liệu dịch vụ.
 
-1. Da tao 3 repositories tren Docker Hub
-2. `DOCKER_USERNAME` trong GitHub dung voi namespace Docker Hub
-3. `DOCKERHUB_TOKEN` la access token
-4. GitHub secrets va variables da dat day du
-5. VPS co the `docker login` vao Docker Hub
-6. VPS co the pull duoc image:
-   `docker pull your-dockerhub-user/ecommerce-api:latest`
-7. VPS co `make`, `docker`, `docker compose`
-8. VPS co quyen SSH bang public key, khong chi bang password
-9. Domain/reverse proxy da route dung neu deploy production that
+## 9. Traefik global
 
-## Reverse proxy
+Compose ecommerce không tạo Traefik riêng. Nó dùng Traefik global đang chạy
+trên VPS, hiện được nhận diện là project `traefik-xivy`.
 
-Production dung mot Traefik global tren VPS. Khong them service Traefik vao
-Compose ecommerce va khong down project Traefik global khi deploy ecommerce.
-
-Kiem tra container Traefik thuc te:
+Kiểm tra:
 
 ```bash
 docker ps --filter ancestor=traefik \
@@ -328,38 +351,230 @@ docker ps --filter ancestor=traefik \
 
 docker inspect traefik-xivy-traefik-1 \
   --format 'Command={{json .Config.Cmd}}'
-
-docker inspect traefik-xivy-traefik-1 \
-  --format 'Mounts={{json .Mounts}}'
 ```
 
-Neu Traefik dung `network_mode: host`, no co the route toi IP cua container
-tren bridge network. Labels `traefik.docker.network` buoc Traefik chon dung
-network cua service khi service tham gia nhieu network.
+Trước lần deploy đầu tiên hoặc sau khi thay đổi Traefik:
 
-Truoc lan deploy dau sau khi chuyen sang Traefik global:
+1. Xác nhận container Traefik đang chạy.
+2. Xác nhận HTTPS entrypoint và certificate resolver.
+3. Đặt đúng `TRAEFIK_CONTAINER_NAME`.
+4. Đặt `TRAEFIK_DOCKER_NETWORK=ecommerce-proxy`.
+5. Kiểm tra DNS của storefront, API, admin và asset host.
+6. Không chạy `down` project Traefik khi deploy ecommerce.
 
-1. Lay ten HTTPS entrypoint va certificate resolver tu command/config Traefik.
-2. Dat `TRAEFIK_CONTAINER_NAME=traefik-xivy-traefik-1`.
-3. Cap nhat `TRAEFIK_HTTPS_ENTRYPOINT` va `TRAEFIK_CERT_RESOLVER`.
-4. Dat `TRAEFIK_DOCKER_NETWORK=ecommerce-proxy`.
-5. Chay `docker compose config` de kiem tra labels da resolve dung.
-6. Deploy ecommerce ma khong dung/down `traefik-xivy-traefik-1`.
+Script deploy sẽ dừng sớm nếu container khai báo trong
+`TRAEFIK_CONTAINER_NAME` không tồn tại hoặc không ở trạng thái running.
 
-Script deploy se fail som neu container trong `TRAEFIK_CONTAINER_NAME` khong
-ton tai hoac khong o trang thai running.
+## 10. Luồng GitHub Actions production
 
-## First deployment checklist
+Workflow tự chạy khi push lên:
 
-1. Tao Docker Hub repositories
-2. Dat GitHub secrets va variables
-3. Tao `.env.production`
-4. Copy noi dung `.env.production` vao secret `ENV_FILE_PRODUCTION`
-5. Cau hinh SSH key auth vao VPS
-6. Cai Docker, Docker Compose, `make` tren VPS
-7. Push len `main` hoac `develop`, hoac chay `workflow_dispatch`
-8. Xac nhan GitHub Action build/push image thanh cong
-9. Xac nhan job deploy SSH vao VPS thanh cong
-10. Kiem tra `make vps-status`
-11. Kiem tra `make vps-health`
-12. Chi seed data khi chac chan muon dua sample data vao database production
+```text
+main
+develop
+```
+
+Cũng có thể chạy thủ công bằng `workflow_dispatch`, nhưng job deploy chỉ chạy
+khi ref là `main` hoặc `develop`.
+
+Deployment lên VPS còn yêu cầu:
+
+```text
+ENABLE_PROD_DEPLOY=true
+```
+
+Nếu chỉ tài liệu hoặc file không liên quan thay đổi, `detect_changes` có thể
+đánh dấu không cần deploy.
+
+Workflow ghi vào `/root/ecommerce-production`:
+
+```text
+.env
+docker-compose.deploy.yml
+Makefile
+scripts/vps-deploy-safe.sh
+scripts/migrate-storage-to-minio.sh
+infra/observability/
+```
+
+Sau đó workflow:
+
+1. Đăng nhập Docker Hub.
+2. Chọn SHA tag mới cho nhóm service đã thay đổi.
+3. Giữ tag cũ cho nhóm không thay đổi.
+4. Chạy `make vps-deploy`.
+5. Chỉ cập nhật `.deploy-image-tags` sau khi deploy thành công.
+6. Chạy `make vps-prune`.
+
+Workflow không clone toàn bộ repo vào VPS và không tải file từ
+`raw.githubusercontent.com`.
+
+## 11. Quy trình deploy an toàn
+
+`make vps-deploy` gọi
+[`scripts/vps-deploy-safe.sh`](scripts/vps-deploy-safe.sh).
+
+Script thực hiện:
+
+1. Kiểm tra file `.env`.
+2. Kiểm tra Traefik và các biến MinIO bắt buộc.
+3. Pull các image production.
+4. Migrate dữ liệu storage cũ sang MinIO nếu cần.
+5. Chạy `prisma migrate deploy` bằng service `migration`.
+6. Chạy `docker compose up -d --remove-orphans`.
+7. Chờ `http://127.0.0.1:3000/health/live`.
+8. In trạng thái service khi thành công.
+9. In log liên quan và trả lỗi nếu deploy hoặc health check thất bại.
+
+Migration chạy trước khi recreate app container để tránh ứng dụng mới khởi
+động trên schema cũ.
+
+Deploy không chạy `down` toàn bộ stack trước. Với một backend replica vẫn có
+thể có khoảng reconnect ngắn khi container được recreate. Muốn gần zero
+downtime cần nhiều replica hoặc chiến lược blue-green.
+
+## 12. Các lệnh vận hành trên VPS
+
+Chuyển vào đúng thư mục:
+
+```bash
+cd /root/ecommerce-production
+```
+
+Triển khai:
+
+```bash
+make vps-deploy
+```
+
+Xem trạng thái và image đã resolve:
+
+```bash
+make vps-status
+```
+
+Xem log health của các ứng dụng chính:
+
+```bash
+make vps-health
+```
+
+Theo dõi log một service:
+
+```bash
+make vps-logs SERVICE=backend
+make vps-logs SERVICE=storefront
+make vps-logs SERVICE=admin
+```
+
+Mở shell trong container:
+
+```bash
+make vps-shell SERVICE=backend
+```
+
+Chạy migration hoặc seed thủ công:
+
+```bash
+make vps-migrate
+make vps-seed
+```
+
+Chỉ chạy seed khi chắc chắn dữ liệu seed phù hợp với production.
+
+Backup thủ công:
+
+```bash
+make vps-backup
+```
+
+Không chạy `vps-migrate-reset`, `down -v` hoặc các lệnh recreate database trên
+production nếu chưa xác nhận rõ tác động và có backup khôi phục được.
+
+## 13. Dữ liệu storage cũ
+
+Production bắt buộc dùng MinIO cho public, private và temporary storage.
+
+Trong lần deploy đầu sau khi chuyển sang MinIO, script kiểm tra các thư mục:
+
+```text
+storage/public
+storage/private
+storage/temp
+storage/imports
+storage/category-imports
+```
+
+Nếu có dữ liệu và chưa có marker `.minio-storage-migration-complete`, script sẽ
+mirror dữ liệu vào các bucket MinIO rồi tạo marker.
+
+Chỉ archive hoặc xóa thư mục storage cũ sau khi xác nhận object đã tồn tại đầy
+đủ trong MinIO và có bản backup phù hợp.
+
+## 14. Kiểm tra và xử lý sự cố
+
+Kiểm tra Compose project:
+
+```bash
+docker compose ls
+docker compose -f /root/ecommerce-production/docker-compose.deploy.yml \
+  --env-file /root/ecommerce-production/.env ps
+```
+
+Kiểm tra cấu hình đã resolve:
+
+```bash
+cd /root/ecommerce-production
+DEPLOY_RUNTIME_ENV_FILE=.env \
+  docker compose --env-file .env -f docker-compose.deploy.yml config --quiet
+```
+
+Kiểm tra API local trên VPS:
+
+```bash
+curl -fsS http://127.0.0.1:3000/health/live
+```
+
+Kiểm tra container và port:
+
+```bash
+docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+```
+
+Kiểm tra các image đang dùng:
+
+```bash
+cd /root/ecommerce-production
+make vps-status
+```
+
+Nếu deploy lỗi:
+
+1. Xem job `Deploy to Production VPS` trên GitHub Actions.
+2. Chạy `make vps-status`.
+3. Xem `make vps-health`.
+4. Xem log service lỗi bằng `make vps-logs SERVICE=<service>`.
+5. Xác nhận Traefik đang running.
+6. Xác nhận Docker Hub token còn hiệu lực.
+7. Xác nhận `.env` chứa đủ biến bắt buộc.
+
+## 15. Checklist triển khai lần đầu
+
+1. Tạo đủ sáu Docker Hub repositories.
+2. Cấu hình GitHub Secrets.
+3. Cấu hình GitHub Variables.
+4. Tạo file production từ `.env.example`.
+5. Thêm `COMPOSE_PROJECT_NAME=ecommerce-production`.
+6. Sao chép nội dung file vào `ENV_FILE_PRODUCTION`.
+7. Cấu hình SSH key cho VPS.
+8. Cài Docker, Compose plugin, `make` và `curl`.
+9. Xác nhận Traefik global đang chạy.
+10. Xác nhận DNS trỏ đúng VPS.
+11. Xác nhận `ENABLE_PROD_DEPLOY=true` khi sẵn sàng.
+12. Push lên `main` hoặc `develop`, hoặc chạy workflow thủ công.
+13. Xác nhận build và push image thành công.
+14. Xác nhận job deploy thành công.
+15. Chạy `docker compose ls`.
+16. Chạy `make vps-status` và `make vps-health`.
+17. Kiểm tra storefront, API, admin và asset domain qua HTTPS.
+18. Chỉ seed dữ liệu khi đã xác nhận rõ nhu cầu production.
