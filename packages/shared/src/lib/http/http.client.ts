@@ -5,6 +5,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import toast from '../../hooks/use-toast';
+import { resolveApiBaseUrl } from './base-url';
 import { tokenStore } from './token-store';
 import { ApiError, type RefreshTokenResponse } from './types';
 
@@ -52,7 +53,11 @@ function isCurrentUserLookup(url: string | undefined): boolean {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+const BASE_URL = resolveApiBaseUrl({
+  isServer: typeof window === 'undefined',
+  publicBaseUrl: process.env.NEXT_PUBLIC_API_URL,
+  serverBaseUrl: process.env.SERVER_API_URL,
+});
 const REFRESH_ENDPOINT = '/auth/refresh';
 const AUTH_CONTEXT_HEADER = 'X-Auth-Context';
 

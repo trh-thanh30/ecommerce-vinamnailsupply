@@ -1,6 +1,7 @@
 import { ProductDetailView } from '@/app/views';
 import { productApi } from '@/app/api/product.api';
 import JsonLd from '@/app/components/seo/JsonLd';
+import { ApiError, type Product } from '@repo/shared';
 import {
   absoluteUrl,
   buildBreadcrumbJsonLd,
@@ -11,16 +12,26 @@ import {
   SITE_NAME,
 } from '@/app/seo';
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
+const getProductBySlug = cache((slug: string) =>
+  productApi.getProductBySlug(slug, { includeDiscount: true }),
+);
+
+function isProductNotFound(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 404;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
 
   try {
-    const product = await productApi.getProductBySlug(slug);
+    const product = await getProductBySlug(slug);
     const description =
       cleanSeoText(product.description || product.short_desc) ||
       `Buy ${product.name} at ${SITE_NAME}`;
@@ -51,10 +62,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     };
   } catch (error) {
+    if (isProductNotFound(error)) {
+      return {
+        title: 'Product Not Found',
+        robots: {
+          index: false,
+          follow: false,
+        },
+      };
+    }
+
     console.error('Error generating metadata:', error);
     return {
-      title: 'Product Not Found',
+      title: SITE_NAME,
       keywords: SEO_KEYWORDS,
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
   }
 }
@@ -62,9 +87,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params;
   let structuredData = null;
+  let initialProduct: Product | undefined;
 
   try {
-    const product = await productApi.getProductBySlug(slug);
+    const product = await getProductBySlug(slug);
+    initialProduct = product;
     const categoryUrl = product.category?.slug
       ? `/product-category/${product.category.slug}`
       : '/product-category';
@@ -77,14 +104,19 @@ export default async function ProductDetailPage({ params }: Props) {
         { name: product.name, url: `/product/${product.slug}` },
       ]),
     ];
-  } catch {
+  } catch (error) {
+    if (isProductNotFound(error)) {
+      notFound();
+    }
+
+    console.error('Error loading product server data:', error);
     structuredData = null;
   }
 
   return (
     <>
       {structuredData ? <JsonLd data={structuredData} /> : null}
-      <ProductDetailView />
+      <ProductDetailView initialProduct={initialProduct} />
     </>
   );
 }

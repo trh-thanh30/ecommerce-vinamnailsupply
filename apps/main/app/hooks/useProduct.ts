@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { productApi } from '../api/product.api';
-import { ProductQueryParams } from '@repo/shared';
+import type { Product, ProductQueryParams } from '@repo/shared';
 
 /**
  * Hook to fetch a list of products
@@ -19,10 +19,18 @@ export const useProducts = (params?: ProductQueryParams, options?: { enabled?: b
  * Hook to fetch a single product by its slug
  * @param slug The product slug
  */
-export const useProductBySlug = (slug: string | null, options?: { includeDiscount?: boolean }) => {
+export const useProductBySlug = (
+  slug: string | null,
+  options?: {
+    includeDiscount?: boolean;
+    initialData?: Product;
+  },
+) => {
   return useQuery({
     queryKey: ['product', slug, options?.includeDiscount],
     queryFn: () => productApi.getProductBySlug(slug!, options),
     enabled: !!slug,
+    initialData: options?.initialData,
+    staleTime: options?.initialData ? 60_000 : undefined,
   });
 };

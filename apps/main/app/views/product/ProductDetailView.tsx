@@ -14,10 +14,15 @@ import { useProductBySlug } from '@/app/hooks/useProduct';
 import { productApi } from '@/app/api/product.api';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
+import type { Product } from '@repo/shared';
 
 import ProductDetailSkeleton from './components/ProductDetailSkeleton';
 
-export default function ProductDetailView() {
+type ProductDetailViewProps = {
+  initialProduct?: Product;
+};
+
+export default function ProductDetailView({ initialProduct }: ProductDetailViewProps) {
   const params = useParams();
   const slug = (params?.slug as string) || '';
   const [quantity, setQuantity] = useState(1);
@@ -39,6 +44,7 @@ export default function ProductDetailView() {
     error,
   } = useProductBySlug(slug, {
     includeDiscount: true,
+    initialData: initialProduct,
   });
 
   useEffect(() => {

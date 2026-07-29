@@ -274,6 +274,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      SERVER_API_URL: ${SERVER_API_URL:-http://backend:3000/api/v1}
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_MAIN:-false}
     expose:
       - '3000'
@@ -324,6 +325,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      SERVER_API_URL: ${SERVER_API_URL:-http://backend:3000/api/v1}
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_ADMIN:-false}
     expose:
       - '3000'
