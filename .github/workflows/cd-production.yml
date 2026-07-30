@@ -339,8 +339,133 @@ jobs:
             } > .deploy-image-tags.next
 
             make vps-deploy
+            if [ -f .deploy-image-tags ]; then
+              cp .deploy-image-tags .deploy-image-tags.previous
+            fi
             mv .deploy-image-tags.next .deploy-image-tags
-            make vps-prune
+
+  cleanup_images:
+    name: Clean Up Previous Application Images
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Remove stale project images over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          API_IMAGE: ${{ env.API_IMAGE }}
+          API_MIGRATION_IMAGE: ${{ env.API_MIGRATION_IMAGE }}
+          API_PDF_IMAGE: ${{ env.API_PDF_IMAGE }}
+          API_WORKER_IMAGE: ${{ env.API_WORKER_IMAGE }}
+          MAIN_IMAGE: ${{ env.MAIN_IMAGE }}
+          ADMIN_IMAGE: ${{ env.ADMIN_IMAGE }}
+        with:
+          host: ${{ secrets.PROD_SSH_HOST }}
+          username: ${{ secrets.PROD_SSH_USER }}
+          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          port: ${{ secrets.PROD_SSH_PORT || 22 }}
+          envs: API_IMAGE,API_MIGRATION_IMAGE,API_PDF_IMAGE,API_WORKER_IMAGE,MAIN_IMAGE,ADMIN_IMAGE
+          script: |
+            set -eu
+            cd ${{ env.DEPLOY_DIR }}
+
+            read_tag() {
+              key="$1"
+              file="$2"
+
+              if [ ! -f "$file" ]; then
+                return
+              fi
+
+              sed -n "s/^${key}=//p" "$file" | tail -n 1
+            }
+
+            API_IMAGE_TAG="$(read_tag API_IMAGE_TAG .deploy-image-tags)"
+            MAIN_IMAGE_TAG="$(read_tag MAIN_IMAGE_TAG .deploy-image-tags)"
+            ADMIN_IMAGE_TAG="$(read_tag ADMIN_IMAGE_TAG .deploy-image-tags)"
+            PREVIOUS_API_IMAGE_TAG="$(read_tag API_IMAGE_TAG .deploy-image-tags.previous)"
+            PREVIOUS_MAIN_IMAGE_TAG="$(read_tag MAIN_IMAGE_TAG .deploy-image-tags.previous)"
+            PREVIOUS_ADMIN_IMAGE_TAG="$(read_tag ADMIN_IMAGE_TAG .deploy-image-tags.previous)"
+
+            for value in \
+              "$API_IMAGE" \
+              "$API_MIGRATION_IMAGE" \
+              "$API_PDF_IMAGE" \
+              "$API_WORKER_IMAGE" \
+              "$MAIN_IMAGE" \
+              "$ADMIN_IMAGE" \
+              "$API_IMAGE_TAG" \
+              "$MAIN_IMAGE_TAG" \
+              "$ADMIN_IMAGE_TAG"; do
+              if [ -z "$value" ]; then
+                echo "Required image cleanup metadata is missing."
+                exit 1
+              fi
+            done
+
+            cleanup_repository() {
+              repository="$1"
+              current_tag="$2"
+              previous_tag="$3"
+
+              echo "Keeping current image: $repository:$current_tag"
+              if [ -n "$previous_tag" ]; then
+                echo "Keeping rollback image: $repository:$previous_tag"
+              fi
+
+              docker image ls "$repository" --format '{{.Repository}}:{{.Tag}}' |
+              while IFS= read -r image; do
+                [ -z "$image" ] && continue
+                [ "$image" = "$repository:<none>" ] && continue
+                [ "$image" = "$repository:$current_tag" ] && continue
+
+                if [ -n "$previous_tag" ]; then
+                  [ "$image" = "$repository:$previous_tag" ] && continue
+                fi
+
+                if docker image rm "$image"; then
+                  echo "Removed stale project image: $image"
+                else
+                  echo "Kept image still referenced by a container: $image"
+                fi
+              done
+            }
+
+            cleanup_disposable_repository() {
+              repository="$1"
+
+              docker image ls "$repository" --format '{{.Repository}}:{{.Tag}}' |
+              while IFS= read -r image; do
+                [ -z "$image" ] && continue
+                [ "$image" = "$repository:<none>" ] && continue
+
+                if docker image rm "$image"; then
+                  echo "Removed disposable migrator image: $image"
+                else
+                  echo "Kept migrator image still referenced by a container: $image"
+                fi
+              done
+            }
+
+            cleanup_repository "$API_IMAGE" "$API_IMAGE_TAG" "$PREVIOUS_API_IMAGE_TAG"
+            cleanup_repository "$API_PDF_IMAGE" "$API_IMAGE_TAG" "$PREVIOUS_API_IMAGE_TAG"
+            cleanup_repository "$API_WORKER_IMAGE" "$API_IMAGE_TAG" "$PREVIOUS_API_IMAGE_TAG"
+            cleanup_repository "$MAIN_IMAGE" "$MAIN_IMAGE_TAG" "$PREVIOUS_MAIN_IMAGE_TAG"
+            cleanup_repository "$ADMIN_IMAGE" "$ADMIN_IMAGE_TAG" "$PREVIOUS_ADMIN_IMAGE_TAG"
+            cleanup_disposable_repository "$API_MIGRATION_IMAGE"
+
+            docker image prune -f
+
+            for repository in \
+              "$API_IMAGE" \
+              "$API_PDF_IMAGE" \
+              "$API_WORKER_IMAGE" \
+              "$MAIN_IMAGE" \
+              "$ADMIN_IMAGE"; do
+              docker image ls "$repository" \
+                --format 'table {{.Repository}}\t{{.Tag}}\t{{.Size}}'
+            done
 
   notify_result:
     name: Notify Telegram - CD Result
@@ -350,6 +475,7 @@ jobs:
       - build_main
       - build_admin
       - deploy
+      - cleanup_images
     if: always()
     runs-on: ubuntu-latest
     steps:
