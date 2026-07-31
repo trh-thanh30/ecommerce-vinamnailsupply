@@ -27,8 +27,6 @@ const paymentOptions: PaymentOption[] = [
   },
 ];
 
-const availablePaymentOptions = paymentOptions.filter(() => !PAYMENT_DISABLED);
-
 function StripePaymentField() {
   const stripe = useStripe();
 
@@ -74,11 +72,21 @@ export default function PaymentSection({
   selectedMethod,
   onSelect,
   error,
+  codDisabled,
+  codDisabledReason,
+  codPostcodePatterns,
+  codPostcodesLoading,
 }: {
   selectedMethod?: string;
   onSelect: (id: string) => void;
   error?: string;
+  codDisabled: boolean;
+  codDisabledReason?: string;
+  codPostcodePatterns: string[];
+  codPostcodesLoading: boolean;
 }) {
+  const availablePaymentOptions = PAYMENT_DISABLED ? [] : paymentOptions;
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
       <div className="flex items-center gap-4 mb-2">
@@ -103,8 +111,27 @@ export default function PaymentSection({
                 id={option.id}
                 title={option.title}
                 description={option.description}
+                notice={
+                  option.id === 'CASH_ON_DELIVERY' ? (
+                    <>
+                      <span className="block">
+                        Only apply for Merseyside (Liverpool area) only.
+                      </span>
+                      <span className="block">
+                        Available postcodes:{' '}
+                        {codPostcodesLoading
+                          ? 'Loading...'
+                          : codPostcodePatterns.length > 0
+                            ? codPostcodePatterns.join(', ')
+                            : 'None configured'}
+                      </span>
+                    </>
+                  ) : undefined
+                }
                 icons={option.icons}
                 isSelected={selectedMethod === option.id}
+                disabled={option.id === 'CASH_ON_DELIVERY' && codDisabled}
+                disabledReason={option.id === 'CASH_ON_DELIVERY' ? codDisabledReason : undefined}
                 onSelect={onSelect}
               />
               {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && <StripePaymentField />}

@@ -59,36 +59,40 @@ export class CheckoutStateUseCase {
 
     const address = await this.resolveCheckoutAddress(dto, customerId);
 
-    const shippingQuote = await this.shippingService.getShippingQuote(
-      address.postal_code,
-      selectedItems.map((item) => ({
-        quantity: item.quantity,
-        product: {
-          id: item.product.id,
-          name: item.product.name,
-          is_physical: item.product.is_physical,
-          weight: item.product.weight ? Number(item.product.weight) : null,
-          length: item.product.length ? Number(item.product.length) : null,
-          width: item.product.width ? Number(item.product.width) : null,
-          height: item.product.height ? Number(item.product.height) : null,
-          parcel_type: item.product.parcel_type,
-          is_liquid: item.product.is_liquid,
-          is_big_size: item.product.is_big_size,
-          is_flammable: item.product.is_flammable,
-          no_free_shipping: item.product.no_free_shipping ?? false,
-        },
-        variant: item.variant
-          ? {
-              id: item.variant.id,
-              weight: item.variant.weight ? Number(item.variant.weight) : null,
-              length: item.variant.length ? Number(item.variant.length) : null,
-              width: item.variant.width ? Number(item.variant.width) : null,
-              height: item.variant.height ? Number(item.variant.height) : null,
-            }
-          : null,
-      })),
-      subtotal,
-    );
+    const shippingItems = selectedItems.map((item) => ({
+      quantity: item.quantity,
+      product: {
+        id: item.product.id,
+        name: item.product.name,
+        is_physical: item.product.is_physical,
+        weight: item.product.weight ? Number(item.product.weight) : null,
+        length: item.product.length ? Number(item.product.length) : null,
+        width: item.product.width ? Number(item.product.width) : null,
+        height: item.product.height ? Number(item.product.height) : null,
+        parcel_type: item.product.parcel_type,
+        is_liquid: item.product.is_liquid,
+        is_big_size: item.product.is_big_size,
+        is_flammable: item.product.is_flammable,
+        no_free_shipping: item.product.no_free_shipping ?? false,
+      },
+      variant: item.variant
+        ? {
+            id: item.variant.id,
+            weight: item.variant.weight ? Number(item.variant.weight) : null,
+            length: item.variant.length ? Number(item.variant.length) : null,
+            width: item.variant.width ? Number(item.variant.width) : null,
+            height: item.variant.height ? Number(item.variant.height) : null,
+          }
+        : null,
+    }));
+    const [shippingQuote, codAvailable] = await Promise.all([
+      this.shippingService.getShippingQuote(
+        address.postal_code,
+        shippingItems,
+        subtotal,
+      ),
+      this.shippingService.isCodAvailable(address.postal_code),
+    ]);
 
     if (shippingQuote.missing_shipping_items?.length) {
       throw new BadRequestError(
@@ -241,6 +245,7 @@ export class CheckoutStateUseCase {
       loyaltyRedemption,
       shippingQuote,
       selectedShippingOption,
+      codAvailable,
     };
   }
 

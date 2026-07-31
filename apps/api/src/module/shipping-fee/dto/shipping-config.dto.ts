@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Min,
 } from 'class-validator';
 
@@ -39,6 +40,28 @@ export class CreateShippingZoneDto {
 }
 
 export class UpdateShippingZoneDto extends PartialType(CreateShippingZoneDto) {}
+
+export class CreateCodPostcodeDto {
+  @ApiProperty({ example: 'L15' })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/^[A-Za-z]{1,2}(?:\d[A-Za-z0-9]?)?$/, {
+    message: 'Use a UK postcode area or outward code, for example L or L15',
+  })
+  postcode_pattern: string;
+
+  @ApiPropertyOptional({ example: 'Liverpool' })
+  @IsString()
+  @IsOptional()
+  display_name?: string | null;
+
+  @ApiPropertyOptional({ default: true })
+  @IsBoolean()
+  @IsOptional()
+  is_active?: boolean;
+}
+
+export class UpdateCodPostcodeDto extends PartialType(CreateCodPostcodeDto) {}
 
 export class CreateShippingCarrierDto {
   @ApiProperty()

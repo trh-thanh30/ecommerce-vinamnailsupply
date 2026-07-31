@@ -6,14 +6,19 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { user_role } from '@prisma/client';
 import { Public } from 'app/common/decorators/public.decorator';
+import { Roles } from 'app/common/decorators/roles.decorator';
 import {
+  CreateCodPostcodeDto,
   CreateShippingCarrierDto,
   CreateShippingRateDto,
   CreateShippingServiceDto,
   CreateShippingZoneDto,
+  UpdateCodPostcodeDto,
   UpdateShippingCarrierDto,
   UpdateShippingRateDto,
   UpdateShippingServiceDto,
@@ -38,6 +43,45 @@ export class ShippingController {
       dto.cartItems,
       dto.subtotal,
     );
+  }
+
+  @Get('cod-postcodes')
+  @Roles([user_role.ADMIN])
+  findCodPostcodes() {
+    return this.shippingService.findCodPostcodes();
+  }
+
+  @Public()
+  @Get('cod-postcodes/available')
+  findAvailableCodPostcodes() {
+    return this.shippingService.findAvailableCodPostcodes();
+  }
+
+  @Post('cod-postcodes')
+  @Roles([user_role.ADMIN])
+  createCodPostcode(@Body() dto: CreateCodPostcodeDto) {
+    return this.shippingService.createCodPostcode(dto);
+  }
+
+  @Put('cod-postcodes/:id')
+  @Roles([user_role.ADMIN])
+  updateCodPostcode(
+    @Param('id') id: string,
+    @Body() dto: UpdateCodPostcodeDto,
+  ) {
+    return this.shippingService.updateCodPostcode(id, dto);
+  }
+
+  @Delete('cod-postcodes/:id')
+  @Roles([user_role.ADMIN])
+  removeCodPostcode(@Param('id') id: string) {
+    return this.shippingService.removeCodPostcode(id);
+  }
+
+  @Get('cod-postcodes/check')
+  @Roles([user_role.ADMIN])
+  async checkCodPostcode(@Query('postcode') postcode: string) {
+    return { available: await this.shippingService.isCodAvailable(postcode) };
   }
 
   @Get('zones')

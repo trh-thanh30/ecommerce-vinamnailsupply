@@ -2,15 +2,18 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import {
+  CreateCodPostcodeDto,
   CreateShippingCarrierDto,
   CreateShippingRateDto,
   CreateShippingServiceDto,
   CreateShippingZoneDto,
+  UpdateCodPostcodeDto,
   UpdateShippingCarrierDto,
   UpdateShippingRateDto,
   UpdateShippingServiceDto,
   UpdateShippingZoneDto,
 } from '../dto/shipping-config.dto';
+import { normalizeCodPostcodePattern } from '../cod-postcode.util';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
 
@@ -22,6 +25,60 @@ export class ShippingRepository {
     return this.prisma.shippingZone.findMany({
       orderBy: [{ country: 'asc' }, { postcode_pattern: 'asc' }],
     });
+  }
+
+  findCodPostcodes() {
+    return this.prisma.codPostcode.findMany({
+      orderBy: [{ is_active: 'desc' }, { postcode_pattern: 'asc' }],
+    });
+  }
+
+  findActiveCodPostcodes() {
+    return this.prisma.codPostcode.findMany({
+      where: { is_active: true },
+      orderBy: { postcode_pattern: 'asc' },
+    });
+  }
+
+  async findCodPostcode(id: string) {
+    const postcode = await this.prisma.codPostcode.findUnique({
+      where: { id },
+    });
+    if (!postcode) throw new NotFoundException('COD postcode not found');
+    return postcode;
+  }
+
+  createCodPostcode(dto: CreateCodPostcodeDto) {
+    return this.prisma.codPostcode.create({
+      data: {
+        postcode_pattern: normalizeCodPostcodePattern(dto.postcode_pattern),
+        display_name: dto.display_name?.trim() || null,
+        is_active: dto.is_active ?? true,
+      },
+    });
+  }
+
+  async updateCodPostcode(id: string, dto: UpdateCodPostcodeDto) {
+    await this.findCodPostcode(id);
+    return this.prisma.codPostcode.update({
+      where: { id },
+      data: {
+        postcode_pattern:
+          dto.postcode_pattern === undefined
+            ? undefined
+            : normalizeCodPostcodePattern(dto.postcode_pattern),
+        display_name:
+          dto.display_name === undefined
+            ? undefined
+            : dto.display_name?.trim() || null,
+        is_active: dto.is_active,
+      },
+    });
+  }
+
+  async removeCodPostcode(id: string) {
+    await this.findCodPostcode(id);
+    return this.prisma.codPostcode.delete({ where: { id } });
   }
 
   async findZone(id: string) {

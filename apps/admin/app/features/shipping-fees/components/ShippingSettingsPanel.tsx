@@ -1,40 +1,21 @@
 'use client';
 
 import {
-  useCreateShippingSetting,
   useDeleteShippingSetting,
   useSetDefaultShippingSetting,
   useShippingSetting,
   useShippingSettings,
-  useUpdateShippingSetting,
 } from '@/app/features/shipping-fees/hooks/use-shipping-fees';
 import { useToast, type ShippingSetting } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@repo/ui/dialog';
-import { Input } from '@repo/ui/input';
-import { Label } from '@repo/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
-import { Edit, Loader2, Plus, Save, Star, Trash2, Truck } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
-
-type ShippingSettingDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  setting?: ShippingSetting | null;
-};
+import { Edit, Plus, Star, Trash2, Truck } from 'lucide-react';
+import Link from 'next/link';
 
 export function ShippingSettingsSummary() {
   const { data: setting, isLoading } = useShippingSetting();
-  const [isFormOpen, setIsFormOpen] = useState(false);
   const isEnabled = setting?.free_shipping_enabled ?? true;
   const regularEnabled = setting?.regular_shipping_enabled ?? true;
   const regularFee = Number(setting?.regular_shipping_fee ?? 8);
@@ -72,288 +53,17 @@ export function ShippingSettingsSummary() {
           </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Button className="w-full sm:w-auto" type="button" onClick={() => setIsFormOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Create Shipping Setting
+          <Button className="w-full sm:w-auto" asChild>
+            <Link href="/shipping-fees/settings/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Shipping Setting
+            </Link>
           </Button>
         </div>
       </div>
 
       <ShippingSettingHistoryTable />
-      <ShippingSettingFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
     </>
-  );
-}
-
-function ShippingSettingFormDialog({ open, onOpenChange, setting }: ShippingSettingDialogProps) {
-  const createSetting = useCreateShippingSetting();
-  const updateSetting = useUpdateShippingSetting();
-  const toast = useToast();
-  const [name, setName] = useState('');
-  const [enabled, setEnabled] = useState(true);
-  const [threshold, setThreshold] = useState(150);
-  const [regularEnabled, setRegularEnabled] = useState(true);
-  const [regularFee, setRegularFee] = useState(8);
-  const [regularThreshold, setRegularThreshold] = useState(150);
-  const [combineRegularFeeWithMeasured, setCombineRegularFeeWithMeasured] = useState(false);
-  const [liquidEnabled, setLiquidEnabled] = useState(true);
-  const [liquidFee, setLiquidFee] = useState(8);
-  const [liquidUnits, setLiquidUnits] = useState(4);
-  const [isDefault, setIsDefault] = useState(false);
-  const isEditing = Boolean(setting);
-  const isPending = createSetting.isPending || updateSetting.isPending;
-
-  useEffect(() => {
-    if (!open) return;
-    setName(setting?.name ?? '');
-    setEnabled(setting?.free_shipping_enabled ?? true);
-    setThreshold(Number(setting?.free_shipping_min_order_value ?? 150));
-    setRegularEnabled(setting?.regular_shipping_enabled ?? true);
-    setRegularFee(Number(setting?.regular_shipping_fee ?? 8));
-    setRegularThreshold(Number(setting?.regular_free_shipping_min_order_value ?? 150));
-    setCombineRegularFeeWithMeasured(setting?.combine_regular_fee_with_measured ?? false);
-    setLiquidEnabled(setting?.liquid_shipping_enabled ?? true);
-    setLiquidFee(Number(setting?.liquid_shipping_fee_per_package ?? 8));
-    setLiquidUnits(Number(setting?.liquid_units_per_package ?? 4));
-    setIsDefault(setting?.is_default ?? false);
-  }, [open, setting]);
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const payload = {
-      name: name.trim(),
-      free_shipping_enabled: enabled,
-      free_shipping_min_order_value: threshold,
-      regular_shipping_enabled: regularEnabled,
-      regular_shipping_fee: regularFee,
-      regular_free_shipping_min_order_value: regularThreshold,
-      combine_regular_fee_with_measured: combineRegularFeeWithMeasured,
-      liquid_shipping_enabled: liquidEnabled,
-      liquid_shipping_fee_per_package: liquidFee,
-      liquid_units_per_package: liquidUnits,
-      is_default: isDefault,
-    };
-
-    try {
-      if (setting) {
-        await updateSetting.mutateAsync({ id: setting.id, payload });
-        toast.success('Shipping setting updated successfully');
-      } else {
-        await createSetting.mutateAsync(payload);
-        toast.success('Shipping setting created successfully');
-      }
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to save shipping setting');
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-dvh max-h-dvh w-screen max-w-none overflow-hidden rounded-none border-0 px-4 pb-6 pt-5 flex flex-col sm:h-auto sm:max-h-[85vh] sm:w-full sm:max-w-xl sm:rounded-lg sm:border sm:p-6">
-        <DialogHeader className="shrink-0">
-          <DialogTitle>
-            {isEditing ? 'Edit Shipping Setting' : 'Create Shipping Setting'}
-          </DialogTitle>
-          <DialogDescription>
-            Configure regular product shipping, measured shipping behavior, and the active default.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          id="shipping-setting-form"
-          onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto py-4 pr-1 flex flex-col gap-4"
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="shipping-setting-name">Name</Label>
-            <Input
-              id="shipping-setting-name"
-              value={name}
-              maxLength={120}
-              disabled={isPending}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Default shipping policy"
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="shipping-setting-threshold">Legacy free shipping threshold</Label>
-            <Input
-              id="shipping-setting-threshold"
-              type="number"
-              min={0}
-              step="0.01"
-              value={threshold}
-              disabled={isPending || !enabled}
-              onChange={(event) => setThreshold(Number(event.target.value))}
-            />
-          </div>
-          <label className="flex items-center justify-between gap-4 rounded-md border border-border px-3 py-2">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground">Enable rule</span>
-              <span className="block text-xs text-muted-foreground">
-                Apply free shipping when eligible carts reach the threshold.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
-              checked={enabled}
-              disabled={isPending}
-              onChange={(event) => setEnabled(event.target.checked)}
-            />
-          </label>
-          <div className="grid grid-cols-1 gap-4 rounded-md border border-border p-3 sm:grid-cols-2">
-            <label className="flex items-center justify-between gap-4 sm:col-span-2">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-foreground">
-                  Enable regular product shipping
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  Applies to products that are not liquid, flammable, or big size.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
-                checked={regularEnabled}
-                disabled={isPending}
-                onChange={(event) => setRegularEnabled(event.target.checked)}
-              />
-            </label>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="regular-shipping-fee">Regular shipping fee</Label>
-              <Input
-                id="regular-shipping-fee"
-                type="number"
-                min={0}
-                step="0.01"
-                value={regularFee}
-                disabled={isPending || !regularEnabled}
-                onChange={(event) => setRegularFee(Number(event.target.value))}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="regular-free-threshold">Free regular shipping from</Label>
-              <Input
-                id="regular-free-threshold"
-                type="number"
-                min={0}
-                step="0.01"
-                value={regularThreshold}
-                disabled={isPending || !regularEnabled}
-                onChange={(event) => setRegularThreshold(Number(event.target.value))}
-              />
-            </div>
-            <label className="flex items-center justify-between gap-4 sm:col-span-2">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-foreground">
-                  Add regular fee with measured shipping
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  When enabled, mixed carts can add the regular fee on top of weight-based shipping.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
-                checked={combineRegularFeeWithMeasured}
-                disabled={isPending}
-                onChange={(event) => setCombineRegularFeeWithMeasured(event.target.checked)}
-              />
-            </label>
-          </div>
-          <div className="grid grid-cols-1 gap-4 rounded-md border border-border p-3 sm:grid-cols-2">
-            <label className="flex items-center justify-between gap-4 sm:col-span-2">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-foreground">
-                  Enable liquid package shipping
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  Liquid products use package fee instead of weight-based rates.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
-                checked={liquidEnabled}
-                disabled={isPending}
-                onChange={(event) => setLiquidEnabled(event.target.checked)}
-              />
-            </label>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="liquid-shipping-fee">Liquid fee per package</Label>
-              <Input
-                id="liquid-shipping-fee"
-                type="number"
-                min={0}
-                step="0.01"
-                value={liquidFee}
-                disabled={isPending || !liquidEnabled}
-                onChange={(event) => setLiquidFee(Number(event.target.value))}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="liquid-units-per-package">Liquid units per package</Label>
-              <Input
-                id="liquid-units-per-package"
-                type="number"
-                min={1}
-                step="1"
-                value={liquidUnits}
-                disabled={isPending || !liquidEnabled}
-                onChange={(event) => setLiquidUnits(Number(event.target.value))}
-              />
-            </div>
-          </div>
-          <label className="flex items-center justify-between gap-4 rounded-md border border-border px-3 py-2">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground">Set as default</span>
-              <span className="block text-xs text-muted-foreground">
-                Checkout and cart quotes use the default shipping policy.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50"
-              checked={isDefault}
-              disabled={isPending}
-              onChange={(event) => setIsDefault(event.target.checked)}
-            />
-          </label>
-        </form>
-        <DialogFooter className="mt-4 border-t border-muted pt-4 shrink-0 gap-2 sm:space-x-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            form="shipping-setting-form"
-            type="submit"
-            disabled={
-              isPending ||
-              name.trim().length === 0 ||
-              threshold < 0 ||
-              regularFee < 0 ||
-              regularThreshold < 0 ||
-              liquidFee < 0 ||
-              liquidUnits < 1
-            }
-          >
-            {isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            {isEditing ? 'Save Changes' : 'Create'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -363,7 +73,6 @@ function ShippingSettingHistoryTable() {
   const setDefault = useSetDefaultShippingSetting();
   const deleteSetting = useDeleteShippingSetting();
   const toast = useToast();
-  const [editingSetting, setEditingSetting] = useState<ShippingSetting | null>(null);
 
   const handleSetDefault = async (setting: ShippingSetting) => {
     try {
@@ -466,15 +175,16 @@ function ShippingSettingHistoryTable() {
                     </div>
                     <div className="flex gap-2">
                       <Button
-                        type="button"
                         size="sm"
                         variant="outline"
                         className="h-8 text-xs hover:cursor-pointer"
-                        onClick={() => setEditingSetting(setting)}
                         title="Edit shipping setting"
+                        asChild
                       >
-                        <Edit className="mr-1.5 h-3.5 w-3.5" />
-                        Edit
+                        <Link href={`/shipping-fees/settings/${setting.id}`}>
+                          <Edit className="mr-1.5 h-3.5 w-3.5" />
+                          Edit
+                        </Link>
                       </Button>
                       <ConfirmDialog
                         title="Delete shipping setting?"
@@ -568,13 +278,14 @@ function ShippingSettingHistoryTable() {
                     <TableCell>
                       <div className="flex justify-end gap-2">
                         <Button
-                          type="button"
                           size="icon-sm"
                           variant="outline"
-                          onClick={() => setEditingSetting(setting)}
                           title="Edit shipping setting"
+                          asChild
                         >
-                          <Edit className="h-4 w-4" />
+                          <Link href={`/shipping-fees/settings/${setting.id}`}>
+                            <Edit className="h-4 w-4" />
+                          </Link>
                         </Button>
                         <ConfirmDialog
                           title="Delete shipping setting?"
@@ -603,14 +314,6 @@ function ShippingSettingHistoryTable() {
           </Table>
         </div>
       </div>
-
-      <ShippingSettingFormDialog
-        open={Boolean(editingSetting)}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setEditingSetting(null);
-        }}
-        setting={editingSetting}
-      />
     </>
   );
 }

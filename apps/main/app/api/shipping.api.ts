@@ -92,7 +92,19 @@ export interface ShippingQuoteResponse {
   options: ShippingQuoteOption[];
 }
 
+export interface AvailableCodPostcode {
+  postcode_pattern: string;
+  display_name: string | null;
+}
+
 export const shippingApi = {
+  getAvailableCodPostcodes: async (): Promise<AvailableCodPostcode[]> => {
+    const response = await http.get<{ data: AvailableCodPostcode[] }>(
+      '/shipping/cod-postcodes/available',
+    );
+    return response.data.data;
+  },
+
   getSetting: async () => {
     const response = await http.get<{ data: ShippingSetting }>('/shipping-settings/default');
     return response.data.data;

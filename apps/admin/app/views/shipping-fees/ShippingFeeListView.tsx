@@ -3,6 +3,7 @@
 import ListLayOut from '@/app/components/layout/list';
 import { shippingKeys } from '@/app/features/shipping-fees/api/shipping-fee.api';
 import { ShippingFeeTable } from '@/app/features/shipping-fees/components/ShippingFeeTable';
+import { CodPostcodePanel } from '@/app/features/shipping-fees/components/CodPostcodePanel';
 import { ShippingSettingsSummary } from '@/app/features/shipping-fees/components/ShippingSettingsPanel';
 import {
   ShippingGuideButton,
@@ -12,11 +13,11 @@ import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import { useQueryClient } from '@tanstack/react-query';
-import { PackageCheck, Plus, RefreshCw, Ruler, Truck } from 'lucide-react';
+import { Banknote, PackageCheck, Plus, RefreshCw, Ruler, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
-type ShippingViewTab = 'regular' | 'measured';
+type ShippingViewTab = 'regular' | 'measured' | 'cod';
 
 export function ShippingFeeListView() {
   const queryClient = useQueryClient();
@@ -38,7 +39,7 @@ export function ShippingFeeListView() {
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Shipping</h2>
             <p className="text-muted-foreground">
               Manage regular flat shipping and measured shipping rates for liquid, flammable, and
-              big size products.
+              big size products, plus postcode eligibility for Cash on Delivery.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -68,7 +69,7 @@ export function ShippingFeeListView() {
           onValueChange={(value) => setActiveTab(value as ShippingViewTab)}
           className="flex min-w-0 flex-col gap-4"
         >
-          <TabsList className="grid h-auto w-full grid-cols-1 gap-1 p-1 sm:w-fit sm:grid-cols-2">
+          <TabsList className="grid h-auto w-full grid-cols-1 gap-1 p-1 sm:w-fit sm:grid-cols-3">
             <TabsTrigger value="regular" className="gap-2">
               <Truck className="h-4 w-4" />
               Regular Shipping
@@ -76,6 +77,10 @@ export function ShippingFeeListView() {
             <TabsTrigger value="measured" className="gap-2">
               <Ruler className="h-4 w-4" />
               Measured Shipping
+            </TabsTrigger>
+            <TabsTrigger value="cod" className="gap-2">
+              <Banknote className="h-4 w-4" />
+              COD Postcodes
             </TabsTrigger>
           </TabsList>
 
@@ -97,6 +102,10 @@ export function ShippingFeeListView() {
             <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
               <ShippingFeeTable />
             </div>
+          </TabsContent>
+
+          <TabsContent value="cod" className="mt-0 flex min-w-0 flex-col gap-4">
+            <CodPostcodePanel />
           </TabsContent>
         </Tabs>
       </div>
