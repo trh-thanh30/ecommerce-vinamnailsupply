@@ -117,14 +117,12 @@ export default function PaymentSection({
                       <span className="block">
                         Only apply for Merseyside (Liverpool area) only.
                       </span>
-                      <span className="block">
-                        Available postcodes:{' '}
-                        {codPostcodesLoading
-                          ? 'Loading...'
-                          : codPostcodePatterns.length > 0
-                            ? codPostcodePatterns.join(', ')
-                            : 'None configured'}
-                      </span>
+                      {(codPostcodesLoading || codPostcodePatterns.length > 0) && (
+                        <span className="block">
+                          Available postcodes:{' '}
+                          {codPostcodesLoading ? 'Loading...' : codPostcodePatterns.join(', ')}
+                        </span>
+                      )}
                     </>
                   ) : undefined
                 }

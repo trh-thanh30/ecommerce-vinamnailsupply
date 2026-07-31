@@ -1,7 +1,6 @@
 'use client';
 
 import { commonApi, type UkAreaSuggestion } from '@/app/features/common/api/common.api';
-import { shippingApi } from '@/app/features/shipping-fees/api/shipping-fee.api';
 import {
   useCodPostcodes,
   useCreateCodPostcode,
@@ -16,14 +15,12 @@ import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Input } from '@repo/ui/input';
 import {
   Banknote,
-  CheckCircle2,
   CircleOff,
   Loader2,
   MapPin,
   Power,
   PowerOff,
   Search,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,9 +50,6 @@ export function CodPostcodePanel() {
   const [suggestions, setSuggestions] = useState<UkAreaSuggestion[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [testPostcode, setTestPostcode] = useState('');
-  const [testResult, setTestResult] = useState<boolean | null>(null);
-  const [isTesting, setIsTesting] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebounce(query, 500);
   const normalizedQuery = normalizePattern(query);
@@ -141,22 +135,8 @@ export function CodPostcodePanel() {
     addPattern(normalizedQuery);
   };
 
-  const checkPostcode = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!testPostcode.trim()) return;
-    setIsTesting(true);
-    setTestResult(null);
-    try {
-      setTestResult(await shippingApi.checkCodPostcode(testPostcode));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not check postcode.');
-    } finally {
-      setIsTesting(false);
-    }
-  };
-
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.6fr)]">
+    <div className="min-w-0">
       <Card className="min-w-0">
         <CardHeader>
           <div className="flex items-start gap-3">
@@ -349,63 +329,6 @@ export function CodPostcodePanel() {
               ))
             )}
           </div>
-        </CardContent>
-      </Card>
-
-      <Card className="h-fit min-w-0 border-emerald-900/10 bg-white">
-        <CardHeader>
-          <div className="flex items-center gap-2 text-emerald-800">
-            <ShieldCheck className="h-5 w-5" />
-            <CardTitle className="text-base">Test checkout eligibility</CardTitle>
-          </div>
-          <CardDescription>
-            Check the exact backend decision before publishing postcode changes.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={checkPostcode} className="space-y-3">
-            <Input
-              value={testPostcode}
-              onChange={(event) => {
-                setTestPostcode(event.target.value);
-                setTestResult(null);
-              }}
-              placeholder="L15 3JR"
-            />
-            <Button
-              type="submit"
-              variant="outline"
-              className="w-full"
-              disabled={!testPostcode.trim() || isTesting}
-            >
-              {isTesting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Check postcode
-            </Button>
-          </form>
-
-          {testResult !== null && (
-            <div
-              className={
-                testResult
-                  ? 'mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-emerald-900'
-                  : 'mt-4 rounded-md border border-amber-200 bg-amber-50 p-4 text-amber-900'
-              }
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                {testResult ? (
-                  <CheckCircle2 className="h-4 w-4" />
-                ) : (
-                  <CircleOff className="h-4 w-4" />
-                )}
-                {testResult ? 'COD available' : 'COD unavailable'}
-              </div>
-              <p className="mt-1 text-xs opacity-80">
-                {testResult
-                  ? 'Customers can select Cash on Delivery for this delivery postcode.'
-                  : 'Customers must use another payment method for this delivery postcode.'}
-              </p>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>
