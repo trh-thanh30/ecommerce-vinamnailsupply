@@ -1097,6 +1097,19 @@ model ShippingZone {
   @@map("shipping_zone")
 }
 
+/// UK postcode area hoặc outward code được phép sử dụng Cash on Delivery.
+model CodPostcode {
+  id               String   @id @default(uuid()) @db.Uuid
+  postcode_pattern String   @unique
+  display_name     String?
+  is_active        Boolean  @default(true)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@index([is_active])
+  @@map("cod_postcode")
+}
+
 model ShippingCarrier {
   id         String            @id @default(uuid()) @db.Uuid
   name       String

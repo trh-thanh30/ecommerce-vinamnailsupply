@@ -3,6 +3,7 @@
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { loyaltyApi } from '@/app/api/loyalty.api';
 import { paymentApi } from '@/app/api/payment.api';
+import { shippingApi } from '@/app/api/shipping.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
 import CouponLoginToggles, { CustomToggleCard } from '@/app/components/checkout/CouponLoginToggles';
 import OrderReview from '@/app/components/checkout/OrderReview';
@@ -77,6 +78,15 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     enabled: Boolean(user),
     retry: false,
   });
+  const {
+    data: availableCodPostcodes = [],
+    isLoading: isCodPostcodesLoading,
+    isSuccess: isCodPostcodesLoaded,
+  } = useQuery({
+    queryKey: ['shipping', 'cod-postcodes', 'available'],
+    queryFn: shippingApi.getAvailableCodPostcodes,
+    staleTime: 5 * 60 * 1000,
+  });
   const selectedBulkDiscounts = useMemo(() => {
     const selectedIds = selectedItemIds ?? items.map((item) => item.id);
     const discountByCouponId = new Map<
@@ -143,6 +153,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     handleSubmit,
     watch,
     setValue,
+    resetField,
     formState: { dirtyFields, errors, isDirty, touchedFields },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema) as Resolver<CheckoutFormData>,
@@ -205,6 +216,31 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     [previewFieldSignature],
   );
   const isAddressReadyForPreview = isPreviewAddressComplete(previewFormData as CheckoutFormData);
+  const codPostcodePatterns = useMemo(
+    () => availableCodPostcodes.map((postcode) => postcode.postcode_pattern),
+    [availableCodPostcodes],
+  );
+  const isCodEligibilityResolved = isAddressReadyForPreview && previewData !== null;
+  const codDisabled =
+    (isCodPostcodesLoaded && codPostcodePatterns.length === 0) ||
+    (isCodEligibilityResolved && previewData.codAvailable !== true);
+  const codDisabledReason =
+    isCodPostcodesLoaded && codPostcodePatterns.length === 0
+      ? 'Cash on Delivery is currently unavailable.'
+      : isCodEligibilityResolved && previewData.codAvailable !== true
+        ? 'Not available for your delivery postcode.'
+        : undefined;
+
+  useEffect(() => {
+    setPreviewData(null);
+  }, [previewFieldSignature]);
+
+  useEffect(() => {
+    if (paymentMethod !== 'CASH_ON_DELIVERY' || !codDisabled) return;
+
+    resetField('payment_method');
+    toast.error('Cash on Delivery is not available for the selected delivery postcode.');
+  }, [codDisabled, paymentMethod, resetField]);
   const shippingDestinationLabel = useMemo(
     () => buildShippingDestinationLabel(previewFormData),
     [previewFormData],
@@ -620,6 +656,10 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
             <PaymentSection
               selectedMethod={paymentMethod}
+              codDisabled={codDisabled}
+              codDisabledReason={codDisabledReason}
+              codPostcodePatterns={codPostcodePatterns}
+              codPostcodesLoading={isCodPostcodesLoading}
               onSelect={(val) =>
                 setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY', {
                   shouldDirty: true,

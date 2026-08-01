@@ -31,6 +31,7 @@ function makeAddress() {
 function makeUseCase(
   selectedItems: Array<Record<string, unknown>>,
   coupon: { id: string } | null = null,
+  codAvailable = true,
 ) {
   const paymentRepository = {
     transaction: jest.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
@@ -54,6 +55,7 @@ function makeUseCase(
       address: makeAddress(),
       coupon,
       loyaltyRedemption: null,
+      codAvailable,
     }),
   };
   const couponService = {
@@ -102,6 +104,15 @@ const baseDto = {
 };
 
 describe('CreatePaymentIntentUseCase bulk coupon usage', () => {
+  it('rejects COD before creating an order when the delivery postcode is not allowed', async () => {
+    const { useCase, paymentRepository } = makeUseCase([], null, false);
+
+    await expect(useCase.execute(baseDto, 'customer-1')).rejects.toThrow(
+      'Cash on Delivery is not available for the selected delivery postcode',
+    );
+    expect(paymentRepository.transaction).not.toHaveBeenCalled();
+  });
+
   it('records one usage for each unique auto-applied bulk coupon when creating order', async () => {
     const { useCase, couponService } = makeUseCase([
       { applied_discount: { coupon_id: 'bulk-1' } },

@@ -4,13 +4,17 @@ import type { PaymentMethodIcon } from '@/app/constants/icons';
 import { cn } from '@/lib/utils';
 import { CheckCircle2, Circle, CreditCard, HandCoins } from 'lucide-react';
 import Image from 'next/image';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 interface ToggleCardProps {
   id: string;
   title: string;
   description: string;
+  notice?: ReactNode;
   icons?: PaymentMethodIcon[];
   isSelected: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
   onSelect: (id: string) => void;
 }
 
@@ -18,25 +22,50 @@ export default function ToggleCard({
   id,
   title,
   description,
+  notice,
   icons,
   isSelected,
+  disabled = false,
+  disabledReason,
   onSelect,
 }: ToggleCardProps) {
+  const handleSelect = () => {
+    if (!disabled) onSelect(id);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled || (event.key !== 'Enter' && event.key !== ' ')) return;
+
+    event.preventDefault();
+    onSelect(id);
+  };
+
   return (
     <div
-      onClick={() => onSelect(id)}
+      role="radio"
+      aria-checked={isSelected}
+      aria-disabled={disabled}
+      tabIndex={disabled ? -1 : 0}
+      onClick={handleSelect}
+      onKeyDown={handleKeyDown}
       className={cn(
         'relative cursor-pointer transition-all duration-500 overflow-hidden border rounded-none group',
-        isSelected
-          ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
-          : 'bg-white border-zinc-100 text-zinc-600 hover:border-primary-500',
+        disabled
+          ? 'cursor-not-allowed border-zinc-200 bg-zinc-50/70'
+          : isSelected
+            ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
+            : 'bg-white border-zinc-100 text-zinc-600 hover:border-primary-500',
       )}
     >
       <div className="p-5 flex items-start gap-4">
         <div
           className={cn(
             'p-0 transition-all duration-500',
-            isSelected ? 'text-primary-500 scale-110' : 'text-zinc-400 group-hover:text-gray-900',
+            disabled
+              ? 'text-zinc-300'
+              : isSelected
+                ? 'text-primary-500 scale-110'
+                : 'text-zinc-400 group-hover:text-gray-900',
           )}
         >
           {id === 'STRIPE' ? <CreditCard size={20} /> : <HandCoins size={20} />}
@@ -47,7 +76,11 @@ export default function ToggleCard({
             <p
               className={cn(
                 'text-xs font-bold uppercase tracking-widest transition-colors duration-300',
-                isSelected ? 'text-primary-500' : 'text-zinc-500 group-hover:text-gray-900',
+                disabled
+                  ? 'text-zinc-400'
+                  : isSelected
+                    ? 'text-primary-500'
+                    : 'text-zinc-500 group-hover:text-gray-900',
               )}
             >
               {title}
@@ -57,9 +90,11 @@ export default function ToggleCard({
                 size={18}
                 className={cn(
                   'transition-all duration-500',
-                  isSelected
-                    ? 'text-gray-900 opacity-0 scale-0'
-                    : 'text-zinc-200 group-hover:text-zinc-400',
+                  disabled
+                    ? 'text-zinc-200'
+                    : isSelected
+                      ? 'text-gray-900 opacity-0 scale-0'
+                      : 'text-zinc-200 group-hover:text-zinc-400',
                 )}
               />
               <CheckCircle2
@@ -80,6 +115,16 @@ export default function ToggleCard({
           >
             {description}
           </p>
+
+          {notice && (
+            <p className="mt-1 text-[11px] font-bold leading-relaxed text-red-600">{notice}</p>
+          )}
+
+          {disabledReason && (
+            <p className="mt-1 text-[11px] font-semibold leading-relaxed text-zinc-600">
+              {disabledReason}
+            </p>
+          )}
 
           <div
             className={cn(

@@ -56,6 +56,7 @@ function makeUseCase(selectedItems = [makeSelectedItem()]) {
     validateAndCalc: jest.fn(),
   };
   const shippingService = {
+    isCodAvailable: jest.fn().mockResolvedValue(false),
     getShippingQuote: jest.fn().mockResolvedValue({
       options: [{ service: { id: 'ship-1' }, total_price: 5 }],
     }),

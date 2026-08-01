@@ -104,7 +104,17 @@ export class CreatePaymentIntentUseCase {
         loyaltyRedemption,
         vatSnapshot,
         itemTaxSnapshots,
+        codAvailable,
       } = await this.checkoutStateUseCase.execute(dto, customerId);
+
+      if (
+        dto.payment_method === payment_method.CASH_ON_DELIVERY &&
+        !codAvailable
+      ) {
+        throw new BadRequestError(
+          'Cash on Delivery is not available for the selected delivery postcode. Please choose another payment method.',
+        );
+      }
 
       const order = await this.paymentRepository.transaction(async (tx) => {
         let orderAddress = address;

@@ -21,6 +21,7 @@ export class PreviewCheckoutUseCase {
       loyaltyRedemption,
       shippingQuote,
       selectedShippingOption,
+      codAvailable,
     } = await this.checkoutStateUseCase.execute(dto, customerId, false);
 
     return {
@@ -37,6 +38,7 @@ export class PreviewCheckoutUseCase {
         selectedShippingOption?.service.id ??
         shippingQuote.options[0]?.service.id ??
         null,
+      codAvailable,
       address: {
         country: address.country,
         city: address.city,

@@ -4,15 +4,18 @@ import {
   ShippingQuoteCartItem,
 } from 'app/module/shipping-fee/types';
 import {
+  CreateCodPostcodeDto,
   CreateShippingCarrierDto,
   CreateShippingRateDto,
   CreateShippingServiceDto,
   CreateShippingZoneDto,
+  UpdateCodPostcodeDto,
   UpdateShippingCarrierDto,
   UpdateShippingRateDto,
   UpdateShippingServiceDto,
   UpdateShippingZoneDto,
 } from '../dto/shipping-config.dto';
+import { isCodPostcodeAllowed } from '../cod-postcode.util';
 import { ShippingRepository } from '../repository/shipping-fee.repository';
 import { GetShippingQuoteUseCase } from '../use-cases/get-shipping-quote.use-case';
 
@@ -33,6 +36,39 @@ export class ShippingService {
 
   findZones() {
     return this.shippingRepository.findZones();
+  }
+
+  findCodPostcodes() {
+    return this.shippingRepository.findCodPostcodes();
+  }
+
+  async findAvailableCodPostcodes() {
+    const postcodes = await this.shippingRepository.findActiveCodPostcodes();
+    return postcodes.map(({ postcode_pattern, display_name }) => ({
+      postcode_pattern,
+      display_name,
+    }));
+  }
+
+  createCodPostcode(dto: CreateCodPostcodeDto) {
+    return this.shippingRepository.createCodPostcode(dto);
+  }
+
+  updateCodPostcode(id: string, dto: UpdateCodPostcodeDto) {
+    return this.shippingRepository.updateCodPostcode(id, dto);
+  }
+
+  removeCodPostcode(id: string) {
+    return this.shippingRepository.removeCodPostcode(id);
+  }
+
+  async isCodAvailable(postcode: string) {
+    const activePostcodes =
+      await this.shippingRepository.findActiveCodPostcodes();
+    return isCodPostcodeAllowed(
+      postcode,
+      activePostcodes.map((item) => item.postcode_pattern),
+    );
   }
 
   createZone(dto: CreateShippingZoneDto) {

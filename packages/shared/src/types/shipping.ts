@@ -9,6 +9,15 @@ export interface ShippingZone {
   updated_at: string | Date;
 }
 
+export interface CodPostcode {
+  id: string;
+  postcode_pattern: string;
+  display_name: string | null;
+  is_active: boolean;
+  created_at: string | Date;
+  updated_at: string | Date;
+}
+
 export interface ShippingCarrier {
   id: string;
   name: string;
@@ -84,6 +93,12 @@ export type UpdateShippingSettingPayload = Partial<CreateShippingSettingPayload>
 
 export type CreateShippingZonePayload = Omit<ShippingZone, 'id' | 'created_at' | 'updated_at'>;
 export type UpdateShippingZonePayload = Partial<CreateShippingZonePayload>;
+
+export type CreateCodPostcodePayload = Pick<
+  CodPostcode,
+  'postcode_pattern' | 'display_name' | 'is_active'
+>;
+export type UpdateCodPostcodePayload = Partial<CreateCodPostcodePayload>;
 
 export type CreateShippingCarrierPayload = Omit<
   ShippingCarrier,

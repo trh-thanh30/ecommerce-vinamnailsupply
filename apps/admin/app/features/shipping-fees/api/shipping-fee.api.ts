@@ -1,5 +1,7 @@
 import {
   http,
+  type CodPostcode,
+  type CreateCodPostcodePayload,
   type CreateShippingCarrierPayload,
   type CreateShippingRatePayload,
   type CreateShippingServicePayload,
@@ -15,6 +17,7 @@ import {
   type UpdateShippingRatePayload,
   type UpdateShippingServicePayload,
   type UpdateShippingZonePayload,
+  type UpdateCodPostcodePayload,
 } from '@repo/shared';
 
 export const shippingKeys = {
@@ -23,6 +26,7 @@ export const shippingKeys = {
   carriers: () => [...shippingKeys.all, 'carriers'] as const,
   services: () => [...shippingKeys.all, 'services'] as const,
   rates: () => [...shippingKeys.all, 'rates'] as const,
+  codPostcodes: () => [...shippingKeys.all, 'cod-postcodes'] as const,
   settings: () => [...shippingKeys.all, 'settings'] as const,
   settingsDefault: () => [...shippingKeys.settings(), 'default'] as const,
   settingsList: () => [...shippingKeys.settings(), 'list'] as const,
@@ -48,6 +52,39 @@ function normalizeShippingSettings(payload: unknown): ShippingSetting[] {
 }
 
 export const shippingApi = {
+  getCodPostcodes: async (): Promise<CodPostcode[]> => {
+    const { data } = await http.get<{ data: CodPostcode[] }>('/shipping/cod-postcodes');
+    return data.data;
+  },
+
+  createCodPostcode: async (payload: CreateCodPostcodePayload): Promise<CodPostcode> => {
+    const { data } = await http.post<{ data: CodPostcode }>('/shipping/cod-postcodes', payload);
+    return data.data;
+  },
+
+  updateCodPostcode: async (
+    id: string,
+    payload: UpdateCodPostcodePayload,
+  ): Promise<CodPostcode> => {
+    const { data } = await http.put<{ data: CodPostcode }>(
+      `/shipping/cod-postcodes/${id}`,
+      payload,
+    );
+    return data.data;
+  },
+
+  removeCodPostcode: async (id: string): Promise<void> => {
+    await http.delete(`/shipping/cod-postcodes/${id}`);
+  },
+
+  checkCodPostcode: async (postcode: string): Promise<boolean> => {
+    const { data } = await http.get<{ data: { available: boolean } }>(
+      '/shipping/cod-postcodes/check',
+      { params: { postcode } },
+    );
+    return data.data.available;
+  },
+
   getSetting: async (): Promise<ShippingSetting> => {
     const { data } = await http.get<{ data: ShippingSetting }>('/shipping-settings/default');
     return data.data;

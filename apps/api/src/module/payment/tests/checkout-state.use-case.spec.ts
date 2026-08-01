@@ -128,6 +128,7 @@ function buildUseCase(overrides?: {
     });
   }
   const shippingService = {
+    isCodAvailable: jest.fn().mockResolvedValue(false),
     getShippingQuote: jest.fn().mockResolvedValue({
       options: [
         {
@@ -174,6 +175,7 @@ describe('CheckoutStateUseCase VAT included', () => {
 
     expect(result.vatAmount).toBe(65.33);
     expect(result.totalAmount).toBe(392);
+    expect(result.codAvailable).toBe(false);
     expect(result.vatSnapshot).toEqual({
       vat_enabled: true,
       vat_rate: 20,

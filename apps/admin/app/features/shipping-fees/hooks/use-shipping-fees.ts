@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  type CreateCodPostcodePayload,
   type CreateShippingCarrierPayload,
   type CreateShippingRatePayload,
   type CreateShippingServicePayload,
   type CreateShippingSettingPayload,
   type CreateShippingZonePayload,
+  type UpdateCodPostcodePayload,
   type UpdateShippingCarrierPayload,
   type UpdateShippingRatePayload,
   type UpdateShippingSettingPayload,
@@ -70,6 +72,38 @@ export function useShippingZones() {
   return useQuery({
     queryKey: shippingKeys.zones(),
     queryFn: shippingApi.getZones,
+  });
+}
+
+export function useCodPostcodes() {
+  return useQuery({
+    queryKey: shippingKeys.codPostcodes(),
+    queryFn: shippingApi.getCodPostcodes,
+  });
+}
+
+export function useCreateCodPostcode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateCodPostcodePayload) => shippingApi.createCodPostcode(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: shippingKeys.codPostcodes() }),
+  });
+}
+
+export function useUpdateCodPostcode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateCodPostcodePayload }) =>
+      shippingApi.updateCodPostcode(id, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: shippingKeys.codPostcodes() }),
+  });
+}
+
+export function useDeleteCodPostcode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: shippingApi.removeCodPostcode,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: shippingKeys.codPostcodes() }),
   });
 }
 

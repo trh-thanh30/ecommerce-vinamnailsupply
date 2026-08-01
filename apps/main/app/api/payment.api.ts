@@ -64,6 +64,7 @@ export interface CheckoutPreviewResponse {
     coupon_code: string | null;
     shippingOptions: CheckoutShippingOption[];
     selectedShippingServiceId: string | null;
+    codAvailable: boolean;
     loyaltyRedemption: {
       requested_points: number;
       usable_points: number;
