@@ -14,13 +14,6 @@ export class RemoveCategoryUseCase {
     const category =
       await this.categoryBusinessRules.ensureActiveCategoryExists(id);
 
-    const productCount = await this.categoryRepository.countProducts(id);
-    if (productCount > 0) {
-      throw new BadRequestError(
-        'Cannot delete category that contains products. Please move or delete products first.',
-      );
-    }
-
     const subCount = await this.categoryRepository.countChildren(id);
     if (subCount > 0) {
       throw new BadRequestError(

@@ -45,7 +45,7 @@ describe('UpdateCategoryUseCase', () => {
 });
 
 describe('RemoveCategoryUseCase', () => {
-  it('blocks deleting categories that still contain products or children', async () => {
+  it('soft deletes a category that still contains products', async () => {
     const rules = {
       ensureActiveCategoryExists: jest.fn().mockResolvedValue({
         id: 'category-1',
@@ -53,17 +53,29 @@ describe('RemoveCategoryUseCase', () => {
         slug: 'category',
       }),
     } as any;
+    const repository = {
+      countProducts: jest.fn().mockResolvedValue(1),
+      countChildren: jest.fn().mockResolvedValue(0),
+      update: jest.fn().mockResolvedValue({}),
+    } as any;
 
-    await expect(
-      new RemoveCategoryUseCase(
-        {
-          countProducts: jest.fn().mockResolvedValue(1),
-          countChildren: jest.fn(),
-          update: jest.fn(),
-        } as any,
-        rules,
-      ).execute('category-1'),
-    ).rejects.toThrow('Cannot delete category that contains products');
+    await new RemoveCategoryUseCase(repository, rules).execute('category-1');
+
+    expect(repository.update).toHaveBeenCalledWith(
+      'category-1',
+      expect.objectContaining({ is_deleted: true }),
+    );
+    expect(repository.countProducts).not.toHaveBeenCalled();
+  });
+
+  it('blocks deleting categories that still contain children', async () => {
+    const rules = {
+      ensureActiveCategoryExists: jest.fn().mockResolvedValue({
+        id: 'category-1',
+        name: 'Category',
+        slug: 'category',
+      }),
+    } as any;
 
     await expect(
       new RemoveCategoryUseCase(
