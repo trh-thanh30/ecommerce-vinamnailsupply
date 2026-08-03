@@ -58,6 +58,7 @@ export function ForgotPasswordView() {
 
       if (sId && typeof sId === 'string') {
         setSessionId(sId);
+        resetForm.reset({ code: '', password: '', confirmPassword: '' });
         setStep('reset');
         toast.success('Reset code sent! Please check your email.');
         startCountdown();
@@ -133,6 +134,7 @@ export function ForgotPasswordView() {
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="username"
                   placeholder="name@example.com"
                   {...requestForm.register('email')}
                   className={`focus-visible:border-primary-400 focus-visible:ring-primary-400/30 border-primary-100 ${requestForm.formState.errors.email ? 'border-red-500' : ''}`}
@@ -157,6 +159,17 @@ export function ForgotPasswordView() {
         ) : (
           /* STEP 2: RESET FORM */
           <form onSubmit={resetForm.handleSubmit(onResetSubmit)}>
+            <input
+              id="reset-username"
+              name="username"
+              type="email"
+              autoComplete="username"
+              value={requestForm.getValues('email')}
+              readOnly
+              tabIndex={-1}
+              aria-hidden="true"
+              className="hidden"
+            />
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="code" className="text-zinc-700">
@@ -164,9 +177,21 @@ export function ForgotPasswordView() {
                 </Label>
                 <Input
                   id="code"
+                  type="text"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   placeholder="123456"
                   maxLength={6}
                   {...resetForm.register('code')}
+                  onInput={(event) => {
+                    if (!/^\d{0,6}$/.test(event.currentTarget.value)) {
+                      event.currentTarget.value = '';
+                      resetForm.setValue('code', '');
+                    }
+                  }}
                   className={`text-center font-bold tracking-widest ${resetForm.formState.errors.code ? 'border-red-500' : ''}`}
                 />
                 {resetForm.formState.errors.code && (
@@ -175,11 +200,12 @@ export function ForgotPasswordView() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">New Password</Label>
+                <Label htmlFor="new-password">New Password</Label>
                 <div className="relative">
                   <Input
-                    id="password"
+                    id="new-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     placeholder="••••••••"
                     {...resetForm.register('password')}
                     className={resetForm.formState.errors.password ? 'border-red-500' : ''}
@@ -201,10 +227,11 @@ export function ForgotPasswordView() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Label htmlFor="confirm-new-password">Confirm Password</Label>
                 <Input
-                  id="confirmPassword"
+                  id="confirm-new-password"
                   type="password"
+                  autoComplete="new-password"
                   placeholder="••••••••"
                   {...resetForm.register('confirmPassword')}
                   className={resetForm.formState.errors.confirmPassword ? 'border-red-500' : ''}
