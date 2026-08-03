@@ -1,5 +1,6 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { AssetsModule } from '../assets/assets.module';
+import { ProductModule } from '../product/product.module';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { CategoryController } from './category.controller';
 import { CategoryService } from './category.service';
@@ -17,7 +18,7 @@ import { ReorderCategoriesUseCase } from './use-cases/reorder-categories.use-cas
 import { UpdateCategoryUseCase } from './use-cases/update-category.use-case';
 
 @Module({
-  imports: [AssetsModule],
+  imports: [AssetsModule, forwardRef(() => ProductModule)],
   controllers: [CategoryController],
   providers: [
     CategoryService,

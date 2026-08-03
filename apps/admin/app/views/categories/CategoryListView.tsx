@@ -223,7 +223,8 @@ export function CategoryListView() {
                 <>
                   Are you sure you want to delete the category &quot;
                   <strong>{category.name}</strong>
-                  &quot;? This action cannot be undone.
+                  &quot;? This will permanently delete every product assigned to this category. This
+                  action cannot be undone.
                 </>
               }
               trigger={
@@ -436,7 +437,8 @@ export function CategoryListView() {
                   <>
                     Are you sure you want to delete the category &quot;
                     <strong>{category.name}</strong>
-                    &quot;? This action cannot be undone.
+                    &quot;? This will permanently delete every product assigned to this category.
+                    This action cannot be undone.
                   </>
                 }
                 trigger={

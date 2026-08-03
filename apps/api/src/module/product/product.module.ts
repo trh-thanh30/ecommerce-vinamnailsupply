@@ -28,7 +28,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
   imports: [
     ExcelTemplateModule,
     AssetsModule,
-    CategoryModule,
+    forwardRef(() => CategoryModule),
     TagModule,
     RedisModule,
     TaxCategoryModule,

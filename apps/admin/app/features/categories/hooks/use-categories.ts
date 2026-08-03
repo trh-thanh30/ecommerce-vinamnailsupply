@@ -1,5 +1,6 @@
 import { ApiError } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { productKeys } from '../../products/api/product.api';
 import {
   type Category,
   type CategoryQueryParams,
@@ -92,6 +93,7 @@ export function useDeleteCategory() {
     mutationFn: (id) => categoryApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+      queryClient.invalidateQueries({ queryKey: productKeys.all });
     },
   });
 }

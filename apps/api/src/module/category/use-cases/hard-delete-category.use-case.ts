@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { asset_type } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
 import { AssetsService } from 'app/module/assets/assets.service';
+import { HardDeleteProductUseCase } from 'app/module/product/use-cases/hard-delete-product.use-case';
 import { CategoryRepository } from '../repository/category.repository';
 import { CategoryBusinessRules } from './category-business-rules';
 
@@ -11,18 +12,12 @@ export class HardDeleteCategoryUseCase {
     private readonly categoryRepository: CategoryRepository,
     private readonly categoryBusinessRules: CategoryBusinessRules,
     private readonly assetsService: AssetsService,
+    private readonly hardDeleteProductUseCase: HardDeleteProductUseCase,
   ) {}
 
   async execute(id: string): Promise<void> {
     const category =
       await this.categoryBusinessRules.ensureActiveCategoryExists(id);
-
-    const productCount = await this.categoryRepository.countAllProducts(id);
-    if (productCount > 0) {
-      throw new BadRequestError(
-        'Cannot delete category that contains products. Please move or delete products first.',
-      );
-    }
 
     const subCount = await this.categoryRepository.countAllChildren(id);
     if (subCount > 0) {
@@ -30,6 +25,11 @@ export class HardDeleteCategoryUseCase {
         'Cannot delete category that has subcategories. Please delete or move subcategories first.',
       );
     }
+
+    const products = await this.categoryRepository.findAllProductIds(id);
+    await this.hardDeleteProductUseCase.executeMany(
+      products.map((product) => product.id),
+    );
 
     await this.categoryRepository.hardDelete(id);
 

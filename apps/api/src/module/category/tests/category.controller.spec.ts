@@ -5,7 +5,7 @@ jest.mock('uuid', () => ({
 import { CategoryController } from '../category.controller';
 
 describe('CategoryController', () => {
-  it('soft deletes a category through the standard DELETE endpoint', async () => {
+  it('hard deletes a category through the standard DELETE endpoint', async () => {
     const categoryService = {
       remove: jest.fn().mockResolvedValue(undefined),
       hardRemove: jest.fn().mockResolvedValue(undefined),
@@ -14,7 +14,7 @@ describe('CategoryController', () => {
 
     await controller.remove('category-1');
 
-    expect(categoryService.remove).toHaveBeenCalledWith('category-1');
-    expect(categoryService.hardRemove).not.toHaveBeenCalled();
+    expect(categoryService.hardRemove).toHaveBeenCalledWith('category-1');
+    expect(categoryService.remove).not.toHaveBeenCalled();
   });
 });

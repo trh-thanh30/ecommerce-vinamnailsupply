@@ -226,6 +226,13 @@ export class CategoryRepository {
     });
   }
 
+  findAllProductIds(categoryId: string) {
+    return this.prisma.product.findMany({
+      where: { category_id: categoryId },
+      select: { id: true },
+    });
+  }
+
   countChildren(categoryId: string) {
     return this.prisma.category.count({
       where: { parent_id: categoryId, is_deleted: false },

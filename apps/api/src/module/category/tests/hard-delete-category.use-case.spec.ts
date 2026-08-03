@@ -7,8 +7,8 @@ import { HardDeleteCategoryUseCase } from '../use-cases/hard-delete-category.use
 describe('HardDeleteCategoryUseCase', () => {
   it('hard deletes an empty category and its managed image', async () => {
     const repository = {
-      countAllProducts: jest.fn().mockResolvedValue(0),
       countAllChildren: jest.fn().mockResolvedValue(0),
+      findAllProductIds: jest.fn().mockResolvedValue([]),
       hardDelete: jest.fn().mockResolvedValue(undefined),
     } as any;
     const rules = {
@@ -24,6 +24,7 @@ describe('HardDeleteCategoryUseCase', () => {
       repository,
       rules,
       assetsService,
+      { executeMany: jest.fn() } as any,
     );
 
     await useCase.execute('category-1');
@@ -35,11 +36,16 @@ describe('HardDeleteCategoryUseCase', () => {
     );
   });
 
-  it('checks soft-deleted children and products before hard deleting', async () => {
+  it('hard deletes every product before deleting the category', async () => {
     const repository = {
-      countAllProducts: jest.fn().mockResolvedValue(1),
-      countAllChildren: jest.fn(),
-      hardDelete: jest.fn(),
+      countAllChildren: jest.fn().mockResolvedValue(0),
+      findAllProductIds: jest
+        .fn()
+        .mockResolvedValue([{ id: 'product-1' }, { id: 'product-2' }]),
+      hardDelete: jest.fn().mockResolvedValue(undefined),
+    } as any;
+    const hardDeleteProduct = {
+      executeMany: jest.fn().mockResolvedValue(2),
     } as any;
     const useCase = new HardDeleteCategoryUseCase(
       repository,
@@ -49,11 +55,43 @@ describe('HardDeleteCategoryUseCase', () => {
         }),
       } as any,
       { deleteAssetByUrl: jest.fn() } as any,
+      hardDeleteProduct,
+    );
+
+    await useCase.execute('category-1');
+
+    expect(hardDeleteProduct.executeMany).toHaveBeenCalledWith([
+      'product-1',
+      'product-2',
+    ]);
+    expect(repository.hardDelete).toHaveBeenCalledWith('category-1');
+    expect(
+      hardDeleteProduct.executeMany.mock.invocationCallOrder[0],
+    ).toBeLessThan(repository.hardDelete.mock.invocationCallOrder[0]);
+  });
+
+  it('does not delete products when the category has subcategories', async () => {
+    const repository = {
+      countAllChildren: jest.fn().mockResolvedValue(1),
+      findAllProductIds: jest.fn(),
+      hardDelete: jest.fn(),
+    } as any;
+    const hardDeleteProduct = { executeMany: jest.fn() } as any;
+    const useCase = new HardDeleteCategoryUseCase(
+      repository,
+      {
+        ensureActiveCategoryExists: jest.fn().mockResolvedValue({
+          id: 'category-1',
+        }),
+      } as any,
+      { deleteAssetByUrl: jest.fn() } as any,
+      hardDeleteProduct,
     );
 
     await expect(useCase.execute('category-1')).rejects.toThrow(
-      'Cannot delete category that contains products',
+      'Cannot delete category that has subcategories',
     );
+    expect(hardDeleteProduct.executeMany).not.toHaveBeenCalled();
     expect(repository.hardDelete).not.toHaveBeenCalled();
   });
 });
