@@ -236,10 +236,9 @@ export function CategoryListView() {
                 </Button>
               }
               onConfirm={() => {
-                deleteCategory.mutate(category.id);
-                if (!deleteCategory.isPending) {
-                  toastSuccess('Category deleted successfully');
-                }
+                deleteCategory.mutate(category.id, {
+                  onSuccess: () => toastSuccess('Category deleted successfully'),
+                });
               }}
               confirmText="Delete Category"
             />
@@ -450,10 +449,9 @@ export function CategoryListView() {
                   </Button>
                 }
                 onConfirm={() => {
-                  deleteCategory.mutate(category.id);
-                  if (!deleteCategory.isPending) {
-                    toastSuccess('Category deleted successfully');
-                  }
+                  deleteCategory.mutate(category.id, {
+                    onSuccess: () => toastSuccess('Category deleted successfully'),
+                  });
                 }}
                 confirmText="Delete Category"
               />

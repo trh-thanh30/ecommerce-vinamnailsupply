@@ -62,61 +62,57 @@ export class WorkerEmailService implements OnModuleInit {
     const shouldUseTemplateCache = process.env.NODE_ENV === 'production';
 
     if (!shouldUseTemplateCache || !this.templateCache.has(templateName)) {
-      const mjmlTemplatePath = path.join(
+      const configuredTemplatesDir = path.resolve(
         process.cwd(),
         this.emailConfig.templatesPath,
-        `${templateName}.mjml.hbs`,
       );
-      let templatePath = mjmlTemplatePath;
-      let engine: EmailTemplate['engine'] = 'mjml';
+      // __dirname points to src/workers/email in development and
+      // dist/workers/email in production, so this fallback works in both layouts.
+      const applicationTemplatesDir = path.resolve(
+        __dirname,
+        '..',
+        '..',
+        'module',
+        'email',
+        'templates',
+      );
+      const candidates: Array<{
+        path: string;
+        engine: EmailTemplate['engine'];
+      }> = [
+        {
+          path: path.join(configuredTemplatesDir, `${templateName}.mjml.hbs`),
+          engine: 'mjml',
+        },
+        {
+          path: path.join(configuredTemplatesDir, `${templateName}.hbs`),
+          engine: 'html',
+        },
+        {
+          path: path.join(applicationTemplatesDir, `${templateName}.mjml.hbs`),
+          engine: 'mjml',
+        },
+        {
+          path: path.join(applicationTemplatesDir, `${templateName}.hbs`),
+          engine: 'html',
+        },
+      ];
+      const resolvedTemplate = candidates.find((candidate) =>
+        fs.existsSync(candidate.path),
+      );
 
-      if (!fs.existsSync(templatePath)) {
-        templatePath = path.join(
-          process.cwd(),
-          this.emailConfig.templatesPath,
-          `${templateName}.hbs`,
+      if (!resolvedTemplate) {
+        throw new Error(
+          `Email template '${templateName}' not found. Searched: ${candidates
+            .map((candidate) => candidate.path)
+            .join(', ')}`,
         );
-        engine = 'html';
       }
 
-      if (!fs.existsSync(templatePath)) {
-        // Fallback for production where we might be running from dist/workers/email.
-        const fallbackPath = path.join(
-          __dirname,
-          '..',
-          '..',
-          'module',
-          'email',
-          'templates',
-          `${templateName}.${engine === 'mjml' ? 'mjml.hbs' : 'hbs'}`,
-        );
-        if (fs.existsSync(fallbackPath)) {
-          templatePath = fallbackPath;
-        } else {
-          const legacyFallbackPath = path.join(
-            __dirname,
-            '..',
-            '..',
-            'module',
-            'email',
-            'templates',
-            `${templateName}.hbs`,
-          );
-          if (fs.existsSync(legacyFallbackPath)) {
-            templatePath = legacyFallbackPath;
-            engine = 'html';
-          } else {
-            throw new Error(
-              `Email template '${templateName}' not found at ${templatePath}, ${fallbackPath}, or ${legacyFallbackPath}`,
-            );
-          }
-        }
-      }
-
-      const templateSource = fs.readFileSync(templatePath, 'utf8');
+      const templateSource = fs.readFileSync(resolvedTemplate.path, 'utf8');
       this.templateCache.set(templateName, {
         render: Handlebars.compile(templateSource),
-        engine,
+        engine: resolvedTemplate.engine,
       });
     }
     return this.templateCache.get(templateName)!;
