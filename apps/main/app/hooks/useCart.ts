@@ -56,7 +56,6 @@ export interface CartItem {
     is_big_size?: boolean;
     is_flammable?: boolean;
     no_free_shipping?: boolean;
-    tax_category?: TaxCategory | null;
   };
   shipping_variant?: {
     id: string;
@@ -400,7 +399,6 @@ export const useCart = (options?: UseCartOptions) => {
             is_big_size: item.product?.is_big_size,
             is_flammable: item.product?.is_flammable,
             no_free_shipping: item.product?.no_free_shipping,
-            tax_category: item.product?.tax_category ?? null,
           },
           shipping_variant: item.variant_id
             ? {

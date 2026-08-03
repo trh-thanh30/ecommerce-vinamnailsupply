@@ -75,6 +75,10 @@ class ShippingQuoteProductDto {
   @IsBoolean()
   @IsOptional()
   no_free_shipping?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  tax_category?: any;
 }
 
 class ShippingQuoteVariantDto {
