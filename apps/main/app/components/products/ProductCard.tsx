@@ -78,7 +78,7 @@ export function ProductCardItem({
     return (
       <div
         className={cn(
-          'group bg-transparent border-b border-zinc-100 flex flex-col md:flex-row w-full h-auto py-10 md:py-14 last:border-0 items-center md:items-start',
+          'group flex w-full flex-col items-center border-b border-zinc-100 bg-transparent py-10 transition-all duration-300 hover:border-primary-200 hover:bg-primary-50/20 hover:shadow-sm md:flex-row md:items-start md:py-14 last:border-0',
           className,
         )}
       >
@@ -90,7 +90,35 @@ export function ProductCardItem({
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
             />
+            {imgSrcHover && (
+              <Image
+                src={imgSrcHover}
+                alt={`${name} - view 2`}
+                fill
+                className="absolute inset-0 scale-110 object-cover opacity-0 transition-all duration-700 ease-in-out group-hover:scale-100 group-hover:opacity-100"
+                onError={handleHoverImageError}
+              />
+            )}
           </Link>
+          <div className={wishlistButtonClass}>
+            <AddToWishlistButton
+              product={{ id, variant_id: variantId, name, price: priceNow, image: img }}
+              variant="minimal"
+              className="rounded-full bg-white/90 text-primary-500 shadow-md backdrop-blur-sm transition-all duration-300 hover:bg-primary-400 hover:text-white"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setIsPreviewOpen(true);
+            }}
+            className="absolute bottom-4 left-1/2 z-30 hidden -translate-x-1/2 translate-y-4 items-center gap-3 whitespace-nowrap rounded-full bg-white px-10 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-gray-600 opacity-0 shadow-xl transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-primary-400 hover:text-white md:flex md:text-xs"
+          >
+            <Eye size={14} />
+            Quick View
+          </button>
           {badgeText && <SaleBtn text={badgeText} className="relative! top-0! left-0!" />}
         </div>
 

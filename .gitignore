@@ -1,5 +1,7 @@
 # Dependencies
 node_modules
+.pnpm-store/
+tmp/
 .pnp
 .pnp.js
 
@@ -69,4 +71,3 @@ pnpm-debug.log*
 .Trashes
 ehthumbs.db
 Thumbs.db
-

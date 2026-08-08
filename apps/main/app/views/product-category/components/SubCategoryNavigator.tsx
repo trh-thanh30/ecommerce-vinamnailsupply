@@ -2,12 +2,11 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { LayoutGrid, ChevronRight } from 'lucide-react';
+import { LayoutGrid, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import useEmblaCarousel from 'embla-carousel-react';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import { Category } from '@repo/shared';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 
 interface SubCategoryNavigatorProps {
@@ -19,12 +18,38 @@ export default function SubCategoryNavigator({
   parentSlug,
   subCategories,
 }: SubCategoryNavigatorProps) {
-  const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
   const animationFrameRef = useRef<number | null>(null);
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
   const { getVisibleItemCount, scrollByItems } = useHorizontalScroll();
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: 'start',
+    containScroll: 'trimSnaps',
+    slidesToScroll: 3,
+  });
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  const updateEmblaButtons = useCallback(() => {
+    if (!emblaApi) return;
+
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+
+    updateEmblaButtons();
+    emblaApi.on('select', updateEmblaButtons);
+    emblaApi.on('reInit', updateEmblaButtons);
+
+    return () => {
+      emblaApi.off('select', updateEmblaButtons);
+      emblaApi.off('reInit', updateEmblaButtons);
+    };
+  }, [emblaApi, updateEmblaButtons]);
 
   const checkScroll = useCallback(() => {
     if (scrollRef.current) {
@@ -199,47 +224,56 @@ export default function SubCategoryNavigator({
           </div>
         )}
 
-        {/* Quick Select Form & Swipeable Horizontal Pills for Mobile */}
-        <div className="block sm:hidden space-y-4">
-          {/* Dropdown Select Form */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="subcategory-select"
-              className="block text-[10px] font-semibold text-zinc-400 uppercase tracking-widest"
-            >
-              Quick Select Category
-            </label>
-            <div className="relative">
-              <Select
-                onValueChange={(value) => {
-                  if (value) {
-                    router.push(value);
-                  }
-                }}
-              >
-                <SelectTrigger className="h-12 w-full justify-center rounded-xl border border-primary-100 bg-white px-4 text-center text-sm font-medium text-zinc-700 shadow-xs focus:border-primary-500 focus:ring-primary-500 [&>span]:w-full [&>span]:text-center [&>svg]:hidden">
-                  <SelectValue placeholder="Select a sub-category" />
-                </SelectTrigger>
-                <SelectContent
-                  side="bottom"
-                  align="start"
-                  sideOffset={6}
-                  avoidCollisions={false}
-                  className="bg-white border border-primary-100 rounded-xl shadow-lg"
-                >
-                  {subCategories.map((sub) => (
-                    <SelectItem
-                      key={sub.id}
-                      value={`/product-category/${parentSlug}/${sub.slug}#product-listing-top`}
-                      className="text-zinc-700 hover:bg-primary-50 hover:text-primary-600 font-medium cursor-pointer"
+        {/* Circular category carousel for mobile */}
+        <div className="relative block sm:hidden">
+          <div ref={emblaRef} className="overflow-hidden px-7">
+            <div className="flex -mx-2">
+              {subCategories.map((sub) => {
+                const subUrl = `/product-category/${parentSlug}/${sub.slug}#product-listing-top`;
+
+                return (
+                  <div key={sub.id} className="min-w-0 flex-[0_0_33.333333%] px-2">
+                    <Link
+                      href={subUrl}
+                      className="group flex min-w-0 flex-col items-center text-center cursor-pointer"
                     >
-                      {sub.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                      <div className="relative h-20 w-20 overflow-hidden rounded-full border border-primary-100 bg-white p-1 transition-all duration-300 group-hover:border-primary-400 group-hover:ring-2 group-hover:ring-primary-300/40 group-hover:ring-offset-2 group-hover:shadow-md group-hover:shadow-primary-300/10">
+                        <div className="relative h-full w-full overflow-hidden rounded-full">
+                          {renderCategoryImage(sub)}
+                        </div>
+                      </div>
+                      <h3 className="mt-3 line-clamp-2 max-w-24 font-semibold text-[10px] uppercase tracking-wider text-zinc-700 transition-colors group-hover:text-primary-500">
+                        {sub.name}
+                      </h3>
+                    </Link>
+                  </div>
+                );
+              })}
             </div>
           </div>
+
+          {subCategories.length > 3 && (
+            <>
+              <button
+                type="button"
+                onClick={() => emblaApi?.scrollPrev()}
+                disabled={!canScrollPrev}
+                className="absolute left-0 top-10 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-primary-100 bg-white text-primary-500 shadow-sm transition-colors hover:bg-primary-50 disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+                aria-label="Previous subcategories"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => emblaApi?.scrollNext()}
+                disabled={!canScrollNext}
+                className="absolute right-0 top-10 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-primary-100 bg-white text-primary-500 shadow-sm transition-colors hover:bg-primary-50 disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+                aria-label="Next subcategories"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

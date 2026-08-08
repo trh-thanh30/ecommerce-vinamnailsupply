@@ -196,7 +196,7 @@ export default function ProductInfo({
       <header className={isHorizontal ? 'space-y-3' : 'space-y-3'}>
         {isHorizontal && (
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="text-[9px] font-semibold bg-zinc-900 text-white px-1.5 py-0.5 uppercase tracking-widest">
+            <span className="bg-primary-400 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-white">
               {product.category_name}
             </span>
             <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-[0.2em]">
@@ -208,7 +208,7 @@ export default function ProductInfo({
         <h1
           className={
             isList
-              ? 'text-[18px] md:text-[20px] font-semibold text-zinc-900 uppercase leading-tight tracking-tight'
+              ? 'text-[18px] md:text-[20px] font-semibold uppercase leading-tight tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-400'
               : isHorizontal
                 ? 'text-[28px] md:text-[40px] font-semibold text-zinc-900 uppercase leading-none tracking-tighter'
                 : 'text-[24px] md:text-[32px] font-semibold text-zinc-900 uppercase leading-[1.1] tracking-tighter'
@@ -229,7 +229,7 @@ export default function ProductInfo({
               <span
                 className={
                   isList
-                    ? 'text-[22px] md:text-[24px] font-black tracking-tighter text-zinc-900 leading-none'
+                    ? 'text-[22px] md:text-[24px] font-semibold tracking-tighter text-zinc-900 leading-none'
                     : isHorizontal
                       ? 'text-[32px] md:text-[38px] font-black tracking-tighter text-zinc-900 leading-none'
                       : 'text-[28px] md:text-[32px] font-semibold tracking-tighter text-zinc-900'
@@ -421,7 +421,7 @@ export default function ProductInfo({
             <p className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
               Brand
             </p>
-            <p className="text-xs font-semibold  text-zinc-900 uppercase">
+            <p className="text-xs font-semibold uppercase text-zinc-700">
               {product.brand_name || 'Professional'}
             </p>
           </div>
@@ -429,7 +429,7 @@ export default function ProductInfo({
             <p className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
               Shipping
             </p>
-            <p className="text-xs font-semibold  text-zinc-900 uppercase">24h Dispatch</p>
+            <p className="text-xs font-semibold uppercase text-zinc-700">24h Dispatch</p>
           </div>
         </div>
       )}
@@ -486,10 +486,10 @@ export default function ProductInfo({
             }}
             quantity={quantity}
             disabled={isOutOfStock}
-            variant={isList ? 'solid' : isHorizontal ? 'default' : 'outline'}
+            variant={isList ? 'outline' : isHorizontal ? 'default' : 'outline'}
             className={
               isList
-                ? 'w-full md:w-52 bg-primary-500 hover:bg-primary-600 text-white rounded-none py-3 h-12 text-[12px] font-black uppercase tracking-[0.2em]'
+                ? 'h-12 w-full rounded-none border-primary-400 bg-primary-400 py-3 text-[12px] font-black uppercase tracking-[0.2em] text-white md:w-52 md:bg-white md:text-primary-400 md:hover:bg-primary-400 md:hover:text-white'
                 : isHorizontal
                   ? 'flex-1 h-12 text-[12px] font-black uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
                   : 'w-full h-12 min-h-12 sm:flex-1 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-35'
