@@ -76,7 +76,7 @@ const SortSelect = ({
                   setIsOpen(false);
                 }}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors
-                  ${value === option.value ? 'bg-zinc-50 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-gray-50 hover:text-zinc-900'}
+                  ${value === option.value ? 'bg-zinc-50 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-gray-50 hover:text-zinc-900'}
                 `}
               >
                 <span className="truncate">{option.label}</span>

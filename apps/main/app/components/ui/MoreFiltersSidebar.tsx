@@ -155,7 +155,7 @@ export default function MoreFiltersSidebar({
       <div className="fixed inset-y-0 left-0 z-110 w-full max-w-md bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
-          <h2 className="text-lg font-black text-primary-400 uppercase tracking-wide">
+          <h2 className="text-lg font-semibold text-primary-400 uppercase tracking-wide">
             More Filters
           </h2>
           <button
@@ -173,10 +173,10 @@ export default function MoreFiltersSidebar({
           {/* Price Range Section (First) */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-primary-400 uppercase tracking-wider">
+              <h3 className="text-sm font-medium text-primary-400 uppercase tracking-wider">
                 Price Range
               </h3>
-              <span className="text-xs font-medium text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-medium text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded-full">
                 ${currentMinPrice} — ${currentMaxPrice}
               </span>
             </div>
@@ -199,11 +199,11 @@ export default function MoreFiltersSidebar({
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <label className="space-y-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
                   Min
                 </span>
                 <div className="flex items-center rounded-lg border border-zinc-200 bg-white px-3 py-2 focus-within:border-primary-400 transition-colors">
-                  <span className="text-sm font-semibold text-zinc-400">$</span>
+                  <span className="text-sm font-medium text-zinc-400">$</span>
                   <input
                     type="number"
                     min={resolvedPriceRange.min}
@@ -212,16 +212,16 @@ export default function MoreFiltersSidebar({
                     value={localFilters.minPrice ?? ''}
                     onChange={(e) => handlePriceInputChange('minPrice', e.target.value)}
                     placeholder="0"
-                    className="w-full bg-transparent pl-1 text-sm font-semibold text-zinc-700 outline-none placeholder:text-zinc-300"
+                    className="w-full bg-transparent pl-1 text-sm font-medium text-zinc-700 outline-none placeholder:text-zinc-300"
                   />
                 </div>
               </label>
               <label className="space-y-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
                   Max
                 </span>
                 <div className="flex items-center rounded-lg border border-zinc-200 bg-white px-3 py-2 focus-within:border-primary-400 transition-colors">
-                  <span className="text-sm font-semibold text-zinc-400">$</span>
+                  <span className="text-sm font-medium text-zinc-400">$</span>
                   <input
                     type="number"
                     min={resolvedPriceRange.min}
@@ -230,7 +230,7 @@ export default function MoreFiltersSidebar({
                     value={localFilters.maxPrice ?? ''}
                     onChange={(e) => handlePriceInputChange('maxPrice', e.target.value)}
                     placeholder={String(resolvedPriceRange.max)}
-                    className="w-full bg-transparent pl-1 text-sm font-semibold text-zinc-700 outline-none placeholder:text-zinc-300"
+                    className="w-full bg-transparent pl-1 text-sm font-medium text-zinc-700 outline-none placeholder:text-zinc-300"
                   />
                 </div>
               </label>
@@ -239,7 +239,7 @@ export default function MoreFiltersSidebar({
 
           {/* Availability Section */}
           <div>
-            <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
+            <h3 className="text-sm font-medium text-primary-400 mb-4 uppercase tracking-wider">
               Availability
             </h3>
             <label className="flex items-center justify-between cursor-pointer group">
@@ -262,7 +262,7 @@ export default function MoreFiltersSidebar({
 
           {/* Featured Section */}
           <div>
-            <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
+            <h3 className="text-sm font-medium text-primary-400 mb-4 uppercase tracking-wider">
               Special
             </h3>
             <label className="flex items-center justify-between cursor-pointer group">
@@ -286,7 +286,7 @@ export default function MoreFiltersSidebar({
           {/* Brands Section */}
           {brandOptions.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
+              <h3 className="text-sm font-medium text-primary-400 mb-4 uppercase tracking-wider">
                 Brands
               </h3>
               <div className="space-y-3">
@@ -311,7 +311,7 @@ export default function MoreFiltersSidebar({
                         {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                       </div>
                       <span
-                        className={`text-sm tracking-tight transition-colors ${isSelected ? 'text-primary-400 font-semibold' : 'text-zinc-600 group-hover:text-primary-400'}`}
+                        className={`text-sm tracking-tight transition-colors ${isSelected ? 'text-primary-400 font-medium' : 'text-zinc-600 group-hover:text-primary-400'}`}
                       >
                         {brand.label}
                       </span>
@@ -325,7 +325,7 @@ export default function MoreFiltersSidebar({
           {/* Categories Section */}
           {(categoryTree.length > 0 || categoryOptions.length > 0) && (
             <div>
-              <h3 className="text-sm font-semibold text-primary-400 mb-4 uppercase tracking-wider">
+              <h3 className="text-sm font-medium text-primary-400 mb-4 uppercase tracking-wider">
                 Categories
               </h3>
               {categoryTree.length > 0 ? (
@@ -375,14 +375,14 @@ export default function MoreFiltersSidebar({
           <button
             onClick={handleClear}
             disabled={isApplying || isLoading}
-            className="px-4 py-2.5 text-sm font-semibold text-zinc-400 hover:text-primary-400 transition-colors cursor-pointer"
+            className="px-4 py-2.5 text-sm font-medium text-zinc-400 hover:text-primary-400 transition-colors cursor-pointer"
           >
             Clear all
           </button>
           <button
             onClick={handleApply}
             disabled={isApplying || isLoading}
-            className="flex-1 bg-primary-400 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-primary-500 transition-all active:scale-95 shadow-lg shadow-zinc-900/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+            className="flex-1 bg-primary-400 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-primary-500 transition-all active:scale-95 shadow-lg shadow-zinc-900/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             {(isApplying || isLoading) && <Loader2 size={16} className="animate-spin" />}
             {isApplying || isLoading ? 'Applying...' : 'Apply Filters'}
@@ -479,7 +479,7 @@ function CategoryRadio({
       onClick={onSelect}
       className={cn(
         'group flex items-center gap-3 py-2 text-left text-sm tracking-tight transition-colors',
-        isSelected ? 'font-semibold text-primary-400' : 'text-zinc-600 hover:text-primary-400',
+        isSelected ? 'font-medium text-primary-400' : 'text-zinc-600 hover:text-primary-400',
         className,
       )}
       aria-pressed={isSelected}
