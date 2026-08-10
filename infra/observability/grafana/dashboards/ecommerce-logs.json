@@ -32,7 +32,7 @@
             "type": "loki",
             "uid": "Loki"
           },
-          "expr": "sum by (container) (rate({context=\"HTTP\"}[5m]))",
+          "expr": "sum by (container) (rate({compose_project=~\"${project:regex}\", context=\"HTTP\"}[5m]))",
           "refId": "A"
         }
       ],
@@ -63,7 +63,7 @@
             "type": "loki",
             "uid": "Loki"
           },
-          "expr": "avg_over_time({context=\"HTTP\"} | json | unwrap duration_ms [5m])",
+          "expr": "avg_over_time({compose_project=~\"${project:regex}\", context=\"HTTP\"} | json | unwrap duration_ms [5m])",
           "refId": "A"
         }
       ],
@@ -94,7 +94,7 @@
             "type": "loki",
             "uid": "Loki"
           },
-          "expr": "sum by (container) (count_over_time({level=\"error\"}[5m]))",
+          "expr": "sum by (container) (count_over_time({compose_project=~\"${project:regex}\", level=\"error\"}[5m]))",
           "refId": "A"
         }
       ],
@@ -125,7 +125,7 @@
             "type": "loki",
             "uid": "Loki"
           },
-          "expr": "sum (count_over_time({context=\"HTTP\"} | json | statusCode >= 500 [5m]))",
+          "expr": "sum (count_over_time({compose_project=~\"${project:regex}\", context=\"HTTP\"} | json | statusCode >= 500 [5m]))",
           "refId": "A"
         }
       ],
@@ -160,7 +160,7 @@
             "type": "loki",
             "uid": "Loki"
           },
-          "expr": "{container=~\".+\"}",
+          "expr": "{compose_project=~\"${project:regex}\", container=~\".+\"}",
           "refId": "A"
         }
       ],
@@ -170,9 +170,35 @@
   ],
   "refresh": "30s",
   "schemaVersion": 39,
-  "tags": ["ecommerce", "logs"],
+  "tags": ["vps", "logs", "observability"],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "loki",
+          "uid": "Loki"
+        },
+        "definition": "label_values(compose_project)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Compose project",
+        "multi": true,
+        "name": "project",
+        "options": [],
+        "query": "label_values(compose_project)",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-6h",
@@ -180,8 +206,8 @@
   },
   "timepicker": {},
   "timezone": "",
-  "title": "Ecommerce Logs",
+  "title": "VPS Docker Logs",
   "uid": "ecommerce-logs",
-  "version": 2,
+  "version": 3,
   "weekStart": ""
 }

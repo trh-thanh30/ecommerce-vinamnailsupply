@@ -1,9 +1,9 @@
 apiVersion: 1
 
 providers:
-  - name: Ecommerce
+  - name: VPS Observability
     orgId: 1
-    folder: Ecommerce
+    folder: VPS Observability
     type: file
     disableDeletion: false
     editable: true
