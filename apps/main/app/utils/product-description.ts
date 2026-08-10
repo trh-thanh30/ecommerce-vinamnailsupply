@@ -5,7 +5,7 @@ type ProductDescriptionSource = {
 
 const MEDIA_CONTENT_PATTERN = /<(img|iframe|video|table)\b/i;
 
-function hasVisibleHtmlContent(value?: string | null) {
+export function hasVisibleHtmlContent(value?: string | null) {
   if (!value) return false;
 
   const text = value

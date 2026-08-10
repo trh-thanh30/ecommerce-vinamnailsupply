@@ -162,7 +162,7 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
           isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="custom-scrollbar mx-auto flex w-fit max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
+        <ul className="scrollbar-hide mx-auto flex w-fit max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
           {allLinks.map((link) => (
             <li
               key={link.label}

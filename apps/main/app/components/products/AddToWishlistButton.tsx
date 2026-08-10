@@ -73,8 +73,10 @@ const AddToWishlistButton = ({
         }
         title={isFavorite ? 'Remove from wishlist' : 'Add to wishlist'}
         className={cn(
-          'w-9 h-9 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-md shadow-xs  transition-all duration-300 hover:scale-110 active:scale-90 group/heart',
-          isFavorite ? 'text-primary-400' : 'text-zinc-400 hover:text-primary-400',
+          'group/heart flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-xs transition-colors duration-200',
+          isFavorite
+            ? 'text-primary-400'
+            : 'text-zinc-400 hover:border-primary-400 hover:text-primary-400',
           isRefreshing && 'opacity-70 cursor-not-allowed',
           className,
         )}
@@ -87,7 +89,7 @@ const AddToWishlistButton = ({
             fill={isFavorite ? 'currentColor' : 'none'}
             strokeWidth={1.2}
             className={cn(
-              'transition-all duration-300',
+              'transition-[transform,color,fill] duration-200 ease-out group-hover/heart:scale-105 group-active/heart:scale-95',
               isFavorite && 'fill-current',
               !isFavorite && 'group-hover/heart:fill-primary-400',
             )}
