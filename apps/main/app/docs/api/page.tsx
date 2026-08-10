@@ -35,7 +35,6 @@ export default function ApiDocumentationPage() {
           <code>GET /categories/tree</code> — retrieve the category hierarchy
         </li>
       </ul>
-
       <p className="mt-10">
         <Link className="text-pink-700 underline" href="/openapi.json">
           OpenAPI 3.1 description
