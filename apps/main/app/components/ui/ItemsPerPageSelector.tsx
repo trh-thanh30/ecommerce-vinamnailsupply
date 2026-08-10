@@ -27,7 +27,7 @@ export default function ItemsPerPageSelector({ value, onChange }: ItemsPerPageSe
 
   return (
     <div className="relative flex items-center gap-2 select-none" ref={dropdownRef}>
-      <span className="text-xs font-semibold text-primary-400 uppercase tracking-widest hidden sm:inline">
+      <span className="text-xs font-medium text-primary-400 uppercase tracking-widest hidden sm:inline">
         Items per page
       </span>
       <button

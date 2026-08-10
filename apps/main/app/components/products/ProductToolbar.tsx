@@ -172,7 +172,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
           <div className="flex md:hidden flex-row items-center justify-between w-full pb-2 gap-1 sm:gap-2">
             <button
               onClick={onOpenAdvancedFilters}
-              className="flex items-center gap-1.5 text-sm font-semibold  tracking-widest text-primary-400 bg-white px-3 py-1.5 rounded-full border border-primary-400 shadow-sm shrink-0"
+              className="flex items-center gap-1.5 text-sm font-medium tracking-widest text-primary-400 bg-white px-3 py-1.5 rounded-full border border-primary-400 shadow-sm shrink-0"
             >
               <SlidersHorizontal size={14} className="text-primary-500" />
               <span className="hidden sm:inline">Filter</span>
@@ -192,14 +192,14 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
       <div className="hidden md:flex items-center gap-2 p-4 md:px-8 md:py-5 flex-wrap">
         <button
           onClick={onOpenAdvancedFilters}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-all duration-300 shadow-sm hover:cursor-pointer whitespace-nowrap mr-2 border-primary-400 text-primary-400
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all duration-300 shadow-sm hover:cursor-pointer whitespace-nowrap mr-2 border-primary-400 text-primary-400
             ${countAdvancedFilters > 0 ? 'bg-primary-50' : 'bg-white'}
           `}
         >
-          <SlidersHorizontal size={14} className="text-primary-500" />
+          <SlidersHorizontal size={14} className="text-primary-400" />
           Filters
           {countAdvancedFilters > 0 && (
-            <span className="ml-1 bg-white text-primary-400 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-bold shadow-xs">
+            <span className="ml-1 bg-white text-primary-400 w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-medium shadow-xs">
               {countAdvancedFilters}
             </span>
           )}
@@ -210,7 +210,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
             key={filter.key}
             type="button"
             onClick={filter.onRemove}
-            className="inline-flex h-8 max-w-52 items-center gap-1.5 rounded-full border border-primary-400/30 bg-primary-50 px-3 text-xs font-semibold text-primary-500 transition-colors hover:border-primary-400 hover:bg-white"
+            className="inline-flex h-8 max-w-52 items-center gap-1.5 rounded-full border border-primary-400/30 bg-primary-50 px-3 text-xs font-medium text-primary-500 transition-colors hover:border-primary-400 hover:bg-white"
             title={`Remove ${filter.label}`}
           >
             <span className="truncate">{filter.label}</span>
@@ -221,7 +221,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
         {hasActiveFilters && (
           <button
             onClick={clearAllFilters}
-            className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 whitespace-nowrap transition-colors"
+            className="text-[11px] font-medium text-zinc-500 hover:text-zinc-900 whitespace-nowrap transition-colors"
           >
             Clear all
           </button>

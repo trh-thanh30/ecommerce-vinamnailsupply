@@ -22,7 +22,7 @@ export default function ShowingResults({
 
   if (totalItems === 0) {
     return (
-      <div className={cn('text-xs font-semibold uppercase tracking-[0.2em]', className)}>
+      <div className={cn('text-xs font-medium uppercase tracking-[0.2em]', className)}>
         <span className="text-zinc-400">0 RESULTS</span>
       </div>
     );
@@ -31,7 +31,7 @@ export default function ShowingResults({
   return (
     <div
       className={cn(
-        'flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.2em]',
+        'flex items-center gap-1 text-xs font-medium uppercase tracking-[0.2em]',
         className,
       )}
     >
