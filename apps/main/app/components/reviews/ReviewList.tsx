@@ -156,7 +156,7 @@ export default function ReviewList({ product }: { product: Product }) {
     <div id="product-reviews" className="mt-8 py-16 border-t border-t-zinc-100 text-left">
       <div className="space-y-10">
         {/* Title - Flush Left */}
-        <h2 className="text-[16px] md:text-[18px] font-semibold uppercase tracking-[0.2em] text-primary-500 mb-8">
+        <h2 className="text-[16px] md:text-[18px] font-medium uppercase tracking-[0.2em] text-primary-500 mb-8">
           Customer Reviews
         </h2>
 
@@ -166,12 +166,12 @@ export default function ReviewList({ product }: { product: Product }) {
           <div className="flex-1 flex flex-col items-center md:items-start justify-center gap-2 py-8 md:border-r border-zinc-100 px-0 md:pr-6">
             <div className="flex items-center gap-3">
               <StarRating rating={avgRating} size={24} className="text-primary-400" />
-              <span className="text-lg font-bold text-zinc-900">
+              <span className="text-lg font-medium text-zinc-900">
                 {avgRating.toFixed(1)}{' '}
                 <span className="text-zinc-400 text-sm font-medium">/ 5</span>
               </span>
             </div>
-            <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest text-left">
+            <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest text-left">
               Based on {totalReviews} total reviews
             </span>
           </div>
@@ -200,7 +200,7 @@ export default function ReviewList({ product }: { product: Product }) {
                       style={{ width: `${item.percentage}%` }}
                     />
                   </div>
-                  <span className="w-10 text-xs font-bold text-primary-500 text-center tabular-nums">
+                  <span className="w-10 text-xs font-normal text-primary-500 text-center tabular-nums">
                     {item.count}
                   </span>
                 </button>
@@ -211,7 +211,7 @@ export default function ReviewList({ product }: { product: Product }) {
           {/* Section 3: Action Button (CENTERED ON MOBILE) */}
           <div className="flex-1 flex flex-col items-center md:items-end justify-center py-8 px-0 md:pl-6">
             <div className="flex flex-col items-center gap-6">
-              <p className="text-zinc-500 font-medium text-center max-w-md">
+              <p className="text-zinc-400 font-normal text-center max-w-md">
                 {totalReviews > 0
                   ? `Based on ${totalReviews} real customer reviews`
                   : 'Be the first to share your thoughts on this product'}
@@ -219,7 +219,7 @@ export default function ReviewList({ product }: { product: Product }) {
               {!isAuthenticated ? (
                 <button
                   onClick={() => setShowAuthModal(true)}
-                  className="w-full max-w-50 h-10 border border-primary-400 text-primary-400 text-xs font-bold uppercase tracking-widest hover:bg-primary-400 hover:text-white transition-all active:scale-[0.95] rounded-none flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full max-w-50 h-10 border border-primary-400 text-primary-400 text-xs font-medium uppercase tracking-widest hover:bg-primary-400 hover:text-white transition-all active:scale-[0.95] rounded-none flex items-center justify-center gap-2 cursor-pointer"
                 >
                   Sign in to Review
                 </button>
@@ -261,7 +261,7 @@ export default function ReviewList({ product }: { product: Product }) {
         {/* Filter Status & Sort */}
         <div className="flex items-center justify-between mb-8 pb-4 border-b border-zinc-100">
           <div className="flex items-center gap-4 text-left">
-            <span className="text-xs font-bold text-primary-400 uppercase tracking-widest">
+            <span className="text-xs font-medium text-primary-400 uppercase tracking-widest">
               {REVIEW_SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label || 'Most Recent'}
             </span>
             {ratingFilter && (
@@ -312,7 +312,7 @@ export default function ReviewList({ product }: { product: Product }) {
             ))
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-              <p className="text-zinc-400 font-medium">
+              <p className="text-zinc-400 font-normal">
                 {totalReviews > 0
                   ? 'No reviews match your selected rating.'
                   : 'No reviews yet for this product.'}

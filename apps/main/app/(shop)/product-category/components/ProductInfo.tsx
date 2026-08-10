@@ -4,14 +4,13 @@ import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import StarRating from '@/app/components/ui/StarRating';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
-import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { getProductDescriptionHtml } from '@/app/utils/product-description';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
 import { formatPrice } from '@/lib/utils';
-import { DEFAULT_STOREFRONT_FOOTER_CONFIG, type Product } from '@repo/shared';
-import { Facebook, Instagram, Mail, RefreshCw, ShieldCheck, Truck, Twitter } from 'lucide-react';
+import { type Product } from '@repo/shared';
+import { CreditCard, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import ProductBulkDiscount from './ProductBulkDiscount';
 import QuantitySelector from './QuantitySelector';
@@ -44,8 +43,6 @@ export default function ProductInfo({
   const isWholesale = user?.customer_tier === 'WHOLESALE';
   const isNormalUser = !isWholesale;
   const [showWholesaleModal, setShowWholesaleModal] = useState(false);
-  const { data: storefrontSetting } = useStorefrontSetting();
-  const footerConfig = storefrontSetting?.footer_config ?? DEFAULT_STOREFRONT_FOOTER_CONFIG;
   const descriptionHtml = useMemo(
     () => rewriteLegacyStoreLinks(getProductDescriptionHtml(product)),
     [product],
@@ -143,23 +140,6 @@ export default function ProductInfo({
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(product.review_count || 0);
-  const productContactLinks = useMemo(() => {
-    const socialLinkByPlatform = Object.fromEntries(
-      footerConfig.social_links.map((link) => [link.platform, link.href]),
-    );
-
-    return [
-      { label: 'Facebook', href: socialLinkByPlatform.facebook ?? '#', Icon: Facebook },
-      { label: 'Twitter', href: socialLinkByPlatform.twitter ?? '#', Icon: Twitter },
-      { label: 'Instagram', href: socialLinkByPlatform.instagram ?? '#', Icon: Instagram },
-      {
-        label: 'Email',
-        href: footerConfig.email ? `mailto:${footerConfig.email}` : '#',
-        Icon: Mail,
-      },
-    ];
-  }, [footerConfig.email, footerConfig.social_links]);
-
   useEffect(() => {
     if (isOutOfStock) return;
 
@@ -208,10 +188,10 @@ export default function ProductInfo({
         <h1
           className={
             isList
-              ? 'text-[18px] md:text-[20px] font-semibold uppercase leading-tight tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-400'
+              ? 'text-[18px] md:text-[20px] font-medium uppercase leading-tight tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-400'
               : isHorizontal
-                ? 'text-[28px] md:text-[40px] font-semibold text-zinc-900 uppercase leading-none tracking-tighter'
-                : 'text-[24px] md:text-[32px] font-semibold text-zinc-900 uppercase leading-[1.1] tracking-tighter'
+                ? 'text-[28px] md:text-[40px] font-medium text-zinc-900 uppercase leading-none tracking-tighter'
+                : 'text-[24px] md:text-[32px] font-medium text-zinc-900 uppercase leading-[1.1] tracking-tighter'
           }
         >
           {product.name}
@@ -229,10 +209,10 @@ export default function ProductInfo({
               <span
                 className={
                   isList
-                    ? 'text-[22px] md:text-[24px] font-semibold tracking-tighter text-zinc-900 leading-none'
+                    ? 'text-[22px] md:text-[24px] font-normal tracking-wide text-zinc-900 leading-none'
                     : isHorizontal
-                      ? 'text-[32px] md:text-[38px] font-black tracking-tighter text-zinc-900 leading-none'
-                      : 'text-[28px] md:text-[32px] font-semibold tracking-tighter text-zinc-900'
+                      ? 'text-[32px] md:text-[38px] font-normal tracking-wide text-zinc-900 leading-none'
+                      : 'text-[28px] md:text-[32px] font-normal tracking-wide text-zinc-900 leading-none'
                 }
               >
                 {isVariantPrice && !selectedVariant && (
@@ -244,7 +224,7 @@ export default function ProductInfo({
                 {formatPrice(priceNow)}
               </span>
               {showVatLabel && (
-                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
+                <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
                   inc. VAT
                 </span>
               )}
@@ -259,7 +239,7 @@ export default function ProductInfo({
                   <button
                     type="button"
                     onClick={() => setShowWholesaleModal(true)}
-                    className="text-[11px] font-bold text-primary-400 hover:text-primary-500 hover:underline underline-offset-4 uppercase tracking-widest transition-colors flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-medium text-primary-400 hover:text-primary-500 hover:underline underline-offset-4 uppercase tracking-widest transition-colors flex items-center gap-1 cursor-pointer"
                   >
                     Salon Price?
                   </button>
@@ -299,10 +279,10 @@ export default function ProductInfo({
         {!isList && (
           <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-4 border-t border-zinc-100 pb-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
+              <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
                 SKU:
               </span>
-              <span className="text-xs font-semibold  text-zinc-900">{product.sku || 'N/A'}</span>
+              <span className="text-xs font-medium  text-zinc-900">{product.sku || 'N/A'}</span>
             </div>
             {product.barcode && (
               <div className="flex items-center gap-2">
@@ -325,7 +305,7 @@ export default function ProductInfo({
 
         {!isHorizontal && (
           <p
-            className={`text-xs font-semibold uppercase tracking-wide flex items-center gap-2 pt-1 ${availabilityClassName}`}
+            className={`text-xs font-medium uppercase tracking-wide flex items-center gap-2 pt-1 ${availabilityClassName}`}
           >
             <span className="flex h-2 w-2 relative">
               {!isOutOfStock && (
@@ -338,7 +318,7 @@ export default function ProductInfo({
               ></span>
             </span>
             {availableQuantity > 0
-              ? `In Stock (${availableQuantity}) – Usually dispatched within 24 hours`
+              ? `In Stock: ${availableQuantity} – Usually dispatched within 24 hours`
               : 'Out of Stock'}
           </p>
         )}
@@ -437,7 +417,7 @@ export default function ProductInfo({
       {!isList && (
         <div className={isList ? 'space-y-4' : 'space-y-6'}>
           <div
-            className="max-w-2xl overflow-hidden wrap-break-word text-[13px] font-medium leading-relaxed text-zinc-600 md:text-[14px]
+            className="max-w-2xl overflow-hidden wrap-break-word text-[13px] font-normal leading-relaxed text-zinc-600 md:text-[14px]
                       **:max-w-full **:wrap-break-word [&_a]:break-all [&_p]:mb-4 [&_ul]:mb-4 [&_ul]:space-y-2 [&_li]:relative [&_li]:pl-6
                       [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-zinc-400"
             dangerouslySetInnerHTML={{
@@ -489,10 +469,10 @@ export default function ProductInfo({
             variant={isList ? 'outline' : isHorizontal ? 'default' : 'outline'}
             className={
               isList
-                ? 'h-12 w-full rounded-none border-primary-400 bg-primary-400 py-3 text-[12px] font-black uppercase tracking-[0.2em] text-white md:w-52 md:bg-white md:text-primary-400 md:hover:bg-primary-400 md:hover:text-white'
+                ? 'h-12 w-full rounded-none border-primary-400 bg-primary-400 py-3 text-[12px] font-medium uppercase tracking-[0.2em] text-white md:w-52 md:bg-white md:text-primary-400 md:hover:bg-primary-400 md:hover:text-white'
                 : isHorizontal
-                  ? 'flex-1 h-12 text-[12px] font-black uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
-                  : 'w-full h-12 min-h-12 sm:flex-1 text-[11px] md:text-[12px] font-black uppercase tracking-widest whitespace-nowrap min-w-35'
+                  ? 'flex-1 h-12 text-[12px] font-medium uppercase tracking-[0.2em] bg-zinc-900 text-white hover:bg-zinc-800 transition-all active:scale-[0.98]'
+                  : 'w-full h-12 min-h-12 sm:flex-1 text-[11px] md:text-[12px] font-medium uppercase tracking-widest whitespace-nowrap min-w-35'
             }
           />
         </div>
@@ -533,28 +513,24 @@ export default function ProductInfo({
                 : 'flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-4'
             }
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-zinc-500 uppercase tracking-widest">
+            <div className="flex items-center gap-2 text-sm font-normal text-zinc-500 uppercase tracking-widest">
               <StarRating rating={product.avg_rating || 0} size={12} className="gap-1" />
               <span className="text-sm text-gray-700">Reviews</span>
               <span className="text-zinc-400">|</span>
               <span className="transition-colors">{reviewCountLabel}</span>
             </div>
 
-            {/* Social Share - Hidden in List for space */}
+            {/* Purchase reassurance - hidden in list layout for space */}
             {!isList && (
-              <div className="flex items-center gap-2.5">
-                {productContactLinks.map(({ label, href, Icon }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    target={href?.startsWith('mailto:') ? undefined : '_blank'}
-                    rel={href?.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
-                    aria-label={label}
-                    className="w-8 h-8 flex items-center justify-center rounded-full bg-primary-400 text-white hover:bg-primary-500 transition-transform hover:scale-105 shadow-sm hover:shadow-md"
-                  >
-                    <Icon size={14} strokeWidth={2.5} />
-                  </a>
-                ))}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[10px] font-medium uppercase tracking-widest text-gray-700">
+                <span className="flex items-center gap-2">
+                  <CreditCard size={14} className="text-primary-400" />
+                  Secure checkout
+                </span>
+                <span className="flex items-center gap-2">
+                  <RefreshCw size={14} className="text-primary-400" />
+                  Returns policy
+                </span>
               </div>
             )}
           </div>
