@@ -174,7 +174,7 @@ const ProductToolbar: React.FC<ProductToolbarProps> = ({
               onClick={onOpenAdvancedFilters}
               className="flex items-center gap-1.5 text-sm font-medium tracking-widest text-primary-400 bg-white px-3 py-1.5 rounded-full border border-primary-400 shadow-sm shrink-0"
             >
-              <SlidersHorizontal size={14} className="text-primary-500" />
+              <SlidersHorizontal size={14} className="text-primary-400" />
               <span className="hidden sm:inline">Filter</span>
             </button>
 

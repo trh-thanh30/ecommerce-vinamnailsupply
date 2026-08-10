@@ -238,14 +238,14 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
             {query.trim().length <= 1 && history.length > 0 && (
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold text-primary-500 flex items-center gap-2">
+                  <span className="text-sm font-medium text-primary-500 flex items-center gap-2">
                     <Clock size={16} />
                     Recent Searches
                   </span>
                   <button
                     type="button"
                     onClick={clearAllHistory}
-                    className="text-sm text-primary-500 hover:opacity-80 transition-opacity font-semibold"
+                    className="text-sm text-primary-500 hover:opacity-80 transition-opacity font-medium"
                   >
                     Clear all
                   </button>
@@ -282,7 +282,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
             {query.trim().length <= 1 && (
               <div className="mb-6">
                 <div className="mb-3">
-                  <span className="text-sm font-semibold text-primary-500 flex items-center gap-2">
+                  <span className="text-sm font-medium text-primary-500 flex items-center gap-2">
                     <TrendingUp size={16} />
                     Popular Right Now
                   </span>
@@ -323,7 +323,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                   </div>
                 ) : results.length > 0 ? (
                   <>
-                    <div className="mb-3 text-sm font-semibold text-primary-500 flex items-center gap-2">
+                    <div className="mb-3 text-sm font-medium text-primary-500 flex items-center gap-2">
                       <Package size={16} />
                       Products ({results.length})
                     </div>
@@ -351,13 +351,13 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                               />
                             </div>
                             <div className="flex-1 flex flex-col">
-                              <span className="text-[10px] font-semibold text-primary-500 bg-primary-50 px-2 py-0.5 rounded-md w-fit mb-1.5">
+                              <span className="text-[10px] font-medium text-primary-500 bg-primary-50 px-2 py-0.5 rounded-md w-fit mb-1.5">
                                 {product.category_name}
                               </span>
                               <h4 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 group-hover:text-primary-500 transition-colors">
                                 {product.name}
                               </h4>
-                              <div className="mt-auto font-bold text-gray-900 text-base">
+                              <div className="mt-auto font-medium text-gray-900 text-base">
                                 {pricing.isVariantPrice && (
                                   <span className="mr-1 text-[10px] uppercase tracking-widest text-gray-400">
                                     From
@@ -380,7 +380,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                       </div>
                       <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-primary-500 border-4 border-white rounded-full" />
                     </div>
-                    <p className="text-base font-bold text-primary-500 mb-1">No results found</p>
+                    <p className="text-base font-medium text-primary-500 mb-1">No results found</p>
                     <p className="text-sm text-zinc-500/80 mt-1 mb-5">
                       Nothing for &quot;{debouncedQuery}&quot;
                     </p>
@@ -413,7 +413,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                   closeMobileSearch();
                   if (onClose) onClose();
                 }}
-                className="group relative overflow-hidden flex items-center justify-center gap-2 w-full py-3.5 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-2xl transition-all duration-300 shadow-lg shadow-primary-500/20 hover:shadow-primary-500/30 tracking-wide uppercase text-[11px]"
+                className="group relative overflow-hidden flex items-center justify-center gap-2 w-full py-3.5 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-2xl transition-all duration-300 shadow-lg shadow-primary-500/20 hover:shadow-primary-500/30 tracking-wide uppercase text-[11px]"
               >
                 <span className="relative z-10">
                   View all results for &quot;{debouncedQuery}&quot;
@@ -477,7 +477,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
               ? 'Search for products...'
               : 'Search for products, brands...'
           }
-          className="flex-1 min-w-0 py-2.5 px-2 bg-transparent outline-none text-gray-900 text-base md:text-sm font-medium placeholder:text-gray-400"
+          className="flex-1 min-w-0 py-2.5 px-2 bg-transparent outline-none text-gray-900 text-base md:text-sm font-normal placeholder:text-gray-400"
         />
         <div className="flex items-center shrink-0 pr-2">
           {query && (
@@ -515,14 +515,14 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                   {history.length > 0 && (
                     <div className="mb-5">
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-xs font-semibold text-primary-500 flex items-center gap-1.5">
+                        <span className="text-xs font-medium text-primary-500 flex items-center gap-1.5">
                           <Clock size={14} />
                           Recent Searches
                         </span>
                         <button
                           type="button"
                           onClick={clearAllHistory}
-                          className="text-xs font-semibold text-primary-500 hover:opacity-80 transition-opacity tracking-wider cursor-pointer"
+                          className="text-xs font-medium text-primary-500 hover:opacity-80 transition-opacity tracking-wider cursor-pointer"
                         >
                           Clear All
                         </button>
@@ -535,7 +535,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                           >
                             <button
                               onClick={() => handleTagClick(h)}
-                              className="min-w-0 max-w-80 truncate text-sm text-gray-600 hover:text-primary-500 font-medium cursor-pointer"
+                              className="min-w-0 max-w-80 truncate text-sm text-gray-600 hover:text-primary-500 font-normal cursor-pointer"
                               title={h}
                             >
                               {h}
@@ -557,7 +557,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                   )}
 
                   <div>
-                    <span className="text-xs font-semibold text-primary-500 flex items-center gap-1.5 mb-3">
+                    <span className="text-xs font-medium text-primary-500 flex items-center gap-1.5 mb-3">
                       <TrendingUp size={14} />
                       Popular Right Now
                     </span>
@@ -569,7 +569,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                         <button
                           key={h}
                           onClick={() => handleTagClick(h)}
-                          className="max-w-full truncate text-sm bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 font-medium cursor-pointer transition-all"
+                          className="max-w-full truncate text-sm bg-white border border-primary-100 hover:border-primary-400 hover:bg-primary-50 px-3 py-1.5 rounded-full text-gray-600 hover:text-primary-500 font-normal cursor-pointer transition-all"
                           title={h}
                         >
                           {h}
@@ -598,7 +598,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                     </div>
                   ) : results.length > 0 ? (
                     <>
-                      <div className="px-3 py-2 text-sm font-semibold text-primary-500 flex items-center gap-1.5 mb-1">
+                      <div className="px-3 py-2 text-sm font-medium text-primary-500 flex items-center gap-1.5 mb-1">
                         <Package size={14} />
                         Products ({results.length})
                       </div>
@@ -632,7 +632,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                                 <div className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-primary-500 transition-colors leading-snug mb-2">
                                   {p.name}
                                 </div>
-                                <div className="mt-auto font-bold text-gray-900 text-base">
+                                <div className="mt-auto font-medium text-gray-900 text-base">
                                   {pricing.isVariantPrice && (
                                     <span className="mr-1 text-[10px] uppercase tracking-widest text-gray-400">
                                       From
@@ -655,7 +655,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                         </div>
                         <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-primary-500 border-[3px] border-white rounded-full" />
                       </div>
-                      <p className="text-sm font-bold text-primary-500 mb-1">No results found</p>
+                      <p className="text-sm font-medium text-primary-500 mb-1">No results found</p>
                       <p className="text-xs text-zinc-500/80">
                         Try checking for typos or using different keywords.
                       </p>
@@ -673,7 +673,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                     setIsOpen(false);
                     if (onClose) onClose();
                   }}
-                  className="group relative overflow-hidden flex items-center justify-center gap-2 w-full py-3 text-white font-bold bg-primary-500 hover:bg-primary-600 rounded-xl transition-all duration-300 shadow-md shadow-primary-500/20 tracking-wide uppercase text-[11px]"
+                  className="group relative overflow-hidden flex items-center justify-center gap-2 w-full py-3 text-white font-medium bg-primary-500 hover:bg-primary-600 rounded-xl transition-all duration-300 shadow-md shadow-primary-500/20 tracking-wide uppercase text-[11px]"
                 >
                   <span className="relative z-10">
                     View all results for &quot;{debouncedQuery}&quot;
