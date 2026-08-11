@@ -67,7 +67,7 @@ export default function ProductDetailView({ initialProduct }: ProductDetailViewP
       <ProductNotFoundState
         actionHref="/"
         actionLabel="Return to Home"
-        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+        className="px-8 py-3 bg-primary-400 text-white font-medium uppercase tracking-widest hover:bg-primary-500/90"
       />
     );
   }

@@ -176,10 +176,10 @@ export default function ProductInfo({
       <header className={isHorizontal ? 'space-y-3' : 'space-y-3'}>
         {isHorizontal && (
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="bg-primary-400 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-white">
+            <span className="bg-primary-400 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-widest text-white">
               {product.category_name}
             </span>
-            <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-[0.2em]">
+            <span className="text-[9px] font-medium text-zinc-400 uppercase tracking-[0.2em]">
               SKU: {product.sku || product.id.slice(-8)}
             </span>
           </div>
@@ -200,7 +200,7 @@ export default function ProductInfo({
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
             {hasDiscount && (
-              <span className="text-xs text-zinc-400 font-semibold line-through">
+              <span className="text-xs text-zinc-400 font-medium line-through">
                 {currency}
                 {formatPrice(originPrice)}
               </span>
@@ -216,7 +216,7 @@ export default function ProductInfo({
                 }
               >
                 {isVariantPrice && !selectedVariant && (
-                  <span className="mr-1 text-xs font-bold uppercase tracking-widest text-zinc-400">
+                  <span className="mr-1 text-xs font-medium uppercase tracking-widest text-zinc-400">
                     From
                   </span>
                 )}
@@ -229,7 +229,7 @@ export default function ProductInfo({
                 </span>
               )}
               {product.price_tier === 'WHOLESALE' && (
-                <span className="text-[10px] font-bold text-primary-500 uppercase tracking-widest">
+                <span className="text-[10px] font-medium text-primary-500 uppercase tracking-widest">
                   Wholesale
                 </span>
               )}
@@ -252,11 +252,11 @@ export default function ProductInfo({
             <>
               <div className="h-10 w-px bg-zinc-200 hidden sm:block"></div>
               <div className="hidden sm:flex flex-col gap-1">
-                <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">
+                <p className="text-[10px] font-medium text-zinc-400 uppercase tracking-widest">
                   Availability
                 </p>
                 <p
-                  className={`text-xs font-black uppercase tracking-wide flex items-center gap-2 ${availabilityClassName}`}
+                  className={`text-xs font-medium uppercase tracking-wide flex items-center gap-2 ${availabilityClassName}`}
                 >
                   <span className="flex h-2 w-2 relative">
                     {!isOutOfStock && (
@@ -286,18 +286,18 @@ export default function ProductInfo({
             </div>
             {product.barcode && (
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
+                <span className="text-xs font-medium text-zinc-400 uppercase tracking-widest">
                   Barcode:
                 </span>
-                <span className="text-xs font-semibold  text-zinc-900">{product.barcode}</span>
+                <span className="text-xs font-medium  text-zinc-900">{product.barcode}</span>
               </div>
             )}
             {product.weight && (
               <div className="flex items-center gap-2">
-                <span className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
+                <span className="text-[9px] font-medium  text-zinc-400 uppercase tracking-widest">
                   Weight:
                 </span>
-                <span className="text-[10px] font-semibold  text-zinc-900">{product.weight}kg</span>
+                <span className="text-[10px] font-medium  text-zinc-900">{product.weight}kg</span>
               </div>
             )}
           </div>
@@ -333,11 +333,11 @@ export default function ProductInfo({
               : 'bg-primary-50 border-l-4 border-primary-500 px-5 py-4'
           }
         >
-          <p className="text-[12px] font-semibold  text-primary-600 uppercase tracking-tight">
+          <p className="text-[12px] font-medium  text-primary-600 uppercase tracking-tight">
             Special Offer: SAVE {Math.round((1 - priceNow / originPrice) * 100)}%
           </p>
           {isHorizontal && !isList && (
-            <span className="text-[10px] font-black text-primary-400 uppercase group-hover:text-primary-600 transition-colors">
+            <span className="text-[10px] font-medium text-primary-400 uppercase group-hover:text-primary-600 transition-colors">
               Limited Time Only
             </span>
           )}
@@ -350,10 +350,10 @@ export default function ProductInfo({
           {dynamicAttributes.map((attr, idx) => (
             <div key={idx} className="space-y-2.5">
               <div className="flex justify-between items-center">
-                <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-[0.18em]">
+                <span className="text-[10px] font-medium text-zinc-500 uppercase tracking-[0.18em]">
                   {attr.name}
                 </span>
-                <span className="text-[10px] font-semibold text-primary-500 uppercase tracking-wide">
+                <span className="text-[10px] font-medium text-primary-500 uppercase tracking-wide">
                   Selected: {selectedAttributes[attr.name]}
                 </span>
               </div>
@@ -362,7 +362,7 @@ export default function ProductInfo({
                   <button
                     key={tIdx}
                     onClick={() => handleAttributeSelect(attr.name, term.name)}
-                    className={`min-h-10 px-4 py-2 text-[11px] font-semibold transition-all border uppercase tracking-[0.12em] shadow-sm
+                    className={`min-h-10 px-4 py-2 text-[11px] font-medium transition-all border uppercase tracking-[0.12em] shadow-sm
                       ${
                         selectedAttributes[attr.name] === term.name
                           ? 'border-primary-400 bg-primary-50 text-primary-600 shadow-primary-100'
@@ -384,7 +384,7 @@ export default function ProductInfo({
           {product.tags.map((tag, i) => (
             <span
               key={i}
-              className="text-xs font-semibold text-zinc-500 uppercase tracking-widest border border-zinc-200 px-2 py-1 hover:border-primary-400 hover:text-primary-400 transition-colors cursor-default"
+              className="text-xs font-medium text-zinc-500 uppercase tracking-widest border border-zinc-200 px-2 py-1 hover:border-primary-400 hover:text-primary-400 transition-colors cursor-default"
             >
               #{tag.name}
             </span>
@@ -398,18 +398,16 @@ export default function ProductInfo({
           className={`grid grid-cols-2 gap-4 border-y border-zinc-100 ${isList ? 'py-3' : 'py-6'}`}
         >
           <div className="space-y-1">
-            <p className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
-              Brand
-            </p>
-            <p className="text-xs font-semibold uppercase text-zinc-700">
+            <p className="text-[9px] font-medium  text-zinc-400 uppercase tracking-widest">Brand</p>
+            <p className="text-xs font-medium uppercase text-zinc-700">
               {product.brand_name || 'Professional'}
             </p>
           </div>
           <div className="space-y-1">
-            <p className="text-[9px] font-semibold  text-zinc-400 uppercase tracking-widest">
+            <p className="text-[9px] font-medium  text-zinc-400 uppercase tracking-widest">
               Shipping
             </p>
-            <p className="text-xs font-semibold uppercase text-zinc-700">24h Dispatch</p>
+            <p className="text-xs font-medium uppercase text-zinc-700">24h Dispatch</p>
           </div>
         </div>
       )}
@@ -477,7 +475,7 @@ export default function ProductInfo({
           />
         </div>
         {isOutOfStock && (
-          <p className="text-xs font-semibold uppercase tracking-wide text-red-600">
+          <p className="text-xs font-medium uppercase tracking-wide text-red-600">
             This item is currently unavailable. Please check back later.
           </p>
         )}
@@ -487,19 +485,19 @@ export default function ProductInfo({
             <div className="grid grid-cols-[1.35fr_1fr_1fr] items-center gap-3 border-b border-zinc-100 pb-5">
               <div className="flex flex-col items-center text-center gap-2">
                 <Truck size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] leading-tight text-zinc-500">
+                <span className="text-[9px] font-medium uppercase tracking-[0.12em] leading-tight text-zinc-500">
                   Delivery Options
                 </span>
               </div>
               <div className="flex flex-col items-center text-center gap-2 border-x border-zinc-100">
                 <ShieldCheck size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] leading-tight text-zinc-500">
+                <span className="text-[9px] font-medium uppercase tracking-[0.12em] leading-tight text-zinc-500">
                   Genuine Product
                 </span>
               </div>
               <div className="flex flex-col items-center text-center gap-2">
                 <RefreshCw size={18} className="text-zinc-900" />
-                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] leading-tight text-zinc-500">
+                <span className="text-[9px] font-medium uppercase tracking-[0.12em] leading-tight text-zinc-500">
                   30-Day Returns
                 </span>
               </div>

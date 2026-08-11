@@ -153,7 +153,7 @@ export default function CategoryView({ slug }: { slug: string }) {
         message="The category you are looking for does not exist or has been removed."
         actionHref="/"
         actionLabel="Return to Home"
-        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+        className="px-8 py-3 bg-primary-400 text-white font-medium uppercase tracking-widest hover:bg-primary-500/90"
       />
     );
   }
@@ -178,10 +178,10 @@ export default function CategoryView({ slug }: { slug: string }) {
         <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
 
         <div className="relative z-10 text-center px-4 mt-8">
-          <span className="inline-block py-1.5 px-6 bg-white/70 backdrop-blur-md border  border-white/80 text-gray-500 font-semibold text-sm uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
+          <span className="inline-block py-1.5 px-6 bg-white/70 backdrop-blur-md border  border-white/80 text-gray-500 font-medium text-sm uppercase tracking-[0.3em] mb-4 rounded-full shadow-sm">
             Premium Collection
           </span>
-          <h1 className="text-2xl md:text-3xl lg:text-5xl font-semibold text-primary-500/80 uppercase tracking-tighter drop-shadow-sm">
+          <h1 className="text-2xl md:text-3xl lg:text-5xl font-medium text-primary-500/80 uppercase tracking-tighter drop-shadow-sm">
             {categoryTitle}
           </h1>
         </div>

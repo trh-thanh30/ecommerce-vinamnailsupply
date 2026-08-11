@@ -123,7 +123,7 @@ export default function NewProductView() {
     <div className="relative min-h-screen pb-10 bg-white">
       {/* Header Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 ">
-        <h1 className="text-2xl md:text-3xl font-semibold uppercase  text-primary-500 mb-4 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl font-medium uppercase  text-primary-500 mb-4 flex items-center gap-3">
           NEW NAIL PRODUCTS
         </h1>
       </div>

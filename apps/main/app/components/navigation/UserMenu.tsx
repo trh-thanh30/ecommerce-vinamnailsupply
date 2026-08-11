@@ -106,7 +106,7 @@ export default function UserMenu() {
                 </AvatarFallback>
               </Avatar>
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-400 px-1 text-[9px] font-bold text-white shadow-sm ring-2 ring-white">
+                <span className="absolute -top-0.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-400 px-1 text-[9px] font-medium text-white shadow-sm ring-2 ring-white">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -120,10 +120,10 @@ export default function UserMenu() {
           align="end"
         >
           <div className="p-3 mb-2 border-b border-gray-50">
-            <p className="text-sm font-semibold text-gray-500 truncate uppercase tracking-widest">
+            <p className="text-sm font-medium text-gray-500 truncate uppercase tracking-widest">
               {userName}
             </p>
-            <p className="text-sm text-gray-500 truncate font-semibold uppercase tracking-tighter">
+            <p className="text-sm text-gray-500 truncate font-medium uppercase tracking-tighter">
               {user?.email}
             </p>
           </div>
@@ -133,14 +133,14 @@ export default function UserMenu() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex outline-none items-center justify-between gap-5 px-3 py-2 text-sm font-semibold text-gray-900/60 hover:bg-primary-50 hover:text-primary-400 rounded-md transition-colors group"
+                className="flex outline-none items-center justify-between gap-5 px-3 py-2 text-sm font-medium text-gray-900/60 hover:bg-primary-50 hover:text-primary-400 rounded-md transition-colors group"
               >
                 <span className="flex items-center gap-5">
                   <item.icon size={18} className="text-gray-900/60 group-hover:text-primary-400" />
                   {item.label}
                 </span>
                 {item.href === '/profile/notifications' && unreadCount > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-400 px-1.5 text-[10px] font-bold text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-400 px-1.5 text-[10px] font-medium text-white">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -150,7 +150,7 @@ export default function UserMenu() {
           <div className="mt-2 pt-2 border-t border-gray-400/30">
             <button
               onClick={() => logout()}
-              className="flex outline-none items-center gap-5 w-full px-3 py-2 text-sm font-semibold text-red-500/80 hover:bg-red-50 hover:text-red-600 rounded-md transition-colors group uppercase tracking-widest"
+              className="flex outline-none items-center gap-5 w-full px-3 py-2 text-sm font-medium text-red-500/80 hover:bg-red-50 hover:text-red-600 rounded-md transition-colors group uppercase tracking-widest"
             >
               <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
               Logout

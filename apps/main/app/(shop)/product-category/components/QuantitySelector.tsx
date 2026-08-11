@@ -37,7 +37,7 @@ export default function QuantitySelector({
         max={Number.isFinite(max) ? max : undefined}
         disabled={isOutOfStock}
         onChange={(e) => setQuantity(clampQuantity(parseInt(e.target.value, 10) || 1))}
-        className="flex-1 min-w-0 h-full text-center font-bold text-base bg-transparent outline-none m-0 p-0 text-zinc-900 border-none focus:ring-0 appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="flex-1 min-w-0 h-full text-center font-medium text-base bg-transparent outline-none m-0 p-0 text-zinc-900 border-none focus:ring-0 appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button
         type="button"

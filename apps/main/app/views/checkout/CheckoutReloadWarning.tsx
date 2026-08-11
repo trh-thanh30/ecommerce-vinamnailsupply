@@ -69,7 +69,7 @@ export default function CheckoutReloadWarning({ enabled }: CheckoutReloadWarning
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-400 sm:mx-0">
             <TriangleAlert size={24} strokeWidth={2.5} />
           </div>
-          <AlertDialogTitle className="text-xl font-semibold text-zinc-900">
+          <AlertDialogTitle className="text-xl font-medium text-zinc-900">
             Reload checkout page?
           </AlertDialogTitle>
           <AlertDialogDescription className="leading-relaxed text-zinc-500">

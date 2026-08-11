@@ -63,7 +63,7 @@ export default function NotificationsView() {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ">
       <div className="flex w-full flex-col justify-between gap-6 border-b border-zinc-100 pb-8 lg:flex-row lg:items-end">
         <div className="space-y-2">
-          <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-primary-400">
+          <h1 className="flex items-center gap-3 text-2xl font-medium tracking-tight text-primary-400">
             <Bell className="text-primary-400" size={32} />
             Notifications
           </h1>
@@ -76,7 +76,7 @@ export default function NotificationsView() {
           type="button"
           onClick={() => markAllAsRead.mutate()}
           disabled={!hasUnread || markAllAsRead.isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-primary-100 bg-white px-5 py-2.5 text-xs font-semibold tracking-widest text-primary-400 uppercase transition-colors hover:bg-primary-50 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-2 rounded-full border border-primary-100 bg-white px-5 py-2.5 text-xs font-medium tracking-widest text-primary-400 uppercase transition-colors hover:bg-primary-50 disabled:pointer-events-none disabled:opacity-40"
         >
           <CheckCheck size={16} />
           Mark all read
@@ -140,14 +140,14 @@ export default function NotificationsView() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-xs font-semibold tracking-widest text-primary-400 uppercase">
+                    <span className="text-xs font-medium tracking-widest text-primary-400 uppercase">
                       {getNotificationTypeLabel(item.notification.type)}
                     </span>
                     <span className="text-xs font-medium text-zinc-400">
                       {getNotificationTimeLabel(item.created_at)}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-zinc-900">{item.notification.title}</p>
+                  <p className="text-sm font-medium text-zinc-900">{item.notification.title}</p>
                   <p className="mt-1 text-sm leading-6 font-medium text-zinc-500">
                     {getNotificationContentText(item.notification.content)}
                   </p>
@@ -159,7 +159,7 @@ export default function NotificationsView() {
       ) : (
         <div className="rounded-md border border-dashed border-zinc-200 bg-white px-4 py-20 text-center">
           <Bell size={34} className="mx-auto mb-4 text-zinc-300" />
-          <p className="text-sm font-semibold text-zinc-800">No notifications found</p>
+          <p className="text-sm font-medium text-zinc-800">No notifications found</p>
           <p className="mt-1 text-sm font-medium text-zinc-400">
             Order updates and account messages will appear here.
           </p>
@@ -178,12 +178,12 @@ export default function NotificationsView() {
           {selectedNotification && (
             <div className="flex max-h-[90vh] flex-col bg-white">
               <DialogHeader className="border-b border-zinc-100 px-5 py-5 text-left sm:px-6">
-                <p className="text-sm font-semibold text-zinc-600">Notification details</p>
-                <DialogTitle className="pr-8 text-2xl leading-8 font-semibold tracking-tight text-zinc-950">
+                <p className="text-sm font-medium text-zinc-600">Notification details</p>
+                <DialogTitle className="pr-8 text-2xl leading-8 font-medium tracking-tight text-zinc-950">
                   {selectedNotification.notification.title}
                 </DialogTitle>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="rounded-full bg-primary-50 px-3 py-1 text-[11px] font-semibold tracking-widest text-primary-400 uppercase">
+                  <span className="rounded-full bg-primary-50 px-3 py-1 text-[11px] font-medium tracking-widest text-primary-400 uppercase">
                     {getNotificationTypeLabel(selectedNotification.notification.type)}
                   </span>
                   <span className="text-xs font-medium text-zinc-400">
@@ -208,7 +208,7 @@ export default function NotificationsView() {
                 {selectedHref && selectedHref !== '/profile/notifications' && (
                   <Link
                     href={selectedHref}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase transition-colors hover:bg-primary-500"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-primary-400 px-4 py-2 text-xs font-medium tracking-widest text-white uppercase transition-colors hover:bg-primary-500"
                   >
                     View related page
                     <ExternalLink size={14} />

@@ -157,10 +157,10 @@ export default function ReviewForm({
       className="flex min-h-full flex-col gap-6 bg-white px-4 py-6 transition-all sm:px-6 md:gap-8 md:px-10 md:py-10"
     >
       <div className="flex flex-col gap-2 border-b border-zinc-100 pb-6">
-        <h3 className="text-xl md:text-2xl font-bold uppercase tracking-tight text-primary-400 text-center">
+        <h3 className="text-xl md:text-2xl font-medium uppercase tracking-tight text-primary-400 text-center">
           {isEditing ? 'Edit Your Review' : 'Write a Review'}
         </h3>
-        <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest text-center">
+        <p className="text-xs font-medium text-zinc-400 uppercase tracking-widest text-center">
           {isEditing
             ? 'Update your experience for this product'
             : 'Share your experience with our community'}
@@ -170,7 +170,7 @@ export default function ReviewForm({
       <div className="mx-auto w-full max-w-2xl space-y-8">
         {/* Rating Section */}
         <div className="flex flex-col items-center gap-3">
-          <label className="text-xs font-semibold text-primary-400 uppercase tracking-widest">
+          <label className="text-xs font-medium text-primary-400 uppercase tracking-widest">
             Select Rating
           </label>
           <StarRating rating={rating} max={5} size={28} interactive onChange={setRating} />
@@ -178,7 +178,7 @@ export default function ReviewForm({
 
         <div className="grid grid-cols-1 gap-8">
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-primary-400 uppercase tracking-widest">
+            <label className="text-xs font-medium text-primary-400 uppercase tracking-widest">
               Review Title
             </label>
             <input
@@ -190,7 +190,7 @@ export default function ReviewForm({
               disabled={isSubmitting}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Give your review a title"
-              className="w-full px-4 py-4 border-b-2 border-zinc-100 focus:border-primary-400 outline-none transition-all text-sm font-semibold text-zinc-900 bg-transparent"
+              className="w-full px-4 py-4 border-b-2 border-zinc-100 focus:border-primary-400 outline-none transition-all text-sm font-medium text-zinc-900 bg-transparent"
             />
             <p className="text-right text-[10px] font-medium text-zinc-400">
               {title.length}/{REVIEW_TITLE_MAX_LENGTH}
@@ -198,7 +198,7 @@ export default function ReviewForm({
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-primary-400 uppercase tracking-widest">
+            <label className="text-xs font-medium text-primary-400 uppercase tracking-widest">
               Message
             </label>
             <textarea
@@ -217,7 +217,7 @@ export default function ReviewForm({
             </p>
           </div>
           <div className="space-y-4">
-            <label className="text-xs font-semibold text-primary-400 uppercase tracking-widest block">
+            <label className="text-xs font-medium text-primary-400 uppercase tracking-widest block">
               Upload Photos
             </label>
             <div className="flex flex-wrap gap-4">
@@ -263,7 +263,7 @@ export default function ReviewForm({
                     size={20}
                     className="text-zinc-400 group-hover:text-primary-400 transition-colors"
                   />
-                  <span className="text-[10px] font-bold text-zinc-400 group-hover:text-primary-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-medium text-zinc-400 group-hover:text-primary-400 uppercase tracking-widest">
                     Add Photo
                   </span>
                   <input
@@ -289,7 +289,7 @@ export default function ReviewForm({
             type="button"
             disabled={isSubmitting}
             onClick={onCancel}
-            className="h-10 text-xs font-semibold uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 cursor-pointer disabled:opacity-50"
+            className="h-10 text-xs font-medium uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
@@ -297,7 +297,7 @@ export default function ReviewForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex h-12 w-full items-center justify-center gap-3 rounded-none bg-primary-400 px-6 text-xs font-semibold uppercase tracking-widest text-white shadow-lg shadow-primary-400/20 transition-all hover:bg-primary-500 active:scale-[0.95] cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed sm:w-auto sm:px-12"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-none bg-primary-400 px-6 text-xs font-medium uppercase tracking-widest text-white shadow-lg shadow-primary-400/20 transition-all hover:bg-primary-500 active:scale-[0.95] cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed sm:w-auto sm:px-12"
         >
           {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
           {isSubmitting

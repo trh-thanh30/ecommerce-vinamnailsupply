@@ -139,7 +139,7 @@ export default function BillingForm({
           <div>
             <p
               className={cn(
-                'text-xs font-semibold uppercase tracking-[0.2em] transition-all duration-400',
+                'text-xs font-medium uppercase tracking-[0.2em] transition-all duration-400',
                 isOpen ? 'text-primary-500' : 'text-zinc-500 group-hover:text-primary-500',
               )}
             >
@@ -170,7 +170,7 @@ export default function BillingForm({
       >
         <div className="space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h3 className="text-xs text-primary-400 font-semibold uppercase tracking-widest flex items-center gap-2 shrink-0">
+            <h3 className="text-xs text-primary-400 font-medium uppercase tracking-widest flex items-center gap-2 shrink-0">
               <User size={14} className="shrink-0" />
               Contact Information
             </h3>
@@ -198,7 +198,7 @@ export default function BillingForm({
               )}
             >
               <div className="space-y-8">
-                <h3 className="text-xs font-semibold text-primary-400 uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-xs font-medium text-primary-400 uppercase tracking-widest flex items-center gap-2">
                   <Truck size={14} className="shrink-0" />
                   Shipping Information
                 </h3>

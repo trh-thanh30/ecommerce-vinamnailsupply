@@ -72,8 +72,8 @@ export default function CookiePolicyPage() {
   return (
     <section className="bg-white px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-400">Legal</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-primary-400">Legal</p>
+        <h1 className="mt-3 text-4xl font-medium tracking-tight text-zinc-950 sm:text-5xl">
           Cookie Policy
         </h1>
         <p className="mt-4 text-sm leading-7 text-zinc-600">
@@ -83,7 +83,7 @@ export default function CookiePolicyPage() {
 
         <div className="mt-10 space-y-10 text-sm leading-7 text-zinc-700">
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">1. Introduction</h2>
+            <h2 className="text-xl font-medium text-zinc-950">1. Introduction</h2>
             <p className="mt-3">
               Our website,{' '}
               <Link
@@ -103,7 +103,7 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">2. What are cookies?</h2>
+            <h2 className="text-xl font-medium text-zinc-950">2. What are cookies?</h2>
             <p className="mt-3">
               A cookie is a small file stored by your browser on your computer, phone, tablet, or
               other device. Cookies can remember information about your visit and may send that
@@ -113,7 +113,7 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">3. What are scripts?</h2>
+            <h2 className="text-xl font-medium text-zinc-950">3. What are scripts?</h2>
             <p className="mt-3">
               A script is website code that helps the site function, respond to your actions, load
               features, and connect to services such as payment, analytics, or security tools. A
@@ -122,7 +122,7 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">
+            <h2 className="text-xl font-medium text-zinc-950">
               4. What are pixels or web beacons?
             </h2>
             <p className="mt-3">
@@ -133,11 +133,11 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">5. Cookie categories</h2>
+            <h2 className="text-xl font-medium text-zinc-950">5. Cookie categories</h2>
             <div className="mt-4 grid gap-4">
               {cookieCategories.map((item) => (
                 <article key={item.title} className="rounded-lg border border-zinc-200 p-5">
-                  <h3 className="text-base font-semibold text-zinc-950">{item.title}</h3>
+                  <h3 className="text-base font-medium text-zinc-950">{item.title}</h3>
                   <p className="mt-2">{item.body}</p>
                 </article>
               ))}
@@ -145,9 +145,9 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">6. Placed cookies and services</h2>
+            <h2 className="text-xl font-medium text-zinc-950">6. Placed cookies and services</h2>
             <div className="mt-4 overflow-hidden rounded-lg border border-zinc-200">
-              <div className="grid grid-cols-1 bg-zinc-50 text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500 sm:grid-cols-[1fr_0.8fr_2fr]">
+              <div className="grid grid-cols-1 bg-zinc-50 text-xs font-medium uppercase tracking-[0.16em] text-zinc-500 sm:grid-cols-[1fr_0.8fr_2fr]">
                 <div className="border-b border-zinc-200 px-4 py-3 sm:border-r">Service</div>
                 <div className="border-b border-zinc-200 px-4 py-3 sm:border-r">Purpose</div>
                 <div className="border-b border-zinc-200 px-4 py-3">Description</div>
@@ -157,7 +157,7 @@ export default function CookiePolicyPage() {
                   key={item.service}
                   className="grid grid-cols-1 border-b border-zinc-200 last:border-b-0 sm:grid-cols-[1fr_0.8fr_2fr]"
                 >
-                  <div className="px-4 py-4 font-semibold text-zinc-950 sm:border-r">
+                  <div className="px-4 py-4 font-medium text-zinc-950 sm:border-r">
                     {item.service}
                   </div>
                   <div className="px-4 py-4 text-zinc-600 sm:border-r">{item.purpose}</div>
@@ -168,7 +168,7 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">7. Consent</h2>
+            <h2 className="text-xl font-medium text-zinc-950">7. Consent</h2>
             <p className="mt-3">
               When you visit our website for the first time, we show a cookie preference pop-up. If
               you select Accept, you allow all optional cookie categories. If you select Deny, only
@@ -176,9 +176,7 @@ export default function CookiePolicyPage() {
               you selected.
             </p>
             <div className="mt-4 rounded-lg border border-zinc-200 p-5">
-              <h3 className="text-base font-semibold text-zinc-950">
-                Manage your consent settings
-              </h3>
+              <h3 className="text-base font-medium text-zinc-950">Manage your consent settings</h3>
               <ul className="mt-3 space-y-2">
                 <li>Functional: always active</li>
                 <li>Statistics: optional</li>
@@ -192,7 +190,7 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">
+            <h2 className="text-xl font-medium text-zinc-950">
               8. Enabling, disabling, and deleting cookies
             </h2>
             <p className="mt-3">
@@ -205,7 +203,7 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">
+            <h2 className="text-xl font-medium text-zinc-950">
               9. Your rights with respect to personal data
             </h2>
             <p className="mt-3">
@@ -224,7 +222,7 @@ export default function CookiePolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">10. Contact details</h2>
+            <h2 className="text-xl font-medium text-zinc-950">10. Contact details</h2>
             <LegalContactDetails includeWebsite />
           </section>
         </div>

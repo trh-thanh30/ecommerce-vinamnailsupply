@@ -26,7 +26,7 @@ export default function WishlistIcon() {
         aria-label="View wishlist"
       >
         <span
-          className={`text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block  ${pathName === '/wishlist' && 'text-primary-400'}`}
+          className={`text-xs font-medium text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block  ${pathName === '/wishlist' && 'text-primary-400'}`}
         >
           Wishlist
         </span>
@@ -44,7 +44,7 @@ export default function WishlistIcon() {
             </span>
           ) : (
             itemCount > 0 && (
-              <span className="absolute -top-0.5 -right-1 bg-primary-400 text-white text-[9px] font-bold h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-2 ring-white transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
+              <span className="absolute -top-0.5 -right-1 bg-primary-400 text-white text-[9px] font-medium h-4 w-4 flex items-center justify-center rounded-full shadow-sm ring-2 ring-white transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
                 {itemCount > 99 ? '99+' : itemCount}
               </span>
             )

@@ -56,7 +56,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
     <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
       <Card className="w-full  border-pink-100/50 backdrop-blur-sm bg-white/95">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center text-zinc-800">Sign Up</CardTitle>
+          <CardTitle className="text-2xl font-medium text-center text-zinc-800">Sign Up</CardTitle>
           <CardDescription className="text-center text-zinc-500">
             Create an account to start shopping !
           </CardDescription>
@@ -158,14 +158,14 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
                 <button
                   type="button"
                   onClick={onSwitchToLogin}
-                  className="font-semibold text-pink-600 hover:text-pink-700 hover:underline bg-transparent border-none p-0 cursor-pointer"
+                  className="font-medium text-pink-600 hover:text-pink-700 hover:underline bg-transparent border-none p-0 cursor-pointer"
                 >
                   Sign In !
                 </button>
               ) : (
                 <Link
                   href="/login"
-                  className="font-semibold text-pink-600 hover:text-pink-700 hover:underline"
+                  className="font-medium text-pink-600 hover:text-pink-700 hover:underline"
                 >
                   Sign In !
                 </Link>

@@ -29,7 +29,7 @@ export default function CartOffers() {
   return (
     <div className="bg-[#fff9f3] rounded-3xl p-6 md:p-8 border border-gray-400/50 shadow-sm">
       <div className="flex items-center justify-center gap-2 mb-6">
-        <h3 className="text-base uppercase tracking-widest text-gray-900 font-black">
+        <h3 className="text-base uppercase tracking-widest text-gray-900 font-medium">
           Exclusive Offers
         </h3>
       </div>
@@ -53,21 +53,21 @@ export default function CartOffers() {
                 />
               </div>
               <div className="flex-1">
-                <h4 className="text-xs uppercase tracking-tight text-gray-900 font-bold line-clamp-2">
+                <h4 className="text-xs uppercase tracking-tight text-gray-900 font-medium line-clamp-2">
                   {product.name}
                 </h4>
                 <div className="flex items-center gap-2 mt-1.5">
-                  <span className="text-lg font-black text-zinc-900 leading-none">
+                  <span className="text-lg font-medium text-zinc-900 leading-none">
                     £{product.price.toFixed(2)}
                   </span>
-                  <span className="text-[10px] text-zinc-400 line-through font-bold">
+                  <span className="text-[10px] text-zinc-400 line-through font-medium">
                     £{product.originalPrice.toFixed(2)}
                   </span>
                 </div>
                 <button
                   onClick={() => addItem(product)}
                   disabled={isAdded}
-                  className="mt-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-primary-400 hover:text-primary-600 disabled:text-zinc-300 transition-all"
+                  className="mt-3 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-widest text-primary-400 hover:text-primary-600 disabled:text-zinc-300 transition-all"
                 >
                   {isAdded ? (
                     '✓ Added'

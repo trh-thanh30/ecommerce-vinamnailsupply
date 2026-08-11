@@ -37,17 +37,17 @@ export default function ShippingPage() {
   return (
     <section className="bg-white px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-400">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-primary-400">
           Customer Care
         </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
+        <h1 className="mt-3 text-4xl font-medium tracking-tight text-zinc-950 sm:text-5xl">
           Shipping & Returns
         </h1>
         <p className="mt-4 text-sm leading-7 text-zinc-600">Last updated: 27 April 2026</p>
 
         <div className="mt-10 space-y-10 text-sm leading-7 text-zinc-700">
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">International shipping</h2>
+            <h2 className="text-xl font-medium text-zinc-950">International shipping</h2>
             <p className="mt-3">We may ship to selected international destinations, including:</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {internationalLocations.map((location) => (
@@ -66,7 +66,7 @@ export default function ShippingPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Customs and taxes</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Customs and taxes</h2>
             <p className="mt-3">
               International orders may be dispatched on a Delivery Duties Unpaid basis. This means
               your order may be liable for customs duties, import fees, and local taxes when it
@@ -79,7 +79,7 @@ export default function ShippingPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Failure to pay duties and taxes</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Failure to pay duties and taxes</h2>
             <p className="mt-3">
               If duties, taxes, or customs charges are not paid and your order is returned to us,
               you may be responsible for return shipping, handling, or carrier charges. These costs
@@ -88,7 +88,7 @@ export default function ShippingPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Delivery</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Delivery</h2>
             <p className="mt-3">
               Orders can be delivered to the address provided at checkout. Some deliveries may
               require a signature, except for small items that can be posted through a letterbox.
@@ -124,7 +124,7 @@ export default function ShippingPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Force majeure</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Force majeure</h2>
             <p className="mt-3">
               We are not liable for costs, losses, delays, damage, or defects caused by
               circumstances beyond our reasonable control, including courier disruption, severe
@@ -134,7 +134,7 @@ export default function ShippingPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Returns and refunds</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Returns and refunds</h2>
             <p className="mt-3">
               If you need to return an unwanted product, contact us at <ContactEmailPhoneLinks />{' '}
               within 10 days of receiving your order. Returned products must be unopened, unused, in
@@ -160,7 +160,7 @@ export default function ShippingPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Cancellation of orders</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Cancellation of orders</h2>
             <p className="mt-3">
               You may cancel your order before it has been dispatched. If payment has already been
               taken, we will arrange a refund where cancellation is confirmed before shipping.
@@ -176,7 +176,7 @@ export default function ShippingPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Contact</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Contact</h2>
             <LegalContactDetails />
           </section>
         </div>

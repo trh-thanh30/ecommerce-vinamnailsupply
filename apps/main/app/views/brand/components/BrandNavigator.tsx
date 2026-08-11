@@ -136,7 +136,7 @@ export default function BrandNavigator({ brands, currentSlug = '' }: BrandNaviga
           <div className="space-y-1.5">
             <label
               htmlFor="brand-select"
-              className="block text-[10px] font-semibold uppercase tracking-widest text-zinc-400"
+              className="block text-[10px] font-medium uppercase tracking-widest text-zinc-400"
             >
               Quick Select Brand
             </label>
@@ -217,14 +217,14 @@ function BrandLink({
               sizes="96px"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary-50 via-white to-pink-50 text-lg font-semibold uppercase tracking-widest text-primary-400 transition-colors duration-300 group-hover:text-primary-500">
+            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary-50 via-white to-pink-50 text-lg font-medium uppercase tracking-widest text-primary-400 transition-colors duration-300 group-hover:text-primary-500">
               {initials}
             </div>
           )}
         </div>
       </div>
       <h3
-        className={`mt-3 text-xs font-semibold uppercase tracking-wider transition-colors group-hover:text-primary-500 ${
+        className={`mt-3 text-xs font-medium uppercase tracking-wider transition-colors group-hover:text-primary-500 ${
           isActive ? 'text-primary-500' : 'text-zinc-700'
         } ${compact ? 'line-clamp-2 max-w-[96px]' : ''}`}
       >

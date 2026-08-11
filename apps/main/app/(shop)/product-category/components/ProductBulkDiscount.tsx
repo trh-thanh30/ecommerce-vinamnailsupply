@@ -54,7 +54,7 @@ export default function ProductBulkDiscount({
       <div className="mb-4 text-center">
         <div className="flex items-center gap-2">
           <span className="h-px flex-1 bg-primary-100" />
-          <h2 className="shrink-0 text-xs font-semibold uppercase tracking-[0.18em] text-primary-500">
+          <h2 className="shrink-0 text-xs font-medium uppercase tracking-[0.18em] text-primary-500">
             Buy in bulk and save
           </h2>
           <span className="h-px flex-1 bg-primary-100" />
@@ -106,7 +106,7 @@ export default function ProductBulkDiscount({
               </span>
 
               {hasDiscount ? (
-                <span className="pointer-events-none absolute -right-2 -top-2 rotate-3 rounded-full bg-primary-400 px-2.5 py-1 text-[10px] font-bold uppercase leading-none tracking-[0.04em] text-white shadow-md shadow-primary-200 ring-2 ring-white">
+                <span className="pointer-events-none absolute -right-2 -top-2 rotate-3 rounded-full bg-primary-400 px-2.5 py-1 text-[10px] font-medium uppercase leading-none tracking-[0.04em] text-white shadow-md shadow-primary-200 ring-2 ring-white">
                   Save {option.discount_value}%!
                 </span>
               ) : (

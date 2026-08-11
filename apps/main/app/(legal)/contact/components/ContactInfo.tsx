@@ -50,7 +50,7 @@ export default function ContactInfo() {
               <Icon size={18} />
             </span>
             <span>
-              <span className="block text-sm font-semibold text-zinc-950 uppercase tracking-wide">
+              <span className="block text-sm font-medium text-zinc-950 uppercase tracking-wide">
                 {item.label}
               </span>
               <span className="mt-1 block text-xs leading-5 text-zinc-600">

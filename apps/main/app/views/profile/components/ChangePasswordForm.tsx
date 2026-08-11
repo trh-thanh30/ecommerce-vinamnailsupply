@@ -54,7 +54,7 @@ export function ChangePasswordForm({
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 md:text-sm text-xs font-semibold text-primary-400">
+        <h3 className="flex items-center gap-2 md:text-sm text-xs font-medium text-primary-400">
           <LockKeyhole size={20} className="text-primary-400" />
           Change Password
         </h3>
@@ -107,7 +107,7 @@ export function ChangePasswordForm({
             type="submit"
             disabled={isFormDisabled}
             className={cn(
-              'flex items-center justify-center rounded-xl bg-primary-400 py-3 text-xs font-semibold text-white transition-all hover:bg-primary-500 disabled:pointer-events-none disabled:opacity-60',
+              'flex items-center justify-center rounded-xl bg-primary-400 py-3 text-xs font-medium text-white transition-all hover:bg-primary-500 disabled:pointer-events-none disabled:opacity-60',
               onCancel ? 'flex-1' : 'w-full',
             )}
           >
@@ -125,7 +125,7 @@ export function ChangePasswordForm({
               type="button"
               onClick={onCancel}
               disabled={isFormDisabled}
-              className="flex-1 rounded-xl border border-zinc-200 bg-white py-3 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-60"
+              className="flex-1 rounded-xl border border-zinc-200 bg-white py-3 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-60"
             >
               Cancel
             </button>
@@ -155,7 +155,7 @@ function PasswordField({
 }) {
   return (
     <div className="space-y-2">
-      <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+      <Label className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
         {label}
       </Label>
       <div className="relative">
@@ -176,7 +176,7 @@ function PasswordField({
           {isVisible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
-      {error && <p className="text-[10px] font-semibold text-red-500">{error}</p>}
+      {error && <p className="text-[10px] font-medium text-red-500">{error}</p>}
     </div>
   );
 }

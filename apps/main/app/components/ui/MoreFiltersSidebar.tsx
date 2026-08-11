@@ -155,7 +155,7 @@ export default function MoreFiltersSidebar({
       <div className="fixed inset-y-0 left-0 z-110 w-full max-w-md bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
-          <h2 className="text-lg font-semibold text-primary-400 uppercase tracking-wide">
+          <h2 className="text-lg font-medium text-primary-400 uppercase tracking-wide">
             More Filters
           </h2>
           <button

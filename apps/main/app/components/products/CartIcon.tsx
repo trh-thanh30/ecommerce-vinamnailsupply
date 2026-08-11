@@ -26,7 +26,7 @@ export default function CartIcon() {
         aria-label="View basket"
       >
         <span
-          className={`${pathName === '/cart' && 'text-primary-400'} text-xs font-semibold text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block`}
+          className={`${pathName === '/cart' && 'text-primary-400'} text-xs font-medium text-gray-900/60 group-hover:text-primary-400 transition-colors uppercase tracking-widest hidden lg:block`}
         >
           Basket
         </span>
@@ -46,7 +46,7 @@ export default function CartIcon() {
             </span>
           ) : (
             itemCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-primary-400 text-[#fff9f3] text-[9.5px] font-bold h-4.5 min-w-[18px] px-1.25 flex items-center justify-center rounded-full shadow-md ring-2 ring-white transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
+              <span className="absolute -top-1.5 -right-2 bg-primary-400 text-[#fff9f3] text-[9.5px] font-medium h-4.5 min-w-[18px] px-1.25 flex items-center justify-center rounded-full shadow-md ring-2 ring-white transition-all duration-500 ease-in-out group-hover:bg-primary-400 group-hover:scale-110">
                 {itemCount}
               </span>
             )

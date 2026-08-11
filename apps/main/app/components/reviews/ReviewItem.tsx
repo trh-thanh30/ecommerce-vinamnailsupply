@@ -148,11 +148,11 @@ export default function ReviewItem({
             <User size={16} />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-widest text-zinc-900">
+            <span className="text-xs font-medium uppercase tracking-widest text-zinc-900">
               {author}
             </span>
             {isVerified && (
-              <span className="px-2 py-0.5 bg-primary-400 text-xs font-semibold text-white uppercase tracking-widest rounded-sm">
+              <span className="px-2 py-0.5 bg-primary-400 text-xs font-medium text-white uppercase tracking-widest rounded-sm">
                 Verified
               </span>
             )}
@@ -164,7 +164,7 @@ export default function ReviewItem({
             type="button"
             disabled={hasReported}
             onClick={handleOpenReport}
-            className="inline-flex h-8 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 cursor-pointer disabled:cursor-default disabled:text-zinc-300 disabled:hover:text-zinc-300"
+            className="inline-flex h-8 items-center gap-1.5 text-[11px] font-medium uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 cursor-pointer disabled:cursor-default disabled:text-zinc-300 disabled:hover:text-zinc-300"
           >
             {hasReported ? <CheckCircle2 size={13} /> : <Flag size={13} />}
             {hasReported ? 'Reported' : 'Report'}
@@ -176,12 +176,12 @@ export default function ReviewItem({
       <div className="pl-11 flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <StarRating rating={rating} size={16} className="text-primary-500" />
-          <span className="text-xs font-semibold text-zinc-400 tracking-widest">
+          <span className="text-xs font-medium text-zinc-400 tracking-widest">
             {formatReviewCreatedAt(date)}
           </span>
         </div>
         {wasEdited && editedAt && (
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-500">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-500">
             <Clock3 size={12} className="text-primary-400" />
             <span className="uppercase tracking-wider text-zinc-400">Updated</span>
             <span className="text-zinc-600">{formatReviewEditedAt(editedAt)}</span>
@@ -192,7 +192,7 @@ export default function ReviewItem({
       {/* 3. Comment Content */}
       <div className="mt-1 pl-11 flex flex-col gap-4">
         {title && (
-          <h4 className="text-sm font-semibold text-zinc-900 uppercase tracking-tight">{title}</h4>
+          <h4 className="text-sm font-medium text-zinc-900 uppercase tracking-tight">{title}</h4>
         )}
         <p className="text-sm text-zinc-900 leading-relaxed font-base">{comment}</p>
 
@@ -218,7 +218,7 @@ export default function ReviewItem({
       <Dialog open={isReportOpen} onOpenChange={setIsReportOpen}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-none border-zinc-100 p-0">
           <DialogHeader className="border-b border-zinc-100 px-5 py-5 text-left">
-            <DialogTitle className="text-base font-semibold uppercase tracking-tight text-primary-400">
+            <DialogTitle className="text-base font-medium uppercase tracking-tight text-primary-400">
               Report Review
             </DialogTitle>
             <DialogDescription className="text-sm text-zinc-500">
@@ -228,14 +228,14 @@ export default function ReviewItem({
 
           <form onSubmit={handleSubmitReport} className="space-y-5 px-5 py-5">
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-widest text-primary-400">
+              <label className="text-xs font-medium uppercase tracking-widest text-primary-400">
                 Reason
               </label>
               <select
                 value={reason}
                 disabled={reportReviewMutation.isPending}
                 onChange={(event) => setReason(event.target.value as ReviewReportReason)}
-                className="h-11 w-full border-b-2 border-zinc-100 bg-transparent text-sm font-semibold text-zinc-900 outline-none transition-colors focus:border-primary-400 disabled:opacity-60"
+                className="h-11 w-full border-b-2 border-zinc-100 bg-transparent text-sm font-medium text-zinc-900 outline-none transition-colors focus:border-primary-400 disabled:opacity-60"
               >
                 {REPORT_REASONS.map((item) => (
                   <option key={item.value} value={item.value}>
@@ -246,7 +246,7 @@ export default function ReviewItem({
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-widest text-primary-400">
+              <label className="text-xs font-medium uppercase tracking-widest text-primary-400">
                 Details
               </label>
               <textarea
@@ -265,14 +265,14 @@ export default function ReviewItem({
                 type="button"
                 disabled={reportReviewMutation.isPending}
                 onClick={() => setIsReportOpen(false)}
-                className="h-10 text-xs font-semibold uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 disabled:opacity-60 cursor-pointer"
+                className="h-10 text-xs font-medium uppercase tracking-widest text-zinc-400 transition-colors hover:text-primary-500 disabled:opacity-60 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={reportReviewMutation.isPending}
-                className="inline-flex h-10 items-center justify-center gap-2 bg-primary-400 px-5 text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:bg-primary-500 disabled:opacity-70 cursor-pointer"
+                className="inline-flex h-10 items-center justify-center gap-2 bg-primary-400 px-5 text-xs font-medium uppercase tracking-widest text-white transition-colors hover:bg-primary-500 disabled:opacity-70 cursor-pointer"
               >
                 {reportReviewMutation.isPending ? (
                   <Loader2 size={14} className="animate-spin" />

@@ -58,12 +58,10 @@ export default function FaqsPage() {
   return (
     <section className="bg-white px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-400">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-primary-400">
           Customer Care
         </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
-          FAQs
-        </h1>
+        <h1 className="mt-3 text-4xl font-medium tracking-tight text-zinc-950 sm:text-5xl">FAQs</h1>
         <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-600">
           Quick answers about ordering, delivery, returns, refunds, and account support.
         </p>
@@ -71,7 +69,7 @@ export default function FaqsPage() {
         <div className="mt-10 divide-y divide-zinc-200 rounded-lg border border-zinc-200">
           {faqs.map((faq) => (
             <details key={faq.question} className="group p-5">
-              <summary className="cursor-pointer list-none text-base font-semibold text-zinc-950">
+              <summary className="cursor-pointer list-none text-base font-medium text-zinc-950">
                 <span className="flex items-center justify-between gap-4">
                   {faq.question}
                   <span className="text-primary-400 transition group-open:rotate-45">+</span>
@@ -83,7 +81,7 @@ export default function FaqsPage() {
         </div>
 
         <div className="mt-10 rounded-lg border border-zinc-200 p-5 text-sm leading-7 text-zinc-700">
-          <h2 className="text-xl font-semibold text-zinc-950">Still need help?</h2>
+          <h2 className="text-xl font-medium text-zinc-950">Still need help?</h2>
           <p className="mt-3">
             Contact us through the{' '}
             <Link href="/contact" className="text-primary-400 underline underline-offset-4">

@@ -11,15 +11,15 @@ export default function TermsPage() {
   return (
     <section className="bg-white px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-400">Legal</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-primary-400">Legal</p>
+        <h1 className="mt-3 text-4xl font-medium tracking-tight text-zinc-950 sm:text-5xl">
           Terms & Conditions
         </h1>
         <p className="mt-4 text-sm leading-7 text-zinc-600">Last updated: 27 April 2026</p>
 
         <div className="mt-10 space-y-10 text-sm leading-7 text-zinc-700">
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Introduction</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Introduction</h2>
             <p className="mt-3">
               The Vinam Nails Supply website is operated for the sale of professional nail and
               beauty supplies. Our contact details are available on the Contact page and in the
@@ -63,7 +63,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Privacy</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Privacy</h2>
             <p className="mt-3">
               Please read our Privacy Policy to understand how we collect, use, share, and protect
               personal information when you use the website or place an order.
@@ -71,7 +71,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Purchases</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Purchases</h2>
             <p className="mt-3">
               Purchases made through this website are governed by the Terms & Conditions in effect
               on the date of your order. We may update these Terms & Conditions from time to time.
@@ -96,7 +96,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Prices</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Prices</h2>
             <p className="mt-3">
               Prices are displayed in pounds sterling unless otherwise stated. Product prices may be
               shown exclusive or inclusive of VAT depending on the website configuration and
@@ -115,7 +115,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Payment</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Payment</h2>
             <p className="mt-3">
               Online orders must be paid through the payment methods available at checkout. Payment
               may be processed by third-party payment providers such as Stripe or another configured
@@ -128,7 +128,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Availability</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Availability</h2>
             <p className="mt-3">
               We aim to keep product availability accurate, but we cannot guarantee that every
               product shown on the website will be available at all times. If an item becomes
@@ -138,7 +138,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Delivery</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Delivery</h2>
             <p className="mt-3">
               Delivery charges are displayed before you confirm your order at checkout. Most orders
               placed before 2pm Monday to Friday may be dispatched on the same working day, subject
@@ -153,7 +153,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Refunds and returns</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Refunds and returns</h2>
             <p className="mt-3">
               Returned items must be unused, unopened, and in resaleable condition unless they are
               faulty, damaged, or incorrect. If returned items are not in acceptable condition, we
@@ -170,7 +170,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Accuracy of information</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Accuracy of information</h2>
             <p className="mt-3">
               We try to ensure product descriptions, images, prices, stock information, and other
               website content are accurate. However, to the extent permitted by law, we do not
@@ -180,7 +180,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Proprietary rights</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Proprietary rights</h2>
             <p className="mt-3">
               Website content, including text, images, product data, layout, branding, and other
               materials, may be protected by copyright, trademark, database rights, and other
@@ -196,7 +196,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Product use</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Product use</h2>
             <p className="mt-3">
               Some products sold through the website are manufactured by third parties. We are not
               the manufacturer of every product and cannot provide specialist advice for all product
@@ -206,7 +206,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">General</h2>
+            <h2 className="text-xl font-medium text-zinc-950">General</h2>
             <p className="mt-3">
               We may suspend or terminate access to the website where a user breaches these Terms &
               Conditions, misuses the website, or acts unlawfully.
@@ -224,7 +224,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Governing law</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Governing law</h2>
             <p className="mt-3">
               These Terms & Conditions are governed by the laws of England and Wales. The courts of
               England and Wales will have jurisdiction, subject to any mandatory consumer rights
@@ -233,7 +233,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Contact</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Contact</h2>
             <LegalContactDetails />
           </section>
         </div>

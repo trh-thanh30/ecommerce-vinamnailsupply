@@ -75,7 +75,7 @@ export default function ToggleCard({
           <div className="flex items-center justify-between mb-1">
             <p
               className={cn(
-                'text-xs font-bold uppercase tracking-widest transition-colors duration-300',
+                'text-xs font-medium uppercase tracking-widest transition-colors duration-300',
                 disabled
                   ? 'text-zinc-400'
                   : isSelected
@@ -117,11 +117,11 @@ export default function ToggleCard({
           </p>
 
           {notice && (
-            <p className="mt-1 text-[11px] font-bold leading-relaxed text-red-600">{notice}</p>
+            <p className="mt-1 text-[11px] font-medium leading-relaxed text-red-600">{notice}</p>
           )}
 
           {disabledReason && (
-            <p className="mt-1 text-[11px] font-semibold leading-relaxed text-zinc-600">
+            <p className="mt-1 text-[11px] font-medium leading-relaxed text-zinc-600">
               {disabledReason}
             </p>
           )}

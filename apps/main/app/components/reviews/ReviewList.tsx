@@ -226,7 +226,7 @@ export default function ReviewList({ product }: { product: Product }) {
               ) : reviewableItem ? (
                 <button
                   onClick={() => setShowForm(!showForm)}
-                  className="w-full max-w-50 h-10 bg-primary-400 text-white text-xs font-bold uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] rounded-none flex items-center justify-center gap-2 shadow-md shadow-primary-400/20 cursor-pointer"
+                  className="w-full max-w-50 h-10 bg-primary-400 text-white text-xs font-medium uppercase tracking-widest hover:bg-primary-500 transition-all active:scale-[0.95] rounded-none flex items-center justify-center gap-2 shadow-md shadow-primary-400/20 cursor-pointer"
                 >
                   <Plus size={14} className={cn('transition-transform', showForm && 'rotate-45')} />
                   {showForm
@@ -236,7 +236,7 @@ export default function ReviewList({ product }: { product: Product }) {
                       : 'Write a Review'}
                 </button>
               ) : (
-                <p className="text-center text-xs font-semibold uppercase tracking-widest text-zinc-400">
+                <p className="text-center text-xs font-medium uppercase tracking-widest text-zinc-400">
                   {isCheckingReviewEligibility
                     ? 'Checking your orders...'
                     : 'Buy and receive this item to leave a review'}
@@ -267,7 +267,7 @@ export default function ReviewList({ product }: { product: Product }) {
             {ratingFilter && (
               <button
                 onClick={() => setRatingFilter(null)}
-                className="flex items-center gap-1 text-xs font-bold text-zinc-400 uppercase tracking-widest hover:text-primary-500"
+                className="flex items-center gap-1 text-xs font-medium text-zinc-400 uppercase tracking-widest hover:text-primary-500"
               >
                 <X size={12} />
                 Showing {ratingFilter} Star
@@ -320,7 +320,7 @@ export default function ReviewList({ product }: { product: Product }) {
               {totalReviews > 0 && ratingFilter && (
                 <button
                   onClick={() => setRatingFilter(null)}
-                  className="text-xs font-semibold text-primary-400 uppercase tracking-widest hover:underline cursor-pointer"
+                  className="text-xs font-medium text-primary-400 uppercase tracking-widest hover:underline cursor-pointer"
                 >
                   Show All Reviews
                 </button>

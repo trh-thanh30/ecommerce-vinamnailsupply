@@ -14,7 +14,7 @@ export function WishlistHeader({ itemCount, onClear, renderLeft }: WishlistHeade
       <div className="space-y-2 flex-1">
         <div className="flex items-center gap-3">
           <Star className="text-primary-400 shrink-0" size={32} />
-          <h1 className="text-2xl font-semibold text-primary-400 tracking-tight">My Wishlist</h1>
+          <h1 className="text-2xl font-medium text-primary-400 tracking-tight">My Wishlist</h1>
         </div>
         <p className="text-sm text-zinc-500 font-medium">Keep track of your favorite items</p>
       </div>
@@ -30,7 +30,7 @@ export function WishlistHeader({ itemCount, onClear, renderLeft }: WishlistHeade
             cancelText="Cancel"
             variant="destructive"
             trigger={
-              <button className="flex items-center gap-2 px-4 py-2.5 text-xs md:text-xs font-semibold text-primary-400 hover:text-red-500 bg-white hover:bg-red-50 border border-primary-400 hover:border-red-100 rounded-full transition-all uppercase tracking-widest group cursor-pointer whitespace-nowrap w-fit">
+              <button className="flex items-center gap-2 px-4 py-2.5 text-xs md:text-xs font-medium text-primary-400 hover:text-red-500 bg-white hover:bg-red-50 border border-primary-400 hover:border-red-100 rounded-full transition-all uppercase tracking-widest group cursor-pointer whitespace-nowrap w-fit">
                 <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
                 <span className="hidden xs:inline">Clear Wishlist</span>
                 <span className="xs:hidden">Clear</span>

@@ -68,7 +68,7 @@ export default function OrderReview({
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
       <div className="flex items-center gap-4 mb-2">
-        <h3 className="text-base lg:text-2xl font-semibold text-primary-400 uppercase tracking-[0.2em] text-center w-full">
+        <h3 className="text-base lg:text-2xl font-medium text-primary-400 uppercase tracking-[0.2em] text-center w-full">
           Your Order
         </h3>
       </div>
@@ -93,12 +93,12 @@ export default function OrderReview({
                     fallbackVariant="thumbnail"
                     className="object-contain p-2 group-hover:scale-110 transition-transform duration-500"
                   />
-                  <div className="absolute top-0 right-0 bg-primary-500 text-white text-[10px] font-bold px-1.5 py-0.5">
+                  <div className="absolute top-0 right-0 bg-primary-500 text-white text-[10px] font-medium px-1.5 py-0.5">
                     ×{item.quantity}
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
+                  <p className="text-xs font-medium text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
                     {item.name}
                   </p>
                   {item.variant_name && (
@@ -117,7 +117,7 @@ export default function OrderReview({
                   )}
                 </div>
               </div>
-              <span className="text-base font-semibold text-gray-900">
+              <span className="text-base font-medium text-gray-900">
                 {item.line_discount_amount > 0 && (
                   <span className="mr-2 text-xs font-medium text-zinc-400 line-through">
                     £{item.line_subtotal.toFixed(2)}
@@ -133,27 +133,27 @@ export default function OrderReview({
         <div className="space-y-4 pt-6 border-t border-zinc-100">
           <div className="flex justify-between text-xs font-medium text-zinc-500 uppercase tracking-widest">
             <span>Subtotal</span>
-            <span className="text-base font-semibold text-gray-900">£{subtotal.toFixed(2)}</span>
+            <span className="text-base font-medium text-gray-900">£{subtotal.toFixed(2)}</span>
           </div>
 
           {couponCode && couponDiscount > 0 && (
             <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
               <span>Discount ({couponCode})</span>
-              <span className="text-base font-semibold">-£{couponDiscount.toFixed(2)}</span>
+              <span className="text-base font-medium">-£{couponDiscount.toFixed(2)}</span>
             </div>
           )}
 
           {bulkDiscount > 0 && (
             <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
               <span>Bulk discount</span>
-              <span className="text-base font-semibold">-£{bulkDiscount.toFixed(2)}</span>
+              <span className="text-base font-medium">-£{bulkDiscount.toFixed(2)}</span>
             </div>
           )}
 
           {activeLoyaltyDiscount > 0 && (
             <div className="flex justify-between text-xs font-medium text-primary-400 uppercase tracking-widest animate-in fade-in slide-in-from-right-4 duration-500">
               <span>Points ({effectiveLoyaltyPoints})</span>
-              <span className="text-base font-semibold">-£{activeLoyaltyDiscount.toFixed(2)}</span>
+              <span className="text-base font-medium">-£{activeLoyaltyDiscount.toFixed(2)}</span>
             </div>
           )}
 
@@ -165,11 +165,11 @@ export default function OrderReview({
             <div className="text-right">
               {previewData ? (
                 previewData.shippingFee === 0 ? (
-                  <p className="text-primary-400 font-bold uppercase text-[11px] tracking-widest bg-primary-50 px-2 py-0.5 inline-block border border-primary-100">
+                  <p className="text-primary-400 font-medium uppercase text-[11px] tracking-widest bg-primary-50 px-2 py-0.5 inline-block border border-primary-100">
                     Free Shipping
                   </p>
                 ) : (
-                  <p className="text-gray-900 font-semibold text-base tracking-tight">
+                  <p className="text-gray-900 font-medium text-base tracking-tight">
                     £{previewData.shippingFee.toFixed(2)}
                   </p>
                 )
@@ -198,21 +198,21 @@ export default function OrderReview({
           {showVat && (
             <div className="flex justify-between text-xs font-medium text-zinc-500">
               <span className="uppercase tracking-widest">Included VAT</span>
-              <span className="text-base font-semibold text-gray-900">£{vatAmount.toFixed(2)}</span>
+              <span className="text-base font-medium text-gray-900">£{vatAmount.toFixed(2)}</span>
             </div>
           )}
 
           <div className="flex justify-between items-end pt-6 border-t border-zinc-100 text-zinc-900">
-            <span className="text-3xl text-primary-400 font-semibold uppercase tracking-widest">
+            <span className="text-3xl text-primary-400 font-medium uppercase tracking-widest">
               Total
             </span>
             <div className="text-right">
               {hasDiscountedTotal && (
-                <p className="text-lg sm:text-xl font-semibold tracking-wider text-zinc-400 line-through decoration-2 decoration-zinc-400">
+                <p className="text-lg sm:text-xl font-medium tracking-wider text-zinc-400 line-through decoration-2 decoration-zinc-400">
                   £{originalTotal.toFixed(2)}
                 </p>
               )}
-              <p className="text-3xl sm:text-4xl text-primary-400 font-semibold tracking-wider">
+              <p className="text-3xl sm:text-4xl text-primary-400 font-medium tracking-wider">
                 £{total.toFixed(2)}
               </p>
             </div>

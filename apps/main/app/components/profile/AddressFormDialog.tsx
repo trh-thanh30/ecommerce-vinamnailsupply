@@ -114,7 +114,7 @@ export function AddressFormDialog({
       <DialogContent className="sm:max-w-5xl p-0 border-none bg-transparent shadow-none rounded-none overflow-hidden">
         <div className="bg-white w-full h-full animate-in fade-in zoom-in-[0.98] slide-in-from-bottom-4 duration-500 ease-out">
           <DialogHeader className="p-6 border-b border-zinc-100 flex flex-row items-center justify-between">
-            <DialogTitle className="text-base font-semibold uppercase text-primary-400 m-0">
+            <DialogTitle className="text-base font-medium uppercase text-primary-400 m-0">
               {title}
             </DialogTitle>
           </DialogHeader>
@@ -139,7 +139,7 @@ export function AddressFormDialog({
                     <Check size={12} strokeWidth={4} />
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest group-hover:text-primary-400 transition-colors">
+                <span className="text-xs font-medium text-zinc-500 uppercase tracking-widest group-hover:text-primary-400 transition-colors">
                   Set as default address
                 </span>
               </label>
@@ -149,14 +149,14 @@ export function AddressFormDialog({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="flex-1 border border-zinc-200 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 hover:text-primary-400 hover:bg-primary-50 hover:cursor-pointer duration-150 hover:border-primary-400 transition-all"
+                className="flex-1 border border-zinc-200 py-4 text-xs font-medium uppercase tracking-[0.2em] text-gray-500 hover:text-primary-400 hover:bg-primary-50 hover:cursor-pointer duration-150 hover:border-primary-400 transition-all"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 bg-primary-400 hover:cursor-pointer text-white py-4 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-primary-500 transition-all disabled:opacity-50"
+                className="flex-1 bg-primary-400 hover:cursor-pointer text-white py-4 text-xs font-medium uppercase tracking-[0.2em] hover:bg-primary-500 transition-all disabled:opacity-50"
               >
                 {isSubmitting ? 'Saving...' : 'Save Address'}
               </button>

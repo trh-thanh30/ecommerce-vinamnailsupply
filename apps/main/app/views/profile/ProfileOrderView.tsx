@@ -104,7 +104,7 @@ export default function ProfileOrderView() {
       <div className="flex w-full flex-col justify-between   lg:flex-row lg:items-end">
         <div className="flex flex-1 flex-col gap-3">
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold text-primary-400 tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl font-medium text-primary-400 tracking-tight flex items-center gap-3">
               <Package className="text-primary-400 shrink-0" size={32} />
               My Orders
             </h1>
@@ -144,7 +144,7 @@ export default function ProfileOrderView() {
                 key={filter.label}
                 onClick={() => setActiveFilter(filter.value)}
                 className={cn(
-                  'whitespace-nowrap px-6 py-2 rounded-full text-xs font-semibold transition-all border cursor-pointer',
+                  'whitespace-nowrap px-6 py-2 rounded-full text-xs font-medium transition-all border cursor-pointer',
                   activeFilter === filter.value
                     ? 'bg-primary-400 border-primary-400 text-white shadow-md shadow-zinc-200'
                     : 'bg-white border-zinc-100 text-primary-400 hover:border-primary-500 hover:text-primary-500',
@@ -215,12 +215,12 @@ export default function ProfileOrderView() {
                           </div>
                           <div className="min-w-0 flex-1  space-y-1.5">
                             <div className="flex items-center justify-between sm:justify-start gap-6 flex-wrap w-full">
-                              <span className="text-sm sm:text-base font-semibold text-zinc-900 truncate">
+                              <span className="text-sm sm:text-base font-medium text-zinc-900 truncate">
                                 {order.order_code}
                               </span>
                               <span
                                 className={cn(
-                                  'shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider',
+                                  'shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-medium uppercase tracking-wider',
                                   config.color,
                                   config.bgColor,
                                 )}
@@ -238,10 +238,10 @@ export default function ProfileOrderView() {
 
                       <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-100/60 bg-primary-50/45 p-3 sm:w-auto sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 md:gap-6 sm:shrink-0">
                         <div className="min-w-0 text-left sm:text-right">
-                          <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-400 transition-colors group-hover:text-primary-500 sm:text-xs sm:tracking-widest">
+                          <div className="mb-1 text-[10px] font-medium uppercase tracking-[0.18em] text-primary-400 transition-colors group-hover:text-primary-500 sm:text-xs sm:tracking-widest">
                             Total Amount
                           </div>
-                          <div className="truncate text-lg font-semibold leading-none text-primary-400 transition-colors group-hover:text-primary-500">
+                          <div className="truncate text-lg font-medium leading-none text-primary-400 transition-colors group-hover:text-primary-500">
                             £{formatPrice(Number(order.total_amount))}
                           </div>
                         </div>
@@ -258,18 +258,18 @@ export default function ProfileOrderView() {
                     {/* Items Preview */}
                     <div className="flex flex-col gap-4">
                       <div className=" flex flex-col items-start">
-                        <div className="text-[10px] text-zinc-500 uppercase font-semibold tracking-widest mb-1">
+                        <div className="text-[10px] text-zinc-500 uppercase font-medium tracking-widest mb-1">
                           Payment
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2 w-full">
                           <div className="flex items-center gap-2">
                             <PaymentStatusBadge status={latestPayment?.status} />
-                            <span className="text-xs font-semibold text-zinc-600">
+                            <span className="text-xs font-medium text-zinc-600">
                               {getPaymentMethodLabel(latestPayment?.payment_method)}
                             </span>
                           </div>
                           {(hasFullRefund || hasPartialRefund) && (
-                            <div className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-full bg-emerald-50 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-600">
+                            <div className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-full bg-emerald-50 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-emerald-600">
                               <RotateCcw size={10} className="shrink-0 sm:w-3 sm:h-3" />
                               {hasFullRefund ? 'Refunded' : 'Partial Refund'}
                             </div>
@@ -294,12 +294,12 @@ export default function ProfileOrderView() {
                             </div>
                             <div className="flex-1 min-w-0 ">
                               <div className="flex md:flex-row flex-col items-center justify-between gap-1 md:gap-3">
-                                <p className="text-xs md:text-sm font-semibold text-zinc-900  line-clamp-2 text-center md:text-left">
+                                <p className="text-xs md:text-sm font-medium text-zinc-900  line-clamp-2 text-center md:text-left">
                                   {item.name}
                                 </p>
                                 <div className="flex items-center gap-3">
                                   {item.refund_status === 'REFUNDED' && (
-                                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-600">
+                                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-emerald-600">
                                       Refunded
                                     </span>
                                   )}
@@ -307,7 +307,7 @@ export default function ProfileOrderView() {
                                     getReviewEligibility(item.id)?.canReview && (
                                       <button
                                         onClick={(e) => handleReviewClick(e, item)}
-                                        className="text-[10px] font-bold text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
+                                        className="text-[10px] font-medium text-primary-400 uppercase tracking-wider hover:underline hover:cursor-pointer hover:text-primary-500 shrink-0"
                                       >
                                         {getReviewEligibility(item.id)?.mode === 'edit'
                                           ? 'Edit Review'
@@ -333,7 +333,7 @@ export default function ProfileOrderView() {
                             e.stopPropagation();
                             router.push(`/retry-payment/${order.id}`);
                           }}
-                          className="group relative flex w-full cursor-pointer items-center justify-between overflow-hidden rounded-xl bg-primary-400 px-6 py-2.5 text-center text-[10px] font-semibold uppercase tracking-widest text-white shadow-md shadow-primary-400/20 transition-all duration-500 ease-out hover:bg-primary-500 hover:shadow-primary-500/30 active:scale-[0.98] sm:w-auto sm:gap-4 sm:px-6 sm:text-xs"
+                          className="group relative flex w-full cursor-pointer items-center justify-between overflow-hidden rounded-xl bg-primary-400 px-6 py-2.5 text-center text-[10px] font-medium uppercase tracking-widest text-white shadow-md shadow-primary-400/20 transition-all duration-500 ease-out hover:bg-primary-500 hover:shadow-primary-500/30 active:scale-[0.98] sm:w-auto sm:gap-4 sm:px-6 sm:text-xs"
                         >
                           <span className="relative z-10 flex items-center gap-2 transition-transform duration-500 group-hover:translate-x-1">
                             <RefreshCw
@@ -343,7 +343,7 @@ export default function ProfileOrderView() {
                             Complete Payment
                           </span>
                           <div className="hidden h-px w-8 bg-white/20 transition-all duration-500 group-hover:w-12 sm:block" />
-                          <span className="relative z-10 font-bold transition-transform duration-500 group-hover:scale-110 sm:text-sm">
+                          <span className="relative z-10 font-medium transition-transform duration-500 group-hover:scale-110 sm:text-sm">
                             £{formatPrice(Number(order.total_amount))}
                           </span>
                         </button>
@@ -359,25 +359,25 @@ export default function ProfileOrderView() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-zinc-50/50 border-zinc-100">
-                  <TableHead className="w-37.5 text-zinc-400 uppercase text-[10px] font-bold tracking-widest pl-6">
+                  <TableHead className="w-37.5 text-zinc-400 uppercase text-[10px] font-medium tracking-widest pl-6">
                     Order ID
                   </TableHead>
-                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-medium tracking-widest">
                     Date
                   </TableHead>
-                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-medium tracking-widest">
                     Status
                   </TableHead>
-                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-medium tracking-widest">
                     Payment Status
                   </TableHead>
-                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-medium tracking-widest">
                     Payment Method
                   </TableHead>
-                  <TableHead className="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">
+                  <TableHead className="text-zinc-400 uppercase text-[10px] font-medium tracking-widest">
                     Items
                   </TableHead>
-                  <TableHead className="text-right text-zinc-400 uppercase text-[10px] font-bold tracking-widest pr-6">
+                  <TableHead className="text-right text-zinc-400 uppercase text-[10px] font-medium tracking-widest pr-6">
                     Total
                   </TableHead>
                 </TableRow>
@@ -400,11 +400,11 @@ export default function ProfileOrderView() {
                       onClick={() => handleOrderClick(order.order_code)}
                       className="hover:bg-zinc-50/30 border-zinc-50 group cursor-pointer"
                     >
-                      <TableCell className="font-semibold text-sm pl-6 py-4">
+                      <TableCell className="font-medium text-sm pl-6 py-4">
                         <div className="space-y-1">
                           <div>{order.order_code}</div>
                           {(hasFullRefund || hasPartialRefund) && (
-                            <div className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                            <div className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-emerald-700">
                               <RotateCcw size={10} className="shrink-0" />
                               {hasFullRefund ? 'Refunded' : 'Partial Refund'}
                             </div>
@@ -417,7 +417,7 @@ export default function ProfileOrderView() {
                       <TableCell>
                         <span
                           className={cn(
-                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider',
+                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium uppercase tracking-wider',
                             config.color,
                           )}
                         >
@@ -428,13 +428,13 @@ export default function ProfileOrderView() {
                       <TableCell>
                         <PaymentStatusBadge status={latestPayment?.status} />
                       </TableCell>
-                      <TableCell className="text-zinc-500 text-sm font-semibold">
+                      <TableCell className="text-zinc-500 text-sm font-medium">
                         {getPaymentMethodLabel(latestPayment?.payment_method)}
                       </TableCell>
                       <TableCell className="text-zinc-500 text-sm">
                         {order.items?.length || 0} items
                       </TableCell>
-                      <TableCell className="text-right font-bold text-sm pr-6">
+                      <TableCell className="text-right font-medium text-sm pr-6">
                         £{formatPrice(Number(order.total_amount))}
                       </TableCell>
                     </TableRow>
@@ -449,7 +449,7 @@ export default function ProfileOrderView() {
           <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-6">
             <Package size={24} className="text-primary-400" />
           </div>
-          <h3 className="text-sm font-semibold uppercase text-primary-400 mb-2">No Orders Found</h3>
+          <h3 className="text-sm font-medium uppercase text-primary-400 mb-2">No Orders Found</h3>
           <p className="text-xs text-gray-500 font-medium mb-8">
             {search || activeFilter
               ? "We couldn't find any orders matching your filters."
@@ -461,7 +461,7 @@ export default function ProfileOrderView() {
                 setSearch('');
                 setActiveFilter('');
               }}
-              className="border hover:cursor-pointer rounded-xs border-primary-400 text-primary-400 px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-primary-400 hover:text-white transition-all shadow-sm"
+              className="border hover:cursor-pointer rounded-xs border-primary-400 text-primary-400 px-8 py-4 text-xs font-medium uppercase tracking-[0.2em] hover:bg-primary-400 hover:text-white transition-all shadow-sm"
             >
               Clear All Filters
             </button>
@@ -474,7 +474,7 @@ export default function ProfileOrderView() {
           <button
             onClick={() => fetchNextPage()}
             disabled={isFetchingNextPage}
-            className="group px-8 py-3 rounded-full border border-primary-200 bg-primary-50/50 text-primary-500 text-xs font-bold tracking-widest uppercase hover:bg-primary-50 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            className="group px-8 py-3 rounded-full border border-primary-200 bg-primary-50/50 text-primary-500 text-xs font-medium tracking-widest uppercase hover:bg-primary-50 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
             {isFetchingNextPage ? (
               <Loader2 className="animate-spin" size={16} />

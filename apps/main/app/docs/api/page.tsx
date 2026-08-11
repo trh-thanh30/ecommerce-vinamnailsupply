@@ -11,16 +11,16 @@ export const metadata: Metadata = {
 export default function ApiDocumentationPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Public Catalog API</h1>
+      <h1 className="text-3xl font-medium">Public Catalog API</h1>
       <p className="mt-4 text-gray-700">
         The storefront exposes read-only product and category endpoints for catalog discovery.
         Prices and stock can change, so clients should use live responses.
       </p>
 
-      <h2 className="mt-10 text-2xl font-semibold">Base URL</h2>
+      <h2 className="mt-10 text-2xl font-medium">Base URL</h2>
       <code className="mt-3 block rounded bg-gray-100 p-4">{API_BASE_URL}</code>
 
-      <h2 className="mt-10 text-2xl font-semibold">Endpoints</h2>
+      <h2 className="mt-10 text-2xl font-medium">Endpoints</h2>
       <ul className="mt-3 list-disc space-y-2 pl-6 text-gray-700">
         <li>
           <code>GET /products</code> — list or search products

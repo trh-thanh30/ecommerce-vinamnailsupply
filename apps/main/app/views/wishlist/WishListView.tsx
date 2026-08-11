@@ -218,7 +218,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
                       categoryId: null,
                     });
                   }}
-                  className="mt-4 text-primary-500 font-semibold hover:underline"
+                  className="mt-4 text-primary-500 font-medium hover:underline"
                 >
                   Clear all filters
                 </button>

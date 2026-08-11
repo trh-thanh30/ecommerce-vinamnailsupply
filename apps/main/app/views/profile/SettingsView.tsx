@@ -55,7 +55,7 @@ export function SettingsView() {
         <div className="w-full space-y-2">
           <div className="flex items-center gap-3">
             <Settings size={32} className="shrink-0 text-primary-400" />
-            <h1 className="text-2xl font-semibold tracking-tight text-primary-400">
+            <h1 className="text-2xl font-medium tracking-tight text-primary-400">
               Account Settings
             </h1>
           </div>
@@ -68,7 +68,7 @@ export function SettingsView() {
       <div className="space-y-8">
         <section className="overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-sm">
           <div className="border-b border-zinc-50 p-6">
-            <h3 className="flex items-center gap-2 font-semibold text-primary-400">
+            <h3 className="flex items-center gap-2 font-medium text-primary-400">
               <Shield size={20} className="text-primary-400" />
               Security & Authentication
             </h3>
@@ -76,7 +76,7 @@ export function SettingsView() {
           <div className="divide-y divide-zinc-50">
             <div className="group flex items-center justify-between p-6 transition-colors hover:bg-zinc-50">
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-zinc-900">Change Password</p>
+                <p className="text-sm font-medium text-zinc-900">Change Password</p>
                 <p className="text-xs text-zinc-400">
                   Update your account password regularly for security
                 </p>
@@ -84,7 +84,7 @@ export function SettingsView() {
               <button
                 type="button"
                 onClick={handleTogglePasswordForm}
-                className="cursor-pointer rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-900 transition-all hover:border-zinc-400 hover:bg-white"
+                className="cursor-pointer rounded-xl border border-zinc-200 px-4 py-2 text-xs font-medium text-zinc-900 transition-all hover:border-zinc-400 hover:bg-white"
                 aria-expanded={isPasswordFormOpen}
               >
                 {isPasswordFormOpen ? 'Close' : 'Update'}
@@ -117,7 +117,7 @@ export function SettingsView() {
 
             <div className="group flex items-center justify-between p-6 transition-colors hover:bg-zinc-50">
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-zinc-900">Two-Factor Authentication</p>
+                <p className="text-sm font-medium text-zinc-900">Two-Factor Authentication</p>
                 <p className="text-xs text-zinc-400">
                   Add an extra layer of security to your account
                 </p>
@@ -136,7 +136,7 @@ export function SettingsView() {
 
         <section className="overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-sm">
           <div className="border-b border-zinc-50 p-6">
-            <h3 className="flex items-center gap-2 font-semibold text-primary-400">
+            <h3 className="flex items-center gap-2 font-medium text-primary-400">
               <Bell size={20} className="text-primary-400" />
               Notifications
             </h3>
@@ -144,7 +144,7 @@ export function SettingsView() {
           <div className="space-y-6 p-6">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-zinc-900">Order Updates</p>
+                <p className="text-sm font-medium text-zinc-900">Order Updates</p>
                 <p className="text-xs text-zinc-400">
                   Receive emails about your order status and shipping
                 </p>
@@ -161,7 +161,7 @@ export function SettingsView() {
 
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-zinc-900">Promotions & News</p>
+                <p className="text-sm font-medium text-zinc-900">Promotions & News</p>
                 <p className="text-xs text-zinc-400">
                   Stay updated with our latest offers and boutique news
                 </p>
@@ -182,7 +182,7 @@ export function SettingsView() {
           <button
             type="button"
             disabled
-            className="cursor-not-allowed text-xs font-semibold tracking-widest text-red-300 uppercase opacity-60"
+            className="cursor-not-allowed text-xs font-medium tracking-widest text-red-300 uppercase opacity-60"
           >
             Deactivate Account
           </button>

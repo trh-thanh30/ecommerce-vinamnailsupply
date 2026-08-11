@@ -20,10 +20,10 @@ export default function NotFoundView() {
               Page not found
             </div>
 
-            <p className="text-sm font-semibold uppercase tracking-[0.35em] text-primary-500">
+            <p className="text-sm font-medium uppercase tracking-[0.35em] text-primary-500">
               Error 404
             </p>
-            <h1 className="mt-4 max-w-xl text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl md:text-6xl">
+            <h1 className="mt-4 max-w-xl text-4xl font-medium tracking-tight text-zinc-900 sm:text-5xl md:text-6xl">
               This page has gone missing from the shelf.
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-zinc-600 sm:text-lg">
@@ -34,14 +34,14 @@ export default function NotFoundView() {
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-primary-600"
               >
                 <Home className="h-4 w-4" />
                 Back to home
               </Link>
               <Link
                 href="/search"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-200 px-6 py-3 text-sm font-semibold text-zinc-700 transition-colors hover:border-primary-200 hover:text-primary-600"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-200 px-6 py-3 text-sm font-medium text-zinc-700 transition-colors hover:border-primary-200 hover:text-primary-600"
               >
                 <Search className="h-4 w-4" />
                 Browse products
@@ -52,11 +52,11 @@ export default function NotFoundView() {
           <div className="flex items-center justify-center">
             <div className="relative flex aspect-square w-full max-w-[360px] items-center justify-center rounded-[2rem] bg-linear-to-br from-primary-500 via-primary-400 to-primary-300 p-8 text-white shadow-[0_30px_80px_rgba(251,47,154,0.25)]">
               <div className="absolute inset-4 rounded-[1.5rem] border border-white/20" />
-              <div className="absolute right-6 top-6 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-white/85">
+              <div className="absolute right-6 top-6 rounded-full bg-white/15 px-4 py-2 text-xs font-medium uppercase tracking-[0.3em] text-white/85">
                 Missing
               </div>
               <div className="text-center">
-                <div className="text-7xl font-semibold tracking-widest leading-none sm:text-8xl">
+                <div className="text-7xl font-medium tracking-widest leading-none sm:text-8xl">
                   404
                 </div>
                 <p className="mt-4 text-sm uppercase tracking-[0.4em] text-white/80">

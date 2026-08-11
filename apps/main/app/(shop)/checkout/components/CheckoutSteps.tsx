@@ -23,13 +23,13 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
       <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-white border-2 border-primary-400 flex items-center justify-center shadow-sm">
-            <span className="text-primary-400 font-semibold text-xs">{currentStep}</span>
+            <span className="text-primary-400 font-medium text-xs">{currentStep}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-xs text-primary-400 font-semibold uppercase tracking-widest">
+            <span className="text-xs text-primary-400 font-medium uppercase tracking-widest">
               Step {currentStep} of {steps.length}
             </span>
-            <span className="text-sm font-semibold text-primary-400 uppercase tracking-wider">
+            <span className="text-sm font-medium text-primary-400 uppercase tracking-wider">
               {currentStepData?.label}
             </span>
           </div>
@@ -88,7 +88,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                 ) : (
                   <span
                     className={cn(
-                      'text-lg font-semibold transition-all duration-500',
+                      'text-lg font-medium transition-all duration-500',
                       isCurrent ? 'scale-110 text-primary-400' : 'scale-100',
                     )}
                   >
@@ -100,7 +100,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
               <div className="mt-4 flex flex-col items-center">
                 <span
                   className={cn(
-                    'whitespace-nowrap text-[15px] font-bold uppercase tracking-[0.2em] transition-all duration-500',
+                    'whitespace-nowrap text-[15px] font-medium uppercase tracking-[0.2em] transition-all duration-500',
                     isActive ? 'text-primary-400' : 'text-zinc-400',
                     isClickable && 'group-hover:text-primary-400 cursor-pointer',
                   )}

@@ -25,7 +25,7 @@ export default function PromoCode() {
     <div className="mt-8 pt-6 border-t border-zinc-100">
       <label
         htmlFor="promo-code"
-        className="block text-gray-500 mb-4 uppercase text-base tracking-wider font-semibold cursor-pointer"
+        className="block text-gray-500 mb-4 uppercase text-base tracking-wider font-medium cursor-pointer"
       >
         Have a promo code?
       </label>
@@ -45,7 +45,7 @@ export default function PromoCode() {
         <button
           type="submit"
           disabled={!code || status === 'loading'}
-          className="bg-primary-400 text-white px-6 py-3 font-semibold text-sm uppercase tracking-widest hover:bg-primary-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 cursor-pointer shadow-sm"
+          className="bg-primary-400 text-white px-6 py-3 font-medium text-sm uppercase tracking-widest hover:bg-primary-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 cursor-pointer shadow-sm"
         >
           {status === 'loading' ? '...' : 'Apply'}
         </button>

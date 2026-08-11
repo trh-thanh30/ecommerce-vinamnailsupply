@@ -48,7 +48,7 @@ export default function TrustBar() {
                 />
               </div>
               <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-primary-500">
+                <h3 className="text-sm font-medium tracking-wider uppercase text-primary-500">
                   {title}
                 </h3>
                 <p className="text-xs text-secondary-900 mt-1 leading-relaxed max-w-55 mx-auto">
@@ -81,7 +81,7 @@ export default function TrustBar() {
                 />
               </div>
               <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-primary-500">
+                <h3 className="text-sm font-medium tracking-wider uppercase text-primary-500">
                   {title}
                 </h3>
                 <p className="text-xs text-secondary-900 mt-1 leading-relaxed max-w-55 mx-auto">

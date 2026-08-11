@@ -12,7 +12,7 @@ export default function MiniWishlist() {
   if (items.length === 0) {
     return (
       <div className="p-4 text-center">
-        <p className="text-gray-500 text-sm">Your wishlist is empty</p>
+        <p className="text-gray-500 text-sm font-normal">Your wishlist is empty</p>
       </div>
     );
   }
@@ -58,7 +58,7 @@ export default function MiniWishlist() {
                 {item.variant_name && (
                   <span className="text-[11px] text-gray-400">{item.variant_name}</span>
                 )}
-                <span className="text-xs font-bold text-zinc-900 ml-auto">
+                <span className="text-xs font-medium text-zinc-900 ml-auto">
                   £{formatPrice(item.price)}
                 </span>
               </div>
@@ -71,7 +71,7 @@ export default function MiniWishlist() {
         <div className="flex gap-2">
           <Link
             href="/wishlist"
-            className="flex-1 bg-white border border-primary-200 text-primary-400 text-xs font-bold uppercase py-2 px-4 rounded text-center hover:bg-primary-400 hover:text-white transition-all"
+            className="flex-1 bg-white border border-primary-200 text-primary-400 text-xs font-medium uppercase py-2 px-4 rounded text-center hover:bg-primary-400 hover:text-white transition-all"
           >
             Go To Wishlist
           </Link>

@@ -256,7 +256,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
             <div className="flex w-full items-center border-l border-border bg-background lg:w-[52%] lg:overflow-y-auto">
               <ProductNotFoundState
                 actionLabel="Close preview"
-                className="border border-primary-400 bg-background px-6 py-3 text-[10px] font-semibold uppercase tracking-widest text-primary-500 transition-colors hover:bg-primary-400 hover:text-white"
+                className="border border-primary-400 bg-background px-6 py-3 text-[10px] font-medium uppercase tracking-widest text-primary-500 transition-colors hover:bg-primary-400 hover:text-white"
                 onAction={onClose}
               />
             </div>
@@ -375,10 +375,10 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.1 }}
                 className="mb-6 flex items-center gap-3"
               >
-                <span className="bg-primary-400 text-white px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] rounded-full shadow-lg shadow-primary-500/10">
+                <span className="bg-primary-400 text-white px-3 py-1.5 text-xs font-medium uppercase tracking-[0.2em] rounded-full shadow-lg shadow-primary-500/10">
                   PREMIUM
                 </span>
-                <span className="text-primary-400 text-sm font-semibold uppercase tracking-[0.25em]">
+                <span className="text-primary-400 text-sm font-medium uppercase tracking-[0.25em]">
                   {product.category_name}
                 </span>
               </motion.div>
@@ -387,7 +387,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 }}
-                className="mb-5 text-xl font-semibold uppercase leading-[1.1] tracking-tight text-foreground md:text-2xl"
+                className="mb-5 text-xl font-medium uppercase leading-[1.1] tracking-tight text-foreground md:text-2xl"
               >
                 {product.name}
               </motion.h2>
@@ -419,9 +419,9 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 transition={{ delay: 0.25 }}
                 className="mb-4 flex flex-wrap items-center gap-3"
               >
-                <span className="text-xl font-semibold leading-none text-foreground md:text-2xl">
+                <span className="text-xl font-medium leading-none text-foreground md:text-2xl">
                   {isVariantPrice && !selectedVariant && (
-                    <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <span className="mr-1 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
                       From
                     </span>
                   )}
@@ -429,14 +429,14 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 </span>
                 {hasDiscount && (
                   <div className="flex items-baseline gap-2">
-                    <span className="text-lg font-semibold text-muted-foreground line-through">
+                    <span className="text-lg font-medium text-muted-foreground line-through">
                       £{formatPrice(comparePrice)}
                     </span>
                   </div>
                 )}
                 <span
                   className={cn(
-                    'inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-widest',
+                    'inline-flex items-center rounded-full px-3 py-1 text-[11px] font-medium uppercase tracking-widest',
                     isOutOfStock ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700',
                   )}
                 >
@@ -448,7 +448,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                 {/* Short Description */}
                 {hasDescription && (
                   <div className="space-y-4">
-                    <h4 className="text-base font-semibold uppercase tracking-[0.2em] text-foreground text-primary-400">
+                    <h4 className="text-base font-medium uppercase tracking-[0.2em] text-foreground text-primary-400">
                       Description
                     </h4>
                     <div
@@ -469,7 +469,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                       <div className="w-full">
                         {dynamicAttributes.map((attr, idx) => (
                           <div key={idx} className="space-y-3">
-                            <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                            <span className="block text-[9px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
                               Select {attr.name}
                             </span>
                             <div className="flex flex-wrap gap-2">
@@ -484,7 +484,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                                     handleAttributeSelect(attr.name, term.name);
                                   }}
                                   className={cn(
-                                    'border px-5 py-2 text-[10px] font-semibold uppercase tracking-[0.15em] transition-colors',
+                                    'border px-5 py-2 text-[10px] font-medium uppercase tracking-[0.15em] transition-colors',
                                     selectedAttributes[attr.name] === term.name
                                       ? 'border-primary-400 bg-primary-400 text-white shadow-lg shadow-primary-400/20'
                                       : 'border-border bg-background text-foreground hover:border-primary-500',
@@ -517,7 +517,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         >
                           <Minus size={14} strokeWidth={3} />
                         </motion.button>
-                        <span className="min-w-6 text-center text-base font-semibold tabular-nums text-foreground">
+                        <span className="min-w-6 text-center text-base font-medium tabular-nums text-foreground">
                           {quantity}
                         </span>
                         <motion.button
@@ -547,7 +547,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                         variant="default"
                         disabled={isOutOfStock}
                         showIcon
-                        className="h-12 min-w-0 w-full rounded-none border-primary-400 bg-primary-400 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-none transition-colors hover:bg-primary-500 hover:shadow-none sm:text-xs sm:tracking-[0.18em]"
+                        className="h-12 min-w-0 w-full rounded-none border-primary-400 bg-primary-400 px-2 text-[10px] font-medium uppercase tracking-[0.12em] text-white shadow-none transition-colors hover:bg-primary-500 hover:shadow-none sm:text-xs sm:tracking-[0.18em]"
                       />
                       <AddToWishlistButton
                         product={{

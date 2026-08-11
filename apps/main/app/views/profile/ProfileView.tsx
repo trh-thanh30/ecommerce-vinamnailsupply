@@ -156,7 +156,7 @@ export function ProfileView() {
         <div className="w-full space-y-2">
           <div className="flex items-center gap-3">
             <User size={32} className="shrink-0 text-primary-400" />
-            <h1 className="text-2xl font-semibold tracking-tight text-primary-400">My Profile</h1>
+            <h1 className="text-2xl font-medium tracking-tight text-primary-400">My Profile</h1>
           </div>
           <p className="text-sm font-medium text-zinc-500">
             Manage your personal information and account security.
@@ -167,7 +167,7 @@ export function ProfileView() {
           <div className="group relative w-fit">
             <Avatar className="h-24 w-24 border-4 border-white shadow-xl md:h-28 md:w-28">
               <AvatarImage src={avatarSrc} />
-              <AvatarFallback className="bg-primary-50 text-2xl font-semibold text-primary-400">
+              <AvatarFallback className="bg-primary-50 text-2xl font-medium text-primary-400">
                 {displayName[0]}
               </AvatarFallback>
             </Avatar>
@@ -202,19 +202,19 @@ export function ProfileView() {
           <div className="space-y-1.5">
             <div className="min-w-0 space-y-1.5">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h2 className="min-w-0 max-w-full wrap-break-word md:text-2xl text-base font-semibold tracking-tight line-clamp-2 text-zinc-900">
+                <h2 className="min-w-0 max-w-full wrap-break-word md:text-2xl text-base font-medium tracking-tight line-clamp-2 text-zinc-900">
                   {displayName}
                 </h2>
               </div>
 
-              <Badge className="rounded-full hover:bg-primary-50 border-primary-100 bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary-500 shadow-none">
+              <Badge className="rounded-full hover:bg-primary-50 border-primary-100 bg-primary-50 px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-primary-500 shadow-none">
                 {customerTierLabels[user?.customer_tier ?? 'MEMBER']}
               </Badge>
             </div>
             <p className="font-medium text-zinc-500">
               {user?.created_at ? `Customer since ${formatMonthYear(user.created_at)}` : 'Customer'}
             </p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-700">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700">
               <Coins size={15} className="shrink-0" />
               <span>{(user?.loyalty_points_balance ?? 0).toLocaleString()} loyalty points</span>
             </div>
@@ -230,7 +230,7 @@ export function ProfileView() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-6 rounded-3xl border border-zinc-100 bg-white md:p-8 p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm  font-semibold text-primary-400">
+            <h3 className="flex items-center gap-2 text-sm  font-medium text-primary-400">
               <User size={20} className="text-primary-400" />
               Personal Information
             </h3>
@@ -263,7 +263,7 @@ export function ProfileView() {
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="text-xs font-semibold text-primary-400 hover:cursor-pointer hover:underline"
+                className="text-xs font-medium text-primary-400 hover:cursor-pointer hover:underline"
               >
                 Edit
               </button>
@@ -273,7 +273,7 @@ export function ProfileView() {
           {isEditing || avatarFile || shouldRemoveAvatar ? (
             <form className="space-y-4" onSubmit={handleSubmit(onSave)}>
               <div className="space-y-2">
-                <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+                <Label className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
                   Full Name
                 </Label>
                 <Input
@@ -281,14 +281,12 @@ export function ProfileView() {
                   className="rounded-xl border-zinc-100  focus:ring-primary-400/20"
                 />
                 {errors.full_name && (
-                  <p className="text-[10px] font-semibold text-red-500">
-                    {errors.full_name.message}
-                  </p>
+                  <p className="text-[10px] font-medium text-red-500">{errors.full_name.message}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+                <Label className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
                   Username
                 </Label>
                 <Input
@@ -296,14 +294,12 @@ export function ProfileView() {
                   className="rounded-xl border-zinc-100  focus:ring-primary-400/20"
                 />
                 {errors.username && (
-                  <p className="text-[10px] font-semibold text-red-500">
-                    {errors.username.message}
-                  </p>
+                  <p className="text-[10px] font-medium text-red-500">{errors.username.message}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+                <Label className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
                   Email Address
                 </Label>
                 <Input
@@ -312,12 +308,12 @@ export function ProfileView() {
                   className="rounded-xl border-zinc-100  focus:ring-primary-400/20"
                 />
                 {errors.email && (
-                  <p className="text-[10px] font-semibold text-red-500">{errors.email.message}</p>
+                  <p className="text-[10px] font-medium text-red-500">{errors.email.message}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+                <Label className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
                   Phone
                 </Label>
                 <Input
@@ -325,7 +321,7 @@ export function ProfileView() {
                   className="rounded-xl border-zinc-100  focus:ring-primary-400/20"
                 />
                 {errors.phone && (
-                  <p className="text-[10px] font-semibold text-red-500">{errors.phone.message}</p>
+                  <p className="text-[10px] font-medium text-red-500">{errors.phone.message}</p>
                 )}
               </div>
 
@@ -333,7 +329,7 @@ export function ProfileView() {
                 <button
                   type="submit"
                   disabled={isUpdatingProfile}
-                  className="flex-1 rounded-xl bg-primary-400 py-3 text-xs font-semibold text-white transition-all hover:bg-primary-500 disabled:pointer-events-none disabled:opacity-60"
+                  className="flex-1 rounded-xl bg-primary-400 py-3 text-xs font-medium text-white transition-all hover:bg-primary-500 disabled:pointer-events-none disabled:opacity-60"
                 >
                   {isUpdatingProfile ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -341,7 +337,7 @@ export function ProfileView() {
                   type="button"
                   onClick={handleCancel}
                   disabled={isUpdatingProfile}
-                  className="flex-1 rounded-xl border border-zinc-200 bg-white py-3 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-60"
+                  className="flex-1 rounded-xl border border-zinc-200 bg-white py-3 text-xs font-medium text-zinc-600 hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-60"
                 >
                   Cancel
                 </button>
@@ -352,13 +348,13 @@ export function ProfileView() {
               <ProfileField label="Full Name" value={user?.full_name || user?.username} />
               <ProfileField label="Username" value={user?.username} />
               <div className="space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+                <span className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
                   Email Address
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium text-zinc-900">{user?.email || '-'}</p>
                   {user?.is_verified && (
-                    <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-green-600">
+                    <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-medium uppercase text-green-600">
                       Verified
                     </span>
                   )}
@@ -382,7 +378,7 @@ export function ProfileView() {
 function ProfileField({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="space-y-1">
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+      <span className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
         {label}
       </span>
       <p className="text-sm font-medium text-zinc-900">{value || '-'}</p>

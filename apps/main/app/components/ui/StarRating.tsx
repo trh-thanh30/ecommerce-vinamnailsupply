@@ -71,7 +71,7 @@ export default function StarRating({
     <div className={cn('flex items-center gap-2', className)}>
       <div className="flex items-center">{stars}</div>
       {showText && (
-        <span className="text-xs font-semibold text-zinc-600">
+        <span className="text-xs font-medium text-zinc-600">
           {rating.toFixed(1)}
           {count !== undefined && (
             <span className="text-zinc-400 ml-1 font-medium">({count} reviews)</span>

@@ -53,7 +53,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
           <div className="absolute bottom-1 right-1 w-7 h-7 bg-primary-500 border-[5px] border-white rounded-full shadow-md z-20" />
         </div>
 
-        <h3 className="text-2xl md:text-4xl font-semibold text-primary-500 tracking-tight mb-4 drop-shadow-sm">
+        <h3 className="text-2xl md:text-4xl font-medium text-primary-500 tracking-tight mb-4 drop-shadow-sm">
           {title}
         </h3>
 
@@ -64,7 +64,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         {action && (
           <button
             onClick={action.onClick}
-            className="group relative overflow-hidden px-12 py-4 bg-primary-500 text-white font-black rounded-full transition-all duration-500 hover:bg-primary-600 hover:scale-[1.05] hover:shadow-2xl hover:shadow-primary-400/40 active:scale-[0.98] shadow-xl shadow-primary-500/20 uppercase tracking-[0.25em] text-[11px]"
+            className="group relative overflow-hidden px-12 py-4 bg-primary-500 text-white font-medium rounded-full transition-all duration-500 hover:bg-primary-600 hover:scale-[1.05] hover:shadow-2xl hover:shadow-primary-400/40 active:scale-[0.98] shadow-xl shadow-primary-500/20 uppercase tracking-[0.25em] text-[11px]"
           >
             <span className="relative z-10">{action.label}</span>
             {/* Shimmer effect */}

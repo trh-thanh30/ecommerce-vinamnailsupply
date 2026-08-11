@@ -53,7 +53,7 @@ const AddToWishlistButton = ({
     return (
       <div
         className={cn(
-          'w-full h-11 text-sm font-semibold uppercase tracking-widest  bg-[#fff9f3]  flex items-center justify-center gap-2 rounded-2xl text-zinc-400',
+          'w-full h-11 text-sm font-medium uppercase tracking-widest  bg-[#fff9f3]  flex items-center justify-center gap-2 rounded-2xl text-zinc-400',
           className,
         )}
       >
@@ -106,7 +106,7 @@ const AddToWishlistButton = ({
         isFavorite ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`
       }
       className={cn(
-        'w-full h-11 transition-all duration-500 text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-2',
+        'w-full h-11 transition-all duration-500 text-[10px] font-medium uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-2',
         isFavorite
           ? 'bg-primary-400  hover:bg-primary-400'
           : 'bg-white   hover:shadow-lg hover:shadow-primary-400',

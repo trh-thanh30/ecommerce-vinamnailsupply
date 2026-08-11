@@ -132,7 +132,7 @@ export default function BrandView({ slug }: { slug: string }) {
         message="The brand you are looking for does not exist or has been removed."
         actionHref="/brands"
         actionLabel="View All Brands"
-        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+        className="px-8 py-3 bg-primary-400 text-white font-medium uppercase tracking-widest hover:bg-primary-500/90"
       />
     );
   }
@@ -162,23 +162,23 @@ export default function BrandView({ slug }: { slug: string }) {
           <nav className="mb-4 hidden items-center justify-center gap-1.5 md:flex">
             <Link
               href="/"
-              className="rounded-full border border-white/80 bg-white/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-500 shadow-sm backdrop-blur-md transition-colors hover:bg-white"
+              className="rounded-full border border-white/80 bg-white/70 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.25em] text-gray-500 shadow-sm backdrop-blur-md transition-colors hover:bg-white"
             >
               Home
             </Link>
             <ChevronRight size={10} className="text-gray-400" />
             <Link
               href="/brands"
-              className="rounded-full border border-white/80 bg-white/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-500 shadow-sm backdrop-blur-md transition-colors hover:bg-white"
+              className="rounded-full border border-white/80 bg-white/70 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.25em] text-gray-500 shadow-sm backdrop-blur-md transition-colors hover:bg-white"
             >
               Brands
             </Link>
             <ChevronRight size={10} className="text-gray-400" />
-            <span className="rounded-full border border-white/80 bg-white/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-primary-500 shadow-sm backdrop-blur-md">
+            <span className="rounded-full border border-white/80 bg-white/90 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.25em] text-primary-500 shadow-sm backdrop-blur-md">
               {brandData?.name}
             </span>
           </nav>
-          <h1 className="text-2xl font-semibold uppercase tracking-tighter text-primary-500/80 drop-shadow-sm md:text-3xl lg:text-5xl">
+          <h1 className="text-2xl font-medium uppercase tracking-tighter text-primary-500/80 drop-shadow-sm md:text-3xl lg:text-5xl">
             {brandData?.name}
           </h1>
         </div>

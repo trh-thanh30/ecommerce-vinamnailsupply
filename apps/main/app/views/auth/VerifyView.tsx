@@ -70,7 +70,7 @@ export function VerifyView() {
     <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
       <Card className="w-full  border-pink-100/50 backdrop-blur-sm bg-white/95">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center text-zinc-800">
+          <CardTitle className="text-2xl font-medium text-center text-zinc-800">
             Verify Your Account
           </CardTitle>
           <CardDescription className="text-center text-zinc-500">
@@ -88,7 +88,7 @@ export function VerifyView() {
                 placeholder="123456"
                 maxLength={6}
                 {...register('code')}
-                className={`h-14 border-primary-100 text-center text-2xl font-bold tracking-[0.5em] focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${
+                className={`h-14 border-primary-100 text-center text-2xl font-medium tracking-[0.5em] focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${
                   errors.code ? 'border-red-500' : ''
                 }`}
               />
@@ -109,7 +109,7 @@ export function VerifyView() {
               Didn&apos;t receive a code?{' '}
               <button
                 type="button"
-                className="font-semibold text-pink-600 hover:text-pink-700 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="font-medium text-pink-600 hover:text-pink-700 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={handleResend}
                 disabled={isResending || !sessionId || isCounting}
               >

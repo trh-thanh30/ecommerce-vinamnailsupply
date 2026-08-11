@@ -126,11 +126,11 @@ export default function BrandListView() {
         <div className="absolute inset-0 bg-linear-to-t from-[#fcfaf8] via-[#fcfaf8]/40 to-transparent" />
 
         <div className="relative z-10 mt-8 px-4 text-center">
-          <span className="mb-4 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/80 bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 shadow-sm backdrop-blur-md md:px-6 md:text-sm md:tracking-[0.3em]">
+          <span className="mb-4 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/80 bg-white/70 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-gray-500 shadow-sm backdrop-blur-md md:px-6 md:text-sm md:tracking-[0.3em]">
             <BadgeCheck size={14} />
             Brand Collections
           </span>
-          <h1 className="text-2xl font-semibold uppercase tracking-tighter text-primary-500/80 drop-shadow-sm md:text-3xl lg:text-5xl">
+          <h1 className="text-2xl font-medium uppercase tracking-tighter text-primary-500/80 drop-shadow-sm md:text-3xl lg:text-5xl">
             Shop by Brand
           </h1>
         </div>

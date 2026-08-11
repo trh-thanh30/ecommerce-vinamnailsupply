@@ -129,7 +129,7 @@ export default function SubCategoryNavigator({
     }
 
     return (
-      <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary-50 via-white to-pink-50 text-lg font-semibold uppercase tracking-widest text-primary-400 transition-colors duration-300 group-hover:text-primary-500">
+      <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary-50 via-white to-pink-50 text-lg font-medium uppercase tracking-widest text-primary-400 transition-colors duration-300 group-hover:text-primary-500">
         {getCategoryInitials(sub.name)}
       </div>
     );
@@ -160,7 +160,7 @@ export default function SubCategoryNavigator({
                     </div>
                   </div>
                   {/* Category Name below */}
-                  <h3 className="mt-3 font-semibold text-zinc-700 text-xs uppercase tracking-wider group-hover:text-primary-500 transition-colors">
+                  <h3 className="mt-3 font-medium text-zinc-700 text-xs uppercase tracking-wider group-hover:text-primary-500 transition-colors">
                     {sub.name}
                   </h3>
                 </Link>
@@ -203,7 +203,7 @@ export default function SubCategoryNavigator({
                       </div>
                     </div>
                     {/* Category Name below */}
-                    <h3 className="mt-3 font-semibold text-zinc-700 text-xs uppercase tracking-wider group-hover:text-primary-500 transition-colors line-clamp-2 max-w-[96px]">
+                    <h3 className="mt-3 font-medium text-zinc-700 text-xs uppercase tracking-wider group-hover:text-primary-500 transition-colors line-clamp-2 max-w-[96px]">
                       {sub.name}
                     </h3>
                   </Link>
@@ -242,7 +242,7 @@ export default function SubCategoryNavigator({
                           {renderCategoryImage(sub)}
                         </div>
                       </div>
-                      <h3 className="mt-3 line-clamp-2 max-w-24 font-semibold text-[10px] uppercase tracking-wider text-zinc-700 transition-colors group-hover:text-primary-500">
+                      <h3 className="mt-3 line-clamp-2 max-w-24 font-medium text-[10px] uppercase tracking-wider text-zinc-700 transition-colors group-hover:text-primary-500">
                         {sub.name}
                       </h3>
                     </Link>

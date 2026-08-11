@@ -31,14 +31,14 @@ export default function ShippingOptions({
       {/* Additional Info Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-4 mb-2">
-          <h3 className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl">
+          <h3 className="text-base font-medium text-primary-400 uppercase tracking-[0.2em] lg:text-2xl">
             Shipping Method
           </h3>
           <div className="h-px grow bg-zinc-100" />
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
+          <label className="text-xs font-medium text-zinc-500 uppercase tracking-widest">
             Select delivery option
           </label>
           <Select
@@ -55,7 +55,7 @@ export default function ShippingOptions({
                       ? ' (Best value)'
                       : ''}
                   </span>
-                  <span className="w-[4.75rem] shrink-0 text-right text-xs font-semibold text-primary-400 sm:w-20 sm:text-sm">
+                  <span className="w-[4.75rem] shrink-0 text-right text-xs font-medium text-primary-400 sm:w-20 sm:text-sm">
                     {selectedOption.total_price === 0
                       ? 'Free'
                       : `£${selectedOption.total_price.toFixed(2)}`}
@@ -85,7 +85,7 @@ export default function ShippingOptions({
                       {option.carrier.name} - {option.service.name}
                       {index === 0 ? ' (Best value)' : ''}
                     </span>
-                    <span className="w-[4.75rem] shrink-0 text-right text-xs font-semibold text-primary-400 sm:w-20 sm:text-sm">
+                    <span className="w-[4.75rem] shrink-0 text-right text-xs font-medium text-primary-400 sm:w-20 sm:text-sm">
                       {option.total_price === 0 ? 'Free' : `£${option.total_price.toFixed(2)}`}
                     </span>
                   </span>
@@ -99,19 +99,19 @@ export default function ShippingOptions({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
+          <label className="text-xs font-medium text-zinc-500 uppercase tracking-widest">
             Do we need additional instructions to find this address? (optional)
           </label>
           <textarea
             {...register('note')}
             name="note"
-            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm placeholder:text-gray-500 font-medium placeholder:text-zinc-300 min-h-25 resize-none"
+            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-normal placeholder:text-zinc-400 min-h-25 resize-none"
             placeholder="Provide details such as building description, a nearby landmark, or other helpful information to ensure successful delivery."
           />
         </div>
 
         <div className="space-y-4 p-5 border border-dashed border-zinc-200 bg-zinc-50/50">
-          <p className="text-xs font-semibold text-zinc-900 uppercase tracking-widest">
+          <p className="text-xs font-medium text-zinc-900 uppercase tracking-widest">
             What should we do if an item is out of stock?{' '}
             <span className="text-primary-400">*</span>
           </p>

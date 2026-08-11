@@ -95,7 +95,7 @@ export default function CategoryFilterSidebar({
 
           <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-5">
             <div>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.13em] text-zinc-950">
+              <h2 className="text-xs font-medium uppercase tracking-[0.13em] text-zinc-950">
                 Categories
               </h2>
               <div className="mt-3 h-0.5 w-7 bg-primary-400" />
@@ -172,7 +172,7 @@ function CategoryTreeItem({
         className={cn(
           'group flex min-h-11 items-stretch border-b border-zinc-100 text-sm transition-colors',
           isActive
-            ? 'font-semibold text-primary-500'
+            ? 'font-medium text-primary-500'
             : containsActiveCategory
               ? 'font-medium text-zinc-900'
               : 'text-zinc-600',

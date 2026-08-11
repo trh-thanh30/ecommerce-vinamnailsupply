@@ -46,7 +46,7 @@ export const CustomToggleCard = ({
         <div>
           <p
             className={cn(
-              'text-xs font-semibold uppercase tracking-[0.2em] transition-all duration-400',
+              'text-xs font-medium uppercase tracking-[0.2em] transition-all duration-400',
               !isStatic && isOpen
                 ? 'text-primary-500'
                 : 'text-zinc-500 group-hover:text-primary-500',
@@ -115,7 +115,7 @@ export default function CouponLoginToggles({
       >
         <div className="flex gap-3 max-w-md">
           <div className="grow space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
+            <label className="text-xs font-medium text-zinc-500 uppercase tracking-widest">
               Coupon code
             </label>
             <input
@@ -134,7 +134,7 @@ export default function CouponLoginToggles({
               type="button"
               onClick={() => onApplyCoupon(couponInput)}
               disabled={isApplyDisabled}
-              className="relative inline-flex h-11.5 w-34 items-center justify-center overflow-hidden bg-primary-400 px-8 py-3 text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:cursor-pointer hover:bg-primary-500 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+              className="relative inline-flex h-11.5 w-34 items-center justify-center overflow-hidden bg-primary-400 px-8 py-3 text-xs font-medium uppercase tracking-widest text-white transition-colors hover:cursor-pointer hover:bg-primary-500 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
             >
               <span
                 className={cn(

@@ -69,7 +69,7 @@ export default function NotificationBell() {
           className="group hover:cursor-pointer relative flex items-center gap-2.5 border-none bg-transparent p-0 outline-none"
           aria-label="Open notifications"
         >
-          <span className="hidden text-xs font-semibold tracking-widest text-gray-900/60 uppercase transition-colors group-hover:text-primary-400 lg:block">
+          <span className="hidden text-xs font-medium tracking-widest text-gray-900/60 uppercase transition-colors group-hover:text-primary-400 lg:block">
             Alerts
           </span>
           <span className="relative flex items-center justify-center">
@@ -84,7 +84,7 @@ export default function NotificationBell() {
               />
             </span>
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-400 px-1 text-[9px] font-bold text-white shadow-sm ring-2 ring-white transition-all duration-500 group-hover:scale-110">
+              <span className="absolute -top-0.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-400 px-1 text-[9px] font-medium text-white shadow-sm ring-2 ring-white transition-all duration-500 group-hover:scale-110">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -100,7 +100,7 @@ export default function NotificationBell() {
       >
         <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
           <div>
-            <p className="text-sm font-semibold tracking-widest text-primary-400 uppercase">
+            <p className="text-sm font-medium tracking-widest text-primary-400 uppercase">
               Notifications
             </p>
             <p className="text-xs font-medium text-zinc-400">
@@ -111,7 +111,7 @@ export default function NotificationBell() {
             type="button"
             onClick={() => markAllAsRead.mutate()}
             disabled={unreadCount === 0 || markAllAsRead.isPending}
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary-400 transition-colors hover:bg-primary-50 disabled:pointer-events-none disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-primary-400 transition-colors hover:bg-primary-50 disabled:pointer-events-none disabled:opacity-40"
           >
             <CheckCheck size={14} />
             Read all
@@ -149,14 +149,14 @@ export default function NotificationBell() {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex items-center justify-between gap-3">
-                      <span className="truncate text-xs font-semibold tracking-widest text-primary-400 uppercase">
+                      <span className="truncate text-xs font-medium tracking-widest text-primary-400 uppercase">
                         {getNotificationTypeLabel(item.notification.type)}
                       </span>
                       <span className="shrink-0 text-[11px] font-medium text-zinc-400">
                         {getNotificationTimeLabel(item.created_at)}
                       </span>
                     </div>
-                    <p className="truncate text-sm font-semibold text-zinc-900">
+                    <p className="truncate text-sm font-medium text-zinc-900">
                       {item.notification.title}
                     </p>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 font-medium text-zinc-500">
@@ -169,7 +169,7 @@ export default function NotificationBell() {
           ) : (
             <div className="px-4 py-10 text-center">
               <Bell size={28} className="mx-auto mb-3 text-zinc-300" />
-              <p className="text-sm font-semibold text-zinc-700">No notifications yet</p>
+              <p className="text-sm font-medium text-zinc-700">No notifications yet</p>
               <p className="mt-1 text-xs font-medium text-zinc-400">
                 Order updates will appear here.
               </p>
@@ -180,7 +180,7 @@ export default function NotificationBell() {
         <Link
           href="/profile/notifications"
           onClick={() => setOpen(false)}
-          className="block border-t border-zinc-100 px-4 py-3 text-center text-xs font-semibold tracking-widest text-primary-400 uppercase transition-colors hover:bg-primary-50"
+          className="block border-t border-zinc-100 px-4 py-3 text-center text-xs font-medium tracking-widest text-primary-400 uppercase transition-colors hover:bg-primary-50"
         >
           View all notifications
         </Link>

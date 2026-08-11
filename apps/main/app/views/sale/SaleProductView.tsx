@@ -122,7 +122,7 @@ export default function SaleProductView() {
   return (
     <div className="relative min-h-screen bg-white pb-16">
       <div className="mx-auto max-w-7xl px-4 pb-8 pt-12 sm:px-6 lg:px-8">
-        <h1 className="mb-4 flex items-center gap-3 text-2xl font-semibold uppercase tracking-widest text-primary-500 md:text-3xl">
+        <h1 className="mb-4 flex items-center gap-3 text-2xl font-medium uppercase tracking-widest text-primary-500 md:text-3xl">
           Sale
         </h1>
       </div>

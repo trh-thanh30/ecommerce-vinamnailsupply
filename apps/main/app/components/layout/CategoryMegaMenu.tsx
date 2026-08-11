@@ -34,7 +34,7 @@ export const CategoryMegaMenu = ({
       <div key={cat.id} className="mb-8">
         <Link
           href={`/product-category/${cat.slug}`}
-          className={`group flex items-center text-[15px] font-semibold mb-3 uppercase tracking-wider transition-colors ${
+          className={`group flex items-center text-[15px] font-medium mb-3 uppercase tracking-wider transition-colors ${
             isActive ? 'text-primary-500' : 'text-zinc-900 hover:text-primary-500'
           }`}
           onClick={onClose}
@@ -71,7 +71,7 @@ export const CategoryMegaMenu = ({
           <li className="pt-1">
             <Link
               href={`/product-category/${cat.slug}`}
-              className={`text-[12px] font-semibold hover:underline transition-colors ${
+              className={`text-[12px] font-medium hover:underline transition-colors ${
                 isPathActive(cat.slug) ? 'text-primary-500' : 'text-zinc-400 hover:text-zinc-900'
               }`}
               onClick={onClose}
@@ -101,7 +101,7 @@ export const CategoryMegaMenu = ({
         </p>
         <Link
           href={`/product-category/${parentCategory.slug}`}
-          className="text-[13px] font-bold text-primary-500 hover:underline flex items-center gap-1"
+          className="text-[13px] font-medium text-primary-500 hover:underline flex items-center gap-1"
           onClick={onClose}
         >
           View All {parentCategory.name}

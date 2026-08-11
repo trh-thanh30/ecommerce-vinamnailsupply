@@ -102,7 +102,7 @@ export default function AllCategoriesStrip() {
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-primary-100 bg-white text-primary-400">
                 <Tags className="h-5 w-5" />
               </span>
-              <span className="mt-4 text-sm font-bold uppercase text-primary-400">View All</span>
+              <span className="mt-4 text-sm font-medium uppercase text-primary-400">View All</span>
               <span className="mt-1 text-xs uppercase text-primary-400/70">Categories</span>
             </Link>
 
@@ -130,7 +130,7 @@ export default function AllCategoriesStrip() {
                     />
                   </div>
                   <div className="px-4 pb-6 pt-2 text-center">
-                    <p className="line-clamp-2 text-sm font-bold uppercase text-zinc-900 transition group-hover:text-primary-400">
+                    <p className="line-clamp-2 text-sm font-medium uppercase text-zinc-900 transition group-hover:text-primary-400">
                       {category.name}
                     </p>
                     <p className="mt-1 text-xs uppercase text-zinc-600">{productCount}</p>

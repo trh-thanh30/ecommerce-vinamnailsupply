@@ -16,7 +16,7 @@ const ProductSort: React.FC<ProductSortProps> = ({ sortBy, onSortChange }) => {
       <select
         value={sortBy}
         onChange={(e) => onSortChange(e.target.value as SortType)}
-        className="appearance-none bg-transparent pr-8 py-1 text-[11px] font-black uppercase tracking-widest text-zinc-900 focus:outline-none cursor-pointer"
+        className="appearance-none bg-transparent pr-8 py-1 text-[11px] font-medium uppercase tracking-widest text-zinc-900 focus:outline-none cursor-pointer"
       >
         <option value="default">Default sorting</option>
         <option value="popularity">Sort by popularity</option>

@@ -172,7 +172,7 @@ export default function MobileMenu() {
                         className="object-contain mix-blend-multiply"
                       />
                       <div>
-                        <span className="block font-semibold text-base tracking-[0.15em] uppercase text-primary-500 leading-tight">
+                        <span className="block font-medium text-base tracking-[0.15em] uppercase text-primary-500 leading-tight">
                           Moonshine
                         </span>
                         <span className="block text-[10px] font-medium text-zinc-400 tracking-[0.25em] uppercase mt-0.5">
@@ -212,7 +212,7 @@ export default function MobileMenu() {
                           aria-expanded={isAuthExpanded}
                         >
                           <div className="relative mb-4">
-                            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center text-primary-500 font-bold text-2xl uppercase tracking-widest shrink-0 border-2 border-primary-100 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-primary-400">
+                            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center text-primary-500 font-medium text-2xl uppercase tracking-widest shrink-0 border-2 border-primary-100 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-primary-400">
                               {user?.avatar_url ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
@@ -236,10 +236,10 @@ export default function MobileMenu() {
                           </div>
 
                           <div className="w-full min-w-0">
-                            <p className="font-semibold text-gray-900 text-base uppercase tracking-[0.15em] truncate mb-0.5">
+                            <p className="font-medium text-gray-900 text-base uppercase tracking-[0.15em] truncate mb-0.5">
                               {userName}
                             </p>
-                            <p className="text-xs text-primary-400 font-semibold tracking-wide truncate opacity-80">
+                            <p className="text-xs text-primary-400 font-medium tracking-wide truncate opacity-80">
                               {user?.email}
                             </p>
                           </div>
@@ -258,42 +258,42 @@ export default function MobileMenu() {
                               <Link
                                 href="/profile"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-medium hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
                                 <UserCircle size={18} className="text-primary-400" /> My Profile
                               </Link>
                               <Link
                                 href="/profile/address"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-medium hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
                                 <MapPin size={18} className="text-primary-400" /> My Addresses
                               </Link>
                               <Link
                                 href="/profile/orders"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-medium hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
                                 <Package size={18} className="text-primary-400" /> My Orders
                               </Link>
                               <Link
                                 href="/profile/wishlist"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-medium hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
                                 <Star size={18} className="text-primary-400" /> My Wishlist
                               </Link>
                               <Link
                                 href="/profile/notifications"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-medium hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
                                 <Bell size={18} className="text-primary-400" /> Notifications
                               </Link>
                               <Link
                                 href="/profile/settings"
                                 onClick={() => setIsOpen(false)}
-                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-semibold hover:text-primary-500 transition-colors uppercase tracking-widest"
+                                className="flex items-center gap-4 py-3 text-xs text-gray-600 font-medium hover:text-primary-500 transition-colors uppercase tracking-widest"
                               >
                                 <Settings size={18} className="text-primary-400" /> Settings
                               </Link>
@@ -302,7 +302,7 @@ export default function MobileMenu() {
                                   logout();
                                   setIsOpen(false);
                                 }}
-                                className="flex items-center gap-4 py-3 text-xs text-primary-500 font-semibold hover:text-primary-600 transition-colors uppercase tracking-widest w-full text-left mt-4 pt-4 border-t border-gray-200/60"
+                                className="flex items-center gap-4 py-3 text-xs text-primary-500 font-medium hover:text-primary-600 transition-colors uppercase tracking-widest w-full text-left mt-4 pt-4 border-t border-gray-200/60"
                               >
                                 <LogOut size={18} /> Logout
                               </button>
@@ -315,7 +315,7 @@ export default function MobileMenu() {
                         {/* Soft glow */}
                         <div className="absolute -top-8 -right-8 w-28 h-28 bg-primary-200/20 rounded-full blur-2xl pointer-events-none" />
                         <div className="relative">
-                          <p className="text-sm font-semibold text-primary-500 uppercase tracking-[0.25em] mb-1">
+                          <p className="text-sm font-medium text-primary-500 uppercase tracking-[0.25em] mb-1">
                             My Account
                           </p>
                           <p className="text-xs text-zinc-400 mb-5 font-medium">
@@ -325,7 +325,7 @@ export default function MobileMenu() {
                             <Link
                               href="/login"
                               onClick={() => setIsOpen(false)}
-                              className="group relative overflow-hidden w-full bg-primary-500 text-white text-center py-3.5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-primary-600 transition-all shadow-md shadow-primary-500/20"
+                              className="group relative overflow-hidden w-full bg-primary-500 text-white text-center py-3.5 text-xs font-medium uppercase tracking-[0.2em] hover:bg-primary-600 transition-all shadow-md shadow-primary-500/20"
                             >
                               <span className="relative z-10">Sign In</span>
                               <div className="absolute inset-0 w-1/3 h-full bg-white/15 -skew-x-12 -translate-x-full group-hover:translate-x-[400%] transition-transform duration-700" />
@@ -333,7 +333,7 @@ export default function MobileMenu() {
                             <Link
                               href="/register"
                               onClick={() => setIsOpen(false)}
-                              className="w-full bg-white border border-primary-200 text-primary-500 text-center py-3.5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-primary-50 hover:border-primary-400 transition-all"
+                              className="w-full bg-white border border-primary-200 text-primary-500 text-center py-3.5 text-xs font-medium uppercase tracking-[0.2em] hover:bg-primary-50 hover:border-primary-400 transition-all"
                             >
                               Create Account
                             </Link>
@@ -344,7 +344,7 @@ export default function MobileMenu() {
                   </div>
 
                   <div className="px-6 mb-4 mt-2">
-                    <p className="text-sm font-semibold text-primary-500 uppercase tracking-[0.2em]">
+                    <p className="text-sm font-medium text-primary-500 uppercase tracking-[0.2em]">
                       Explore Categories
                     </p>
                   </div>
@@ -414,7 +414,7 @@ export default function MobileMenu() {
                                 <Link
                                   href="/brands"
                                   onClick={() => setIsOpen(false)}
-                                  className="block py-3 pl-10 pr-6 text-sm font-semibold text-primary-500 hover:text-primary-600 transition-colors border-t border-gray-100"
+                                  className="block py-3 pl-10 pr-6 text-sm font-medium text-primary-500 hover:text-primary-600 transition-colors border-t border-gray-100"
                                 >
                                   View all brands →
                                 </Link>
@@ -445,7 +445,7 @@ export default function MobileMenu() {
                 </nav>
 
                 <div className="p-6 border-t border-gray-100 bg-zinc-50 mt-auto">
-                  <p className="text-xs text-primary-400 text-center uppercase tracking-[0.4em] font-semibold">
+                  <p className="text-xs text-primary-400 text-center uppercase tracking-[0.4em] font-medium">
                     Vinamnailsupply
                   </p>
                 </div>
