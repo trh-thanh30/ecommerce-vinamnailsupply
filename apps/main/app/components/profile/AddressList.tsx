@@ -127,7 +127,7 @@ export function AddressList() {
                 My Saved Addresses
               </h2>
             </div>
-            <p className="text-sm text-zinc-500 font-medium">
+            <p className="text-sm text-zinc-500 font-normal">
               Manage your shipping and billing addresses for a faster checkout experience.
             </p>
           </div>
@@ -170,10 +170,10 @@ export function AddressList() {
           <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-6">
             <MapPin size={24} className="text-primary-400" />
           </div>
-          <h3 className="text-sm font-medium uppercase text-primary-400 mb-2">
+          <h3 className="text-xl font-medium uppercase text-primary-400 mb-2">
             No Addresses Found
           </h3>
-          <p className="text-xs text-gray-500 font-medium mb-8">
+          <p className="text-xs text-gray-500 font-normal mb-8">
             You haven&apos;t saved any addresses yet.
           </p>
           <button

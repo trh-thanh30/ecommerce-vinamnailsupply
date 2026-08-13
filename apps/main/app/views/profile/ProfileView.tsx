@@ -158,7 +158,7 @@ export function ProfileView() {
             <User size={32} className="shrink-0 text-primary-400" />
             <h1 className="text-2xl font-medium tracking-tight text-primary-400">My Profile</h1>
           </div>
-          <p className="text-sm font-medium text-zinc-500">
+          <p className="text-sm font-normal text-zinc-500">
             Manage your personal information and account security.
           </p>
         </div>
@@ -211,7 +211,7 @@ export function ProfileView() {
                 {customerTierLabels[user?.customer_tier ?? 'MEMBER']}
               </Badge>
             </div>
-            <p className="font-medium text-zinc-500">
+            <p className="font-normal text-zinc-500">
               {user?.created_at ? `Customer since ${formatMonthYear(user.created_at)}` : 'Customer'}
             </p>
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700">

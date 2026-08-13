@@ -108,7 +108,7 @@ export default function ProfileOrderView() {
               <Package className="text-primary-400 shrink-0" size={32} />
               My Orders
             </h1>
-            <p className="text-sm text-zinc-500 font-medium">
+            <p className="text-sm text-zinc-500 font-normal">
               Track and manage your boutique purchases, delivery updates, and payment details
             </p>
           </div>
@@ -449,8 +449,8 @@ export default function ProfileOrderView() {
           <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-6">
             <Package size={24} className="text-primary-400" />
           </div>
-          <h3 className="text-sm font-medium uppercase text-primary-400 mb-2">No Orders Found</h3>
-          <p className="text-xs text-gray-500 font-medium mb-8">
+          <h3 className="text-xl font-medium uppercase text-primary-400 mb-2">No Orders Found</h3>
+          <p className="text-xs text-gray-500 font-normal mb-8">
             {search || activeFilter
               ? "We couldn't find any orders matching your filters."
               : "You haven't placed any orders yet."}

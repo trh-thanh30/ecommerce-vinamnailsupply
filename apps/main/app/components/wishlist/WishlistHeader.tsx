@@ -16,7 +16,7 @@ export function WishlistHeader({ itemCount, onClear, renderLeft }: WishlistHeade
           <Star className="text-primary-400 shrink-0" size={32} />
           <h1 className="text-2xl font-medium text-primary-400 tracking-tight">My Wishlist</h1>
         </div>
-        <p className="text-sm text-zinc-500 font-medium">Keep track of your favorite items</p>
+        <p className="text-sm text-zinc-500 font-normal">Keep track of your favorite items</p>
       </div>
 
       {itemCount > 0 && (

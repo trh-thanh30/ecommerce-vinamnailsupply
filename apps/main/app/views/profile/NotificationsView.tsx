@@ -67,7 +67,7 @@ export default function NotificationsView() {
             <Bell className="text-primary-400" size={32} />
             Notifications
           </h1>
-          <p className="text-sm font-medium text-zinc-500">
+          <p className="text-sm font-normal text-zinc-500">
             Review order updates and account messages from the shop.
           </p>
         </div>
@@ -158,9 +158,9 @@ export default function NotificationsView() {
         </div>
       ) : (
         <div className="rounded-md border border-dashed border-zinc-200 bg-white px-4 py-20 text-center">
-          <Bell size={34} className="mx-auto mb-4 text-zinc-300" />
-          <p className="text-sm font-medium text-zinc-800">No notifications found</p>
-          <p className="mt-1 text-sm font-medium text-zinc-400">
+          <Bell size={34} className="mx-auto mb-4 text-primary-400" />
+          <p className="text-xl font-medium text-primary-400">No notifications found</p>
+          <p className="mt-1 text-sm font-normal text-zinc-400">
             Order updates and account messages will appear here.
           </p>
         </div>

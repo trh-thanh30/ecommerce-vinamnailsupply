@@ -59,7 +59,7 @@ export function SettingsView() {
               Account Settings
             </h1>
           </div>
-          <p className="text-sm font-medium text-zinc-500">
+          <p className="text-sm font-normal text-zinc-500">
             Manage your security and notification preferences
           </p>
         </div>
