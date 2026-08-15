@@ -46,7 +46,7 @@ export default function RelatedProducts() {
   return (
     <div className="mt-20 border-y border-zinc-100 py-12">
       <div className="mb-10 flex items-center justify-between gap-4">
-        <h2 className="text-sm md:text-[20px] font-semibold uppercase tracking-[0.2em] text-primary-500">
+        <h2 className="text-sm md:text-[20px] font-medium uppercase tracking-[0.2em] text-primary-500">
           Related Products
         </h2>
 

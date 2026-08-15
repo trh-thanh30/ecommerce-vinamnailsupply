@@ -43,7 +43,7 @@ export default function Footer() {
                 className="h-28 w-auto object-contain mix-blend-multiply"
               />
             </Link>
-            <p className="text-gray-900/80 text-sm leading-relaxed font-medium pr-4">
+            <p className="text-gray-900/80 text-sm leading-relaxed font-normal pr-4">
               {footerConfig.brand_description}
             </p>
             <div className="flex space-x-3 pt-2">
@@ -67,7 +67,7 @@ export default function Footer() {
 
           {/* Column 2: Quick Links */}
           <div className="pt-2">
-            <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
+            <h3 className="text-primary-400 font-medium text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
               {footerConfig.explore_title}
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
@@ -78,7 +78,7 @@ export default function Footer() {
                     href={footerLink.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-medium"
+                    className="text-gray-900/70 hover:text-primary-400 transition-colors text-sm flex items-center group font-normal"
                   >
                     {footerLink.label}
                   </Link>
@@ -89,11 +89,11 @@ export default function Footer() {
 
           {/* Column 3: Contact Info */}
           <div className="pt-2">
-            <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
+            <h3 className="text-primary-400 font-medium text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
               {footerConfig.information_title}
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
-            <ul className="space-y-4 text-sm text-gray-900/70 font-medium">
+            <ul className="space-y-4 text-sm text-gray-900/70 font-normal">
               <li className="flex items-start space-x-3">
                 <MapPin size={18} className="text-primary-400 shrink-0 mt-0.5" />
                 <span>{footerConfig.address}</span>
@@ -129,11 +129,11 @@ export default function Footer() {
 
           {/* Column 4: Newsletter */}
           <div className="pt-2 flex flex-col">
-            <h3 className="text-primary-400 font-semibold text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
+            <h3 className="text-primary-400 font-medium text-xl mb-7 uppercase tracking-[0.2em] relative inline-block">
               {footerConfig.newsletter_title}
               <span className="absolute -bottom-2 left-0 w-8 h-0.5 bg-primary-400"></span>
             </h3>
-            <p className="text-sm text-gray-900/70 mb-6 leading-relaxed font-medium">
+            <p className="text-sm text-gray-900/70 mb-6 leading-relaxed font-normal">
               {footerConfig.newsletter_description}
             </p>
             <form className="flex flex-col space-y-3">
@@ -145,7 +145,7 @@ export default function Footer() {
               />
               <button
                 type="submit"
-                className="w-full bg-primary-400 cursor-pointer hover:opacity-90 text-[#fff9f3] py-3 rounded-full text-sm font-bold hover:bg-primary-500-light transition-all duration-300 uppercase tracking-widest shadow-lg shadow-primary-500/20"
+                className="w-full bg-primary-400 cursor-pointer hover:opacity-90 text-[#fff9f3] py-3 rounded-full text-sm font-medium hover:bg-primary-500-light transition-all duration-300 uppercase tracking-widest shadow-lg shadow-primary-500/20"
               >
                 Subscribe
               </button>

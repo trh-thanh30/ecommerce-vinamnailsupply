@@ -83,7 +83,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        'group flex items-center  font-semibold text-sm justify-between rounded-md px-4 py-3 transition-all duration-300',
+                        'group flex items-center  font-medium text-sm justify-between rounded-md px-4 py-3 transition-all duration-300',
                         isActive
                           ? 'bg-primary-50 text-primary-400'
                           : 'text-gray-500 hover:bg-primary-50 hover:text-primary-400',
@@ -103,7 +103,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
                       </div>
                       <div className="flex items-center gap-2">
                         {item.href === '/profile/notifications' && unreadCount > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-400 px-1.5 text-[10px] font-bold text-white">
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-400 px-1.5 text-[10px] font-medium text-white">
                             {unreadCount > 99 ? '99+' : unreadCount}
                           </span>
                         )}
@@ -144,14 +144,14 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
                   <item.icon size={18} strokeWidth={isActive ? 2.5 : 2} />
                 </div>
                 {item.href === '/profile/notifications' && unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-400 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-400 px-1 text-[9px] font-medium text-white ring-2 ring-white">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </div>
               <span
                 className={cn(
-                  'w-full truncate text-center text-[9px] font-semibold tracking-tight uppercase',
+                  'w-full truncate text-center text-[9px] font-medium tracking-tight uppercase',
                   isActive ? 'opacity-100' : 'opacity-60',
                 )}
               >

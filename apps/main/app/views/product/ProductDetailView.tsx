@@ -67,7 +67,7 @@ export default function ProductDetailView({ initialProduct }: ProductDetailViewP
       <ProductNotFoundState
         actionHref="/"
         actionLabel="Return to Home"
-        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+        className="px-8 py-3 bg-primary-400 text-white font-medium uppercase tracking-widest hover:bg-primary-500/90"
       />
     );
   }
@@ -89,7 +89,7 @@ export default function ProductDetailView({ initialProduct }: ProductDetailViewP
       />
 
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-8 lg:mb-10 flex-nowrap overflow-hidden">
+      <nav className="flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-widest text-zinc-400 mb-8 lg:mb-10 flex-nowrap overflow-hidden">
         <Link href="/" className="hover:text-primary-500 transition-colors shrink-0">
           Home
         </Link>
@@ -98,7 +98,7 @@ export default function ProductDetailView({ initialProduct }: ProductDetailViewP
           {product.category_name}
         </Link>
         <ChevronRight size={10} className="shrink-0" />
-        <span className="text-primary-500 font-semibold truncate min-w-0">{product.name}</span>
+        <span className="text-primary-500 font-medium truncate min-w-0">{product.name}</span>
       </nav>
 
       <div className="flex flex-col gap-16 lg:gap-24">

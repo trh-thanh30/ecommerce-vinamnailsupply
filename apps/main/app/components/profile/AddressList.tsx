@@ -123,17 +123,17 @@ export function AddressList() {
           <div className="space-y-2 flex-1">
             <div className="flex items-center gap-3">
               <MapPin size={32} className="text-primary-400 shrink-0" />
-              <h2 className="text-2xl font-semibold text-primary-400 tracking-tight">
+              <h2 className="text-2xl font-medium text-primary-400 tracking-tight">
                 My Saved Addresses
               </h2>
             </div>
-            <p className="text-sm text-zinc-500 font-medium">
+            <p className="text-sm text-zinc-500 font-normal">
               Manage your shipping and billing addresses for a faster checkout experience.
             </p>
           </div>
           <button
             onClick={handleCreate}
-            className="flex items-center justify-center gap-2 rounded-xs border border-primary-400 bg-white px-6 py-4 text-sm font-semibold tracking-widest text-primary-400 uppercase transition-all hover:cursor-pointer hover:bg-primary-50 hover:text-primary-500 focus:outline-none"
+            className="flex items-center justify-center gap-2 rounded-xs border border-primary-400 bg-white px-6 py-4 text-sm font-medium tracking-widest text-primary-400 uppercase transition-all hover:cursor-pointer hover:bg-primary-50 hover:text-primary-500 focus:outline-none"
           >
             <Plus size={14} />
             Add New Address
@@ -170,15 +170,15 @@ export function AddressList() {
           <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-6">
             <MapPin size={24} className="text-primary-400" />
           </div>
-          <h3 className="text-sm font-semibold uppercase text-primary-400 mb-2">
+          <h3 className="text-xl font-medium uppercase text-primary-400 mb-2">
             No Addresses Found
           </h3>
-          <p className="text-xs text-gray-500 font-medium mb-8">
+          <p className="text-xs text-gray-500 font-normal mb-8">
             You haven&apos;t saved any addresses yet.
           </p>
           <button
             onClick={handleCreate}
-            className="border hover:cursor-pointer rounded-xs border-primary-400 text-primary-400 px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-primary-400 hover:text-white transition-all shadow-sm"
+            className="border hover:cursor-pointer rounded-xs border-primary-400 text-primary-400 px-8 py-4 text-xs font-medium uppercase tracking-[0.2em] hover:bg-primary-400 hover:text-white transition-all shadow-sm"
           >
             Create Your First Address
           </button>
@@ -216,7 +216,7 @@ export function AddressList() {
               type="button"
               disabled={!pagination.hasPrev || isLoading}
               onClick={() => handlePageChange(Math.max(1, page - 1))}
-              className="rounded-md border border-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-500 transition-all hover:border-primary-400 hover:text-primary-400 disabled:pointer-events-none disabled:opacity-50"
+              className="rounded-md border border-zinc-100 px-4 py-2 text-xs font-medium text-zinc-500 transition-all hover:border-primary-400 hover:text-primary-400 disabled:pointer-events-none disabled:opacity-50"
             >
               Previous
             </button>
@@ -224,7 +224,7 @@ export function AddressList() {
               type="button"
               disabled={!pagination.hasNext || isLoading}
               onClick={() => handlePageChange(page + 1)}
-              className="rounded-md border border-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-500 transition-all hover:border-primary-400 hover:text-primary-400 disabled:pointer-events-none disabled:opacity-50"
+              className="rounded-md border border-zinc-100 px-4 py-2 text-xs font-medium text-zinc-500 transition-all hover:border-primary-400 hover:text-primary-400 disabled:pointer-events-none disabled:opacity-50"
             >
               Next
             </button>
@@ -295,7 +295,7 @@ function AddressTable({
               </TableCell>
               <TableCell>
                 {address.is_default ? (
-                  <span className="rounded-full bg-primary-50 px-3 py-1 text-[10px] font-semibold tracking-widest text-primary-400 uppercase">
+                  <span className="rounded-full bg-primary-50 px-3 py-1 text-[10px] font-medium tracking-widest text-primary-400 uppercase">
                     Default
                   </span>
                 ) : (
@@ -303,7 +303,7 @@ function AddressTable({
                     type="button"
                     disabled={isLoading}
                     onClick={() => onSetDefault(address.id)}
-                    className="text-xs font-semibold text-zinc-400 transition-colors hover:text-primary-400 disabled:pointer-events-none disabled:opacity-60"
+                    className="text-xs font-medium text-zinc-400 transition-colors hover:text-primary-400 disabled:pointer-events-none disabled:opacity-60"
                   >
                     Set default
                   </button>

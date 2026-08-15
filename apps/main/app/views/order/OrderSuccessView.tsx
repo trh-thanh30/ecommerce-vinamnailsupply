@@ -101,7 +101,7 @@ export default function OrderSuccessView() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="text-3xl font-semibold text-primary-400 uppercase tracking-tight"
+            className="text-3xl font-medium text-primary-400 uppercase tracking-tight"
           >
             Order Received
           </motion.h1>
@@ -122,7 +122,7 @@ export default function OrderSuccessView() {
           transition={{ delay: 0.5 }}
           className="bg-white border border-zinc-100 p-8 shadow-2xl shadow-zinc-200/50 space-y-6"
         >
-          <div className="flex items-center justify-center gap-4 text-xs font-semibold uppercase tracking-widest text-primary-400">
+          <div className="flex items-center justify-center gap-4 text-xs font-medium uppercase tracking-widest text-primary-400">
             <Package size={16} />
             ORDER #{orderCode}
           </div>
@@ -135,7 +135,7 @@ export default function OrderSuccessView() {
               onClick={handleManualNavigate}
               className="group flex items-center justify-between p-4 border border-zinc-100 hover:border-zinc-100 transition-all duration-300"
             >
-              <span className="text-xs font-semibold uppercase tracking-widest text-zinc-600">
+              <span className="text-xs font-medium uppercase tracking-widest text-zinc-600">
                 View Order Status
               </span>
               <ArrowRight
@@ -147,7 +147,7 @@ export default function OrderSuccessView() {
             <Link
               href="/"
               onClick={handleManualNavigate}
-              className="flex items-center justify-center gap-3 w-full bg-primary-400 text-white py-4 font-semibold text-xs uppercase tracking-[0.2em] hover:bg-primary-500 transition-all duration-500"
+              className="flex items-center justify-center gap-3 w-full bg-primary-400 text-white py-4 font-medium text-xs uppercase tracking-[0.2em] hover:bg-primary-500 transition-all duration-500"
             >
               <Home size={16} />
               Continue Shopping
@@ -161,7 +161,7 @@ export default function OrderSuccessView() {
           transition={{ delay: 0.8 }}
           className="space-y-4"
         >
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-[0.3em]">
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-[0.3em]">
             Need help? Contact our support team
           </p>
           <p className="text-[10px] text-zinc-400 uppercase tracking-widest">

@@ -13,7 +13,7 @@ export default function EmptyCart() {
           <ShoppingCartIcon size={72} className="text-primary-400" strokeWidth={1.5} />
         </div>
       </div>
-      <h1 className="text-3xl font-semibold text-primary-500 mb-4 uppercase tracking-tight">
+      <h1 className="text-3xl font-medium text-primary-500 mb-4 uppercase tracking-tight">
         Your basket is empty
       </h1>
       <p className="text-zinc-500 mb-10 text-base">

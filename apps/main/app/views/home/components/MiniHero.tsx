@@ -42,7 +42,7 @@ export default function MiniHero() {
                   className="animate-mobile-info md:animate-none md:transform md:translate-y-4 md:group-hover:translate-y-0 transition-transform duration-500"
                   style={{ animationDelay: `${index * 1.5}s` }}
                 >
-                  <h3 className="text-white text-lg md:text-xl font-black tracking-tighter uppercase mb-1">
+                  <h3 className="text-white text-lg md:text-xl font-medium tracking-tighter uppercase mb-1">
                     {hero.title}
                   </h3>
                   <p className="text-white/90 md:text-white/0 md:group-hover:text-white/90 text-[10px] md:text-xs font-medium uppercase tracking-widest transition-all duration-500">

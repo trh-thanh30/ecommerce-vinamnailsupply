@@ -74,7 +74,7 @@ export default function ShippingPromoSlider({
                     <Icon size={18} strokeWidth={2} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-400">
+                    <p className="text-xs font-medium uppercase tracking-[0.22em] text-primary-400">
                       {slide.title}
                     </p>
                     <p className="mt-2 text-sm leading-6 text-zinc-500">{slide.description}</p>

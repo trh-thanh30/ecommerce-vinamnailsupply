@@ -28,12 +28,12 @@ export const BrandDropdown = ({ isOpen, onMouseEnter, onClose }: BrandDropdownPr
     >
       <div className="mx-auto px-8 py-8">
         <div className="flex items-center justify-between mb-6 border-b border-zinc-100 pb-4">
-          <h2 className="text-[18px] font-semibold text-zinc-900 uppercase tracking-tight">
+          <h2 className="text-[18px] font-medium text-zinc-900 uppercase tracking-tight">
             Our Brands
           </h2>
           <Link
             href="/brands"
-            className={`text-[13px] font-semibold flex items-center transition-colors ${
+            className={`text-[13px] font-medium flex items-center transition-colors ${
               pathname === '/brands'
                 ? 'text-primary-500 underline'
                 : 'text-gray-900 hover:underline'

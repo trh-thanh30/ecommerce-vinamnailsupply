@@ -24,7 +24,7 @@ export default function CartButton({
   className = '',
 }: CartButtonProps) {
   const baseStyles =
-    'flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-bold uppercase text-[10px] transition-all duration-300 ease-in-out cursor-pointer';
+    'flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-medium uppercase text-[10px] transition-all duration-300 ease-in-out cursor-pointer';
 
   const variants = {
     outline: 'text-zinc-900 hover:bg-zinc-900 hover:text-white',

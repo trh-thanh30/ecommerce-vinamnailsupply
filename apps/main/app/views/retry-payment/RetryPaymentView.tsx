@@ -149,12 +149,12 @@ function RetryPaymentForm({
     <div className="space-y-5 sm:space-y-6">
       {/* Payment Method */}
       <div className="space-y-3">
-        <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary-400 sm:text-xs sm:tracking-[0.14em]">
+        <h3 className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-primary-400 sm:text-xs sm:tracking-[0.14em]">
           <CreditCard size={14} /> Payment Method
         </h3>
         <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-3 sm:p-4">
           <CreditCard size={20} className="mb-2 text-primary-500" />
-          <div className="text-sm font-semibold leading-snug text-primary-500">
+          <div className="text-sm font-medium leading-snug text-primary-500">
             Card or Wallet Payment
           </div>
           <div className="mt-0.5 text-[10px] font-medium leading-4 text-zinc-500">
@@ -189,7 +189,7 @@ function RetryPaymentForm({
         disabled={isSubmitting || !stripe}
         className={cn(
           'group relative flex w-full cursor-pointer items-center justify-between overflow-hidden bg-primary-400 text-white shadow-xl transition-all duration-500 ease-out hover:bg-primary-500 active:scale-[0.98] active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 z-50',
-          'px-6 py-4 text-[11px] font-semibold uppercase tracking-[0.12em] sm:px-10 sm:py-5 sm:text-sm sm:tracking-[0.15em]',
+          'px-6 py-4 text-[11px] font-medium uppercase tracking-[0.12em] sm:px-10 sm:py-5 sm:text-sm sm:tracking-[0.15em]',
           // Mobile sticky behavior
           isStickyVisible
             ? 'fixed bottom-0 left-0 right-0 rounded-none border-t border-white/10 shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] translate-y-0 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4'
@@ -214,7 +214,7 @@ function RetryPaymentForm({
               Complete Payment
             </span>
             <div className="h-px w-8 bg-white/20 transition-all duration-500 group-hover:w-12 sm:w-12 sm:group-hover:w-16" />
-            <span className="relative z-10 text-lg font-black transition-transform duration-500 group-hover:scale-110 sm:text-2xl">
+            <span className="relative z-10 text-lg font-medium transition-transform duration-500 group-hover:scale-110 sm:text-2xl">
               £{formatPrice(totalAmount)}
             </span>
           </>
@@ -228,7 +228,7 @@ function RetryPaymentForm({
             <div className="absolute inset-0 border-4 border-zinc-100 rounded-full" />
             <div className="absolute inset-0 border-4 border-primary-500 rounded-full border-t-transparent animate-spin" />
           </div>
-          <h3 className="text-2xl font-semibold tracking-tight text-primary-400 mb-2">
+          <h3 className="text-2xl font-medium tracking-tight text-primary-400 mb-2">
             Processing Payment
           </h3>
           <p className="text-zinc-500 animate-pulse text-xs">
@@ -261,13 +261,13 @@ export default function RetryPaymentView() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center py-20 space-y-4">
         <AlertCircle className="w-12 h-12 text-red-400" />
-        <h2 className="text-lg font-semibold text-zinc-900">Order Not Found</h2>
+        <h2 className="text-lg font-medium text-zinc-900">Order Not Found</h2>
         <p className="text-sm text-zinc-500">
           The order you&apos;re looking for doesn&apos;t exist.
         </p>
         <button
           onClick={() => router.push('/profile/orders')}
-          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-semibold cursor-pointer hover:bg-primary-500 transition-all"
+          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-medium cursor-pointer hover:bg-primary-500 transition-all"
         >
           Back to Orders
         </button>
@@ -279,13 +279,13 @@ export default function RetryPaymentView() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center py-20 space-y-4">
         <CheckCircle2 className="w-12 h-12 text-green-400" />
-        <h2 className="text-lg font-semibold text-zinc-900">Payment Already Processed</h2>
+        <h2 className="text-lg font-medium text-zinc-900">Payment Already Processed</h2>
         <p className="text-sm text-zinc-500">
           This order is <strong>{order.status.toLowerCase()}</strong> and does not require payment.
         </p>
         <button
           onClick={() => router.push('/profile/orders')}
-          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-semibold cursor-pointer hover:bg-primary-500 transition-all"
+          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-medium cursor-pointer hover:bg-primary-500 transition-all"
         >
           Back to Orders
         </button>
@@ -303,7 +303,7 @@ export default function RetryPaymentView() {
         ) : (
           <CheckCircle2 className="w-12 h-12 text-green-400" />
         )}
-        <h2 className="text-lg font-semibold text-zinc-900">
+        <h2 className="text-lg font-medium text-zinc-900">
           {retryExpired ? 'Payment Window Expired' : 'Retry Payment Not Required'}
         </h2>
         <p className="max-w-md text-sm text-zinc-500">
@@ -322,7 +322,7 @@ export default function RetryPaymentView() {
         </p>
         <button
           onClick={() => router.push('/profile/orders')}
-          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-semibold cursor-pointer hover:bg-primary-500 transition-all"
+          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-medium cursor-pointer hover:bg-primary-500 transition-all"
         >
           Back to Orders
         </button>
@@ -334,13 +334,13 @@ export default function RetryPaymentView() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center py-20 space-y-4 px-4 text-center">
         <AlertCircle className="w-12 h-12 text-amber-400" />
-        <h2 className="text-lg font-semibold text-zinc-900">Payments Unavailable</h2>
+        <h2 className="text-lg font-medium text-zinc-900">Payments Unavailable</h2>
         <p className="max-w-md text-sm text-zinc-500">
           Payments are currently disabled. Please contact support for this order.
         </p>
         <button
           onClick={() => router.push('/profile/orders')}
-          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-semibold cursor-pointer hover:bg-primary-500 transition-all"
+          className="px-6 py-3 bg-primary-400 text-white rounded-xl text-sm font-medium cursor-pointer hover:bg-primary-500 transition-all"
         >
           Back to Orders
         </button>
@@ -375,14 +375,14 @@ export default function RetryPaymentView() {
               <RefreshCw size={20} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-semibold text-primary-400 tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-medium text-primary-400 tracking-tight">
                 Complete Payment
               </h1>
               <p className="mt-0.5 truncate text-xs font-medium text-zinc-400">
                 Order {order.order_code} • Retry your payment
               </p>
               {retryExpiresAt && (
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-600">
+                <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-amber-600">
                   Available until {retryExpiresAt.toLocaleString('en-GB')}
                 </p>
               )}
@@ -392,7 +392,7 @@ export default function RetryPaymentView() {
 
         {/* Order Summary Card */}
         <div className="mb-5 space-y-4 rounded-2xl border border-zinc-100 bg-white p-3 sm:mb-6 sm:p-5">
-          <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary-400 sm:text-xs sm:tracking-[0.14em]">
+          <h3 className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-primary-400 sm:text-xs sm:tracking-[0.14em]">
             <Package size={14} /> Order Summary
           </h3>
 
@@ -412,18 +412,18 @@ export default function RetryPaymentView() {
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/product/${item.product?.slug}`}
-                    className="block truncate text-sm font-semibold text-zinc-900 transition-all duration-300 hover:text-primary-400 cursor-pointer"
+                    className="block truncate text-sm font-medium text-zinc-900 transition-all duration-300 hover:text-primary-400 cursor-pointer"
                   >
                     {item.name}
                   </Link>
                   <div className="truncate text-[10px] font-medium text-zinc-400">
                     Qty: {item.quantity} • £{formatPrice(Number(item.unit_price))}
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold text-primary-400 sm:hidden">
+                  <div className="mt-0.5 text-sm font-medium text-primary-400 sm:hidden">
                     £{formatPrice(Number(item.total_price))}
                   </div>
                 </div>
-                <div className="hidden shrink-0 text-sm font-semibold text-zinc-900 sm:block">
+                <div className="hidden shrink-0 text-sm font-medium text-zinc-900 sm:block">
                   £{formatPrice(Number(item.total_price))}
                 </div>
               </div>
@@ -453,8 +453,8 @@ export default function RetryPaymentView() {
               </div>
             )}
             <div className="flex items-center justify-between gap-3 border-t border-zinc-50 pt-2">
-              <span className="text-sm font-semibold text-primary-400">Total</span>
-              <span className="shrink-0 text-lg font-semibold text-primary-400">
+              <span className="text-sm font-medium text-primary-400">Total</span>
+              <span className="shrink-0 text-lg font-medium text-primary-400">
                 £{formatPrice(totalAmount)}
               </span>
             </div>
@@ -463,7 +463,7 @@ export default function RetryPaymentView() {
           {/* Previous Payment Status */}
           {latestPayment && (
             <div className="flex flex-wrap items-center gap-2 border-t border-zinc-50 pt-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-400">
                 Previous Payment:
               </span>
               <PaymentStatusBadge status={latestPayment.status} />

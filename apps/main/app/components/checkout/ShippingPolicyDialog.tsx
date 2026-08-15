@@ -43,7 +43,7 @@ export function ShippingPolicyDialog({ setting }: ShippingPolicyDialogProps) {
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-none border-zinc-100 bg-white p-0 sm:max-w-2xl sm:rounded-md">
         <DialogHeader className="border-b border-zinc-100 px-5 py-5 text-left sm:px-6">
-          <DialogTitle className="text-base font-semibold uppercase tracking-[0.18em] text-primary-400">
+          <DialogTitle className="text-base font-medium uppercase tracking-[0.18em] text-primary-400">
             Shipping Policy
           </DialogTitle>
           <DialogDescription className="text-sm text-zinc-500">
@@ -116,7 +116,7 @@ export function ShippingPolicyDialog({ setting }: ShippingPolicyDialogProps) {
 function PolicySection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-900">{title}</h4>
+      <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-zinc-900">{title}</h4>
       <div className="space-y-2">{children}</div>
     </section>
   );

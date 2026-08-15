@@ -171,9 +171,7 @@ export function CookieConsent() {
                 <Cookie size={18} />
               </span>
               <div className="min-w-0">
-                <p className="text-lg font-semibold leading-6 text-primary-500">
-                  Cookie preferences
-                </p>
+                <p className="text-lg font-medium leading-6 text-primary-500">Cookie preferences</p>
                 <p className="mt-1 text-xs leading-5 text-zinc-500">
                   Choose how optional cookies are used.
                 </p>
@@ -184,9 +182,7 @@ export function CookieConsent() {
                 <Cookie size={21} />
               </span>
               <div className="min-w-0">
-                <p className="text-lg font-semibold leading-6 text-primary-500">
-                  Cookie preferences
-                </p>
+                <p className="text-lg font-medium leading-6 text-primary-500">Cookie preferences</p>
                 <p className="mt-1 text-xs leading-5 text-zinc-500">
                   Choose how optional cookies are used.
                 </p>
@@ -211,12 +207,12 @@ export function CookieConsent() {
             <div className="animate-in fade-in slide-in-from-bottom-1 divide-y divide-zinc-100 rounded-lg border border-zinc-200 transition-all duration-300 ease-out">
               <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-zinc-950 sm:text-sm">Necessary</p>
+                  <p className="text-xs font-medium text-zinc-950 sm:text-sm">Necessary</p>
                   <p className="mt-1 text-[11px] leading-4 text-zinc-600 sm:text-xs sm:leading-5">
                     Login, cart, checkout, security.
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-600">
+                <span className="shrink-0 rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600">
                   Always on
                 </span>
               </div>
@@ -238,7 +234,7 @@ export function CookieConsent() {
                   className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 transition hover:bg-zinc-50"
                 >
                   <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-zinc-950 sm:text-sm">
+                    <span className="block text-xs font-medium text-zinc-950 sm:text-sm">
                       {item.title}
                     </span>
                     <span className="mt-1 block text-[11px] leading-4 text-zinc-600 sm:text-xs sm:leading-5">
@@ -287,21 +283,21 @@ export function CookieConsent() {
                   marketing: true,
                 })
               }
-              className="h-12 rounded-lg bg-primary-400 px-5 text-sm font-normal uppercase tracking-[0.14em] text-white transition hover:bg-primary-500 active:scale-[0.99] sm:h-13 sm:font-semibold sm:tracking-[0.18em]"
+              className="h-12 rounded-lg bg-primary-400 px-5 text-sm font-normal uppercase tracking-[0.14em] text-white transition hover:bg-primary-500 active:scale-[0.99] sm:h-13 sm:font-medium sm:tracking-[0.18em]"
             >
               Accept
             </button>
             <button
               type="button"
               onClick={() => persist(defaultPreferences)}
-              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.99] sm:font-semibold sm:tracking-[0.18em]"
+              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.99] sm:font-medium sm:tracking-[0.18em]"
             >
               Deny
             </button>
             <button
               type="button"
               onClick={() => (showPreferences ? persist(preferences) : openPreferences())}
-              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-primary-300 hover:text-primary-500 active:scale-[0.99] sm:font-semibold sm:tracking-[0.18em]"
+              className="h-12 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-normal uppercase tracking-[0.14em] text-zinc-900 transition hover:border-primary-300 hover:text-primary-500 active:scale-[0.99] sm:font-medium sm:tracking-[0.18em]"
             >
               {showPreferences ? 'Save preferences' : 'View preferences'}
             </button>

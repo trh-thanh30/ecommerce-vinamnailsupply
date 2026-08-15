@@ -90,7 +90,7 @@ export function VerifyAccountDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="text-center text-2xl font-bold">
+          <DialogTitle className="text-center text-2xl font-medium">
             {step === 'email' ? 'Verify Account' : 'Enter Code'}
           </DialogTitle>
           <DialogDescription className="text-center">
@@ -150,7 +150,7 @@ export function VerifyAccountDialog({
                 maxLength={6}
                 autoComplete="one-time-code"
                 {...codeForm.register('code')}
-                className={`h-12 border-primary-100 text-center text-2xl font-bold tracking-[0.5em] focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${
+                className={`h-12 border-primary-100 text-center text-2xl font-medium tracking-[0.5em] focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${
                   codeForm.formState.errors.code ? 'border-red-500' : ''
                 }`}
               />
@@ -173,7 +173,7 @@ export function VerifyAccountDialog({
                 type="button"
                 onClick={handleResend}
                 disabled={isResending || isCounting}
-                className="text-primary-400 font-semibold hover:underline disabled:opacity-50"
+                className="text-primary-400 font-medium hover:underline disabled:opacity-50"
               >
                 {isResending ? 'Sending...' : isCounting ? `Resend (${secondsLeft}s)` : 'Resend'}
               </button>

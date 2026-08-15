@@ -34,7 +34,7 @@ export default function ProductNotFoundState({
           <Search size={30} strokeWidth={1.8} />
           <span className="absolute bottom-2 right-2 h-3 w-3 rounded-full bg-primary-400" />
         </div>
-        <h2 className="text-2xl font-semibold tracking-tight text-primary-500 sm:text-3xl">
+        <h2 className="text-2xl font-medium tracking-tight text-primary-500 sm:text-3xl">
           {title}
         </h2>
         <div className="my-5 h-px w-20 bg-primary-200" />

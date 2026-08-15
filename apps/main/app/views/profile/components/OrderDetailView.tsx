@@ -105,7 +105,7 @@ export function OrderDetailView({
     <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 ">
       <Link
         href={backHref}
-        className="inline-flex items-center gap-2 rounded-lg border border-zinc-100 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wider text-primary-400 shadow-sm transition-all hover:border-primary-100 hover:bg-primary-50 hover:text-primary-500"
+        className="inline-flex items-center gap-2 rounded-lg border border-zinc-100 bg-white px-3 py-2 text-xs font-medium uppercase tracking-wider text-primary-400 shadow-sm transition-all hover:border-primary-100 hover:bg-primary-50 hover:text-primary-500"
       >
         <ArrowLeft size={16} />
         Back
@@ -119,7 +119,7 @@ export function OrderDetailView({
                 <Package size={20} />
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-lg font-semibold text-primary-400 sm:text-xl">
+                <h1 className="truncate text-lg font-medium text-primary-400 sm:text-xl">
                   Order {order?.order_code || 'Details'}
                 </h1>
                 {order && (
@@ -134,7 +134,7 @@ export function OrderDetailView({
                 type="button"
                 disabled={isPrintingInvoice}
                 onClick={handlePrintInvoice}
-                className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-semibold uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-medium uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
                 {isPrintingInvoice ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -175,7 +175,7 @@ export function OrderDetailView({
                 </div>
                 <div>
                   <div
-                    className={`text-xs uppercase font-semibold tracking-widest ${getStatusConfig(order.status).color} mb-0.5`}
+                    className={`text-xs uppercase font-medium tracking-widest ${getStatusConfig(order.status).color} mb-0.5`}
                   >
                     Order Status
                   </div>
@@ -190,7 +190,7 @@ export function OrderDetailView({
                   <CreditCard size={20} />
                 </div>
                 <div>
-                  <div className="text-xs uppercase font-semibold tracking-widest text-primary-400 mb-1">
+                  <div className="text-xs uppercase font-medium tracking-widest text-primary-400 mb-1">
                     Payment
                   </div>
                   <div className="flex items-center gap-2">
@@ -207,7 +207,7 @@ export function OrderDetailView({
                   <Calendar size={20} />
                 </div>
                 <div>
-                  <div className="text-xs uppercase font-semibold tracking-widest text-primary-400 mb-0.5">
+                  <div className="text-xs uppercase font-medium tracking-widest text-primary-400 mb-0.5">
                     Delivery Estimate
                   </div>
                   <div className="text-sm font-medium text-zinc-900">3-5 Business Days</div>
@@ -222,7 +222,7 @@ export function OrderDetailView({
                     <RotateCcw size={18} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold uppercase tracking-widest text-red-500">
+                    <div className="text-xs font-medium uppercase tracking-widest text-red-500">
                       {hasFullRefund ? 'Refunded' : 'Partial Refund'}
                     </div>
                     <p className="mt-1 text-xs font-medium leading-relaxed text-red-500">
@@ -238,7 +238,7 @@ export function OrderDetailView({
             {/* Items */}
             <div className="bg-white rounded-2xl border border-zinc-100 overflow-hidden">
               <div className="px-5 py-4 border-b border-zinc-50 bg-zinc-50/30">
-                <h3 className="text-xs font-semibold uppercase tracking-widest text-primary-400 flex items-center gap-2">
+                <h3 className="text-xs font-medium uppercase tracking-widest text-primary-400 flex items-center gap-2">
                   <Package size={14} /> Order Items ({order.items?.length || 0})
                 </h3>
               </div>
@@ -262,12 +262,12 @@ export function OrderDetailView({
                         {item.product?.slug ? (
                           <Link
                             href={`/product/${item.product.slug}`}
-                            className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-900 transition-colors hover:text-primary-400 sm:truncate"
+                            className="line-clamp-2 text-sm font-medium leading-snug text-zinc-900 transition-colors hover:text-primary-400 sm:truncate"
                           >
                             {item.name}
                           </Link>
                         ) : (
-                          <div className="line-clamp-2 text-sm font-bold leading-snug text-zinc-900 sm:truncate">
+                          <div className="line-clamp-2 text-sm font-medium leading-snug text-zinc-900 sm:truncate">
                             {item.name}
                           </div>
                         )}
@@ -280,7 +280,7 @@ export function OrderDetailView({
                           getReviewState(item.id) === 'eligible')) && (
                         <div className="flex flex-wrap items-center gap-2">
                           {item.refund_status === 'REFUNDED' && (
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-emerald-700">
                               Refunded
                             </span>
                           )}
@@ -288,7 +288,7 @@ export function OrderDetailView({
                             getReviewState(item.id) === 'eligible' && (
                               <button
                                 onClick={() => onReview?.(item, getReviewEligibility(item.id))}
-                                className="rounded-full bg-primary-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-400 transition-colors hover:bg-primary-400 hover:text-white cursor-pointer"
+                                className="rounded-full bg-primary-50 px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-primary-400 transition-colors hover:bg-primary-400 hover:text-white cursor-pointer"
                               >
                                 {getReviewEligibility(item.id)?.mode === 'edit'
                                   ? 'Edit Review'
@@ -303,7 +303,7 @@ export function OrderDetailView({
                         Item total
                       </span>
                       <div>
-                        <div className="text-sm font-semibold text-zinc-900">
+                        <div className="text-sm font-medium text-zinc-900">
                           £{formatPrice(Number(item.total_price))}
                         </div>
                         <div className="text-xs text-zinc-500 font-medium">
@@ -320,7 +320,7 @@ export function OrderDetailView({
               <div className="bg-amber-50/70 rounded-2xl border border-amber-200 p-5 space-y-3">
                 <div className="flex items-center gap-2">
                   <RefreshCw size={16} className="text-amber-600" />
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-amber-700">
+                  <h3 className="text-xs font-medium uppercase tracking-widest text-amber-700">
                     Payment Required
                   </h3>
                 </div>
@@ -331,7 +331,7 @@ export function OrderDetailView({
                   onClick={() => {
                     router.push(`/retry-payment/${order.id}`);
                   }}
-                  className="group relative flex w-full cursor-pointer items-center justify-between overflow-hidden rounded-xl bg-primary-400 px-5 py-3.5 text-center text-[10px] font-semibold uppercase tracking-widest text-white shadow-md shadow-primary-400/20 transition-all duration-500 ease-out hover:bg-primary-500 hover:shadow-primary-500/30 active:scale-[0.98] sm:px-6 sm:py-4 sm:text-xs"
+                  className="group relative flex w-full cursor-pointer items-center justify-between overflow-hidden rounded-xl bg-primary-400 px-5 py-3.5 text-center text-[10px] font-medium uppercase tracking-widest text-white shadow-md shadow-primary-400/20 transition-all duration-500 ease-out hover:bg-primary-500 hover:shadow-primary-500/30 active:scale-[0.98] sm:px-6 sm:py-4 sm:text-xs"
                 >
                   <span className="relative z-10 flex items-center gap-2 transition-transform duration-500 group-hover:translate-x-1">
                     <RefreshCw
@@ -341,7 +341,7 @@ export function OrderDetailView({
                     Complete Payment
                   </span>
                   <div className="hidden h-px w-8 bg-white/20 transition-all duration-500 group-hover:w-12 sm:block sm:w-12 sm:group-hover:w-16" />
-                  <span className="relative z-10 text-sm font-bold transition-transform duration-500 group-hover:scale-110 sm:text-base">
+                  <span className="relative z-10 text-sm font-medium transition-transform duration-500 group-hover:scale-110 sm:text-base">
                     £{formatPrice(Number(order.total_amount))}
                   </span>
                 </button>
@@ -350,7 +350,7 @@ export function OrderDetailView({
 
             {order.status !== 'DELIVERED' && order.status !== 'PENDING' && (
               <div className="bg-amber-50/70 rounded-2xl border border-amber-100 md:p-5 p-3">
-                <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-700 mb-2">
+                <h3 className="text-[10px] font-medium uppercase tracking-widest text-amber-700 mb-2">
                   Review Availability
                 </h3>
                 <p className="text-xs text-amber-800 font-medium leading-relaxed">
@@ -364,13 +364,13 @@ export function OrderDetailView({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Shipping Address */}
               <div className="bg-white rounded-2xl border border-zinc-100 p-5 space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-widest text-primary-400 flex items-center gap-2 mb-4">
+                <h3 className="text-xs font-medium uppercase tracking-widest text-primary-400 flex items-center gap-2 mb-4">
                   <MapPin size={14} /> Shipping Information
                 </h3>
                 <div className="space-y-3">
                   <div className="flex min-w-0 items-center gap-2.5 text-xs font-medium text-zinc-500">
                     <User size={14} className="shrink-0 text-primary-300" />
-                    <h4 className="text-sm font-semibold text-zinc-900">{order.receiver_name}</h4>
+                    <h4 className="text-sm font-medium text-zinc-900">{order.receiver_name}</h4>
                   </div>
 
                   {shippingEmail && (
@@ -396,7 +396,7 @@ export function OrderDetailView({
 
               {/* Summary */}
               <div className="bg-white rounded-2xl border border-zinc-100 p-5 space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-widest text-primary-400 flex items-center gap-2 mb-4">
+                <h3 className="text-xs font-medium uppercase tracking-widest text-primary-400 flex items-center gap-2 mb-4">
                   <CreditCard size={14} /> Order Summary
                 </h3>
                 <div className="space-y-3">
@@ -435,10 +435,10 @@ export function OrderDetailView({
                     </div>
                   )}
                   <div className="pt-3 border-t border-zinc-50 flex justify-between items-center">
-                    <span className="text-sm font-semibold text-primary-400 uppercase">
+                    <span className="text-sm font-medium text-primary-400 uppercase">
                       Total Amount
                     </span>
-                    <span className="text-lg font-semibold text-primary-400">
+                    <span className="text-lg font-medium text-primary-400">
                       £{formatPrice(Number(order.total_amount))}
                     </span>
                   </div>
@@ -449,7 +449,7 @@ export function OrderDetailView({
             {order.status === 'DELIVERED' && pendingReviewProducts.length > 0 && (
               <div className="overflow-hidden rounded-2xl border border-primary-100/60 bg-white">
                 <div className="border-b border-primary-50 bg-primary-50/30 px-4 py-3 sm:px-5 sm:py-4">
-                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary-400 sm:text-xs sm:tracking-widest">
+                  <h3 className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-primary-400 sm:text-xs sm:tracking-widest">
                     <MessageSquarePlus size={14} /> Review Your Purchase
                   </h3>
                 </div>
@@ -473,7 +473,7 @@ export function OrderDetailView({
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-zinc-900">
+                            <p className="truncate text-sm font-medium text-zinc-900">
                               {item.name}
                             </p>
                             <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-400">
@@ -484,7 +484,7 @@ export function OrderDetailView({
 
                         <div className="flex shrink-0 items-center gap-3">
                           {reviewState === 'checking' && (
-                            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                            <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
                               <Loader2 size={14} className="animate-spin" />
                               Checking
                             </span>
@@ -492,7 +492,7 @@ export function OrderDetailView({
                           {reviewState === 'eligible' && (
                             <button
                               onClick={() => onReview?.(item, getReviewEligibility(item.id))}
-                              className="inline-flex h-8 items-center justify-center rounded-full bg-primary-400 px-4 text-[10px] font-semibold uppercase tracking-wider text-white transition-colors hover:bg-primary-500 cursor-pointer"
+                              className="inline-flex h-8 items-center justify-center rounded-full bg-primary-400 px-4 text-[10px] font-medium uppercase tracking-wider text-white transition-colors hover:bg-primary-500 cursor-pointer"
                             >
                               {getReviewEligibility(item.id)?.mode === 'edit'
                                 ? 'Edit Review'
@@ -509,7 +509,7 @@ export function OrderDetailView({
 
             {order.note && (
               <div className="bg-primary-50/30 rounded-2xl border border-primary-50/50 p-5">
-                <h3 className="text-[10px] font-bold uppercase tracking-widest text-primary-400 mb-2">
+                <h3 className="text-[10px] font-medium uppercase tracking-widest text-primary-400 mb-2">
                   Order Note
                 </h3>
                 <p className="text-xs text-zinc-600 font-medium italic leading-relaxed">

@@ -66,13 +66,13 @@ export default function NewProductCard({
       {/* Text Section */}
       <div className="p-2 md:p-3 flex flex-col grow text-center">
         {/* Category */}
-        <span className="mb-1 block h-3 truncate text-[8px] font-bold uppercase tracking-widest text-primary-400/70 transition-colors duration-300 group-hover:text-primary-400 md:h-4 md:text-[9px]">
+        <span className="mb-1 block h-3 truncate text-[8px] font-medium uppercase tracking-widest text-primary-400/70 transition-colors duration-300 group-hover:text-primary-400 md:h-4 md:text-[9px]">
           {category}
         </span>
 
         {/* Name */}
         <a href={link} className="block">
-          <h3 className="mb-2 line-clamp-2 h-7 overflow-hidden text-[10px] font-bold uppercase leading-[14px] tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-400 md:h-8 md:text-[11px] md:leading-4">
+          <h3 className="mb-2 line-clamp-2 h-7 overflow-hidden text-[10px] font-medium uppercase leading-[14px] tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-400 md:h-8 md:text-[11px] md:leading-4">
             {name}
           </h3>
         </a>
@@ -80,11 +80,11 @@ export default function NewProductCard({
         {/* Price */}
         <div className="mt-auto">
           <div className="mb-1 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1 md:gap-x-3">
-            <span className="min-w-0 truncate text-[18px] font-black leading-none tracking-tighter text-zinc-900 md:text-[22px]">
+            <span className="min-w-0 truncate text-[18px] font-medium leading-none tracking-tighter text-zinc-900 md:text-[22px]">
               £{price.toFixed(2)}
             </span>
             {showVatLabel && (
-              <span className="shrink-0 text-[8px] font-bold uppercase tracking-tighter text-zinc-400 md:text-[9px]">
+              <span className="shrink-0 text-[8px] font-medium uppercase tracking-tighter text-zinc-400 md:text-[9px]">
                 inc. VAT
               </span>
             )}

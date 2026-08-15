@@ -21,7 +21,7 @@ export default function AboutPage() {
     <>
       <JsonLd data={breadcrumbData} />
       <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-semibold uppercase tracking-widest text-zinc-900">
+        <h1 className="text-3xl font-medium uppercase tracking-widest text-zinc-900">
           About Vietnam Nail Supply UK
         </h1>
         <p className="mt-4 text-sm leading-7 text-zinc-600">

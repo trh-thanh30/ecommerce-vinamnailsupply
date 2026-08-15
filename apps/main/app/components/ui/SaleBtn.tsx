@@ -14,7 +14,7 @@ export default function SaleBtn({ text = 'SALE', className = '' }: SaleBtnProps)
         <div className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-400 opacity-40"></div>
         <div className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary-400 shadow-[0_0_8px_rgba(253,129,192,0.8)]"></div>
       </div>
-      <span className="text-primary-400 text-[10px] font-black uppercase tracking-[0.15em] leading-none">
+      <span className="text-primary-400 text-[10px] font-medium uppercase tracking-[0.15em] leading-none">
         {text}
       </span>
     </div>

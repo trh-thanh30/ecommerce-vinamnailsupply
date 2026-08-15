@@ -19,8 +19,8 @@ export default function PrivacyPolicyPage() {
   return (
     <section className="bg-white px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-400">Legal</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-primary-400">Legal</p>
+        <h1 className="mt-3 text-4xl font-medium tracking-tight text-zinc-950 sm:text-5xl">
           Privacy Policy
         </h1>
         <p className="mt-4 text-sm leading-7 text-zinc-600">Last updated: 27 April 2026</p>
@@ -51,7 +51,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">
+            <h2 className="text-xl font-medium text-zinc-950">
               Information collection, use, and sharing
             </h2>
             <p className="mt-3">
@@ -79,7 +79,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">
+            <h2 className="text-xl font-medium text-zinc-950">
               Your access to and control over information
             </h2>
             <p className="mt-3">
@@ -93,7 +93,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Security</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Security</h2>
             <p className="mt-3">
               We take precautions to protect your information. When you submit sensitive information
               through the website, we use technical and organisational measures designed to protect
@@ -112,7 +112,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Orders</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Orders</h2>
             <p className="mt-3">
               When you place an order, we request information needed to complete the purchase. This
               may include contact information such as your name, email address, phone number,
@@ -127,7 +127,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Cookies</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Cookies</h2>
             <p className="mt-3">
               We use cookies and similar technologies on this website. Cookies help the store work
               correctly, keep you signed in, remember your cart, support checkout, remember your
@@ -155,7 +155,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Sharing</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Sharing</h2>
             <p className="mt-3">
               We may use outside providers to help run the store, including payment processors,
               shipping or delivery companies, hosting providers, email providers, fraud prevention
@@ -170,7 +170,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Links</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Links</h2>
             <p className="mt-3">
               This website may contain links to other sites. We are not responsible for the content
               or privacy practices of those sites. When you leave our website, we encourage you to
@@ -179,7 +179,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Surveys and contests</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Surveys and contests</h2>
             <p className="mt-3">
               From time to time, we may request information through surveys, giveaways, promotions,
               or contests. Participation is voluntary. Information requested may include contact
@@ -190,7 +190,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Updates</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Updates</h2>
             <p className="mt-3">
               This Privacy Policy may change from time to time. Updates will be posted on this page
               with a new last updated date.
@@ -198,7 +198,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-zinc-950">Contact</h2>
+            <h2 className="text-xl font-medium text-zinc-950">Contact</h2>
             <LegalContactDetails includeWebsite />
           </section>
         </div>

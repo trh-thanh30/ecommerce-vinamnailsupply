@@ -151,12 +151,12 @@ function SearchResultsContent() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="mb-10 grid grid-cols-1 items-end gap-4 text-center md:grid-cols-[minmax(0,1fr)_auto] md:text-left">
             <div className="min-w-0 md:max-w-[calc(100vw-28rem)]">
-              <p className="text-sm font-semibold text-primary-500 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
+              <p className="text-sm font-medium text-primary-500 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
                 <Search size={14} className="text-primary-500" />
                 Search Results
               </p>
               <h1
-                className="line-clamp-2 break-all text-3xl md:text-5xl font-semibold text-gray-600 tracking-tight"
+                className="line-clamp-2 break-all text-3xl md:text-5xl font-medium text-gray-600 tracking-tight"
                 title={query ? `Results for "${query}"` : undefined}
               >
                 {query ? (
@@ -173,7 +173,7 @@ function SearchResultsContent() {
               title={`Found ${totalItems.toLocaleString()} items`}
             >
               <span className="shrink-0">Found</span>
-              <span className="shrink-0 font-bold text-primary-500">{totalItemsLabel}</span>
+              <span className="shrink-0 font-medium text-primary-500">{totalItemsLabel}</span>
               <span className="shrink-0">items</span>
             </p>
           </div>

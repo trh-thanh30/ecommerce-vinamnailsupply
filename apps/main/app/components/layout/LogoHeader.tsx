@@ -23,7 +23,7 @@ export default function LogoHeader({ logoUrl, logoAlt }: LogoHeaderProps) {
           className="h-16 w-16 sm:h-20 sm:w-20 object-contain mix-blend-multiply"
         />
       ) : (
-        <span className="font-black text-4xl tracking-tighter text-black uppercase">
+        <span className="font-medium text-4xl tracking-tighter text-black uppercase">
           LOGO<span className="text-pink-500">.</span>
         </span>
       )}

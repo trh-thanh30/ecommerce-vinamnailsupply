@@ -101,13 +101,13 @@ export default function StickyAddToBasket({
             />
           </div>
           <div className="flex flex-col flex-1 min-w-0 justify-center">
-            <h4 className="text-[12px] md:text-[16px] font-semibold text-zinc-900 line-clamp-1 tracking-tight leading-tight uppercase">
+            <h4 className="text-[12px] md:text-[16px] font-medium text-zinc-900 line-clamp-1 tracking-tight leading-tight uppercase">
               {product.name}
             </h4>
             <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-[14px] md:text-[18px] font-semibold text-zinc-900 leading-none">
+              <span className="text-[14px] md:text-[18px] font-medium text-zinc-900 leading-none">
                 {isVariantPrice && !selectedVariant && (
-                  <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                  <span className="mr-1 text-[10px] font-medium uppercase tracking-widest text-zinc-400">
                     From
                   </span>
                 )}
@@ -115,7 +115,7 @@ export default function StickyAddToBasket({
                 {formatPrice(priceNow)}
               </span>
               {showVatLabel && (
-                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">
+                <span className="text-xs font-medium text-zinc-400 uppercase tracking-wide">
                   inc. VAT
                 </span>
               )}
@@ -126,7 +126,7 @@ export default function StickyAddToBasket({
         {/* Right/Bottom: Actions */}
         <div className="flex items-center gap-2 md:gap-6 w-full md:w-auto shrink-0 border-t md:border-t-0 border-zinc-100 pt-2 md:pt-0">
           <div className="flex items-center gap-3 shrink-0 h-11 md:h-12">
-            <span className="hidden lg:inline-block text-xs font-semibold text-zinc-400 uppercase tracking-widest">
+            <span className="hidden lg:inline-block text-xs font-medium text-zinc-400 uppercase tracking-widest">
               Quantity
             </span>
             <div className="h-full">
@@ -149,7 +149,7 @@ export default function StickyAddToBasket({
             quantity={quantity}
             disabled={isOutOfStock}
             variant="outline"
-            className="flex-1 md:flex-none h-11 md:h-12 px-6 md:px-10 text-xs md:text-sm font-semibold uppercase tracking-widest whitespace-nowrap transition-all active:scale-95 min-w-0 md:min-w-45"
+            className="flex-1 md:flex-none h-11 md:h-12 px-6 md:px-10 text-xs md:text-sm font-medium uppercase tracking-widest whitespace-nowrap transition-all active:scale-95 min-w-0 md:min-w-45"
           />
         </div>
       </div>

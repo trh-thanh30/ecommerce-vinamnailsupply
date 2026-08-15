@@ -63,9 +63,9 @@ export const InputField = <T extends FieldValues>({
   error?: string;
 }) => (
   <div className="space-y-1.5 group/input">
-    <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest flex items-center gap-1 group-focus-within/input:text-primary-400 transition-all duration-200">
+    <label className="text-xs font-medium text-gray-500 uppercase tracking-widest flex items-center gap-1 group-focus-within/input:text-zinc-500 transition-all duration-200">
       {formatAddressLabel(label)}
-      {required && <span className="text-primary-400 font-bold">*</span>}
+      {required && <span className="text-primary-400 font-medium">*</span>}
     </label>
     <input
       type={type}
@@ -75,7 +75,7 @@ export const InputField = <T extends FieldValues>({
         'w-full bg-white border p-2.5  focus:outline-none transition-all duration-200 rounded-xs text-sm font-medium placeholder:text-zinc-300',
         error
           ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-400'
-          : 'border-zinc-200 focus:border-primary-200 focus:ring-1 focus:ring-primary-200',
+          : 'border-zinc-200 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200',
       )}
     />
     {error && (
@@ -210,7 +210,7 @@ export function CommonAddressForm<T extends FieldValues>({
     <div className={cn('space-y-6', className)}>
       {showSearch && (
         <div className="space-y-1.5 relative" ref={searchRef}>
-          <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest flex items-center gap-1">
+          <label className="text-xs font-medium text-gray-500 uppercase tracking-widest flex items-center gap-1">
             Search Your Address
           </label>
           <div className="relative">
@@ -227,7 +227,7 @@ export function CommonAddressForm<T extends FieldValues>({
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => searchQuery.length >= 3 && setShowSuggestions(true)}
               placeholder="Start typing your address..."
-              className="w-full border border-zinc-200 pl-10 pr-4 py-2 focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400/10 transition-all text-sm font-medium placeholder:text-zinc-400 rounded-xs"
+              className="w-full border border-zinc-200 pl-10 pr-4 py-2 focus:outline-none focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200 transition-all text-sm font-medium placeholder:text-zinc-400 rounded-xs"
             />
           </div>
 
@@ -242,7 +242,7 @@ export function CommonAddressForm<T extends FieldValues>({
                 >
                   <MapPin size={16} className="text-gray-400 mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold text-gray-900 line-clamp-1">
+                    <p className="text-sm font-medium text-gray-900 line-clamp-1">
                       {item.display_name.split(',')[0]}
                     </p>
                     <p className="text-xs text-gray-500 line-clamp-1">
@@ -341,8 +341,9 @@ export function CommonAddressForm<T extends FieldValues>({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 group/select">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold group-focus-within/select:text-primary-400 text-gray-500 uppercase tracking-widest flex items-center gap-1">
-              {formatAddressLabel('country')} <span className="text-primary-400 font-bold">*</span>
+            <label className="text-xs font-medium group-focus-within/select:text-zinc-500 text-gray-500 uppercase tracking-widest flex items-center gap-1">
+              {formatAddressLabel('country')}{' '}
+              <span className="text-primary-400 font-medium">*</span>
             </label>
             <div className="relative group/select">
               <select
@@ -351,7 +352,7 @@ export function CommonAddressForm<T extends FieldValues>({
                   'w-full bg-white border p-2.5 rounded-none focus:outline-none transition-all text-sm font-medium appearance-none',
                   get(errors, fieldNames.country)
                     ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-400'
-                    : 'border-zinc-200 focus:border-primary-400 focus:ring-1 focus:ring-primary-400/10',
+                    : 'border-zinc-200 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200',
                 )}
               >
                 <option value="GB">United Kingdom (UK)</option>
@@ -360,7 +361,7 @@ export function CommonAddressForm<T extends FieldValues>({
               </select>
               <ChevronDown
                 size={14}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none transition-colors group-focus-within/select:text-primary-400"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none transition-colors group-focus-within/select:text-zinc-500"
               />
             </div>
             {get(errors, fieldNames.country) && (
@@ -399,13 +400,13 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.note && (
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest ">
+            <label className="text-xs font-medium text-gray-500 uppercase tracking-widest ">
               {formatAddressLabel('note')}
             </label>
             <textarea
               {...register(fieldNames.note)}
               rows={3}
-              className="w-full bg-white border border-zinc-200 p-2.5 rounded-none focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400/10 transition-all text-sm font-medium placeholder:text-zinc-300 resize-none"
+              className="w-full bg-white border border-zinc-200 p-2.5 rounded-none focus:outline-none focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200 transition-all text-sm font-normal text-zinc-400 placeholder:text-zinc-400 resize-none"
               placeholder="Notes about your delivery"
             />
           </div>

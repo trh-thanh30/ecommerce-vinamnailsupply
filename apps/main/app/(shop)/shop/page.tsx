@@ -14,7 +14,7 @@ export const metadata: Metadata = buildSeoMetadata({
 export default function ShopPage() {
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-semibold uppercase tracking-widest text-zinc-900">
+      <h1 className="text-3xl font-medium uppercase tracking-widest text-zinc-900">
         Shop Professional Nail Products
       </h1>
       <p className="mt-4 max-w-2xl text-sm leading-6 text-zinc-600">
@@ -24,13 +24,13 @@ export default function ShopPage() {
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/product-category"
-          className="rounded-md bg-primary-500 px-5 py-3 text-sm font-semibold uppercase tracking-widest text-white"
+          className="rounded-md bg-primary-500 px-5 py-3 text-sm font-medium uppercase tracking-widest text-white"
         >
           Browse Categories
         </Link>
         <Link
           href="/new-product"
-          className="rounded-md border px-5 py-3 text-sm font-semibold uppercase tracking-widest text-zinc-900"
+          className="rounded-md border px-5 py-3 text-sm font-medium uppercase tracking-widest text-zinc-900"
         >
           New Products
         </Link>

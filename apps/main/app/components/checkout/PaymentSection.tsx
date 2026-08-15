@@ -33,7 +33,7 @@ function StripePaymentField() {
   if (!stripe) {
     return (
       <div className="p-6 bg-amber-50 border border-amber-200 animate-in fade-in slide-in-from-top-2 duration-500 space-y-2">
-        <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest">
+        <p className="text-[10px] font-medium text-amber-700 uppercase tracking-widest">
           Payment Configuration Required
         </p>
         <p className="text-xs text-amber-600 font-medium leading-relaxed">
@@ -90,7 +90,7 @@ export default function PaymentSection({
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
       <div className="flex items-center gap-4 mb-2">
-        <h3 className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl">
+        <h3 className="text-base font-medium text-primary-400 uppercase tracking-[0.2em] lg:text-2xl">
           Payment Methods
         </h3>
         <div className="h-px grow bg-zinc-100" />
@@ -99,7 +99,7 @@ export default function PaymentSection({
       <div className="space-y-4">
         {PAYMENT_DISABLED ? (
           <div className="border border-amber-200 bg-amber-50 px-5 py-4">
-            <p className="text-xs font-semibold uppercase tracking-widest text-amber-900">
+            <p className="text-xs font-medium uppercase tracking-widest text-amber-900">
               Payments are currently disabled.
             </p>
             <p className="mt-2 text-sm text-amber-800">Please contact support to place an order.</p>
@@ -145,7 +145,7 @@ export default function PaymentSection({
       )}
 
       <div className="p-6 bg-zinc-50/50 rounded-none border border-zinc-100 border-dashed space-y-4">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest text-center leading-relaxed">
+        <p className="text-xs font-medium text-gray-500 uppercase tracking-widest text-center leading-relaxed">
           Your personal data will be used to process your order, support your experience throughout
           this website.
         </p>
@@ -163,7 +163,7 @@ export default function PaymentSection({
               <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <span className="text-xs font-semibold text-gray-500 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
+          <span className="text-xs font-medium text-gray-500 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
             Subscribe to our newsletter
           </span>
         </label>

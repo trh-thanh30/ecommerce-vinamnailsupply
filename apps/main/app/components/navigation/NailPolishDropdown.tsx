@@ -76,7 +76,7 @@ export default function NailPolishDropdown({ showIcon }: NailPolishDropdownProps
             <div className="flex-1 p-8 grid grid-cols-2 gap-8 border-r border-zinc-800">
               {/* FINISH Column */}
               <div className="flex flex-col gap-4">
-                <h3 className="text-zinc-100 font-bold text-xs tracking-[0.2em] border-b border-zinc-800 pb-2 uppercase">
+                <h3 className="text-zinc-100 font-medium text-xs tracking-[0.2em] border-b border-zinc-800 pb-2 uppercase">
                   Finish
                 </h3>
                 <ul className="flex flex-col gap-2.5">
@@ -95,7 +95,7 @@ export default function NailPolishDropdown({ showIcon }: NailPolishDropdownProps
 
               {/* COLOR Column */}
               <div className="flex flex-col gap-4">
-                <h3 className="text-zinc-100 font-bold text-xs tracking-[0.2em] border-b border-zinc-800 pb-2 uppercase">
+                <h3 className="text-zinc-100 font-medium text-xs tracking-[0.2em] border-b border-zinc-800 pb-2 uppercase">
                   Color
                 </h3>
                 <ul className="flex flex-col gap-2.5">
@@ -115,7 +115,7 @@ export default function NailPolishDropdown({ showIcon }: NailPolishDropdownProps
 
             {/* Featured Sections with Images */}
             <div className="w-[350px] bg-zinc-950 p-8 flex flex-col gap-6">
-              <h3 className="text-zinc-100 font-bold text-xs tracking-[0.2em] border-b border-zinc-800 pb-2 uppercase">
+              <h3 className="text-zinc-100 font-medium text-xs tracking-[0.2em] border-b border-zinc-800 pb-2 uppercase">
                 Featured
               </h3>
               <div className="space-y-6">
@@ -142,7 +142,7 @@ export default function NailPolishDropdown({ showIcon }: NailPolishDropdownProps
 
               <Link
                 href="#"
-                className="mt-2 text-pink-500 hover:text-pink-400 text-xs font-bold uppercase tracking-widest flex items-center gap-1 transition-colors"
+                className="mt-2 text-pink-500 hover:text-pink-400 text-xs font-medium uppercase tracking-widest flex items-center gap-1 transition-colors"
               >
                 View All Collections →
               </Link>

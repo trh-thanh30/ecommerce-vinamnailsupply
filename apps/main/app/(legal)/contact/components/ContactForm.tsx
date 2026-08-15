@@ -37,7 +37,7 @@ export default function ContactForm() {
       {!formSubmitted ? (
         <form onSubmit={handleFormSubmit} className="space-y-5">
           <div>
-            <h2 className="text-xl font-semibold text-zinc-950 uppercase tracking-tight">
+            <h2 className="text-xl font-medium text-zinc-950 uppercase tracking-tight">
               Send Us a Message
             </h2>
             <p className="text-xs text-zinc-500 mt-1 uppercase tracking-wider">
@@ -47,7 +47,7 @@ export default function ContactForm() {
 
           <div className="space-y-4">
             <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+              <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider block">
                 Your Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -65,7 +65,7 @@ export default function ContactForm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+                <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider block">
                   Email Address <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -82,7 +82,7 @@ export default function ContactForm() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+                <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider block">
                   Phone Number (Optional)
                 </label>
                 <input
@@ -99,7 +99,7 @@ export default function ContactForm() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+              <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider block">
                 Subject
               </label>
               <select
@@ -116,7 +116,7 @@ export default function ContactForm() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+              <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider block">
                 Message <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -136,7 +136,7 @@ export default function ContactForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-12 bg-primary-400 text-white text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-primary-500 transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-12 bg-primary-400 text-white text-[11px] font-medium uppercase tracking-[0.2em] hover:bg-primary-500 transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting ? (
               <>
@@ -153,7 +153,7 @@ export default function ContactForm() {
           <div className="w-14 h-14 rounded-full bg-green-50 flex items-center justify-center text-green-500 border border-green-100">
             <CheckCircle className="w-7 h-7" />
           </div>
-          <h3 className="text-sm font-semibold text-zinc-950 uppercase tracking-wider">
+          <h3 className="text-sm font-medium text-zinc-950 uppercase tracking-wider">
             Inquiry Sent Successfully!
           </h3>
           <p className="text-xs text-zinc-600 leading-relaxed max-w-sm">
@@ -163,7 +163,7 @@ export default function ContactForm() {
           <button
             type="button"
             onClick={() => setFormSubmitted(false)}
-            className="mt-4 px-6 py-2.5 bg-zinc-900 text-white text-[10px] font-semibold uppercase tracking-wider hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="mt-4 px-6 py-2.5 bg-zinc-900 text-white text-[10px] font-medium uppercase tracking-wider hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             Send Another Message
           </button>

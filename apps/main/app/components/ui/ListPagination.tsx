@@ -62,7 +62,7 @@ export default function ListPagination({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <p className="text-xs font-semibold uppercase tracking-widest text-primary-400">
+      <p className="text-xs font-medium uppercase tracking-widest text-primary-400">
         Page {currentPage} of {totalPages}
       </p>
       <Pagination>

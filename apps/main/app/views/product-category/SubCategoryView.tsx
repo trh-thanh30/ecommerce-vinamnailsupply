@@ -157,7 +157,7 @@ export default function SubCategoryView() {
         message="The category you are looking for does not exist or has been removed."
         actionHref={`/product-category/${slug}`}
         actionLabel="Return to Parent Category"
-        className="px-8 py-3 bg-primary-400 text-white font-semibold uppercase tracking-widest hover:bg-primary-500/90"
+        className="px-8 py-3 bg-primary-400 text-white font-medium uppercase tracking-widest hover:bg-primary-500/90"
       />
     );
   }
@@ -189,23 +189,23 @@ export default function SubCategoryView() {
           <nav className="hidden md:flex items-center justify-center gap-1.5 mb-4">
             <Link
               href="/"
-              className="py-1 px-3 bg-white/70 backdrop-blur-md border border-white/80 text-gray-500 font-semibold text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm hover:bg-white transition-colors"
+              className="py-1 px-3 bg-white/70 backdrop-blur-md border border-white/80 text-gray-500 font-medium text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm hover:bg-white transition-colors"
             >
               Home
             </Link>
             <ChevronRight size={10} className="text-gray-400" />
             <Link
               href={`/product-category/${slug}`}
-              className="py-1 px-3 bg-white/70 backdrop-blur-md border border-white/80 text-gray-500 font-semibold text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm hover:bg-white transition-colors"
+              className="py-1 px-3 bg-white/70 backdrop-blur-md border border-white/80 text-gray-500 font-medium text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm hover:bg-white transition-colors"
             >
               {categoryTitle}
             </Link>
             <ChevronRight size={10} className="text-gray-400" />
-            <span className="py-1 px-3 bg-white/90 backdrop-blur-md border border-white/80 text-primary-500 font-semibold text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm">
+            <span className="py-1 px-3 bg-white/90 backdrop-blur-md border border-white/80 text-primary-500 font-medium text-[10px] uppercase tracking-[0.25em] rounded-full shadow-sm">
               {subCategoryTitle}
             </span>
           </nav>
-          <h1 className="text-2xl md:text-3xl lg:text-5xl font-semibold text-primary-500/80 uppercase tracking-tighter drop-shadow-sm">
+          <h1 className="text-2xl md:text-3xl lg:text-5xl font-medium text-primary-500/80 uppercase tracking-tighter drop-shadow-sm">
             {subCategoryTitle}
           </h1>
         </div>

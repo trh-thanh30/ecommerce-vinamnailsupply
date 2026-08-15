@@ -478,7 +478,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       type="submit"
       form="checkout-form"
       disabled={isPlaceOrderDisabled}
-      className={`w-full bg-primary-400 text-white py-4 lg:py-5 rounded-none font-semibold text-sm sm:text-base lg:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:lg:translate-y-2 active:lg:scale-[0.98] uppercase tracking-[0.12em] sm:tracking-[0.18em] lg:tracking-[0.2em] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] lg:shadow-xl hover:lg:shadow-primary-500/20 ${className}`}
+      className={`w-full bg-primary-400 text-white py-4 lg:py-5 rounded-none font-medium text-sm sm:text-base lg:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:lg:translate-y-2 active:lg:scale-[0.98] uppercase tracking-[0.12em] sm:tracking-[0.18em] lg:tracking-[0.2em] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] lg:shadow-xl hover:lg:shadow-primary-500/20 ${className}`}
     >
       {isSubmitting ? (
         <div className="flex items-center justify-center w-full gap-3">
@@ -491,7 +491,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             Place Order
           </span>
           <div className="hidden h-px bg-white/20 transition-all duration-500 lg:block lg:w-12 lg:group-hover:w-16" />
-          <span className="relative z-10 shrink-0 font-black text-lg sm:text-xl lg:text-2xl group-hover:scale-110 transition-transform duration-500">
+          <span className="relative z-10 shrink-0 font-medium text-lg sm:text-xl lg:text-2xl group-hover:scale-110 transition-transform duration-500">
             £{orderTotal.toFixed(2)}
           </span>
         </>
@@ -512,7 +512,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
         >
           {!user && (
             <div className="border border-amber-200 bg-amber-50/70 px-6 py-5 text-sm">
-              <p className="font-semibold uppercase tracking-[0.16em] text-amber-900">
+              <p className="font-medium uppercase tracking-[0.16em] text-amber-900">
                 Checkout as Guest
               </p>
               <p className="mt-2 text-amber-800">
@@ -524,7 +524,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                 <button
                   type="button"
                   onClick={() => setShowAuthModal(true)}
-                  className="font-semibold underline underline-offset-4 cursor-pointer"
+                  className="font-medium underline underline-offset-4 cursor-pointer"
                 >
                   Sign in
                 </button>
@@ -593,7 +593,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                       />
                       <button
                         type="button"
-                        className="h-10 border border-primary-400 px-4 text-xs font-semibold uppercase tracking-widest text-primary-400 transition-colors hover:bg-primary-400 hover:text-white shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="h-10 border border-primary-400 px-4 text-xs font-medium uppercase tracking-widest text-primary-400 transition-colors hover:bg-primary-400 hover:text-white shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                         onClick={handleUseAllLoyaltyPoints}
                         disabled={!canUseLoyalty || loyaltyLimit.maxPercent === 0}
                       >
@@ -602,7 +602,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                       {loyaltyPointsInput && (
                         <button
                           type="button"
-                          className="h-10 px-3 text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-zinc-700 shrink-0"
+                          className="h-10 px-3 text-xs font-medium uppercase tracking-widest text-zinc-400 hover:text-zinc-700 shrink-0"
                           onClick={handleClearLoyaltyPoints}
                         >
                           Clear
@@ -614,7 +614,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                   {loyaltyLimit.isCappedByStoreLimit &&
                     loyaltyPoints === loyaltyLimit.maxPointsNeeded && (
                       <div className="rounded-lg border border-primary-100 bg-primary-50/10 p-3 text-xs text-zinc-600 space-y-1">
-                        <p className="font-semibold text-primary-600 flex items-center gap-1.5">
+                        <p className="font-medium text-primary-600 flex items-center gap-1.5">
                           ✨ Maximum useful points applied
                         </p>
                         <p className="leading-relaxed text-zinc-500">
@@ -673,7 +673,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
 
           <div className="bg-white py-4 px-6 md:p-8 border border-zinc-100 shadow-sm space-y-4">
             <div>
-              <p className="text-base font-semibold text-primary-400 uppercase tracking-[0.2em] lg:text-2xl text-center">
+              <p className="text-base font-medium text-primary-400 uppercase tracking-[0.2em] lg:text-2xl text-center">
                 Confirm Order
               </p>
               <p className="mt-2 text-sm text-gray-500">
@@ -722,7 +722,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             <div className="absolute inset-0 border-4 border-zinc-100 rounded-full" />
             <div className="absolute inset-0 border-4 border-primary-500 rounded-full border-t-transparent animate-spin" />
           </div>
-          <h3 className="text-2xl font-semibold tracking-tight text-primary-400 mb-2">
+          <h3 className="text-2xl font-medium tracking-tight text-primary-400 mb-2">
             Processing Your Order
           </h3>
           <p className="text-zinc-500 animate-pulse text-xs">

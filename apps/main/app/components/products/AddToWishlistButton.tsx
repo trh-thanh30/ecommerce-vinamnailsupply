@@ -53,7 +53,7 @@ const AddToWishlistButton = ({
     return (
       <div
         className={cn(
-          'w-full h-11 text-sm font-semibold uppercase tracking-widest  bg-[#fff9f3]  flex items-center justify-center gap-2 rounded-2xl text-zinc-400',
+          'w-full h-11 text-sm font-medium uppercase tracking-widest  bg-[#fff9f3]  flex items-center justify-center gap-2 rounded-2xl text-zinc-400',
           className,
         )}
       >
@@ -73,8 +73,10 @@ const AddToWishlistButton = ({
         }
         title={isFavorite ? 'Remove from wishlist' : 'Add to wishlist'}
         className={cn(
-          'w-9 h-9 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-md shadow-xs  transition-all duration-300 hover:scale-110 active:scale-90 group/heart',
-          isFavorite ? 'text-primary-400' : 'text-zinc-400 hover:text-primary-400',
+          'group/heart flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-xs transition-colors duration-200',
+          isFavorite
+            ? 'text-primary-400'
+            : 'text-zinc-400 hover:border-primary-400 hover:text-primary-400',
           isRefreshing && 'opacity-70 cursor-not-allowed',
           className,
         )}
@@ -87,7 +89,7 @@ const AddToWishlistButton = ({
             fill={isFavorite ? 'currentColor' : 'none'}
             strokeWidth={1.2}
             className={cn(
-              'transition-all duration-300',
+              'transition-[transform,color,fill] duration-200 ease-out group-hover/heart:scale-105 group-active/heart:scale-95',
               isFavorite && 'fill-current',
               !isFavorite && 'group-hover/heart:fill-primary-400',
             )}
@@ -104,7 +106,7 @@ const AddToWishlistButton = ({
         isFavorite ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`
       }
       className={cn(
-        'w-full h-11 transition-all duration-500 text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-2',
+        'w-full h-11 transition-all duration-500 text-[10px] font-medium uppercase tracking-[0.2em] rounded-2xl flex items-center justify-center gap-2',
         isFavorite
           ? 'bg-primary-400  hover:bg-primary-400'
           : 'bg-white   hover:shadow-lg hover:shadow-primary-400',

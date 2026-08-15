@@ -130,7 +130,7 @@ export default function ShoppingCart() {
     <>
       <div className="flex h-full flex-col overflow-hidden border border-gray-50 bg-white p-4 shadow-xs md:p-6 lg:p-8">
         <div className="custom-scrollbar flex-1 overflow-x-hidden overflow-y-auto pr-2 md:pr-4">
-          <div className="sticky top-0 z-20 mb-6 hidden items-center border-b border-primary-50 bg-white px-4 pb-4 text-sm font-semibold uppercase tracking-widest text-primary-400 lg:flex">
+          <div className="sticky top-0 z-20 mb-6 hidden items-center border-b border-primary-50 bg-white px-4 pb-4 text-sm font-medium uppercase tracking-widest text-primary-400 lg:flex">
             <div className="flex min-w-75 flex-1 items-center gap-3">
               <Checkbox
                 checked={isAllSelected}
@@ -156,7 +156,7 @@ export default function ShoppingCart() {
               aria-label="Select all products"
             />
             <span
-              className="cursor-pointer text-xs font-semibold uppercase tracking-widest text-primary-400"
+              className="cursor-pointer text-xs font-medium uppercase tracking-widest text-primary-400"
               onClick={() => handleSelectAll(!isAllSelected)}
             >
               Select All ({items.length})
@@ -207,7 +207,7 @@ export default function ShoppingCart() {
                             <Link
                               href={`/product/${item.slug}`}
                               onClick={(e) => e.stopPropagation()}
-                              className="block truncate text-sm font-semibold uppercase leading-tight text-gray-900 transition-colors hover:text-primary-400"
+                              className="block truncate text-sm font-medium uppercase leading-tight text-gray-900 transition-colors hover:text-primary-400"
                             >
                               {item.name}
                             </Link>
@@ -235,9 +235,9 @@ export default function ShoppingCart() {
                         </p>
                       )}
 
-                      <div className="mt-2 text-xs font-semibold text-gray-500 lg:hidden">
+                      <div className="mt-2 text-xs font-medium text-gray-500 lg:hidden">
                         Price:{' '}
-                        <span className="font-semibold text-gray-900">
+                        <span className="font-medium text-gray-900">
                           £{formatPrice(item.price)}
                         </span>
                       </div>
@@ -257,7 +257,7 @@ export default function ShoppingCart() {
                   </div>
 
                   <div className="hidden w-24 justify-center lg:flex">
-                    <span className="text-sm font-semibold tracking-tight text-gray-900">
+                    <span className="text-sm font-medium tracking-tight text-gray-900">
                       £{formatPrice(item.price)}
                     </span>
                   </div>
@@ -417,7 +417,7 @@ function QuantityControl({
         onChange={(e) => updateQuantity(itemId, Number(e.target.value) || 1)}
         onClick={(e) => e.stopPropagation()}
         aria-label={`Quantity for ${itemName}`}
-        className="h-full w-10 appearance-none border-none bg-transparent text-center text-xs font-semibold text-zinc-900 outline-none focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-full w-10 appearance-none border-none bg-transparent text-center text-xs font-medium text-zinc-900 outline-none focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button
         onClick={() => updateQuantity(itemId, quantity + 1)}
@@ -435,10 +435,10 @@ function QuantityControl({
 function LineTotal({ item }: { item: CartItem }) {
   return (
     <div className="text-right lg:text-center">
-      <div className="mb-0.5 text-xs font-semibold uppercase tracking-widest text-zinc-400 lg:hidden">
+      <div className="mb-0.5 text-xs font-medium uppercase tracking-widest text-zinc-400 lg:hidden">
         Subtotal
       </div>
-      <div className="text-sm font-semibold text-gray-900">
+      <div className="text-sm font-medium text-gray-900">
         {item.line_discount_amount > 0 && (
           <span className="mr-2 text-xs font-medium text-zinc-400 line-through">
             £{item.line_subtotal.toFixed(2)}

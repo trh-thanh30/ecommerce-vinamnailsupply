@@ -27,7 +27,7 @@ function NavLink({
     <Link
       href={href}
       className={cn(
-        'relative flex items-center gap-1.5 py-2 text-sm font-semibold tracking-widest transition-all duration-300 group whitespace-nowrap uppercase',
+        'relative flex items-center gap-1.5 py-2 text-sm font-medium tracking-widest transition-all duration-300 group whitespace-nowrap uppercase',
         isActive ? 'text-primary-400' : 'text-gray-900/70 hover:text-primary-400',
       )}
     >
@@ -162,7 +162,7 @@ export default function NavBar({ isScrolled = false }: NavBarProps) {
           isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="custom-scrollbar mx-auto flex w-fit max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
+        <ul className="scrollbar-hide mx-auto flex w-fit max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
           {allLinks.map((link) => (
             <li
               key={link.label}

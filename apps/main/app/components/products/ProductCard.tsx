@@ -114,7 +114,7 @@ export function ProductCardItem({
               event.stopPropagation();
               setIsPreviewOpen(true);
             }}
-            className="absolute bottom-4 left-1/2 z-30 hidden -translate-x-1/2 translate-y-4 items-center gap-3 whitespace-nowrap rounded-full bg-white px-10 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-gray-600 opacity-0 shadow-xl transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-primary-400 hover:text-white md:flex md:text-xs"
+            className="absolute bottom-4 left-1/2 z-30 hidden -translate-x-1/2 translate-y-4 items-center gap-3 whitespace-nowrap rounded-full bg-white px-10 py-2.5 text-[10px] font-medium uppercase tracking-widest text-gray-600 opacity-0 shadow-xl transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-primary-400 hover:text-white md:flex md:text-xs"
           >
             <Eye size={14} />
             Quick View
@@ -171,11 +171,11 @@ export function ProductCardItem({
           </Link>
         </div>
         <div className="p-3 flex flex-col grow text-center">
-          <span className="mb-1 block h-4 truncate text-[10px] font-bold uppercase tracking-widest text-primary-400 transition-colors duration-300">
+          <span className="mb-1 block h-4 truncate text-[10px] font-medium uppercase tracking-widest text-primary-400 transition-colors duration-300">
             {category_name}
           </span>
           <Link href={link} className="block mb-1">
-            <h3 className="line-clamp-2 h-8 overflow-hidden text-xs font-bold uppercase leading-4 tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-500">
+            <h3 className="line-clamp-2 h-8 overflow-hidden text-xs font-medium uppercase leading-4 tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-500">
               {name}
             </h3>
           </Link>
@@ -183,15 +183,15 @@ export function ProductCardItem({
           <div className="mt-auto">
             <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
               {isVariantPrice && (
-                <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                <span className="shrink-0 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
                   From
                 </span>
               )}
-              <span className="min-w-0 truncate text-xl font-black leading-none text-zinc-900">
+              <span className="min-w-0 truncate text-xl font-medium leading-none text-zinc-900">
                 £{formatPrice(priceNow)}
               </span>
               {showVatLabel && (
-                <span className="shrink-0 text-[9px] font-bold uppercase text-zinc-400">
+                <span className="shrink-0 text-[9px] font-medium uppercase text-zinc-400">
                   inc. VAT
                 </span>
               )}
@@ -208,7 +208,7 @@ export function ProductCardItem({
               product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="solid"
               disabled={isOutOfStock}
-              className="md:hidden w-full h-11 text-[11px] font-bold"
+              className="md:hidden w-full h-11 text-[11px] font-medium"
             />
           </div>
         </div>
@@ -247,7 +247,7 @@ export function ProductCardItem({
                 e.stopPropagation();
                 setIsPreviewOpen(true);
               }}
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white text-gray-600 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-400 cursor-pointer hover:text-white  font-semibold text-[10px] md:text-xs uppercase tracking-widest hidden md:flex items-center gap-3 whitespace-nowrap"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white text-gray-600 px-10 py-2.5 rounded-full shadow-xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 hover:bg-primary-400 cursor-pointer hover:text-white font-medium text-[10px] md:text-xs uppercase tracking-widest hidden md:flex items-center gap-3 whitespace-nowrap"
             >
               <Eye size={14} />
               Quick View
@@ -272,11 +272,11 @@ export function ProductCardItem({
         </div>
 
         <div className="p-2 md:p-3 flex flex-col grow relative">
-          <span className="block h-4 truncate text-[10px] font-bold uppercase tracking-wider text-primary-400 transition-colors duration-300 md:text-[11px]">
+          <span className="block h-4 truncate text-[10px] font-medium uppercase tracking-wider text-primary-400 transition-colors duration-300 md:text-[11px]">
             {category_name}
           </span>
           <Link href={link} className="mb-2 block">
-            <h3 className="line-clamp-2 h-10 overflow-hidden text-sm font-semibold uppercase leading-5 tracking-wide text-gray-800 transition-colors duration-300 group-hover:text-primary-400 md:h-12 md:text-base md:leading-6">
+            <h3 className="line-clamp-2 h-10 overflow-hidden text-sm font-medium uppercase leading-5 tracking-wide text-gray-800 transition-colors duration-300 group-hover:text-primary-400 md:h-12 md:text-base md:leading-6">
               {name}
             </h3>
           </Link>
@@ -290,20 +290,20 @@ export function ProductCardItem({
               <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
                 <div className="flex items-baseline justify-center gap-x-3">
                   {hasDiscount && (
-                    <span className="text-xs text-gray-900/30 line-through font-semibold">
+                    <span className="text-xs font-medium text-gray-900/30 line-through">
                       £{formatPrice(originPrice)}
                     </span>
                   )}
-                  <span className="text-xl font-semibold text-gray-900 whitespace-nowrap tracking-tighter leading-none">
+                  <span className="text-xl font-medium text-gray-900 whitespace-nowrap tracking-tighter leading-none">
                     {isVariantPrice && (
-                      <span className="mr-1 text-[10px] font-bold uppercase tracking-widest text-gray-900/30">
+                      <span className="mr-1 text-[10px] font-medium uppercase tracking-widest text-gray-900/30">
                         From
                       </span>
                     )}
                     £{formatPrice(priceNow)}
                   </span>
                   {showVatLabel && (
-                    <span className="text-[10px] font-semibold text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
+                    <span className="text-[10px] font-medium text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
                       inc. VAT
                     </span>
                   )}
@@ -321,7 +321,7 @@ export function ProductCardItem({
                   }}
                   variant="outline"
                   disabled={isOutOfStock}
-                  className="w-full h-10 text-[11px] font-bold shadow-sm"
+                  className="w-full h-10 text-[11px] font-medium shadow-sm"
                 />
               </div>
             </div>
@@ -332,20 +332,20 @@ export function ProductCardItem({
             <div className="md:hidden flex flex-col gap-2">
               <div className="flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
                 {originPrice > priceNow && (
-                  <span className="text-[10px] text-gray-900/40 line-through font-bold">
+                  <span className="text-[10px] font-medium text-gray-900/40 line-through">
                     £{formatPrice(originPrice)}
                   </span>
                 )}
-                <span className="inline-flex min-w-0 items-baseline text-lg font-semibold leading-none text-gray-900">
+                <span className="inline-flex min-w-0 items-baseline text-lg font-medium leading-none text-gray-900">
                   {isVariantPrice && (
-                    <span className="mr-1 shrink-0 text-[9px] font-bold uppercase tracking-wider text-gray-900/40">
+                    <span className="mr-1 shrink-0 text-[9px] font-medium uppercase tracking-wider text-gray-900/40">
                       From
                     </span>
                   )}
                   <span className="truncate">£{formatPrice(priceNow)}</span>
                 </span>
                 {showVatLabel && (
-                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-tighter text-gray-900/30">
+                  <span className="shrink-0 text-[10px] font-medium uppercase tracking-tighter text-gray-900/30">
                     inc. VAT
                   </span>
                 )}
@@ -360,7 +360,7 @@ export function ProductCardItem({
                 }}
                 variant="solid"
                 disabled={isOutOfStock}
-                className="w-full h-11 text-[11px] font-bold"
+                className="w-full h-11 text-[11px] font-medium"
               />
             </div>
           </div>

@@ -209,7 +209,7 @@ export default function ProductLightbox({
         className={`flex items-center justify-center p-6 z-10 transition-opacity duration-300 ${scale > 1.2 ? 'opacity-0' : 'opacity-100'}`}
       >
         <div className="bg-white/10 backdrop-blur-xl px-4 py-1.5 rounded-full border border-white/10 shadow-xl">
-          <span className="text-white text-[10px] font-black tracking-[0.3em] uppercase">
+          <span className="text-white text-[10px] font-medium tracking-[0.3em] uppercase">
             {currentIndex + 1} <span className="text-white/40">/</span> {lightboxImages.length}
           </span>
         </div>

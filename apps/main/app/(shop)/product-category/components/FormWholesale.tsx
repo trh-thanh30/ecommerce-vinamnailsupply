@@ -113,7 +113,7 @@ export default function FormWholesale({
           <div className="w-12 h-12 rounded-full bg-primary-50 flex items-center justify-center text-primary-400 border border-primary-100/30">
             <HelpCircle className="w-5 h-5" />
           </div>
-          <DialogTitle className="text-sm font-semibold uppercase tracking-[0.2em] text-primary-400 leading-tight">
+          <DialogTitle className="text-sm font-medium uppercase tracking-[0.2em] text-primary-400 leading-tight">
             Wholesale Pricing
           </DialogTitle>
           <DialogDescription className="text-xs text-primary-400 uppercase tracking-widest font-medium text-center leading-relaxed">
@@ -129,7 +129,7 @@ export default function FormWholesale({
               </p>
             )}
             <div className="space-y-1">
-              <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+              <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider block text-left">
                 Full Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -149,7 +149,7 @@ export default function FormWholesale({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider block text-left">
                   Email Address <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -169,7 +169,7 @@ export default function FormWholesale({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+                <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider block text-left">
                   Phone Number <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -191,7 +191,7 @@ export default function FormWholesale({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+              <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider block text-left">
                 Postcode <span className="text-red-500">*</span>
               </label>
               <input
@@ -211,7 +211,7 @@ export default function FormWholesale({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+              <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider block text-left">
                 Address <span className="text-red-500">*</span>
               </label>
               <input
@@ -231,7 +231,7 @@ export default function FormWholesale({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+              <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider block text-left">
                 Salon / Business Name
               </label>
               <input
@@ -251,7 +251,7 @@ export default function FormWholesale({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider block text-left">
+              <label className="text-[9px] font-medium text-zinc-500 uppercase tracking-wider block text-left">
                 Message / Note
               </label>
               <textarea
@@ -267,7 +267,7 @@ export default function FormWholesale({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 bg-primary-400 text-white text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-primary-500 transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full h-11 bg-primary-400 text-white text-[11px] font-medium uppercase tracking-[0.2em] hover:bg-primary-500 transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (
                 <>
@@ -284,7 +284,7 @@ export default function FormWholesale({
             <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center text-green-500 border border-green-100">
               <CheckCircle className="w-5 h-5" />
             </div>
-            <p className="text-xs font-semibold text-zinc-950 uppercase tracking-wider">
+            <p className="text-xs font-medium text-zinc-950 uppercase tracking-wider">
               Request Submitted!
             </p>
             <p className="text-[11px] text-zinc-600 leading-relaxed max-w-xs">
@@ -295,7 +295,7 @@ export default function FormWholesale({
         )}
 
         <div className="flex flex-col items-center gap-2 border-t border-zinc-100 pt-4 mt-2">
-          <span className="text-[9px] font-semibold text-primary-400 uppercase tracking-[0.18em]">
+          <span className="text-[9px] font-medium text-primary-400 uppercase tracking-[0.18em]">
             Or Contact Admin Directly
           </span>
           <div className="flex items-center gap-4">
@@ -330,7 +330,7 @@ export default function FormWholesale({
           <button
             type="button"
             onClick={() => setShowWholesaleModal(false)}
-            className="w-full h-11 bg-zinc-100 text-zinc-600 text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-zinc-200 transition-colors active:scale-[0.98] cursor-pointer"
+            className="w-full h-11 bg-zinc-100 text-zinc-600 text-[11px] font-medium uppercase tracking-[0.2em] hover:bg-zinc-200 transition-colors active:scale-[0.98] cursor-pointer"
           >
             Close
           </button>

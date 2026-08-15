@@ -49,7 +49,7 @@ export function ReturnAddressDetails() {
 
   return (
     <div className="mt-4 rounded-lg border border-zinc-200 p-5">
-      <p className="font-semibold text-zinc-950">Return address</p>
+      <p className="font-medium text-zinc-950">Return address</p>
       <p>{footerConfig.copyright_name}</p>
       <p>{footerConfig.address}</p>
     </div>
@@ -66,7 +66,7 @@ export function LegalContactDetails({ includeWebsite = false }: LegalContactDeta
 
   return (
     <div className="mt-3 rounded-lg border border-zinc-200 p-5">
-      <p className="font-semibold text-zinc-950">{footerConfig.copyright_name}</p>
+      <p className="font-medium text-zinc-950">{footerConfig.copyright_name}</p>
       <p>Address: {footerConfig.address}</p>
       {includeWebsite ? (
         <p>

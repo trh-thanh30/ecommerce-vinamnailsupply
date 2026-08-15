@@ -78,7 +78,7 @@ export function CalculateShippingDialog({
               <Truck className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base font-bold uppercase tracking-tight text-primary-400">
+              <DialogTitle className="text-base font-medium uppercase tracking-tight text-primary-400">
                 Estimate Shipping
               </DialogTitle>
               <p className="mt-1 text-xs font-medium text-zinc-400">
@@ -92,7 +92,7 @@ export function CalculateShippingDialog({
           <div className="space-y-1.5">
             <Label
               htmlFor="postcode"
-              className="text-xs font-semibold uppercase tracking-widest text-zinc-400"
+              className="text-xs font-medium uppercase tracking-widest text-zinc-400"
             >
               UK Postcode
             </Label>
@@ -125,7 +125,7 @@ export function CalculateShippingDialog({
                   <div className="flex min-w-0 items-center gap-3">
                     <Truck className="h-4 w-4 shrink-0 text-primary-400" />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-zinc-900">
+                      <p className="truncate text-sm font-medium text-zinc-900">
                         {option.carrier.name} - {option.service.name}
                       </p>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
@@ -133,7 +133,7 @@ export function CalculateShippingDialog({
                       </p>
                     </div>
                   </div>
-                  <span className="w-[4.5rem] shrink-0 text-right text-sm font-bold text-primary-400 sm:w-20">
+                  <span className="w-[4.5rem] shrink-0 text-right text-sm font-medium text-primary-400 sm:w-20">
                     {option.total_price === 0 ? 'Free' : `£${option.total_price.toFixed(2)}`}
                   </span>
                 </div>
@@ -151,7 +151,7 @@ export function CalculateShippingDialog({
           <Button
             onClick={handleCalculate}
             disabled={isLoading || selectedCartItems.length === 0}
-            className="h-12 w-full rounded-none bg-primary-400 text-xs font-bold uppercase text-white shadow-md transition-all hover:bg-primary-500 active:scale-[0.98]"
+            className="h-12 w-full rounded-none bg-primary-400 text-xs font-medium uppercase text-white shadow-md transition-all hover:bg-primary-500 active:scale-[0.98]"
           >
             {isLoading ? (
               <>

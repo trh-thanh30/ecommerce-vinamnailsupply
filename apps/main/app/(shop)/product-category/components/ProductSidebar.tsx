@@ -64,7 +64,7 @@ export default function ProductSidebar() {
             placeholder="Search categories..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full py-3 px-4 text-[11px] font-bold text-zinc-900 focus:outline-none placeholder:text-zinc-400 bg-transparent"
+            className="w-full py-3 px-4 text-[11px] font-medium text-zinc-900 focus:outline-none placeholder:text-zinc-400 bg-transparent"
           />
           <button
             type="button"
@@ -76,16 +76,16 @@ export default function ProductSidebar() {
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-[12px] font-black text-zinc-900 uppercase tracking-widest border-b-2 border-zinc-900 pb-2 mb-6">
+          <h3 className="text-[12px] font-medium text-zinc-900 uppercase tracking-widest border-b-2 border-zinc-900 pb-2 mb-6">
             Categories
           </h3>
           <nav className="flex flex-col gap-1">
             {CATEGORIES.map((cat, idx) => (
               <div key={idx} className="group border-b border-zinc-100 last:border-0">
-                <button className="w-full flex items-start justify-between py-3 text-[11px] font-black text-zinc-900 hover:text-pink-600 transition-colors uppercase tracking-widest gap-2">
+                <button className="w-full flex items-start justify-between py-3 text-[11px] font-medium text-zinc-900 hover:text-pink-600 transition-colors uppercase tracking-widest gap-2">
                   <span className="text-left flex-1 leading-tight pt-0.5">{cat.name}</span>
                   <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                    <span className="text-[9px] font-bold text-zinc-400">({cat.count})</span>
+                    <span className="text-[9px] font-medium text-zinc-400">({cat.count})</span>
                     {cat.subcategories.length > 0 ? (
                       <ChevronDown size={11} className="text-zinc-500" />
                     ) : (
@@ -98,7 +98,7 @@ export default function ProductSidebar() {
                     {cat.subcategories.map((sub, sidx) => (
                       <button
                         key={sidx}
-                        className="w-full text-left py-1.5 text-[10px] font-bold text-zinc-800 hover:text-pink-600 uppercase tracking-widest transition-colors flex justify-between items-center"
+                        className="w-full text-left py-1.5 text-[10px] font-medium text-zinc-800 hover:text-pink-600 uppercase tracking-widest transition-colors flex justify-between items-center"
                       >
                         <span>{sub.name}</span>
                         <span className="text-[9px] text-zinc-400 font-medium">({sub.count})</span>
@@ -115,10 +115,10 @@ export default function ProductSidebar() {
       {/* Filter By */}
       <div className="space-y-8 animate-in fade-in slide-in-from-left-4 duration-500">
         <div className="flex items-center justify-between border-b-2 border-zinc-900 pb-2 mb-6">
-          <h3 className="text-[12px] font-black text-zinc-900 uppercase tracking-widest">
+          <h3 className="text-[12px] font-medium text-zinc-900 uppercase tracking-widest">
             Filter By
           </h3>
-          <button className="text-[8px] font-black text-zinc-400 hover:text-zinc-900 uppercase tracking-widest transition-colors underline underline-offset-4 decoration-zinc-200">
+          <button className="text-[8px] font-medium text-zinc-400 hover:text-zinc-900 uppercase tracking-widest transition-colors underline underline-offset-4 decoration-zinc-200">
             Clear All
           </button>
         </div>
@@ -126,13 +126,13 @@ export default function ProductSidebar() {
         <div className="space-y-8">
           {/* Price Range */}
           <div className="space-y-4">
-            <p className="text-[10px] font-black text-zinc-900 uppercase tracking-widest flex items-center gap-2">
+            <p className="text-[10px] font-medium text-zinc-900 uppercase tracking-widest flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-zinc-900"></span> Price Range
             </p>
             <div className="space-y-6">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-zinc-900">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-medium text-zinc-900">
                     £
                   </span>
                   <input
@@ -140,12 +140,12 @@ export default function ProductSidebar() {
                     value={minPrice}
                     onChange={(e) => setMinPrice(Number(e.target.value))}
                     placeholder="Min"
-                    className="w-full pl-6 pr-2 py-2 border border-zinc-300 text-[10px] font-black text-zinc-900 focus:outline-none focus:border-zinc-900 transition-colors"
+                    className="w-full pl-6 pr-2 py-2 border border-zinc-300 text-[10px] font-medium text-zinc-900 focus:outline-none focus:border-zinc-900 transition-colors"
                   />
                 </div>
-                <span className="text-zinc-400 font-bold">—</span>
+                <span className="text-zinc-400 font-medium">—</span>
                 <div className="relative flex-1">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-zinc-900">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-medium text-zinc-900">
                     £
                   </span>
                   <input
@@ -153,7 +153,7 @@ export default function ProductSidebar() {
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(Number(e.target.value))}
                     placeholder="Max"
-                    className="w-full pl-6 pr-2 py-2 border border-zinc-300 text-[10px] font-black text-zinc-900 focus:outline-none focus:border-zinc-900 transition-colors"
+                    className="w-full pl-6 pr-2 py-2 border border-zinc-300 text-[10px] font-medium text-zinc-900 focus:outline-none focus:border-zinc-900 transition-colors"
                   />
                 </div>
               </div>
@@ -188,7 +188,7 @@ export default function ProductSidebar() {
 
           {/* Brands Filter */}
           <div className="space-y-4">
-            <p className="text-[10px] font-black text-zinc-900 uppercase tracking-widest flex items-center gap-2">
+            <p className="text-[10px] font-medium text-zinc-900 uppercase tracking-widest flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-zinc-900"></span> Brands
             </p>
             <div className="grid grid-cols-1 gap-2.5">
@@ -204,11 +204,11 @@ export default function ProductSidebar() {
                         <Check size={12} strokeWidth={4} />
                       </div>
                     </div>
-                    <span className="text-[10px] font-black text-zinc-900 transition-colors uppercase">
+                    <span className="text-[10px] font-medium text-zinc-900 transition-colors uppercase">
                       {brand}
                     </span>
                   </div>
-                  <span className="text-[9px] font-bold text-zinc-400">24</span>
+                  <span className="text-[9px] font-medium text-zinc-400">24</span>
                 </label>
               ))}
             </div>
@@ -216,7 +216,7 @@ export default function ProductSidebar() {
 
           {/* Colors Filter */}
           <div className="space-y-4">
-            <p className="text-[10px] font-black text-zinc-900 uppercase tracking-widest flex items-center gap-2">
+            <p className="text-[10px] font-medium text-zinc-900 uppercase tracking-widest flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-zinc-900"></span> Popular Colors
             </p>
             <div className="flex flex-wrap gap-2">
@@ -257,7 +257,7 @@ export default function ProductSidebar() {
                 key={item.id}
                 className="flex items-center justify-between group cursor-pointer"
               >
-                <span className="text-[10px] font-black text-zinc-900 transition-colors uppercase tracking-tight">
+                <span className="text-[10px] font-medium text-zinc-900 transition-colors uppercase tracking-tight">
                   {item.label}
                 </span>
                 <div className="relative inline-flex items-center cursor-pointer">
@@ -269,7 +269,7 @@ export default function ProductSidebar() {
           </div>
 
           {/* Apply Button */}
-          <button className="w-full bg-zinc-900 text-white py-4 text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all duration-300 active:scale-[0.98] shadow-lg shadow-zinc-200">
+          <button className="w-full bg-zinc-900 text-white py-4 text-[10px] font-medium uppercase tracking-widest hover:bg-black transition-all duration-300 active:scale-[0.98] shadow-lg shadow-zinc-200">
             Apply Filter
           </button>
         </div>
@@ -277,7 +277,7 @@ export default function ProductSidebar() {
 
       {/* Recently Viewed */}
       <div className="space-y-6">
-        <h3 className="text-[12px] font-black text-zinc-900 uppercase tracking-widest border-b-2 border-zinc-900 pb-2 mb-6">
+        <h3 className="text-[12px] font-medium text-zinc-900 uppercase tracking-widest border-b-2 border-zinc-900 pb-2 mb-6">
           Recently Viewed
         </h3>
         <div className="space-y-4">
@@ -293,10 +293,10 @@ export default function ProductSidebar() {
                 />
               </div>
               <div className="flex flex-col justify-center gap-1">
-                <h4 className="text-[9px] font-black text-zinc-800 uppercase tracking-tight leading-tight line-clamp-2 group-hover:text-pink-500 transition-colors">
+                <h4 className="text-[9px] font-medium text-zinc-800 uppercase tracking-tight leading-tight line-clamp-2 group-hover:text-pink-500 transition-colors">
                   {item.name}
                 </h4>
-                <p className="text-[10px] font-black text-pink-500">£{item.price.toFixed(2)}</p>
+                <p className="text-[10px] font-medium text-pink-500">£{item.price.toFixed(2)}</p>
               </div>
             </div>
           ))}

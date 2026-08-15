@@ -21,7 +21,7 @@ export default function AdditionalInfo({ product }: { product: Product }) {
     <section className="space-y-16">
       {/* Table Section */}
       <div className="max-w-4xl">
-        <h3 className="text-[16px] md:text-[18px] font-semibold uppercase tracking-[0.2em] text-primary-500 mb-8">
+        <h3 className="text-[16px] md:text-[18px] font-medium uppercase tracking-[0.2em] text-primary-500 mb-8">
           ADDITIONAL INFORMATION
         </h3>
 
@@ -31,10 +31,10 @@ export default function AdditionalInfo({ product }: { product: Product }) {
               key={idx}
               className={`flex flex-col sm:flex-row sm:items-center px-5 py-4 bg-white ${item.hiddenOnMobile ? 'hidden md:flex' : 'flex'}`}
             >
-              <div className="text-[11px] font-semibold uppercase tracking-widest text-zinc-400 w-full sm:w-48 shrink-0 mb-1 sm:mb-0">
+              <div className="text-[11px] font-medium uppercase tracking-widest text-zinc-400 w-full sm:w-48 shrink-0 mb-1 sm:mb-0">
                 {item.label}
               </div>
-              <div className="text-[13px] font-semibold text-zinc-900 tracking-wide uppercase wrap-break-word">
+              <div className="text-[13px] font-normal text-zinc-900 tracking-wide uppercase wrap-break-word">
                 {item.value}
               </div>
             </div>

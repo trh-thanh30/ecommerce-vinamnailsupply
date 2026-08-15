@@ -55,7 +55,7 @@ export default function QuickFilterDropdown({
       {/* Trigger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all shadow-sm
+        className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium transition-all shadow-sm
           ${
             selectedValue
               ? 'border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800' // Active state
@@ -98,7 +98,7 @@ export default function QuickFilterDropdown({
                 key={option.value}
                 onClick={() => handleSelect(option.value)}
                 className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors group
-                  ${selectedValue === option.value ? 'bg-zinc-50 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}
+                  ${selectedValue === option.value ? 'bg-zinc-50 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}
                 `}
               >
                 {isColorMode && option.colorHex ? (

@@ -113,7 +113,7 @@ export function ForgotPasswordView() {
               Back to Sign In
             </Link>
           </div>
-          <CardTitle className="text-2xl font-bold text-center text-zinc-800">
+          <CardTitle className="text-2xl font-medium text-center text-zinc-800">
             {step === 'request' ? 'Forgot Password ?' : 'Set New Password'}
           </CardTitle>
           <CardDescription className="text-center text-zinc-500">
@@ -192,7 +192,7 @@ export function ForgotPasswordView() {
                       resetForm.setValue('code', '');
                     }
                   }}
-                  className={`text-center font-bold tracking-widest ${resetForm.formState.errors.code ? 'border-red-500' : ''}`}
+                  className={`text-center font-medium tracking-widest ${resetForm.formState.errors.code ? 'border-red-500' : ''}`}
                 />
                 {resetForm.formState.errors.code && (
                   <p className="text-xs text-red-500">{resetForm.formState.errors.code.message}</p>
@@ -255,7 +255,7 @@ export function ForgotPasswordView() {
                 Didn&apos;t receive a code?{' '}
                 <button
                   type="button"
-                  className="font-semibold text-primary-400 hover:text-primary-500 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="font-medium text-primary-400 hover:text-primary-500 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={handleResendCode}
                   disabled={isForgotPasswordLoading || isCounting}
                 >

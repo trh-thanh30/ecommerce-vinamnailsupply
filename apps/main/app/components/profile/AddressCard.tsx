@@ -32,7 +32,7 @@ export function AddressCard({
     >
       {/* Default Badge */}
       {address.is_default && (
-        <div className="absolute -top-3 left-4 bg-primary-400 text-white px-3 py-1 text-xs font-semibold uppercase tracking-widest flex items-center gap-1.5">
+        <div className="absolute -top-3 left-4 bg-primary-400 text-white px-3 py-1 text-xs font-medium uppercase tracking-widest flex items-center gap-1.5">
           <CheckCircle2 size={10} strokeWidth={3} />
           Default
         </div>
@@ -41,7 +41,7 @@ export function AddressCard({
       {/* Header / Receiver Name */}
       <div className="mb-4">
         <div className="flex items-center justify-between gap-4">
-          <h3 className="text-sm font-semibold uppercase tracking-widest text-primary-400 line-clamp-1">
+          <h3 className="text-sm font-medium uppercase tracking-widest text-primary-400 line-clamp-1">
             {address.receiver_name || `${address.first_name} ${address.last_name}`}
           </h3>
           <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
@@ -99,7 +99,7 @@ export function AddressCard({
               {address.city}, {address.state && `${address.state}, `}
               {address.postal_code}
             </p>
-            <p className="text-sm font-semibold text-zinc-400 uppercase tracking-tight">
+            <p className="text-sm font-medium text-zinc-400 uppercase tracking-tight">
               {address.country}
             </p>
           </div>
@@ -112,7 +112,7 @@ export function AddressCard({
           <button
             onClick={() => onSetDefault(address.id)}
             disabled={isLoading}
-            className="w-full text-xs font-semibold uppercase tracking-widest text-zinc-400 hover:text-primary-400 transition-colors py-2 text-left flex items-center gap-2 group/btn"
+            className="w-full text-xs font-medium uppercase tracking-widest text-zinc-400 hover:text-primary-400 transition-colors py-2 text-left flex items-center gap-2 group/btn"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-zinc-200 group-hover/btn:bg-gray-900 transition-colors" />
             Set as Default

@@ -30,7 +30,7 @@ export default function MiniCart() {
   if (items.length === 0) {
     return (
       <div className="p-4 text-center">
-        <p className="text-sm text-gray-500">Your basket is empty</p>
+        <p className="text-sm text-gray-500 font-normal">Your basket is empty</p>
       </div>
     );
   }
@@ -81,7 +81,7 @@ export default function MiniCart() {
                       £{formatPrice(item.line_subtotal)}
                     </span>
                   )}
-                  <span className="text-xs font-semibold text-zinc-900">
+                  <span className="text-xs font-medium text-zinc-900">
                     £{formatPrice(item.line_total)}
                   </span>
                 </div>
@@ -98,10 +98,10 @@ export default function MiniCart() {
 
       <div className="border-t border-t-primary-50 bg-white p-3">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-gray-400">
             Total
           </span>
-          <span className="text-base font-semibold text-zinc-900">
+          <span className="text-base font-medium text-zinc-900">
             £{formatPrice(getTotalPrice())}
           </span>
         </div>
@@ -116,13 +116,13 @@ export default function MiniCart() {
         <div className="flex gap-2">
           <Link
             href="/cart"
-            className="flex-1 rounded border border-primary-200 bg-white px-4 py-2 text-center text-xs font-semibold uppercase text-primary-400 transition-all hover:bg-primary-400 hover:text-white"
+            className="flex-1 rounded border border-primary-200 bg-white px-4 py-2 text-center text-xs font-medium uppercase text-primary-400 transition-all hover:bg-primary-400 hover:text-white"
           >
             View Basket
           </Link>
           <button
             onClick={handleCheckout}
-            className="flex-1 cursor-pointer rounded bg-primary-400 px-4 py-2 text-center text-xs font-semibold uppercase text-white transition-all hover:opacity-90"
+            className="flex-1 cursor-pointer rounded bg-primary-400 px-4 py-2 text-center text-xs font-medium uppercase text-white transition-all hover:opacity-90"
           >
             Checkout
           </button>
