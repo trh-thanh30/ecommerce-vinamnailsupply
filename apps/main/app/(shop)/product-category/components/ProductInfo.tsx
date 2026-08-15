@@ -440,7 +440,7 @@ export default function ProductInfo({
             ? 'space-y-4 mt-2'
             : isHorizontal
               ? 'bg-white border-2 border-zinc-900 p-6 md:p-8 space-y-6 mt-4 shadow-[8px_8px_0px_0px_rgba(24,24,27,1)]'
-              : 'bg-white p-0 space-y-5 mt-6'
+              : 'bg-white p-0 space-y-5 md:mt-6 mt-0'
         }
       >
         <div
