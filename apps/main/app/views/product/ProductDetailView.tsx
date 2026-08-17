@@ -7,9 +7,7 @@ import { ChevronRight } from 'lucide-react';
 import ProductGallery from '@/app/(shop)/product-category/components/ProductGallery';
 import ProductInfo from '@/app/(shop)/product-category/components/ProductInfo';
 import AdditionalInfo from '@/app/(shop)/product-category/components/AdditionalInfo';
-import RelatedProducts from '@/app/(shop)/product-category/components/RelatedProducts';
 import StickyAddToBasket from '@/app/(shop)/product-category/components/StickyAddToBasket';
-import ReviewList from '@/app/components/reviews/ReviewList';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import { productApi } from '@/app/api/product.api';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
@@ -17,6 +15,7 @@ import { getProductCardPricing } from '@/app/utils/product-pricing';
 import type { Product } from '@repo/shared';
 
 import ProductDetailSkeleton from './components/ProductDetailSkeleton';
+import { DeferredRelatedProducts, DeferredReviewList } from './components/DeferredProductSections';
 
 type ProductDetailViewProps = {
   initialProduct?: Product;
@@ -122,10 +121,10 @@ export default function ProductDetailView({ initialProduct }: ProductDetailViewP
       </div>
 
       {/* Review Section */}
-      <ReviewList product={product} />
+      <DeferredReviewList product={product} />
 
       {/* Related Products */}
-      <RelatedProducts />
+      <DeferredRelatedProducts />
 
       {/* Sticky Add to Cart Bar */}
       <StickyAddToBasket
