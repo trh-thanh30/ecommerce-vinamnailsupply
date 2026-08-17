@@ -2,9 +2,12 @@
 
 import { cn } from '@/lib/utils';
 import Link, { useLinkStatus } from 'next/link';
-import type { ComponentProps } from 'react';
+import { useRouter } from 'next/navigation';
+import { useRef, type ComponentProps } from 'react';
 
-type ProductLinkProps = ComponentProps<typeof Link>;
+type ProductLinkProps = Omit<ComponentProps<typeof Link>, 'href' | 'prefetch'> & {
+  href: string;
+};
 
 function PendingIndicator() {
   const { pending } = useLinkStatus();
@@ -27,9 +30,44 @@ function PendingIndicator() {
   );
 }
 
-export default function ProductLink({ children, className, ...props }: ProductLinkProps) {
+export default function ProductLink({
+  children,
+  className,
+  href,
+  onFocus,
+  onMouseEnter,
+  onTouchStart,
+  ...props
+}: ProductLinkProps) {
+  const router = useRouter();
+  const hasPrefetched = useRef(false);
+
+  const prefetchOnIntent = () => {
+    if (hasPrefetched.current) return;
+
+    hasPrefetched.current = true;
+    router.prefetch(href);
+  };
+
   return (
-    <Link {...props} className={cn('relative', className)}>
+    <Link
+      {...props}
+      href={href}
+      prefetch={false}
+      className={cn('relative', className)}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (!event.defaultPrevented) prefetchOnIntent();
+      }}
+      onMouseEnter={(event) => {
+        onMouseEnter?.(event);
+        if (!event.defaultPrevented) prefetchOnIntent();
+      }}
+      onTouchStart={(event) => {
+        onTouchStart?.(event);
+        if (!event.defaultPrevented) prefetchOnIntent();
+      }}
+    >
       {children}
       <PendingIndicator />
     </Link>
