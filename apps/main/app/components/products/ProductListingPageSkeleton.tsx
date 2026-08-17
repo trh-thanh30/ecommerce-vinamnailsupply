@@ -9,7 +9,7 @@ export default function ProductListingPageSkeleton({
   showSidebar = false,
 }: ProductListingPageSkeletonProps) {
   return (
-    <main
+    <div
       aria-label="Loading product collection"
       aria-live="polite"
       className="min-h-screen bg-white pb-16"
@@ -68,6 +68,6 @@ export default function ProductListingPageSkeleton({
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

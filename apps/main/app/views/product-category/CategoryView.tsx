@@ -9,6 +9,7 @@ import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFil
 import ListPagination from '@/app/components/ui/ListPagination';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
+import ProductListingPageSkeleton from '@/app/components/products/ProductListingPageSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
@@ -143,7 +144,7 @@ export default function CategoryView({ slug }: { slug: string }) {
   });
 
   if (isCategoryLoading) {
-    return <div className="min-h-screen bg-white" />;
+    return <ProductListingPageSkeleton showSidebar />;
   }
 
   if (isCategoryError) {
