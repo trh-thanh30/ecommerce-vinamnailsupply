@@ -1,6 +1,7 @@
 'use client';
 
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
+import AdminFormPageSkeleton from '@/app/components/loading/AdminFormPageSkeleton';
 import { useBrand, useCreateBrand, useUpdateBrand } from '@/app/features/brands/hooks/use-brands';
 import { brandSchema, type BrandFormData } from '@/app/schema/brand.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -149,11 +150,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
   };
 
   if (isEdit && isFetching) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <AdminFormPageSkeleton />;
   }
 
   return (

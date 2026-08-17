@@ -1,8 +1,8 @@
 'use client';
 
 import { useCustomer } from '@/app/features/customers/hooks/use-customers';
+import AdminFormPageSkeleton from '@/app/components/loading/AdminFormPageSkeleton';
 import { CustomerFormView } from '@/app/views/customers/CustomerFormView';
-import { Loader2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 
 export default function EditCustomerPage() {
@@ -11,11 +11,7 @@ export default function EditCustomerPage() {
   const { data: customer, isLoading } = useCustomer(id);
 
   if (isLoading) {
-    return (
-      <div className="flex h-[400px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <AdminFormPageSkeleton compact />;
   }
 
   if (!customer) {
