@@ -1,41 +1,63 @@
-import * as Sentry from '@sentry/nextjs';
+type SentryModule = typeof import('@sentry/nextjs');
 
-Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN_MAIN,
+let sentry: SentryModule | undefined;
+let initializationPromise: Promise<void> | undefined;
 
-  sendDefaultPii: true,
+function initializeSentry() {
+  if (initializationPromise) return initializationPromise;
 
-  // 100% in dev, 10% in production
-  tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
+  initializationPromise = import('@sentry/nextjs').then((module) => {
+    sentry = module;
 
-  // Session Replay: 10% of all sessions, 100% of sessions with errors
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
+    module.init({
+      dsn: process.env.NEXT_PUBLIC_SENTRY_DSN_MAIN,
+      sendDefaultPii: false,
+      tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
 
-  enableLogs: true,
+      // Replay/rrweb is intentionally excluded from the storefront bundle.
+      replaysSessionSampleRate: 0,
+      replaysOnErrorSampleRate: 0,
 
-  beforeSend(event, hint) {
-    const error = hint.originalException;
-    const message =
-      error instanceof Error
-        ? error.message
-        : typeof error === 'string'
-          ? error
-          : event.exception?.values?.[0]?.value;
+      beforeSend(event, hint) {
+        const error = hint.originalException;
+        const message =
+          error instanceof Error
+            ? error.message
+            : typeof error === 'string'
+              ? error
+              : event.exception?.values?.[0]?.value;
 
-    if (message?.includes("Can't find variable: zaloJSV2")) {
-      return null;
-    }
+        if (message?.includes("Can't find variable: zaloJSV2")) {
+          return null;
+        }
 
-    return event;
-  },
+        return event;
+      },
+    });
+  });
 
-  integrations: [
-    Sentry.replayIntegration(),
-    // Optional: user feedback widget
-    // Sentry.feedbackIntegration({ colorScheme: 'system' }),
-  ],
-});
+  return initializationPromise;
+}
 
-// Hook into App Router navigation transitions
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+function scheduleSentryInitialization() {
+  const initialize = () => void initializeSentry();
+
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(initialize, { timeout: 3000 });
+    return;
+  }
+
+  globalThis.setTimeout(initialize, 2000);
+}
+
+if (document.readyState === 'complete') {
+  scheduleSentryInitialization();
+} else {
+  window.addEventListener('load', scheduleSentryInitialization, { once: true });
+}
+
+export function onRouterTransitionStart(
+  ...args: Parameters<SentryModule['captureRouterTransitionStart']>
+) {
+  sentry?.captureRouterTransitionStart(...args);
+}

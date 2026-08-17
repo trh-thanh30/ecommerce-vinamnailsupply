@@ -3,14 +3,18 @@ import NavigationArrow from '@/app/components/ui/NavigationArrow';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 import useSlider from '@/app/hooks/useSlider';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
-import { DEFAULT_STOREFRONT_HERO_BANNERS } from '@repo/shared';
-import Image from 'next/image';
+import { DEFAULT_STOREFRONT_HERO_BANNERS, type StorefrontSetting } from '@repo/shared';
+import Image, { getImageProps } from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import HeroBannerSkeleton from './HeroBannerSkeleton';
 import useLoadedImages from './useLoadedImages';
 
-export default function HeroSection() {
-  const { data: storefrontSetting, isLoading } = useStorefrontSetting();
+export default function HeroSection({
+  initialStorefrontSetting,
+}: {
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
+  const { data: storefrontSetting, isLoading } = useStorefrontSetting(initialStorefrontSetting);
   const [isCarouselReady, setIsCarouselReady] = useState(false);
   const [isFirstDesktopImageLoaded, setIsFirstDesktopImageLoaded] = useState(false);
   const [isFirstMobileImageLoaded, setIsFirstMobileImageLoaded] = useState(false);
@@ -124,41 +128,67 @@ export default function HeroSection() {
     return null;
   }
 
+  const mobileHeroProps = firstMobileSlide
+    ? getImageProps({
+        src: firstMobileSlide.mobileImage,
+        alt: firstMobileSlide.altText,
+        fill: true,
+        quality: 75,
+        sizes: '100vw',
+        loading: 'eager',
+        fetchPriority: 'high',
+      }).props
+    : null;
+  const desktopHeroProps = firstDesktopSlide
+    ? getImageProps({
+        src: firstDesktopSlide.desktopImage,
+        alt: firstDesktopSlide.altText,
+        fill: true,
+        quality: 75,
+        sizes: '100vw',
+        loading: 'eager',
+        fetchPriority: 'high',
+      }).props
+    : null;
+  const fallbackHeroProps = desktopHeroProps ?? mobileHeroProps;
+  const isInitialMobileReady = !firstMobileSlide || isFirstMobileImageLoaded;
+  const isInitialDesktopReady = !firstDesktopSlide || isFirstDesktopImageLoaded;
+  const showInitialHero = !isCarouselReady || !isInitialMobileReady || !isInitialDesktopReady;
+
   return (
     <section
       className={`relative h-[50vh] w-full overflow-hidden bg-zinc-100 group select-none md:h-[60vh] lg:h-[calc(100vh-150px)] ${
         desktopSlides.length === 0 ? 'md:hidden' : ''
       } ${mobileSlides.length === 0 ? 'hidden md:block' : ''}`}
     >
+      {fallbackHeroProps && showInitialHero && (
+        <picture className="absolute inset-0">
+          {mobileHeroProps?.srcSet && desktopHeroProps && (
+            <source media="(max-width: 767px)" srcSet={mobileHeroProps.srcSet} />
+          )}
+          <img
+            {...fallbackHeroProps}
+            alt={fallbackHeroProps.alt}
+            className="object-cover pointer-events-none"
+            onLoad={() => {
+              setIsFirstMobileImageLoaded(true);
+              setIsFirstDesktopImageLoaded(true);
+            }}
+          />
+          <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20 md:to-black/10" />
+        </picture>
+      )}
+
       {firstMobileSlide && (
         <div className="md:hidden h-full w-full relative">
-          {!canMountMobileCarousel ? (
-            <div className="absolute inset-0">
-              <Image
-                src={firstMobileSlide.mobileImage}
-                alt={firstMobileSlide.altText}
-                fill
-                className={`object-cover pointer-events-none transition-opacity duration-500 ${
-                  isFirstMobileImageLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-                priority
-                fetchPriority="high"
-                quality={75}
-                sizes="100vw"
-                onLoad={() => setIsFirstMobileImageLoaded(true)}
-              />
-              {!isFirstMobileImageLoaded && <HeroBannerSkeleton />}
-              <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20" />
-            </div>
-          ) : (
+          {canMountMobileCarousel && (
             <>
               <div
                 ref={scrollContainerRef}
                 onScroll={handleMobileScroll}
                 className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
               >
-                {mobileSlides.map((slide, index) => {
-                  const isFirstSlide = index === 0;
+                {mobileSlides.map((slide) => {
                   return (
                     <div key={slide.id} className="w-full h-full shrink-0 snap-start relative">
                       <div className="absolute inset-0">
@@ -167,8 +197,7 @@ export default function HeroSection() {
                           alt={slide.altText}
                           fill
                           className="md:hidden object-cover w-full h-full pointer-events-none"
-                          priority={isFirstSlide}
-                          fetchPriority={isFirstSlide ? 'high' : 'auto'}
+                          loading="lazy"
                           quality={75}
                           sizes="100vw"
                         />
@@ -207,25 +236,7 @@ export default function HeroSection() {
               : 'cursor-default'
           }`}
         >
-          {!canMountDesktopCarousel ? (
-            <div className="absolute inset-0 overflow-hidden">
-              <Image
-                src={firstDesktopSlide.desktopImage}
-                alt={firstDesktopSlide.altText}
-                fill
-                className={`object-cover pointer-events-none transition-opacity duration-500 ${
-                  isFirstDesktopImageLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-                priority
-                fetchPriority="high"
-                quality={75}
-                sizes="100vw"
-                onLoad={() => setIsFirstDesktopImageLoaded(true)}
-              />
-              {!isFirstDesktopImageLoaded && <HeroBannerSkeleton />}
-              <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/10" />
-            </div>
-          ) : (
+          {canMountDesktopCarousel && (
             <>
               <div
                 onTransitionEnd={onTransitionEnd}
@@ -239,7 +250,6 @@ export default function HeroSection() {
                 }}
               >
                 {slides.map((slide, index) => {
-                  const isInitialSlide = index === 1;
                   return (
                     <div
                       key={`${slide?.id}-${index}`}
@@ -252,8 +262,7 @@ export default function HeroSection() {
                         className={`object-cover w-full h-full pointer-events-none transition-transform duration-1000 ease-out ${
                           isTransitioning ? 'scale-102' : 'scale-100'
                         }`}
-                        priority={isInitialSlide}
-                        fetchPriority={isInitialSlide ? 'high' : 'auto'}
+                        loading="lazy"
                         quality={75}
                         sizes="100vw"
                         onLoad={() => handleDesktopImageLoad(slide?.desktopImage)}
