@@ -7,7 +7,7 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start",
-    "test": "node --test app/sitemap-pagination.test.mjs",
+    "test": "node --test app/sitemap-pagination.test.mjs app/product-navigation.test.mjs",
     "lint": "eslint --max-warnings 0",
     "check-types": "next typegen && tsc --noEmit"
   },
