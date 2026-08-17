@@ -1,13 +1,17 @@
 'use client';
 
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
-import { DEFAULT_STOREFRONT_MINI_BANNERS } from '@repo/shared';
+import { DEFAULT_STOREFRONT_MINI_BANNERS, type StorefrontSetting } from '@repo/shared';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
-export default function MiniHero() {
-  const { data: storefrontSetting } = useStorefrontSetting();
+export default function MiniHero({
+  initialStorefrontSetting,
+}: {
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
+  const { data: storefrontSetting } = useStorefrontSetting(initialStorefrontSetting);
   const miniHeroes = useMemo(() => {
     const savedMiniBanners = storefrontSetting?.mini_banners ?? [];
     const source = savedMiniBanners.length ? savedMiniBanners : DEFAULT_STOREFRONT_MINI_BANNERS;

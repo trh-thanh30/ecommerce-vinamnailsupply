@@ -1,22 +1,22 @@
 'use client';
 
-import PreviewProduct from '@/app/components/ui/PreviewProduct';
-import SaleBtn from '@/app/components/ui/SaleBtn';
 import FallbackImage, { getImageSrc } from '@/app/components/ui/FallbackImage';
+import SaleBtn from '@/app/components/ui/SaleBtn';
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import AddToBasketButton from './AddToBasketButton';
 import AddToWishlistButton from './AddToWishlistButton';
 import ProductCardMeta from './ProductCardMeta';
+import ProductLink from './ProductLink';
 
-import { formatPrice } from '@/lib/utils';
-import { type Product } from '@repo/shared';
+import { useWishlist } from '@/app/hooks/useWishlist';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
-import { useWishlist } from '@/app/hooks/useWishlist';
+import { formatPrice } from '@/lib/utils';
+import { type Product } from '@repo/shared';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -26,7 +26,10 @@ export interface ProductCardItemProps {
   className?: string;
 }
 
-import ProductInfo from '@/app/(shop)/product-category/components/ProductInfo';
+const PreviewProduct = dynamic(() => import('@/app/components/ui/PreviewProduct'), { ssr: false });
+const ProductInfo = dynamic(() => import('@/app/(shop)/product-category/components/ProductInfo'), {
+  ssr: false,
+});
 
 export function ProductCardItem({
   product,
@@ -83,7 +86,7 @@ export function ProductCardItem({
         )}
       >
         <div className="relative w-full md:w-80 lg:w-96 aspect-square shrink-0 overflow-hidden bg-[#fff9f3] mb-6 md:mb-0 border border-zinc-100 mx-auto md:mx-0">
-          <Link href={link} className="block w-full h-full">
+          <ProductLink href={link} className="block w-full h-full">
             <FallbackImage
               src={img}
               alt={name}
@@ -99,7 +102,7 @@ export function ProductCardItem({
                 onError={handleHoverImageError}
               />
             )}
-          </Link>
+          </ProductLink>
           <div className={wishlistButtonClass}>
             <AddToWishlistButton
               product={{ id, variant_id: variantId, name, price: priceNow, image: img }}
@@ -126,11 +129,13 @@ export function ProductCardItem({
           <ProductInfo product={product} layout="list" />
         </div>
 
-        <PreviewProduct
-          isOpen={isPreviewOpen}
-          onClose={() => setIsPreviewOpen(false)}
-          slug={product.slug}
-        />
+        {isPreviewOpen && (
+          <PreviewProduct
+            isOpen={isPreviewOpen}
+            onClose={() => setIsPreviewOpen(false)}
+            slug={product.slug}
+          />
+        )}
       </div>
     );
   }
@@ -152,7 +157,7 @@ export function ProductCardItem({
         </div>
 
         <div className="relative block overflow-hidden aspect-square bg-zinc-50">
-          <Link href={link} className="block w-full h-full relative group">
+          <ProductLink href={link} className="block w-full h-full group">
             <FallbackImage
               src={img}
               alt={name}
@@ -168,17 +173,17 @@ export function ProductCardItem({
                 onError={handleHoverImageError}
               />
             )}
-          </Link>
+          </ProductLink>
         </div>
         <div className="p-3 flex flex-col grow text-center">
           <span className="mb-1 block h-4 truncate text-[10px] font-medium uppercase tracking-widest text-primary-400 transition-colors duration-300">
             {category_name}
           </span>
-          <Link href={link} className="block mb-1">
+          <ProductLink href={link} className="block mb-1">
             <h3 className="line-clamp-2 h-8 overflow-hidden text-xs font-medium uppercase leading-4 tracking-tight text-zinc-800 transition-colors duration-300 group-hover:text-primary-500">
               {name}
             </h3>
-          </Link>
+          </ProductLink>
           <ProductCardMeta viewCount={product.view_count} soldCount={product.sold_count} compact />
           <div className="mt-auto">
             <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
@@ -222,7 +227,7 @@ export function ProductCardItem({
         {badgeText && <SaleBtn text={badgeText} />}
 
         <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-gray-200 mb-6 md:mb-0 mx-auto">
-          <Link href={link} className="block w-full h-full relative">
+          <ProductLink href={link} className="block w-full h-full">
             <FallbackImage
               src={img}
               alt={name}
@@ -238,7 +243,7 @@ export function ProductCardItem({
                 onError={handleHoverImageError}
               />
             )}
-          </Link>
+          </ProductLink>
 
           {variant !== 'simple' && (
             <button
@@ -275,11 +280,11 @@ export function ProductCardItem({
           <span className="block h-4 truncate text-[10px] font-medium uppercase tracking-wider text-primary-400 transition-colors duration-300 md:text-[11px]">
             {category_name}
           </span>
-          <Link href={link} className="mb-2 block">
+          <ProductLink href={link} className="mb-2 block">
             <h3 className="line-clamp-2 h-10 overflow-hidden text-sm font-medium uppercase leading-5 tracking-wide text-gray-800 transition-colors duration-300 group-hover:text-primary-400 md:h-12 md:text-base md:leading-6">
               {name}
             </h3>
-          </Link>
+          </ProductLink>
           <ProductCardMeta viewCount={product.view_count} soldCount={product.sold_count} />
 
           <div className="mt-auto pt-2">
@@ -367,11 +372,13 @@ export function ProductCardItem({
         </div>
       </div>
 
-      <PreviewProduct
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-        slug={product.slug}
-      />
+      {isPreviewOpen && (
+        <PreviewProduct
+          isOpen={isPreviewOpen}
+          onClose={() => setIsPreviewOpen(false)}
+          slug={product.slug}
+        />
+      )}
     </div>
   );
 }
