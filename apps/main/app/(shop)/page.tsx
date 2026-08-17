@@ -1,6 +1,10 @@
 import { buildSeoMetadata } from '@/app/seo';
+import { getStorefrontSettingServer } from '@/app/lib/storefront-setting.server';
 import HomePage from '@/app/views/home/HomePage';
+import type { StorefrontSetting } from '@repo/shared';
 import { Metadata } from 'next';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildSeoMetadata({
   title: 'Professional Nail Products & Tools',
@@ -11,7 +15,15 @@ export const metadata: Metadata = buildSeoMetadata({
   },
 });
 
-export default function Page() {
+export default async function Page() {
+  let initialStorefrontSetting: StorefrontSetting | undefined;
+
+  try {
+    initialStorefrontSetting = await getStorefrontSettingServer();
+  } catch (error) {
+    console.error('Error loading storefront settings on the server:', error);
+  }
+
   const storeSchema = {
     '@context': 'https://schema.org',
     '@type': 'Store',
@@ -30,7 +42,7 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }}
       />
-      <HomePage />
+      <HomePage initialStorefrontSetting={initialStorefrontSetting} />
     </>
   );
 }

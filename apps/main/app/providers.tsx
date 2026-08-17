@@ -1,14 +1,25 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 'use client';
 import { useAuthStore, User } from '@/app/(shop)/store/useAuthStore';
-import { AuthDialog } from '@/app/components/auth/AuthDialog';
 import ScrollToTopButton from '@/app/components/layout/ScrollToTopButton';
 import { CookieConsent } from '@/app/components/ui/CookieConsent';
 import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import { http, setOnUnauthenticated, Toaster, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
+
+const AuthDialog = dynamic(
+  () => import('@/app/components/auth/AuthDialog').then((module) => module.AuthDialog),
+  { ssr: false },
+);
+
+function LazyAuthDialog() {
+  const showAuthModal = useAuthStore((state) => state.showAuthModal);
+
+  return showAuthModal ? <AuthDialog /> : null;
+}
 
 function AuthInitializer() {
   const setUser = useAuthStore((s) => s.setUser);
@@ -93,7 +104,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TopLoadingBar />
       <AuthInitializer />
-      <AuthDialog />
+      <LazyAuthDialog />
       {children}
       <ScrollToTopButton />
       {!shouldHideCookieConsent && <CookieConsent />}

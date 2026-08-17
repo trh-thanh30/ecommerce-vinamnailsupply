@@ -12,10 +12,15 @@ import MiniHero from '@/app/views/home/components/MiniHero';
 import { ShoppingBag, Sparkles } from 'lucide-react';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
+import type { StorefrontSetting } from '@repo/shared';
 
 // ─── Page ────────────────────────────────────────────────────────────────────
-export default function HomePage() {
-  const { data: storefrontSetting } = useStorefrontSetting();
+export default function HomePage({
+  initialStorefrontSetting,
+}: {
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
+  const { data: storefrontSetting } = useStorefrontSetting(initialStorefrontSetting);
   const bestSellersLimit = storefrontSetting?.home_best_sellers_limit ?? 20;
   const latestProductsLimit = storefrontSetting?.home_latest_products_limit ?? 20;
 
@@ -39,7 +44,7 @@ export default function HomePage() {
       <h1 className="sr-only">Vietnam Nail Supply UK – Professional Nail Products</h1>
 
       {/* 1 ─ Hero banner */}
-      <HeroBanner />
+      <HeroBanner initialStorefrontSetting={initialStorefrontSetting} />
 
       {/* 2 ─ Trust bar */}
       <TrustBar />
@@ -64,7 +69,7 @@ export default function HomePage() {
 
       {/* 5 ─ Campaign promo banners */}
       <div className="mt-8 md:mt-16">
-        <CampaignSection />
+        <CampaignSection initialStorefrontSetting={initialStorefrontSetting} />
       </div>
 
       {/* 6 ─ Latest Products */}
@@ -84,7 +89,7 @@ export default function HomePage() {
 
       {/* 7 ─ Mini hero banners */}
       <div className="pb-20">
-        <MiniHero />
+        <MiniHero initialStorefrontSetting={initialStorefrontSetting} />
       </div>
     </main>
   );

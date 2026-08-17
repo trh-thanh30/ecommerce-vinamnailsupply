@@ -1,10 +1,10 @@
 'use client';
 
-import PreviewProduct from '@/app/components/ui/PreviewProduct';
-import SaleBtn from '@/app/components/ui/SaleBtn';
 import FallbackImage, { getImageSrc } from '@/app/components/ui/FallbackImage';
+import SaleBtn from '@/app/components/ui/SaleBtn';
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -12,11 +12,11 @@ import AddToBasketButton from './AddToBasketButton';
 import AddToWishlistButton from './AddToWishlistButton';
 import ProductCardMeta from './ProductCardMeta';
 
-import { formatPrice } from '@/lib/utils';
-import { type Product } from '@repo/shared';
+import { useWishlist } from '@/app/hooks/useWishlist';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
-import { useWishlist } from '@/app/hooks/useWishlist';
+import { formatPrice } from '@/lib/utils';
+import { type Product } from '@repo/shared';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -26,7 +26,10 @@ export interface ProductCardItemProps {
   className?: string;
 }
 
-import ProductInfo from '@/app/(shop)/product-category/components/ProductInfo';
+const PreviewProduct = dynamic(() => import('@/app/components/ui/PreviewProduct'), { ssr: false });
+const ProductInfo = dynamic(() => import('@/app/(shop)/product-category/components/ProductInfo'), {
+  ssr: false,
+});
 
 export function ProductCardItem({
   product,
@@ -126,11 +129,13 @@ export function ProductCardItem({
           <ProductInfo product={product} layout="list" />
         </div>
 
-        <PreviewProduct
-          isOpen={isPreviewOpen}
-          onClose={() => setIsPreviewOpen(false)}
-          slug={product.slug}
-        />
+        {isPreviewOpen && (
+          <PreviewProduct
+            isOpen={isPreviewOpen}
+            onClose={() => setIsPreviewOpen(false)}
+            slug={product.slug}
+          />
+        )}
       </div>
     );
   }
@@ -367,11 +372,13 @@ export function ProductCardItem({
         </div>
       </div>
 
-      <PreviewProduct
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-        slug={product.slug}
-      />
+      {isPreviewOpen && (
+        <PreviewProduct
+          isOpen={isPreviewOpen}
+          onClose={() => setIsPreviewOpen(false)}
+          slug={product.slug}
+        />
+      )}
     </div>
   );
 }

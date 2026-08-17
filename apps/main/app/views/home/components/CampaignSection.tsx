@@ -4,10 +4,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
-import { DEFAULT_STOREFRONT_CAMPAIGN_BANNERS } from '@repo/shared';
+import { DEFAULT_STOREFRONT_CAMPAIGN_BANNERS, type StorefrontSetting } from '@repo/shared';
 
-export default function CampaignSection() {
-  const { data: storefrontSetting } = useStorefrontSetting();
+export default function CampaignSection({
+  initialStorefrontSetting,
+}: {
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
+  const { data: storefrontSetting } = useStorefrontSetting(initialStorefrontSetting);
   const campaigns = useMemo(() => {
     const savedCampaigns = storefrontSetting?.campaign_banners ?? [];
     const source = savedCampaigns.length ? savedCampaigns : DEFAULT_STOREFRONT_CAMPAIGN_BANNERS;
@@ -34,6 +38,7 @@ export default function CampaignSection() {
                   src={campaign.image_url}
                   alt={campaign.alt_text || 'Campaign image'}
                   fill
+                  sizes="(max-width: 767px) 100vw, 50vw"
                   className="object-cover transition-transform duration-700 ease-in-out group-hover:scale-105"
                 />
               </div>
