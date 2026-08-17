@@ -2,6 +2,7 @@
 
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
+import ProductListingPageSkeleton from '@/app/components/products/ProductListingPageSkeleton';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
@@ -147,7 +148,7 @@ export default function SubCategoryView() {
   const subCategoryTitle = currentCategory?.name || subslug.replace(/-/g, ' ');
 
   if (isCategoryLoading) {
-    return <div className="min-h-screen bg-white" />;
+    return <ProductListingPageSkeleton showSidebar />;
   }
 
   if (isCategoryError) {

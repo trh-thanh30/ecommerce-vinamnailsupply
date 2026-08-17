@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
+import ProductListingPageSkeleton from '@/app/components/products/ProductListingPageSkeleton';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import EmptyState from '@/app/components/ui/EmptyState';
 import ListPagination from '@/app/components/ui/ListPagination';
@@ -122,7 +123,7 @@ export default function BrandView({ slug }: { slug: string }) {
   });
 
   if (isBrandLoading) {
-    return <div className="min-h-screen bg-white" />;
+    return <ProductListingPageSkeleton />;
   }
 
   if (isBrandError) {
