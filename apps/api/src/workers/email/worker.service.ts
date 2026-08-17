@@ -8,6 +8,7 @@ import * as path from 'path';
 import { z } from 'zod';
 
 import EmailConfig from 'config/email.config';
+import { PrismaService } from 'app/database/prisma/prisma.service';
 
 const emailSchema = z.string().email();
 
@@ -25,6 +26,7 @@ export class WorkerEmailService implements OnModuleInit {
   constructor(
     @Inject(EmailConfig.KEY)
     private readonly emailConfig: ConfigType<typeof EmailConfig>,
+    private readonly prisma: PrismaService,
   ) {
     this.transporter = nodemailer.createTransport({
       host: this.emailConfig.host,
@@ -181,10 +183,12 @@ export class WorkerEmailService implements OnModuleInit {
 
     try {
       const template = this.getCompiledTemplate(templateName);
+      const contactEmail = await this.resolveContactEmail();
       const renderContext = {
         year: new Date().getFullYear(),
         to,
         ...context,
+        contactEmail,
       };
       const html = await this.renderTemplate(template, renderContext);
 
@@ -199,6 +203,36 @@ export class WorkerEmailService implements OnModuleInit {
       );
       throw error;
     }
+  }
+
+  private async resolveContactEmail(): Promise<string> {
+    try {
+      const setting = await this.prisma.storefrontSetting.findUnique({
+        where: { id: 'default' },
+        select: { footer_config: true },
+      });
+      const footerConfig = setting?.footer_config;
+
+      if (
+        footerConfig &&
+        typeof footerConfig === 'object' &&
+        !Array.isArray(footerConfig) &&
+        'email' in footerConfig
+      ) {
+        const parsedEmail = emailSchema.safeParse(footerConfig.email);
+        if (parsedEmail.success) {
+          return parsedEmail.data;
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Cannot resolve storefront contact email: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+
+    return this.emailConfig.user;
   }
 
   async sendVerificationEmail(

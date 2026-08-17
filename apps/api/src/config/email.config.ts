@@ -3,6 +3,10 @@ import { registerAs } from '@nestjs/config';
 export default registerAs('email', () => {
   const smtpUser = process.env.SMTP_USER || '';
   const appName = process.env.APP_NAME || 'Ecommerce API';
+  const adminUrl = (process.env.ADMIN_URL || 'http://localhost:3002').replace(
+    /\/$/,
+    '',
+  );
 
   // Manual expansion for variables like ${VAR} which might not be expanded by Railway/dotenv
   let from = process.env.EMAIL_FROM || `"${appName}" <${smtpUser}>`;
@@ -22,6 +26,7 @@ export default registerAs('email', () => {
     user: smtpUser,
     pass: process.env.SMTP_PASS || '',
     from,
+    adminUrl,
     templatesPath:
       process.env.EMAIL_TEMPLATES_PATH || 'src/module/email/templates',
   };

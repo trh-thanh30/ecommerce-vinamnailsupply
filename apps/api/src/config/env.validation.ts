@@ -84,6 +84,7 @@ export const envSchema = z
     SMTP_USER: z.string(),
     SMTP_PASS: z.string(),
     EMAIL_FROM: z.string(),
+    ADMIN_URL: z.string().url().default('http://localhost:3002'),
     EMAIL_TEMPLATES_PATH: z.string().default('src/module/email/templates'),
 
     // Redis Configuration
