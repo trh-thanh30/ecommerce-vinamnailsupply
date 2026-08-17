@@ -1,10 +1,12 @@
-'use client';
-
 import { Skeleton } from '@repo/ui/skeleton';
 
 export default function ProductDetailSkeleton() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 relative animate-pulse">
+    <div
+      aria-label="Loading product details"
+      aria-live="polite"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 relative animate-pulse"
+    >
       {/* Breadcrumbs Skeleton */}
       <div className="flex items-center gap-2 mb-8 lg:mb-10">
         <Skeleton className="h-4 w-12" />
