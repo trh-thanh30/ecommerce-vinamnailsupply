@@ -245,7 +245,8 @@ describe('CreateAdminOrderUseCase', () => {
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         order_code: 'ORD-ADMIN-001',
-        invoice_number: 'ORD-ADMIN-001',
+        invoice_number: null,
+        invoice_issued_at: null,
         customer_id: 'customer-id',
         address_id: 'address-id',
         status: order_status.PENDING,
@@ -459,6 +460,7 @@ describe('CreateAdminOrderUseCase', () => {
       expect.objectContaining({
         order_code: 'ORD-ADMIN-006',
         invoice_number: 'INV-2026-00006',
+        invoice_issued_at: expect.any(Date),
       }),
       tx,
     );

@@ -40,6 +40,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
       id: 'order-id',
       order_code: 'ORD000038',
       invoice_number: 'ORD000038',
+      invoice_issued_at: new Date('2026-08-01T00:00:00.000Z'),
     });
     repository.findByInvoiceNumber.mockResolvedValue(null);
     repository.findAdminByCode.mockResolvedValue({
@@ -58,6 +59,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     expect(repository.updateInvoiceNumber).toHaveBeenCalledWith(
       'order-id',
       'INV-2026-00038',
+      new Date('2026-08-01T00:00:00.000Z'),
       expect.any(Object),
     );
     expect(repository.createInvoiceNumberChange).toHaveBeenCalledWith(
@@ -117,13 +119,35 @@ describe('UpdateInvoiceNumberUseCase', () => {
     expect(repository.updateInvoiceNumber).not.toHaveBeenCalled();
   });
 
-  it('rejects a no-op change', async () => {
+  it('allows the first invoice number to match the order code', async () => {
     repository.findByCode.mockResolvedValue({
       id: 'order-id',
       order_code: 'ORD000038',
       invoice_number: null,
+      invoice_issued_at: null,
     });
 
+    await expect(
+      useCase.execute(
+        'ORD000038',
+        { invoice_number: 'ORD000038', reason: 'First manual issuance' },
+        actor,
+      ),
+    ).resolves.toBeDefined();
+
+    expect(repository.updateInvoiceNumber).toHaveBeenCalledWith(
+      'order-id',
+      'ORD000038',
+      expect.any(Date),
+      expect.any(Object),
+    );
+    expect(repository.createInvoiceNumberChange).toHaveBeenCalledWith(
+      expect.objectContaining({ previous_number: null }),
+      expect.any(Object),
+    );
+  });
+
+  it('rejects a no-op change to an existing invoice number', async () => {
     await expect(
       useCase.execute(
         'ORD000038',

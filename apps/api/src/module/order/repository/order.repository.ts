@@ -356,11 +356,15 @@ export class OrderRepository {
   updateInvoiceNumber(
     orderId: string,
     invoiceNumber: string,
+    issuedAt: Date,
     client: DbClient = this.prisma,
   ) {
     return client.order.update({
       where: { id: orderId },
-      data: { invoice_number: invoiceNumber },
+      data: {
+        invoice_number: invoiceNumber,
+        invoice_issued_at: issuedAt,
+      },
     });
   }
 
