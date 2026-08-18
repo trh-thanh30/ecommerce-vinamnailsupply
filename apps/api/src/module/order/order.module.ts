@@ -8,6 +8,7 @@ import { SettingsModule } from 'app/module/settings/settings.module';
 import { ShippingModule } from 'app/module/shipping-fee/shipping-fee.module';
 import { InvoiceModule } from './invoice/invoice.module';
 import { InvoiceNumberAllocatorService } from './invoice-number-allocator.service';
+import { OrderAdminController } from './order-admin.controller';
 import { OrderAdminService } from './order-admin.service';
 import { OrderInvoiceService } from './order-invoice.service';
 import { OrderNotificationService } from './order-notification.service';
@@ -45,7 +46,7 @@ import Stripe from 'stripe';
     InvoiceModule,
     ConfigModule.forFeature(stripeConfig),
   ],
-  controllers: [OrderController],
+  controllers: [OrderAdminController, OrderController],
   providers: [
     OrderService,
     OrderAdminService,
