@@ -73,6 +73,41 @@ export class InvoiceNumberAllocatorService {
     return { invoiceNumber, issuedAt, newlyIssued: true };
   }
 
+  async syncSequenceWithInvoiceNumberWithTransaction(
+    invoiceNumber: string,
+    tx: Prisma.TransactionClient,
+  ) {
+    const sequence = await tx.invoiceSequence.findUnique({
+      where: { key: DEFAULT_INVOICE_SEQUENCE_KEY },
+      select: { prefix: true },
+    });
+
+    if (!sequence) {
+      throw new Error('Default invoice sequence is not configured');
+    }
+
+    const escapedPrefix = sequence.prefix.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      '\\$&',
+    );
+    const match = invoiceNumber.match(new RegExp(`^${escapedPrefix}(\\d+)$`));
+
+    if (!match) {
+      return false;
+    }
+
+    const observedValue = BigInt(match[1]);
+    const result = await tx.invoiceSequence.updateMany({
+      where: {
+        key: DEFAULT_INVOICE_SEQUENCE_KEY,
+        current_value: { lt: observedValue },
+      },
+      data: { current_value: observedValue },
+    });
+
+    return result.count > 0;
+  }
+
   private formatInvoiceNumber(prefix: string, value: bigint, padding: number) {
     return `${prefix}${value.toString().padStart(padding, '0')}`;
   }

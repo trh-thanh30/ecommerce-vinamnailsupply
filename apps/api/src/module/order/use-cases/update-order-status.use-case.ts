@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { order_source, order_status } from '@prisma/client';
+import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
 import {
@@ -9,6 +10,7 @@ import {
 } from './order-business-rules';
 import { IncrementSoldCountForCompletedOrderUseCase } from './increment-sold-count-for-completed-order.use-case';
 import { ProcessAdminOrderStockUseCase } from './process-admin-order-stock.use-case';
+import { hasCodConfirmationInvoiceTrigger } from './invoice-issuance.policy';
 
 @Injectable()
 export class UpdateOrderStatusUseCase {
@@ -19,6 +21,7 @@ export class UpdateOrderStatusUseCase {
     private readonly incrementSoldCountUseCase: IncrementSoldCountForCompletedOrderUseCase,
     private readonly orderNotificationService: OrderNotificationService,
     private readonly processAdminOrderStockUseCase: ProcessAdminOrderStockUseCase,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async byId(id: string, status: order_status) {
@@ -36,6 +39,17 @@ export class UpdateOrderStatusUseCase {
         buildStatusUpdateData(status),
         tx,
       );
+
+      const payments = await this.orderRepository.findPaymentsByOrderId(
+        order.id,
+        tx,
+      );
+      if (hasCodConfirmationInvoiceTrigger(payments, status)) {
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          order.id,
+          tx,
+        );
+      }
 
       if (
         order.source !== order_source.ADMIN &&
@@ -101,6 +115,16 @@ export class UpdateOrderStatusUseCase {
         buildStatusUpdateData(status),
         tx,
       );
+
+      const payments =
+        adminOrder?.payments ??
+        (await this.orderRepository.findPaymentsByOrderId(order.id, tx));
+      if (hasCodConfirmationInvoiceTrigger(payments, status)) {
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          order.id,
+          tx,
+        );
+      }
 
       if (
         order.source !== order_source.ADMIN &&

@@ -91,6 +91,19 @@ function buildNotificationService() {
   };
 }
 
+function buildPaymentLinkUseCase() {
+  return { execute: jest.fn() };
+}
+
+function buildInvoiceNumberAllocator() {
+  return {
+    issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
+    syncSequenceWithInvoiceNumberWithTransaction: jest
+      .fn()
+      .mockResolvedValue(false),
+  };
+}
+
 describe('CreateAdminOrderUseCase', () => {
   it('creates an anonymous in-store pickup without customer or shipping details', async () => {
     const repository = buildRepository();
@@ -100,6 +113,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-001'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute(
@@ -145,6 +160,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-002'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await expect(
@@ -174,6 +191,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-003'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute(
@@ -208,6 +227,8 @@ describe('CreateAdminOrderUseCase', () => {
       repository as any,
       { generateOrderCode: jest.fn().mockResolvedValue('ORD-SHIP-001') } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await expect(
@@ -225,10 +246,13 @@ describe('CreateAdminOrderUseCase', () => {
       generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-001'),
     };
     const notificationService = buildNotificationService();
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       generateOrderCodeUseCase as any,
       notificationService as any,
+      buildPaymentLinkUseCase() as any,
+      invoiceNumberAllocator as any,
     );
 
     const result = await useCase.execute(buildDto() as any, actor as any);
@@ -293,6 +317,9 @@ describe('CreateAdminOrderUseCase', () => {
     expect(
       notificationService.sendAdminCreatedOrderConfirmation,
     ).toHaveBeenCalledTimes(1);
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
   });
 
   it('uses the provided create date when creating an admin order', async () => {
@@ -303,6 +330,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-DATE'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
     const createdAt = new Date('2026-06-01T09:30:00.000Z');
 
@@ -324,6 +353,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-VAT'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute(
@@ -352,12 +383,15 @@ describe('CreateAdminOrderUseCase', () => {
 
   it('creates a paid cash payment for a structured single payment', async () => {
     const repository = buildRepository();
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-009'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      invoiceNumberAllocator as any,
     );
 
     await useCase.execute(
@@ -372,16 +406,22 @@ describe('CreateAdminOrderUseCase', () => {
         paid_at: expect.any(Date),
       }),
     ]);
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-id', tx);
   });
 
   it('creates one paid payment per mixed allocation', async () => {
     const repository = buildRepository();
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-010'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      invoiceNumberAllocator as any,
     );
 
     await useCase.execute(
@@ -411,6 +451,9 @@ describe('CreateAdminOrderUseCase', () => {
     expect(
       payments.reduce((sum, payment) => sum + Number(payment.amount), 0),
     ).toBe(235);
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-id', tx);
   });
 
   it('rejects mixed allocations that do not equal the order total', async () => {
@@ -421,6 +464,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-011'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await expect(
@@ -449,6 +494,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-006'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute(
@@ -478,6 +525,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-007'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await expect(
@@ -506,6 +555,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-008'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await expect(
@@ -528,6 +579,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-002'),
       } as any,
       buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute(
@@ -562,6 +615,8 @@ describe('CreateAdminOrderUseCase', () => {
         generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-005'),
       } as any,
       notificationService as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
     );
 
     const result = await useCase.execute(buildDto() as any, actor as any);
@@ -584,6 +639,8 @@ describe('CreateAdminOrderUseCase', () => {
           generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-003'),
         } as any,
         missingCustomerNotificationService as any,
+        buildPaymentLinkUseCase() as any,
+        buildInvoiceNumberAllocator() as any,
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(
@@ -600,6 +657,8 @@ describe('CreateAdminOrderUseCase', () => {
           generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-004'),
         } as any,
         missingProductNotificationService as any,
+        buildPaymentLinkUseCase() as any,
+        buildInvoiceNumberAllocator() as any,
       ).execute(buildDto() as any, actor as any),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(

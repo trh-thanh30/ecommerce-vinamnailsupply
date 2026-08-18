@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { payment_method, payment_status } from '@prisma/client';
+import { InvoiceNumberAllocatorService } from 'app/module/order/invoice-number-allocator.service';
 import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
 import {
@@ -12,6 +13,7 @@ export class HandleCheckoutSessionCompletedUseCase {
   constructor(
     private readonly webhookRepository: WebhookRepository,
     private readonly logger: Logger,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(session: Stripe.Checkout.Session) {
@@ -33,6 +35,13 @@ export class HandleCheckoutSessionCompletedUseCase {
       return;
     }
 
+    if (session.payment_status !== 'paid') {
+      this.logger.warn(
+        `Checkout Session ${session.id} completed without a paid payment. Skipping invoice issuance.`,
+      );
+      return;
+    }
+
     await this.webhookRepository.transaction(async (tx) => {
       const payment =
         (paymentId
@@ -44,6 +53,10 @@ export class HandleCheckoutSessionCompletedUseCase {
         ));
 
       if (payment?.status === payment_status.PAID) {
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          orderId,
+          tx,
+        );
         if (paymentIntentId && payment.transaction_id !== paymentIntentId) {
           await this.recordDuplicatePayment(
             orderId,
@@ -81,6 +94,10 @@ export class HandleCheckoutSessionCompletedUseCase {
         (!payment || paidPayment.id !== payment.id) &&
         (!paymentIntentId || paidPayment.transaction_id !== paymentIntentId)
       ) {
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          orderId,
+          tx,
+        );
         await this.recordDuplicatePayment(
           orderId,
           paidPayment.id,
@@ -95,6 +112,10 @@ export class HandleCheckoutSessionCompletedUseCase {
 
       if (payment) {
         await this.webhookRepository.updatePayment(payment.id, paymentData, tx);
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          orderId,
+          tx,
+        );
         return;
       }
 
@@ -113,6 +134,10 @@ export class HandleCheckoutSessionCompletedUseCase {
           transaction_id: paymentIntentId,
         },
         paymentData,
+        tx,
+      );
+      await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+        orderId,
         tx,
       );
     });

@@ -30,8 +30,14 @@ describe('UpdateInvoiceNumberUseCase', () => {
     createInvoiceNumberChange: jest.fn(),
     findAdminByCode: jest.fn(),
   };
+  const invoiceNumberAllocator = {
+    syncSequenceWithInvoiceNumberWithTransaction: jest
+      .fn()
+      .mockResolvedValue(false),
+  };
   const useCase = new UpdateInvoiceNumberUseCase(
     repository as unknown as OrderRepository,
+    invoiceNumberAllocator as any,
   );
 
   beforeEach(() => {
@@ -62,6 +68,9 @@ describe('UpdateInvoiceNumberUseCase', () => {
       new Date('2026-08-01T00:00:00.000Z'),
       expect.any(Object),
     );
+    expect(
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
+    ).toHaveBeenCalledWith('INV-2026-00038', expect.any(Object));
     expect(repository.createInvoiceNumberChange).toHaveBeenCalledWith(
       {
         order_id: 'order-id',

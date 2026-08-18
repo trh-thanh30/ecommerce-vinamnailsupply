@@ -43,6 +43,9 @@ function makeUseCase() {
     warn: jest.fn(),
     error: jest.fn(),
   };
+  const invoiceNumberAllocator = {
+    issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
+  };
 
   return {
     useCase: new HandleRefundSucceededUseCase(
@@ -51,12 +54,14 @@ function makeUseCase() {
       orderNotificationService as any,
       orderRefundRepository as any,
       logger as any,
+      invoiceNumberAllocator as any,
     ),
     webhookRepository,
     orderNotificationService,
     orderRefundRepository,
     prisma,
     logger,
+    invoiceNumberAllocator,
   };
 }
 
@@ -115,7 +120,12 @@ describe('HandleRefundSucceededUseCase', () => {
   });
 
   it('matches the processing refund by Stripe refund id and applies refund items', async () => {
-    const { useCase, webhookRepository, orderRefundRepository } = makeUseCase();
+    const {
+      useCase,
+      webhookRepository,
+      orderRefundRepository,
+      invoiceNumberAllocator,
+    } = makeUseCase();
     webhookRepository.findPaymentByTransaction.mockResolvedValue({
       id: 'payment-1',
       order_id: 'order-1',
@@ -126,6 +136,10 @@ describe('HandleRefundSucceededUseCase', () => {
     });
 
     await useCase.execute(makeCharge());
+
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-1', tx);
 
     expect(tx.orderRefund.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

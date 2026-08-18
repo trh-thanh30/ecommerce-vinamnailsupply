@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
+import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
 import { OrderRepository } from '../repository/order.repository';
+import { isPaidInvoiceTrigger } from './invoice-issuance.policy';
 
 @Injectable()
 export class UpdateOrderPaymentUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(
+    private readonly orderRepository: OrderRepository,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
+  ) {}
 
   async byCode(orderCode: string, dto: UpdateOrderPaymentDto) {
     await this.orderRepository.transaction(async (tx) => {
@@ -61,6 +66,13 @@ export class UpdateOrderPaymentUseCase {
             order_id: order.id,
             ...paymentData,
           },
+          tx,
+        );
+      }
+
+      if (isPaidInvoiceTrigger(dto.payment_status)) {
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          order.id,
           tx,
         );
       }

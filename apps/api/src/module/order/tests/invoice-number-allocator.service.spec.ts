@@ -16,6 +16,8 @@ function buildTransaction(
         current_value: 42n,
         padding: 6,
       }),
+      findUnique: jest.fn().mockResolvedValue({ prefix: 'INV' }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     order: {
       update: jest.fn().mockResolvedValue({ id: order?.id }),
@@ -112,5 +114,31 @@ describe('InvoiceNumberAllocatorService', () => {
       }),
     );
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('advances the counter when a manual number belongs to the default series', async () => {
+    const tx = buildTransaction(null);
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.syncSequenceWithInvoiceNumberWithTransaction('INV000120', tx),
+    ).resolves.toBe(true);
+    expect(tx.invoiceSequence.updateMany).toHaveBeenCalledWith({
+      where: { key: 'default', current_value: { lt: 120n } },
+      data: { current_value: 120n },
+    });
+  });
+
+  it('does not move the counter for an independent manual series', async () => {
+    const tx = buildTransaction(null);
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.syncSequenceWithInvoiceNumberWithTransaction(
+        'INV-2026-00120',
+        tx,
+      ),
+    ).resolves.toBe(false);
+    expect(tx.invoiceSequence.updateMany).not.toHaveBeenCalled();
   });
 });

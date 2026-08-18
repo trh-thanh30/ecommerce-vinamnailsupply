@@ -22,10 +22,12 @@ import {
   CreateAdminOrderDto,
 } from '../dto/create-admin-order.dto';
 import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
+import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 import { OrderNotificationService } from '../order-notification.service';
 import { OrderRepository } from '../repository/order.repository';
 import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
+import { arePaymentsFullyPaid } from './invoice-issuance.policy';
 
 type AdminOrderProduct = Awaited<
   ReturnType<OrderRepository['findAdminOrderProducts']>
@@ -40,6 +42,7 @@ export class CreateAdminOrderUseCase {
     private readonly generateOrderCodeUseCase: GenerateOrderCodeUseCase,
     private readonly orderNotificationService: OrderNotificationService,
     private readonly createAdminOrderPaymentLinkUseCase: CreateAdminOrderPaymentLinkUseCase,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(dto: CreateAdminOrderDto, actor: User) {
@@ -143,6 +146,13 @@ export class CreateAdminOrderUseCase {
             );
         const paymentRecords = this.buildPaymentRecords(dto, totalAmount);
 
+        if (invoiceNumber) {
+          await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
+            invoiceNumber,
+            tx,
+          );
+        }
+
         const order = await this.orderRepository.create(
           {
             order_code: orderCode,
@@ -183,6 +193,13 @@ export class CreateAdminOrderUseCase {
           },
           tx,
         );
+
+        if (arePaymentsFullyPaid(paymentRecords)) {
+          await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+            order.id,
+            tx,
+          );
+        }
 
         return order.id;
       });

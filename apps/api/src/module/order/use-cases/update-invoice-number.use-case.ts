@@ -7,11 +7,15 @@ import {
 } from 'app/common/response';
 import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
 import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
+import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 import { OrderRepository } from '../repository/order.repository';
 
 @Injectable()
 export class UpdateInvoiceNumberUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(
+    private readonly orderRepository: OrderRepository,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
+  ) {}
 
   async execute(orderCode: string, dto: UpdateInvoiceNumberDto, actor: User) {
     const invoiceNumber = dto.invoice_number.trim().toUpperCase();
@@ -38,6 +42,11 @@ export class UpdateInvoiceNumberUseCase {
         if (existing) {
           throw new ConflictError('Invoice number already exists');
         }
+
+        await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
+          invoiceNumber,
+          tx,
+        );
 
         await this.orderRepository.updateInvoiceNumber(
           order.id,
