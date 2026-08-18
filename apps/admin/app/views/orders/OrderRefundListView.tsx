@@ -11,6 +11,7 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import {
   formatDate,
   OrderRefundStatus,
+  resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   type OrderRefund,
 } from '@repo/shared';
@@ -76,7 +77,7 @@ export function OrderRefundListView() {
     },
     {
       header: 'Order',
-      accessorKey: 'order.invoice_number',
+      accessorKey: 'order.order_code',
       cell: (refund) => (
         <Link
           href={`/orders/${refund.order?.order_code}`}
@@ -84,6 +85,18 @@ export function OrderRefundListView() {
         >
           #{refund.order ? resolveOrderDisplayNumber(refund.order) : refund.order_id}
         </Link>
+      ),
+    },
+    {
+      header: 'Invoice Number',
+      accessorKey: 'order.invoice_number',
+      cell: (refund) => (
+        <span
+          className="inline-block max-w-40 truncate align-bottom font-mono text-sm font-semibold uppercase"
+          title={resolveInvoiceNumber(refund.order?.invoice_number)}
+        >
+          {resolveInvoiceNumber(refund.order?.invoice_number)}
+        </span>
       ),
     },
     {
@@ -148,6 +161,9 @@ export function OrderRefundListView() {
           </p>
           <p className="mt-1 font-mono text-xs text-muted-foreground">
             Order #{refund.order ? resolveOrderDisplayNumber(refund.order) : refund.order_id}
+          </p>
+          <p className="mt-1 font-mono text-xs text-muted-foreground">
+            Invoice {resolveInvoiceNumber(refund.order?.invoice_number)}
           </p>
           <p className="mt-2 text-sm font-bold">£{Number(refund.refund_amount).toFixed(2)}</p>
         </div>

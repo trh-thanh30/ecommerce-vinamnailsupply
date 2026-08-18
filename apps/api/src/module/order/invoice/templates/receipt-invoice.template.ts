@@ -25,7 +25,9 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
   readonly key: InvoiceTemplateKey = 'receipt';
 
   renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
-    const createdAt = order.created_at.toLocaleDateString('en-GB');
+    const issuedAt = (
+      order.invoice_issued_at ?? order.created_at
+    ).toLocaleDateString('en-GB');
     const { customerName, phone, address, email } = getInvoiceCustomerInfo({
       order,
     });
@@ -39,8 +41,8 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
       `Address: ${setting.business_address}`,
       setting.contact_email ? `Email: ${setting.contact_email}` : '',
       setting.invoice_title,
-      `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number, order.order_code)}`,
-      `${setting.invoice_date_label}: ${createdAt}`,
+      `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number)}`,
+      `${setting.invoice_date_label}: ${issuedAt}`,
       '',
       setting.customer_label,
       `Name: ${customerName}`,
@@ -100,7 +102,9 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
   }
 
   renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
-    const createdAt = order.created_at.toLocaleDateString('en-GB');
+    const issuedAt = (
+      order.invoice_issued_at ?? order.created_at
+    ).toLocaleDateString('en-GB');
     const { customerName, phone, address, email } = getInvoiceCustomerInfo({
       order,
     });
@@ -194,8 +198,8 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
               <div>Address: ${escapeHtml(setting.business_address)}</div>
               <div>Email: ${escapeHtml(setting.contact_email)}</div>
               <div class="title">${escapeHtml(setting.invoice_title)}</div>
-              <div>${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(resolveInvoiceNumber(order.invoice_number, order.order_code))}</div>
-              <div>${escapeHtml(setting.invoice_date_label)}: ${createdAt}</div>
+              <div>${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(resolveInvoiceNumber(order.invoice_number))}</div>
+              <div>${escapeHtml(setting.invoice_date_label)}: ${issuedAt}</div>
             </section>
 
             <section class="customer">

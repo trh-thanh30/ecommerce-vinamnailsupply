@@ -11,6 +11,7 @@ import {
   usePartialRefundOutOfStock,
 } from '@/app/features/orders/hooks/useOrders';
 import {
+  resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   summarizePayments,
   useToast,
@@ -298,7 +299,11 @@ export function OrderRefundFormView() {
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-4">
-              <SummaryItem label="Order" value={`#${resolveOrderDisplayNumber(order)}`} />
+              <SummaryItem label="Order Code" value={`#${resolveOrderDisplayNumber(order)}`} />
+              <SummaryItem
+                label="Invoice Number"
+                value={resolveInvoiceNumber(order.invoice_number)}
+              />
               <SummaryItem label="Customer" value={order.receiver_name || 'Walk-in customer'} />
               <SummaryItem label="Total" value={`£${Number(order.total_amount).toFixed(2)}`} />
               <div className="space-y-2 rounded-lg border bg-muted/20 p-3">

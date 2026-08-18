@@ -353,6 +353,22 @@ export class OrderRepository {
     });
   }
 
+  findPaymentsForInvoicePolicy(
+    orderId: string,
+    client: DbClient = this.prisma,
+  ) {
+    return client.payment.findMany({
+      where: { order_id: orderId },
+      orderBy: { created_at: 'desc' },
+      select: {
+        status: true,
+        payment_method: true,
+        amount: true,
+        group_ref: true,
+      },
+    });
+  }
+
   updateInvoiceNumber(
     orderId: string,
     invoiceNumber: string,

@@ -32,6 +32,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     ),
     findByCode: jest.fn(),
     findByInvoiceNumber: jest.fn(),
+    findPaymentsForInvoicePolicy: jest.fn(),
     updateInvoiceNumber: jest.fn(),
     createInvoiceNumberChange: jest.fn(),
     findAdminByCode: jest.fn(),
@@ -54,6 +55,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
       order_code: 'ORD000038',
       invoice_number: 'ORD000038',
       invoice_issued_at: new Date('2026-08-01T00:00:00.000Z'),
+      total_amount: new Prisma.Decimal(100),
     });
     invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
       {
@@ -65,6 +67,14 @@ describe('UpdateInvoiceNumberUseCase', () => {
       },
     );
     repository.findByInvoiceNumber.mockResolvedValue(null);
+    repository.findPaymentsForInvoicePolicy.mockResolvedValue([
+      {
+        status: 'PENDING',
+        payment_method: 'STRIPE',
+        amount: new Prisma.Decimal(100),
+        group_ref: null,
+      },
+    ]);
     repository.findAdminByCode.mockResolvedValue({
       order_code: 'ORD000038',
       invoice_number: 'INV-2026-00038',
@@ -107,6 +117,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     expect(result).toEqual({
       order_code: 'ORD000038',
       invoice_number: 'INV-2026-00038',
+      invoice_status: 'ISSUED',
     });
   });
 
@@ -119,7 +130,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
 
     expect(repository.createInvoiceNumberChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        reason: 'Order/invoice number updated by admin',
+        reason: 'Invoice number updated by admin',
       }),
       expect.any(Object),
     );
@@ -159,6 +170,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
       order_code: 'ORD000038',
       invoice_number: null,
       invoice_issued_at: null,
+      total_amount: new Prisma.Decimal(100),
     });
     invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
       {
@@ -223,5 +235,57 @@ describe('UpdateInvoiceNumberUseCase', () => {
       invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
     ).not.toHaveBeenCalled();
     expect(repository.updateInvoiceNumber).not.toHaveBeenCalled();
+  });
+
+  it('does not manually issue the first invoice number after payment failed', async () => {
+    repository.findByCode.mockResolvedValue({
+      id: 'order-id',
+      order_code: 'ORD000038',
+      invoice_number: null,
+      invoice_issued_at: null,
+      total_amount: new Prisma.Decimal(100),
+    });
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'order-id',
+        invoice_number: null,
+        invoice_issued_at: null,
+        status: order_status.PENDING,
+      },
+    );
+    repository.findPaymentsForInvoicePolicy.mockResolvedValue([
+      {
+        status: 'FAILED',
+        payment_method: 'STRIPE',
+        amount: new Prisma.Decimal(100),
+        group_ref: null,
+      },
+    ]);
+
+    await expect(
+      useCase.execute('ORD000038', { invoice_number: 'INV000038' }, actor),
+    ).rejects.toThrow(
+      'Cannot issue an invoice number for an order with failed payment',
+    );
+
+    expect(repository.updateInvoiceNumber).not.toHaveBeenCalled();
+  });
+
+  it('allows correcting an existing invoice after payment failed', async () => {
+    repository.findPaymentsForInvoicePolicy.mockResolvedValue([
+      {
+        status: 'FAILED',
+        payment_method: 'STRIPE',
+        amount: new Prisma.Decimal(100),
+        group_ref: null,
+      },
+    ]);
+
+    await expect(
+      useCase.execute('ORD000038', { invoice_number: 'INV-CORRECTED' }, actor),
+    ).resolves.toBeDefined();
+
+    expect(repository.findPaymentsForInvoicePolicy).not.toHaveBeenCalled();
+    expect(repository.updateInvoiceNumber).toHaveBeenCalled();
   });
 });

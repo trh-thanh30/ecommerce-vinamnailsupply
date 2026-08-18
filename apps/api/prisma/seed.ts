@@ -8,7 +8,6 @@ import { Pool } from 'pg';
 import { seedBrands } from './seed-brands';
 import { seedCategoriesJSON } from './seed-categories';
 import { seedCoupons } from './seed-coupons';
-import { seedProductsJSON } from './seed-products';
 import { seedTags } from './seed-tags';
 import { seedTaxCategories } from './seed-tax-categories';
 import { seedUkShipping } from './seed-uk-shipping';
@@ -142,7 +141,7 @@ async function main() {
   const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 0);
 
   // 7. Seed products from products.json
-  await seedProductsJSON(prisma, dataDir, productSeedLimit, productSeedOffset);
+  // await seedProductsJSON(prisma, dataDir, productSeedLimit, productSeedOffset);
 
   // 8. Seed UK shipping configuration
   await seedUkShipping(prisma);

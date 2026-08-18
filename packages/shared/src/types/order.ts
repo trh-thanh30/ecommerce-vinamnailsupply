@@ -147,7 +147,9 @@ export interface OrderRefund {
 export interface Order {
   id: string;
   order_code: string;
-  invoice_number: string;
+  invoice_number: string | null;
+  invoice_issued_at?: Date | string | null;
+  invoice_status?: InvoiceStatus;
   seller_name?: string | null;
   seller_phone?: string | null;
   user_id?: string | null;
@@ -205,9 +207,11 @@ export interface Order {
   } | null;
 }
 
+export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
+
 export interface InvoiceNumberChange {
   id: string;
-  previous_number: string;
+  previous_number: string | null;
   new_number: string;
   reason: string;
   created_at: Date | string;
@@ -234,6 +238,7 @@ export interface OrderQueryParams {
   max_total_amount?: number;
   paymentStatus?: string;
   paymentMethod?: string;
+  invoiceStatus?: InvoiceStatus;
 }
 
 export interface GlobalOrderStats {

@@ -3,7 +3,12 @@
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTable } from '@/app/components/data-table/data-table';
 import { useCustomerOrders } from '@/app/features/customers/hooks/use-customers';
-import { formatDate, resolveOrderDisplayNumber, type Order } from '@repo/shared';
+import {
+  formatDate,
+  resolveInvoiceNumber,
+  resolveOrderDisplayNumber,
+  type Order,
+} from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
@@ -48,11 +53,23 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
 
   const columns: Column<Order>[] = [
     {
-      header: 'Order Number',
-      accessorKey: 'invoice_number',
+      header: 'Order Code',
+      accessorKey: 'order_code',
       cell: (order) => (
         <span className="font-mono text-xs font-semibold uppercase">
           #{resolveOrderDisplayNumber(order)}
+        </span>
+      ),
+    },
+    {
+      header: 'Invoice Number',
+      accessorKey: 'invoice_number',
+      cell: (order) => (
+        <span
+          className="inline-block max-w-40 truncate align-bottom font-mono text-xs font-semibold uppercase"
+          title={resolveInvoiceNumber(order.invoice_number)}
+        >
+          {resolveInvoiceNumber(order.invoice_number)}
         </span>
       ),
     },

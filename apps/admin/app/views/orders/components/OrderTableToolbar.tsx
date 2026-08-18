@@ -40,6 +40,10 @@ interface OrderTableToolbarProps {
   source?: string;
   onSourceChange: (source?: string) => void;
 
+  // Invoice props
+  invoiceStatus?: string;
+  onInvoiceStatusChange: (status?: string) => void;
+
   // Date props
   dateRange?: { from?: string; to?: string };
   initialDateRange?: { from?: string; to?: string };
@@ -58,6 +62,8 @@ export function OrderTableToolbar({
   onPaymentFilterChange,
   source,
   onSourceChange,
+  invoiceStatus,
+  onInvoiceStatusChange,
   dateRange,
   initialDateRange,
   onDateRangeChange,
@@ -297,6 +303,39 @@ export function OrderTableToolbar({
             className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() => onSourceChange(undefined)}
             title="Clear source filter"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="flex min-w-0 items-center gap-1">
+        <Select
+          value={invoiceStatus || 'ALL'}
+          onValueChange={(value) => onInvoiceStatusChange(value === 'ALL' ? undefined : value)}
+        >
+          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-42">
+            <SelectValue placeholder="All Invoices" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
+              All Invoices
+            </SelectItem>
+            <SelectItem value="ISSUED" className="text-xs font-medium">
+              Issued
+            </SelectItem>
+            <SelectItem value="NOT_ISSUED" className="text-xs font-medium">
+              Not issued
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {invoiceStatus ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            onClick={() => onInvoiceStatusChange(undefined)}
+            title="Clear invoice filter"
           >
             <X className="h-3.5 w-3.5" />
           </Button>

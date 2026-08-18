@@ -4,6 +4,8 @@ import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBa
 import { PaymentStatusBadge } from '@/app/features/orders/components/PaymentMeta';
 import {
   formatDate,
+  isInvoiceIssued,
+  resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   type Order,
   type OrderStatus,
@@ -38,6 +40,7 @@ export function OrderDetailHeader({
 }) {
   const { user } = useAuth();
   const displayNumber = resolveOrderDisplayNumber(order);
+  const invoiceIssued = isInvoiceIssued(order);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -52,19 +55,40 @@ export function OrderDetailHeader({
           </Button>
         </Link>
         <div className="min-w-0">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <h1 className="truncate text-2xl font-semibold uppercase tracking-tighter sm:text-3xl">
               Order #{displayNumber}
             </h1>
-            <div className="flex flex-wrap items-center gap-2">
-              <OrderStatusBadge status={order.status} className="h-6 px-3" />
-              <PaymentStatusBadge status={paymentSummary.status} className="h-6 px-3" />
+            <dl className="flex flex-wrap items-start gap-x-4 gap-y-2">
+              <div className="flex flex-col gap-1">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Order status
+                </dt>
+                <dd>
+                  <OrderStatusBadge status={order.status} className="h-6 px-3" />
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1 border-l pl-4">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Payment status
+                </dt>
+                <dd>
+                  <PaymentStatusBadge status={paymentSummary.status} className="h-6 px-3" />
+                </dd>
+              </div>
               {order.refund_status && order.refund_status !== 'NONE' ? (
-                <span className="h-6 w-fit self-start whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                  {order.refund_status.replaceAll('_', ' ')}
-                </span>
+                <div className="flex flex-col gap-1 border-l pl-4">
+                  <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Refund status
+                  </dt>
+                  <dd>
+                    <span className="inline-flex h-6 w-fit items-center whitespace-nowrap rounded-full bg-emerald-50 px-3 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      {order.refund_status.replaceAll('_', ' ')}
+                    </span>
+                  </dd>
+                </div>
               ) : null}
-            </div>
+            </dl>
           </div>
           <p className="mt-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Calendar className="h-3.5 w-3.5" />
@@ -72,10 +96,14 @@ export function OrderDetailHeader({
           </p>
           <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
             <span>
-              Order/Invoice number:{' '}
-              <span className=" font-semibold text-foreground">{displayNumber}</span>
+              Invoice number:{' '}
+              <span className="font-semibold text-foreground">
+                {resolveInvoiceNumber(order.invoice_number)}
+              </span>
             </span>
-            {user?.role === 'ADMIN' ? <EditInvoiceNumberDialog order={order} /> : null}
+            {user?.role === 'ADMIN' ? (
+              <EditInvoiceNumberDialog order={order} paymentStatus={paymentSummary.status} />
+            ) : null}
           </div>
         </div>
       </div>
@@ -84,8 +112,9 @@ export function OrderDetailHeader({
           variant="outline"
           size="lg"
           className="w-full gap-2 rounded-full font-semibold sm:w-auto"
-          disabled={isPrintingInvoice}
+          disabled={!invoiceIssued || isPrintingInvoice}
           onClick={onPrintInvoice}
+          title={invoiceIssued ? 'Print invoice' : 'Invoice has not been issued'}
         >
           {isPrintingInvoice ? (
             <Loader2 className="h-4 w-4 animate-spin" />

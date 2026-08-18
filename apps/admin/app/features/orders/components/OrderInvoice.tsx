@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { resolveOrderDisplayNumber, type Order } from '@repo/shared';
+import { resolveInvoiceNumber, type Order } from '@repo/shared';
 import { formatDate } from '@repo/shared';
 import { cn } from '@repo/ui/lib/utils';
 
@@ -61,9 +61,11 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
               className={cn('font-mono text-sm font-medium', !isEmail && 'text-gray-700')}
               style={isEmail ? { color: emailAccent } : undefined}
             >
-              {resolveOrderDisplayNumber(order)}
+              {resolveInvoiceNumber(order.invoice_number)}
             </p>
-            <p className="text-xs text-gray-500">{formatDate(order.created_at)}</p>
+            <p className="text-xs text-gray-500">
+              {formatDate(order.invoice_issued_at ?? order.created_at)}
+            </p>
           </div>
         </div>
 

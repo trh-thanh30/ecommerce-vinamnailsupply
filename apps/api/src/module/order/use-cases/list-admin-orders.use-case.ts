@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OrderRepository } from '../repository/order.repository';
+import { INVOICE_STATUS, withInvoiceStatus } from '../invoice-lifecycle';
 
 @Injectable()
 export class ListAdminOrdersUseCase {
@@ -28,13 +29,34 @@ export class ListAdminOrdersUseCase {
       where.payments = { some: paymentsFilter };
     }
 
+    if (where.invoiceStatus) {
+      const invoiceFilter =
+        where.invoiceStatus === INVOICE_STATUS.ISSUED
+          ? {
+              AND: [
+                { invoice_number: { not: null } },
+                { invoice_number: { not: '' } },
+              ],
+            }
+          : {
+              OR: [{ invoice_number: null }, { invoice_number: '' }],
+            };
+      const existingAnd = Array.isArray(where.AND)
+        ? where.AND
+        : where.AND
+          ? [where.AND]
+          : [];
+      where.AND = [...existingAnd, invoiceFilter];
+      delete where.invoiceStatus;
+    }
+
     const [data, total] = await this.orderRepository.listAdmin({
       ...query,
       where,
     });
 
     return {
-      data,
+      data: data.map(withInvoiceStatus),
       pagination: {
         total,
         page: Math.floor(query.skip / query.take) + 1,
