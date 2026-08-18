@@ -1,0 +1,116 @@
+import { NotFoundError } from 'app/common/response';
+import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
+
+function buildTransaction(
+  order: {
+    id: string;
+    invoice_number: string | null;
+    invoice_issued_at: Date | null;
+  } | null,
+) {
+  return {
+    $queryRaw: jest.fn().mockResolvedValue(order ? [order] : []),
+    invoiceSequence: {
+      update: jest.fn().mockResolvedValue({
+        prefix: 'INV',
+        current_value: 42n,
+        padding: 6,
+      }),
+    },
+    order: {
+      update: jest.fn().mockResolvedValue({ id: order?.id }),
+    },
+  } as any;
+}
+
+describe('InvoiceNumberAllocatorService', () => {
+  it('issues the next padded invoice number and timestamp atomically', async () => {
+    const tx = buildTransaction({
+      id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+      invoice_number: null,
+      invoice_issued_at: null,
+    });
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    const result = await service.issueForOrderWithTransaction(
+      '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+      tx,
+    );
+
+    expect(result).toEqual({
+      invoiceNumber: 'INV000042',
+      issuedAt: expect.any(Date),
+      newlyIssued: true,
+    });
+    expect(tx.invoiceSequence.update).toHaveBeenCalledWith({
+      where: { key: 'default' },
+      data: { current_value: { increment: 1 } },
+      select: { prefix: true, current_value: true, padding: true },
+    });
+    expect(tx.order.update).toHaveBeenCalledWith({
+      where: { id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad' },
+      data: {
+        invoice_number: 'INV000042',
+        invoice_issued_at: result.issuedAt,
+      },
+    });
+  });
+
+  it('returns an existing invoice without consuming another sequence value', async () => {
+    const issuedAt = new Date('2026-08-18T08:00:00.000Z');
+    const tx = buildTransaction({
+      id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+      invoice_number: 'INV000041',
+      invoice_issued_at: issuedAt,
+    });
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.issueForOrderWithTransaction(
+        '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+        tx,
+      ),
+    ).resolves.toEqual({
+      invoiceNumber: 'INV000041',
+      issuedAt,
+      newlyIssued: false,
+    });
+    expect(tx.invoiceSequence.update).not.toHaveBeenCalled();
+    expect(tx.order.update).not.toHaveBeenCalled();
+  });
+
+  it('fails without consuming a sequence value when the order does not exist', async () => {
+    const tx = buildTransaction(null);
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.issueForOrderWithTransaction(
+        '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+        tx,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(tx.invoiceSequence.update).not.toHaveBeenCalled();
+  });
+
+  it('opens a transaction when no transaction client is supplied', async () => {
+    const tx = buildTransaction({
+      id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+      invoice_number: null,
+      invoice_issued_at: null,
+    });
+    const prisma = {
+      $transaction: jest.fn((callback) => callback(tx)),
+    } as any;
+    const service = new InvoiceNumberAllocatorService(prisma);
+
+    await expect(
+      service.issueForOrder('8ec8b92e-6d47-4fe6-b446-abfb9909cdad'),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        invoiceNumber: 'INV000042',
+        newlyIssued: true,
+      }),
+    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+});

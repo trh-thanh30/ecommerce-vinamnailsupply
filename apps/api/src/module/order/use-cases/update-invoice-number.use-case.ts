@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { type User } from '@prisma/client';
-import { resolveInvoiceNumber } from '@repo/shared/core';
 import {
   BadRequestError,
   ConflictError,
@@ -25,10 +24,7 @@ export class UpdateInvoiceNumberUseCase {
           throw new NotFoundError('Order not found');
         }
 
-        const previousInvoiceNumber = resolveInvoiceNumber(
-          order.invoice_number,
-          order.order_code,
-        );
+        const previousInvoiceNumber = order.invoice_number;
 
         if (previousInvoiceNumber === invoiceNumber) {
           throw new BadRequestError('Invoice number has not changed');
@@ -46,6 +42,7 @@ export class UpdateInvoiceNumberUseCase {
         await this.orderRepository.updateInvoiceNumber(
           order.id,
           invoiceNumber,
+          order.invoice_issued_at ?? new Date(),
           tx,
         );
         await this.orderRepository.createInvoiceNumberChange(

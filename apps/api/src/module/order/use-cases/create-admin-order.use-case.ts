@@ -52,16 +52,15 @@ export class CreateAdminOrderUseCase {
     this.validateFulfillment(dto);
 
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
-    const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || orderCode;
+    const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || null;
 
     let createdOrderId: string;
 
     try {
       createdOrderId = await this.orderRepository.transaction(async (tx) => {
-        const existingInvoice = await this.orderRepository.findByInvoiceNumber(
-          invoiceNumber,
-          tx,
-        );
+        const existingInvoice = invoiceNumber
+          ? await this.orderRepository.findByInvoiceNumber(invoiceNumber, tx)
+          : null;
 
         if (existingInvoice) {
           throw new ConflictError('Invoice number already exists');
@@ -148,6 +147,7 @@ export class CreateAdminOrderUseCase {
           {
             order_code: orderCode,
             invoice_number: invoiceNumber,
+            invoice_issued_at: invoiceNumber ? new Date() : null,
             seller_name: dto.seller_name?.trim() || null,
             seller_phone: dto.seller_phone?.trim() || null,
             ...(dto.created_at ? { created_at: dto.created_at } : {}),

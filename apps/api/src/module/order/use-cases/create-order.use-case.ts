@@ -63,7 +63,8 @@ export class CreateOrderUseCase {
     return this.orderRepository.create(
       {
         order_code: orderCode,
-        invoice_number: orderCode,
+        invoice_number: null,
+        invoice_issued_at: null,
         customer_id: customerId,
         address_id: address.id,
         coupon_id: coupon?.id ?? null,

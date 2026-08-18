@@ -586,8 +586,11 @@ model Order {
   /// Mã đơn hàng hiển thị (ví dụ: ORD-20240101-001)
   order_code String @unique
 
-  /// Mã chứng từ hiển thị trên invoice; độc lập với mã đơn hàng.
-  invoice_number String @unique
+  /// Mã chứng từ hiển thị trên invoice; chỉ có sau khi invoice được phát hành.
+  invoice_number String? @unique
+
+  /// Thời điểm invoice number được phát hành cho đơn hàng.
+  invoice_issued_at DateTime?
 
   /// Tên người bán hàng cho đơn này
   seller_name String?
@@ -665,15 +668,28 @@ model Order {
   @@index([status])
   @@index([source])
   @@index([order_code])
+  @@index([invoice_issued_at])
   @@index([created_at])
   @@map("order")
+}
+
+/// Bộ đếm transaction-safe cho từng chuỗi invoice number.
+model InvoiceSequence {
+  key           String   @id
+  prefix        String
+  current_value BigInt   @default(0)
+  padding       Int      @default(6)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  @@map("invoice_sequence")
 }
 
 /// Lịch sử thay đổi số invoice để đảm bảo khả năng truy vết chứng từ.
 model InvoiceNumberChange {
   id              String   @id @default(uuid()) @db.Uuid
   order_id        String   @db.Uuid
-  previous_number String
+  previous_number String?
   new_number      String
   reason          String
   changed_by_id   String   @db.Uuid

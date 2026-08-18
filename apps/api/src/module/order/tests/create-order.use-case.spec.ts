@@ -100,6 +100,8 @@ describe('CreateOrderUseCase VAT snapshots', () => {
     expect(orderRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         order_code: 'ORD-TEST-001',
+        invoice_number: null,
+        invoice_issued_at: null,
         customer_id: 'customer-id',
         address_id: 'address-id',
         status: order_status.PENDING,

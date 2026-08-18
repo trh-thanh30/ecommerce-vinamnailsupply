@@ -7,6 +7,7 @@ import { NotificationModule } from 'app/module/notification/notification.module'
 import { SettingsModule } from 'app/module/settings/settings.module';
 import { ShippingModule } from 'app/module/shipping-fee/shipping-fee.module';
 import { InvoiceModule } from './invoice/invoice.module';
+import { InvoiceNumberAllocatorService } from './invoice-number-allocator.service';
 import { OrderAdminService } from './order-admin.service';
 import { OrderInvoiceService } from './order-invoice.service';
 import { OrderNotificationService } from './order-notification.service';
@@ -50,6 +51,7 @@ import Stripe from 'stripe';
     OrderAdminService,
     OrderInvoiceService,
     OrderNotificationService,
+    InvoiceNumberAllocatorService,
     OrderRepository,
     GenerateOrderCodeUseCase,
     CalculateAdminOrderShippingUseCase,
@@ -83,6 +85,7 @@ import Stripe from 'stripe';
     OrderAdminService,
     OrderInvoiceService,
     OrderNotificationService,
+    InvoiceNumberAllocatorService,
     OrderRepository,
     IncrementSoldCountForCompletedOrderUseCase,
   ],
