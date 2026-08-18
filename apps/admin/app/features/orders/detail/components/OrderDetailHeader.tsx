@@ -4,7 +4,7 @@ import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBa
 import { PaymentStatusBadge } from '@/app/features/orders/components/PaymentMeta';
 import {
   formatDate,
-  resolveInvoiceNumber,
+  resolveOrderDisplayNumber,
   type Order,
   type OrderStatus,
   type PaymentSummary,
@@ -37,6 +37,7 @@ export function OrderDetailHeader({
   onStatusChange: (status: OrderStatus) => void;
 }) {
   const { user } = useAuth();
+  const displayNumber = resolveOrderDisplayNumber(order);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -53,7 +54,7 @@ export function OrderDetailHeader({
         <div className="min-w-0">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
             <h1 className="truncate text-2xl font-semibold uppercase tracking-tighter sm:text-3xl">
-              Order #{order.order_code}
+              Order #{displayNumber}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
               <OrderStatusBadge status={order.status} className="h-6 px-3" />
@@ -71,10 +72,8 @@ export function OrderDetailHeader({
           </p>
           <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
             <span>
-              Invoice:{' '}
-              <span className=" font-semibold text-foreground">
-                {resolveInvoiceNumber(order.invoice_number, order.order_code)}
-              </span>
+              Order/Invoice number:{' '}
+              <span className=" font-semibold text-foreground">{displayNumber}</span>
             </span>
             {user?.role === 'ADMIN' ? <EditInvoiceNumberDialog order={order} /> : null}
           </div>

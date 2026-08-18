@@ -171,7 +171,7 @@ export function buildOrderActivities({
     const actor = change.changed_by?.full_name || change.changed_by?.email || 'Admin';
     activities.push({
       key: `invoice-number-${change.id}`,
-      title: 'Invoice number changed',
+      title: 'Order/invoice number changed',
       description: `${actor} changed ${change.previous_number} to ${change.new_number}. Reason: ${change.reason}`,
       timestamp: change.created_at,
       tone: 'warning',

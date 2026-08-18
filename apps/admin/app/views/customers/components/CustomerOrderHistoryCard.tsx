@@ -3,7 +3,7 @@
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTable } from '@/app/components/data-table/data-table';
 import { useCustomerOrders } from '@/app/features/customers/hooks/use-customers';
-import { formatDate, type Order } from '@repo/shared';
+import { formatDate, resolveOrderDisplayNumber, type Order } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
@@ -33,6 +33,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
     return orders.filter((order) => {
       const haystack = [
         order.order_code,
+        order.invoice_number,
         order.status,
         ...(order.items?.map((item) => item.name) ?? []),
       ]
@@ -47,10 +48,12 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
 
   const columns: Column<Order>[] = [
     {
-      header: 'Order Code',
-      accessorKey: 'order_code',
+      header: 'Order Number',
+      accessorKey: 'invoice_number',
       cell: (order) => (
-        <span className="font-mono text-xs font-semibold uppercase">#{order.order_code}</span>
+        <span className="font-mono text-xs font-semibold uppercase">
+          #{resolveOrderDisplayNumber(order)}
+        </span>
       ),
     },
     {
@@ -138,7 +141,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
               <div className="min-w-0 space-y-3 p-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-sm font-bold text-primary">
-                    #{order.order_code}
+                    #{resolveOrderDisplayNumber(order)}
                   </span>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                     {order.status}

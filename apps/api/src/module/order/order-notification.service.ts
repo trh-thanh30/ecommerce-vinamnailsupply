@@ -5,7 +5,11 @@ import {
   Prisma,
   user_role,
 } from '@prisma/client';
-import { getVatLabel, summarizePayments } from '@repo/shared/core';
+import {
+  getVatLabel,
+  resolveOrderDisplayNumber,
+  summarizePayments,
+} from '@repo/shared/core';
 import { EmailService } from 'app/module/email/email.service';
 import { NotificationService } from 'app/module/notification/service/notification.service';
 import { OrderInvoiceService } from './order-invoice.service';
@@ -64,6 +68,7 @@ export class OrderNotificationService {
     await this.createOrderNotifications(order);
 
     const emailContext = this.buildOrderEmailContext(order);
+    const displayNumber = resolveOrderDisplayNumber(order);
     const recipientEmail =
       order.email || order.customer?.email || order.address?.email;
     const emailJobs: Promise<void>[] = [
@@ -78,7 +83,7 @@ export class OrderNotificationService {
 
           context: {
             ...emailContext,
-            subject: `Order ${order.order_code} confirmation`,
+            subject: `Order ${displayNumber} confirmation`,
           },
           idempotencyKey: `order-confirmation:${order.id}`,
         }),
@@ -152,7 +157,7 @@ export class OrderNotificationService {
         template: 'order-confirmation',
         context: {
           ...this.buildOrderEmailContext(order, options),
-          subject: `Order ${order.order_code} confirmation`,
+          subject: `Order ${resolveOrderDisplayNumber(order)} confirmation`,
         },
         idempotencyKey: options?.stripePaymentLinkUrl
           ? `order-confirmation:${order.id}:stripe-link`
@@ -197,7 +202,7 @@ export class OrderNotificationService {
         template: 'order-payment-link',
         context: {
           ...this.buildOrderEmailContext(order, { stripePaymentLinkUrl }),
-          subject: `Payment link for order ${order.order_code}`,
+          subject: `Payment link for order ${resolveOrderDisplayNumber(order)}`,
         },
         idempotencyKey: `order-payment-link:${order.id}:${
           checkoutSessionId || stripePaymentLinkUrl
@@ -224,6 +229,7 @@ export class OrderNotificationService {
     }
 
     await this.createRefundNotifications(refund);
+    const displayNumber = resolveOrderDisplayNumber(refund.order);
 
     const recipientEmail =
       refund.order.email ||
@@ -246,8 +252,8 @@ export class OrderNotificationService {
         ...this.buildRefundEmailContext(refund),
         subject:
           refund.refund_type === 'FULL'
-            ? `Order ${refund.order.order_code} refunded`
-            : `Order ${refund.order.order_code} partially refunded`,
+            ? `Order ${displayNumber} refunded`
+            : `Order ${displayNumber} partially refunded`,
       },
       idempotencyKey: `order-refund:${refund.id}`,
     });
@@ -278,10 +284,11 @@ export class OrderNotificationService {
     if (!order || items.length === 0) {
       return;
     }
+    const displayNumber = resolveOrderDisplayNumber(order);
 
     await this.notificationService.createSystem({
-      title: `Stock issue for order ${order.order_code}`,
-      content: `Order ${order.order_code} has item(s) with insufficient stock and needs admin review.`,
+      title: `Stock issue for order ${displayNumber}`,
+      content: `Order ${displayNumber} has item(s) with insufficient stock and needs admin review.`,
       type: 'ADMIN_STOCK_ALERT',
       scope: notification_scope.ROLE,
       target_roles: [user_role.ADMIN, user_role.STAFF],
@@ -299,8 +306,8 @@ export class OrderNotificationService {
           to: admin.email,
           template: 'admin-stock-alert',
           context: {
-            subject: `Stock issue for order ${order.order_code}`,
-            orderCode: order.order_code,
+            subject: `Stock issue for order ${displayNumber}`,
+            orderCode: displayNumber,
             items,
           },
           idempotencyKey: `admin-stock-alert:${order.id}:${admin.email}`,
@@ -337,9 +344,10 @@ export class OrderNotificationService {
       return Promise.resolve();
     }
 
+    const displayNumber = resolveOrderDisplayNumber(order);
     return this.notificationService.createSystem({
-      title: `Order ${order.order_code} created`,
-      content: `Your order ${order.order_code} has been created successfully.`,
+      title: `Order ${displayNumber} created`,
+      content: `Your order ${displayNumber} has been created successfully.`,
       type: 'ORDER_CREATED',
       scope: notification_scope.USER,
       target_user_ids: [order.customer.user_id],
@@ -353,9 +361,10 @@ export class OrderNotificationService {
   }
 
   private createAdminOrderNotification(order: OrderForNotification) {
+    const displayNumber = resolveOrderDisplayNumber(order);
     return this.notificationService.createSystem({
-      title: `New order ${order.order_code}`,
-      content: `A new order ${order.order_code} has been placed.`,
+      title: `New order ${displayNumber}`,
+      content: `A new order ${displayNumber} has been placed.`,
       type: 'ADMIN_ORDER_CREATED',
       scope: notification_scope.ROLE,
       target_roles: [user_role.ADMIN, user_role.STAFF],
@@ -370,9 +379,10 @@ export class OrderNotificationService {
   }
 
   private async createOrderCancelledNotifications(order: OrderForNotification) {
+    const displayNumber = resolveOrderDisplayNumber(order);
     const notificationInput = {
-      title: `Order ${order.order_code} cancelled`,
-      content: `Order ${order.order_code} has been cancelled.`,
+      title: `Order ${displayNumber} cancelled`,
+      content: `Order ${displayNumber} has been cancelled.`,
       type: 'ORDER_CANCELLED',
       metadata: {
         order_id: order.id,
@@ -417,15 +427,16 @@ export class OrderNotificationService {
   }
 
   private async createRefundNotifications(refund: RefundForNotification) {
+    const displayNumber = resolveOrderDisplayNumber(refund.order);
     const notificationInput = {
       title:
         refund.refund_type === 'FULL'
-          ? `Order ${refund.order.order_code} refunded`
-          : `Order ${refund.order.order_code} partially refunded`,
+          ? `Order ${displayNumber} refunded`
+          : `Order ${displayNumber} partially refunded`,
       content:
         refund.refund_type === 'FULL'
-          ? `Order ${refund.order.order_code} has been fully refunded.`
-          : `Order ${refund.order.order_code} has a partial refund of £${Number(
+          ? `Order ${displayNumber} has been fully refunded.`
+          : `Order ${displayNumber} has a partial refund of £${Number(
               refund.refund_amount,
             ).toFixed(2)}.`,
       type:
@@ -478,6 +489,7 @@ export class OrderNotificationService {
     emailContext: Record<string, any>,
   ) {
     const admins = await this.orderRepository.findActiveAdminEmails();
+    const displayNumber = resolveOrderDisplayNumber(order);
 
     if (admins.length === 0) {
       this.logger.warn(
@@ -493,7 +505,7 @@ export class OrderNotificationService {
           template: 'admin-new-order',
           context: {
             ...emailContext,
-            subject: `New order ${order.order_code}`,
+            subject: `New order ${displayNumber}`,
             customerEmail: order.email || order.customer?.email || '',
             customerUsername: order.customer?.username || 'Walk-in customer',
             orderNote: order.note,
@@ -527,7 +539,7 @@ export class OrderNotificationService {
       options?.stripePaymentLinkUrl ?? stripePayment?.payment_link_url ?? null;
 
     return {
-      orderCode: order.order_code,
+      orderCode: resolveOrderDisplayNumber(order),
       orderStatus: order.status,
       paymentMethod: this.formatPaymentMethod(paymentSummary.method),
       paymentStatus: paymentSummary.status,
@@ -578,7 +590,7 @@ export class OrderNotificationService {
     );
 
     return {
-      orderCode: refund.order.order_code,
+      orderCode: resolveOrderDisplayNumber(refund.order),
       refundType: refund.refund_type,
       refundReason: refund.reason,
       refundAmount: Number(refund.refund_amount).toFixed(2),

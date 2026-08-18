@@ -5,6 +5,13 @@ export function resolveInvoiceNumber(invoiceNumber: string | null | undefined, o
   return invoiceNumber?.trim() || orderCode;
 }
 
+export function resolveOrderDisplayNumber(order: {
+  invoice_number?: string | null;
+  order_code: string;
+}) {
+  return resolveInvoiceNumber(order.invoice_number, order.order_code);
+}
+
 export function sanitizeInvoiceFilenameSegment(invoiceNumber: string) {
   const sanitized = invoiceNumber
     .trim()

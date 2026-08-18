@@ -8,7 +8,12 @@ import { OrderRefundStats } from '@/app/features/orders/components/OrderRefundSt
 import { useOrderRefundList } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, OrderRefundStatus, type OrderRefund } from '@repo/shared';
+import {
+  formatDate,
+  OrderRefundStatus,
+  resolveOrderDisplayNumber,
+  type OrderRefund,
+} from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
@@ -71,13 +76,13 @@ export function OrderRefundListView() {
     },
     {
       header: 'Order',
-      accessorKey: 'order.order_code',
+      accessorKey: 'order.invoice_number',
       cell: (refund) => (
         <Link
           href={`/orders/${refund.order?.order_code}`}
           className="font-mono text-sm font-semibold text-primary hover:underline"
         >
-          #{refund.order?.order_code ?? refund.order_id}
+          #{refund.order ? resolveOrderDisplayNumber(refund.order) : refund.order_id}
         </Link>
       ),
     },
@@ -142,7 +147,7 @@ export function OrderRefundListView() {
             #{refund.order_refund_code}
           </p>
           <p className="mt-1 font-mono text-xs text-muted-foreground">
-            Order #{refund.order?.order_code ?? refund.order_id}
+            Order #{refund.order ? resolveOrderDisplayNumber(refund.order) : refund.order_id}
           </p>
           <p className="mt-2 text-sm font-bold">£{Number(refund.refund_amount).toFixed(2)}</p>
         </div>

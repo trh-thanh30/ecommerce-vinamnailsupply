@@ -31,7 +31,7 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { getVatLabel, toast } from '@repo/shared';
+import { getVatLabel, resolveOrderDisplayNumber, toast } from '@repo/shared';
 
 const stripePublicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
 const isValidKey = stripePublicKey?.startsWith('pk_');
@@ -379,7 +379,7 @@ export default function RetryPaymentView() {
                 Complete Payment
               </h1>
               <p className="mt-0.5 truncate text-xs font-medium text-zinc-400">
-                Order {order.order_code} • Retry your payment
+                Order {resolveOrderDisplayNumber(order)} • Retry your payment
               </p>
               {retryExpiresAt && (
                 <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-amber-600">
