@@ -13,7 +13,9 @@ import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
 import {
   getVatLabel,
+  isInvoiceIssued,
   OrderItem,
+  resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   usePrintInvoice,
   type CanReviewResponse,
@@ -102,7 +104,7 @@ export function OrderDetailView({
   const showVat = Boolean(order?.vat_enabled) && vatAmount > 0;
   const vatLabel = getVatLabel({ vat_label: order?.vat_label });
   const handlePrintInvoice = async () => {
-    if (!order) return;
+    if (!order || !isInvoiceIssued(order)) return;
 
     await printInvoice({ orderCode: order.order_code, scope: 'customer' });
   };
@@ -129,17 +131,23 @@ export function OrderDetailView({
                   Order {order ? resolveOrderDisplayNumber(order) : 'Details'}
                 </h1>
                 {order && (
-                  <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">
-                    Placed on {format(new Date(order.created_at), 'MMM dd, yyyy • HH:mm')}
-                  </p>
+                  <>
+                    <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">
+                      Placed on {format(new Date(order.created_at), 'MMM dd, yyyy • HH:mm')}
+                    </p>
+                    <p className="truncate text-[10px] font-medium text-zinc-400 sm:text-xs">
+                      Invoice: {resolveInvoiceNumber(order.invoice_number)}
+                    </p>
+                  </>
                 )}
               </div>
             </div>
             {order && (
               <button
                 type="button"
-                disabled={isPrintingInvoice}
+                disabled={!isInvoiceIssued(order) || isPrintingInvoice}
                 onClick={handlePrintInvoice}
+                title={isInvoiceIssued(order) ? 'Print invoice' : 'Invoice has not been issued'}
                 className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-medium uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
                 {isPrintingInvoice ? (

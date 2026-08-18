@@ -1,7 +1,7 @@
 'use client';
 
 import { useUpdateInvoiceNumber } from '@/app/features/orders/hooks/useOrders';
-import { ApiError, resolveInvoiceNumber, useToast, type Order } from '@repo/shared';
+import { ApiError, useToast, type Order } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import {
   Dialog,
@@ -17,7 +17,8 @@ import { Loader2, Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export function EditInvoiceNumberDialog({ order }: { order: Order }) {
-  const currentInvoiceNumber = resolveInvoiceNumber(order.invoice_number, order.order_code);
+  const currentInvoiceNumber = order.invoice_number?.trim() ?? '';
+  const isIssuing = !currentInvoiceNumber;
   const [open, setOpen] = useState(false);
   const [invoiceNumber, setInvoiceNumber] = useState(currentInvoiceNumber);
   const updateInvoiceNumber = useUpdateInvoiceNumber();
@@ -40,12 +41,10 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
           invoice_number: normalizedNumber,
         },
       });
-      toastSuccess('Order/invoice number updated successfully');
+      toastSuccess(isIssuing ? 'Invoice number issued successfully' : 'Invoice number updated');
       setOpen(false);
     } catch (error) {
-      toastError(
-        error instanceof ApiError ? error.message : 'Failed to update order/invoice number',
-      );
+      toastError(error instanceof ApiError ? error.message : 'Failed to update invoice number');
     }
   };
 
@@ -58,21 +57,21 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
           className="h-7 gap-1.5 rounded-full px-2.5 cursor-pointer"
         >
           <Pencil className="h-3.5 w-3.5" />
-          Edit
+          {isIssuing ? 'Issue' : 'Edit'}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Edit order/invoice number</DialogTitle>
+          <DialogTitle>{isIssuing ? 'Issue invoice number' : 'Edit invoice number'}</DialogTitle>
           <DialogDescription>
-            This number will be shown as both the order number and invoice number. The internal
-            order reference remains unchanged so existing links and payments keep working.
+            Order #{order.order_code} keeps its original order code. Invoice documents will use the
+            number below.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2 py-2">
           <label htmlFor="invoice-number" className="text-sm font-medium">
-            Order/Invoice number
+            Invoice number
           </label>
           <Input
             id="invoice-number"
@@ -99,7 +98,7 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
             {updateInvoiceNumber.isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : null}
-            Update number
+            {isIssuing ? 'Issue invoice' : 'Update invoice number'}
           </Button>
         </DialogFooter>
       </DialogContent>

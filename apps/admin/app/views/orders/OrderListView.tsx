@@ -8,6 +8,7 @@ import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls, type FilterConfig } from '@/app/hooks/use-table-controls';
 import {
   formatDate,
+  resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   summarizePayments,
   type Order,
@@ -76,8 +77,8 @@ export function OrderListView() {
 
   const columns: Column<Order>[] = [
     {
-      header: 'Order Number',
-      accessorKey: 'invoice_number',
+      header: 'Order Code',
+      accessorKey: 'order_code',
       cell: (order) => (
         <Link
           href={`/orders/${order.order_code}`}
@@ -85,6 +86,18 @@ export function OrderListView() {
         >
           #{resolveOrderDisplayNumber(order)}
         </Link>
+      ),
+    },
+    {
+      header: 'Invoice Number',
+      accessorKey: 'invoice_number',
+      cell: (order) => (
+        <span
+          className="inline-block max-w-40 truncate align-bottom font-mono text-sm font-semibold uppercase"
+          title={resolveInvoiceNumber(order.invoice_number)}
+        >
+          {resolveInvoiceNumber(order.invoice_number)}
+        </span>
       ),
     },
     {
@@ -193,6 +206,9 @@ export function OrderListView() {
               >
                 #{resolveOrderDisplayNumber(order)}
               </Link>
+              <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
+                Invoice: {resolveInvoiceNumber(order.invoice_number)}
+              </p>
               <p className="mt-1 truncate text-sm font-semibold capitalize">
                 {order.receiver_name}
               </p>
@@ -317,6 +333,10 @@ export function OrderListView() {
                 source={filters.source as string}
                 onSourceChange={(source) =>
                   setFilters((prev: FilterConfig) => ({ ...prev, source }))
+                }
+                invoiceStatus={filters.invoiceStatus as string}
+                onInvoiceStatusChange={(invoiceStatus) =>
+                  setFilters((prev: FilterConfig) => ({ ...prev, invoiceStatus }))
                 }
                 dateRange={dateRange}
                 initialDateRange={initialDateRange}

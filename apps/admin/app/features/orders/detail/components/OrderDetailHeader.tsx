@@ -4,6 +4,8 @@ import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBa
 import { PaymentStatusBadge } from '@/app/features/orders/components/PaymentMeta';
 import {
   formatDate,
+  isInvoiceIssued,
+  resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   type Order,
   type OrderStatus,
@@ -38,6 +40,7 @@ export function OrderDetailHeader({
 }) {
   const { user } = useAuth();
   const displayNumber = resolveOrderDisplayNumber(order);
+  const invoiceIssued = isInvoiceIssued(order);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -72,8 +75,10 @@ export function OrderDetailHeader({
           </p>
           <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
             <span>
-              Order/Invoice number:{' '}
-              <span className=" font-semibold text-foreground">{displayNumber}</span>
+              Invoice number:{' '}
+              <span className="font-semibold text-foreground">
+                {resolveInvoiceNumber(order.invoice_number)}
+              </span>
             </span>
             {user?.role === 'ADMIN' ? <EditInvoiceNumberDialog order={order} /> : null}
           </div>
@@ -84,8 +89,9 @@ export function OrderDetailHeader({
           variant="outline"
           size="lg"
           className="w-full gap-2 rounded-full font-semibold sm:w-auto"
-          disabled={isPrintingInvoice}
+          disabled={!invoiceIssued || isPrintingInvoice}
           onClick={onPrintInvoice}
+          title={invoiceIssued ? 'Print invoice' : 'Invoice has not been issued'}
         >
           {isPrintingInvoice ? (
             <Loader2 className="h-4 w-4 animate-spin" />
