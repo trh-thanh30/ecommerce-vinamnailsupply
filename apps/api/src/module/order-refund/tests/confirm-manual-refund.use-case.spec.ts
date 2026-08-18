@@ -31,14 +31,20 @@ function makeUseCase(repository = makeRepository()) {
     sendRefundNotification: jest.fn().mockResolvedValue(undefined),
     sendOrderCancelledNotification: jest.fn().mockResolvedValue(undefined),
   };
+  const invoiceNumberAllocator = {
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue(undefined),
+    issueForRefundWithTransaction: jest.fn().mockResolvedValue(undefined),
+  };
 
   return {
     useCase: new ConfirmManualRefundUseCase(
       repository as any,
       notificationService as any,
+      invoiceNumberAllocator as any,
     ),
     repository,
     notificationService,
+    invoiceNumberAllocator,
   };
 }
 
@@ -84,7 +90,8 @@ describe('ConfirmManualRefundUseCase', () => {
       customer_id: 'customer-1',
       coupon_usages: [{ id: 'coupon-usage-1' }],
     });
-    const { useCase, notificationService } = makeUseCase(repository);
+    const { useCase, notificationService, invoiceNumberAllocator } =
+      makeUseCase(repository);
 
     await expect(useCase.execute('refund-1', 'admin-1')).resolves.toEqual({
       refund_id: 'refund-1',
@@ -96,6 +103,9 @@ describe('ConfirmManualRefundUseCase', () => {
       'refund-1',
       'admin-1',
     );
+    expect(
+      invoiceNumberAllocator.issueForRefundWithTransaction,
+    ).toHaveBeenCalledWith('order-1', tx);
     expect(repository.markOrderItemRefunded).toHaveBeenCalledWith(
       tx,
       'item-1',

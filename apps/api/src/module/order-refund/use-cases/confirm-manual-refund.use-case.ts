@@ -6,6 +6,7 @@ import {
 } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
+import { InvoiceNumberAllocatorService } from 'app/module/order/invoice-number-allocator.service';
 import { OrderRefundRepository } from '../repository/order-refund.repository';
 
 /**
@@ -21,6 +22,7 @@ export class ConfirmManualRefundUseCase {
   constructor(
     private readonly orderRefundRepository: OrderRefundRepository,
     private readonly orderNotificationService: OrderNotificationService,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(refundId: string, confirmedBy: string) {
@@ -39,6 +41,11 @@ export class ConfirmManualRefundUseCase {
     let orderWasCancelled = false;
 
     await this.orderRefundRepository.transaction(async (tx) => {
+      await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+        refund.order_id,
+        tx,
+      );
+
       // 1. Complete the refund record
       await this.orderRefundRepository.completeRefund(
         tx,
@@ -133,6 +140,11 @@ export class ConfirmManualRefundUseCase {
           );
         }
       }
+
+      await this.invoiceNumberAllocator.issueForRefundWithTransaction(
+        refund.order_id,
+        tx,
+      );
     });
 
     this.logger.log(

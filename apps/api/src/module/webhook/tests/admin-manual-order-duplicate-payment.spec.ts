@@ -1,4 +1,4 @@
-import { payment_method, payment_status } from '@prisma/client';
+import { order_status, payment_method, payment_status } from '@prisma/client';
 import { HandleCheckoutSessionCompletedUseCase } from '../use-cases/handle-checkout-session-completed.use-case';
 import { HandlePaymentSucceededUseCase } from '../use-cases/handle-payment-succeeded.use-case';
 
@@ -26,6 +26,18 @@ function makeLogger() {
   };
 }
 
+function makeInvoiceNumberAllocator() {
+  return {
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue({
+      id: 'order-1',
+      status: order_status.PROCESSING,
+      invoice_number: null,
+      invoice_issued_at: null,
+    }),
+    issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
 describe('admin manual order Stripe duplicate payment handling', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -42,6 +54,7 @@ describe('admin manual order Stripe duplicate payment handling', () => {
     const useCase = new HandleCheckoutSessionCompletedUseCase(
       repository as any,
       makeLogger() as any,
+      makeInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute({
@@ -80,6 +93,7 @@ describe('admin manual order Stripe duplicate payment handling', () => {
 
   it('records checkout.session.completed from a stale active link as duplicate before any payment is accepted', async () => {
     const repository = makeRepository();
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
     repository.findPaymentById.mockResolvedValue({
       id: 'payment-1',
       order_id: 'order-1',
@@ -90,6 +104,7 @@ describe('admin manual order Stripe duplicate payment handling', () => {
     const useCase = new HandleCheckoutSessionCompletedUseCase(
       repository as any,
       makeLogger() as any,
+      invoiceNumberAllocator as any,
     );
 
     await useCase.execute({
@@ -124,6 +139,77 @@ describe('admin manual order Stripe duplicate payment handling', () => {
       }),
       tx,
     );
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('issues an invoice when the active admin Stripe payment is accepted', async () => {
+    const repository = makeRepository();
+    repository.findPaymentById.mockResolvedValue({
+      id: 'payment-1',
+      order_id: 'order-1',
+      status: payment_status.PENDING,
+      transaction_id: null,
+      checkout_session_id: 'cs_current',
+    });
+    repository.findPaidPaymentForOrder.mockResolvedValue(null);
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    const useCase = new HandleCheckoutSessionCompletedUseCase(
+      repository as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'cs_current',
+      amount_total: 10500,
+      payment_status: 'paid',
+      status: 'complete',
+      payment_intent: 'pi_current',
+      metadata: {
+        source: 'admin_manual_order',
+        order_id: 'order-1',
+        payment_id: 'payment-1',
+      },
+    } as any);
+
+    expect(repository.updatePayment).toHaveBeenCalledWith(
+      'payment-1',
+      expect.objectContaining({ status: payment_status.PAID }),
+      tx,
+    );
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-1', tx);
+  });
+
+  it('does not mark payment paid or issue an invoice for an unpaid Checkout Session', async () => {
+    const repository = makeRepository();
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    const useCase = new HandleCheckoutSessionCompletedUseCase(
+      repository as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'cs_unpaid',
+      amount_total: 10500,
+      payment_status: 'unpaid',
+      status: 'complete',
+      payment_intent: 'pi_unpaid',
+      metadata: {
+        source: 'admin_manual_order',
+        order_id: 'order-1',
+        payment_id: 'payment-1',
+      },
+    } as any);
+
+    expect(repository.transaction).not.toHaveBeenCalled();
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
   });
 
   it('leaves admin manual payment_intent.succeeded for checkout.session.completed reconciliation', async () => {
@@ -137,6 +223,7 @@ describe('admin manual order Stripe duplicate payment handling', () => {
       { awardOrderPoints: jest.fn() } as any,
       { sendOrderConfirmation: jest.fn() } as any,
       logger as any,
+      makeInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute({
@@ -155,5 +242,114 @@ describe('admin manual order Stripe duplicate payment handling', () => {
     expect(repository.upsertPaymentByTransaction).not.toHaveBeenCalled();
     expect(fulfillPaidOrderUseCase.execute).not.toHaveBeenCalled();
     expect(logger.debug).toHaveBeenCalled();
+  });
+
+  it('issues an invoice in the same transaction as a successful customer payment', async () => {
+    const repository = makeRepository();
+    repository.findPaymentByTransaction.mockResolvedValue(null);
+    repository.findPaidPaymentForOrder.mockResolvedValue(null);
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    const fulfillPaidOrderUseCase = { execute: jest.fn() };
+    const useCase = new HandlePaymentSucceededUseCase(
+      repository as any,
+      fulfillPaidOrderUseCase as any,
+      { execute: jest.fn() } as any,
+      {
+        redeemPointsForCheckout: jest.fn(),
+        awardOrderPoints: jest.fn(),
+      } as any,
+      { sendOrderConfirmation: jest.fn() } as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'pi_customer',
+      amount: 10500,
+      client_secret: 'secret',
+      metadata: { order_id: 'order-1', customer_id: 'customer-1' },
+    } as any);
+
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-1', tx);
+    expect(fulfillPaidOrderUseCase.execute).toHaveBeenCalledWith(
+      'order-1',
+      'customer-1',
+      tx,
+    );
+  });
+
+  it('records a delayed successful payment without issuing or fulfilling a cancelled order', async () => {
+    const repository = makeRepository();
+    repository.findPaymentByTransaction.mockResolvedValue(null);
+    repository.findPaidPaymentForOrder.mockResolvedValue(null);
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'order-1',
+        status: order_status.CANCELLED,
+        invoice_number: null,
+        invoice_issued_at: null,
+      },
+    );
+    const fulfillPaidOrderUseCase = { execute: jest.fn() };
+    const notificationService = { sendOrderConfirmation: jest.fn() };
+    const useCase = new HandlePaymentSucceededUseCase(
+      repository as any,
+      fulfillPaidOrderUseCase as any,
+      { execute: jest.fn() } as any,
+      {
+        redeemPointsForCheckout: jest.fn(),
+        awardOrderPoints: jest.fn(),
+      } as any,
+      notificationService as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'pi_late',
+      amount: 10500,
+      client_secret: 'secret',
+      metadata: { order_id: 'order-1', customer_id: 'customer-1' },
+    } as any);
+
+    expect(repository.upsertPaymentByTransaction).toHaveBeenCalled();
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+    expect(fulfillPaidOrderUseCase.execute).not.toHaveBeenCalled();
+    expect(notificationService.sendOrderConfirmation).not.toHaveBeenCalled();
+  });
+
+  it('repairs a missing invoice when a paid webhook is delivered again', async () => {
+    const repository = makeRepository();
+    repository.findPaymentByTransaction.mockResolvedValue({
+      id: 'payment-1',
+      status: payment_status.PAID,
+    });
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    const fulfillPaidOrderUseCase = { execute: jest.fn() };
+    const useCase = new HandlePaymentSucceededUseCase(
+      repository as any,
+      fulfillPaidOrderUseCase as any,
+      { execute: jest.fn() } as any,
+      { awardOrderPoints: jest.fn() } as any,
+      { sendOrderConfirmation: jest.fn() } as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'pi_customer',
+      amount: 10500,
+      metadata: { order_id: 'order-1' },
+    } as any);
+
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-1', tx);
+    expect(fulfillPaidOrderUseCase.execute).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,10 @@
-import { Prisma, user_role, user_status, type User } from '@prisma/client';
+import {
+  order_status,
+  Prisma,
+  user_role,
+  user_status,
+  type User,
+} from '@prisma/client';
 import { BadRequestError, ConflictError } from 'app/common/response';
 import { OrderRepository } from '../repository/order.repository';
 import { UpdateInvoiceNumberUseCase } from '../use-cases/update-invoice-number.use-case';
@@ -30,8 +36,15 @@ describe('UpdateInvoiceNumberUseCase', () => {
     createInvoiceNumberChange: jest.fn(),
     findAdminByCode: jest.fn(),
   };
+  const invoiceNumberAllocator = {
+    lockOrderForInvoiceWithTransaction: jest.fn(),
+    syncSequenceWithInvoiceNumberWithTransaction: jest
+      .fn()
+      .mockResolvedValue(false),
+  };
   const useCase = new UpdateInvoiceNumberUseCase(
     repository as unknown as OrderRepository,
+    invoiceNumberAllocator as never,
   );
 
   beforeEach(() => {
@@ -42,6 +55,15 @@ describe('UpdateInvoiceNumberUseCase', () => {
       invoice_number: 'ORD000038',
       invoice_issued_at: new Date('2026-08-01T00:00:00.000Z'),
     });
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'order-id',
+        order_code: 'ORD000038',
+        invoice_number: 'ORD000038',
+        invoice_issued_at: new Date('2026-08-01T00:00:00.000Z'),
+        status: order_status.PROCESSING,
+      },
+    );
     repository.findByInvoiceNumber.mockResolvedValue(null);
     repository.findAdminByCode.mockResolvedValue({
       order_code: 'ORD000038',
@@ -61,6 +83,16 @@ describe('UpdateInvoiceNumberUseCase', () => {
       'INV-2026-00038',
       new Date('2026-08-01T00:00:00.000Z'),
       expect.any(Object),
+    );
+    expect(
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
+    ).toHaveBeenCalledWith('INV-2026-00038', expect.any(Object));
+    expect(
+      invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mock
+        .invocationCallOrder[0],
+    ).toBeLessThan(
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction.mock
+        .invocationCallOrder[0],
     );
     expect(repository.createInvoiceNumberChange).toHaveBeenCalledWith(
       {
@@ -128,6 +160,14 @@ describe('UpdateInvoiceNumberUseCase', () => {
       invoice_number: null,
       invoice_issued_at: null,
     });
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'order-id',
+        invoice_number: null,
+        invoice_issued_at: null,
+        status: order_status.PENDING,
+      },
+    );
 
     await expect(
       useCase.execute(
@@ -159,5 +199,29 @@ describe('UpdateInvoiceNumberUseCase', () => {
     ).rejects.toBeInstanceOf(BadRequestError);
 
     expect(repository.findByInvoiceNumber).not.toHaveBeenCalled();
+  });
+
+  it('does not manually issue the first invoice number for a cancelled order', async () => {
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'order-id',
+        invoice_number: null,
+        invoice_issued_at: null,
+        status: order_status.CANCELLED,
+      },
+    );
+
+    await expect(
+      useCase.execute(
+        'ORD000038',
+        { invoice_number: 'INV000038', reason: 'Manual issuance' },
+        actor,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    expect(
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
+    ).not.toHaveBeenCalled();
+    expect(repository.updateInvoiceNumber).not.toHaveBeenCalled();
   });
 });

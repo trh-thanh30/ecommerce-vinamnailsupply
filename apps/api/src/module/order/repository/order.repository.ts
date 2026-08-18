@@ -401,6 +401,13 @@ export class OrderRepository {
     });
   }
 
+  findPaymentsByOrderId(orderId: string, client: DbClient = this.prisma) {
+    return client.payment.findMany({
+      where: { order_id: orderId },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
   findAdminOrderForPaymentLink(
     orderCode: string,
     client: DbClient = this.prisma,

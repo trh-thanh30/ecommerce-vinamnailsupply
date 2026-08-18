@@ -32,6 +32,7 @@ function makeUseCase(
   selectedItems: Array<Record<string, unknown>>,
   coupon: { id: string } | null = null,
   codAvailable = true,
+  totalAmount = 95,
 ) {
   const paymentRepository = {
     transaction: jest.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
@@ -43,6 +44,9 @@ function makeUseCase(
     }),
     findOrderForRetry: jest.fn(),
     deleteCartItemsByIds: jest.fn().mockResolvedValue(undefined),
+    maybeIncrementSoldCountForCompletedOrder: jest
+      .fn()
+      .mockResolvedValue(undefined),
   };
   const checkoutStateUseCase = {
     syncGuestCustomerProfile: jest.fn().mockResolvedValue(undefined),
@@ -50,7 +54,7 @@ function makeUseCase(
       subtotal: 100,
       discountAmount: 10,
       finalShippingFee: 5,
-      totalAmount: 95,
+      totalAmount,
       selectedItems,
       address: makeAddress(),
       coupon,
@@ -77,6 +81,13 @@ function makeUseCase(
   const configService = {
     get: jest.fn().mockReturnValue(false),
   };
+  const fulfillPaidOrderUseCase = {
+    execute: jest.fn().mockResolvedValue(undefined),
+  };
+  const invoiceNumberAllocator = {
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue(undefined),
+    issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
+  };
 
   const useCase = new CreatePaymentIntentUseCase(
     paymentRepository as never,
@@ -86,15 +97,17 @@ function makeUseCase(
     loyaltyService as never,
     orderService as never,
     orderNotificationService as never,
-    {} as never,
+    fulfillPaidOrderUseCase as never,
     {} as never,
     configService as never,
+    invoiceNumberAllocator as never,
   );
 
   return {
     useCase,
     couponService,
     paymentRepository,
+    invoiceNumberAllocator,
   };
 }
 
@@ -104,6 +117,19 @@ const baseDto = {
 };
 
 describe('CreatePaymentIntentUseCase bulk coupon usage', () => {
+  it('issues an invoice when a zero-total order is marked paid', async () => {
+    const { useCase, invoiceNumberAllocator } = makeUseCase([], null, true, 0);
+
+    await useCase.execute(
+      { ...baseDto, payment_method: payment_method.STRIPE },
+      'customer-1',
+    );
+
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-1', 'tx');
+  });
+
   it('rejects COD before creating an order when the delivery postcode is not allowed', async () => {
     const { useCase, paymentRepository } = makeUseCase([], null, false);
 
@@ -168,7 +194,9 @@ describe('CreatePaymentIntentUseCase bulk coupon usage', () => {
   });
 
   it('creates COD payment and removes selected cart items after order creation', async () => {
-    const { useCase, paymentRepository } = makeUseCase([]);
+    const { useCase, paymentRepository, invoiceNumberAllocator } = makeUseCase(
+      [],
+    );
 
     await useCase.execute(baseDto, 'customer-1');
 
@@ -184,6 +212,9 @@ describe('CreatePaymentIntentUseCase bulk coupon usage', () => {
       baseDto.selected_item_ids,
       'tx',
     );
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
   });
 
   it('rejects retry payment when the retry window has expired', async () => {

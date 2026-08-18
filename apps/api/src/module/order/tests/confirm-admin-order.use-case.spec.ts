@@ -64,12 +64,26 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function buildInvoiceNumberAllocator() {
+  return {
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue({
+      id: 'order-id',
+      invoice_number: null,
+      invoice_issued_at: null,
+      status: order_status.PENDING,
+    }),
+    issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
 describe('ConfirmAdminOrderUseCase', () => {
   it('confirms payment and processes stock when moving into processing', async () => {
     const repository = buildRepository();
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new ConfirmAdminOrderUseCase(
-      repository as any,
-      new ProcessAdminOrderStockUseCase(repository as any),
+      repository as never,
+      new ProcessAdminOrderStockUseCase(repository as never),
+      invoiceNumberAllocator as never,
     );
 
     await useCase.execute('ORD-ADMIN-001', {
@@ -115,6 +129,9 @@ describe('ConfirmAdminOrderUseCase', () => {
       expect.objectContaining({ status: order_status.PROCESSING }),
       tx,
     );
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-id', tx);
   });
 
   it('does not process stock again for orders already past processing', async () => {
@@ -129,6 +146,7 @@ describe('ConfirmAdminOrderUseCase', () => {
     const useCase = new ConfirmAdminOrderUseCase(
       repository as any,
       new ProcessAdminOrderStockUseCase(repository as any),
+      buildInvoiceNumberAllocator() as any,
     );
 
     await useCase.execute('ORD-ADMIN-001', {
@@ -146,6 +164,76 @@ describe('ConfirmAdminOrderUseCase', () => {
     expect(repository.incrementProductSoldCount).not.toHaveBeenCalled();
   });
 
+  it('does not issue an invoice when a pending COD admin order is only confirmed', async () => {
+    const repository = buildRepository({
+      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+        buildOrder({
+          status: order_status.PENDING,
+          payments: [
+            {
+              id: 'payment-id',
+              status: payment_status.PENDING,
+              payment_method: payment_method.CASH_ON_DELIVERY,
+            },
+          ],
+        }),
+      ),
+    });
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
+    const useCase = new ConfirmAdminOrderUseCase(
+      repository as any,
+      new ProcessAdminOrderStockUseCase(repository as any),
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute('ORD-ADMIN-001', {
+      order_status: order_status.CONFIRMED,
+      payment_status: payment_status.PENDING,
+      payment_method: payment_method.CASH_ON_DELIVERY,
+    });
+
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('does not revive or issue an invoice for a cancelled admin order', async () => {
+    const repository = buildRepository({
+      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+        buildOrder({
+          status: order_status.CANCELLED,
+          payments: [
+            {
+              id: 'payment-id',
+              status: payment_status.PENDING,
+              payment_method: payment_method.BANK_TRANSFER,
+            },
+          ],
+        }),
+      ),
+    });
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
+    const useCase = new ConfirmAdminOrderUseCase(
+      repository as never,
+      new ProcessAdminOrderStockUseCase(repository as never),
+      invoiceNumberAllocator as never,
+    );
+
+    await expect(
+      useCase.execute('ORD-ADMIN-001', {
+        order_status: order_status.PROCESSING,
+        payment_status: payment_status.PAID,
+        payment_method: payment_method.BANK_TRANSFER,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    expect(repository.updatePayment).not.toHaveBeenCalled();
+    expect(repository.updateByCode).not.toHaveBeenCalled();
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+  });
+
   it('rejects processing when tracked inventory is insufficient', async () => {
     const repository = buildRepository({
       findInventoryForOrderItem: jest.fn().mockResolvedValue({
@@ -159,6 +247,7 @@ describe('ConfirmAdminOrderUseCase', () => {
     const useCase = new ConfirmAdminOrderUseCase(
       repository as any,
       new ProcessAdminOrderStockUseCase(repository as any),
+      buildInvoiceNumberAllocator() as any,
     );
 
     await expect(
@@ -182,6 +271,7 @@ describe('ConfirmAdminOrderUseCase', () => {
     const useCase = new ConfirmAdminOrderUseCase(
       repository as any,
       new ProcessAdminOrderStockUseCase(repository as any),
+      buildInvoiceNumberAllocator() as any,
     );
 
     await expect(

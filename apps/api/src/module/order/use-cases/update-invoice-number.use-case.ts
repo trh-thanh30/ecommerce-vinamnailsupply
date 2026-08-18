@@ -1,17 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { type User } from '@prisma/client';
+import { order_status, type User } from '@prisma/client';
 import {
   BadRequestError,
   ConflictError,
   NotFoundError,
 } from 'app/common/response';
 import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
+import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
 import { OrderRepository } from '../repository/order.repository';
 
 @Injectable()
 export class UpdateInvoiceNumberUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(
+    private readonly orderRepository: OrderRepository,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
+  ) {}
 
   async execute(orderCode: string, dto: UpdateInvoiceNumberDto, actor: User) {
     const invoiceNumber = dto.invoice_number.trim().toUpperCase();
@@ -24,7 +28,21 @@ export class UpdateInvoiceNumberUseCase {
           throw new NotFoundError('Order not found');
         }
 
-        const previousInvoiceNumber = order.invoice_number;
+        const lockedOrder =
+          await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+            order.id,
+            tx,
+          );
+        const previousInvoiceNumber = lockedOrder.invoice_number;
+
+        if (
+          lockedOrder.status === order_status.CANCELLED &&
+          !previousInvoiceNumber
+        ) {
+          throw new BadRequestError(
+            'Cannot issue an invoice number for a cancelled order',
+          );
+        }
 
         if (previousInvoiceNumber === invoiceNumber) {
           throw new BadRequestError('Invoice number has not changed');
@@ -39,10 +57,15 @@ export class UpdateInvoiceNumberUseCase {
           throw new ConflictError('Invoice number already exists');
         }
 
+        await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
+          invoiceNumber,
+          tx,
+        );
+
         await this.orderRepository.updateInvoiceNumber(
           order.id,
           invoiceNumber,
-          order.invoice_issued_at ?? new Date(),
+          lockedOrder.invoice_issued_at ?? new Date(),
           tx,
         );
         await this.orderRepository.createInvoiceNumberChange(

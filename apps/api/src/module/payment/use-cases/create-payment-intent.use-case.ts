@@ -11,6 +11,7 @@ import { AddressService } from 'app/module/address/address.service';
 import { CouponService } from 'app/module/coupon/coupon.service';
 import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
+import { InvoiceNumberAllocatorService } from 'app/module/order/invoice-number-allocator.service';
 import { OrderService } from 'app/module/order/order.service';
 import Stripe from 'stripe';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
@@ -33,6 +34,7 @@ export class CreatePaymentIntentUseCase {
     private readonly fulfillPaidOrderUseCase: FulfillPaidOrderUseCase,
     private readonly stripe: Stripe,
     private readonly configService: ConfigService,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(dto: CreatePaymentDto, customerId: string) {
@@ -239,6 +241,10 @@ export class CreatePaymentIntentUseCase {
 
     if (totalAmount === 0) {
       const payment = await this.paymentRepository.transaction(async (tx) => {
+        await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+          orderId,
+          tx,
+        );
         const freePayment = await this.paymentRepository.createPayment(
           {
             order_id: orderId,
@@ -258,6 +264,11 @@ export class CreatePaymentIntentUseCase {
               currency: 'gbp',
             } as Prisma.InputJsonValue,
           },
+          tx,
+        );
+
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          orderId,
           tx,
         );
 

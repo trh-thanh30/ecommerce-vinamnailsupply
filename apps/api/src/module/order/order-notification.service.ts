@@ -550,10 +550,9 @@ export class OrderNotificationService {
       hasStripePaymentLink: Boolean(stripePaymentLinkUrl),
       stripePaymentLinkUrl,
       showPaymentBreakdown: paymentSummary.isMixed,
-      invoiceDownloadUrl: this.orderInvoiceService.buildDownloadUrl(
-        order.id,
-        order.order_code,
-      ),
+      invoiceDownloadUrl: order.invoice_number
+        ? this.orderInvoiceService.buildDownloadUrl(order.id, order.order_code)
+        : null,
       receiverName: order.receiver_name || 'Walk-in customer',
       receiverPhone: order.receiver_phone || '',
       shippingAddress:

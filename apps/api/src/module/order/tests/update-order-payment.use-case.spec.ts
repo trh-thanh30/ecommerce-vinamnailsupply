@@ -1,4 +1,4 @@
-import { payment_method, payment_status } from '@prisma/client';
+import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { UpdateOrderPaymentUseCase } from '../use-cases/update-order-payment.use-case';
 
@@ -10,6 +10,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
     findAdminOrderForPayment: jest.fn().mockResolvedValue({
       id: 'order-id',
       order_code: 'ORD-001',
+      status: order_status.PENDING,
       total_amount: 52,
       payments: [],
     }),
@@ -20,10 +21,26 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function buildInvoiceNumberAllocator() {
+  return {
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue({
+      id: 'order-id',
+      status: order_status.PENDING,
+      invoice_number: null,
+      invoice_issued_at: null,
+    }),
+    issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
 describe('UpdateOrderPaymentUseCase', () => {
   it('creates a payment when the order has no payment yet', async () => {
     const repository = buildRepository();
-    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
+    const useCase = new UpdateOrderPaymentUseCase(
+      repository as any,
+      invoiceNumberAllocator as any,
+    );
 
     await useCase.byCode('ORD-001', {
       payment_status: payment_status.PAID,
@@ -44,6 +61,46 @@ describe('UpdateOrderPaymentUseCase', () => {
       tx,
     );
     expect(repository.updatePayment).not.toHaveBeenCalled();
+    expect(
+      invoiceNumberAllocator.lockOrderForInvoiceWithTransaction,
+    ).toHaveBeenCalledWith('order-id', tx);
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).toHaveBeenCalledWith('order-id', tx);
+  });
+
+  it('records a late paid payment without issuing an invoice for a cancelled order', async () => {
+    const repository = buildRepository({
+      findAdminOrderForPayment: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-001',
+        status: order_status.CANCELLED,
+        total_amount: 52,
+        payments: [],
+      }),
+    });
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'order-id',
+        status: order_status.CANCELLED,
+        invoice_number: null,
+        invoice_issued_at: null,
+      },
+    );
+    const useCase = new UpdateOrderPaymentUseCase(
+      repository as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.byCode('ORD-001', {
+      payment_status: payment_status.PAID,
+    });
+
+    expect(repository.createPayment).toHaveBeenCalled();
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
   });
 
   it('updates the latest payment when one already exists', async () => {
@@ -60,7 +117,11 @@ describe('UpdateOrderPaymentUseCase', () => {
         ],
       }),
     });
-    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
+    const useCase = new UpdateOrderPaymentUseCase(
+      repository as any,
+      invoiceNumberAllocator as any,
+    );
 
     await useCase.byCode('ORD-001', {
       payment_status: payment_status.FAILED,
@@ -77,13 +138,19 @@ describe('UpdateOrderPaymentUseCase', () => {
       tx,
     );
     expect(repository.createPayment).not.toHaveBeenCalled();
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
   });
 
   it('rejects missing orders', async () => {
     const repository = buildRepository({
       findAdminOrderForPayment: jest.fn().mockResolvedValue(null),
     });
-    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+    const useCase = new UpdateOrderPaymentUseCase(
+      repository as any,
+      buildInvoiceNumberAllocator() as any,
+    );
 
     await expect(
       useCase.byCode('ORD-404', {
@@ -104,7 +171,10 @@ describe('UpdateOrderPaymentUseCase', () => {
         ],
       }),
     });
-    const useCase = new UpdateOrderPaymentUseCase(repository as any);
+    const useCase = new UpdateOrderPaymentUseCase(
+      repository as any,
+      buildInvoiceNumberAllocator() as any,
+    );
 
     await expect(
       useCase.byCode('ORD-001', { payment_status: payment_status.PAID }),

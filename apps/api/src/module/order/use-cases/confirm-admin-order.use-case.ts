@@ -2,12 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { payment_status } from '@prisma/client';
 import { summarizePayments } from '@repo/shared/core';
 import { NotFoundError } from 'app/common/response';
+import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 import { ConfirmAdminOrderDto } from '../dto/confirm-admin-order.dto';
 import { OrderRepository } from '../repository/order.repository';
 import {
+  assertCanUpdateOrderStatus,
   assertPaymentReadyForFulfillment,
   buildStatusUpdateData,
 } from './order-business-rules';
+import {
+  isCodConfirmationInvoiceTrigger,
+  isPaidInvoiceTrigger,
+} from './invoice-issuance.policy';
 import { ProcessAdminOrderStockUseCase } from './process-admin-order-stock.use-case';
 
 @Injectable()
@@ -15,10 +21,22 @@ export class ConfirmAdminOrderUseCase {
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly processAdminOrderStockUseCase: ProcessAdminOrderStockUseCase,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(orderCode: string, dto: ConfirmAdminOrderDto) {
     await this.orderRepository.transaction(async (tx) => {
+      const foundOrder =
+        await this.orderRepository.findAdminOrderForConfirmation(orderCode, tx);
+
+      if (!foundOrder) {
+        throw new NotFoundError('Admin order not found');
+      }
+
+      await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+        foundOrder.id,
+        tx,
+      );
       const order = await this.orderRepository.findAdminOrderForConfirmation(
         orderCode,
         tx,
@@ -27,6 +45,8 @@ export class ConfirmAdminOrderUseCase {
       if (!order) {
         throw new NotFoundError('Admin order not found');
       }
+
+      assertCanUpdateOrderStatus(order, dto.order_status);
 
       const latestPayment = order.payments[0];
       const paidAt =
@@ -83,6 +103,18 @@ export class ConfirmAdminOrderUseCase {
         buildStatusUpdateData(dto.order_status),
         tx,
       );
+
+      if (
+        (paymentSummary.isMixed
+          ? paymentSummary.status === 'PAID'
+          : isPaidInvoiceTrigger(dto.payment_status)) ||
+        isCodConfirmationInvoiceTrigger(dto.payment_method, dto.order_status)
+      ) {
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          order.id,
+          tx,
+        );
+      }
     });
 
     return this.orderRepository.findAdminByCode(orderCode);

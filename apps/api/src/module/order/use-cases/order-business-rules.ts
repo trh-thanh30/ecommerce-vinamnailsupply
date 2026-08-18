@@ -86,6 +86,7 @@ export function assertCanUpdateOrderStatus(
     status: order_status;
     refund_status?: order_refund_summary_status | null;
     fulfillment_method?: fulfillment_method;
+    invoice_number?: string | null;
   },
   nextStatus: order_status,
 ) {
@@ -100,6 +101,10 @@ export function assertCanUpdateOrderStatus(
     throw new BadRequestError(
       'Fully refunded orders cannot change fulfillment status',
     );
+  }
+
+  if (nextStatus === order_status.CANCELLED && order.invoice_number) {
+    throw new BadRequestError('Issued orders must use the refund lifecycle');
   }
 
   if (

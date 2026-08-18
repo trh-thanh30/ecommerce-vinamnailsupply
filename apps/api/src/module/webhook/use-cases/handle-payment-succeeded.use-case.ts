@@ -3,6 +3,7 @@ import { order_status, payment_method, payment_status } from '@prisma/client';
 import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { IncrementSoldCountForCompletedOrderUseCase } from 'app/module/order/use-cases/increment-sold-count-for-completed-order.use-case';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
+import { InvoiceNumberAllocatorService } from 'app/module/order/invoice-number-allocator.service';
 import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
 import { FulfillWebhookPaidOrderUseCase } from './fulfill-webhook-paid-order.use-case';
@@ -22,6 +23,7 @@ export class HandlePaymentSucceededUseCase {
     private readonly loyaltyService: LoyaltyService,
     private readonly orderNotificationService: OrderNotificationService,
     private readonly logger: Logger,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(intent: Stripe.PaymentIntent) {
@@ -45,10 +47,22 @@ export class HandlePaymentSucceededUseCase {
       let shouldSendConfirmation = false;
 
       await this.webhookRepository.transaction(async (tx) => {
+        const lockedOrder =
+          await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+            orderId,
+            tx,
+          );
+        const orderWasCancelled = lockedOrder.status === order_status.CANCELLED;
         const existingPayment =
           await this.webhookRepository.findPaymentByTransaction(intent.id, tx);
 
         if (existingPayment?.status === payment_status.PAID) {
+          if (!orderWasCancelled) {
+            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+              orderId,
+              tx,
+            );
+          }
           this.logger.warn(
             `Payment Intent ${intent.id} already processed. Skipping.`,
           );
@@ -71,6 +85,12 @@ export class HandlePaymentSucceededUseCase {
           paidPayment.transaction_id !== intent.id &&
           existingPayment?.status !== DUPLICATE_PAYMENT_STATUS
         ) {
+          if (!orderWasCancelled) {
+            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+              orderId,
+              tx,
+            );
+          }
           await this.recordDuplicatePayment(
             orderId,
             paidPayment.id,
@@ -105,6 +125,18 @@ export class HandlePaymentSucceededUseCase {
             gateway_data: stripeGatewayData(intent),
             paid_at: new Date(),
           },
+          tx,
+        );
+
+        if (orderWasCancelled) {
+          this.logger.warn(
+            `Payment Intent ${intent.id} succeeded after order ${orderId} was cancelled. Payment was recorded without issuing or fulfilling the order.`,
+          );
+          return;
+        }
+
+        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+          orderId,
           tx,
         );
 

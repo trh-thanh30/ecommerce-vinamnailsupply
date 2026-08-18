@@ -83,6 +83,18 @@ describe('order business rules', () => {
         ),
       ).not.toThrow();
     });
+
+    it('requires an issued order to use the refund lifecycle instead of cancellation', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.PROCESSING,
+            invoice_number: 'INV000042',
+          },
+          order_status.CANCELLED,
+        ),
+      ).toThrow('Issued orders must use the refund lifecycle');
+    });
   });
 
   describe('assertPaymentReadyForFulfillment', () => {

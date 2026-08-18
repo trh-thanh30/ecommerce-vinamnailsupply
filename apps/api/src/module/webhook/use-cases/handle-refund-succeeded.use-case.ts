@@ -9,6 +9,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { OrderNotificationService } from 'app/module/order/order-notification.service';
+import { InvoiceNumberAllocatorService } from 'app/module/order/invoice-number-allocator.service';
 import { OrderRefundRepository } from 'app/module/order-refund/repository/order-refund.repository';
 import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
@@ -31,6 +32,7 @@ export class HandleRefundSucceededUseCase {
     private readonly orderNotificationService: OrderNotificationService,
     private readonly orderRefundRepository: OrderRefundRepository,
     private readonly logger: Logger,
+    private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(charge: Stripe.Charge) {
@@ -54,6 +56,11 @@ export class HandleRefundSucceededUseCase {
           );
           return;
         }
+
+        await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+          payment.order_id,
+          tx,
+        );
 
         // 2. Find the OrderRefund that is in PROCESSING state for this order
         const stripeRefundIds =
@@ -104,6 +111,10 @@ export class HandleRefundSucceededUseCase {
             },
             tx,
           );
+          await this.invoiceNumberAllocator.issueForRefundWithTransaction(
+            payment.order_id,
+            tx,
+          );
           return;
         }
 
@@ -145,6 +156,11 @@ export class HandleRefundSucceededUseCase {
               : {}),
           },
         });
+
+        await this.invoiceNumberAllocator.issueForRefundWithTransaction(
+          payment.order_id,
+          tx,
+        );
 
         if (newRefundStatus === order_refund_summary_status.REFUNDED) {
           cancelledOrderId = payment.order_id;
