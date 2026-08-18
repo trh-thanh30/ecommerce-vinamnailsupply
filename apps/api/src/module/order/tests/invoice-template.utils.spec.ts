@@ -1,6 +1,7 @@
 import { Prisma, order_status, tax_mode } from '@prisma/client';
 import {
   resolveInvoiceNumber,
+  resolveOrderDisplayNumber,
   sanitizeInvoiceFilenameSegment,
 } from '@repo/shared/core';
 import {
@@ -109,6 +110,24 @@ describe('getInvoiceVatLine', () => {
 });
 
 describe('resolveInvoiceNumber', () => {
+  it('uses the edited invoice number as the customer-facing order number', () => {
+    expect(
+      resolveOrderDisplayNumber({
+        invoice_number: 'INV-2026-0001',
+        order_code: 'ORD000001',
+      }),
+    ).toBe('INV-2026-0001');
+  });
+
+  it('keeps the technical order code as a fallback for legacy data', () => {
+    expect(
+      resolveOrderDisplayNumber({
+        invoice_number: null,
+        order_code: 'ORD000001',
+      }),
+    ).toBe('ORD000001');
+  });
+
   it('falls back to the order code while legacy data has a null invoice number', () => {
     expect(resolveInvoiceNumber(null, 'ORD000001')).toBe('ORD000001');
   });

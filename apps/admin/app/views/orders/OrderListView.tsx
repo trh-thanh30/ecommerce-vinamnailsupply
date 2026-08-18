@@ -8,6 +8,7 @@ import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls, type FilterConfig } from '@/app/hooks/use-table-controls';
 import {
   formatDate,
+  resolveOrderDisplayNumber,
   summarizePayments,
   type Order,
   type OrderSource,
@@ -75,14 +76,14 @@ export function OrderListView() {
 
   const columns: Column<Order>[] = [
     {
-      header: 'Order Code',
-      accessorKey: 'order_code',
+      header: 'Order Number',
+      accessorKey: 'invoice_number',
       cell: (order) => (
         <Link
           href={`/orders/${order.order_code}`}
           className="font-semibold text-primary hover:underline font-mono text-sm tracking-wider uppercase whitespace-nowrap"
         >
-          #{order.order_code}
+          #{resolveOrderDisplayNumber(order)}
         </Link>
       ),
     },
@@ -190,7 +191,7 @@ export function OrderListView() {
                 href={`/orders/${order.order_code}`}
                 className="truncate hover:cursor-pointer font-mono text-sm font-semibold uppercase tracking-wider text-primary"
               >
-                #{order.order_code}
+                #{resolveOrderDisplayNumber(order)}
               </Link>
               <p className="mt-1 truncate text-sm font-semibold capitalize">
                 {order.receiver_name}

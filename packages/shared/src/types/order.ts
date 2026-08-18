@@ -128,6 +128,7 @@ export interface OrderRefund {
     Order,
     | 'id'
     | 'order_code'
+    | 'invoice_number'
     | 'status'
     | 'refund_status'
     | 'receiver_name'

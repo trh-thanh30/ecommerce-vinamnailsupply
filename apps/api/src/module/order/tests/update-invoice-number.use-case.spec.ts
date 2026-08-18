@@ -84,7 +84,9 @@ describe('UpdateInvoiceNumberUseCase', () => {
     );
 
     expect(repository.createInvoiceNumberChange).toHaveBeenCalledWith(
-      expect.objectContaining({ reason: 'Invoice number updated by admin' }),
+      expect.objectContaining({
+        reason: 'Order/invoice number updated by admin',
+      }),
       expect.any(Object),
     );
   });

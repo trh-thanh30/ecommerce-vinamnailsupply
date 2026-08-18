@@ -11,7 +11,13 @@ import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useOrderByCode } from '@/app/hooks/useOrders';
 import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
-import { getVatLabel, OrderItem, usePrintInvoice, type CanReviewResponse } from '@repo/shared';
+import {
+  getVatLabel,
+  OrderItem,
+  resolveOrderDisplayNumber,
+  usePrintInvoice,
+  type CanReviewResponse,
+} from '@repo/shared';
 import { useQueries } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import {
@@ -120,7 +126,7 @@ export function OrderDetailView({
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className="truncate text-lg font-medium text-primary-400 sm:text-xl">
-                  Order {order?.order_code || 'Details'}
+                  Order {order ? resolveOrderDisplayNumber(order) : 'Details'}
                 </h1>
                 {order && (
                   <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">

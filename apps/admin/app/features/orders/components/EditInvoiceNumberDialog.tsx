@@ -40,10 +40,12 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
           invoice_number: normalizedNumber,
         },
       });
-      toastSuccess('Invoice number updated successfully');
+      toastSuccess('Order/invoice number updated successfully');
       setOpen(false);
     } catch (error) {
-      toastError(error instanceof ApiError ? error.message : 'Failed to update invoice number');
+      toastError(
+        error instanceof ApiError ? error.message : 'Failed to update order/invoice number',
+      );
     }
   };
 
@@ -61,16 +63,16 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Edit invoice number</DialogTitle>
+          <DialogTitle>Edit order/invoice number</DialogTitle>
           <DialogDescription>
-            Order #{order.order_code} keeps its original order number. New PDF downloads will use
-            the invoice number below.
+            This number will be shown as both the order number and invoice number. The internal
+            order reference remains unchanged so existing links and payments keep working.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2 py-2">
           <label htmlFor="invoice-number" className="text-sm font-medium">
-            Invoice number
+            Order/Invoice number
           </label>
           <Input
             id="invoice-number"
@@ -97,7 +99,7 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
             {updateInvoiceNumber.isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : null}
-            Update invoice number
+            Update number
           </Button>
         </DialogFooter>
       </DialogContent>

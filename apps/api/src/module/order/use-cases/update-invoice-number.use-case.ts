@@ -53,7 +53,8 @@ export class UpdateInvoiceNumberUseCase {
             order_id: order.id,
             previous_number: previousInvoiceNumber,
             new_number: invoiceNumber,
-            reason: dto.reason?.trim() || 'Invoice number updated by admin',
+            reason:
+              dto.reason?.trim() || 'Order/invoice number updated by admin',
             changed_by_id: actor.id,
           },
           tx,

@@ -124,6 +124,7 @@ export class OrderRefundRepository {
         { reason: { contains: q, mode: 'insensitive' } },
         { stripe_refund_id: { contains: q, mode: 'insensitive' } },
         { order: { order_code: { contains: q, mode: 'insensitive' } } },
+        { order: { invoice_number: { contains: q, mode: 'insensitive' } } },
         { order: { receiver_name: { contains: q, mode: 'insensitive' } } },
         { order: { receiver_phone: { contains: q, mode: 'insensitive' } } },
       ];
@@ -622,6 +623,7 @@ export class OrderRefundRepository {
         select: {
           id: true,
           order_code: true,
+          invoice_number: true,
           status: true,
           refund_status: true,
           receiver_name: true,

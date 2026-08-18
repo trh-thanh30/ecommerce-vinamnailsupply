@@ -13,7 +13,12 @@ import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useInfiniteOrders } from '@/app/hooks/useOrders';
 import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
-import { OrderItem, type CanReviewResponse, type Review } from '@repo/shared';
+import {
+  OrderItem,
+  resolveOrderDisplayNumber,
+  type CanReviewResponse,
+  type Review,
+} from '@repo/shared';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
@@ -216,7 +221,7 @@ export default function ProfileOrderView() {
                           <div className="min-w-0 flex-1  space-y-1.5">
                             <div className="flex items-center justify-between sm:justify-start gap-6 flex-wrap w-full">
                               <span className="text-sm sm:text-base font-medium text-zinc-900 truncate">
-                                {order.order_code}
+                                {resolveOrderDisplayNumber(order)}
                               </span>
                               <span
                                 className={cn(
@@ -248,7 +253,7 @@ export default function ProfileOrderView() {
                         <button
                           onClick={() => handleOrderClick(order.order_code)}
                           className="w-10 h-10 rounded-full border hover:cursor-pointer border-primary-100 bg-white flex items-center justify-center text-primary-400 hover:bg-primary-50 hover:text-primary-500 hover:border-primary-200 transition-all group-hover:translate-x-1 group-hover:text-primary-500 shrink-0 sm:border-zinc-50 sm:bg-transparent sm:group-hover:border-primary-100"
-                          aria-label={`View order ${order.order_code || order.id}`}
+                          aria-label={`View order ${resolveOrderDisplayNumber(order)}`}
                         >
                           <ChevronRight size={20} />
                         </button>
@@ -402,7 +407,7 @@ export default function ProfileOrderView() {
                     >
                       <TableCell className="font-medium text-sm pl-6 py-4">
                         <div className="space-y-1">
-                          <div>{order.order_code}</div>
+                          <div>{resolveOrderDisplayNumber(order)}</div>
                           {(hasFullRefund || hasPartialRefund) && (
                             <div className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-emerald-700">
                               <RotateCcw size={10} className="shrink-0" />

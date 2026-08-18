@@ -6,7 +6,7 @@ import {
   useOrderRefundDetail,
   useRetryStripeRefund,
 } from '@/app/features/orders/hooks/useOrders';
-import { formatDate, useToast } from '@repo/shared';
+import { formatDate, resolveOrderDisplayNumber, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
@@ -264,8 +264,10 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
             </CardHeader>
             <CardContent className="text-sm">
               <SummaryRow
-                label="Order Code"
-                value={refund.order?.order_code ? `#${refund.order.order_code}` : refund.order_id}
+                label="Order Number"
+                value={
+                  refund.order ? `#${resolveOrderDisplayNumber(refund.order)}` : refund.order_id
+                }
                 href={refund.order?.order_code ? `/orders/${refund.order.order_code}` : undefined}
               />
               <SummaryRow label="Name" value={refund.order?.receiver_name ?? 'N/A'} />
