@@ -9,11 +9,11 @@ import {
 import { invoiceConfig } from 'app/config';
 import { InvoiceSettingService } from 'app/module/settings/invoice-setting.service';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { InvoicePdfRendererService } from './invoice/invoice-pdf-renderer.service';
-import { InvoiceTemplateRegistry } from './invoice/invoice-template.registry';
-import type { InvoiceOrder, InvoiceSetting } from './invoice/invoice.types';
+import { InvoicePdfRendererService } from '../invoice/invoice-pdf-renderer.service';
+import { InvoiceTemplateRegistry } from '../invoice/invoice-template.registry';
+import type { InvoiceOrder, InvoiceSetting } from '../invoice/invoice.types';
 import { sanitizeInvoiceFilenameSegment } from '@repo/shared/core';
-import { OrderRepository } from './repository/order.repository';
+import { OrderRepository } from '../repository/order.repository';
 
 interface InvoiceTokenPayload {
   orderId: string;

@@ -5,8 +5,8 @@ import {
   payment_status,
 } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import { OrderNotificationService } from 'app/module/order/order-notification.service';
-import { InvoiceNumberAllocatorService } from 'app/module/order/invoice-number-allocator.service';
+import { InvoiceNumberAllocatorService } from 'app/module/order/services/invoice-number-allocator.service';
+import { OrderNotificationService } from 'app/module/order/services/order-notification.service';
 import { OrderRefundRepository } from '../repository/order-refund.repository';
 
 /**

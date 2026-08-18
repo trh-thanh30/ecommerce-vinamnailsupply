@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
+import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
 import { OrderRepository } from '../repository/order.repository';
 import { isPaidInvoiceTrigger } from './invoice-issuance.policy';

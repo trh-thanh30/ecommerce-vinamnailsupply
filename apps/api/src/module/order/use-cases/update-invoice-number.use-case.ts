@@ -7,9 +7,9 @@ import {
   NotFoundError,
 } from 'app/common/response';
 import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
-import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
-import { withInvoiceStatus } from '../invoice-lifecycle';
-import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
+import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
+import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
+import { isInvoiceNumberUniqueViolation } from '../utils/invoice-number.utils';
 import { OrderRepository } from '../repository/order.repository';
 
 @Injectable()

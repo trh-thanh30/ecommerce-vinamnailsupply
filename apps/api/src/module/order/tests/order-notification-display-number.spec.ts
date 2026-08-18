@@ -1,4 +1,4 @@
-import { OrderNotificationService } from '../order-notification.service';
+import { OrderNotificationService } from '../services/order-notification.service';
 
 describe('OrderNotificationService invoice lifecycle', () => {
   it('keeps order acknowledgement on the order code and exposes the issued invoice separately', async () => {

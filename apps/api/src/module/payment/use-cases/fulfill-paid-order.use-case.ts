@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, inventory_action, order_status } from '@prisma/client';
 import { InventoryService } from 'app/module/inventory/inventory.service';
-import { OrderNotificationService } from 'app/module/order/order-notification.service';
+import { OrderNotificationService } from 'app/module/order/services/order-notification.service';
 import { PaymentRepository } from '../repository/payment.repository';
 
 @Injectable()

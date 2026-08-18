@@ -10,8 +10,8 @@ import { Public } from 'app/common/decorators/public.decorator';
 import { PaginatedResponse } from 'app/common/response';
 import type { Response } from 'express';
 import z from 'zod';
-import { OrderInvoiceService } from './order-invoice.service';
-import { OrderService } from './order.service';
+import { OrderInvoiceService } from '../services/order-invoice.service';
+import { OrderService } from '../services/order.service';
 
 @Controller('order')
 export class OrderController {

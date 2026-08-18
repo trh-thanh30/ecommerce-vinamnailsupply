@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { payment_status } from '@prisma/client';
 import { summarizePayments } from '@repo/shared/core';
 import { NotFoundError } from 'app/common/response';
-import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
+import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { ConfirmAdminOrderDto } from '../dto/confirm-admin-order.dto';
 import { OrderRepository } from '../repository/order.repository';
 import {
