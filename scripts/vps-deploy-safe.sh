@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 set -eu
+umask 077
 
 COMPOSE_FILE="${DEPLOY_COMPOSE_FILE:-docker-compose.deploy.yml}"
 ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
@@ -38,6 +39,30 @@ require_running_container() {
     log "Required container is not running: $container_name"
     exit 1
   fi
+}
+
+run_invoice_audit() {
+  phase="$1"
+  timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  report_path="reports/invoice-audit-${phase}-${timestamp}.json"
+
+  mkdir -p reports
+  log "Running read-only invoice audit ($phase)"
+
+  if compose run --rm -T invoice-audit --fail-on-blockers > "$report_path"; then
+    log "Invoice audit passed; report saved to $report_path"
+    return 0
+  else
+    status="$?"
+  fi
+
+  if [ ! -s "$report_path" ]; then
+    rm -f "$report_path"
+    log "Invoice audit failed before producing a report (exit $status)"
+  else
+    log "Invoice audit found blockers; report saved to $report_path (exit $status)"
+  fi
+  return "$status"
 }
 
 has_legacy_storage() {
@@ -93,7 +118,7 @@ require_env MINIO_PUBLIC_HOST
 
 log "Pulling production images"
 compose pull
-compose pull migration
+compose pull migration invoice-audit
 
 if [ ! -f .minio-storage-migration-complete ] && has_legacy_storage; then
   log "Migrating legacy filesystem storage to MinIO"
@@ -108,6 +133,8 @@ fi
 
 log "Running Prisma migrations before recreating application containers"
 compose run --rm migration
+
+run_invoice_audit pre-deploy
 
 log "Starting/recreating services"
 if ! compose up -d --remove-orphans; then
@@ -129,4 +156,5 @@ if ! wait_for_health; then
 fi
 
 log "Backend is healthy"
+run_invoice_audit post-deploy
 compose ps

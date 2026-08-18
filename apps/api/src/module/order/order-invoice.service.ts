@@ -80,6 +80,11 @@ export class OrderInvoiceService {
 
   private async createInvoicePdf(order: NonNullable<InvoiceOrder>) {
     if (!order.invoice_number) {
+      this.logger.warn({
+        event: 'invoice.document.blocked_unissued',
+        orderId: order.id,
+        orderCode: order.order_code,
+      });
       throw new ConflictError('Invoice has not been issued for this order');
     }
 

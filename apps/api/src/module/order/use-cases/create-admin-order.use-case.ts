@@ -225,6 +225,17 @@ export class CreateAdminOrderUseCase {
       throw error;
     }
 
+    if (invoiceNumber) {
+      this.logger.log({
+        event: 'invoice.issued_manually',
+        orderId: createdOrderId,
+        orderCode,
+        invoiceNumber,
+        actorId: actor.id,
+        source: 'admin_order_creation',
+      });
+    }
+
     let stripePaymentLinkUrl: string | null = null;
 
     if (dto.payment?.type === AdminOrderPaymentType.STRIPE) {

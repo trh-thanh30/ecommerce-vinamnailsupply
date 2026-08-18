@@ -13,7 +13,8 @@
     "scripts"
   ],
   "scripts": {
-    "build": "nest build && tsc-alias -p tsconfig.json",
+    "build": "nest build && tsc-alias -p tsconfig.json && pnpm run build:invoice-audit",
+    "build:invoice-audit": "tsc -p tsconfig.invoice-audit.json",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "pnpm --filter @repo/shared run build && dotenv -e ../../.env.development -- nest start --watch",
@@ -47,6 +48,8 @@
     "db:seed:dev": "dotenv -e ../../.env.development -- ts-node prisma/seed.ts",
     "db:seed:test": "dotenv -e ../../.env.test -- ts-node prisma/seed.ts",
     "db:seed:prod": "dotenv -e ../../.env.production -- ts-node prisma/seed.production.ts",
+    "invoice:audit:dev": "dotenv -e ../../.env.development -- ts-node scripts/invoice-production-audit.ts",
+    "invoice:audit:prod": "dotenv -e ../../.env.production -- ts-node scripts/invoice-production-audit.ts",
     "test:users:dev": "cross-env NODE_ENV=development ts-node scripts/test_base_users_module.ts",
     "test:users:test": "cross-env NODE_ENV=test ts-node scripts/test_base_users_module.ts",
     "test:users:prod": "cross-env NODE_ENV=production ts-node scripts/test_base_users_module.ts",
