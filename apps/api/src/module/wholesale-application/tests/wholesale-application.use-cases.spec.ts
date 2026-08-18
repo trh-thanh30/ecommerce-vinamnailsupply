@@ -14,18 +14,21 @@ const dto = {
   message: 'Interested',
 } as any;
 
+const emailConfig = {
+  adminUrl: 'https://admin.example.com',
+} as any;
+
 describe('wholesale application use cases', () => {
   it('creates application and triggers admin notification/email side effects', async () => {
     const repository = {
       findPendingByEmail: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ id: 'application-1' }),
-      findActiveAdminEmails: jest.fn().mockResolvedValue([
-        {
-          email: 'admin@example.com',
-          full_name: 'Admin User',
-          username: 'admin',
-        },
-      ]),
+      findActiveAdminEmails: jest
+        .fn()
+        .mockResolvedValue([
+          { email: 'owner@example.com' },
+          { email: 'operations@example.com' },
+        ]),
     } as any;
     const notifications = { execute: jest.fn().mockResolvedValue({}) } as any;
     const emailService = { sendJob: jest.fn().mockResolvedValue({}) } as any;
@@ -33,6 +36,7 @@ describe('wholesale application use cases', () => {
       repository,
       notifications,
       emailService,
+      emailConfig,
     );
 
     await expect(
@@ -57,12 +61,26 @@ describe('wholesale application use cases', () => {
         }),
       }),
     );
+    expect(emailService.sendJob).toHaveBeenCalledTimes(2);
     expect(emailService.sendJob).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: 'admin@example.com',
+        to: 'owner@example.com',
         template: 'admin-wholesale-application',
+        context: expect.objectContaining({
+          applicationId: 'application-1',
+          businessName: 'Alice Shop',
+          adminApplicationUrl:
+            'https://admin.example.com/wholesale-applications',
+        }),
         idempotencyKey:
-          'admin-wholesale-application:application-1:admin@example.com',
+          'admin-wholesale-application:application-1:owner@example.com',
+      }),
+    );
+    expect(emailService.sendJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'operations@example.com',
+        idempotencyKey:
+          'admin-wholesale-application:application-1:operations@example.com',
       }),
     );
   });
@@ -75,6 +93,7 @@ describe('wholesale application use cases', () => {
         } as any,
         {} as any,
         {} as any,
+        emailConfig,
       ).execute(dto),
     ).rejects.toThrow(
       'A pending wholesale application already exists for this email',
@@ -87,12 +106,15 @@ describe('wholesale application use cases', () => {
           create: jest.fn().mockResolvedValue({ id: 'application-1' }),
           findActiveAdminEmails: jest
             .fn()
-            .mockRejectedValue(new Error('mail lookup failed')),
+            .mockRejectedValue(new Error('admin lookup failed')),
         } as any,
         {
           execute: jest.fn().mockRejectedValue(new Error('notify failed')),
         } as any,
-        { sendJob: jest.fn() } as any,
+        {
+          sendJob: jest.fn().mockRejectedValue(new Error('mail queue failed')),
+        } as any,
+        emailConfig,
       ).execute(dto),
     ).resolves.toEqual({ id: 'application-1' });
   });

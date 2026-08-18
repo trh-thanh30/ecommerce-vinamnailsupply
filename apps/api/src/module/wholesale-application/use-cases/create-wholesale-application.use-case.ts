@@ -1,5 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { Customer, User, notification_scope, user_role } from '@prisma/client';
+import EmailConfig from 'config/email.config';
 import { EmailService } from 'app/module/email/email.service';
 import { CreateSystemNotificationUseCase } from 'app/module/notification/use-cases/create-system-notification.use-case';
 import { ConflictError } from 'common/response';
@@ -14,6 +16,8 @@ export class CreateWholesaleApplicationUseCase {
     private readonly wholesaleApplicationRepository: WholesaleApplicationRepository,
     private readonly createSystemNotificationUseCase: CreateSystemNotificationUseCase,
     private readonly emailService: EmailService,
+    @Inject(EmailConfig.KEY)
+    private readonly emailConfig: ConfigType<typeof EmailConfig>,
   ) {}
 
   async execute(
@@ -117,7 +121,7 @@ export class CreateWholesaleApplicationUseCase {
             postcode: dto.postcode,
             address: dto.address,
             message: dto.message,
-            adminName: admin.full_name || admin.username || 'Admin',
+            adminApplicationUrl: `${this.emailConfig.adminUrl}/wholesale-applications`,
             submittedAt: new Date().toLocaleString('en-GB', {
               dateStyle: 'medium',
               timeStyle: 'short',

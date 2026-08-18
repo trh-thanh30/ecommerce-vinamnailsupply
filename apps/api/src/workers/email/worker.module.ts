@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { validateEnv } from 'app/config/env.validation';
+import { PrismaModule } from 'app/database/prisma/prisma.module';
 import {
   appConfig,
   databaseConfig,
@@ -42,6 +43,7 @@ import { WorkerEmailService } from './worker.service';
       useFactory: bullConfigFactory,
     }),
     BullModule.registerQueue({ name: 'email' }),
+    PrismaModule,
   ],
   providers: [EmailProcessor, WorkerEmailService],
 })
