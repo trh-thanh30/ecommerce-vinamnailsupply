@@ -194,6 +194,20 @@ export class CreateAdminOrderUseCase {
           tx,
         );
 
+        if (invoiceNumber) {
+          await this.orderRepository.createInvoiceNumberChange(
+            {
+              order_id: order.id,
+              previous_number: null,
+              new_number: invoiceNumber,
+              reason:
+                'Invoice number manually issued during admin order creation',
+              changed_by_id: actor.id,
+            },
+            tx,
+          );
+        }
+
         if (arePaymentsFullyPaid(paymentRecords)) {
           await this.invoiceNumberAllocator.issueForOrderWithTransaction(
             order.id,

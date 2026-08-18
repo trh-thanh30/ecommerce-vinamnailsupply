@@ -125,4 +125,65 @@ describe('OrderNotificationService invoice lifecycle', () => {
     );
     expect(invoiceService.buildDownloadUrl).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['FULL', 'order-refund-full', 'Invoice INV000123 refunded'],
+    ['PARTIAL', 'order-refund-partial', 'Invoice INV000123 partially refunded'],
+  ])(
+    'keeps the original invoice number in %s refund email',
+    async (refundType, template, subject) => {
+      const refund = {
+        id: `refund-${refundType}`,
+        order_id: 'order-id',
+        refund_type: refundType,
+        refund_amount: 25,
+        reason: 'Customer request',
+        created_at: new Date('2026-08-18T00:00:00.000Z'),
+        payment: null,
+        items: [],
+        order: {
+          id: 'order-id',
+          order_code: 'ORD000123',
+          invoice_number: 'INV000123',
+          email: 'customer@example.com',
+          customer: null,
+          address: null,
+          payments: [],
+          total_amount: 100,
+        },
+      } as any;
+      const emailService = {
+        sendJob: jest.fn().mockResolvedValue(undefined),
+      };
+      const notificationService = {
+        createSystem: jest.fn().mockResolvedValue(undefined),
+      };
+      const service = new OrderNotificationService(
+        {
+          findRefundForNotification: jest.fn().mockResolvedValue(refund),
+        } as any,
+        emailService as any,
+        notificationService as any,
+        { buildDownloadUrl: jest.fn() } as any,
+      );
+
+      await service.sendRefundNotification(refund.id);
+
+      expect(emailService.sendJob).toHaveBeenCalledWith(
+        expect.objectContaining({
+          template,
+          context: expect.objectContaining({
+            orderCode: 'ORD000123',
+            invoiceNumber: 'INV000123',
+            subject,
+          }),
+        }),
+      );
+      expect(notificationService.createSystem).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: expect.stringContaining('INV000123'),
+        }),
+      );
+    },
+  );
 });

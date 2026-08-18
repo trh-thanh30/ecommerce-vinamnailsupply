@@ -30,8 +30,23 @@ export class ListAdminOrdersUseCase {
     }
 
     if (where.invoiceStatus) {
-      where.invoice_number =
-        where.invoiceStatus === INVOICE_STATUS.ISSUED ? { not: null } : null;
+      const invoiceFilter =
+        where.invoiceStatus === INVOICE_STATUS.ISSUED
+          ? {
+              AND: [
+                { invoice_number: { not: null } },
+                { invoice_number: { not: '' } },
+              ],
+            }
+          : {
+              OR: [{ invoice_number: null }, { invoice_number: '' }],
+            };
+      const existingAnd = Array.isArray(where.AND)
+        ? where.AND
+        : where.AND
+          ? [where.AND]
+          : [];
+      where.AND = [...existingAnd, invoiceFilter];
       delete where.invoiceStatus;
     }
 

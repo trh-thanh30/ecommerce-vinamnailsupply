@@ -101,7 +101,9 @@ export function OrderDetailHeader({
                 {resolveInvoiceNumber(order.invoice_number)}
               </span>
             </span>
-            {user?.role === 'ADMIN' ? <EditInvoiceNumberDialog order={order} /> : null}
+            {user?.role === 'ADMIN' ? (
+              <EditInvoiceNumberDialog order={order} paymentStatus={paymentSummary.status} />
+            ) : null}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useUpdateInvoiceNumber } from '@/app/features/orders/hooks/useOrders';
-import { ApiError, useToast, type Order } from '@repo/shared';
+import { ApiError, useToast, type Order, type PaymentSummaryStatus } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import {
   Dialog,
@@ -13,12 +13,24 @@ import {
   DialogTrigger,
 } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
-import { Loader2, Pencil } from 'lucide-react';
+import { AlertTriangle, Loader2, Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-export function EditInvoiceNumberDialog({ order }: { order: Order }) {
+export function EditInvoiceNumberDialog({
+  order,
+  paymentStatus,
+}: {
+  order: Order;
+  paymentStatus?: PaymentSummaryStatus;
+}) {
   const currentInvoiceNumber = order.invoice_number?.trim() ?? '';
   const isIssuing = !currentInvoiceNumber;
+  const issueBlockedReason =
+    order.status === 'CANCELLED'
+      ? 'A new invoice number cannot be issued for a cancelled order'
+      : paymentStatus === 'FAILED'
+        ? 'A new invoice number cannot be issued after payment has failed'
+        : undefined;
   const [open, setOpen] = useState(false);
   const [invoiceNumber, setInvoiceNumber] = useState(currentInvoiceNumber);
   const updateInvoiceNumber = useUpdateInvoiceNumber();
@@ -55,6 +67,8 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
           variant="ghost"
           size="sm"
           className="h-7 gap-1.5 rounded-full px-2.5 cursor-pointer"
+          disabled={isIssuing && Boolean(issueBlockedReason)}
+          title={issueBlockedReason}
         >
           <Pencil className="h-3.5 w-3.5" />
           {isIssuing ? 'Issue' : 'Edit'}
@@ -84,6 +98,15 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
           <p className="text-xs text-muted-foreground">
             Letters, numbers, hyphens, underscores and slashes only.
           </p>
+          {isIssuing ? (
+            <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                This invoice number will be permanently issued and cannot be reused, even if payment
+                later fails or the order is cancelled.
+              </p>
+            </div>
+          ) : null}
         </div>
 
         <DialogFooter className="gap-2">
@@ -98,7 +121,7 @@ export function EditInvoiceNumberDialog({ order }: { order: Order }) {
             {updateInvoiceNumber.isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : null}
-            {isIssuing ? 'Issue invoice' : 'Update invoice number'}
+            {isIssuing ? 'Issue invoice permanently' : 'Update invoice number'}
           </Button>
         </DialogFooter>
       </DialogContent>

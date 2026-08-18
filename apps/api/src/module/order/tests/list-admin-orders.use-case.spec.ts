@@ -23,7 +23,15 @@ describe('ListAdminOrdersUseCase invoice status', () => {
     });
 
     expect(repository.listAdmin).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { invoice_number: null } }),
+      expect.objectContaining({
+        where: {
+          AND: [
+            {
+              OR: [{ invoice_number: null }, { invoice_number: '' }],
+            },
+          ],
+        },
+      }),
     );
     expect(result.data[0]).toEqual(
       expect.objectContaining({ invoice_status: INVOICE_STATUS.NOT_ISSUED }),
@@ -47,7 +55,18 @@ describe('ListAdminOrdersUseCase invoice status', () => {
     });
 
     expect(repository.listAdmin).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { invoice_number: { not: null } } }),
+      expect.objectContaining({
+        where: {
+          AND: [
+            {
+              AND: [
+                { invoice_number: { not: null } },
+                { invoice_number: { not: '' } },
+              ],
+            },
+          ],
+        },
+      }),
     );
     expect(result.data[0]).toEqual(
       expect.objectContaining({ invoice_status: INVOICE_STATUS.ISSUED }),

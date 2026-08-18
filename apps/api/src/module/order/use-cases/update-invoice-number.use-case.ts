@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { order_status, type User } from '@prisma/client';
+import { summarizePayments } from '@repo/shared/core';
 import {
   BadRequestError,
   ConflictError,
@@ -7,6 +8,7 @@ import {
 } from 'app/common/response';
 import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
 import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
+import { withInvoiceStatus } from '../invoice-lifecycle';
 import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
 import { OrderRepository } from '../repository/order.repository';
 
@@ -34,14 +36,30 @@ export class UpdateInvoiceNumberUseCase {
             tx,
           );
         const previousInvoiceNumber = lockedOrder.invoice_number;
+        const isManualIssue = !previousInvoiceNumber;
 
-        if (
-          lockedOrder.status === order_status.CANCELLED &&
-          !previousInvoiceNumber
-        ) {
+        if (isManualIssue && lockedOrder.status === order_status.CANCELLED) {
           throw new BadRequestError(
             'Cannot issue an invoice number for a cancelled order',
           );
+        }
+
+        if (isManualIssue) {
+          const payments =
+            await this.orderRepository.findPaymentsForInvoicePolicy(
+              order.id,
+              tx,
+            );
+          const paymentSummary = summarizePayments(
+            payments,
+            order.total_amount,
+          );
+
+          if (paymentSummary.status === 'FAILED') {
+            throw new BadRequestError(
+              'Cannot issue an invoice number for an order with failed payment',
+            );
+          }
         }
 
         if (previousInvoiceNumber === invoiceNumber) {
@@ -74,7 +92,10 @@ export class UpdateInvoiceNumberUseCase {
             previous_number: previousInvoiceNumber,
             new_number: invoiceNumber,
             reason:
-              dto.reason?.trim() || 'Order/invoice number updated by admin',
+              dto.reason?.trim() ||
+              (isManualIssue
+                ? 'Invoice number manually issued by admin'
+                : 'Invoice number updated by admin'),
             changed_by_id: actor.id,
           },
           tx,
@@ -88,6 +109,7 @@ export class UpdateInvoiceNumberUseCase {
       throw error;
     }
 
-    return this.orderRepository.findAdminByCode(orderCode);
+    const updatedOrder = await this.orderRepository.findAdminByCode(orderCode);
+    return updatedOrder ? withInvoiceStatus(updatedOrder) : updatedOrder;
   }
 }

@@ -3,17 +3,16 @@ import { ConflictError } from 'app/common/response';
 import { OrderInvoiceService } from '../order-invoice.service';
 
 describe('OrderInvoiceService', () => {
-  it('does not generate a PDF before the invoice has been issued', async () => {
-    const repository = {
-      findInvoiceByCode: jest.fn().mockResolvedValue({
-        id: 'order-id',
-        order_code: 'ORD000001',
-        invoice_number: null,
-        invoice_issued_at: null,
-        status: order_status.PENDING,
-      }),
-    };
-    const service = new OrderInvoiceService(
+  const unissuedOrder = {
+    id: 'order-id',
+    order_code: 'ORD000001',
+    invoice_number: null,
+    invoice_issued_at: null,
+    status: order_status.PENDING,
+  };
+
+  function buildService(repository: Record<string, jest.Mock>) {
+    return new OrderInvoiceService(
       repository as never,
       { getSetting: jest.fn() } as never,
       { get: jest.fn() } as never,
@@ -24,9 +23,40 @@ describe('OrderInvoiceService', () => {
         defaultTemplate: 'classic',
       } as never,
     );
+  }
+
+  it('does not generate an admin PDF before the invoice has been issued', async () => {
+    const service = buildService({
+      findInvoiceByCode: jest.fn().mockResolvedValue(unissuedOrder),
+    });
 
     await expect(
       service.generateAdminInvoicePdf('ORD000001'),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('does not generate a customer PDF before the invoice has been issued', async () => {
+    const service = buildService({
+      findInvoiceByCodeForCustomer: jest.fn().mockResolvedValue(unissuedOrder),
+    });
+
+    await expect(
+      service.generateCustomerInvoicePdf('ORD000001', 'customer-id'),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('does not generate a signed-link PDF before the invoice has been issued', async () => {
+    const service = buildService({
+      findInvoiceByCode: jest.fn().mockResolvedValue(unissuedOrder),
+    });
+    const downloadUrl = service.buildDownloadUrl(
+      unissuedOrder.id,
+      unissuedOrder.order_code,
+    );
+    const token = new URL(downloadUrl).searchParams.get('token');
+
+    await expect(
+      service.generateInvoicePdf(unissuedOrder.order_code, token!),
     ).rejects.toBeInstanceOf(ConflictError);
   });
 });

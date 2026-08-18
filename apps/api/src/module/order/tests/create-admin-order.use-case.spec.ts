@@ -78,6 +78,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
     createAddress: jest.fn().mockResolvedValue({ id: 'address-id' }),
     findAdminOrderProducts: jest.fn().mockResolvedValue([buildProduct()]),
     create: jest.fn().mockResolvedValue({ id: 'order-id' }),
+    createInvoiceNumberChange: jest.fn().mockResolvedValue(undefined),
     findAdminByCode: jest
       .fn()
       .mockResolvedValue({ order_code: 'ORD-ADMIN-001' }),
@@ -509,6 +510,16 @@ describe('CreateAdminOrderUseCase', () => {
         invoice_number: 'INV-2026-00006',
         invoice_issued_at: expect.any(Date),
       }),
+      tx,
+    );
+    expect(repository.createInvoiceNumberChange).toHaveBeenCalledWith(
+      {
+        order_id: 'order-id',
+        previous_number: null,
+        new_number: 'INV-2026-00006',
+        reason: 'Invoice number manually issued during admin order creation',
+        changed_by_id: 'staff-id',
+      },
       tx,
     );
   });
