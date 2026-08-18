@@ -83,7 +83,7 @@ export function CustomerInfoDialogForm({
   }, [open]);
 
   useEffect(() => {
-    if (debouncedSearchQuery.length < 3) {
+    if (debouncedSearchQuery.trim().length < 1) {
       setSuggestions([]);
       return;
     }
@@ -215,7 +215,7 @@ export function CustomerInfoDialogForm({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => searchQuery.length >= 3 && setShowSuggestions(true)}
+                  onFocus={() => searchQuery.trim().length >= 1 && setShowSuggestions(true)}
                   placeholder="Start typing your address to search and auto-fill..."
                   className="pl-9 pr-4"
                 />
