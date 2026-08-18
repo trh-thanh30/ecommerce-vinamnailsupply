@@ -32,10 +32,17 @@ Use a new report filename for every manual run and restrict its filesystem
 permissions. Never attach a report publicly; order identifiers are internal
 business data.
 
-`scripts/vps-deploy-safe.sh` runs this service automatically after migrations
-but before application containers are recreated. A blocker exits non-zero and
-stops the release. It runs the audit again after the backend health check and
-saves timestamped pre/post reports under `reports/` on the VPS.
+The normal production deployment does not run this audit. To enable it for an
+invoice rollout, set the GitHub production environment variable
+`RUN_INVOICE_AUDIT=true` before dispatching or merging the release. The deploy
+script then runs the service after migrations but before application containers
+are recreated. A blocker exits non-zero and stops the release. It runs the audit
+again after the backend health check and saves timestamped pre/post reports
+under `reports/` on the VPS.
+
+Set `RUN_INVOICE_AUDIT=false` again after the invoice rollout is accepted. It
+defaults to `false` when the GitHub variable is absent, so unrelated deployments
+do not scan the full invoice history.
 
 ## 2. Review the report
 
@@ -85,12 +92,15 @@ audit command always sets `automaticCleanupAllowed` to `false`.
    the platform cannot guarantee a consistent deployment.
 4. Run `prisma migrate status` against production.
 5. Run `prisma migrate deploy` once.
-6. The deployment script runs the production audit. Confirm the default
-   sequence exists and is not behind the maximum observed `INV<number>`.
+6. Set the GitHub production environment variable `RUN_INVOICE_AUDIT=true` and
+   start the release. The deployment script runs the production audit. Confirm
+   the default sequence exists and is not behind the maximum observed
+   `INV<number>`.
 7. Deploy API and email worker from the same release.
 8. Deploy Admin and storefront.
 9. The deployment script runs a post-health-check audit and saves both reports.
 10. End the maintenance window after the smoke tests below pass.
+11. Set `RUN_INVOICE_AUDIT=false` after accepting the rollout.
 
 ## 5. Post-deploy smoke tests
 

@@ -6,6 +6,7 @@ COMPOSE_FILE="${DEPLOY_COMPOSE_FILE:-docker-compose.deploy.yml}"
 ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/health/live}"
 HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-90}"
+RUN_INVOICE_AUDIT="${RUN_INVOICE_AUDIT:-false}"
 
 compose() {
   DEPLOY_RUNTIME_ENV_FILE="$ENV_FILE" docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
@@ -99,6 +100,11 @@ mkdir -p prisma-data
 chown -R 1001:1001 prisma-data || true
 chmod -R 775 prisma-data || true
 
+if [ "$RUN_INVOICE_AUDIT" != "true" ] && [ "$RUN_INVOICE_AUDIT" != "false" ]; then
+  log "RUN_INVOICE_AUDIT must be either true or false"
+  exit 1
+fi
+
 log "Validating reverse proxy environment"
 require_env TRAEFIK_CONTAINER_NAME
 require_env TRAEFIK_DOCKER_NETWORK
@@ -118,7 +124,7 @@ require_env MINIO_PUBLIC_HOST
 
 log "Pulling production images"
 compose pull
-compose pull migration invoice-audit
+compose pull migration
 
 if [ ! -f .minio-storage-migration-complete ] && has_legacy_storage; then
   log "Migrating legacy filesystem storage to MinIO"
@@ -134,7 +140,11 @@ fi
 log "Running Prisma migrations before recreating application containers"
 compose run --rm migration
 
-run_invoice_audit pre-deploy
+if [ "$RUN_INVOICE_AUDIT" = "true" ]; then
+  run_invoice_audit pre-deploy
+else
+  log "Invoice audit is disabled for this deployment"
+fi
 
 log "Starting/recreating services"
 if ! compose up -d --remove-orphans; then
@@ -156,5 +166,7 @@ if ! wait_for_health; then
 fi
 
 log "Backend is healthy"
-run_invoice_audit post-deploy
+if [ "$RUN_INVOICE_AUDIT" = "true" ]; then
+  run_invoice_audit post-deploy
+fi
 compose ps
