@@ -1,20 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { order_status, Prisma } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 const DEFAULT_INVOICE_SEQUENCE_KEY = 'default';
 
-type LockedOrderInvoice = {
+export type LockedOrderInvoice = {
   id: string;
   invoice_number: string | null;
   invoice_issued_at: Date | null;
+  status: order_status;
 };
 
 export type IssuedInvoiceNumber = {
-  invoiceNumber: string;
+  invoiceNumber: string | null;
   issuedAt: Date | null;
   newlyIssued: boolean;
+  skippedReason?: 'ORDER_CANCELLED';
 };
 
 @Injectable()
@@ -31,8 +33,22 @@ export class InvoiceNumberAllocatorService {
     orderId: string,
     tx: Prisma.TransactionClient,
   ): Promise<IssuedInvoiceNumber> {
+    return this.issueForOrderLifecycleWithTransaction(orderId, tx, false);
+  }
+
+  async issueForRefundWithTransaction(
+    orderId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<IssuedInvoiceNumber> {
+    return this.issueForOrderLifecycleWithTransaction(orderId, tx, true);
+  }
+
+  async lockOrderForInvoiceWithTransaction(
+    orderId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<LockedOrderInvoice> {
     const [order] = await tx.$queryRaw<LockedOrderInvoice[]>(Prisma.sql`
-      SELECT "id", "invoice_number", "invoice_issued_at"
+      SELECT "id", "invoice_number", "invoice_issued_at", "status"
       FROM "order"
       WHERE "id" = ${orderId}::uuid
       FOR UPDATE
@@ -42,11 +58,30 @@ export class InvoiceNumberAllocatorService {
       throw new NotFoundError('Order not found');
     }
 
+    return order;
+  }
+
+  private async issueForOrderLifecycleWithTransaction(
+    orderId: string,
+    tx: Prisma.TransactionClient,
+    allowCancelled: boolean,
+  ): Promise<IssuedInvoiceNumber> {
+    const order = await this.lockOrderForInvoiceWithTransaction(orderId, tx);
+
     if (order.invoice_number) {
       return {
         invoiceNumber: order.invoice_number,
         issuedAt: order.invoice_issued_at,
         newlyIssued: false,
+      };
+    }
+
+    if (!allowCancelled && order.status === order_status.CANCELLED) {
+      return {
+        invoiceNumber: null,
+        issuedAt: null,
+        newlyIssued: false,
+        skippedReason: 'ORDER_CANCELLED',
       };
     }
 

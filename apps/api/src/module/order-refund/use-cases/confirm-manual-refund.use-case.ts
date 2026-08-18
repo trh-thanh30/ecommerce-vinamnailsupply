@@ -41,7 +41,7 @@ export class ConfirmManualRefundUseCase {
     let orderWasCancelled = false;
 
     await this.orderRefundRepository.transaction(async (tx) => {
-      await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+      await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
         refund.order_id,
         tx,
       );
@@ -140,6 +140,11 @@ export class ConfirmManualRefundUseCase {
           );
         }
       }
+
+      await this.invoiceNumberAllocator.issueForRefundWithTransaction(
+        refund.order_id,
+        tx,
+      );
     });
 
     this.logger.log(

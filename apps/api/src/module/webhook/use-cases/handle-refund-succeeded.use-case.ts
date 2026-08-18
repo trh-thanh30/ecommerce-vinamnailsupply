@@ -57,7 +57,7 @@ export class HandleRefundSucceededUseCase {
           return;
         }
 
-        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+        await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
           payment.order_id,
           tx,
         );
@@ -111,6 +111,10 @@ export class HandleRefundSucceededUseCase {
             },
             tx,
           );
+          await this.invoiceNumberAllocator.issueForRefundWithTransaction(
+            payment.order_id,
+            tx,
+          );
           return;
         }
 
@@ -152,6 +156,11 @@ export class HandleRefundSucceededUseCase {
               : {}),
           },
         });
+
+        await this.invoiceNumberAllocator.issueForRefundWithTransaction(
+          payment.order_id,
+          tx,
+        );
 
         if (newRefundStatus === order_refund_summary_status.REFUNDED) {
           cancelledOrderId = payment.order_id;

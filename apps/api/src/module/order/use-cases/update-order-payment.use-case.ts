@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { payment_method, payment_status } from '@prisma/client';
+import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
@@ -15,6 +15,20 @@ export class UpdateOrderPaymentUseCase {
 
   async byCode(orderCode: string, dto: UpdateOrderPaymentDto) {
     await this.orderRepository.transaction(async (tx) => {
+      const foundOrder = await this.orderRepository.findAdminOrderForPayment(
+        orderCode,
+        tx,
+      );
+
+      if (!foundOrder) {
+        throw new NotFoundError('Order not found');
+      }
+
+      const lockedOrder =
+        await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+          foundOrder.id,
+          tx,
+        );
       const order = await this.orderRepository.findAdminOrderForPayment(
         orderCode,
         tx,
@@ -70,7 +84,10 @@ export class UpdateOrderPaymentUseCase {
         );
       }
 
-      if (isPaidInvoiceTrigger(dto.payment_status)) {
+      if (
+        isPaidInvoiceTrigger(dto.payment_status) &&
+        lockedOrder.status !== order_status.CANCELLED
+      ) {
         await this.invoiceNumberAllocator.issueForOrderWithTransaction(
           order.id,
           tx,

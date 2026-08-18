@@ -6,9 +6,6 @@ type PaymentState = {
 };
 
 const COD_INVOICE_ORDER_STATUSES = new Set<order_status>([
-  order_status.CONFIRMED,
-  order_status.PROCESSING,
-  order_status.SHIPPING,
   order_status.DELIVERED,
 ]);
 

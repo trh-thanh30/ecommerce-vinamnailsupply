@@ -85,6 +85,7 @@ function makeUseCase(
     execute: jest.fn().mockResolvedValue(undefined),
   };
   const invoiceNumberAllocator = {
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue(undefined),
     issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
   };
 

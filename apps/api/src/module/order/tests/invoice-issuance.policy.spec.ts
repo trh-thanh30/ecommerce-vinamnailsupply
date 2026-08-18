@@ -40,7 +40,7 @@ describe('invoice issuance policy', () => {
     ).toBe(false);
   });
 
-  it('issues COD only after the order leaves pending', () => {
+  it('issues COD only when the order is delivered', () => {
     expect(
       isCodConfirmationInvoiceTrigger(
         payment_method.CASH_ON_DELIVERY,
@@ -58,7 +58,7 @@ describe('invoice issuance policy', () => {
         payment_method.CASH_ON_DELIVERY,
         order_status.CONFIRMED,
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       hasCodConfirmationInvoiceTrigger(
         [
@@ -67,7 +67,18 @@ describe('invoice issuance policy', () => {
             payment_method: payment_method.CASH_ON_DELIVERY,
           },
         ],
-        order_status.PROCESSING,
+        order_status.SHIPPING,
+      ),
+    ).toBe(false);
+    expect(
+      hasCodConfirmationInvoiceTrigger(
+        [
+          {
+            status: payment_status.PENDING,
+            payment_method: payment_method.CASH_ON_DELIVERY,
+          },
+        ],
+        order_status.DELIVERED,
       ),
     ).toBe(true);
   });

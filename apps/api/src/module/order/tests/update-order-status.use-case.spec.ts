@@ -69,6 +69,12 @@ function buildProcessAdminOrderStockUseCase() {
 
 function buildInvoiceNumberAllocator() {
   return {
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue({
+      id: 'order-id',
+      status: order_status.CONFIRMED,
+      invoice_number: null,
+      invoice_issued_at: null,
+    }),
     issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
   };
 }
@@ -152,10 +158,10 @@ describe('UpdateOrderStatusUseCase', () => {
     expect(processAdminOrderStockUseCase.execute).not.toHaveBeenCalled();
     expect(
       invoiceNumberAllocator.issueForOrderWithTransaction,
-    ).toHaveBeenCalledWith('order-id', tx);
+    ).not.toHaveBeenCalled();
   });
 
-  it('issues an invoice when a customer COD order is confirmed', async () => {
+  it('does not issue an invoice when a customer COD order is only confirmed', async () => {
     const repository = buildRepository({
       findByCode: jest.fn().mockResolvedValue({
         id: 'customer-order-id',
@@ -186,6 +192,51 @@ describe('UpdateOrderStatusUseCase', () => {
     );
 
     await useCase.byCode('ORD-COD-001', order_status.CONFIRMED);
+
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('issues an invoice when a COD order is delivered', async () => {
+    const repository = buildRepository({
+      findByCode: jest.fn().mockResolvedValue({
+        id: 'customer-order-id',
+        order_code: 'ORD-COD-001',
+        source: order_source.CLIENT,
+        status: order_status.SHIPPING,
+        refund_status: 'NONE',
+      }),
+      findPaymentsByOrderId: jest.fn().mockResolvedValue([
+        {
+          status: payment_status.PENDING,
+          payment_method: payment_method.CASH_ON_DELIVERY,
+        },
+      ]),
+      updateByCode: jest.fn().mockResolvedValue({
+        id: 'customer-order-id',
+        order_code: 'ORD-COD-001',
+        status: order_status.DELIVERED,
+      }),
+    });
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'customer-order-id',
+        status: order_status.SHIPPING,
+        invoice_number: null,
+        invoice_issued_at: null,
+      },
+    );
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      buildProcessAdminOrderStockUseCase() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.byCode('ORD-COD-001', order_status.DELIVERED);
 
     expect(
       invoiceNumberAllocator.issueForOrderWithTransaction,

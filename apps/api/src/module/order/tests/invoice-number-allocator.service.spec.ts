@@ -1,3 +1,4 @@
+import { order_status } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
 
@@ -6,6 +7,7 @@ function buildTransaction(
     id: string;
     invoice_number: string | null;
     invoice_issued_at: Date | null;
+    status: order_status;
   } | null,
 ) {
   return {
@@ -31,6 +33,7 @@ describe('InvoiceNumberAllocatorService', () => {
       id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
       invoice_number: null,
       invoice_issued_at: null,
+      status: order_status.PROCESSING,
     });
     const service = new InvoiceNumberAllocatorService({} as any);
 
@@ -64,6 +67,7 @@ describe('InvoiceNumberAllocatorService', () => {
       id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
       invoice_number: 'INV000041',
       invoice_issued_at: issuedAt,
+      status: order_status.PROCESSING,
     });
     const service = new InvoiceNumberAllocatorService({} as any);
 
@@ -99,6 +103,7 @@ describe('InvoiceNumberAllocatorService', () => {
       id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
       invoice_number: null,
       invoice_issued_at: null,
+      status: order_status.PROCESSING,
     });
     const prisma = {
       $transaction: jest.fn((callback) => callback(tx)),
@@ -140,5 +145,51 @@ describe('InvoiceNumberAllocatorService', () => {
       ),
     ).resolves.toBe(false);
     expect(tx.invoiceSequence.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not issue a payment invoice for a cancelled order', async () => {
+    const tx = buildTransaction({
+      id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+      invoice_number: null,
+      invoice_issued_at: null,
+      status: order_status.CANCELLED,
+    });
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.issueForOrderWithTransaction(
+        '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+        tx,
+      ),
+    ).resolves.toEqual({
+      invoiceNumber: null,
+      issuedAt: null,
+      newlyIssued: false,
+      skippedReason: 'ORDER_CANCELLED',
+    });
+    expect(tx.invoiceSequence.update).not.toHaveBeenCalled();
+    expect(tx.order.update).not.toHaveBeenCalled();
+  });
+
+  it('still issues an invoice for a refund on a cancelled order', async () => {
+    const tx = buildTransaction({
+      id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+      invoice_number: null,
+      invoice_issued_at: null,
+      status: order_status.CANCELLED,
+    });
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.issueForRefundWithTransaction(
+        '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+        tx,
+      ),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        invoiceNumber: 'INV000042',
+        newlyIssued: true,
+      }),
+    );
   });
 });

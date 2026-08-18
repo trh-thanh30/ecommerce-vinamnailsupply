@@ -31,9 +31,21 @@ export class UpdateOrderStatusUseCase {
       throw new NotFoundException(`Order with ID ${id} not found`);
     }
 
-    assertCanUpdateOrderStatus(order, status);
-
+    let previousStatus = order.status;
     const updatedOrder = await this.orderRepository.transaction(async (tx) => {
+      await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+        order.id,
+        tx,
+      );
+      const currentOrder = await this.orderRepository.findById(order.id, tx);
+
+      if (!currentOrder) {
+        throw new NotFoundException(`Order with ID ${id} not found`);
+      }
+
+      previousStatus = currentOrder.status;
+      assertCanUpdateOrderStatus(currentOrder, status);
+
       const updatedOrder = await this.orderRepository.updateById(
         id,
         buildStatusUpdateData(status),
@@ -41,19 +53,19 @@ export class UpdateOrderStatusUseCase {
       );
 
       const payments = await this.orderRepository.findPaymentsByOrderId(
-        order.id,
+        currentOrder.id,
         tx,
       );
       if (hasCodConfirmationInvoiceTrigger(payments, status)) {
         await this.invoiceNumberAllocator.issueForOrderWithTransaction(
-          order.id,
+          currentOrder.id,
           tx,
         );
       }
 
       if (
-        order.source !== order_source.ADMIN &&
-        order.status !== order_status.DELIVERED
+        currentOrder.source !== order_source.ADMIN &&
+        currentOrder.status !== order_status.DELIVERED
       ) {
         await this.incrementSoldCountUseCase.execute(
           updatedOrder.id,
@@ -67,7 +79,7 @@ export class UpdateOrderStatusUseCase {
 
     await this.sendCancelledNotificationIfNeeded(
       updatedOrder.id,
-      order.status,
+      previousStatus,
       status,
     );
 
@@ -81,11 +93,23 @@ export class UpdateOrderStatusUseCase {
       throw new NotFoundException(`Order with code ${orderCode} not found`);
     }
 
-    assertCanUpdateOrderStatus(order, status);
-
+    let previousStatus = order.status;
     const updatedOrder = await this.orderRepository.transaction(async (tx) => {
+      await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+        order.id,
+        tx,
+      );
+      const currentOrder = await this.orderRepository.findByCode(orderCode, tx);
+
+      if (!currentOrder) {
+        throw new NotFoundException(`Order with code ${orderCode} not found`);
+      }
+
+      previousStatus = currentOrder.status;
+      assertCanUpdateOrderStatus(currentOrder, status);
+
       const adminOrder =
-        order.source === order_source.ADMIN
+        currentOrder.source === order_source.ADMIN
           ? await this.orderRepository.findAdminOrderForConfirmation(
               orderCode,
               tx,
@@ -118,17 +142,17 @@ export class UpdateOrderStatusUseCase {
 
       const payments =
         adminOrder?.payments ??
-        (await this.orderRepository.findPaymentsByOrderId(order.id, tx));
+        (await this.orderRepository.findPaymentsByOrderId(currentOrder.id, tx));
       if (hasCodConfirmationInvoiceTrigger(payments, status)) {
         await this.invoiceNumberAllocator.issueForOrderWithTransaction(
-          order.id,
+          currentOrder.id,
           tx,
         );
       }
 
       if (
-        order.source !== order_source.ADMIN &&
-        order.status !== order_status.DELIVERED
+        currentOrder.source !== order_source.ADMIN &&
+        currentOrder.status !== order_status.DELIVERED
       ) {
         await this.incrementSoldCountUseCase.execute(
           updatedOrder.id,
@@ -142,7 +166,7 @@ export class UpdateOrderStatusUseCase {
 
     await this.sendCancelledNotificationIfNeeded(
       updatedOrder.id,
-      order.status,
+      previousStatus,
       status,
     );
 

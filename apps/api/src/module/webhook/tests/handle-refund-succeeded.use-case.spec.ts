@@ -44,7 +44,8 @@ function makeUseCase() {
     error: jest.fn(),
   };
   const invoiceNumberAllocator = {
-    issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
+    lockOrderForInvoiceWithTransaction: jest.fn().mockResolvedValue(undefined),
+    issueForRefundWithTransaction: jest.fn().mockResolvedValue(undefined),
   };
 
   return {
@@ -138,7 +139,7 @@ describe('HandleRefundSucceededUseCase', () => {
     await useCase.execute(makeCharge());
 
     expect(
-      invoiceNumberAllocator.issueForOrderWithTransaction,
+      invoiceNumberAllocator.issueForRefundWithTransaction,
     ).toHaveBeenCalledWith('order-1', tx);
 
     expect(tx.orderRefund.findFirst).toHaveBeenCalledWith(

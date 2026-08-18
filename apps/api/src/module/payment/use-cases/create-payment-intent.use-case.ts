@@ -241,6 +241,10 @@ export class CreatePaymentIntentUseCase {
 
     if (totalAmount === 0) {
       const payment = await this.paymentRepository.transaction(async (tx) => {
+        await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+          orderId,
+          tx,
+        );
         const freePayment = await this.paymentRepository.createPayment(
           {
             order_id: orderId,

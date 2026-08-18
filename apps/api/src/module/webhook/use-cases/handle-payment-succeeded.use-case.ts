@@ -47,14 +47,22 @@ export class HandlePaymentSucceededUseCase {
       let shouldSendConfirmation = false;
 
       await this.webhookRepository.transaction(async (tx) => {
+        const lockedOrder =
+          await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
+            orderId,
+            tx,
+          );
+        const orderWasCancelled = lockedOrder.status === order_status.CANCELLED;
         const existingPayment =
           await this.webhookRepository.findPaymentByTransaction(intent.id, tx);
 
         if (existingPayment?.status === payment_status.PAID) {
-          await this.invoiceNumberAllocator.issueForOrderWithTransaction(
-            orderId,
-            tx,
-          );
+          if (!orderWasCancelled) {
+            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+              orderId,
+              tx,
+            );
+          }
           this.logger.warn(
             `Payment Intent ${intent.id} already processed. Skipping.`,
           );
@@ -77,10 +85,12 @@ export class HandlePaymentSucceededUseCase {
           paidPayment.transaction_id !== intent.id &&
           existingPayment?.status !== DUPLICATE_PAYMENT_STATUS
         ) {
-          await this.invoiceNumberAllocator.issueForOrderWithTransaction(
-            orderId,
-            tx,
-          );
+          if (!orderWasCancelled) {
+            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+              orderId,
+              tx,
+            );
+          }
           await this.recordDuplicatePayment(
             orderId,
             paidPayment.id,
@@ -117,6 +127,13 @@ export class HandlePaymentSucceededUseCase {
           },
           tx,
         );
+
+        if (orderWasCancelled) {
+          this.logger.warn(
+            `Payment Intent ${intent.id} succeeded after order ${orderId} was cancelled. Payment was recorded without issuing or fulfilling the order.`,
+          );
+          return;
+        }
 
         await this.invoiceNumberAllocator.issueForOrderWithTransaction(
           orderId,
