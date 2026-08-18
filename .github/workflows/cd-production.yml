@@ -312,6 +312,7 @@ jobs:
             export API_WORKER_IMAGE=${{ env.API_WORKER_IMAGE }}
             export MAIN_IMAGE=${{ env.MAIN_IMAGE }}
             export ADMIN_IMAGE=${{ env.ADMIN_IMAGE }}
+            export RUN_INVOICE_AUDIT='${{ vars.RUN_INVOICE_AUDIT || 'false' }}'
 
             cd ${{ env.DEPLOY_DIR }}
 

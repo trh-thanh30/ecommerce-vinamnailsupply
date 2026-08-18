@@ -113,6 +113,20 @@ services:
       db:
         condition: service_healthy
 
+  invoice-audit:
+    image: ${API_MIGRATION_IMAGE:-${API_IMAGE}-migrate}:${API_IMAGE_TAG:-latest}
+    profiles: ['tools']
+    restart: 'no'
+    logging: *default-logging
+    entrypoint: ['node', '/app/invoice-audit/scripts/invoice-production-audit.js']
+    command: ['--fail-on-blockers']
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?schema=${DB_SCHEMA:-public}
+    depends_on:
+      db:
+        condition: service_healthy
+
   pdf-renderer:
     image: ${API_PDF_IMAGE:-${API_IMAGE}-pdf}:${API_IMAGE_TAG:-latest}
     container_name: ecommerce-pdf-renderer

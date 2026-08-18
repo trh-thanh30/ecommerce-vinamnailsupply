@@ -38,3 +38,20 @@ A collection of utility scripts designed to automate environment setup, maintena
 # Run a specific suite for the users module
 ./scripts/test_users_module.sh
 ```
+
+### Auditing Invoice Data
+
+Generate a read-only invoice lifecycle report against development:
+
+```bash
+pnpm --filter @repo/api run invoice:audit:dev
+```
+
+Use `--output <path>` to create a JSON report and `--fail-on-blockers` in CI or
+deployment checks. The command intentionally has no apply/cleanup mode. See
+[`docs/invoice-production-rollout.md`](../../../docs/invoice-production-rollout.md)
+for the production procedure.
+
+Production does not require Node.js, pnpm, or source code on the VPS. The
+compiled command is included in the API migration/tools image and exposed as
+the `invoice-audit` one-shot service in `docker-compose.deploy.yml`.

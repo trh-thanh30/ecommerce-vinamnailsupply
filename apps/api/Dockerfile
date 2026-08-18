@@ -46,6 +46,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     && pnpm --filter @repo/api-migrator deploy --prod --ignore-scripts /prod/migrator \
     && pnpm --filter @repo/api-pdf-renderer deploy --prod --ignore-scripts /prod/pdf \
     && mkdir -p /prod/migrator/apps/api \
+    && cp -R apps/api/dist/invoice-audit /prod/migrator/invoice-audit \
     && cp -R apps/api/prisma /prod/migrator/apps/api/prisma \
     && cp apps/api/prisma.config.ts /prod/migrator/apps/api/prisma.config.ts
 
@@ -63,7 +64,7 @@ RUN cd /prod/migrator \
       --config apps/api/prisma.config.ts \
       --schema apps/api/prisma/schema.prisma
 
-# One-shot image used only by deployment jobs for schema migrations.
+# One-shot tools image used by deployment jobs for migrations and invoice audit.
 FROM base AS migrator
 WORKDIR /app
 COPY --from=builder --chown=node:node /prod/migrator ./

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { order_status, Prisma } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
@@ -21,6 +21,8 @@ export type IssuedInvoiceNumber = {
 
 @Injectable()
 export class InvoiceNumberAllocatorService {
+  private readonly logger = new Logger(InvoiceNumberAllocatorService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   issueForOrder(orderId: string): Promise<IssuedInvoiceNumber> {
@@ -69,6 +71,11 @@ export class InvoiceNumberAllocatorService {
     const order = await this.lockOrderForInvoiceWithTransaction(orderId, tx);
 
     if (order.invoice_number) {
+      this.logger.debug({
+        event: 'invoice.issue.idempotent',
+        orderId,
+        invoiceNumber: order.invoice_number,
+      });
       return {
         invoiceNumber: order.invoice_number,
         issuedAt: order.invoice_issued_at,
@@ -77,6 +84,10 @@ export class InvoiceNumberAllocatorService {
     }
 
     if (!allowCancelled && order.status === order_status.CANCELLED) {
+      this.logger.warn({
+        event: 'invoice.issue.skipped_cancelled',
+        orderId,
+      });
       return {
         invoiceNumber: null,
         issuedAt: null,
@@ -85,11 +96,21 @@ export class InvoiceNumberAllocatorService {
       };
     }
 
-    const sequence = await tx.invoiceSequence.update({
-      where: { key: DEFAULT_INVOICE_SEQUENCE_KEY },
-      data: { current_value: { increment: 1 } },
-      select: { prefix: true, current_value: true, padding: true },
-    });
+    let sequence;
+    try {
+      sequence = await tx.invoiceSequence.update({
+        where: { key: DEFAULT_INVOICE_SEQUENCE_KEY },
+        data: { current_value: { increment: 1 } },
+        select: { prefix: true, current_value: true, padding: true },
+      });
+    } catch (error) {
+      this.logger.error({
+        event: 'invoice.sequence.allocation_failed',
+        orderId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
     const invoiceNumber = this.formatInvoiceNumber(
       sequence.prefix,
       sequence.current_value,
@@ -97,12 +118,34 @@ export class InvoiceNumberAllocatorService {
     );
     const issuedAt = new Date();
 
-    await tx.order.update({
-      where: { id: orderId },
-      data: {
-        invoice_number: invoiceNumber,
-        invoice_issued_at: issuedAt,
-      },
+    try {
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          invoice_number: invoiceNumber,
+          invoice_issued_at: issuedAt,
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        this.logger.error({
+          event: 'invoice.duplicate_allocation',
+          orderId,
+          invoiceNumber,
+        });
+      }
+      throw error;
+    }
+
+    this.logger.log({
+      event: 'invoice.issued',
+      orderId,
+      invoiceNumber,
+      issuedAt: issuedAt.toISOString(),
+      reason: allowCancelled ? 'refund_lifecycle' : 'payment_order_lifecycle',
     });
 
     return { invoiceNumber, issuedAt, newlyIssued: true };
@@ -139,6 +182,14 @@ export class InvoiceNumberAllocatorService {
       },
       data: { current_value: observedValue },
     });
+
+    if (result.count > 0) {
+      this.logger.log({
+        event: 'invoice.sequence.synced',
+        invoiceNumber,
+        observedValue: observedValue.toString(),
+      });
+    }
 
     return result.count > 0;
   }

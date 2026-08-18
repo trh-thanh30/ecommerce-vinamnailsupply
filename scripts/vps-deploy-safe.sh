@@ -1,10 +1,12 @@
 #!/usr/bin/env sh
 set -eu
+umask 077
 
 COMPOSE_FILE="${DEPLOY_COMPOSE_FILE:-docker-compose.deploy.yml}"
 ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/health/live}"
 HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-90}"
+RUN_INVOICE_AUDIT="${RUN_INVOICE_AUDIT:-false}"
 
 compose() {
   DEPLOY_RUNTIME_ENV_FILE="$ENV_FILE" docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
@@ -38,6 +40,30 @@ require_running_container() {
     log "Required container is not running: $container_name"
     exit 1
   fi
+}
+
+run_invoice_audit() {
+  phase="$1"
+  timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  report_path="reports/invoice-audit-${phase}-${timestamp}.json"
+
+  mkdir -p reports
+  log "Running read-only invoice audit ($phase)"
+
+  if compose run --rm -T invoice-audit --fail-on-blockers > "$report_path"; then
+    log "Invoice audit passed; report saved to $report_path"
+    return 0
+  else
+    status="$?"
+  fi
+
+  if [ ! -s "$report_path" ]; then
+    rm -f "$report_path"
+    log "Invoice audit failed before producing a report (exit $status)"
+  else
+    log "Invoice audit found blockers; report saved to $report_path (exit $status)"
+  fi
+  return "$status"
 }
 
 has_legacy_storage() {
@@ -74,6 +100,11 @@ mkdir -p prisma-data
 chown -R 1001:1001 prisma-data || true
 chmod -R 775 prisma-data || true
 
+if [ "$RUN_INVOICE_AUDIT" != "true" ] && [ "$RUN_INVOICE_AUDIT" != "false" ]; then
+  log "RUN_INVOICE_AUDIT must be either true or false"
+  exit 1
+fi
+
 log "Validating reverse proxy environment"
 require_env TRAEFIK_CONTAINER_NAME
 require_env TRAEFIK_DOCKER_NETWORK
@@ -109,6 +140,12 @@ fi
 log "Running Prisma migrations before recreating application containers"
 compose run --rm migration
 
+if [ "$RUN_INVOICE_AUDIT" = "true" ]; then
+  run_invoice_audit pre-deploy
+else
+  log "Invoice audit is disabled for this deployment"
+fi
+
 log "Starting/recreating services"
 if ! compose up -d --remove-orphans; then
   log "Docker Compose failed to start services"
@@ -129,4 +166,7 @@ if ! wait_for_health; then
 fi
 
 log "Backend is healthy"
+if [ "$RUN_INVOICE_AUDIT" = "true" ]; then
+  run_invoice_audit post-deploy
+fi
 compose ps

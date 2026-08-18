@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "incremental": false,
+    "noEmitOnError": true,
+    "outDir": "./dist/invoice-audit",
+    "rootDir": ".",
+    "sourceMap": false
+  },
+  "include": [
+    "scripts/invoice-production-audit.ts",
+    "src/module/order/invoice-production-audit.ts"
+  ],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts"]
+}

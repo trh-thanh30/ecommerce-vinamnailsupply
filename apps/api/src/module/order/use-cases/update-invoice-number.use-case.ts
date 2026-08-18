@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { order_status, type User } from '@prisma/client';
 import { summarizePayments } from '@repo/shared/core';
 import {
@@ -14,6 +14,8 @@ import { OrderRepository } from '../repository/order.repository';
 
 @Injectable()
 export class UpdateInvoiceNumberUseCase {
+  private readonly logger = new Logger(UpdateInvoiceNumberUseCase.name);
+
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
@@ -21,6 +23,7 @@ export class UpdateInvoiceNumberUseCase {
 
   async execute(orderCode: string, dto: UpdateInvoiceNumberDto, actor: User) {
     const invoiceNumber = dto.invoice_number.trim().toUpperCase();
+    let wasManualIssue = false;
 
     try {
       await this.orderRepository.transaction(async (tx) => {
@@ -37,6 +40,7 @@ export class UpdateInvoiceNumberUseCase {
           );
         const previousInvoiceNumber = lockedOrder.invoice_number;
         const isManualIssue = !previousInvoiceNumber;
+        wasManualIssue = isManualIssue;
 
         if (isManualIssue && lockedOrder.status === order_status.CANCELLED) {
           throw new BadRequestError(
@@ -103,6 +107,12 @@ export class UpdateInvoiceNumberUseCase {
       });
     } catch (error) {
       if (isInvoiceNumberUniqueViolation(error)) {
+        this.logger.error({
+          event: 'invoice.duplicate_manual_assignment',
+          orderCode,
+          invoiceNumber,
+          actorId: actor.id,
+        });
         throw new ConflictError('Invoice number already exists');
       }
 
@@ -110,6 +120,16 @@ export class UpdateInvoiceNumberUseCase {
     }
 
     const updatedOrder = await this.orderRepository.findAdminByCode(orderCode);
+    this.logger.log({
+      event: wasManualIssue
+        ? 'invoice.issued_manually'
+        : 'invoice.number_edited',
+      orderId: updatedOrder?.id,
+      orderCode,
+      invoiceNumber,
+      actorId: actor.id,
+      source: 'admin_order_detail',
+    });
     return updatedOrder ? withInvoiceStatus(updatedOrder) : updatedOrder;
   }
 }
