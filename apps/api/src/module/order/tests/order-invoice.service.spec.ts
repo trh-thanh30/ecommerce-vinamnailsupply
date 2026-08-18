@@ -1,6 +1,6 @@
 import { order_status } from '@prisma/client';
 import { ConflictError } from 'app/common/response';
-import { OrderInvoiceService } from '../order-invoice.service';
+import { OrderInvoiceService } from '../services/order-invoice.service';
 
 describe('OrderInvoiceService', () => {
   const unissuedOrder = {

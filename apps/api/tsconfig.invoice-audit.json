@@ -10,7 +10,7 @@
   },
   "include": [
     "scripts/invoice-production-audit.ts",
-    "src/module/order/invoice-production-audit.ts"
+    "src/module/order/audits/invoice-production-audit.ts"
   ],
   "exclude": ["node_modules", "dist", "**/*.spec.ts"]
 }

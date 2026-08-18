@@ -2,7 +2,7 @@ import type { PaymentSummaryInput } from '@repo/shared/core';
 import {
   buildInvoiceProductionAudit,
   type InvoiceAuditOrder,
-} from '../invoice-production-audit';
+} from '../audits/invoice-production-audit';
 
 const generatedAt = new Date('2026-08-19T00:00:00.000Z');
 

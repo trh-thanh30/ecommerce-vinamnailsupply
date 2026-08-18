@@ -6,9 +6,9 @@ import {
   out_of_stock_action,
   tax_mode,
 } from '@prisma/client';
-import { CreateOrderUseCase } from './use-cases/create-order.use-case';
-import { GetCustomerOrderUseCase } from './use-cases/get-customer-order.use-case';
-import { ListCustomerOrdersUseCase } from './use-cases/list-customer-orders.use-case';
+import { CreateOrderUseCase } from '../use-cases/create-order.use-case';
+import { GetCustomerOrderUseCase } from '../use-cases/get-customer-order.use-case';
+import { ListCustomerOrdersUseCase } from '../use-cases/list-customer-orders.use-case';
 
 type CartItemInput = Prisma.CartItemGetPayload<{
   include: { product: true; variant: true };

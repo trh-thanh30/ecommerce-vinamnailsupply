@@ -13,7 +13,7 @@ import {
 import { EmailService } from 'app/module/email/email.service';
 import { NotificationService } from 'app/module/notification/service/notification.service';
 import { OrderInvoiceService } from './order-invoice.service';
-import { OrderRepository } from './repository/order.repository';
+import { OrderRepository } from '../repository/order.repository';
 
 type OrderForNotification = Prisma.OrderGetPayload<{
   include: {

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { OrderRepository } from '../repository/order.repository';
-import { INVOICE_STATUS, withInvoiceStatus } from '../invoice-lifecycle';
+import {
+  INVOICE_STATUS,
+  withInvoiceStatus,
+} from '../helpers/invoice-lifecycle';
 
 @Injectable()
 export class ListAdminOrdersUseCase {

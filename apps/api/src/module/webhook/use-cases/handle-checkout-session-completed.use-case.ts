@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { order_status, payment_method, payment_status } from '@prisma/client';
-import { InvoiceNumberAllocatorService } from 'app/module/order/invoice-number-allocator.service';
+import { InvoiceNumberAllocatorService } from 'app/module/order/services/invoice-number-allocator.service';
 import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
 import {

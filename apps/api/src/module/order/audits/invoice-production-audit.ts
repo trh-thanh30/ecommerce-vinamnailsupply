@@ -146,7 +146,7 @@ export function buildInvoiceProductionAudit(
       if (!match) {
         unparseableForDefaultSequence.push(reference);
       } else {
-        const observedValue = BigInt(match[1]!);
+        const observedValue = BigInt(match[1]);
         if (
           maximumObservedValue === null ||
           observedValue > maximumObservedValue

@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { Pool } from 'pg';
-import { buildInvoiceProductionAudit } from '../src/module/order/invoice-production-audit';
+import { buildInvoiceProductionAudit } from '../src/module/order/audits/invoice-production-audit';
 
 type CliOptions = {
   outputPath?: string;

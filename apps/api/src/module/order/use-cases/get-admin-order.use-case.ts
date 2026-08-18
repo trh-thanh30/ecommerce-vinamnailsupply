@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { OrderRepository } from '../repository/order.repository';
-import { withInvoiceStatus } from '../invoice-lifecycle';
+import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
 
 @Injectable()
 export class GetAdminOrderUseCase {

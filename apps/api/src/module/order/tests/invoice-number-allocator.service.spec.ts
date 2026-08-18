@@ -1,6 +1,6 @@
 import { order_status } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
-import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
+import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 
 function buildTransaction(
   order: {

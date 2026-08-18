@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 
-export function isInvoiceNumberUniqueViolation(error: unknown) {
+export function isInvoiceNumberUniqueViolation(error: unknown): boolean {
   if (
     !(error instanceof Prisma.PrismaClientKnownRequestError) ||
     error.code !== 'P2002'

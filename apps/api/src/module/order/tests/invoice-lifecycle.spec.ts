@@ -1,4 +1,7 @@
-import { INVOICE_STATUS, withInvoiceStatus } from '../invoice-lifecycle';
+import {
+  INVOICE_STATUS,
+  withInvoiceStatus,
+} from '../helpers/invoice-lifecycle';
 
 describe('withInvoiceStatus', () => {
   it('marks an order with a real invoice number as issued', () => {

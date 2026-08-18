@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import {
   fulfillment_method,
   order_source,
@@ -10,7 +10,6 @@ import {
   tax_mode,
   type User,
 } from '@prisma/client';
-import { calculateIncludedVat } from '@repo/shared/core';
 import {
   BadRequestError,
   ConflictError,
@@ -21,21 +20,19 @@ import {
   AdminOrderPaymentType,
   CreateAdminOrderDto,
 } from '../dto/create-admin-order.dto';
-import { isInvoiceNumberUniqueViolation } from '../invoice-number.utils';
-import { InvoiceNumberAllocatorService } from '../invoice-number-allocator.service';
-import { OrderNotificationService } from '../order-notification.service';
+import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
+import { AdminOrderCalculationService } from '../services/admin-order-calculation.service';
+import { OrderNotificationService } from '../services/order-notification.service';
+import { isInvoiceNumberUniqueViolation } from '../utils/invoice-number.utils';
 import { OrderRepository } from '../repository/order.repository';
 import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { arePaymentsFullyPaid } from './invoice-issuance.policy';
 
-type AdminOrderProduct = Awaited<
-  ReturnType<OrderRepository['findAdminOrderProducts']>
->[number];
-
 @Injectable()
 export class CreateAdminOrderUseCase {
   private readonly logger = new Logger(CreateAdminOrderUseCase.name);
+  private readonly adminOrderCalculationService: AdminOrderCalculationService;
 
   constructor(
     private readonly orderRepository: OrderRepository,
@@ -43,16 +40,16 @@ export class CreateAdminOrderUseCase {
     private readonly orderNotificationService: OrderNotificationService,
     private readonly createAdminOrderPaymentLinkUseCase: CreateAdminOrderPaymentLinkUseCase,
     private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
-  ) {}
+    @Optional()
+    adminOrderCalculationService?: AdminOrderCalculationService,
+  ) {
+    this.adminOrderCalculationService =
+      adminOrderCalculationService ??
+      new AdminOrderCalculationService(orderRepository);
+  }
 
   async execute(dto: CreateAdminOrderDto, actor: User) {
     dto.fulfillment_method ??= fulfillment_method.SHIPPING;
-
-    if (!dto.items.length) {
-      throw new BadRequestError('At least one product is required');
-    }
-
-    this.validateFulfillment(dto);
 
     const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
     const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || null;
@@ -69,82 +66,15 @@ export class CreateAdminOrderUseCase {
           throw new ConflictError('Invoice number already exists');
         }
 
-        if (dto.customer_id) {
-          const customer = await this.orderRepository.findCustomerForAdminOrder(
-            dto.customer_id,
-            tx,
-          );
-
-          if (!customer) {
-            throw new NotFoundError('Customer not found');
-          }
-        }
-
-        const addressId = await this.resolveAddressId(dto, tx);
-        const products = await this.orderRepository.findAdminOrderProducts(
-          dto.items,
+        const calculation = await this.adminOrderCalculationService.calculate(
+          dto,
           tx,
         );
-        const productById = new Map(
-          products.map((product) => [product.id, product]),
+        const addressId = await this.resolveAddressId(dto, tx);
+        const paymentRecords = this.buildPaymentRecords(
+          dto,
+          calculation.totalAmount,
         );
-        const subtotal = this.roundMoney(
-          dto.items.reduce(
-            (sum, item) => sum + Number(item.unit_price || 0) * item.quantity,
-            0,
-          ),
-        );
-        const discountAmount = this.roundMoney(dto.discount_amount || 0);
-        const shippingFee =
-          dto.fulfillment_method === fulfillment_method.PICKUP
-            ? 0
-            : this.roundMoney(dto.shipping_fee || 0);
-        const itemSnapshots = dto.items.map((item) => {
-          const product = productById.get(item.product_id);
-
-          if (!product) {
-            throw new NotFoundError('Product not found');
-          }
-
-          const variant = item.variant_id
-            ? product.variants.find(
-                (candidate) => candidate.id === item.variant_id,
-              )
-            : null;
-
-          if (item.variant_id && !variant) {
-            throw new NotFoundError('Product variant not found');
-          }
-
-          return this.buildItemSnapshot(
-            item,
-            product,
-            variant,
-            subtotal,
-            discountAmount,
-          );
-        });
-        const positiveRates = [
-          ...new Set(
-            itemSnapshots
-              .map((item) => item.taxRate)
-              .filter((taxRate) => taxRate > 0),
-          ),
-        ];
-        const itemRates = new Set(itemSnapshots.map((item) => item.taxRate));
-        const hasSingleTaxableRate =
-          itemRates.size === 1 && positiveRates.length === 1;
-        const totalAmount = Math.max(
-          0,
-          this.roundMoney(subtotal - discountAmount + shippingFee),
-        );
-        const vatRate = hasSingleTaxableRate ? positiveRates[0] : 0;
-        const vatAmount = hasSingleTaxableRate
-          ? this.roundMoney(calculateIncludedVat(totalAmount, vatRate))
-          : this.roundMoney(
-              itemSnapshots.reduce((sum, item) => sum + item.taxAmount, 0),
-            );
-        const paymentRecords = this.buildPaymentRecords(dto, totalAmount);
 
         if (invoiceNumber) {
           await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
@@ -173,22 +103,39 @@ export class CreateAdminOrderUseCase {
             receiver_phone: dto.receiver_phone?.trim() || null,
             shipping_address: dto.shipping_address?.trim() || null,
             zip_code: dto.zip_code?.trim() || null,
-            subtotal: new Prisma.Decimal(subtotal),
-            discount_amount: new Prisma.Decimal(discountAmount),
-            shipping_fee: new Prisma.Decimal(shippingFee),
-            vat_enabled: vatAmount > 0,
-            vat_rate: new Prisma.Decimal(vatRate),
+            subtotal: new Prisma.Decimal(calculation.subtotal),
+            discount_amount: new Prisma.Decimal(calculation.discountAmount),
+            shipping_fee: new Prisma.Decimal(calculation.shippingFee),
+            vat_enabled: calculation.vatEnabled,
+            vat_rate: new Prisma.Decimal(calculation.vatRate),
             vat_label: 'VAT',
-            vat_amount: new Prisma.Decimal(vatAmount),
+            vat_amount: new Prisma.Decimal(calculation.vatAmount),
             tax_mode: tax_mode.INCLUDED,
-            total_amount: new Prisma.Decimal(totalAmount),
+            total_amount: new Prisma.Decimal(calculation.totalAmount),
             note: dto.note?.trim() || null,
             out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
             payments: {
               create: paymentRecords,
             },
             items: {
-              create: itemSnapshots.map((item) => item.data),
+              create: calculation.items.map((item) => ({
+                product_id: item.productId,
+                variant_id: item.variantId,
+                combo_id: null,
+                name: item.name,
+                sku: item.sku,
+                attributes: item.attributes,
+                image_url: item.imageUrl,
+                unit_price: new Prisma.Decimal(item.unitPrice),
+                quantity: item.quantity,
+                total_price: new Prisma.Decimal(item.totalPrice),
+                tax_category_id: item.taxCategoryId,
+                tax_category_code: item.taxCategoryCode,
+                tax_category_name: item.taxCategoryName,
+                tax_rate: new Prisma.Decimal(item.taxRate),
+                tax_amount: new Prisma.Decimal(item.taxAmount),
+                tax_label: item.taxLabel,
+              })),
             },
           },
           tx,
@@ -422,108 +369,5 @@ export class CreateAdminOrderUseCase {
     );
 
     return address.id;
-  }
-
-  private validateFulfillment(dto: CreateAdminOrderDto) {
-    if (dto.fulfillment_method === fulfillment_method.PICKUP) {
-      const paymentType =
-        dto.payment?.type ??
-        dto.payment_method ??
-        payment_method.CASH_ON_DELIVERY;
-      if (paymentType === AdminOrderPaymentType.CASH_ON_DELIVERY) {
-        throw new BadRequestError(
-          'Cash on delivery is not available for in-store pickup orders',
-        );
-      }
-
-      const hasPickupAddressInput = Boolean(
-        dto.shipping_address?.trim() ||
-        dto.address_line1?.trim() ||
-        dto.city?.trim() ||
-        dto.postal_code?.trim(),
-      );
-      if (dto.save_address && !dto.address_id && hasPickupAddressInput) {
-        const requiredAddressFields: Array<[unknown, string]> = [
-          [dto.address_line1, 'Address line 1'],
-          [dto.city, 'City'],
-          [dto.country, 'Country'],
-          [dto.postal_code, 'Postal code'],
-        ];
-        const missing = requiredAddressFields
-          .filter(([value]) => !String(value || '').trim())
-          .map(([, label]) => label);
-
-        if (missing.length) {
-          throw new BadRequestError(
-            `Pickup address is optional, but a saved address requires: ${missing.join(', ')}`,
-          );
-        }
-      }
-      return;
-    }
-
-    const requiredFields: Array<[unknown, string]> = [
-      [dto.customer_id, 'Customer'],
-      [dto.receiver_name, 'Receiver name'],
-      [dto.shipping_address, 'Shipping address'],
-      [dto.zip_code, 'Postcode'],
-      [dto.address_line1, 'Address line 1'],
-      [dto.city, 'City'],
-      [dto.country, 'Country'],
-      [dto.postal_code, 'Postal code'],
-    ];
-    const missing = requiredFields
-      .filter(([value]) => typeof value !== 'string' || !value.trim())
-      .map(([, label]) => label);
-
-    if (missing.length) {
-      throw new BadRequestError(
-        `Shipping orders require: ${missing.join(', ')}`,
-      );
-    }
-  }
-
-  private buildItemSnapshot(
-    item: CreateAdminOrderDto['items'][number],
-    product: AdminOrderProduct,
-    variant: AdminOrderProduct['variants'][number] | null | undefined,
-    subtotal: number,
-    discountAmount: number,
-  ) {
-    const lineTotal = this.roundMoney(item.unit_price * item.quantity);
-    const discountShare =
-      subtotal > 0 ? (lineTotal / subtotal) * discountAmount : 0;
-    const taxableGrossAmount = Math.max(0, lineTotal - discountShare);
-    const taxRate = Number(product.tax_category?.rate ?? 0);
-    const taxAmount = this.roundMoney(
-      calculateIncludedVat(taxableGrossAmount, taxRate),
-    );
-
-    return {
-      taxRate,
-      taxAmount,
-      data: {
-        product_id: product.id,
-        variant_id: variant?.id ?? null,
-        combo_id: null,
-        name: variant ? `${product.name} - ${variant.name}` : product.name,
-        sku: variant?.sku ?? product.sku ?? null,
-        attributes: variant?.attributes ?? {},
-        image_url: variant?.image_url ?? product.images?.[0] ?? null,
-        unit_price: new Prisma.Decimal(item.unit_price),
-        quantity: item.quantity,
-        total_price: new Prisma.Decimal(lineTotal),
-        tax_category_id: product.tax_category_id ?? null,
-        tax_category_code: product.tax_category?.code ?? null,
-        tax_category_name: product.tax_category?.name ?? null,
-        tax_rate: new Prisma.Decimal(taxRate),
-        tax_amount: new Prisma.Decimal(taxAmount),
-        tax_label: 'VAT',
-      },
-    };
-  }
-
-  private roundMoney(value: number) {
-    return Math.round(value * 100) / 100;
   }
 }

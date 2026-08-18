@@ -1,4 +1,4 @@
-import { INVOICE_STATUS } from '../invoice-lifecycle';
+import { INVOICE_STATUS } from '../helpers/invoice-lifecycle';
 import { ListAdminOrdersUseCase } from '../use-cases/list-admin-orders.use-case';
 
 describe('ListAdminOrdersUseCase invoice status', () => {
