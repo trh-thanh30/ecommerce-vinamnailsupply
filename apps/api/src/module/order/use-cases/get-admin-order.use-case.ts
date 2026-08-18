@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { OrderRepository } from '../repository/order.repository';
+import { withInvoiceStatus } from '../invoice-lifecycle';
 
 @Injectable()
 export class GetAdminOrderUseCase {
@@ -12,7 +13,7 @@ export class GetAdminOrderUseCase {
       throw new NotFoundException(`Order with ID ${id} not found`);
     }
 
-    return order;
+    return withInvoiceStatus(order);
   }
 
   async byCode(orderCode: string) {
@@ -22,6 +23,6 @@ export class GetAdminOrderUseCase {
       throw new NotFoundException(`Order with code ${orderCode} not found`);
     }
 
-    return order;
+    return withInvoiceStatus(order);
   }
 }

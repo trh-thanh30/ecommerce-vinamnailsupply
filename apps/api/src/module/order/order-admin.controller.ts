@@ -31,6 +31,7 @@ import { UpdateOrderCustomerInfoDto } from './dto/update-order-customer-info.dto
 import { UpdateOrderPaymentDto } from './dto/update-order-payment.dto';
 import { OrderAdminService } from './order-admin.service';
 import { OrderInvoiceService } from './order-invoice.service';
+import { INVOICE_STATUS } from './invoice-lifecycle';
 
 @Controller('order/admin')
 export class OrderAdminController {
@@ -73,6 +74,7 @@ export class OrderAdminController {
         minItems: z.coerce.number().optional(),
         min_total_amount: z.coerce.number().optional(),
         max_total_amount: z.coerce.number().optional(),
+        invoiceStatus: z.nativeEnum(INVOICE_STATUS).optional(),
       }),
     })
     query: FilterParseResult<any>,

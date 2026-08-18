@@ -1,15 +1,17 @@
 export const DEFAULT_SELLER_NAME = 'Admin';
 export const DEFAULT_SELLER_PHONE = '+44 73 8370 8370';
+export const UNISSUED_INVOICE_LABEL = 'Not issued';
 
-export function resolveInvoiceNumber(invoiceNumber: string | null | undefined, orderCode: string) {
-  return invoiceNumber?.trim() || orderCode;
+export function resolveInvoiceNumber(invoiceNumber: string | null | undefined) {
+  return invoiceNumber?.trim() || UNISSUED_INVOICE_LABEL;
 }
 
-export function resolveOrderDisplayNumber(order: {
-  invoice_number?: string | null;
-  order_code: string;
-}) {
-  return resolveInvoiceNumber(order.invoice_number, order.order_code);
+export function resolveOrderDisplayNumber(order: { order_code: string }) {
+  return order.order_code;
+}
+
+export function isInvoiceIssued(order: { invoice_number?: string | null }) {
+  return Boolean(order.invoice_number?.trim());
 }
 
 export function sanitizeInvoiceFilenameSegment(invoiceNumber: string) {

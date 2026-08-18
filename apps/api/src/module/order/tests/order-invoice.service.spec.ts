@@ -1,5 +1,5 @@
 import { order_status } from '@prisma/client';
-import { NotFoundError } from 'app/common/response';
+import { ConflictError } from 'app/common/response';
 import { OrderInvoiceService } from '../order-invoice.service';
 
 describe('OrderInvoiceService', () => {
@@ -27,6 +27,6 @@ describe('OrderInvoiceService', () => {
 
     await expect(
       service.generateAdminInvoicePdf('ORD000001'),
-    ).rejects.toBeInstanceOf(NotFoundError);
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 });

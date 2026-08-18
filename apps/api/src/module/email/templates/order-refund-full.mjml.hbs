@@ -1,7 +1,7 @@
 <mjml>
   <mj-head>
     <mj-title>{{subject}}</mj-title>
-    <mj-preview>Your order {{orderCode}} has been refunded</mj-preview>
+    <mj-preview>Invoice {{invoiceNumber}} has been refunded</mj-preview>
     <mj-attributes>
       <mj-all font-family="Arial, Helvetica, sans-serif" />
       <mj-text color="#111111" font-size="14px" line-height="1.6" />
@@ -12,7 +12,7 @@
     <mj-section background-color="#ffffff" padding="24px 24px 14px">
       <mj-column>
         <mj-text align="center" color="#fb2f9a" font-size="22px" font-weight="800" padding="0">Moonshie Gel &amp; Polish</mj-text>
-        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="8px 0 0">Order number<br /><strong style="font-size:15px;color:#111111;">#{{orderCode}}</strong></mj-text>
+        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="8px 0 0">Order number: <strong style="color:#111111;">#{{orderCode}}</strong><br />Invoice number: <strong style="font-size:15px;color:#111111;">{{invoiceNumber}}</strong></mj-text>
       </mj-column>
     </mj-section>
     <mj-section background-color="#fb2f9a" padding="8px 0"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>

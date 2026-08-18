@@ -332,7 +332,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
           currency: 'gbp',
           unit_amount: this.toPence(order.total_amount),
           product_data: {
-            name: `Order #${order.invoice_number || order.order_code}`,
+            name: `Order #${order.order_code}`,
           },
         },
       });

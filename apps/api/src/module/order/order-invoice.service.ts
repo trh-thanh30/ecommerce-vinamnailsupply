@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 import {
   BadRequestError,
+  ConflictError,
   NotFoundError,
   UnauthorizedError,
 } from 'app/common/response';
@@ -79,7 +80,7 @@ export class OrderInvoiceService {
 
   private async createInvoicePdf(order: NonNullable<InvoiceOrder>) {
     if (!order.invoice_number) {
-      throw new NotFoundError('Invoice');
+      throw new ConflictError('Invoice has not been issued for this order');
     }
 
     const setting = await this.invoiceSettingService.getSetting();
