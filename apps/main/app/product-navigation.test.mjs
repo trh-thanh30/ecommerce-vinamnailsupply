@@ -40,7 +40,12 @@ test('heavy below-fold product sections are loaded near the viewport', async () 
   assert.doesNotMatch(detailView, /import ReviewList from/);
   assert.doesNotMatch(detailView, /import RelatedProducts from/);
   assert.match(detailView, /<DeferredReviewList product=\{product\}\s*\/>/);
-  assert.match(detailView, /<DeferredRelatedProducts\s*\/>/);
+  assert.match(detailView, /<DeferredRelatedProducts productId=\{product\.id\}\s*\/>/);
+  assert.match(
+    deferredSections,
+    /function DeferredRelatedProducts\(\{ productId \}: \{ productId: string \}\)/,
+  );
+  assert.match(deferredSections, /<RelatedProducts productId=\{productId\}\s*\/>/);
   assert.match(deferredSections, /dynamic\(\(\) => import\(/);
   assert.match(deferredSections, /IntersectionObserver/);
   assert.match(deferredSections, /rootMargin = ['"]600px['"]/);
