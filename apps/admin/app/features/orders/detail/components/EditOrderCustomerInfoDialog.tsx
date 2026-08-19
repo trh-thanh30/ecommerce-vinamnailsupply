@@ -69,21 +69,10 @@ function buildInitialState(order: Order): OfflineCustomerState {
 }
 
 function formatAddress(value: OfflineCustomerState) {
-  const hasStructuredAddress = Boolean(
-    value.address.trim() || value.city.trim() || value.postcode.trim(),
-  );
-  const structuredAddress = [
-    value.address,
-    value.address_line2,
-    value.city,
-    value.state,
-    value.country,
-  ]
+  return [value.address, value.address_line2, value.city, value.state, value.country]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(', ');
-
-  return hasStructuredAddress ? structuredAddress : value.shipping_address.trim();
 }
 
 function validateOrderCustomerInfo(value: OfflineCustomerState, addressRequired: boolean) {
@@ -97,13 +86,13 @@ function validateOrderCustomerInfo(value: OfflineCustomerState, addressRequired:
     errors.email = 'Enter a valid email address';
   }
 
-  if (addressRequired && value.phone.trim().length < 7) {
-    errors.phone = 'Phone is required before shipping';
+  if (value.phone.trim() && value.phone.trim().length < 7) {
+    errors.phone = 'Phone is too short';
   }
 
   if (addressRequired) {
     if (!formatAddress(value)) {
-      errors.shipping_address = 'Shipping details are required before shipping';
+      errors.address = 'Billing address is required before shipping';
     }
     if (!value.postcode.trim()) {
       errors.postcode = 'Postcode is required before shipping';
@@ -120,6 +109,8 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
   const updateCustomerInfo = useUpdateOrderCustomerInfo();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<OfflineCustomerState>(() => buildInitialState(order));
+  const [note, setNote] = useState(order.note || '');
+  const [noteError, setNoteError] = useState<string>();
   const [errors, setErrors] = useState<OfflineCustomerErrors>({});
   const addressRequired = order.fulfillment_method !== 'PICKUP';
   const canEdit =
@@ -127,7 +118,7 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
   const description = useMemo(
     () =>
       addressRequired
-        ? 'Only updates this order. Customer profile will not be changed. Name, phone, shipping details, and postcode are required before shipping.'
+        ? 'Only updates this order. Customer profile will not be changed. Name, billing address, and postcode are required before shipping. Phone is optional.'
         : 'Only updates this order. Customer profile will not be changed.',
     [addressRequired],
   );
@@ -135,16 +126,22 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
   useEffect(() => {
     if (open) {
       setValue(buildInitialState(order));
+      setNote(order.note || '');
+      setNoteError(undefined);
       setErrors({});
     }
   }, [open, order]);
 
   const handleSubmit = async () => {
     const nextErrors = validateOrderCustomerInfo(value, addressRequired);
+    const nextNoteError = note.trim().length > 2000 ? 'Note is too long' : undefined;
     setErrors(nextErrors);
+    setNoteError(nextNoteError);
 
-    if (Object.keys(nextErrors).length) {
-      toast.error(Object.values(nextErrors)[0] || 'Please check the highlighted fields');
+    if (Object.keys(nextErrors).length || nextNoteError) {
+      toast.error(
+        Object.values(nextErrors)[0] || nextNoteError || 'Please check the highlighted fields',
+      );
       return;
     }
 
@@ -159,6 +156,7 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
           receiver_phone: value.phone.trim() || null,
           shipping_address: addressRequired ? shippingAddress || null : null,
           zip_code: addressRequired ? value.postcode.trim() || null : null,
+          note: note.trim() || null,
         },
       });
       setOpen(false);
@@ -191,10 +189,20 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
       }
       value={value}
       errors={errors}
+      addressSectionTitle="Billing Address"
+      detailsLabel="Note"
+      detailsPlaceholder="Add a note for this order"
+      detailsValue={note}
+      detailsError={noteError}
+      autoFillDetailsFromAddress={false}
       onOpenChange={setOpen}
       onChange={(nextValue) => {
         setValue(nextValue);
         setErrors({});
+      }}
+      onDetailsChange={(nextNote) => {
+        setNote(nextNote);
+        setNoteError(undefined);
       }}
       onSubmit={handleSubmit}
     />

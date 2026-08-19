@@ -152,6 +152,7 @@ export interface UpdateOrderCustomerInfoPayload {
   receiver_phone?: string | null;
   shipping_address?: string | null;
   zip_code?: string | null;
+  note?: string | null;
 }
 
 export interface AdminOrderCustomerSuggestion {

@@ -44,6 +44,7 @@ describe('UpdateOrderCustomerInfoUseCase', () => {
       receiver_phone: ' 07123456789 ',
       shipping_address: ' 1 Test Street, London ',
       zip_code: ' SW1A 1AA ',
+      note: ' Leave at reception ',
     });
 
     expect(repository.updateByCode).toHaveBeenCalledWith('ORD-001', {
@@ -52,6 +53,7 @@ describe('UpdateOrderCustomerInfoUseCase', () => {
       receiver_phone: '07123456789',
       shipping_address: '1 Test Street, London',
       zip_code: 'SW1A 1AA',
+      note: 'Leave at reception',
     });
     expect(result).toEqual({
       order_code: 'ORD-001',
@@ -70,6 +72,23 @@ describe('UpdateOrderCustomerInfoUseCase', () => {
 
     expect(repository.updateByCode).toHaveBeenCalledWith('ORD-001', {
       receiver_phone: '07123456789',
+    });
+  });
+
+  it('allows phone to be cleared while updating billing address and note', async () => {
+    const repository = buildRepository();
+    const useCase = buildUseCase(repository);
+
+    await useCase.execute('ORD-001', {
+      receiver_phone: null,
+      shipping_address: '1 Billing Street, London',
+      note: 'Customer will collect documents later',
+    });
+
+    expect(repository.updateByCode).toHaveBeenCalledWith('ORD-001', {
+      receiver_phone: null,
+      shipping_address: '1 Billing Street, London',
+      note: 'Customer will collect documents later',
     });
   });
 

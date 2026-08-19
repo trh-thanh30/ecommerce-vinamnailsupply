@@ -38,6 +38,7 @@ export class UpdateOrderCustomerInfoUseCase {
     this.assignIfProvided(data, dto, 'receiver_phone');
     this.assignIfProvided(data, dto, 'shipping_address');
     this.assignIfProvided(data, dto, 'zip_code');
+    this.assignIfProvided(data, dto, 'note');
 
     await this.orderRepository.updateByCode(orderCode, data);
 
