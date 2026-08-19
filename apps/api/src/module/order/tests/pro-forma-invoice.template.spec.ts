@@ -1,0 +1,68 @@
+import { fulfillment_method } from '@prisma/client';
+import {
+  DEFAULT_INVOICE_SETTING_VALUES,
+  type InvoiceSetting,
+} from '@repo/shared/core';
+import type { ProFormaInvoiceRenderContext } from '../invoice/pro-forma-invoice.types';
+import { ProFormaInvoiceTemplate } from '../invoice/templates/pro-forma-invoice.template';
+
+const setting = {
+  id: 'default',
+  ...DEFAULT_INVOICE_SETTING_VALUES,
+  created_at: new Date('2026-08-19T00:00:00.000Z'),
+  updated_at: new Date('2026-08-19T00:00:00.000Z'),
+} satisfies InvoiceSetting;
+
+const context: ProFormaInvoiceRenderContext = {
+  setting,
+  document: {
+    generatedAt: new Date('2026-08-19T10:00:00.000Z'),
+    customerName: 'Jane Doe',
+    customerEmail: 'jane@example.com',
+    customerPhone: '07123456789',
+    customerAddress: '1 Test Street, London',
+    sellerName: 'Admin Seller',
+    sellerPhone: '07000000000',
+    fulfillmentMethod: fulfillment_method.SHIPPING,
+    subtotal: 20,
+    discountAmount: 2,
+    shippingFee: 4,
+    vatEnabled: true,
+    vatAmount: 3.67,
+    totalAmount: 22,
+    note: 'Quotation valid for seven days',
+    items: [
+      {
+        name: 'Test Product',
+        sku: 'TEST-001',
+        unitPrice: 10,
+        quantity: 2,
+        totalPrice: 20,
+      },
+    ],
+  },
+};
+
+describe('ProFormaInvoiceTemplate', () => {
+  const template = new ProFormaInvoiceTemplate();
+
+  it('marks the HTML document as a draft and never presents an invoice number', () => {
+    const html = template.renderHtml(context);
+
+    expect(html).toContain('PRO FORMA INVOICE');
+    expect(html).toContain('DRAFT · NOT A TAX INVOICE');
+    expect(html).toContain('Invoice number: Not issued');
+    expect(html).toContain('does not confirm an order');
+    expect(html).not.toContain('ORD000');
+    expect(html).not.toContain('INV000');
+  });
+
+  it('keeps the same totals and draft warning in the text fallback', () => {
+    const lines = template.renderTextLines(context);
+
+    expect(lines).toContain('PRO FORMA INVOICE');
+    expect(lines).toContain('DRAFT - NOT A TAX INVOICE');
+    expect(lines).toContain('Invoice number: Not issued');
+    expect(lines).toContainEqual(expect.stringContaining('£22.00'));
+  });
+});

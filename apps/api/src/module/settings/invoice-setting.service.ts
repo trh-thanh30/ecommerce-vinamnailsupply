@@ -42,6 +42,15 @@ export class InvoiceSettingService {
     });
   }
 
+  async getSettingReadOnly(): Promise<SharedInvoiceSetting> {
+    const setting = await this.prisma.invoiceSetting.findUnique({
+      where: { id: DEFAULT_INVOICE_SETTING_ID },
+    });
+
+    return (setting ??
+      DEFAULT_INVOICE_SETTING) as unknown as SharedInvoiceSetting;
+  }
+
   updateSetting(dto: UpdateInvoiceSettingDto) {
     return this.prisma.invoiceSetting.upsert({
       where: { id: DEFAULT_INVOICE_SETTING_ID },

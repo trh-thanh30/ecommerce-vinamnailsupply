@@ -32,12 +32,14 @@ import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
 import { INVOICE_STATUS } from '../helpers/invoice-lifecycle';
 import { OrderAdminService } from '../services/order-admin.service';
 import { OrderInvoiceService } from '../services/order-invoice.service';
+import { ProFormaInvoiceService } from '../services/pro-forma-invoice.service';
 
 @Controller('order/admin')
 export class OrderAdminController {
   constructor(
     private readonly orderAdminService: OrderAdminService,
     private readonly orderInvoiceService: OrderInvoiceService,
+    private readonly proFormaInvoiceService: ProFormaInvoiceService,
   ) {}
 
   @Get('stats')
@@ -118,6 +120,17 @@ export class OrderAdminController {
     return this.orderAdminService.create(dto, user);
   }
 
+  @Post('pro-forma.pdf')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  async downloadProFormaInvoice(
+    @Body() dto: CreateAdminOrderDto,
+    @Res() res: Response,
+  ) {
+    const document = await this.proFormaInvoiceService.generatePdf(dto);
+
+    this.sendPdf(res, document);
+  }
+
   @Post('shipping-quote')
   @Roles([user_role.ADMIN, user_role.STAFF])
   calculateShipping(@Body() dto: CalculateAdminOrderShippingDto) {
@@ -154,7 +167,7 @@ export class OrderAdminController {
     const invoice =
       await this.orderInvoiceService.generateAdminInvoicePdf(orderCode);
 
-    this.sendInvoicePdf(res, invoice);
+    this.sendPdf(res, invoice);
   }
 
   @Patch(':order_code/status')
@@ -200,16 +213,16 @@ export class OrderAdminController {
     return this.orderAdminService.sendConfirmationEmailByCode(orderCode);
   }
 
-  private sendInvoicePdf(
+  private sendPdf(
     res: Response,
-    invoice: { filename: string; buffer: Buffer },
+    document: { filename: string; buffer: Buffer },
   ) {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${invoice.filename}"`,
+      `attachment; filename="${document.filename}"`,
     );
-    res.setHeader('Content-Length', invoice.buffer.length);
-    res.send(invoice.buffer);
+    res.setHeader('Content-Length', document.buffer.length);
+    res.send(document.buffer);
   }
 }
