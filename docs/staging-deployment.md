@@ -162,8 +162,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=<your-email>@gmail.com
 SMTP_PASS=<your-gmail-app-password>
-SMTP_FROM="Ecommerce <no-reply@ecommerce.com>"
-EMAIL_FROM="Ecommerce API <your-email@gmail.com>"
+EMAIL_FROM="Ecommerce API <no-reply@ecommerce.com>"
 EMAIL_TEMPLATES_PATH=src/module/email/templates
 
 # Google OAuth

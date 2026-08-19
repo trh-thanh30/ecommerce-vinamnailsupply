@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EmailService } from '../email.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
+import { createEmailFingerprint } from 'common/helpers/email-security.util';
 
 export interface SendEmailParams {
   to: string;
@@ -15,7 +16,7 @@ export class SendEmailUseCase implements BaseUseCase<SendEmailParams, void> {
 
   async execute(params: SendEmailParams): Promise<void> {
     const { to, subject, text, html } = params;
-    const idempotencyKey = `email:${to}:${subject}`;
+    const idempotencyKey = `email:${createEmailFingerprint(to, subject)}`;
     await this.emailService.sendJob({
       to,
       subject,

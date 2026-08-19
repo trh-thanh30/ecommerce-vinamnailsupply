@@ -2,6 +2,7 @@ import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { WorkerEmailService } from './worker.service';
+import { maskEmail, redactEmails } from 'common/helpers/email-security.util';
 
 export interface EmailJobData {
   to: string;
@@ -37,7 +38,7 @@ export class EmailProcessor extends WorkerHost {
     }
 
     try {
-      this.logger.log(`Processing email job ${job.id} to ${to}`);
+      this.logger.log(`Processing email job ${job.id} to ${maskEmail(to)}`);
 
       // send progress
       job.updateProgress(50);
@@ -72,7 +73,7 @@ export class EmailProcessor extends WorkerHost {
 
       this.logger.log(`Email job ${job.id} completed successfully`);
     } catch (error) {
-      this.logger.error(`Email job ${job.id} failed: ${error.message}`);
+      this.logger.error(`Email job ${job.id} failed: ${redactEmails(error)}`);
       throw error; // Re-throw to mark job as failed
     }
   }
@@ -84,7 +85,7 @@ export class EmailProcessor extends WorkerHost {
 
   @OnWorkerEvent('failed')
   onFailed(job: Job<EmailJobData>, err: Error) {
-    this.logger.error(`Email job ${job.id} failed: ${err.message}`);
+    this.logger.error(`Email job ${job.id} failed: ${redactEmails(err)}`);
   }
 
   @OnWorkerEvent('active')

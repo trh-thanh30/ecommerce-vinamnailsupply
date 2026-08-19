@@ -119,7 +119,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
-EMAIL_FROM="${APP_NAME} <${SMTP_USER}>"
+EMAIL_FROM="Ecommerce API <no-reply@ecommerce.com>"
 EMAIL_TEMPLATES_PATH=src/module/email/templates
 
 # Rate Limiting

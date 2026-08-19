@@ -6,9 +6,11 @@ import mjml2html from 'mjml';
 import * as nodemailer from 'nodemailer';
 import * as path from 'path';
 import { z } from 'zod';
+import { DEFAULT_STOREFRONT_FOOTER_CONFIG } from '@repo/shared/core';
 
 import EmailConfig from 'config/email.config';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { maskEmail, redactEmails } from 'common/helpers/email-security.util';
 
 const emailSchema = z.string().email();
 
@@ -165,11 +167,13 @@ export class WorkerEmailService implements OnModuleInit {
       });
 
       this.logger.log(
-        `Email sent successfully to ${to} with messageId: ${result.messageId}`,
+        `Email sent successfully to ${maskEmail(to)} with messageId: ${result.messageId}`,
       );
     } catch (error) {
-      this.logger.error(`Failed to send email to ${to}: ${error.message}`);
-      throw new Error(`Email sending failed: ${error.message}`);
+      this.logger.error(
+        `Failed to send email to ${maskEmail(to)}: ${redactEmails(error)}`,
+      );
+      throw new Error('Email sending failed');
     }
   }
 
@@ -199,7 +203,7 @@ export class WorkerEmailService implements OnModuleInit {
       await this.sendEmail(to, subject, '', html);
     } catch (error) {
       this.logger.error(
-        `Failed to send templated email to ${to}: ${error.message}`,
+        `Failed to send templated email to ${maskEmail(to)}: ${redactEmails(error)}`,
       );
       throw error;
     }
@@ -232,7 +236,7 @@ export class WorkerEmailService implements OnModuleInit {
       );
     }
 
-    return this.emailConfig.user;
+    return DEFAULT_STOREFRONT_FOOTER_CONFIG.email;
   }
 
   async sendVerificationEmail(

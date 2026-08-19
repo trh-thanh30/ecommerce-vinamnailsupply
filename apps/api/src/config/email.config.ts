@@ -9,7 +9,7 @@ export default registerAs('email', () => {
   );
 
   // Manual expansion for variables like ${VAR} which might not be expanded by Railway/dotenv
-  let from = process.env.EMAIL_FROM || `"${appName}" <${smtpUser}>`;
+  let from = process.env.EMAIL_FROM || '';
 
   if (from.includes('${')) {
     from = from
