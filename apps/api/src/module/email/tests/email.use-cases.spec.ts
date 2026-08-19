@@ -1,6 +1,7 @@
 import { SendEmailUseCase } from '../use-cases/send-email.usecase';
 import { SendForgotPasswordEmailUseCase } from '../use-cases/send-forgot-password-email.usecase';
 import { SendVerificationEmailUseCase } from '../use-cases/send-verification-email.usecase';
+import { createEmailFingerprint } from 'common/helpers/email-security.util';
 
 describe('email use cases', () => {
   it('queues a plain email with idempotency key', async () => {
@@ -19,7 +20,7 @@ describe('email use cases', () => {
       subject: 'Subject',
       text: 'Body',
       html: '<p>Body</p>',
-      idempotencyKey: 'email:user@example.com:Subject',
+      idempotencyKey: `email:${createEmailFingerprint('user@example.com', 'Subject')}`,
     });
   });
 
@@ -37,7 +38,7 @@ describe('email use cases', () => {
       expect.objectContaining({
         to: 'user@example.com',
         template: 'verification',
-        idempotencyKey: 'verification:user@example.com:123456',
+        idempotencyKey: `verification:${createEmailFingerprint('user@example.com', '123456')}`,
         context: expect.objectContaining({
           to: 'user@example.com',
           code: '123456',
@@ -67,7 +68,7 @@ describe('email use cases', () => {
         ttl: '2026-01-02T03:04:05.000Z',
         subject: 'Reset your password',
       },
-      idempotencyKey: 'forgot-password:user@example.com:654321',
+      idempotencyKey: `forgot-password:${createEmailFingerprint('user@example.com', '654321')}`,
     });
   });
 });

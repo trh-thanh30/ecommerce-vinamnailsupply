@@ -23,19 +23,20 @@ describe('wholesale application use cases', () => {
     const repository = {
       findPendingByEmail: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ id: 'application-1' }),
-      findActiveAdminEmails: jest
-        .fn()
-        .mockResolvedValue([
-          { email: 'owner@example.com' },
-          { email: 'operations@example.com' },
-        ]),
     } as any;
     const notifications = { execute: jest.fn().mockResolvedValue({}) } as any;
     const emailService = { sendJob: jest.fn().mockResolvedValue({}) } as any;
+    const adminRecipients = {
+      resolve: jest.fn().mockResolvedValue([
+        { id: 'admin-1', email: 'owner@example.com' },
+        { id: 'admin-2', email: 'operations@example.com' },
+      ]),
+    } as any;
     const useCase = new CreateWholesaleApplicationUseCase(
       repository,
       notifications,
       emailService,
+      adminRecipients,
       emailConfig,
     );
 
@@ -72,15 +73,13 @@ describe('wholesale application use cases', () => {
           adminApplicationUrl:
             'https://admin.example.com/wholesale-applications',
         }),
-        idempotencyKey:
-          'admin-wholesale-application:application-1:owner@example.com',
+        idempotencyKey: 'admin-wholesale-application:application-1:admin-1',
       }),
     );
     expect(emailService.sendJob).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'operations@example.com',
-        idempotencyKey:
-          'admin-wholesale-application:application-1:operations@example.com',
+        idempotencyKey: 'admin-wholesale-application:application-1:admin-2',
       }),
     );
   });
@@ -91,6 +90,7 @@ describe('wholesale application use cases', () => {
         {
           findPendingByEmail: jest.fn().mockResolvedValue({ id: 'existing' }),
         } as any,
+        {} as any,
         {} as any,
         {} as any,
         emailConfig,
@@ -104,15 +104,17 @@ describe('wholesale application use cases', () => {
         {
           findPendingByEmail: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({ id: 'application-1' }),
-          findActiveAdminEmails: jest
-            .fn()
-            .mockRejectedValue(new Error('admin lookup failed')),
         } as any,
         {
           execute: jest.fn().mockRejectedValue(new Error('notify failed')),
         } as any,
         {
           sendJob: jest.fn().mockRejectedValue(new Error('mail queue failed')),
+        } as any,
+        {
+          resolve: jest
+            .fn()
+            .mockRejectedValue(new Error('admin lookup failed')),
         } as any,
         emailConfig,
       ).execute(dto),

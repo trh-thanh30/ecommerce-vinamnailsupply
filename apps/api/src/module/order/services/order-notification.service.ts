@@ -11,6 +11,7 @@ import {
   summarizePayments,
 } from '@repo/shared/core';
 import { EmailService } from 'app/module/email/email.service';
+import { AdminEmailRecipientResolver } from 'app/module/email/services/admin-email-recipient.resolver';
 import { NotificationService } from 'app/module/notification/service/notification.service';
 import { OrderInvoiceService } from './order-invoice.service';
 import { OrderRepository } from '../repository/order.repository';
@@ -51,6 +52,7 @@ export class OrderNotificationService {
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly emailService: EmailService,
+    private readonly adminEmailRecipientResolver: AdminEmailRecipientResolver,
     private readonly notificationService: NotificationService,
     private readonly orderInvoiceService: OrderInvoiceService,
   ) {}
@@ -299,7 +301,7 @@ export class OrderNotificationService {
       },
     });
 
-    const admins = await this.orderRepository.findActiveAdminEmails();
+    const admins = await this.adminEmailRecipientResolver.resolve();
     await Promise.allSettled(
       admins.map((admin) =>
         this.emailService.sendJob({
@@ -310,7 +312,7 @@ export class OrderNotificationService {
             orderCode: displayNumber,
             items,
           },
-          idempotencyKey: `admin-stock-alert:${order.id}:${admin.email}`,
+          idempotencyKey: `admin-stock-alert:${order.id}:${admin.id}`,
         }),
       ),
     );
@@ -488,7 +490,7 @@ export class OrderNotificationService {
     order: OrderForNotification,
     emailContext: Record<string, any>,
   ) {
-    const admins = await this.orderRepository.findActiveAdminEmails();
+    const admins = await this.adminEmailRecipientResolver.resolve();
     const displayNumber = order.order_code;
 
     if (admins.length === 0) {
@@ -510,7 +512,7 @@ export class OrderNotificationService {
             customerUsername: order.customer?.username || 'Walk-in customer',
             orderNote: order.note,
           },
-          idempotencyKey: `admin-new-order:${order.id}:${admin.email}`,
+          idempotencyKey: `admin-new-order:${order.id}:${admin.id}`,
         }),
       ),
     );

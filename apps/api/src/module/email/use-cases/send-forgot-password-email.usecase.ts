@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EmailService } from '../email.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
+import { createEmailFingerprint } from 'common/helpers/email-security.util';
 
 export interface SendForgotPasswordEmailParams {
   to: string;
@@ -17,7 +18,7 @@ export class SendForgotPasswordEmailUseCase implements BaseUseCase<
 
   async execute(params: SendForgotPasswordEmailParams): Promise<void> {
     const { to, code, ttl } = params;
-    const idempotencyKey = `forgot-password:${to}:${code}`;
+    const idempotencyKey = `forgot-password:${createEmailFingerprint(to, code)}`;
     await this.emailService.sendJob({
       to,
       template: 'forgot-password',

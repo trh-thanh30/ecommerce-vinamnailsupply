@@ -56,4 +56,40 @@ describe('WorkerEmailService template resolution', () => {
       expect.stringContaining('current-contact@example.com'),
     );
   });
+
+  it('falls back to the public storefront contact instead of the SMTP credential', async () => {
+    const prisma = {
+      storefrontSetting: {
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+    } as any;
+    const service = new WorkerEmailService(emailConfig, prisma);
+    jest
+      .spyOn(service as any, 'renderTemplate')
+      .mockImplementation(
+        (_template: unknown, context: { contactEmail: string }) =>
+          Promise.resolve(`<p>${context.contactEmail}</p>`),
+      );
+    const sendEmail = jest
+      .spyOn(service, 'sendEmail')
+      .mockResolvedValue(undefined);
+
+    await service.sendTemplatedEmail('customer@example.com', 'verification', {
+      code: '123456',
+      subject: 'Verify your email',
+    });
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      'customer@example.com',
+      'Verify your email',
+      '',
+      expect.stringContaining('admin@vinamnailsupply.co.uk'),
+    );
+    expect(sendEmail).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      expect.stringContaining('smtp@example.com'),
+    );
+  });
 });

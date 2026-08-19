@@ -30,7 +30,6 @@ describe('OrderNotificationService invoice lifecycle', () => {
     } as any;
     const repository = {
       findForNotification: jest.fn().mockResolvedValue(order),
-      findActiveAdminEmails: jest.fn().mockResolvedValue([]),
     } as any;
     const emailService = {
       sendJob: jest.fn().mockResolvedValue(undefined),
@@ -46,6 +45,11 @@ describe('OrderNotificationService invoice lifecycle', () => {
     const service = new OrderNotificationService(
       repository,
       emailService,
+      {
+        resolve: jest
+          .fn()
+          .mockResolvedValue([{ id: 'admin-1', email: 'owner@example.com' }]),
+      } as any,
       notificationService,
       invoiceService,
     );
@@ -62,6 +66,13 @@ describe('OrderNotificationService invoice lifecycle', () => {
           invoiceDownloadUrl: 'https://example.com/invoice.pdf',
           subject: 'Order ORD000001 confirmation',
         }),
+      }),
+    );
+    expect(emailService.sendJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'owner@example.com',
+        template: 'admin-new-order',
+        idempotencyKey: 'admin-new-order:order-id:admin-1',
       }),
     );
     expect(notificationService.createSystem).toHaveBeenCalledWith(
@@ -104,9 +115,9 @@ describe('OrderNotificationService invoice lifecycle', () => {
     const service = new OrderNotificationService(
       {
         findForNotification: jest.fn().mockResolvedValue(order),
-        findActiveAdminEmails: jest.fn().mockResolvedValue([]),
       } as any,
       emailService as any,
+      { resolve: jest.fn().mockResolvedValue([]) } as any,
       { createSystem: jest.fn().mockResolvedValue(undefined) } as any,
       invoiceService as any,
     );
@@ -163,6 +174,7 @@ describe('OrderNotificationService invoice lifecycle', () => {
           findRefundForNotification: jest.fn().mockResolvedValue(refund),
         } as any,
         emailService as any,
+        { resolve: jest.fn().mockResolvedValue([]) } as any,
         notificationService as any,
         { buildDownloadUrl: jest.fn() } as any,
       );

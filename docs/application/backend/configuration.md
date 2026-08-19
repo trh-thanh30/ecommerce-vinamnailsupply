@@ -62,15 +62,15 @@ Tất cả biến môi trường được validate bởi **Zod schema** tại [`
 
 ### Email (SMTP)
 
-| Biến                   | Loại    | Default                      | Mô tả                         |
-| ---------------------- | ------- | ---------------------------- | ----------------------------- |
-| `SMTP_HOST`            | string  | `smtp.gmail.com`             | SMTP server host              |
-| `SMTP_PORT`            | number  | `587`                        | SMTP port                     |
-| `SMTP_SECURE`          | boolean | `false`                      | Dùng TLS (true cho port 465)  |
-| `SMTP_USER`            | string  | **bắt buộc**                 | SMTP username                 |
-| `SMTP_PASS`            | string  | **bắt buộc**                 | SMTP password                 |
-| `EMAIL_FROM`           | string  | **bắt buộc**                 | Địa chỉ email gửi đi          |
-| `EMAIL_TEMPLATES_PATH` | string  | `src/module/email/templates` | Đường dẫn template Handlebars |
+| Biến                   | Loại    | Default                      | Mô tả                                              |
+| ---------------------- | ------- | ---------------------------- | -------------------------------------------------- |
+| `SMTP_HOST`            | string  | `smtp.gmail.com`             | SMTP server host                                   |
+| `SMTP_PORT`            | number  | `587`                        | SMTP port                                          |
+| `SMTP_SECURE`          | boolean | `false`                      | Dùng TLS (true cho port 465)                       |
+| `SMTP_USER`            | string  | **bắt buộc**                 | SMTP credential, không hiển thị công khai          |
+| `SMTP_PASS`            | string  | **bắt buộc**                 | SMTP password                                      |
+| `EMAIL_FROM`           | string  | **bắt buộc**                 | Địa chỉ người gửi; không fallback sang `SMTP_USER` |
+| `EMAIL_TEMPLATES_PATH` | string  | `src/module/email/templates` | Đường dẫn template Handlebars                      |
 
 ### File Upload
 

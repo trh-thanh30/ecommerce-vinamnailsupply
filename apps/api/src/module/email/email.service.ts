@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import {
+  createEmailFingerprint,
+  maskEmail,
+  redactEmails,
+} from 'common/helpers/email-security.util';
 
 export interface EmailJobData {
   to: string;
@@ -24,12 +29,12 @@ export class EmailService {
   async sendJob(data: EmailJobData): Promise<void> {
     try {
       await this.emailQueue.add('send-email', data);
-      this.logger.log(`Email job queued for ${data.to}`);
+      this.logger.log(`Email job queued for ${maskEmail(data.to)}`);
     } catch (error) {
       this.logger.error(
-        `Failed to queue email for ${data.to}: ${error.message}`,
+        `Failed to queue email for ${maskEmail(data.to)}: ${redactEmails(error)}`,
       );
-      throw new Error(`Email queuing failed: ${error.message}`);
+      throw new Error('Email queuing failed');
     }
   }
 
@@ -39,7 +44,7 @@ export class EmailService {
     text: string,
     html?: string,
   ): Promise<void> {
-    const idempotencyKey = `email:${to}:${subject}`;
+    const idempotencyKey = `email:${createEmailFingerprint(to, subject)}`;
     await this.sendJob({
       to,
       subject,

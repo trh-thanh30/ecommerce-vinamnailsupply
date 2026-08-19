@@ -4,8 +4,6 @@ import {
   order_source,
   payment_status,
   product_status,
-  user_role,
-  user_status,
 } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
@@ -659,18 +657,6 @@ export class OrderRepository {
             },
           },
         },
-      },
-    });
-  }
-
-  findActiveAdminEmails() {
-    return this.prisma.user.findMany({
-      where: {
-        role: user_role.ADMIN,
-        status: user_status.ACTIVE,
-      },
-      select: {
-        email: true,
       },
     });
   }

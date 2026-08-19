@@ -1,10 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  Prisma,
-  user_role,
-  user_status,
-  type wholesale_application_status,
-} from '@prisma/client';
+import { Prisma, type wholesale_application_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { WholesaleApplicationSortField } from '../dto/list-wholesale-applications.dto';
 
@@ -101,21 +96,6 @@ export class WholesaleApplicationRepository {
       }),
       this.prisma.wholesaleApplication.count({ where }),
     ]);
-  }
-
-  findActiveAdminEmails() {
-    return this.prisma.user.findMany({
-      where: {
-        role: user_role.ADMIN,
-        status: user_status.ACTIVE,
-      },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        full_name: true,
-      },
-    });
   }
 
   private listInclude() {

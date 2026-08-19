@@ -3,6 +3,7 @@ import type { ConfigType } from '@nestjs/config';
 import { Customer, User, notification_scope, user_role } from '@prisma/client';
 import EmailConfig from 'config/email.config';
 import { EmailService } from 'app/module/email/email.service';
+import { AdminEmailRecipientResolver } from 'app/module/email/services/admin-email-recipient.resolver';
 import { CreateSystemNotificationUseCase } from 'app/module/notification/use-cases/create-system-notification.use-case';
 import { ConflictError } from 'common/response';
 import { CreateWholesaleApplicationDto } from '../dto/create-wholesale-application.dto';
@@ -16,6 +17,7 @@ export class CreateWholesaleApplicationUseCase {
     private readonly wholesaleApplicationRepository: WholesaleApplicationRepository,
     private readonly createSystemNotificationUseCase: CreateSystemNotificationUseCase,
     private readonly emailService: EmailService,
+    private readonly adminEmailRecipientResolver: AdminEmailRecipientResolver,
     @Inject(EmailConfig.KEY)
     private readonly emailConfig: ConfigType<typeof EmailConfig>,
   ) {}
@@ -96,8 +98,7 @@ export class CreateWholesaleApplicationUseCase {
     applicationId: string,
     dto: CreateWholesaleApplicationDto,
   ) {
-    const admins =
-      await this.wholesaleApplicationRepository.findActiveAdminEmails();
+    const admins = await this.adminEmailRecipientResolver.resolve();
 
     if (admins.length === 0) {
       this.logger.warn(
@@ -128,7 +129,7 @@ export class CreateWholesaleApplicationUseCase {
             }),
             year: new Date().getFullYear(),
           },
-          idempotencyKey: `admin-wholesale-application:${applicationId}:${admin.email}`,
+          idempotencyKey: `admin-wholesale-application:${applicationId}:${admin.id}`,
         }),
       ),
     );

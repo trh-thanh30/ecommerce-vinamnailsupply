@@ -81,9 +81,9 @@ export const envSchema = z
     SMTP_HOST: z.string().default('smtp.gmail.com'),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
     SMTP_SECURE: z.coerce.boolean().default(false),
-    SMTP_USER: z.string(),
-    SMTP_PASS: z.string(),
-    EMAIL_FROM: z.string(),
+    SMTP_USER: z.string().min(1),
+    SMTP_PASS: z.string().min(1),
+    EMAIL_FROM: z.string().min(1),
     ADMIN_URL: z.string().url().default('http://localhost:3002'),
     EMAIL_TEMPLATES_PATH: z.string().default('src/module/email/templates'),
 
