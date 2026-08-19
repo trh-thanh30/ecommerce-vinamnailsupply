@@ -1,0 +1,129 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>Your invoice {{invoiceNumber}} is ready to download</mj-preview>
+    <mj-attributes>
+      <mj-all font-family='Arial, Helvetica, sans-serif' />
+      <mj-text color='#111111' font-size='14px' line-height='1.6' />
+      <mj-section padding='0' />
+      <mj-button border-radius='4px' font-size='16px' font-weight='700' />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color='#f5f5f5' width='600px'>
+    <mj-section background-color='#ffffff' padding='24px 24px 16px'>
+      <mj-column>
+        <mj-text
+          align='center'
+          color='#fb2f9a'
+          font-size='22px'
+          font-weight='800'
+          padding='0'
+        >Moonshie Gel &amp; Polish</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color='#fb2f9a' padding='8px 0'>
+      <mj-column><mj-spacer height='1px' /></mj-column>
+    </mj-section>
+
+    <mj-section background-color='#fff0f8' padding='34px 24px 28px'>
+      <mj-column>
+        <mj-text
+          align='center'
+          color='#111111'
+          font-size='26px'
+          font-weight='700'
+          padding='0 0 12px'
+        >Your invoice is ready</mj-text>
+        <mj-text align='center' padding='0'>
+          Hi
+          {{receiverName}}, your invoice for order
+          <strong>#{{orderCode}}</strong>
+          is ready to download.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color='#ffffff' padding='28px 24px 16px'>
+      <mj-column>
+        <mj-table cellpadding='0' cellspacing='0' padding='0'>
+          <tr>
+            <td style='padding:8px 0;color:#666666;'>Invoice number</td>
+            <td
+              align='right'
+              style='padding:8px 0;font-weight:700;'
+            >{{invoiceNumber}}</td>
+          </tr>
+          <tr>
+            <td style='padding:8px 0;color:#666666;'>Invoice issued</td>
+            <td
+              align='right'
+              style='padding:8px 0;font-weight:700;'
+            >{{invoiceIssuedAt}}</td>
+          </tr>
+          <tr>
+            <td style='padding:8px 0;color:#666666;'>Order number</td>
+            <td
+              align='right'
+              style='padding:8px 0;font-weight:700;'
+            >#{{orderCode}}</td>
+          </tr>
+          <tr>
+            <td style='padding:8px 0;color:#666666;'>Total</td>
+            <td
+              align='right'
+              style='padding:8px 0;font-weight:700;'
+            >&pound;{{totalAmount}}</td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color='#ffffff' padding='8px 24px 34px'>
+      <mj-column>
+        <mj-button
+          href='{{invoiceDownloadUrl}}'
+          background-color='#fb2f9a'
+          color='#ffffff'
+          padding='0'
+        >Download invoice PDF</mj-button>
+        <mj-text
+          align='center'
+          color='#777777'
+          font-size='12px'
+          padding='16px 0 0'
+        >
+          This secure link is intended for the recipient of this email.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section
+      background-color='#f7f7f7'
+      border-top='1px solid #dddddd'
+      padding='28px 24px'
+    >
+      <mj-column>
+        <mj-text align='center' color='#8a8a8a' font-size='13px' padding='0'>
+          Sent by Vilatek Ltd- Vinam Liverpool Nail Supply<br />
+          Email:
+          <a
+            href='mailto:{{contactEmail}}'
+            style='color:#8a8a8a;text-decoration:none;'
+          >{{contactEmail}}</a><br />
+          Add: EWM House, Regent Street, Liverpool, England
+        </mj-text>
+        <mj-text
+          align='center'
+          color='#8a8a8a'
+          font-size='13px'
+          padding='14px 0 0'
+        >
+          &copy;
+          {{year}}
+          Moonshie Gel &amp; Polish. All rights reserved.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

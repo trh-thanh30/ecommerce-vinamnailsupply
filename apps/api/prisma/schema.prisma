@@ -592,6 +592,9 @@ model Order {
   /// Thời điểm invoice number được phát hành cho đơn hàng.
   invoice_issued_at DateTime?
 
+  /// Metadata mở rộng của đơn hàng, bao gồm trạng thái gửi invoice email gần nhất.
+  metadata Json?
+
   /// Tên người bán hàng cho đơn này
   seller_name String?
 
