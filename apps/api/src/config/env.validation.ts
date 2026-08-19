@@ -104,6 +104,21 @@ export const envSchema = z
     // Rate Limiting
     RATE_LIMIT_TTL: z.coerce.number().int().positive().default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+    ADMIN_LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
+    ADMIN_LOGIN_RATE_LIMIT_TTL: z.coerce.number().int().positive().default(60),
+    ADMIN_LOGIN_BLOCK_DURATION: z.coerce.number().int().positive().default(300),
+    AUTH_RECOVERY_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(3),
+    AUTH_RECOVERY_RATE_LIMIT_TTL: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(900),
+    AUTH_RECOVERY_BLOCK_DURATION: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(900),
+    TRUSTED_PROXY_CIDRS: z.string().optional(),
 
     // CORS Configuration
     CORS_ORIGINS: z

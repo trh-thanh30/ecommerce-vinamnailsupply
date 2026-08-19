@@ -1,19 +1,13 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
+import {
+  EmailQueueJobData,
+  SendEmailJobData,
+} from 'module/email/email-job.types';
+import { AuthRecoveryProcessorService } from './auth-recovery.processor.service';
 import { WorkerEmailService } from './worker.service';
 import { maskEmail, redactEmails } from 'common/helpers/email-security.util';
-
-export interface EmailJobData {
-  to: string;
-  subject?: string;
-  text?: string;
-  html?: string;
-  template?: string;
-  context?: Record<string, any>;
-  // Idempotency key for deduplication
-  idempotencyKey?: string;
-}
 
 @Injectable()
 @Processor('email', { concurrency: 5 })
@@ -21,13 +15,28 @@ export class EmailProcessor extends WorkerHost {
   private readonly logger = new Logger(EmailProcessor.name);
   private readonly processedJobs = new Set<string>();
 
-  constructor(private readonly emailService: WorkerEmailService) {
+  constructor(
+    private readonly emailService: WorkerEmailService,
+    private readonly authRecoveryProcessor: AuthRecoveryProcessorService,
+  ) {
     super();
   }
 
-  async process(job: Job<EmailJobData>): Promise<void> {
-    const { to, subject, text, html, template, context, idempotencyKey } =
-      job.data;
+  async process(job: Job<EmailQueueJobData>): Promise<void> {
+    const data = job.data;
+    if (data.kind === 'auth-recovery') {
+      await this.authRecoveryProcessor.process(data);
+      return;
+    }
+
+    await this.processEmail(job, data);
+  }
+
+  private async processEmail(
+    job: Job<EmailQueueJobData>,
+    data: SendEmailJobData,
+  ): Promise<void> {
+    const { to, subject, text, html, template, context, idempotencyKey } = data;
 
     // Idempotency check - skip if already processed
     if (idempotencyKey && this.processedJobs.has(idempotencyKey)) {
@@ -41,7 +50,7 @@ export class EmailProcessor extends WorkerHost {
       this.logger.log(`Processing email job ${job.id} to ${maskEmail(to)}`);
 
       // send progress
-      job.updateProgress(50);
+      await job.updateProgress(50);
 
       if (template && context) {
         // Send templated email
@@ -69,7 +78,7 @@ export class EmailProcessor extends WorkerHost {
       }
 
       // mark job as completed
-      job.updateProgress(100);
+      await job.updateProgress(100);
 
       this.logger.log(`Email job ${job.id} completed successfully`);
     } catch (error) {
@@ -79,17 +88,17 @@ export class EmailProcessor extends WorkerHost {
   }
 
   @OnWorkerEvent('completed')
-  onCompleted(job: Job<EmailJobData>) {
+  onCompleted(job: Job<EmailQueueJobData>) {
     this.logger.log(`Email job ${job.id} completed`);
   }
 
   @OnWorkerEvent('failed')
-  onFailed(job: Job<EmailJobData>, err: Error) {
+  onFailed(job: Job<EmailQueueJobData>, err: Error) {
     this.logger.error(`Email job ${job.id} failed: ${redactEmails(err)}`);
   }
 
   @OnWorkerEvent('active')
-  onActive(job: Job<EmailJobData>) {
+  onActive(job: Job<EmailQueueJobData>) {
     this.logger.log(`Email job ${job.id} started processing`);
   }
 }

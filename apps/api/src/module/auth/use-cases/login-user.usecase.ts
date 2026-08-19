@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { User, customer_tier, user_role, user_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
@@ -10,6 +10,10 @@ import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { LoginDto } from '../dto/login.dto';
 import { AuthTokenService } from '../service/auth-token.service';
 import { VerificationSessionService } from '../service/verification-session.service';
+import {
+  hashAuthIdentifier,
+  normalizeAuthIdentifier,
+} from '../utils/auth-security.util';
 
 export interface AuthResponse {
   access_token: string;
@@ -20,6 +24,7 @@ export interface AuthResponse {
 
 @Injectable()
 export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
+  private readonly logger = new Logger(LoginUserUseCase.name);
   private readonly errorMessages = {
     INVALID_CREDENTIALS: 'Invalid email/username or password',
     EMAIL_NOT_VERIFIED: 'Please verify your email before logging in',
@@ -37,10 +42,13 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
     dto: LoginDto,
     requiredRole?: user_role,
   ): Promise<AuthResponse> {
+    const identifier = dto.usernameOrEmail.trim();
+    const normalizedEmail = normalizeAuthIdentifier(identifier);
+
     // Find user by email or username
     const user = await this.prismaService.user.findFirst({
       where: {
-        OR: [{ email: dto.usernameOrEmail }, { username: dto.usernameOrEmail }],
+        OR: [{ email: normalizedEmail }, { username: identifier }],
       },
       include: {
         customer: {
@@ -50,23 +58,23 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
         },
       },
     });
-    if (!user) {
-      throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
-    }
-
-    // Check role if required
-    if (requiredRole && user.role !== requiredRole) {
-      throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
-    }
-
-    // Validate password
-    const isPasswordValid = await this.bcryptService.comparePassword(
+    const isPasswordValid = await this.bcryptService.comparePasswordOrDummy(
       dto.password,
-      user.password,
+      user?.password,
     );
 
-    if (!isPasswordValid) {
-      throw new ValidationError(this.errorMessages.INVALID_CREDENTIALS);
+    if (
+      !user ||
+      !isPasswordValid ||
+      (requiredRole !== undefined && user.role !== requiredRole)
+    ) {
+      this.logAdminLoginEvent(
+        requiredRole,
+        'auth.admin_login_failed',
+        identifier,
+        'invalid_credentials',
+      );
+      throw new UnauthorizedError(this.errorMessages.INVALID_CREDENTIALS);
     }
     if (user.status !== user_status.ACTIVE) {
       throw new ValidationError(this.errorMessages.ACCOUNT_INACTIVE);
@@ -104,6 +112,14 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
     // Update refresh token in database
     await this.updateUserRefreshToken(user.id, tokens.refresh_token);
 
+    this.logAdminLoginEvent(
+      requiredRole,
+      'auth.admin_login_succeeded',
+      identifier,
+      'success',
+      user.id,
+    );
+
     return {
       ...tokens,
       user: {
@@ -111,6 +127,32 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
         customer_tier: authCustomerTier,
       },
     };
+  }
+
+  private logAdminLoginEvent(
+    requiredRole: user_role | undefined,
+    event: string,
+    identifier: string,
+    reason: string,
+    userId?: string,
+  ): void {
+    if (requiredRole !== user_role.ADMIN) {
+      return;
+    }
+
+    const payload = {
+      event,
+      identifierHash: hashAuthIdentifier(identifier),
+      reason,
+      ...(userId ? { userId } : {}),
+    };
+
+    if (event === 'auth.admin_login_failed') {
+      this.logger.warn(payload);
+      return;
+    }
+
+    this.logger.log(payload);
   }
 
   private validateUserCanLogin(user: User): void {

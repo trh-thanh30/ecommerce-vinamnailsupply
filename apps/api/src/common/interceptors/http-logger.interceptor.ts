@@ -28,6 +28,11 @@ export class HttpLogInterceptor implements NestInterceptor {
     'api_key',
     'key',
     'authorization',
+    'code',
+    'otp',
+    'sessionId',
+    'email',
+    'usernameOrEmail',
   ];
   private readonly SENSITIVE_FIELDS_HEADERS = [
     'authorization',

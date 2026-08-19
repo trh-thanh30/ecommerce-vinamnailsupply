@@ -27,6 +27,9 @@ import {
 
 import { useCountdown } from '@/app/hooks/useCountdown';
 
+const PASSWORD_RESET_REQUEST_MESSAGE =
+  "If an account exists for this email, we've sent a password reset code. Please check your inbox and spam folder.";
+
 export function ForgotPasswordView() {
   const { forgotPassword, resetPassword, isForgotPasswordLoading, isResetPasswordLoading } =
     useAuth();
@@ -60,7 +63,7 @@ export function ForgotPasswordView() {
         setSessionId(sId);
         resetForm.reset({ code: '', password: '', confirmPassword: '' });
         setStep('reset');
-        toast.success('Reset code sent! Please check your email.');
+        toast.success(PASSWORD_RESET_REQUEST_MESSAGE);
         startCountdown();
       } else {
         toast.error('Failed to get session. Please try again.');
@@ -78,7 +81,7 @@ export function ForgotPasswordView() {
     if (!email) return;
     try {
       await forgotPassword({ email });
-      toast.success('Reset code resent! Please check your email.');
+      toast.success(PASSWORD_RESET_REQUEST_MESSAGE);
       startCountdown();
     } catch (error: unknown) {
       const message =
@@ -119,7 +122,7 @@ export function ForgotPasswordView() {
           <CardDescription className="text-center text-zinc-500">
             {step === 'request'
               ? 'Enter your email to receive a 6-digit reset code.'
-              : 'Enter the code from your email and your new password.'}
+              : PASSWORD_RESET_REQUEST_MESSAGE}
           </CardDescription>
         </CardHeader>
 

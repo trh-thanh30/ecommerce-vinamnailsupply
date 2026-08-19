@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BadRequestError } from 'common/response/client-errors/bad-request';
-import { NotFoundError } from 'common/response/client-errors/not-found';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
 import { VerificationService } from 'module/verification/verification.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
@@ -32,22 +31,6 @@ export class VerifyAccountUseCase implements BaseUseCase<
       throw new UnauthorizedError('Invalid or expired verification session');
     }
 
-    // Check if user exists
-    const user = await this.prismaService.user.findUnique({
-      where: { email },
-    });
-
-    if (!user) {
-      throw new NotFoundError('User not found');
-    }
-
-    // Check if already verified
-    if (user.is_verified) {
-      // Clean up session
-      await this.verificationSessionService.deleteSession(sessionId);
-      throw new BadRequestError('Account is already verified');
-    }
-
     // Verify and consume the code using verification service
     const isValid = await this.verificationService.verifyAndConsume({
       namespace: 'email_verification',
@@ -56,6 +39,15 @@ export class VerifyAccountUseCase implements BaseUseCase<
     });
 
     if (!isValid) {
+      throw new BadRequestError('Invalid or expired verification code');
+    }
+
+    const user = await this.prismaService.user.findUnique({
+      where: { email },
+    });
+
+    if (!user || user.is_verified) {
+      await this.verificationSessionService.deleteSession(sessionId);
       throw new BadRequestError('Invalid or expired verification code');
     }
 

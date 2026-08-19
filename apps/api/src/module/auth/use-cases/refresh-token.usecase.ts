@@ -59,10 +59,6 @@ export class RefreshTokenUseCase extends BaseUseCase<
           'Invalid or expired refresh token.',
         ).addDetails({
           reason: 'Token mismatch in database',
-          dbTokenPreview: user.refresh_token
-            ? user.refresh_token.substring(0, 10) + '...'
-            : 'null',
-          incomingTokenPreview: refreshToken.substring(0, 10) + '...',
         });
       }
 

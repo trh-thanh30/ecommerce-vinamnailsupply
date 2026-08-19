@@ -43,12 +43,6 @@ export class AuthTokenService {
     this.refreshSecret = this.jwtCfg.refreshSecret;
     this.accessExpiresIn = this.jwtCfg.accessExpiresIn;
     this.refreshExpiresIn = this.jwtCfg.refreshExpiresIn;
-
-    const mask = (s: string) =>
-      s.substring(0, 3) + '...' + s.substring(s.length - 3);
-    console.log(
-      `[AuthTokenService] Instance created. RefreshSecret: ${mask(this.refreshSecret)}`,
-    );
   }
 
   /**
