@@ -4,6 +4,7 @@ import { InvoiceTemplateRegistry } from './invoice-template.registry';
 import { DefaultInvoiceTemplate } from './templates/default-invoice.template';
 import { ModernInvoiceTemplate } from './templates/modern-invoice.template';
 import { ReceiptInvoiceTemplate } from './templates/receipt-invoice.template';
+import { ProFormaInvoiceTemplate } from './templates/pro-forma-invoice.template';
 
 @Module({
   providers: [
@@ -12,7 +13,12 @@ import { ReceiptInvoiceTemplate } from './templates/receipt-invoice.template';
     DefaultInvoiceTemplate,
     ReceiptInvoiceTemplate,
     ModernInvoiceTemplate,
+    ProFormaInvoiceTemplate,
   ],
-  exports: [InvoicePdfRendererService, InvoiceTemplateRegistry],
+  exports: [
+    InvoicePdfRendererService,
+    InvoiceTemplateRegistry,
+    ProFormaInvoiceTemplate,
+  ],
 })
 export class InvoiceModule {}

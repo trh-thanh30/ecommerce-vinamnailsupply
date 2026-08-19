@@ -15,6 +15,7 @@ import { OrderAdminService } from './services/order-admin.service';
 import { OrderInvoiceService } from './services/order-invoice.service';
 import { OrderNotificationService } from './services/order-notification.service';
 import { OrderService } from './services/order.service';
+import { ProFormaInvoiceService } from './services/pro-forma-invoice.service';
 import { OrderRepository } from './repository/order.repository';
 import { CalculateAdminOrderShippingUseCase } from './use-cases/calculate-admin-order-shipping.use-case';
 import { ConfirmAdminOrderUseCase } from './use-cases/confirm-admin-order.use-case';
@@ -53,6 +54,7 @@ import Stripe from 'stripe';
     OrderAdminService,
     OrderInvoiceService,
     OrderNotificationService,
+    ProFormaInvoiceService,
     AdminOrderCalculationService,
     InvoiceNumberAllocatorService,
     OrderRepository,
