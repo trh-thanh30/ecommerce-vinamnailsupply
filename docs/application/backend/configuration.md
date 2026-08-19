@@ -88,16 +88,22 @@ Tất cả biến môi trường được validate bởi **Zod schema** tại [`
 
 ### Rate Limiting
 
-| Biến                           | Loại   | Default | Mô tả                                         |
-| ------------------------------ | ------ | ------- | --------------------------------------------- |
-| `RATE_LIMIT_TTL`               | number | `60`    | Thời gian window (giây)                       |
-| `RATE_LIMIT_MAX`               | number | `100`   | Số request tối đa trong window                |
-| `ADMIN_LOGIN_RATE_LIMIT_MAX`   | number | `5`     | Số lần thử admin login trong một window       |
-| `ADMIN_LOGIN_RATE_LIMIT_TTL`   | number | `60`    | Window admin login (giây)                     |
-| `ADMIN_LOGIN_BLOCK_DURATION`   | number | `300`   | Cooldown admin login khi vượt giới hạn (giây) |
-| `AUTH_RECOVERY_RATE_LIMIT_MAX` | number | `3`     | Số request recovery trong một window          |
-| `AUTH_RECOVERY_RATE_LIMIT_TTL` | number | `900`   | Window recovery (giây)                        |
-| `AUTH_RECOVERY_BLOCK_DURATION` | number | `900`   | Cooldown recovery khi vượt giới hạn (giây)    |
+| Biến                           | Loại   | Default | Mô tả                                                             |
+| ------------------------------ | ------ | ------- | ----------------------------------------------------------------- |
+| `RATE_LIMIT_TTL`               | number | `60`    | Thời gian window (giây)                                           |
+| `RATE_LIMIT_MAX`               | number | `100`   | Số request tối đa trong window                                    |
+| `ADMIN_LOGIN_RATE_LIMIT_MAX`   | number | `5`     | Số lần thử admin login trong một window                           |
+| `ADMIN_LOGIN_RATE_LIMIT_TTL`   | number | `60`    | Window admin login (giây)                                         |
+| `ADMIN_LOGIN_BLOCK_DURATION`   | number | `300`   | Cooldown admin login khi vượt giới hạn (giây)                     |
+| `AUTH_RECOVERY_RATE_LIMIT_MAX` | number | `3`     | Số request recovery trong một window                              |
+| `AUTH_RECOVERY_RATE_LIMIT_TTL` | number | `900`   | Window recovery (giây)                                            |
+| `AUTH_RECOVERY_BLOCK_DURATION` | number | `900`   | Cooldown recovery khi vượt giới hạn (giây)                        |
+| `TRUSTED_PROXY_CIDRS`          | string | —       | Danh sách IP/CIDR proxy/CDN được tin cậy, phân tách bằng dấu phẩy |
+
+Khi `TRUSTED_PROXY_CIDRS` không được cấu hình, API bỏ qua forwarded client IP.
+Production phải liệt kê đầy đủ proxy nội bộ và CIDR của CDN trong request path.
+Không sử dụng `true`, số hop, `0.0.0.0/0` hoặc `::/0` vì client có thể giả IP để
+né rate limit.
 
 ### CORS
 

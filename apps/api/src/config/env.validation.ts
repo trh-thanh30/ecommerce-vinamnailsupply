@@ -118,6 +118,7 @@ export const envSchema = z
       .int()
       .positive()
       .default(900),
+    TRUSTED_PROXY_CIDRS: z.string().optional(),
 
     // CORS Configuration
     CORS_ORIGINS: z

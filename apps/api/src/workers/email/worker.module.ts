@@ -3,6 +3,9 @@ import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { validateEnv } from 'app/config/env.validation';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
+import { RedisModule } from 'app/database/redis/redis.module';
+import { VerificationSessionService } from 'module/auth/service/verification-session.service';
+import { VerificationModule } from 'module/verification/verification.module';
 import {
   appConfig,
   databaseConfig,
@@ -16,6 +19,7 @@ import {
 } from 'app/config';
 import { EmailProcessor } from './worker.processor';
 import { WorkerEmailService } from './worker.service';
+import { AuthRecoveryProcessorService } from './auth-recovery.processor.service';
 
 @Module({
   imports: [
@@ -44,7 +48,14 @@ import { WorkerEmailService } from './worker.service';
     }),
     BullModule.registerQueue({ name: 'email' }),
     PrismaModule,
+    RedisModule,
+    VerificationModule,
   ],
-  providers: [EmailProcessor, WorkerEmailService],
+  providers: [
+    EmailProcessor,
+    WorkerEmailService,
+    AuthRecoveryProcessorService,
+    VerificationSessionService,
+  ],
 })
 export class WorkerModule {}

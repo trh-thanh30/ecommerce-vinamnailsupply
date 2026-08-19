@@ -6,27 +6,22 @@ import {
   maskEmail,
   redactEmails,
 } from 'common/helpers/email-security.util';
-
-export interface EmailJobData {
-  to: string;
-  subject?: string;
-  text?: string;
-  html?: string;
-  template?: string;
-  context?: Record<string, any>;
-  // Idempotency key for deduplication
-  idempotencyKey?: string;
-}
+import {
+  AuthRecoveryJobData,
+  AuthRecoveryJobInput,
+  EmailQueueJobData,
+  SendEmailJobData,
+} from './email-job.types';
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
 
   constructor(
-    @InjectQueue('email') private readonly emailQueue: Queue<EmailJobData>,
+    @InjectQueue('email') private readonly emailQueue: Queue<EmailQueueJobData>,
   ) {}
 
-  async sendJob(data: EmailJobData): Promise<void> {
+  async sendJob(data: SendEmailJobData): Promise<void> {
     try {
       await this.emailQueue.add('send-email', data);
       this.logger.log(`Email job queued for ${maskEmail(data.to)}`);
@@ -35,6 +30,26 @@ export class EmailService {
         `Failed to queue email for ${maskEmail(data.to)}: ${redactEmails(error)}`,
       );
       throw new Error('Email queuing failed');
+    }
+  }
+
+  async queueAuthRecovery(data: AuthRecoveryJobInput): Promise<void> {
+    try {
+      await this.emailQueue.add('auth-recovery', {
+        ...data,
+        kind: 'auth-recovery',
+      } as AuthRecoveryJobData);
+      this.logger.log({
+        event: 'auth.recovery_job_queued',
+        action: data.action,
+      });
+    } catch (error) {
+      this.logger.error({
+        event: 'auth.recovery_job_queue_failed',
+        action: data.action,
+        reason: error instanceof Error ? error.name : 'UnknownError',
+      });
+      throw new Error('Auth recovery queuing failed');
     }
   }
 

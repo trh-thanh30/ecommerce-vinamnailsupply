@@ -65,48 +65,40 @@ describe('auth security use cases', () => {
     });
   });
 
-  it('returns an opaque forgot-password session for an unknown email without sending mail', async () => {
+  it('dispatches forgot-password without looking up the account', async () => {
     const createSession = jest.fn().mockResolvedValue('opaque-session');
-    const generate = jest.fn();
-    const send = jest.fn();
+    const queueAuthRecovery = jest.fn().mockResolvedValue(undefined);
     const useCase = new ForgotPasswordUseCase(
-      { findByEmail: jest.fn().mockResolvedValue(null) } as any,
-      { generate } as any,
       { createSession } as any,
-      { execute: send } as any,
+      { queueAuthRecovery } as any,
     );
 
     await expect(
-      useCase.execute({ email: 'unknown@example.com' }),
+      useCase.execute({ email: 'account@example.com' }),
     ).resolves.toBe('opaque-session');
-    expect(createSession).toHaveBeenCalledWith('unknown@example.com');
-    expect(generate).not.toHaveBeenCalled();
-    expect(send).not.toHaveBeenCalled();
+    expect(createSession).toHaveBeenCalledWith('account@example.com');
+    expect(queueAuthRecovery).toHaveBeenCalledWith({
+      action: 'forgot-password',
+      email: 'account@example.com',
+    });
   });
 
-  it.each([
-    ['unknown account', null],
-    ['already verified account', { is_verified: true }],
-  ])(
-    'returns the same request-verification shape for an %s',
-    async (_caseName, user) => {
-      const createSession = jest.fn().mockResolvedValue('opaque-session');
-      const generate = jest.fn();
-      const send = jest.fn();
-      const useCase = new RequestVerificationUseCase(
-        { findByEmail: jest.fn().mockResolvedValue(user) } as any,
-        { generate } as any,
-        { createSession } as any,
-        { execute: send } as any,
-      );
+  it('dispatches verification without looking up account status', async () => {
+    const createSession = jest.fn().mockResolvedValue('opaque-session');
+    const queueAuthRecovery = jest.fn().mockResolvedValue(undefined);
+    const useCase = new RequestVerificationUseCase(
+      { createSession } as any,
+      { queueAuthRecovery } as any,
+    );
 
-      await expect(
-        useCase.execute({ email: 'account@example.com' }),
-      ).resolves.toEqual({ sessionId: 'opaque-session' });
-      expect(generate).not.toHaveBeenCalled();
-      expect(send).not.toHaveBeenCalled();
-    },
-  );
+    await expect(
+      useCase.execute({ email: 'account@example.com' }),
+    ).resolves.toEqual({ sessionId: 'opaque-session' });
+    expect(queueAuthRecovery).toHaveBeenCalledWith({
+      action: 'request-verification',
+      email: 'account@example.com',
+    });
+  });
 
   it('revokes the stored refresh token after a successful password reset', async () => {
     const update = jest.fn().mockResolvedValue({});
@@ -175,29 +167,18 @@ describe('auth security use cases', () => {
     expect(findUnique).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['missing account', null],
-    ['verified account', { is_verified: true }],
-  ])(
-    'does not reveal a %s through resend-verification',
-    async (_caseName, user) => {
-      const deleteSession = jest.fn().mockResolvedValue(undefined);
-      const send = jest.fn();
-      const useCase = new ResendVerificationUseCase(
-        { findByEmail: jest.fn().mockResolvedValue(user) } as any,
-        {} as any,
-        {
-          getEmail: jest.fn().mockResolvedValue('account@example.com'),
-          deleteSession,
-        } as any,
-        { execute: send } as any,
-      );
+  it('dispatches resend-verification without resolving the session', async () => {
+    const queueAuthRecovery = jest.fn().mockResolvedValue(undefined);
+    const useCase = new ResendVerificationUseCase({
+      queueAuthRecovery,
+    } as any);
 
-      await expect(
-        useCase.execute({ sessionId: 'opaque-session' }),
-      ).resolves.toBeUndefined();
-      expect(deleteSession).toHaveBeenCalledWith('opaque-session');
-      expect(send).not.toHaveBeenCalled();
-    },
-  );
+    await expect(
+      useCase.execute({ sessionId: 'opaque-session' }),
+    ).resolves.toBeUndefined();
+    expect(queueAuthRecovery).toHaveBeenCalledWith({
+      action: 'resend-verification',
+      sessionId: 'opaque-session',
+    });
+  });
 });
