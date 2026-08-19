@@ -15,9 +15,6 @@ import {
   normalizeAuthIdentifier,
 } from '../utils/auth-security.util';
 
-const DUMMY_PASSWORD_HASH =
-  '$2b$10$jqQ4CZow5cj.zNGm4Sw.VuwDvV1ZmigN01P1aEWLH7.yGqE4I.Weu';
-
 export interface AuthResponse {
   access_token: string;
   refresh_token: string;
@@ -61,9 +58,9 @@ export class LoginUserUseCase implements BaseUseCase<LoginDto, AuthResponse> {
         },
       },
     });
-    const isPasswordValid = await this.bcryptService.comparePassword(
+    const isPasswordValid = await this.bcryptService.comparePasswordOrDummy(
       dto.password,
-      user?.password ?? DUMMY_PASSWORD_HASH,
+      user?.password,
     );
 
     if (

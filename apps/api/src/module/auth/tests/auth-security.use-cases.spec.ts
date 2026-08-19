@@ -18,10 +18,10 @@ describe('auth security use cases', () => {
     };
 
     it('runs a dummy password comparison when the account does not exist', async () => {
-      const comparePassword = jest.fn().mockResolvedValue(false);
+      const comparePasswordOrDummy = jest.fn().mockResolvedValue(false);
       const useCase = new LoginUserUseCase(
         { user: { findFirst: jest.fn().mockResolvedValue(null) } } as any,
-        { comparePassword } as any,
+        { comparePasswordOrDummy } as any,
         {} as any,
         {} as any,
       );
@@ -29,10 +29,10 @@ describe('auth security use cases', () => {
       await expect(useCase.execute(dto, user_role.ADMIN)).rejects.toThrow(
         'Invalid email/username or password',
       );
-      expect(comparePassword).toHaveBeenCalledTimes(1);
-      expect(comparePassword).toHaveBeenCalledWith(
+      expect(comparePasswordOrDummy).toHaveBeenCalledTimes(1);
+      expect(comparePasswordOrDummy).toHaveBeenCalledWith(
         dto.password,
-        expect.any(String),
+        undefined,
       );
     });
 
@@ -47,10 +47,10 @@ describe('auth security use cases', () => {
         is_verified: true,
         customer: null,
       } as any;
-      const comparePassword = jest.fn().mockResolvedValue(true);
+      const comparePasswordOrDummy = jest.fn().mockResolvedValue(true);
       const useCase = new LoginUserUseCase(
         { user: { findFirst: jest.fn().mockResolvedValue(user) } } as any,
-        { comparePassword } as any,
+        { comparePasswordOrDummy } as any,
         {} as any,
         {} as any,
       );
@@ -58,7 +58,7 @@ describe('auth security use cases', () => {
       await expect(useCase.execute(dto, user_role.ADMIN)).rejects.toThrow(
         'Invalid email/username or password',
       );
-      expect(comparePassword).toHaveBeenCalledWith(
+      expect(comparePasswordOrDummy).toHaveBeenCalledWith(
         dto.password,
         'password-hash',
       );
