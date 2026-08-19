@@ -14,7 +14,8 @@ Luồng triển khai hiện tại:
 2. GitHub Actions chỉ build các image cần thiết.
 3. Image được đẩy lên Docker Hub với tag `latest` và `sha-<commit-sha>`.
 4. GitHub Actions kết nối VPS bằng SSH.
-5. Workflow ghi file `.env`, Compose, Makefile và script triển khai lên VPS.
+5. Workflow kiểm tra `.env` hiện có trên VPS, sau đó ghi Compose, Makefile và
+   các script triển khai.
 6. VPS chạy `make vps-deploy`.
 7. Prisma migration chạy trước khi các container ứng dụng được cập nhật.
 8. Docker Compose khởi động hoặc cập nhật các service.
@@ -48,9 +49,10 @@ Giá trị phải giữ nguyên là `ecommerce-production`. Không đổi sang t
 stack đang chạy vì Compose sẽ xem đó là project mới và có thể tạo network,
 volume hoặc container mới.
 
-Workflow ghi nội dung secret `ENV_FILE_PRODUCTION` đè lên file
-`/root/ecommerce-production/.env` ở mỗi lần deploy. Vì vậy, hãy thêm
-`COMPOSE_PROJECT_NAME` vào file production nguồn rồi cập nhật lại secret này.
+File `/root/ecommerce-production/.env` là nguồn cấu hình production duy nhất và
+được quản lý trực tiếp trên VPS. Workflow chỉ kiểm tra file tồn tại, không tạo
+hoặc ghi đè nội dung. Vì vậy, hãy thêm `COMPOSE_PROJECT_NAME` trực tiếp vào file
+này.
 
 Có thể kiểm tra project hiện tại bằng:
 
@@ -102,15 +104,14 @@ Trước lần deploy đầu tiên, cần tạo đủ sáu repository trên Dock
 
 Cấu hình tại **GitHub repository → Settings → Secrets and variables → Actions**:
 
-| Secret                 | Mục đích                                    |
-| ---------------------- | ------------------------------------------- |
-| `DOCKER_USERNAME`      | Tài khoản đăng nhập Docker Hub              |
-| `DOCKERHUB_TOKEN`      | Docker Hub Personal Access Token            |
-| `PROD_SSH_HOST`        | IP hoặc hostname của VPS                    |
-| `PROD_SSH_USER`        | Người dùng SSH; hiện thường là `root`       |
-| `PROD_SSH_PRIVATE_KEY` | Private key dùng cho GitHub Actions         |
-| `PROD_SSH_PORT`        | Cổng SSH; nếu bỏ trống sẽ dùng `22`         |
-| `ENV_FILE_PRODUCTION`  | Toàn bộ nội dung file môi trường production |
+| Secret                 | Mục đích                              |
+| ---------------------- | ------------------------------------- |
+| `DOCKER_USERNAME`      | Tài khoản đăng nhập Docker Hub        |
+| `DOCKERHUB_TOKEN`      | Docker Hub Personal Access Token      |
+| `PROD_SSH_HOST`        | IP hoặc hostname của VPS              |
+| `PROD_SSH_USER`        | Người dùng SSH; hiện thường là `root` |
+| `PROD_SSH_PRIVATE_KEY` | Private key dùng cho GitHub Actions   |
+| `PROD_SSH_PORT`        | Cổng SSH; nếu bỏ trống sẽ dùng `22`   |
 
 Private key phải giữ nguyên đầy đủ định dạng:
 
@@ -235,8 +236,8 @@ chạy workflow.
 
 ## 7. File môi trường production
 
-Dùng [`.env.example`](.env.example) làm mẫu và tạo file production ở máy quản
-trị. Không commit secret thật vào Git.
+Dùng [`.env.example`](.env.example) làm mẫu và tạo file production trực tiếp tại
+`/root/ecommerce-production/.env` trên VPS. Không commit secret thật vào Git.
 
 Phần đầu file nên có:
 
@@ -295,14 +296,21 @@ ADMIN_HOST=admin.example.com
 MINIO_PUBLIC_HOST=assets.example.com
 ```
 
-Sau khi hoàn thiện, sao chép toàn bộ nội dung file vào GitHub secret
-`ENV_FILE_PRODUCTION`. Workflow sẽ ghi secret này thành:
+Sau khi hoàn thiện, đặt file tại:
 
 ```text
 /root/ecommerce-production/.env
 ```
 
-Không chỉ sửa `.env` trực tiếp trên VPS vì lần deploy tiếp theo sẽ ghi đè file.
+Giới hạn quyền đọc file và xác nhận file không rỗng:
+
+```bash
+chmod 600 /root/ecommerce-production/.env
+test -s /root/ecommerce-production/.env
+```
+
+Workflow deploy sẽ dừng với lỗi rõ ràng nếu file thiếu hoặc rỗng, nhưng sẽ không
+thay đổi nội dung file.
 
 ## 8. Docker Compose và cách ly tài nguyên
 
@@ -386,13 +394,14 @@ ENABLE_PROD_DEPLOY=true
 Nếu chỉ tài liệu hoặc file không liên quan thay đổi, `detect_changes` có thể
 đánh dấu không cần deploy.
 
-Workflow ghi vào `/root/ecommerce-production`:
+Workflow giữ nguyên `.env` hiện có và ghi các file sau vào
+`/root/ecommerce-production`:
 
 ```text
-.env
 docker-compose.deploy.yml
 Makefile
 scripts/vps-deploy-safe.sh
+scripts/backup-production.sh
 scripts/migrate-storage-to-minio.sh
 infra/observability/
 ```
@@ -565,7 +574,7 @@ Nếu deploy lỗi:
 3. Cấu hình GitHub Variables.
 4. Tạo file production từ `.env.example`.
 5. Thêm `COMPOSE_PROJECT_NAME=ecommerce-production`.
-6. Sao chép nội dung file vào `ENV_FILE_PRODUCTION`.
+6. Tạo `/root/ecommerce-production/.env` trên VPS và đặt quyền `600`.
 7. Cấu hình SSH key cho VPS.
 8. Cài Docker, Compose plugin, `make` và `curl`.
 9. Xác nhận Traefik global đang chạy.

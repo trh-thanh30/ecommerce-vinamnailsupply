@@ -63,7 +63,7 @@ Workflow sẽ:
 3. push cả tag `latest` và tag bất biến `sha-<full-commit-sha>` lên Docker Hub
 4. chỉ deploy lên VPS khi `ENABLE_PROD_DEPLOY=true` và branch là `main` hoặc `develop`
 5. SSH vào VPS
-6. ghi file `.env`
+6. kiểm tra file `.env` persistent đã tồn tại trên VPS mà không ghi đè
 7. tải `docker-compose.deploy.yml`
 8. giữ lại SHA tag đã deploy của service không đổi và `docker compose pull`
 9. chạy `prisma migrate deploy` bằng image migrator một lần
@@ -71,16 +71,12 @@ Workflow sẽ:
 
 ## Required GitHub secrets
 
-1. `DOCKERHUB_TOKEN`
-2. `PROD_SSH_HOST`
-3. `PROD_SSH_USER`
-4. `PROD_SSH_PRIVATE_KEY`
-5. `PROD_SSH_PORT`
-6. `ENV_FILE_PRODUCTION`
-7. `CI_TELEGRAM_BOT_TOKEN`
-8. `CI_TELEGRAM_CHAT_ID`
-9. `OPS_TELEGRAM_BOT_TOKEN`
-10. `OPS_TELEGRAM_CHAT_ID`
+1. `DOCKER_USERNAME`
+2. `DOCKERHUB_TOKEN`
+3. `PROD_SSH_HOST`
+4. `PROD_SSH_USER`
+5. `PROD_SSH_PRIVATE_KEY`
+6. `PROD_SSH_PORT` (tùy chọn, mặc định `22`)
 
 ## Telegram notifications
 
@@ -89,7 +85,7 @@ Thông báo Telegram được gửi qua `.github/actions/send-telegram-notificat
 Cấu hình cần có trong GitHub repository settings:
 
 1. Thêm `CI_TELEGRAM_BOT_TOKEN` và `CI_TELEGRAM_CHAT_ID` vào Actions secrets cho thông báo CI/CD.
-2. Thêm `OPS_TELEGRAM_BOT_TOKEN` và `OPS_TELEGRAM_CHAT_ID` vào Actions secrets cho thông báo backup DB và cron job trên VPS.
+2. Thêm `OPS_TELEGRAM_BOT_TOKEN` và `OPS_TELEGRAM_CHAT_ID` vào `/root/ecommerce-production/.env` trên VPS cho thông báo backup DB và cron job.
 3. Nếu dùng Telegram forum topic, thêm `CI_TELEGRAM_MESSAGE_THREAD_ID`.
 4. Đảm bảo bot đã được user start hoặc đã được thêm vào group/channel đích.
 5. Có thể đặt GitHub variable `CI_TELEGRAM_MODE` là `text`, `image`, hoặc `both`; nếu không đặt thì mặc định là `text`.

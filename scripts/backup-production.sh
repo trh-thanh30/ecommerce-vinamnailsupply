@@ -95,9 +95,8 @@ load_config() {
   BACKUP_ASSETS_RETENTION_DAYS="${BACKUP_ASSETS_RETENTION_DAYS:-3}"
   APP_NAME="${APP_NAME:-Ecommerce API}"
   NODE_ENV="${NODE_ENV:-production}"
-  if [ -z "$BACKUP_MINIO_ENDPOINT" ] && [ -n "$MINIO_PUBLIC_HOST" ]; then
-    BACKUP_MINIO_ENDPOINT="https://${MINIO_PUBLIC_HOST}"
-  fi
+  # Backups run on the VPS, so use MinIO's loopback-only API port instead of
+  # routing S3 traffic through the public reverse proxy.
   BACKUP_MINIO_ENDPOINT="${BACKUP_MINIO_ENDPOINT:-http://127.0.0.1:9000}"
   if [ -z "$BACKUP_ASSETS_BUCKETS" ]; then
     BACKUP_ASSETS_BUCKETS="${MINIO_BUCKET_PUBLIC:-} ${MINIO_BUCKET_PRIVATE:-}"
@@ -193,6 +192,34 @@ Check log: <code>$(html_escape "$LOG_FILE")</code>
 EOF
 }
 
+build_assets_success_message() {
+  cat <<EOF
+<b>Assets / MinIO</b>
+Status: <b>$(html_escape "$ASSET_BACKUP_STATUS")</b>
+Buckets: <code>$(html_escape "$ASSET_SYNCED_BUCKETS")</code>
+Bucket count: <code>$(html_escape "$ASSET_BUCKET_COUNT")</code>
+Current mirror: <code>$(html_escape "$ASSET_REMOTE_CURRENT")</code>
+Old versions: <code>$(html_escape "$ASSET_HISTORY_ROOT")</code>
+Old retention: <code>$(html_escape "$BACKUP_ASSETS_RETENTION_DAYS") day(s)</code>
+
+<b>Log</b>
+File: <code>$(html_escape "$LOG_FILE")</code>
+EOF
+}
+
+build_assets_failure_message() {
+  reason="$1"
+  cat <<EOF
+<b>Assets / MinIO</b>
+Status: <b>FAILED</b>
+Reason: <code>$(html_escape "$reason")</code>
+Last known state: <code>$(html_escape "$ASSET_BACKUP_SUMMARY")</code>
+
+<b>Debug</b>
+Check log: <code>$(html_escape "$LOG_FILE")</code>
+EOF
+}
+
 compose() {
   DEPLOY_RUNTIME_ENV_FILE="$ENV_FILE" docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
 }
@@ -274,6 +301,10 @@ backup_minio_assets_to_drive() {
         --backup-dir "$backup_dir" \
         --fast-list \
         --create-empty-src-dirs \
+        --checkers 4 \
+        --transfers 2 \
+        --tpslimit 8 \
+        --tpslimit-burst 1 \
         --stats=30s \
         --stats-log-level NOTICE \
         --log-level INFO; then
@@ -322,18 +353,37 @@ cleanup_old_backups() {
 }
 
 main() {
+  mode="${1:-all}"
   load_config
   mkdir -p "$BACKUP_DIR"
   touch "$LOG_FILE"
   exec > >(tee -a "$LOG_FILE") 2>&1
 
-  if backup_database && backup_minio_assets_to_drive; then
-    cleanup_old_backups
-    send_telegram "SUCCESS" "$(build_success_message)"
-  else
-    send_telegram "FAILED" "$(build_failure_message "Backup command failed")"
-    exit 1
-  fi
+  case "$mode" in
+    all)
+      if backup_database && backup_minio_assets_to_drive; then
+        cleanup_old_backups
+        send_telegram "SUCCESS" "$(build_success_message)"
+      else
+        send_telegram "FAILED" "$(build_failure_message "Backup command failed")"
+        exit 1
+      fi
+      ;;
+    assets-only)
+      BACKUP_ASSETS_ENABLED=true
+      if backup_minio_assets_to_drive; then
+        send_telegram "SUCCESS" "$(build_assets_success_message)"
+      else
+        send_telegram "FAILED" "$(build_assets_failure_message "Asset backup command failed")"
+        exit 1
+      fi
+      ;;
+    *)
+      log "ERROR: unsupported backup mode: $mode"
+      log "Usage: $0 [all|assets-only]"
+      exit 2
+      ;;
+  esac
 }
 
 main "$@"

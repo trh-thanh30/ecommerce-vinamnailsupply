@@ -86,6 +86,7 @@ jobs:
               - 'infra/observability/**'
               - 'Makefile'
               - 'scripts/vps-deploy-safe.sh'
+              - 'scripts/backup-production.sh'
               - '.github/workflows/cd-production.yml'
               - '.github/workflows/docker-build.yml'
 
@@ -249,6 +250,9 @@ jobs:
             echo 'vps_deploy_safe_script<<VPS_DEPLOY_SAFE_EOF'
             cat scripts/vps-deploy-safe.sh
             echo 'VPS_DEPLOY_SAFE_EOF'
+            echo 'backup_script<<BACKUP_EOF'
+            cat scripts/backup-production.sh
+            echo 'BACKUP_EOF'
             echo 'storage_migration_script<<STORAGE_MIGRATION_EOF'
             cat scripts/migrate-storage-to-minio.sh
             echo 'STORAGE_MIGRATION_EOF'
@@ -270,9 +274,12 @@ jobs:
 
             mkdir -p ${{ env.DEPLOY_DIR }}
 
-            cat > ${{ env.DEPLOY_DIR }}/.env <<'ENVEOF'
-            ${{ secrets.ENV_FILE_PRODUCTION }}
-            ENVEOF
+            if [ ! -s ${{ env.DEPLOY_DIR }}/.env ]; then
+              echo "Missing persistent VPS environment file: ${{ env.DEPLOY_DIR }}/.env"
+              echo "Create it directly on the VPS before deploying. GitHub Actions will not create or overwrite it."
+              exit 1
+            fi
+            chmod 600 ${{ env.DEPLOY_DIR }}/.env
 
             cat > ${{ env.DEPLOY_DIR }}/${{ env.DEPLOY_COMPOSE_FILE }} <<'COMPOSEEOF'
             ${{ steps.deploy_files.outputs.compose }}
@@ -287,6 +294,11 @@ jobs:
             ${{ steps.deploy_files.outputs.vps_deploy_safe_script }}
             VPSDEPLOYSAFEEOF
             chmod +x ${{ env.DEPLOY_DIR }}/scripts/vps-deploy-safe.sh
+
+            cat > ${{ env.DEPLOY_DIR }}/scripts/backup-production.sh <<'BACKUPEOF'
+            ${{ steps.deploy_files.outputs.backup_script }}
+            BACKUPEOF
+            chmod +x ${{ env.DEPLOY_DIR }}/scripts/backup-production.sh
 
             cat > ${{ env.DEPLOY_DIR }}/scripts/migrate-storage-to-minio.sh <<'STORAGEMIGRATIONEOF'
             ${{ steps.deploy_files.outputs.storage_migration_script }}
