@@ -254,7 +254,9 @@ export class AuthController {
   @Public()
   @Post('forgot-password')
   @Throttle(AUTH_RECOVERY_THROTTLE)
-  @ApiSuccess('If your email is in our system, you will receive a reset code.')
+  @ApiSuccess(
+    "If an account exists for this email, we've sent a password reset code. Please check your inbox and spam folder.",
+  )
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     const sessionId = await this.forgotPasswordUseCase.execute(dto);
     return { sessionId };
