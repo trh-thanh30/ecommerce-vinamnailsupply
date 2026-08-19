@@ -124,7 +124,7 @@ export default function ProductDetailView({ initialProduct }: ProductDetailViewP
       <DeferredReviewList product={product} />
 
       {/* Related Products */}
-      <DeferredRelatedProducts />
+      <DeferredRelatedProducts productId={product.id} />
 
       {/* Sticky Add to Cart Bar */}
       <StickyAddToBasket

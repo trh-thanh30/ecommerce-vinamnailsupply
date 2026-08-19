@@ -32,6 +32,15 @@ export const productApi = {
     return response.data.data;
   },
 
+  getRelatedProducts: async (productId: string, limit = 20) => {
+    const response = await http.get<ApiResponse<Product[]>>(
+      `/products/${encodeURIComponent(productId)}/related`,
+      { params: { limit } },
+    );
+
+    return response.data.data ?? [];
+  },
+
   /**
    * Record one deduplicated browser view for a product.
    */

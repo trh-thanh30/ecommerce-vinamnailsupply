@@ -167,6 +167,56 @@ export class ProductRepository {
     });
   }
 
+  findRelatedProductSource(id: string, canAccessInactive: boolean) {
+    return this.prisma.product.findFirst({
+      where: {
+        id,
+        is_deleted: false,
+        ...(canAccessInactive ? {} : { status: product_status.ACTIVE }),
+      },
+      select: { id: true, category_id: true },
+    });
+  }
+
+  findActiveCategoryRelations() {
+    return this.prisma.category.findMany({
+      where: { is_active: true, is_deleted: false },
+      select: { id: true, parent_id: true, sort_order: true },
+      orderBy: [{ sort_order: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  findRelatedProducts(params: {
+    categoryIds?: string[];
+    excludeProductIds: string[];
+    take: number;
+  }) {
+    return this.prisma.product.findMany({
+      where: {
+        id: { notIn: params.excludeProductIds },
+        is_deleted: false,
+        status: product_status.ACTIVE,
+        ...(params.categoryIds
+          ? { category_id: { in: params.categoryIds } }
+          : {}),
+      },
+      take: params.take,
+      orderBy: [
+        { is_featured: 'desc' },
+        { sold_count: 'desc' },
+        { view_count: 'desc' },
+        { created_at: 'desc' },
+      ],
+      include: {
+        category: { select: { name: true, slug: true } },
+        tax_category: true,
+        brand: { select: { name: true, slug: true, logo_url: true } },
+        tags: { select: { name: true } },
+        variants: { where: { is_deleted: false } },
+      },
+    });
+  }
+
   findActiveQuantityDiscountForProduct(productId: string) {
     const now = new Date();
 
