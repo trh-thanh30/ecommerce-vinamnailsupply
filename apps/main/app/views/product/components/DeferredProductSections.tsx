@@ -75,10 +75,10 @@ export function DeferredReviewList({ product }: { product: Product }) {
   );
 }
 
-export function DeferredRelatedProducts() {
+export function DeferredRelatedProducts({ productId }: { productId: string }) {
   const { elementRef, isNearViewport } = useNearViewport();
 
-  if (isNearViewport) return <RelatedProducts />;
+  if (isNearViewport) return <RelatedProducts productId={productId} />;
 
   return (
     <div ref={elementRef}>

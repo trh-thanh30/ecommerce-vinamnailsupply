@@ -20,6 +20,7 @@ import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
+import { ListRelatedProductsUseCase } from './use-cases/list-related-products.use-case';
 import { RecordProductViewUseCase } from './use-cases/record-product-view.use-case';
 import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
 import { UpdateProductUseCase } from './use-cases/update-product.use-case';
@@ -43,6 +44,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
     GenerateProductSkuUseCase,
     CreateProductUseCase,
     ListProductsUseCase,
+    ListRelatedProductsUseCase,
     GetProductUseCase,
     HardDeleteProductUseCase,
     UpdateProductUseCase,

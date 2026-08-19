@@ -5,21 +5,15 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 
-import { useProducts } from '@/app/hooks/useProduct';
+import { useRelatedProducts } from '@/app/hooks/useProduct';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 
-export default function RelatedProducts() {
+export default function RelatedProducts({ productId }: { productId: string }) {
   const mobileScrollerRef = useRef<HTMLDivElement>(null);
   const desktopScrollerRef = useRef<HTMLDivElement>(null);
   const { scrollByItems } = useHorizontalScroll();
 
-  const { data: productsData, isLoading } = useProducts({
-    limit: 20,
-    sort_by: 'created_at',
-    sort: 'desc',
-  });
-
-  const products = productsData?.data;
+  const { data: products = [], isLoading } = useRelatedProducts(productId, 20);
 
   const scrollProducts = (direction: 'prev' | 'next') => {
     scrollByItems(desktopScrollerRef.current, {
@@ -42,6 +36,8 @@ export default function RelatedProducts() {
       </div>
     );
   }
+
+  if (!products.length) return null;
 
   return (
     <div className="mt-20 border-y border-zinc-100 py-12">
@@ -76,7 +72,7 @@ export default function RelatedProducts() {
           className="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 scroll-smooth"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {products?.map((product) => (
+          {products.map((product) => (
             <div key={product.id} className="snap-start h-full flex flex-col">
               <ProductCardItem product={product} />
             </div>
@@ -99,7 +95,7 @@ export default function RelatedProducts() {
           className="grid min-w-0 grid-flow-col auto-cols-[78%] gap-3 overflow-x-auto scroll-smooth pb-4 scrollbar-hide sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-[23%] xl:auto-cols-[calc((100%-48px)/5)]"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {products?.map((product) => (
+          {products.map((product) => (
             <div key={product.id} className="h-full min-w-0">
               <ProductCardItem product={product} />
             </div>

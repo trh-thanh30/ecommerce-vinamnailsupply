@@ -216,6 +216,23 @@ export class ProductController {
     );
   }
 
+  @Get(':id/related')
+  @OptionalAuth()
+  @ApiOperation({ summary: 'List products related by category hierarchy' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  findRelated(
+    @Param('id') id: string,
+    @Query('limit') limit?: string,
+    @CurrentUser() user?: User,
+    @CurrentCustomer() customer?: Customer,
+  ) {
+    return this.productService.findRelated(
+      id,
+      Number(limit) || 20,
+      resolveProductPricingUser(user, customer),
+    );
+  }
+
   @Get(':id/stats')
   @Roles([user_role.ADMIN, user_role.STAFF])
   @ApiOperation({ summary: 'Get product statistics' })

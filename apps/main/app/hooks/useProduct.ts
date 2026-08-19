@@ -34,3 +34,11 @@ export const useProductBySlug = (
     staleTime: options?.initialData ? 60_000 : undefined,
   });
 };
+
+export const useRelatedProducts = (productId: string, limit = 20) => {
+  return useQuery({
+    queryKey: ['products', 'related', productId, limit],
+    queryFn: () => productApi.getRelatedProducts(productId, limit),
+    enabled: Boolean(productId),
+  });
+};

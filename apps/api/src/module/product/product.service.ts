@@ -11,6 +11,7 @@ import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
+import { ListRelatedProductsUseCase } from './use-cases/list-related-products.use-case';
 import {
   ProductPricingUser,
   ProductRequestUser,
@@ -25,6 +26,7 @@ export class ProductService {
     private readonly productRepository: ProductRepository,
     private readonly createProductUseCase: CreateProductUseCase,
     private readonly listProductsUseCase: ListProductsUseCase,
+    private readonly listRelatedProductsUseCase: ListRelatedProductsUseCase,
     private readonly getProductUseCase: GetProductUseCase,
     private readonly hardDeleteProductUseCase: HardDeleteProductUseCase,
     private readonly updateProductUseCase: UpdateProductUseCase,
@@ -54,6 +56,18 @@ export class ProductService {
     currentUser?: ProductPricingUser | null,
   ) {
     return this.listProductsUseCase.execute(query, currentUser);
+  }
+
+  findRelated(
+    productId: string,
+    limit: number,
+    currentUser?: ProductPricingUser | null,
+  ) {
+    return this.listRelatedProductsUseCase.execute(
+      productId,
+      limit,
+      currentUser,
+    );
   }
 
   findOne(
