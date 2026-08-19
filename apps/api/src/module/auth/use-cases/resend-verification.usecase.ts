@@ -1,13 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import { BadRequestError } from 'common/response/client-errors/bad-request';
-import { NotFoundError } from 'common/response/client-errors/not-found';
-import TooManyRequestsError from 'common/response/client-errors/too-many-requests';
-import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
+import { Injectable, Logger } from '@nestjs/common';
 import { SendVerificationEmailUseCase } from 'module/email/use-cases/send-verification-email.usecase';
 import { UsersService } from 'module/user/user.service';
 import { VerificationService } from 'module/verification/verification.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { VerificationSessionService } from '../service/verification-session.service';
+import { hashAuthIdentifier } from '../utils/auth-security.util';
 
 export interface ResendVerificationDto {
   sessionId: string;
@@ -18,6 +15,8 @@ export class ResendVerificationUseCase implements BaseUseCase<
   ResendVerificationDto,
   void
 > {
+  private readonly logger = new Logger(ResendVerificationUseCase.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly verificationService: VerificationService,
@@ -29,20 +28,13 @@ export class ResendVerificationUseCase implements BaseUseCase<
     // Get email from session
     const email = await this.verificationSessionService.getEmail(dto.sessionId);
     if (!email) {
-      throw new UnauthorizedError('Invalid or expired verification session');
+      return;
     }
 
-    // Find user by email
     const user = await this.usersService.findByEmail(email);
-    if (!user) {
-      throw new NotFoundError('User not found');
-    }
-
-    // Check if user is already verified
-    if (user.is_verified) {
-      // Clean up session
+    if (!user || user.is_verified) {
       await this.verificationSessionService.deleteSession(dto.sessionId);
-      throw new BadRequestError('Account is already verified');
+      return;
     }
 
     try {
@@ -69,13 +61,11 @@ export class ResendVerificationUseCase implements BaseUseCase<
       // Extend session TTL
       await this.verificationSessionService.extendSession(dto.sessionId);
     } catch (error) {
-      // Handle rate limit errors
-      if (error.message?.toLowerCase().includes('rate limit')) {
-        throw new TooManyRequestsError(
-          'Too many verification requests. Please try again later.',
-        );
-      }
-      throw error;
+      this.logger.warn({
+        event: 'auth.verification_resend_failed',
+        identifierHash: hashAuthIdentifier(email),
+        reason: error instanceof Error ? error.name : 'UnknownError',
+      });
     }
   }
 }

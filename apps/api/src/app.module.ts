@@ -123,8 +123,16 @@ const envPath = join(rootDir, envFile);
         );
         return [
           {
+            name: 'default',
             ttl: (throttlerConfig?.ttl ?? 60) * 1000,
             limit: throttlerConfig?.limit ?? 10,
+          },
+          {
+            // Auth endpoints override this named bucket with strict limits and
+            // a hashed identifier tracker. Other routes effectively skip it.
+            name: 'auth-identifier',
+            ttl: (throttlerConfig?.ttl ?? 60) * 1000,
+            limit: 1_000_000_000,
           },
         ];
       },

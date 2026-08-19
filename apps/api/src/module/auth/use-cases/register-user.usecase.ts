@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { BcryptService } from 'common/helpers/bcrypt.util';
@@ -20,6 +20,8 @@ export class RegisterUserUseCase implements BaseUseCase<
   RegisterDto,
   RegisterUserResponse
 > {
+  private readonly logger = new Logger(RegisterUserUseCase.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly prismaService: PrismaService,
@@ -100,7 +102,10 @@ export class RegisterUserUseCase implements BaseUseCase<
         ttl,
       });
     } catch (error) {
-      console.error('Failed to send verification email:', error);
+      this.logger.warn({
+        event: 'auth.registration_verification_delivery_failed',
+        reason: error instanceof Error ? error.name : 'UnknownError',
+      });
     }
   }
 }

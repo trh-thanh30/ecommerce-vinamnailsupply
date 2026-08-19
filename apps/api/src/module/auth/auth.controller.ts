@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import {
   customer_tier,
   user_role,
@@ -42,6 +43,10 @@ import { RequestVerificationDto } from './dto/request-verification.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import {
+  ADMIN_LOGIN_THROTTLE,
+  AUTH_RECOVERY_THROTTLE,
+} from './utils/auth-throttle.util';
 import { ForgotPasswordUseCase } from './use-cases/forgot-password.usecase';
 import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
@@ -82,6 +87,7 @@ export class AuthController {
 
   @Public()
   @Post('login-admin')
+  @Throttle(ADMIN_LOGIN_THROTTLE)
   @ApiSuccess('Login successful')
   async loginAdmin(
     @Body() dto: LoginDto,
@@ -239,6 +245,7 @@ export class AuthController {
 
   @Public()
   @Post('verify')
+  @Throttle(AUTH_RECOVERY_THROTTLE)
   @ApiSuccess('Account verified successfully')
   async verify(@Body() body: VerifyEmailDto) {
     await this.verifyAccountUseCase.execute(body);
@@ -246,6 +253,7 @@ export class AuthController {
 
   @Public()
   @Post('forgot-password')
+  @Throttle(AUTH_RECOVERY_THROTTLE)
   @ApiSuccess('If your email is in our system, you will receive a reset code.')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     const sessionId = await this.forgotPasswordUseCase.execute(dto);
@@ -254,6 +262,7 @@ export class AuthController {
 
   @Public()
   @Post('reset-password')
+  @Throttle(AUTH_RECOVERY_THROTTLE)
   @ApiSuccess('Your password has been reset successfully.')
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.resetPasswordUseCase.execute(dto);
@@ -261,6 +270,7 @@ export class AuthController {
 
   @Public()
   @Post('resend-verification')
+  @Throttle(AUTH_RECOVERY_THROTTLE)
   @ApiSuccess('Verification code resent successfully.')
   async resendVerification(@Body('sessionId') sessionId: string) {
     await this.resendVerificationUseCase.execute({ sessionId });
@@ -268,6 +278,7 @@ export class AuthController {
 
   @Public()
   @Post('request-verification')
+  @Throttle(AUTH_RECOVERY_THROTTLE)
   @ApiSuccess(
     'If your account exists and is unverified, you will receive a verification code.',
   )

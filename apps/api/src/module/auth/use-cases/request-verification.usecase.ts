@@ -1,18 +1,22 @@
-import { Injectable } from '@nestjs/common';
-import { BadRequestError } from 'common/response/client-errors/bad-request';
-import { NotFoundError } from 'common/response/client-errors/not-found';
+import { Injectable, Logger } from '@nestjs/common';
 import { SendVerificationEmailUseCase } from 'module/email/use-cases/send-verification-email.usecase';
 import { UsersService } from 'module/user/user.service';
 import { VerificationService } from 'module/verification/verification.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { RequestVerificationDto } from '../dto/request-verification.dto';
 import { VerificationSessionService } from '../service/verification-session.service';
+import {
+  hashAuthIdentifier,
+  normalizeAuthIdentifier,
+} from '../utils/auth-security.util';
 
 @Injectable()
 export class RequestVerificationUseCase implements BaseUseCase<
   RequestVerificationDto,
   { sessionId: string }
 > {
+  private readonly logger = new Logger(RequestVerificationUseCase.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly verificationService: VerificationService,
@@ -21,25 +25,25 @@ export class RequestVerificationUseCase implements BaseUseCase<
   ) {}
 
   async execute(dto: RequestVerificationDto): Promise<{ sessionId: string }> {
-    const { email } = dto;
+    const email = normalizeAuthIdentifier(dto.email);
 
-    // Find user by email
-    const user = await this.usersService.findByEmail(email);
-    if (!user) {
-      throw new NotFoundError('User not found');
-    }
-
-    // Check if user is already verified
-    if (user.is_verified) {
-      throw new BadRequestError('Account is already verified');
-    }
-
-    // Create verification session
+    // Return the same opaque shape for missing, verified and unverified
+    // accounts to prevent account enumeration.
     const sessionId =
       await this.verificationSessionService.createSession(email);
 
-    // Generate and send verification code
-    await this.sendVerificationCode(email);
+    const user = await this.usersService.findByEmail(email);
+    if (!user || user.is_verified) {
+      return { sessionId };
+    }
+
+    await this.sendVerificationCode(email).catch((error: unknown) => {
+      this.logger.warn({
+        event: 'auth.verification_delivery_failed',
+        identifierHash: hashAuthIdentifier(email),
+        reason: error instanceof Error ? error.name : 'UnknownError',
+      });
+    });
 
     return { sessionId };
   }

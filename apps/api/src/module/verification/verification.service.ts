@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import Redis from 'ioredis';
 import { randomInt } from 'node:crypto';
 import { RedisService } from '../../database/redis/redis.service';
+import { hashIdentifier } from 'common/helpers/identifier-security.util';
 
 export type VerificationOptions = {
   namespace: string; // "email-verify" | "password-reset" | ...
@@ -29,13 +30,13 @@ export class VerificationService {
   }
 
   private keyCode(ns: string, subject: string) {
-    return `verify:${ns}:${subject}:code`;
+    return `verify:${ns}:${hashIdentifier(subject)}:code`;
   }
   private keyAttempts(ns: string, subject: string) {
-    return `verify:${ns}:${subject}:attempts`;
+    return `verify:${ns}:${hashIdentifier(subject)}:attempts`;
   }
   private keyRate(ns: string, subject: string) {
-    return `verify:${ns}:${subject}:rate`;
+    return `verify:${ns}:${hashIdentifier(subject)}:rate`;
   }
 
   private randomNumeric(len: number) {
