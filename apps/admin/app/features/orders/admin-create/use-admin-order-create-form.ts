@@ -14,6 +14,7 @@ import {
   useAdminOrderProductSuggestions,
   useCalculateAdminOrderShipping,
   useCreateAdminOrder,
+  usePreviewAdminOrderProForma,
 } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
@@ -94,6 +95,7 @@ export function useAdminOrderCreateForm() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const createOrder = useCreateAdminOrder();
+  const previewProForma = usePreviewAdminOrderProForma();
   const calculateShippingQuote = useCalculateAdminOrderShipping();
   const [form, setForm] = useState<AdminOrderFormState>(() => ({
     ...BLANK_ADMIN_ORDER_FORM,
@@ -572,6 +574,65 @@ export function useAdminOrderCreateForm() {
     }
   };
 
+  const previewProFormaInvoice = async () => {
+    const payload = buildCreateAdminOrderPayload(form, items);
+    const parsed = createAdminOrderSchema.safeParse(payload);
+
+    if (!parsed.success) {
+      setErrors(mapValidationErrors(parsed.error.issues));
+      toast.error(validationSummary(parsed.error.issues));
+      return;
+    }
+
+    const previewWindow = window.open('', '_blank');
+    if (!previewWindow) {
+      toast.error('Preview was blocked. Please allow pop-ups for this site and try again.');
+      return;
+    }
+
+    previewWindow.opener = null;
+    previewWindow.document.title = 'Preparing Pro forma invoice';
+    previewWindow.document.body.innerHTML = `
+        <style>
+          @keyframes pro-forma-spin { to { transform: rotate(360deg); } }
+          html, body { min-height: 100%; margin: 0; }
+          .pro-forma-loader {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 22px;
+            border: 3px solid #cbd5e1;
+            border-top-color: #0f172a;
+            border-radius: 9999px;
+            animation: pro-forma-spin .8s linear infinite;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .pro-forma-loader { animation: none; border-color: #0f172a #cbd5e1 #cbd5e1; }
+          }
+        </style>
+        <main style="min-height:100vh;display:grid;place-items:center;background:#f8fafc;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">
+          <div role="status" aria-live="polite" style="text-align:center">
+            <div class="pro-forma-loader" aria-hidden="true"></div>
+            <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#64748b">Draft document</div>
+            <div style="margin-top:10px;font-size:18px;font-weight:700">Preparing Pro forma invoice…</div>
+          </div>
+        </main>
+      `;
+
+    try {
+      const blob = await previewProForma.mutateAsync(payload);
+      const pdfBlob =
+        blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+
+      previewWindow.location.replace(pdfUrl);
+
+      window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+    } catch (error) {
+      previewWindow.close();
+      toast.error(errorMessage(error, 'Failed to preview Pro forma invoice'));
+    }
+  };
+
   const setOfflineCustomerValue = (value: OfflineCustomerState) => {
     setOfflineCustomer(value);
     setOfflineCustomerErrors({});
@@ -596,6 +657,7 @@ export function useAdminOrderCreateForm() {
     subtotal,
     grandTotal,
     isSubmitting: createOrder.isPending,
+    isPreviewingProForma: previewProForma.isPending,
     isCalculatingShipping: calculateShippingQuote.isPending,
     shippingQuote,
     shippingFeeSource,
@@ -614,6 +676,7 @@ export function useAdminOrderCreateForm() {
     removeItem,
     calculateShipping,
     quickCreateCustomer,
+    previewProFormaInvoice,
     submit,
   };
 }

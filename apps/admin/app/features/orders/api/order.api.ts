@@ -198,6 +198,14 @@ export const orderApi = {
     return data.data;
   },
 
+  previewAdminProForma: async (payload: CreateAdminOrderPayload): Promise<Blob> => {
+    const { data } = await http.post<Blob>('/order/admin/pro-forma.pdf', payload, {
+      responseType: 'blob',
+    });
+
+    return data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' });
+  },
+
   calculateAdminShipping: async (
     payload: AdminOrderShippingQuotePayload,
   ): Promise<AdminOrderShippingQuote> => {

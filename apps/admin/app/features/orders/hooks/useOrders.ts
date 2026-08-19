@@ -72,6 +72,12 @@ export const useCreateAdminOrder = () => {
   });
 };
 
+export const usePreviewAdminOrderProForma = () => {
+  return useMutation({
+    mutationFn: (payload: CreateAdminOrderPayload) => orderApi.previewAdminProForma(payload),
+  });
+};
+
 export const useCreateAdminOrderPaymentLink = () => {
   const queryClient = useQueryClient();
 
