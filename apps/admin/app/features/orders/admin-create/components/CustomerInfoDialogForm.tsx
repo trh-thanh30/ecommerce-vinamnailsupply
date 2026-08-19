@@ -41,8 +41,15 @@ export function CustomerInfoDialogForm({
   isSubmitting = false,
   value,
   errors,
+  addressSectionTitle = 'Shipping Address',
+  detailsLabel = 'Shipping details',
+  detailsPlaceholder = 'Full delivery address or delivery instructions',
+  detailsValue,
+  detailsError,
+  autoFillDetailsFromAddress = true,
   onOpenChange,
   onChange,
+  onDetailsChange,
   onSubmit,
 }: {
   open: boolean;
@@ -55,8 +62,15 @@ export function CustomerInfoDialogForm({
   isSubmitting?: boolean;
   value: OfflineCustomerState;
   errors?: OfflineCustomerErrors;
+  addressSectionTitle?: string;
+  detailsLabel?: string;
+  detailsPlaceholder?: string;
+  detailsValue?: string;
+  detailsError?: string;
+  autoFillDetailsFromAddress?: boolean;
   onOpenChange: (open: boolean) => void;
   onChange: (value: OfflineCustomerState) => void;
+  onDetailsChange?: (value: string) => void;
   onSubmit: () => void;
 }) {
   const setValue = <Key extends keyof OfflineCustomerState>(
@@ -127,7 +141,7 @@ export function CustomerInfoDialogForm({
       state: suggestion.state || '',
       postcode: suggestion.postal_code,
       country,
-      shipping_address: shippingAddress,
+      ...(autoFillDetailsFromAddress ? { shipping_address: shippingAddress } : {}),
     });
     setShowSuggestions(false);
     setSearchQuery(suggestion.display_name);
@@ -188,7 +202,7 @@ export function CustomerInfoDialogForm({
               <hr className="mb-4" />
               <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <h4 className="text-base font-medium">Shipping Address</h4>
+                  <h4 className="text-base font-medium">{addressSectionTitle}</h4>
                   {!addressRequired ? (
                     <p className="text-xs text-muted-foreground">
                       Optional for in-store pickup. Fill this only if this order needs delivery
@@ -288,14 +302,18 @@ export function CustomerInfoDialogForm({
               onChange={(v) => setValue('country', v)}
             />
             <div className="md:col-span-2">
-              <Label>Shipping details</Label>
+              <Label>{detailsLabel}</Label>
               <Textarea
                 className="mt-1 min-h-20 resize-y"
-                value={value.shipping_address}
-                placeholder="Full delivery address or delivery instructions"
-                onChange={(event) => setValue('shipping_address', event.target.value)}
+                value={detailsValue ?? value.shipping_address}
+                placeholder={detailsPlaceholder}
+                onChange={(event) =>
+                  onDetailsChange
+                    ? onDetailsChange(event.target.value)
+                    : setValue('shipping_address', event.target.value)
+                }
               />
-              <ErrorText message={errors?.shipping_address} />
+              <ErrorText message={onDetailsChange ? detailsError : errors?.shipping_address} />
             </div>
           </div>
         </div>

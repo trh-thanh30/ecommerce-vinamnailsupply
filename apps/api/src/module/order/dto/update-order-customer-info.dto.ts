@@ -49,4 +49,10 @@ export class UpdateOrderCustomerInfoDto {
   @MinLength(3)
   @MaxLength(20)
   zip_code?: string | null;
+
+  @Transform(trimOptional)
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  note?: string | null;
 }

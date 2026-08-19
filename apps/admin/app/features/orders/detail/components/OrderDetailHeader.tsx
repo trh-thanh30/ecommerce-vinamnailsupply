@@ -16,11 +16,13 @@ import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { ArrowLeft, Calendar, CheckCircle2, Loader2, Printer, Truck } from 'lucide-react';
 import Link from 'next/link';
 import type { OrderStatusAction } from '../types';
+import { OrderFulfillmentConfirmContent } from './OrderFulfillmentConfirmContent';
 
 export function OrderDetailHeader({
   order,
   nextStatusAction,
   canRunNextStatusAction,
+  readinessWarnings,
   canCancelOrder,
   paymentSummary,
   isPrintingInvoice,
@@ -31,6 +33,7 @@ export function OrderDetailHeader({
   order: Order;
   nextStatusAction?: OrderStatusAction;
   canRunNextStatusAction: boolean;
+  readinessWarnings: string[];
   canCancelOrder: boolean;
   paymentSummary: PaymentSummary;
   isPrintingInvoice: boolean;
@@ -41,6 +44,9 @@ export function OrderDetailHeader({
   const { user } = useAuth();
   const displayNumber = resolveOrderDisplayNumber(order);
   const invoiceIssued = isInvoiceIssued(order);
+  const isFulfillmentAction =
+    nextStatusAction?.status === 'SHIPPING' ||
+    (order.fulfillment_method === 'PICKUP' && nextStatusAction?.status === 'DELIVERED');
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -125,9 +131,23 @@ export function OrderDetailHeader({
         </Button>
         {nextStatusAction ? (
           <ConfirmDialog
+            contentClassName="max-w-xl md:max-w-2xl"
             title={`${nextStatusAction.label}?`}
-            description={nextStatusAction.description}
-            confirmText={nextStatusAction.label}
+            description={
+              isFulfillmentAction ? (
+                <OrderFulfillmentConfirmContent
+                  description={nextStatusAction.description}
+                  warningIssues={readinessWarnings}
+                />
+              ) : (
+                nextStatusAction.description
+              )
+            }
+            confirmText={
+              readinessWarnings.length > 0
+                ? `${nextStatusAction.label} anyway`
+                : nextStatusAction.label
+            }
             cancelText="Cancel"
             variant="default"
             onConfirm={() => onStatusChange(nextStatusAction.status)}

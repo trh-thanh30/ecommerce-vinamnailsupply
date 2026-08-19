@@ -3,10 +3,12 @@ import { Card, CardContent } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { CheckCircle2, Mail, RotateCcw, Truck } from 'lucide-react';
 import Link from 'next/link';
+import { OrderFulfillmentConfirmContent } from './OrderFulfillmentConfirmContent';
 
 export function OrderQuickActionsCard({
   readinessIssues,
   canMoveToShipping,
+  readinessWarnings,
   isUpdatingStatus,
   isSendingConfirmationEmail,
   canRefund,
@@ -17,6 +19,7 @@ export function OrderQuickActionsCard({
 }: {
   readinessIssues: string[];
   canMoveToShipping: boolean;
+  readinessWarnings: string[];
   isUpdatingStatus: boolean;
   isSendingConfirmationEmail: boolean;
   canRefund: boolean;
@@ -54,13 +57,25 @@ export function OrderQuickActionsCard({
         ) : null}
         <div className="flex flex-col gap-2 pt-2">
           <ConfirmDialog
+            contentClassName="max-w-xl md:max-w-2xl"
             title={isPickup ? 'Complete pickup?' : 'Move order to Shipping?'}
             description={
-              isPickup
-                ? 'This marks the walk-in order as collected and complete.'
-                : 'This will update the order status to Shipping. Confirm only after checking the items, customer information, and shipping address.'
+              <OrderFulfillmentConfirmContent
+                description={
+                  isPickup
+                    ? 'This marks the walk-in order as collected and complete.'
+                    : 'This will update the order status to Shipping. Confirm only after checking the items, customer information, and billing address.'
+                }
+                warningIssues={readinessWarnings}
+              />
             }
-            confirmText={isPickup ? 'Complete pickup' : 'Confirm Shipping'}
+            confirmText={
+              readinessWarnings.length > 0
+                ? 'Push to shipping anyway'
+                : isPickup
+                  ? 'Complete pickup'
+                  : 'Confirm Shipping'
+            }
             cancelText="Cancel"
             variant="default"
             onConfirm={onMarkAsShipping}

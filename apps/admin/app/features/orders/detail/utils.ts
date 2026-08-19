@@ -18,22 +18,40 @@ export function getOrderReadinessIssues({
   order: Order;
   paymentReady: boolean;
 }) {
+  const readiness = getOrderReadiness({ order, paymentReady });
+  return [...readiness.blockingIssues, ...readiness.warningIssues];
+}
+
+export function getOrderReadiness({
+  order,
+  paymentReady,
+}: {
+  order: Order;
+  paymentReady: boolean;
+}) {
   const hasOrderItems = Boolean(order.items?.length);
   const isPickup = order.fulfillment_method === 'PICKUP';
-  const hasCustomerInfo = Boolean(order.receiver_name && order.receiver_phone);
-  const hasShippingAddress = Boolean(order.shipping_address && order.zip_code);
+  const hasCustomerName = Boolean(order.receiver_name?.trim());
+  const hasCustomerPhone = Boolean(order.receiver_phone?.trim());
+  const hasShippingAddress = Boolean(order.shipping_address?.trim() && order.zip_code?.trim());
 
-  return [
+  const blockingIssues = [
     order.status !== 'PROCESSING' &&
       (isPickup
         ? 'Order must be prepared before pickup can be completed.'
         : 'Order must be in preparation before Shipping.'),
     order.refund_status === 'REFUNDED' && 'Fully refunded orders cannot be shipped.',
     !hasOrderItems && 'Order has no items.',
-    !isPickup && !hasCustomerInfo && 'Customer name or phone is missing.',
-    !isPickup && !hasShippingAddress && 'Shipping address or ZIP code is missing.',
+    !isPickup && !hasShippingAddress && 'Billing address or postcode is missing.',
     !paymentReady && 'Payment is not paid, partially refunded, or COD.',
   ].filter(Boolean) as string[];
+
+  const warningIssues = [
+    !isPickup && !hasCustomerName && 'Customer name is missing.',
+    !isPickup && !hasCustomerPhone && 'Customer phone is missing.',
+  ].filter(Boolean) as string[];
+
+  return { blockingIssues, warningIssues };
 }
 
 export function canMoveOrderToShipping({
@@ -43,15 +61,7 @@ export function canMoveOrderToShipping({
   order: Order;
   paymentReady: boolean;
 }) {
-  return (
-    order.status === 'PROCESSING' &&
-    order.refund_status !== 'REFUNDED' &&
-    Boolean(order.items?.length) &&
-    (order.fulfillment_method === 'PICKUP' ||
-      (Boolean(order.receiver_name && order.receiver_phone) &&
-        Boolean(order.shipping_address && order.zip_code))) &&
-    paymentReady
-  );
+  return getOrderReadiness({ order, paymentReady }).blockingIssues.length === 0;
 }
 
 export function canRefundOrder({
