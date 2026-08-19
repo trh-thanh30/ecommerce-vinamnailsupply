@@ -65,6 +65,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         order={order}
         nextStatusAction={nextStatusAction}
         canRunNextStatusAction={canRunNextStatusAction}
+        readinessWarnings={requiresFulfillmentReadiness ? state.overrideReadinessIssues : []}
         canCancelOrder={state.canCancelOrder}
         paymentSummary={state.paymentSummary}
         isPrintingInvoice={actions.isPrintingInvoice}
@@ -95,6 +96,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             items={order.items || []}
             canMoveToShipping={state.canMoveToShipping}
             readinessIssues={state.readinessIssues}
+            readinessWarnings={state.overrideReadinessIssues}
             isUpdatingStatus={actions.isUpdatingStatus}
             onMarkAsShipping={actions.handleMarkAsShipping}
             isPickup={isPickup}
@@ -131,6 +133,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           <OrderQuickActionsCard
             readinessIssues={state.readinessIssues}
             canMoveToShipping={state.canMoveToShipping}
+            readinessWarnings={state.overrideReadinessIssues}
             isUpdatingStatus={actions.isUpdatingStatus}
             isSendingConfirmationEmail={actions.isSendingConfirmationEmail}
             canRefund={state.canRefund}

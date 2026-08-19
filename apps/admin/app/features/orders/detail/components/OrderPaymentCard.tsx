@@ -64,8 +64,11 @@ export function OrderPaymentCard({
             Payment
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <PaymentStatusBadge status={paymentSummary.status} />
-            <span className="rounded-full border bg-muted/40 px-3 py-1 text-xs font-semibold">
+            <PaymentStatusBadge
+              status={paymentSummary.status}
+              className="h-7 self-center px-3 py-0"
+            />
+            <span className="inline-flex h-7 items-center rounded-full border bg-muted/40 px-3 text-xs font-semibold">
               {getPaymentMethodLabel(paymentSummary.method)}
             </span>
           </div>

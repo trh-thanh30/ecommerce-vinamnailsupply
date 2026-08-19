@@ -7,7 +7,7 @@ import {
   buildOrderActivities,
   canMoveOrderToShipping,
   canRefundOrder,
-  getOrderReadinessIssues,
+  getOrderReadiness,
   isPaymentReadyForShipping,
 } from './utils';
 
@@ -30,6 +30,8 @@ export function useOrderDetailState(orderCode: string) {
       paymentReady: false,
       canMoveToShipping: false,
       readinessIssues: [],
+      blockingReadinessIssues: [],
+      overrideReadinessIssues: [],
       canRefund: false,
       createRefundHref: '',
       canChangeFulfillment: false,
@@ -49,7 +51,8 @@ export function useOrderDetailState(orderCode: string) {
   const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
   const vatLabel = order.vat_label?.trim() || 'VAT';
   const paymentReady = isPaymentReadyForShipping(paymentSummary);
-  const readinessIssues = getOrderReadinessIssues({ order, paymentReady });
+  const readiness = getOrderReadiness({ order, paymentReady });
+  const readinessIssues = [...readiness.blockingIssues, ...readiness.warningIssues];
   const canMoveToShipping = canMoveOrderToShipping({ order, paymentReady });
   const canRefund = canRefundOrder({ order, refunds, latestPayment });
   const createRefundHref = `/order-refunds/create?order_code=${encodeURIComponent(
@@ -87,6 +90,8 @@ export function useOrderDetailState(orderCode: string) {
     paymentReady,
     canMoveToShipping,
     readinessIssues,
+    blockingReadinessIssues: readiness.blockingIssues,
+    overrideReadinessIssues: readiness.warningIssues,
     canRefund,
     createRefundHref,
     canChangeFulfillment,
