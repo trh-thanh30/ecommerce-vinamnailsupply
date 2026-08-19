@@ -20,7 +20,6 @@ export class ProFormaInvoiceTemplate {
       `Email: ${setting.contact_email}`,
       '',
       'PRO FORMA INVOICE',
-      'DRAFT - NOT A TAX INVOICE',
       `Date: ${document.generatedAt.toLocaleDateString('en-GB')}`,
       'Invoice number: Not issued',
       '',
@@ -130,7 +129,6 @@ export class ProFormaInvoiceTemplate {
             * { box-sizing: border-box; }
             body { margin: 0; color: ${escapeCss(primary)}; font-family: ${escapeCssFont(setting.font_family)}, Arial, sans-serif; font-size: 13px; }
             .page { padding: 24px 28px; position: relative; }
-            .draft-banner { margin-bottom: 20px; padding: 9px 12px; border: 1px solid ${escapeCss(primary)}; background: ${escapeCss(accent)}; text-align: center; font-weight: 700; letter-spacing: .12em; }
             .header { display: flex; justify-content: space-between; gap: 32px; border-bottom: 2px solid ${escapeCss(primary)}; padding-bottom: 22px; }
             .brand-line { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
             .logo { width: 64px; height: 64px; object-fit: contain; }
@@ -157,7 +155,6 @@ export class ProFormaInvoiceTemplate {
         </head>
         <body>
           <div class="page">
-            <div class="draft-banner">DRAFT · NOT A TAX INVOICE</div>
             <div class="header">
               <div>
                 <div class="brand-line">${logoHtml}<div class="brand">${escapeHtml(setting.brand_name)}</div></div>

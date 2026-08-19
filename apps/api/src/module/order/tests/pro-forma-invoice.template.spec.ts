@@ -50,7 +50,7 @@ describe('ProFormaInvoiceTemplate', () => {
     const html = template.renderHtml(context);
 
     expect(html).toContain('PRO FORMA INVOICE');
-    expect(html).toContain('DRAFT · NOT A TAX INVOICE');
+    expect(html).not.toContain('DRAFT · NOT A TAX INVOICE');
     expect(html).toContain('Invoice number: Not issued');
     expect(html).toContain('does not confirm an order');
     expect(html).not.toContain('ORD000');
@@ -61,7 +61,7 @@ describe('ProFormaInvoiceTemplate', () => {
     const lines = template.renderTextLines(context);
 
     expect(lines).toContain('PRO FORMA INVOICE');
-    expect(lines).toContain('DRAFT - NOT A TAX INVOICE');
+    expect(lines).not.toContain('DRAFT - NOT A TAX INVOICE');
     expect(lines).toContain('Invoice number: Not issued');
     expect(lines).toContainEqual(expect.stringContaining('£22.00'));
   });

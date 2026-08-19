@@ -1,6 +1,6 @@
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
 import { Button } from '@repo/ui/button';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, FileSearch, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export function AdminOrderHeader({ controller }: { controller: AdminOrderCreateFormController }) {
@@ -19,15 +19,35 @@ export function AdminOrderHeader({ controller }: { controller: AdminOrderCreateF
           </p>
         </div>
       </div>
-      <Button
-        className="gap-2 px-6 cursor-pointer"
-        size={'lg'}
-        disabled={controller.isSubmitting}
-        onClick={controller.submit}
-      >
-        {controller.isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        Create Order
-      </Button>
+      <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+        <Button
+          type="button"
+          variant="outline"
+          className="cursor-pointer gap-2 px-5"
+          size="lg"
+          disabled={controller.isSubmitting || controller.isPreviewingProForma}
+          onClick={controller.previewProFormaInvoice}
+          aria-busy={controller.isPreviewingProForma}
+          title="Preview the draft Pro forma invoice in a new tab"
+        >
+          {controller.isPreviewingProForma ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <FileSearch className="h-4 w-4" />
+          )}
+          {controller.isPreviewingProForma ? 'Preparing preview…' : 'Preview Pro forma'}
+        </Button>
+        <Button
+          className="cursor-pointer gap-2 px-6"
+          size="lg"
+          disabled={controller.isSubmitting || controller.isPreviewingProForma}
+          onClick={controller.submit}
+          aria-busy={controller.isSubmitting}
+        >
+          {controller.isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          Create Order
+        </Button>
+      </div>
     </div>
   );
 }
