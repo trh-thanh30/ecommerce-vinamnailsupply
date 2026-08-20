@@ -24,6 +24,10 @@ const invoiceEmailMetadataSchema = z.object({
   }),
   recipient: emailSchema,
 });
+const cancellationMetadataSchema = z.object({
+  previousStatus: z.enum(['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING']),
+  cancelledAt: z.string().datetime({ offset: true }).optional(),
+});
 
 export function resolveInvoiceRecipientEmail(order: Pick<Order, 'email' | 'customer' | 'address'>) {
   const candidate =
@@ -42,6 +46,13 @@ export function getInvoiceEmailMetadata(order: Pick<Order, 'metadata'>) {
 
 export function hasQueuedCurrentInvoiceEmail(order: Pick<Order, 'metadata' | 'invoice_number'>) {
   return isInvoiceEmailQueuedForNumber(getInvoiceEmailMetadata(order), order.invoice_number);
+}
+
+export function getCancellationRestoreStatus(order: Pick<Order, 'status' | 'metadata'>) {
+  if (order.status !== 'CANCELLED') return undefined;
+
+  const parsed = cancellationMetadataSchema.safeParse(order.metadata?.cancellation);
+  return parsed.success ? parsed.data.previousStatus : 'CONFIRMED';
 }
 
 export function isPaymentReadyForShipping(paymentSummary: PaymentSummary) {

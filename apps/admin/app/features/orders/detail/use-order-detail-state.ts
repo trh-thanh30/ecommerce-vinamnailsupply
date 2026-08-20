@@ -7,6 +7,7 @@ import {
   buildOrderActivities,
   canMoveOrderToShipping,
   canRefundOrder,
+  getCancellationRestoreStatus,
   hasQueuedCurrentInvoiceEmail,
   getOrderReadiness,
   isPaymentReadyForShipping,
@@ -43,6 +44,7 @@ export function useOrderDetailState(orderCode: string) {
       canRunNextStatusAction: false,
       nextStatusActionIssues: [],
       canCancelOrder: false,
+      cancellationRestoreStatus: undefined,
       canConfirmPayment: false,
       canMarkPaymentPending: false,
       canMarkPaymentFailed: false,
@@ -76,6 +78,8 @@ export function useOrderDetailState(orderCode: string) {
     order.status !== 'DELIVERED';
   const canCancelOrder =
     !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
+  const cancellationRestoreStatus =
+    order.refund_status !== 'REFUNDED' ? getCancellationRestoreStatus(order) : undefined;
   const canConfirmPayment =
     !paymentSummary.isMixed &&
     latestPayment?.payment_method !== 'STRIPE' &&
@@ -111,6 +115,7 @@ export function useOrderDetailState(orderCode: string) {
     createRefundHref,
     canChangeFulfillment,
     canCancelOrder,
+    cancellationRestoreStatus,
     canConfirmPayment,
     canMarkPaymentPending,
     canMarkPaymentFailed,

@@ -52,7 +52,11 @@ export class UpdateOrderStatusUseCase {
 
         const updatedOrder = await this.orderAdminRepository.updateById(
           id,
-          buildStatusUpdateData(status),
+          buildStatusUpdateData(
+            status,
+            currentOrder.status,
+            currentOrder.metadata,
+          ),
           tx,
         );
 
@@ -149,7 +153,11 @@ export class UpdateOrderStatusUseCase {
 
         const updatedOrder = await this.orderAdminRepository.updateByCode(
           orderCode,
-          buildStatusUpdateData(status),
+          buildStatusUpdateData(
+            status,
+            currentOrder.status,
+            currentOrder.metadata,
+          ),
           tx,
         );
 

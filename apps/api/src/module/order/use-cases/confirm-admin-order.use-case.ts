@@ -105,7 +105,7 @@ export class ConfirmAdminOrderUseCase {
 
       await this.orderAdminRepository.updateByCode(
         orderCode,
-        buildStatusUpdateData(dto.order_status),
+        buildStatusUpdateData(dto.order_status, order.status, order.metadata),
         tx,
       );
 

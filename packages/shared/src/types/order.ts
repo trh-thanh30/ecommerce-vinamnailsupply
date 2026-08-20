@@ -231,6 +231,11 @@ export interface InvoiceEmailMetadata {
 
 export interface OrderMetadata {
   invoiceEmail?: InvoiceEmailMetadata;
+  cancellation?: {
+    previousStatus: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPING';
+    cancelledAt?: string;
+    restoredAt?: string;
+  };
   [key: string]: unknown;
 }
 

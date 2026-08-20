@@ -23,6 +23,7 @@ export class ProcessAdminOrderStockUseCase {
 
   shouldProcess(previousStatus: order_status, nextStatus: order_status) {
     return (
+      previousStatus !== order_status.CANCELLED &&
       !STOCK_PROCESSING_STATUSES.has(previousStatus) &&
       STOCK_PROCESSING_STATUSES.has(nextStatus)
     );

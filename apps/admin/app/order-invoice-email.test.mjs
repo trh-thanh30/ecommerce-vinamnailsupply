@@ -79,3 +79,20 @@ test('order detail keeps cancellation and refund as separate actions', async () 
   assert.doesNotMatch(menu, /Cancel &amp; refund/);
   assert.doesNotMatch(refundForm, /modeParam/);
 });
+
+test('cancelled order can restore the status recorded before cancellation', async () => {
+  const [state, menu, view, utils] = await Promise.all([
+    readAppFile('features', 'orders', 'detail', 'use-order-detail-state.ts'),
+    readAppFile('features', 'orders', 'detail', 'components', 'OrderDetailActionsMenu.tsx'),
+    readAppFile('views', 'orders', 'OrderDetailView.tsx'),
+    readAppFile('features', 'orders', 'detail', 'utils.ts'),
+  ]);
+
+  assert.match(utils, /getCancellationRestoreStatus/);
+  assert.match(utils, /return parsed\.success \? parsed\.data\.previousStatus : 'CONFIRMED'/);
+  assert.match(state, /cancellationRestoreStatus =[\s\S]*getCancellationRestoreStatus\(order\)/);
+  assert.match(state, /order\.refund_status !== 'REFUNDED'/);
+  assert.match(menu, /Undo cancellation/);
+  assert.match(menu, /Payment and refund information will not be changed/);
+  assert.match(view, /onRestoreOrder=\{actions\.handleStatusChange\}/);
+});

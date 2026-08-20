@@ -8,6 +8,7 @@ import {
 import {
   assertCanUpdateOrderStatus,
   assertPaymentReadyForFulfillment,
+  buildStatusUpdateData,
 } from '../use-cases/order-business-rules';
 
 describe('order business rules', () => {
@@ -94,6 +95,92 @@ describe('order business rules', () => {
           order_status.CANCELLED,
         ),
       ).not.toThrow();
+    });
+
+    it('allows a cancelled order to return to its previous fulfillment status', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.CANCELLED,
+            refund_status: order_refund_summary_status.NONE,
+            metadata: {
+              cancellation: {
+                previousStatus: order_status.PROCESSING,
+                cancelledAt: '2026-08-20T00:00:00.000Z',
+              },
+            },
+          },
+          order_status.PROCESSING,
+        ),
+      ).not.toThrow();
+    });
+
+    it('prevents a cancelled order from restoring to a different status', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.CANCELLED,
+            metadata: {
+              cancellation: {
+                previousStatus: order_status.CONFIRMED,
+                cancelledAt: '2026-08-20T00:00:00.000Z',
+              },
+            },
+          },
+          order_status.SHIPPING,
+        ),
+      ).toThrow('Cancelled orders can only return to their previous status');
+    });
+
+    it('allows a legacy cancelled order without metadata to reopen as confirmed', () => {
+      expect(() =>
+        assertCanUpdateOrderStatus(
+          {
+            status: order_status.CANCELLED,
+            refund_status: order_refund_summary_status.NONE,
+          },
+          order_status.CONFIRMED,
+        ),
+      ).not.toThrow();
+    });
+  });
+
+  describe('buildStatusUpdateData', () => {
+    it('stores the previous status when cancelling without replacing other metadata', () => {
+      expect(
+        buildStatusUpdateData(order_status.CANCELLED, order_status.PROCESSING, {
+          invoiceEmail: { status: 'SENT' },
+        }),
+      ).toEqual({
+        status: order_status.CANCELLED,
+        metadata: {
+          invoiceEmail: { status: 'SENT' },
+          cancellation: {
+            previousStatus: order_status.PROCESSING,
+            cancelledAt: expect.any(String),
+          },
+        },
+      });
+    });
+
+    it('records restoration while preserving the original cancellation status', () => {
+      expect(
+        buildStatusUpdateData(order_status.PROCESSING, order_status.CANCELLED, {
+          cancellation: {
+            previousStatus: order_status.PROCESSING,
+            cancelledAt: '2026-08-20T00:00:00.000Z',
+          },
+        }),
+      ).toEqual({
+        status: order_status.PROCESSING,
+        metadata: {
+          cancellation: {
+            previousStatus: order_status.PROCESSING,
+            cancelledAt: '2026-08-20T00:00:00.000Z',
+            restoredAt: expect.any(String),
+          },
+        },
+      });
     });
   });
 

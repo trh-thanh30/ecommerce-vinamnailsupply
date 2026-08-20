@@ -4,7 +4,17 @@ import { useDropdown } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { Ban, FileText, Loader2, Mail, MoreHorizontal, Printer, RotateCcw } from 'lucide-react';
+import {
+  Ban,
+  FileText,
+  Loader2,
+  Mail,
+  MoreHorizontal,
+  Printer,
+  RotateCcw,
+  Undo2,
+} from 'lucide-react';
+import type { OrderStatus } from '@repo/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { OrderInvoiceEmailConfirmContent } from './OrderInvoiceEmailConfirmContent';
@@ -18,6 +28,7 @@ interface OrderDetailActionsMenuProps {
   canRefund: boolean;
   createRefundHref: string;
   canCancelOrder: boolean;
+  cancellationRestoreStatus?: OrderStatus;
   isPrintingInvoice: boolean;
   isSendingConfirmationEmail: boolean;
   isSendingInvoiceEmail: boolean;
@@ -26,6 +37,7 @@ interface OrderDetailActionsMenuProps {
   onSendConfirmationEmail: () => Promise<void>;
   onSendInvoiceEmail: () => Promise<void>;
   onCancelOrder: () => Promise<void> | void;
+  onRestoreOrder: (status: OrderStatus) => Promise<void> | void;
 }
 
 export function OrderDetailActionsMenu({
@@ -37,6 +49,7 @@ export function OrderDetailActionsMenu({
   canRefund,
   createRefundHref,
   canCancelOrder,
+  cancellationRestoreStatus,
   isPrintingInvoice,
   isSendingConfirmationEmail,
   isSendingInvoiceEmail,
@@ -45,10 +58,12 @@ export function OrderDetailActionsMenu({
   onSendConfirmationEmail,
   onSendInvoiceEmail,
   onCancelOrder,
+  onRestoreOrder,
 }: OrderDetailActionsMenuProps) {
   const { isOpen, open, close } = useDropdown();
   const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const isBusy =
     isPrintingInvoice || isSendingConfirmationEmail || isSendingInvoiceEmail || isUpdatingStatus;
 
@@ -190,6 +205,26 @@ export function OrderDetailActionsMenu({
               </Button>
             </>
           ) : null}
+
+          {cancellationRestoreStatus ? (
+            <>
+              <div className="my-1 h-px bg-border" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-10 w-full justify-start px-3 text-sm text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                disabled={isBusy}
+                onClick={() => {
+                  close();
+                  setRestoreDialogOpen(true);
+                }}
+              >
+                <Undo2 className="mr-2 h-4 w-4" />
+                Undo cancellation
+              </Button>
+            </>
+          ) : null}
         </PopoverContent>
       </Popover>
 
@@ -223,6 +258,19 @@ export function OrderDetailActionsMenu({
         variant="destructive"
         onConfirm={onCancelOrder}
       />
+
+      {cancellationRestoreStatus ? (
+        <ConfirmDialog
+          open={restoreDialogOpen}
+          onOpenChange={setRestoreDialogOpen}
+          title="Undo order cancellation?"
+          description={`This will restore the order to ${cancellationRestoreStatus.toLowerCase()}. Payment and refund information will not be changed.`}
+          confirmText="Undo cancellation"
+          cancelText="Keep cancelled"
+          variant="default"
+          onConfirm={() => onRestoreOrder(cancellationRestoreStatus)}
+        />
+      ) : null}
     </>
   );
 }

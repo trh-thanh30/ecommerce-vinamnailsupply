@@ -81,6 +81,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             canRefund={state.canRefund}
             createRefundHref={state.createRefundHref}
             canCancelOrder={state.canCancelOrder}
+            cancellationRestoreStatus={state.cancellationRestoreStatus}
             isPrintingInvoice={actions.isPrintingInvoice}
             isSendingConfirmationEmail={actions.isSendingConfirmationEmail}
             isSendingInvoiceEmail={actions.isSendingInvoiceEmail}
@@ -89,6 +90,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             onSendConfirmationEmail={actions.handleSendConfirmationEmail}
             onSendInvoiceEmail={actions.handleSendInvoiceEmail}
             onCancelOrder={() => actions.handleStatusChange('CANCELLED')}
+            onRestoreOrder={actions.handleStatusChange}
           />
         }
       />
