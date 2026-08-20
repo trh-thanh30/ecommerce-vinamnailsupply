@@ -7,6 +7,7 @@ import {
 } from 'module/email/email-job.types';
 import { AuthRecoveryProcessorService } from './auth-recovery.processor.service';
 import { WorkerEmailService } from './worker.service';
+import { InvoiceEmailDeliveryTrackerService } from './invoice-email-delivery-tracker.service';
 import { maskEmail, redactEmails } from 'common/helpers/email-security.util';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class EmailProcessor extends WorkerHost {
   constructor(
     private readonly emailService: WorkerEmailService,
     private readonly authRecoveryProcessor: AuthRecoveryProcessorService,
+    private readonly invoiceEmailDeliveryTracker: InvoiceEmailDeliveryTrackerService,
   ) {
     super();
   }
@@ -77,6 +79,10 @@ export class EmailProcessor extends WorkerHost {
         }
       }
 
+      if (data.deliveryTracking?.type === 'order-invoice') {
+        await this.invoiceEmailDeliveryTracker.markSent(data.deliveryTracking);
+      }
+
       // mark job as completed
       await job.updateProgress(100);
 
@@ -93,8 +99,15 @@ export class EmailProcessor extends WorkerHost {
   }
 
   @OnWorkerEvent('failed')
-  onFailed(job: Job<EmailQueueJobData>, err: Error) {
+  async onFailed(job: Job<EmailQueueJobData>, err: Error) {
     this.logger.error(`Email job ${job.id} failed: ${redactEmails(err)}`);
+
+    const tracking =
+      job.data.kind === 'auth-recovery' ? undefined : job.data.deliveryTracking;
+    const maxAttempts = job.opts.attempts ?? 1;
+    if (tracking?.type === 'order-invoice' && job.attemptsMade >= maxAttempts) {
+      await this.invoiceEmailDeliveryTracker.markFailed(tracking);
+    }
   }
 
   @OnWorkerEvent('active')

@@ -213,9 +213,14 @@ export interface Order {
 }
 
 export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
+export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED';
 
 export interface InvoiceEmailMetadata {
+  status?: InvoiceEmailDeliveryStatus;
+  trackingId?: string;
   lastQueuedAt: string;
+  lastSentAt?: string;
+  lastFailedAt?: string;
   invoiceNumber: string;
   lastQueuedBy: {
     userId: string;

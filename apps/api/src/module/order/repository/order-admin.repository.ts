@@ -434,6 +434,30 @@ export class OrderAdminRepository {
     return updatedOrder;
   }
 
+  async updateInvoiceEmailDeliveryMetadata(
+    orderId: string,
+    trackingId: string,
+    invoiceNumber: string,
+    patch: Prisma.InputJsonObject,
+  ) {
+    const metadataPatch = JSON.stringify(patch);
+
+    return this.prisma.$executeRaw(Prisma.sql`
+      UPDATE "order"
+      SET
+        "metadata" = jsonb_set(
+          COALESCE("metadata", '{}'::jsonb),
+          '{invoiceEmail}',
+          COALESCE("metadata"->'invoiceEmail', '{}'::jsonb) || CAST(${metadataPatch} AS jsonb),
+          true
+        ),
+        "updated_at" = NOW()
+      WHERE "id" = ${orderId}::uuid
+        AND "metadata"->'invoiceEmail'->>'trackingId' = ${trackingId}
+        AND "metadata"->'invoiceEmail'->>'invoiceNumber' = ${invoiceNumber}
+    `);
+  }
+
   private orderDetailsInclude() {
     return {
       items: true,

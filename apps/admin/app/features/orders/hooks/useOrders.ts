@@ -46,6 +46,8 @@ export const useOrderDetail = (order_code: string) => {
     queryKey: orderKeys.detail(order_code),
     queryFn: () => orderApi.getByOrderCode(order_code),
     enabled: !!order_code,
+    refetchInterval: (query) =>
+      query.state.data?.metadata?.invoiceEmail?.status === 'QUEUED' ? 3000 : false,
   });
 };
 

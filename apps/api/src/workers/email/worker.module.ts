@@ -20,6 +20,7 @@ import {
 import { EmailProcessor } from './worker.processor';
 import { WorkerEmailService } from './worker.service';
 import { AuthRecoveryProcessorService } from './auth-recovery.processor.service';
+import { InvoiceEmailDeliveryTrackerService } from './invoice-email-delivery-tracker.service';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { AuthRecoveryProcessorService } from './auth-recovery.processor.service'
     EmailProcessor,
     WorkerEmailService,
     AuthRecoveryProcessorService,
+    InvoiceEmailDeliveryTrackerService,
     VerificationSessionService,
   ],
 })

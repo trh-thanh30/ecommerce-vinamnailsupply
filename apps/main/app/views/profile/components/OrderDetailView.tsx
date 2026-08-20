@@ -13,9 +13,12 @@ import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
 import {
   getVatLabel,
+  isInvoiceEmailSentForNumber,
+  isInvoiceIssued,
   OrderItem,
   resolveInvoiceNumber,
   resolveOrderDisplayNumber,
+  usePrintInvoice,
   type CanReviewResponse,
 } from '@repo/shared';
 import { useQueries } from '@tanstack/react-query';
@@ -30,6 +33,7 @@ import {
   MessageSquarePlus,
   Package,
   Phone,
+  Printer,
   RefreshCw,
   RotateCcw,
   User,
@@ -51,6 +55,7 @@ export function OrderDetailView({
 }: OrderDetailViewProps) {
   const router = useRouter();
   const { data: order, isLoading } = useOrderByCode(orderCode);
+  const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const latestPayment = order ? getLatestPayment(order) : undefined;
   const shippingEmail = order?.email || order?.customer?.user?.email || order?.user?.email;
   const refunds = order?.refunds ?? [];
@@ -99,6 +104,17 @@ export function OrderDetailView({
   const vatAmount = Number(order?.vat_amount ?? 0);
   const showVat = Boolean(order?.vat_enabled) && vatAmount > 0;
   const vatLabel = getVatLabel({ vat_label: order?.vat_label });
+  const canPrintInvoice = Boolean(
+    order &&
+    isInvoiceIssued(order) &&
+    isInvoiceEmailSentForNumber(order.metadata?.invoiceEmail, order.invoice_number),
+  );
+  const handlePrintInvoice = async () => {
+    if (!order || !canPrintInvoice) return;
+
+    await printInvoice({ orderCode: order.order_code, scope: 'customer' });
+  };
+
   return (
     <div className="min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 ">
       <Link
@@ -132,6 +148,21 @@ export function OrderDetailView({
                 )}
               </div>
             </div>
+            {canPrintInvoice ? (
+              <button
+                type="button"
+                disabled={isPrintingInvoice}
+                onClick={handlePrintInvoice}
+                className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-medium uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              >
+                {isPrintingInvoice ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Printer size={14} />
+                )}
+                {isPrintingInvoice ? 'Preparing Invoice...' : 'Print Invoice'}
+              </button>
+            ) : null}
           </div>
         </div>
 

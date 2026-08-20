@@ -12,7 +12,11 @@ import type { ActivityTone, OrderActivity } from './types';
 
 const emailSchema = z.string().email();
 const invoiceEmailMetadataSchema = z.object({
+  status: z.enum(['QUEUED', 'SENT', 'FAILED']).optional().default('QUEUED'),
+  trackingId: z.string().trim().min(1).optional(),
   lastQueuedAt: z.string().datetime({ offset: true }),
+  lastSentAt: z.string().datetime({ offset: true }).optional(),
+  lastFailedAt: z.string().datetime({ offset: true }).optional(),
   invoiceNumber: z.string().trim().min(1),
   lastQueuedBy: z.object({
     userId: z.string().trim().min(1),
@@ -227,12 +231,30 @@ export function buildOrderActivities({
 
   const invoiceEmail = getInvoiceEmailMetadata(order);
   if (invoiceEmail) {
+    const activityByStatus = {
+      QUEUED: {
+        title: 'Invoice email queued',
+        description: `${invoiceEmail.lastQueuedBy.displayName} queued invoice ${invoiceEmail.invoiceNumber} for ${invoiceEmail.recipient}.`,
+        timestamp: invoiceEmail.lastQueuedAt,
+        tone: 'default' as const,
+      },
+      SENT: {
+        title: 'Invoice email sent',
+        description: `${invoiceEmail.lastQueuedBy.displayName} sent invoice ${invoiceEmail.invoiceNumber} to ${invoiceEmail.recipient}.`,
+        timestamp: invoiceEmail.lastSentAt || invoiceEmail.lastQueuedAt,
+        tone: 'success' as const,
+      },
+      FAILED: {
+        title: 'Invoice email failed',
+        description: `Invoice ${invoiceEmail.invoiceNumber} could not be sent to ${invoiceEmail.recipient}.`,
+        timestamp: invoiceEmail.lastFailedAt || invoiceEmail.lastQueuedAt,
+        tone: 'danger' as const,
+      },
+    }[invoiceEmail.status];
+
     activities.push({
       key: 'invoice-email-latest',
-      title: 'Invoice email queued',
-      description: `${invoiceEmail.lastQueuedBy.displayName} queued invoice ${invoiceEmail.invoiceNumber} for ${invoiceEmail.recipient}.`,
-      timestamp: invoiceEmail.lastQueuedAt,
-      tone: 'success',
+      ...activityByStatus,
     });
   }
 

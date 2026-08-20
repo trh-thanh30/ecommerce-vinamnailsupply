@@ -38,30 +38,15 @@ export class SendOrderInvoiceEmailUseCase {
     }
 
     const queuedAt = new Date();
+    const trackingId = randomUUID();
     const invoiceDownloadUrl = this.orderInvoiceService.buildDownloadUrl(
       order.id,
       order.order_code,
     );
 
-    await this.emailService.sendJob({
-      to: recipient,
-      template: 'order-invoice',
-      context: {
-        subject: `Invoice ${invoiceNumber} for order ${order.order_code}`,
-        orderCode: order.order_code,
-        invoiceNumber,
-        invoiceIssuedAt: (order.invoice_issued_at ?? queuedAt).toLocaleString(
-          'en-GB',
-          { dateStyle: 'medium', timeStyle: 'short' },
-        ),
-        receiverName: order.receiver_name || 'Customer',
-        totalAmount: Number(order.total_amount).toFixed(2),
-        invoiceDownloadUrl,
-      },
-      idempotencyKey: `order-invoice:${order.id}:${randomUUID()}`,
-    });
-
     const invoiceEmailMetadata = {
+      status: 'QUEUED',
+      trackingId,
       lastQueuedAt: queuedAt.toISOString(),
       invoiceNumber,
       lastQueuedBy: {
@@ -76,6 +61,56 @@ export class SendOrderInvoiceEmailUseCase {
         order.id,
         invoiceEmailMetadata,
       );
+
+    try {
+      await this.emailService.sendJob({
+        to: recipient,
+        template: 'order-invoice',
+        context: {
+          subject: `Invoice ${invoiceNumber} for order ${order.order_code}`,
+          orderCode: order.order_code,
+          invoiceNumber,
+          invoiceIssuedAt: (order.invoice_issued_at ?? queuedAt).toLocaleString(
+            'en-GB',
+            { dateStyle: 'medium', timeStyle: 'short' },
+          ),
+          receiverName: order.receiver_name || 'Customer',
+          totalAmount: Number(order.total_amount).toFixed(2),
+          invoiceDownloadUrl,
+        },
+        idempotencyKey: `order-invoice:${order.id}:${trackingId}`,
+        deliveryTracking: {
+          type: 'order-invoice',
+          orderId: order.id,
+          invoiceNumber,
+          trackingId,
+        },
+      });
+    } catch (error) {
+      try {
+        await this.orderAdminRepository.updateInvoiceEmailDeliveryMetadata(
+          order.id,
+          trackingId,
+          invoiceNumber,
+          {
+            status: 'FAILED',
+            lastFailedAt: new Date().toISOString(),
+          },
+        );
+      } catch (trackingError) {
+        this.logger.error({
+          event: 'invoice.email_queue_failure_tracking_failed',
+          orderId: order.id,
+          invoiceNumber,
+          actorId: actor.id,
+          reason:
+            trackingError instanceof Error
+              ? trackingError.name
+              : 'UnknownError',
+        });
+      }
+      throw error;
+    }
 
     this.logger.log({
       event: 'invoice.email_queued_manually',

@@ -26,6 +26,15 @@ export function isInvoiceEmailQueuedForNumber(
   );
 }
 
+export function isInvoiceEmailSentForNumber(
+  invoiceEmail: { invoiceNumber?: string | null; status?: string | null } | null | undefined,
+  invoiceNumber: string | null | undefined,
+) {
+  return (
+    invoiceEmail?.status === 'SENT' && isInvoiceEmailQueuedForNumber(invoiceEmail, invoiceNumber)
+  );
+}
+
 export function sanitizeInvoiceFilenameSegment(invoiceNumber: string) {
   const sanitized = invoiceNumber
     .trim()
