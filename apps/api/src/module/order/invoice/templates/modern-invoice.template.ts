@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  calculateInvoiceNetAmount,
   formatInvoiceDocumentDate,
   resolveInvoiceNumber,
 } from '@repo/shared/core';
@@ -35,6 +36,10 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
     });
     const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const netAmount = calculateInvoiceNetAmount(
+      order.total_amount,
+      vatLine?.amount,
+    );
 
     const lines: string[] = [
       `${setting.invoice_title} ${resolveInvoiceNumber(order.invoice_number)}`,
@@ -85,6 +90,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
         `${`${vatLine.label}:`.padStart(42)} ${formatMoney(vatLine.amount).padStart(12)}`,
       );
     }
+    lines.push(`${'NET:'.padStart(42)} ${formatMoney(netAmount).padStart(12)}`);
     lines.push(
       `${`${setting.grand_total_label}:`.padStart(42)} ${formatMoney(order.total_amount).padStart(12)}`,
     );
@@ -117,6 +123,10 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
     });
     const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const netAmount = calculateInvoiceNetAmount(
+      order.total_amount,
+      vatLine?.amount,
+    );
     const { primary, secondary, accent } = resolveTemplateColors(
       setting,
       this.key,
@@ -228,6 +238,9 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
               gap: 18px;
               padding: 7px 0;
             }
+            .net {
+              font-size: 11px;
+            }
             .grand {
               margin-top: 8px;
               padding-top: 13px;
@@ -312,6 +325,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
                     ? `<div class="total-row"><span>${escapeHtml(vatLine.label)}</span><span>${formatMoney(vatLine.amount)}</span></div>`
                     : ''
                 }
+                <div class="total-row net"><span>NET</span><span>${formatMoney(netAmount)}</span></div>
                 <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}</span><span>${formatMoney(order.total_amount)}</span></div>
                 ${hidePaymentBlock ? '' : renderPaymentBreakdownHtml(paymentSummary, setting.payment_label)}
               </div>
