@@ -22,7 +22,14 @@ const order = {
   seller_name: null,
   seller_phone: null,
   items: [],
-  payments: [],
+  payments: [
+    {
+      payment_method: 'CARD',
+      status: 'PAID',
+      amount: 10,
+      group_ref: null,
+    },
+  ],
   subtotal: 0,
   discount_amount: 0,
   shipping_fee: 0,
@@ -60,5 +67,15 @@ describe('invoice document date', () => {
     expect(lines).toContain('Date: 11/08/2026');
     expect(lines).not.toContain('Date: 20/08/2026');
     expect(lines).not.toContain('Date: 22/08/2026');
+  });
+
+  it.each([
+    new DefaultInvoiceTemplate(),
+    new ModernInvoiceTemplate(),
+    new ReceiptInvoiceTemplate(),
+  ])('$key template omits payment status', (template) => {
+    const lines = template.renderTextLines({ order, setting } as never);
+
+    expect(lines).not.toContainEqual(expect.stringContaining('Status:'));
   });
 });

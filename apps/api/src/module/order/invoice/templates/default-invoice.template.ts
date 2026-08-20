@@ -101,14 +101,6 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
       );
     }
 
-    if (
-      !hidePaymentBlock &&
-      setting.show_payment_status &&
-      paymentSummary.allocations.length
-    ) {
-      lines.push(`${`Status:`.padStart(42)} ${paymentSummary.status}`);
-    }
-
     lines.push('');
     lines.push(`${setting.sold_by_label}: ${setting.seller_name}`);
     if (!hidePaymentBlock && setting.payment_note) {
@@ -213,16 +205,11 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
                 ${address ? `<div class="muted">Address: ${escapeHtml(address)}</div>` : ''}
               </div>
               ${
-                hidePaymentBlock
+                hidePaymentBlock || !setting.payment_note
                   ? ''
                   : `<div>
                       <div class="label">${escapeHtml(setting.payment_label)}</div>
-                      ${
-                        setting.show_payment_status
-                          ? `<div class="value">${escapeHtml(paymentSummary.status)}</div>`
-                          : ''
-                      }
-                      ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
+                      <div class="muted">${escapeHtml(setting.payment_note)}</div>
                     </div>`
               }
             </div>

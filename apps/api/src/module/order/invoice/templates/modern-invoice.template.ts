@@ -99,14 +99,6 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
       );
     }
 
-    if (
-      !hidePaymentBlock &&
-      setting.show_payment_status &&
-      paymentSummary.allocations.length
-    ) {
-      lines.push(`${`Status:`.padStart(42)} ${paymentSummary.status}`);
-    }
-
     lines.push('');
     lines.push(`${setting.sold_by_label}: ${setting.seller_name}`);
     if (!hidePaymentBlock && setting.payment_note) {
@@ -284,16 +276,11 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
                 </div>
               </div>
               ${
-                hidePaymentBlock
+                hidePaymentBlock || !setting.payment_note
                   ? ''
                   : `<div class="info-card">
                       <div class="label">${escapeHtml(setting.payment_label)}</div>
-                      ${
-                        setting.show_payment_status
-                          ? `<div class="value"><strong>${escapeHtml(paymentSummary.status)}</strong></div>`
-                          : ''
-                      }
-                      ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
+                      <div class="muted">${escapeHtml(setting.payment_note)}</div>
                     </div>`
               }
             </section>

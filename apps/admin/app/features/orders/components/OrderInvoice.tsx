@@ -104,12 +104,6 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
                   {payment?.payment_method ? String(payment.payment_method).toLowerCase() : 'N/A'}
                 </span>
               </p>
-              <p className="flex justify-between text-sm">
-                <span className="text-gray-500">Payment status</span>
-                <span className="font-semibold capitalize">
-                  {payment?.status ? String(payment.status).toLowerCase() : 'N/A'}
-                </span>
-              </p>
             </div>
           </div>
         </div>
