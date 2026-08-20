@@ -16,6 +16,19 @@ describe('OrderNotificationService invoice lifecycle', () => {
     expect(template).not.toContain('Download invoice PDF');
   });
 
+  it('does not render an invoice download action in the payment-link template', () => {
+    const template = readFileSync(
+      join(
+        process.cwd(),
+        'src/module/email/templates/order-payment-link.mjml.hbs',
+      ),
+      'utf8',
+    );
+
+    expect(template).not.toContain('invoiceDownloadUrl');
+    expect(template).not.toContain('Download invoice PDF');
+  });
+
   it('keeps an issued invoice out of the automatic order confirmation', async () => {
     const order = {
       id: 'order-id',
