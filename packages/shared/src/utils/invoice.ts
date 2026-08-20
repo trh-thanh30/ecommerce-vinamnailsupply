@@ -1,6 +1,18 @@
+import { STORE_TIME_ZONE } from './date';
+
 export const DEFAULT_SELLER_NAME = 'Admin';
 export const DEFAULT_SELLER_PHONE = '+44 73 8370 8370';
 export const UNISSUED_INVOICE_LABEL = 'Not issued';
+
+export function formatInvoiceDocumentDate(
+  order: { created_at: Date | string | number },
+  options: Intl.DateTimeFormatOptions = {},
+) {
+  return new Date(order.created_at).toLocaleDateString('en-GB', {
+    ...options,
+    timeZone: STORE_TIME_ZONE,
+  });
+}
 
 export function resolveInvoiceNumber(invoiceNumber: string | null | undefined) {
   return invoiceNumber?.trim() || UNISSUED_INVOICE_LABEL;

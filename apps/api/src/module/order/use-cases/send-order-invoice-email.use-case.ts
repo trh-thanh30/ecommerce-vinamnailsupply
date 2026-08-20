@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { type User } from '@prisma/client';
+import { formatInvoiceDocumentDate } from '@repo/shared/core';
 import { EmailService } from 'app/module/email/email.service';
 import {
   BadRequestError,
@@ -81,10 +82,9 @@ export class SendOrderInvoiceEmailUseCase {
           subject: `Invoice ${invoiceNumber} for order ${order.order_code}`,
           orderCode: order.order_code,
           invoiceNumber,
-          invoiceIssuedAt: (order.invoice_issued_at ?? queuedAt).toLocaleString(
-            'en-GB',
-            { dateStyle: 'medium', timeStyle: 'short' },
-          ),
+          invoiceDate: formatInvoiceDocumentDate(order, {
+            dateStyle: 'medium',
+          }),
           receiverName: order.receiver_name || 'Customer',
           totalAmount: Number(order.total_amount).toFixed(2),
           invoiceDownloadUrl,

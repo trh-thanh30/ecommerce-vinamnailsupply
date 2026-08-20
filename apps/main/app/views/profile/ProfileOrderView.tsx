@@ -14,6 +14,7 @@ import { useInfiniteOrders } from '@/app/hooks/useOrders';
 import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
 import {
+  formatDate,
   OrderItem,
   resolveOrderDisplayNumber,
   type CanReviewResponse,
@@ -23,7 +24,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/dialo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useQueries } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { ChevronRight, Loader2, Package, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useMemo, useState } from 'react';
@@ -235,7 +235,7 @@ export default function ProfileOrderView() {
                             </div>
 
                             <div className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate ">
-                              {format(new Date(order.created_at), 'MMM dd, yyyy')}
+                              {formatDate(order.created_at)}
                             </div>
                           </div>
                         </div>
@@ -417,7 +417,7 @@ export default function ProfileOrderView() {
                         </div>
                       </TableCell>
                       <TableCell className="text-zinc-500 text-sm">
-                        {format(new Date(order.created_at), 'MMM dd, yyyy')}
+                        {formatDate(order.created_at)}
                       </TableCell>
                       <TableCell>
                         <span
