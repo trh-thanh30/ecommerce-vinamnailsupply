@@ -150,6 +150,7 @@ export interface Order {
   invoice_number: string | null;
   invoice_issued_at?: Date | string | null;
   invoice_status?: InvoiceStatus;
+  metadata?: OrderMetadata | null;
   seller_name?: string | null;
   seller_phone?: string | null;
   user_id?: string | null;
@@ -208,6 +209,21 @@ export interface Order {
 }
 
 export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
+
+export interface InvoiceEmailMetadata {
+  lastQueuedAt: string;
+  invoiceNumber: string;
+  lastQueuedBy: {
+    userId: string;
+    displayName: string;
+  };
+  recipient: string;
+}
+
+export interface OrderMetadata {
+  invoiceEmail?: InvoiceEmailMetadata;
+  [key: string]: unknown;
+}
 
 export interface InvoiceNumberChange {
   id: string;

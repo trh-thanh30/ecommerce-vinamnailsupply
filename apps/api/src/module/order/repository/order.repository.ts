@@ -594,6 +594,23 @@ export class OrderRepository {
     });
   }
 
+  findForInvoiceEmail(orderCode: string) {
+    return this.prisma.order.findUnique({
+      where: { order_code: orderCode },
+      include: {
+        address: { select: { email: true } },
+        customer: { select: { email: true } },
+      },
+    });
+  }
+
+  updateMetadata(orderId: string, metadata: Prisma.InputJsonObject) {
+    return this.prisma.order.update({
+      where: { id: orderId },
+      data: { metadata },
+    });
+  }
+
   findRefundForNotification(refundId: string) {
     return this.prisma.orderRefund.findUnique({
       where: { id: refundId },

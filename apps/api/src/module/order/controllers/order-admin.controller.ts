@@ -213,6 +213,15 @@ export class OrderAdminController {
     return this.orderAdminService.sendConfirmationEmailByCode(orderCode);
   }
 
+  @Post(':order_code/send-invoice-email')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  sendInvoiceEmail(
+    @Param('order_code') orderCode: string,
+    @User() user: UserEntity,
+  ) {
+    return this.orderAdminService.sendInvoiceEmailByCode(orderCode, user);
+  }
+
   private sendPdf(
     res: Response,
     document: { filename: string; buffer: Buffer },
