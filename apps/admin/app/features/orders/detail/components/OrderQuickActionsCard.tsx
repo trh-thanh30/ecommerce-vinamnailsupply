@@ -1,9 +1,10 @@
 import { Button } from '@repo/ui/button';
 import { Card, CardContent } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { CheckCircle2, Mail, RotateCcw, Truck } from 'lucide-react';
+import { CheckCircle2, FileText, Loader2, Mail, RotateCcw, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { OrderFulfillmentConfirmContent } from './OrderFulfillmentConfirmContent';
+import { OrderInvoiceEmailConfirmContent } from './OrderInvoiceEmailConfirmContent';
 
 export function OrderQuickActionsCard({
   readinessIssues,
@@ -11,10 +12,16 @@ export function OrderQuickActionsCard({
   readinessWarnings,
   isUpdatingStatus,
   isSendingConfirmationEmail,
+  isSendingInvoiceEmail,
+  invoiceNumber,
+  invoiceRecipientEmail,
+  invoiceEmailBlockedReason,
+  hasQueuedInvoiceEmail,
   canRefund,
   createRefundHref,
   onMarkAsShipping,
   onSendConfirmationEmail,
+  onSendInvoiceEmail,
   isPickup,
 }: {
   readinessIssues: string[];
@@ -22,10 +29,16 @@ export function OrderQuickActionsCard({
   readinessWarnings: string[];
   isUpdatingStatus: boolean;
   isSendingConfirmationEmail: boolean;
+  isSendingInvoiceEmail: boolean;
+  invoiceNumber: string | null;
+  invoiceRecipientEmail?: string;
+  invoiceEmailBlockedReason?: string;
+  hasQueuedInvoiceEmail: boolean;
   canRefund: boolean;
   createRefundHref: string;
   onMarkAsShipping: () => void;
   onSendConfirmationEmail: () => void;
+  onSendInvoiceEmail: () => void;
   isPickup: boolean;
 }) {
   return (
@@ -93,6 +106,45 @@ export function OrderQuickActionsCard({
               </Button>
             }
           />
+          <ConfirmDialog
+            contentClassName="max-w-xl md:max-w-2xl"
+            title={hasQueuedInvoiceEmail ? 'Resend invoice?' : 'Send invoice?'}
+            description={
+              <OrderInvoiceEmailConfirmContent
+                invoiceNumber={invoiceNumber || 'Not issued'}
+                recipientEmail={invoiceRecipientEmail || 'No recipient email'}
+                isResend={hasQueuedInvoiceEmail}
+              />
+            }
+            confirmText={hasQueuedInvoiceEmail ? 'Resend Invoice' : 'Send Invoice'}
+            cancelText="Cancel"
+            variant="default"
+            onConfirm={onSendInvoiceEmail}
+            trigger={
+              <Button
+                variant="outline"
+                className="h-10 w-full border-sky-200 bg-sky-50 text-xs font-semibold uppercase text-sky-800 hover:bg-sky-100 hover:text-sky-900"
+                disabled={Boolean(invoiceEmailBlockedReason) || isSendingInvoiceEmail}
+                title={invoiceEmailBlockedReason}
+              >
+                {isSendingInvoiceEmail ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="mr-2 h-4 w-4" />
+                )}
+                {isSendingInvoiceEmail
+                  ? 'Sending...'
+                  : hasQueuedInvoiceEmail
+                    ? 'Resend Invoice'
+                    : 'Send Invoice'}
+              </Button>
+            }
+          />
+          {invoiceEmailBlockedReason ? (
+            <p className="px-1 text-[11px] font-medium leading-relaxed text-amber-700">
+              {invoiceEmailBlockedReason}
+            </p>
+          ) : null}
           <Button
             variant="outline"
             className="h-10 w-full bg-gray-50 text-xs font-semibold uppercase text-gray-900"

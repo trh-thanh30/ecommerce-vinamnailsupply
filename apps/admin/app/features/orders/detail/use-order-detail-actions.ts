@@ -2,11 +2,13 @@
 
 import {
   useSendOrderConfirmationEmail,
+  useSendOrderInvoiceEmail,
   useCreateAdminOrderPaymentLink,
   useUpdateOrderPayment,
   useUpdateOrderStatus,
 } from '@/app/features/orders/hooks/useOrders';
 import {
+  ApiError,
   usePrintInvoice,
   useToast,
   type Order,
@@ -30,6 +32,7 @@ export function useOrderDetailActions({
   const updatePayment = useUpdateOrderPayment();
   const createPaymentLink = useCreateAdminOrderPaymentLink();
   const sendConfirmationEmail = useSendOrderConfirmationEmail();
+  const sendInvoiceEmail = useSendOrderInvoiceEmail();
   const { success: toastSuccess, error: toastError } = useToast();
   const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
 
@@ -90,6 +93,15 @@ export function useOrderDetailActions({
     }
   };
 
+  const handleSendInvoiceEmail = async () => {
+    try {
+      await sendInvoiceEmail.mutateAsync(orderCode);
+      toastSuccess('Invoice email queued successfully');
+    } catch (error) {
+      toastError(error instanceof ApiError ? error.message : 'Failed to send invoice email');
+    }
+  };
+
   const handleCreatePaymentLink = async () => {
     try {
       const paymentLink = await createPaymentLink.mutateAsync(orderCode);
@@ -126,6 +138,7 @@ export function useOrderDetailActions({
     isUpdatingPayment: updatePayment.isPending,
     isCreatingPaymentLink: createPaymentLink.isPending,
     isSendingConfirmationEmail: sendConfirmationEmail.isPending,
+    isSendingInvoiceEmail: sendInvoiceEmail.isPending,
     handlePrintInvoice,
     handleStatusChange,
     handlePaymentStatusChange,
@@ -133,5 +146,6 @@ export function useOrderDetailActions({
     handleCopyPaymentLink,
     handleMarkAsShipping,
     handleSendConfirmationEmail,
+    handleSendInvoiceEmail,
   };
 }

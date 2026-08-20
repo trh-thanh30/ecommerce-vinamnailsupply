@@ -7,8 +7,10 @@ import {
   buildOrderActivities,
   canMoveOrderToShipping,
   canRefundOrder,
+  getInvoiceEmailMetadata,
   getOrderReadiness,
   isPaymentReadyForShipping,
+  resolveInvoiceRecipientEmail,
 } from './utils';
 
 export function useOrderDetailState(orderCode: string) {
@@ -24,6 +26,9 @@ export function useOrderDetailState(orderCode: string) {
       paymentSummary: summarizePayments([], 0),
       isLoading,
       customerEmail: undefined,
+      invoiceRecipientEmail: undefined,
+      invoiceEmailBlockedReason: 'Invoice has not been issued for this order.',
+      hasQueuedInvoiceEmail: false,
       vatAmount: 0,
       showVat: false,
       vatLabel: 'VAT',
@@ -46,6 +51,13 @@ export function useOrderDetailState(orderCode: string) {
   }
 
   const customerEmail = order.customer?.user?.email || order.user?.email;
+  const invoiceRecipientEmail = resolveInvoiceRecipientEmail(order);
+  const invoiceEmailBlockedReason = !order.invoice_number?.trim()
+    ? 'Issue an Invoice Number before sending the invoice.'
+    : !invoiceRecipientEmail
+      ? 'Add a valid customer email before sending the invoice.'
+      : undefined;
+  const hasQueuedInvoiceEmail = Boolean(getInvoiceEmailMetadata(order));
   const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
   const vatAmount = Number(order.vat_amount ?? 0);
   const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
@@ -84,6 +96,9 @@ export function useOrderDetailState(orderCode: string) {
     paymentSummary,
     isLoading,
     customerEmail,
+    invoiceRecipientEmail,
+    invoiceEmailBlockedReason,
+    hasQueuedInvoiceEmail,
     vatAmount,
     showVat,
     vatLabel,

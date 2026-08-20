@@ -247,6 +247,27 @@ export const useSendOrderConfirmationEmail = () => {
   });
 };
 
+export const useSendOrderInvoiceEmail = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (order_code: string) => orderApi.sendInvoiceEmail(order_code),
+    onSuccess: (result) => {
+      queryClient.setQueryData<Order | undefined>(orderKeys.detail(result.order_code), (order) =>
+        order
+          ? {
+              ...order,
+              invoice_number: result.invoice_number,
+              metadata: result.metadata,
+            }
+          : order,
+      );
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(result.order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+    },
+  });
+};
+
 export const useOrderRefunds = (order_code: string) => {
   return useQuery({
     queryKey: orderKeys.refunds(order_code),

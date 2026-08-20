@@ -1,7 +1,34 @@
 import { getPaymentMethodLabel } from '@/app/features/orders/components/PaymentMeta';
 import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
 import type { Order, OrderRefund, Payment, PaymentSummary } from '@repo/shared';
+import { z } from 'zod';
 import type { ActivityTone, OrderActivity } from './types';
+
+const emailSchema = z.string().email();
+const invoiceEmailMetadataSchema = z.object({
+  lastQueuedAt: z.string().datetime({ offset: true }),
+  invoiceNumber: z.string().trim().min(1),
+  lastQueuedBy: z.object({
+    userId: z.string().trim().min(1),
+    displayName: z.string().trim().min(1),
+  }),
+  recipient: emailSchema,
+});
+
+export function resolveInvoiceRecipientEmail(order: Pick<Order, 'email' | 'customer' | 'address'>) {
+  const candidate =
+    order.email?.trim() ||
+    order.customer?.email?.trim() ||
+    order.address?.email?.trim() ||
+    undefined;
+
+  return emailSchema.safeParse(candidate).success ? candidate : undefined;
+}
+
+export function getInvoiceEmailMetadata(order: Pick<Order, 'metadata'>) {
+  const parsed = invoiceEmailMetadataSchema.safeParse(order.metadata?.invoiceEmail);
+  return parsed.success ? parsed.data : undefined;
+}
 
 export function isPaymentReadyForShipping(paymentSummary: PaymentSummary) {
   return (
@@ -187,6 +214,17 @@ export function buildOrderActivities({
       tone: 'warning',
     });
   });
+
+  const invoiceEmail = getInvoiceEmailMetadata(order);
+  if (invoiceEmail) {
+    activities.push({
+      key: 'invoice-email-latest',
+      title: 'Invoice email queued',
+      description: `${invoiceEmail.lastQueuedBy.displayName} queued invoice ${invoiceEmail.invoiceNumber} to ${invoiceEmail.recipient}.`,
+      timestamp: invoiceEmail.lastQueuedAt,
+      tone: 'success',
+    });
+  }
 
   refunds.forEach((refund) => {
     activities.push({

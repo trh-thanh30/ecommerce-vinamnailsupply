@@ -694,6 +694,11 @@ export class OrderRepository {
           items: true,
         },
       },
+      address: {
+        select: {
+          email: true,
+        },
+      },
       customer: {
         include: {
           user: {

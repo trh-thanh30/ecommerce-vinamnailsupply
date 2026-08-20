@@ -195,11 +195,15 @@ export interface Order {
   } | null;
   customer?: {
     id: string;
-    user: {
+    email?: string | null;
+    user?: {
       id: string;
       email: string;
       full_name?: string | null;
-    };
+    } | null;
+  } | null;
+  address?: {
+    email?: string | null;
   } | null;
   created_by?: {
     id: string;

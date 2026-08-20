@@ -136,11 +136,17 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             readinessWarnings={state.overrideReadinessIssues}
             isUpdatingStatus={actions.isUpdatingStatus}
             isSendingConfirmationEmail={actions.isSendingConfirmationEmail}
+            isSendingInvoiceEmail={actions.isSendingInvoiceEmail}
+            invoiceNumber={order.invoice_number}
+            invoiceRecipientEmail={state.invoiceRecipientEmail}
+            invoiceEmailBlockedReason={state.invoiceEmailBlockedReason}
+            hasQueuedInvoiceEmail={state.hasQueuedInvoiceEmail}
             canRefund={state.canRefund}
             createRefundHref={state.createRefundHref}
             onMarkAsShipping={actions.handleMarkAsShipping}
             isPickup={isPickup}
             onSendConfirmationEmail={actions.handleSendConfirmationEmail}
+            onSendInvoiceEmail={actions.handleSendInvoiceEmail}
           />
         </div>
       </div>
