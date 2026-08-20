@@ -4,7 +4,6 @@ import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBa
 import { PaymentStatusBadge } from '@/app/features/orders/components/PaymentMeta';
 import {
   formatDate,
-  isInvoiceIssued,
   resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   type Order,
@@ -13,8 +12,9 @@ import {
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { ArrowLeft, Calendar, CheckCircle2, Loader2, Printer, Truck } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle2, Loader2, Truck } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { OrderStatusAction } from '../types';
 import { OrderFulfillmentConfirmContent } from './OrderFulfillmentConfirmContent';
 
@@ -23,27 +23,22 @@ export function OrderDetailHeader({
   nextStatusAction,
   canRunNextStatusAction,
   readinessWarnings,
-  canCancelOrder,
   paymentSummary,
-  isPrintingInvoice,
   isUpdatingStatus,
-  onPrintInvoice,
   onStatusChange,
+  actionsMenu,
 }: {
   order: Order;
   nextStatusAction?: OrderStatusAction;
   canRunNextStatusAction: boolean;
   readinessWarnings: string[];
-  canCancelOrder: boolean;
   paymentSummary: PaymentSummary;
-  isPrintingInvoice: boolean;
   isUpdatingStatus: boolean;
-  onPrintInvoice: () => void;
   onStatusChange: (status: OrderStatus) => void;
+  actionsMenu: ReactNode;
 }) {
   const { user } = useAuth();
   const displayNumber = resolveOrderDisplayNumber(order);
-  const invoiceIssued = isInvoiceIssued(order);
   const isFulfillmentAction =
     nextStatusAction?.status === 'SHIPPING' ||
     (order.fulfillment_method === 'PICKUP' && nextStatusAction?.status === 'DELIVERED');
@@ -114,21 +109,6 @@ export function OrderDetailHeader({
         </div>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button
-          variant="outline"
-          size="lg"
-          className="w-full gap-2 rounded-full font-semibold sm:w-auto"
-          disabled={!invoiceIssued || isPrintingInvoice}
-          onClick={onPrintInvoice}
-          title={invoiceIssued ? 'Print invoice' : 'Invoice has not been issued'}
-        >
-          {isPrintingInvoice ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Printer className="h-4 w-4" />
-          )}
-          Print Invoice
-        </Button>
         {nextStatusAction ? (
           <ConfirmDialog
             contentClassName="max-w-xl md:max-w-2xl"
@@ -169,26 +149,7 @@ export function OrderDetailHeader({
             }
           />
         ) : null}
-        {canCancelOrder ? (
-          <ConfirmDialog
-            title="Cancel order?"
-            description="This will cancel the order. Use this only when the order should no longer be fulfilled."
-            confirmText="Cancel order"
-            cancelText="Keep order"
-            variant="destructive"
-            onConfirm={() => onStatusChange('CANCELLED')}
-            trigger={
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full rounded-full font-semibold text-rose-700 hover:text-rose-800 sm:w-auto"
-                disabled={isUpdatingStatus}
-              >
-                Cancel order
-              </Button>
-            }
-          />
-        ) : null}
+        {actionsMenu}
       </div>
     </div>
   );

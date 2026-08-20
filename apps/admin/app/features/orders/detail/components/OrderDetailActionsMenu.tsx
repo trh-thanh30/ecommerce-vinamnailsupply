@@ -1,0 +1,224 @@
+'use client';
+
+import { useDropdown } from '@repo/shared';
+import { Button } from '@repo/ui/button';
+import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
+import { Ban, FileText, Loader2, Mail, MoreHorizontal, Printer, RotateCcw } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { OrderInvoiceEmailConfirmContent } from './OrderInvoiceEmailConfirmContent';
+
+interface OrderDetailActionsMenuProps {
+  invoiceIssued: boolean;
+  invoiceNumber: string | null;
+  invoiceRecipientEmail?: string;
+  invoiceEmailBlockedReason?: string;
+  hasQueuedInvoiceEmail: boolean;
+  canRefund: boolean;
+  createRefundHref: string;
+  canCancelOrder: boolean;
+  isPrintingInvoice: boolean;
+  isSendingConfirmationEmail: boolean;
+  isSendingInvoiceEmail: boolean;
+  isUpdatingStatus: boolean;
+  onPrintInvoice: () => Promise<void>;
+  onSendConfirmationEmail: () => Promise<void>;
+  onSendInvoiceEmail: () => Promise<void>;
+  onCancelOrder: () => Promise<void> | void;
+}
+
+export function OrderDetailActionsMenu({
+  invoiceIssued,
+  invoiceNumber,
+  invoiceRecipientEmail,
+  invoiceEmailBlockedReason,
+  hasQueuedInvoiceEmail,
+  canRefund,
+  createRefundHref,
+  canCancelOrder,
+  isPrintingInvoice,
+  isSendingConfirmationEmail,
+  isSendingInvoiceEmail,
+  isUpdatingStatus,
+  onPrintInvoice,
+  onSendConfirmationEmail,
+  onSendInvoiceEmail,
+  onCancelOrder,
+}: OrderDetailActionsMenuProps) {
+  const { isOpen, open, close } = useDropdown();
+  const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const isBusy =
+    isPrintingInvoice || isSendingConfirmationEmail || isSendingInvoiceEmail || isUpdatingStatus;
+
+  const handlePrintInvoice = async () => {
+    await onPrintInvoice();
+    close();
+  };
+
+  const handleSendConfirmationEmail = async () => {
+    await onSendConfirmationEmail();
+    close();
+  };
+
+  return (
+    <>
+      <Popover open={isOpen} onOpenChange={(nextOpen) => (nextOpen ? open() : close())}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full gap-2 rounded-full font-semibold sm:w-auto"
+            disabled={isUpdatingStatus}
+            aria-label="Open order actions"
+            aria-busy={isBusy}
+          >
+            {isBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MoreHorizontal className="h-4 w-4" />
+            )}
+            More actions
+          </Button>
+        </PopoverTrigger>
+
+        <PopoverContent align="end" className="z-50 flex w-64 flex-col gap-1 p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-10 w-full justify-start px-3 text-sm"
+            disabled={!invoiceIssued || isPrintingInvoice}
+            aria-busy={isPrintingInvoice}
+            title={invoiceIssued ? 'Print invoice' : 'Invoice has not been issued'}
+            onClick={handlePrintInvoice}
+          >
+            {isPrintingInvoice ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
+            )}
+            {isPrintingInvoice ? 'Preparing invoice...' : 'Print invoice'}
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-10 w-full justify-start px-3 text-sm"
+            disabled={Boolean(invoiceEmailBlockedReason) || isSendingInvoiceEmail}
+            title={invoiceEmailBlockedReason}
+            onClick={() => {
+              close();
+              setInvoiceDialogOpen(true);
+            }}
+          >
+            {isSendingInvoiceEmail ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <FileText className="mr-2 h-4 w-4 text-muted-foreground" />
+            )}
+            {hasQueuedInvoiceEmail ? 'Resend invoice' : 'Send invoice'}
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-10 w-full justify-start px-3 text-sm"
+            disabled={isSendingConfirmationEmail}
+            aria-busy={isSendingConfirmationEmail}
+            onClick={handleSendConfirmationEmail}
+          >
+            {isSendingConfirmationEmail ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
+            )}
+            {isSendingConfirmationEmail ? 'Sending email...' : 'Resend confirmation email'}
+          </Button>
+
+          {canRefund ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className="h-10 w-full justify-start px-3 text-sm"
+              onClick={close}
+            >
+              <Link href={createRefundHref}>
+                <RotateCcw className="mr-2 h-4 w-4 text-muted-foreground" />
+                Refund order
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-10 w-full justify-start px-3 text-sm"
+              disabled
+              title="Refund is available only for paid Confirmed or Processing orders"
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Refund order
+            </Button>
+          )}
+
+          {canCancelOrder ? (
+            <>
+              <div className="my-1 h-px bg-border" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-10 w-full justify-start px-3 text-sm text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                disabled={isUpdatingStatus}
+                onClick={() => {
+                  close();
+                  setCancelDialogOpen(true);
+                }}
+              >
+                <Ban className="mr-2 h-4 w-4" />
+                Cancel order
+              </Button>
+            </>
+          ) : null}
+        </PopoverContent>
+      </Popover>
+
+      {invoiceNumber && invoiceRecipientEmail ? (
+        <ConfirmDialog
+          open={invoiceDialogOpen}
+          onOpenChange={setInvoiceDialogOpen}
+          contentClassName="max-w-xl md:max-w-2xl"
+          title={hasQueuedInvoiceEmail ? 'Resend invoice?' : 'Send invoice?'}
+          description={
+            <OrderInvoiceEmailConfirmContent
+              invoiceNumber={invoiceNumber}
+              recipientEmail={invoiceRecipientEmail}
+              isResend={hasQueuedInvoiceEmail}
+            />
+          }
+          confirmText={hasQueuedInvoiceEmail ? 'Resend Invoice' : 'Send Invoice'}
+          cancelText="Cancel"
+          variant="default"
+          onConfirm={onSendInvoiceEmail}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={cancelDialogOpen}
+        onOpenChange={setCancelDialogOpen}
+        title="Cancel order?"
+        description="This will cancel the order. Use this only when the order should no longer be fulfilled."
+        confirmText="Cancel order"
+        cancelText="Keep order"
+        variant="destructive"
+        onConfirm={onCancelOrder}
+      />
+    </>
+  );
+}
