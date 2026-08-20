@@ -1,7 +1,35 @@
 import { OrderNotificationService } from '../services/order-notification.service';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 describe('OrderNotificationService invoice lifecycle', () => {
-  it('keeps order acknowledgement on the order code and exposes the issued invoice separately', async () => {
+  it('does not render an invoice download action in the confirmation template', () => {
+    const template = readFileSync(
+      join(
+        process.cwd(),
+        'src/module/email/templates/order-confirmation.mjml.hbs',
+      ),
+      'utf8',
+    );
+
+    expect(template).not.toContain('invoiceDownloadUrl');
+    expect(template).not.toContain('Download invoice PDF');
+  });
+
+  it('does not render an invoice download action in the payment-link template', () => {
+    const template = readFileSync(
+      join(
+        process.cwd(),
+        'src/module/email/templates/order-payment-link.mjml.hbs',
+      ),
+      'utf8',
+    );
+
+    expect(template).not.toContain('invoiceDownloadUrl');
+    expect(template).not.toContain('Download invoice PDF');
+  });
+
+  it('keeps an issued invoice out of the automatic order confirmation', async () => {
     const order = {
       id: 'order-id',
       order_code: 'ORD000001',
@@ -51,7 +79,6 @@ describe('OrderNotificationService invoice lifecycle', () => {
           .mockResolvedValue([{ id: 'admin-1', email: 'owner@example.com' }]),
       } as any,
       notificationService,
-      invoiceService,
     );
 
     await service.sendOrderConfirmation(order.id);
@@ -63,11 +90,15 @@ describe('OrderNotificationService invoice lifecycle', () => {
           orderCode: 'ORD000001',
           invoiceNumber: 'INV-2026-0001',
           invoiceIssued: true,
-          invoiceDownloadUrl: 'https://example.com/invoice.pdf',
           subject: 'Order ORD000001 confirmation',
         }),
       }),
     );
+    const customerEmailJob = emailService.sendJob.mock.calls.find(
+      ([job]) => job.to === 'customer@example.com',
+    )?.[0];
+    expect(customerEmailJob.context).not.toHaveProperty('invoiceDownloadUrl');
+    expect(invoiceService.buildDownloadUrl).not.toHaveBeenCalled();
     expect(emailService.sendJob).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'owner@example.com',
@@ -119,7 +150,6 @@ describe('OrderNotificationService invoice lifecycle', () => {
       emailService as any,
       { resolve: jest.fn().mockResolvedValue([]) } as any,
       { createSystem: jest.fn().mockResolvedValue(undefined) } as any,
-      invoiceService as any,
     );
 
     await service.sendOrderConfirmation(order.id);
@@ -130,10 +160,11 @@ describe('OrderNotificationService invoice lifecycle', () => {
           orderCode: 'ORD000002',
           invoiceNumber: null,
           invoiceIssued: false,
-          invoiceDownloadUrl: null,
         }),
       }),
     );
+    const customerEmailJob = emailService.sendJob.mock.calls[0][0];
+    expect(customerEmailJob.context).not.toHaveProperty('invoiceDownloadUrl');
     expect(invoiceService.buildDownloadUrl).not.toHaveBeenCalled();
   });
 
@@ -176,7 +207,6 @@ describe('OrderNotificationService invoice lifecycle', () => {
         emailService as any,
         { resolve: jest.fn().mockResolvedValue([]) } as any,
         notificationService as any,
-        { buildDownloadUrl: jest.fn() } as any,
       );
 
       await service.sendRefundNotification(refund.id);

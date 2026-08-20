@@ -13,7 +13,6 @@ import {
 import { EmailService } from 'app/module/email/email.service';
 import { AdminEmailRecipientResolver } from 'app/module/email/services/admin-email-recipient.resolver';
 import { NotificationService } from 'app/module/notification/service/notification.service';
-import { OrderInvoiceService } from './order-invoice.service';
 import { OrderRepository } from '../repository/order.repository';
 
 type OrderForNotification = Prisma.OrderGetPayload<{
@@ -54,7 +53,6 @@ export class OrderNotificationService {
     private readonly emailService: EmailService,
     private readonly adminEmailRecipientResolver: AdminEmailRecipientResolver,
     private readonly notificationService: NotificationService,
-    private readonly orderInvoiceService: OrderInvoiceService,
   ) {}
 
   async sendOrderConfirmation(orderId: string) {
@@ -554,9 +552,6 @@ export class OrderNotificationService {
       hasStripePaymentLink: Boolean(stripePaymentLinkUrl),
       stripePaymentLinkUrl,
       showPaymentBreakdown: paymentSummary.isMixed,
-      invoiceDownloadUrl: order.invoice_number
-        ? this.orderInvoiceService.buildDownloadUrl(order.id, order.order_code)
-        : null,
       receiverName: order.receiver_name || 'Walk-in customer',
       receiverPhone: order.receiver_phone || '',
       shippingAddress:

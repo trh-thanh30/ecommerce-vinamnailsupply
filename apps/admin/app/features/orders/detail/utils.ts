@@ -1,7 +1,68 @@
 import { getPaymentMethodLabel } from '@/app/features/orders/components/PaymentMeta';
 import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
-import type { Order, OrderRefund, Payment, PaymentSummary } from '@repo/shared';
+import {
+  isInvoiceEmailQueuedForNumber,
+  shouldPollInvoiceEmail,
+  type Order,
+  type OrderRefund,
+  type Payment,
+  type PaymentSummary,
+} from '@repo/shared';
+import { z } from 'zod';
 import type { ActivityTone, OrderActivity } from './types';
+
+const emailSchema = z.string().email();
+const invoiceEmailMetadataSchema = z.object({
+  status: z.enum(['QUEUED', 'SENT', 'FAILED']),
+  trackingId: z.string().trim().min(1).optional(),
+  lastQueuedAt: z.string().datetime({ offset: true }),
+  lastSentAt: z.string().datetime({ offset: true }).optional(),
+  lastFailedAt: z.string().datetime({ offset: true }).optional(),
+  invoiceNumber: z.string().trim().min(1),
+  lastQueuedBy: z.object({
+    userId: z.string().trim().min(1),
+    displayName: z.string().trim().min(1),
+  }),
+  recipient: emailSchema,
+});
+const cancellationMetadataSchema = z.object({
+  previousStatus: z.enum(['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING']),
+  cancelledAt: z.string().datetime({ offset: true }).optional(),
+});
+
+export function resolveInvoiceRecipientEmail(order: Pick<Order, 'email' | 'customer' | 'address'>) {
+  const candidate =
+    order.email?.trim() ||
+    order.customer?.email?.trim() ||
+    order.address?.email?.trim() ||
+    undefined;
+
+  return emailSchema.safeParse(candidate).success ? candidate : undefined;
+}
+
+export function getInvoiceEmailMetadata(order: Pick<Order, 'metadata'>) {
+  const parsed = invoiceEmailMetadataSchema.safeParse(order.metadata?.invoiceEmail);
+  return parsed.success ? parsed.data : undefined;
+}
+
+export function hasQueuedCurrentInvoiceEmail(order: Pick<Order, 'metadata' | 'invoice_number'>) {
+  return isInvoiceEmailQueuedForNumber(getInvoiceEmailMetadata(order), order.invoice_number);
+}
+
+export function hasActiveCurrentInvoiceEmail(order: Pick<Order, 'metadata' | 'invoice_number'>) {
+  const invoiceEmail = getInvoiceEmailMetadata(order);
+  return (
+    isInvoiceEmailQueuedForNumber(invoiceEmail, order.invoice_number) &&
+    shouldPollInvoiceEmail(invoiceEmail)
+  );
+}
+
+export function getCancellationRestoreStatus(order: Pick<Order, 'status' | 'metadata'>) {
+  if (order.status !== 'CANCELLED') return undefined;
+
+  const parsed = cancellationMetadataSchema.safeParse(order.metadata?.cancellation);
+  return parsed.success ? parsed.data.previousStatus : undefined;
+}
 
 export function isPaymentReadyForShipping(paymentSummary: PaymentSummary) {
   return (
@@ -67,19 +128,19 @@ export function canMoveOrderToShipping({
 export function canRefundOrder({
   order,
   refunds,
-  latestPayment,
+  paymentSummary,
 }: {
   order: Order;
   refunds: OrderRefund[];
-  latestPayment?: Payment;
+  paymentSummary: PaymentSummary;
 }) {
   const hasFullRefund = refunds.some(
     (refund) => refund.refund_type === 'FULL' && refund.status !== 'FAILED',
   );
 
   return (
-    ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
-    (latestPayment?.status === 'PAID' || latestPayment?.status === 'PARTIALLY_REFUNDED') &&
+    ['CONFIRMED', 'PROCESSING', 'CANCELLED'].includes(order.status) &&
+    paymentSummary.paidAmount > 0 &&
     order.refund_status !== 'REFUNDED' &&
     !hasFullRefund
   );
@@ -187,6 +248,38 @@ export function buildOrderActivities({
       tone: 'warning',
     });
   });
+
+  const invoiceEmail = getInvoiceEmailMetadata(order);
+  if (invoiceEmail) {
+    const isQueueActive = shouldPollInvoiceEmail(invoiceEmail);
+    const activityByStatus = {
+      QUEUED: {
+        title: isQueueActive
+          ? 'Invoice email queued'
+          : 'Invoice delivery status pending verification',
+        description: `${invoiceEmail.lastQueuedBy.displayName} queued invoice ${invoiceEmail.invoiceNumber} for ${invoiceEmail.recipient}.`,
+        timestamp: invoiceEmail.lastQueuedAt,
+        tone: isQueueActive ? ('default' as const) : ('warning' as const),
+      },
+      SENT: {
+        title: 'Invoice email sent',
+        description: `${invoiceEmail.lastQueuedBy.displayName} sent invoice ${invoiceEmail.invoiceNumber} to ${invoiceEmail.recipient}.`,
+        timestamp: invoiceEmail.lastSentAt || invoiceEmail.lastQueuedAt,
+        tone: 'success' as const,
+      },
+      FAILED: {
+        title: 'Invoice email failed',
+        description: `Invoice ${invoiceEmail.invoiceNumber} could not be sent to ${invoiceEmail.recipient}.`,
+        timestamp: invoiceEmail.lastFailedAt || invoiceEmail.lastQueuedAt,
+        tone: 'danger' as const,
+      },
+    }[invoiceEmail.status];
+
+    activities.push({
+      key: 'invoice-email-latest',
+      ...activityByStatus,
+    });
+  }
 
   refunds.forEach((refund) => {
     activities.push({

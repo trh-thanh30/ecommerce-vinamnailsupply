@@ -25,11 +25,15 @@ function buildOrder(overrides: Record<string, unknown> = {}) {
 function buildDependencies(order = buildOrder()) {
   const orderRepository = {
     findForInvoiceEmail: jest.fn().mockResolvedValue(order),
-    updateMetadata: jest
+    claimInvoiceEmailAttempt: jest
       .fn()
-      .mockImplementation((_orderId, metadata) =>
-        Promise.resolve({ ...order, metadata }),
+      .mockImplementation((_orderId, _invoiceNumber, invoiceEmail) =>
+        Promise.resolve({
+          ...order,
+          metadata: { ...order.metadata, invoiceEmail },
+        }),
       ),
+    updateInvoiceEmailDeliveryMetadata: jest.fn().mockResolvedValue(1),
   } as any;
   const emailService = {
     sendJob: jest.fn().mockResolvedValue(undefined),
@@ -62,10 +66,10 @@ describe('SendOrderInvoiceEmailUseCase', () => {
       'Order not found',
     );
     expect(emailService.sendJob).not.toHaveBeenCalled();
-    expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+    expect(orderRepository.claimInvoiceEmailAttempt).not.toHaveBeenCalled();
   });
 
-  it('queues the dedicated invoice email and merges the latest attempt into order metadata', async () => {
+  it('records a queued delivery before publishing the tracked invoice email job', async () => {
     const { useCase, emailService, orderRepository, orderInvoiceService } =
       buildDependencies();
 
@@ -80,6 +84,12 @@ describe('SendOrderInvoiceEmailUseCase', () => {
         to: 'snapshot@example.com',
         template: 'order-invoice',
         idempotencyKey: expect.stringMatching(/^order-invoice:order-id:/),
+        deliveryTracking: {
+          type: 'order-invoice',
+          orderId: 'order-id',
+          invoiceNumber: 'INV000123',
+          trackingId: expect.any(String),
+        },
         context: expect.objectContaining({
           subject: 'Invoice INV000123 for order ORD000123',
           orderCode: 'ORD000123',
@@ -91,21 +101,24 @@ describe('SendOrderInvoiceEmailUseCase', () => {
         }),
       }),
     );
-    expect(orderRepository.updateMetadata).toHaveBeenCalledWith(
+    expect(orderRepository.claimInvoiceEmailAttempt).toHaveBeenCalledWith(
       'order-id',
-      expect.objectContaining({
-        source: 'checkout',
-        invoiceEmail: {
-          lastQueuedAt: expect.any(String),
-          invoiceNumber: 'INV000123',
-          lastQueuedBy: {
-            userId: 'admin-id',
-            displayName: 'Invoice Admin',
-          },
-          recipient: 'snapshot@example.com',
+      'INV000123',
+      {
+        status: 'QUEUED',
+        trackingId: expect.any(String),
+        lastQueuedAt: expect.any(String),
+        invoiceNumber: 'INV000123',
+        lastQueuedBy: {
+          userId: 'admin-id',
+          displayName: 'Invoice Admin',
         },
-      }),
+        recipient: 'snapshot@example.com',
+      },
     );
+    expect(
+      orderRepository.claimInvoiceEmailAttempt.mock.invocationCallOrder[0],
+    ).toBeLessThan(emailService.sendJob.mock.invocationCallOrder[0]);
     expect(result).toEqual(
       expect.objectContaining({
         order_code: 'ORD000123',
@@ -151,7 +164,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
       'Invoice has not been issued for this order',
     );
     expect(emailService.sendJob).not.toHaveBeenCalled();
-    expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+    expect(orderRepository.claimInvoiceEmailAttempt).not.toHaveBeenCalled();
   });
 
   it.each([null, '', 'not-an-email'])(
@@ -169,18 +182,25 @@ describe('SendOrderInvoiceEmailUseCase', () => {
         'Customer email is missing or invalid',
       );
       expect(emailService.sendJob).not.toHaveBeenCalled();
-      expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+      expect(orderRepository.claimInvoiceEmailAttempt).not.toHaveBeenCalled();
     },
   );
 
-  it('does not record metadata when queueing fails', async () => {
+  it('records a failed delivery attempt when queueing fails', async () => {
     const { useCase, emailService, orderRepository } = buildDependencies();
     emailService.sendJob.mockRejectedValue(new Error('Queue unavailable'));
 
     await expect(useCase.execute('ORD000123', actor)).rejects.toThrow(
       'Queue unavailable',
     );
-    expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+    const trackingId =
+      orderRepository.claimInvoiceEmailAttempt.mock.calls[0][2].trackingId;
+    expect(
+      orderRepository.updateInvoiceEmailDeliveryMetadata,
+    ).toHaveBeenCalledWith('order-id', trackingId, 'INV000123', {
+      status: 'FAILED',
+      lastFailedAt: expect.any(String),
+    });
   });
 
   it('uses a fresh idempotency key for every resend request', async () => {
@@ -192,5 +212,15 @@ describe('SendOrderInvoiceEmailUseCase', () => {
     const firstKey = emailService.sendJob.mock.calls[0][0].idempotencyKey;
     const secondKey = emailService.sendJob.mock.calls[1][0].idempotencyKey;
     expect(firstKey).not.toBe(secondKey);
+  });
+
+  it('does not enqueue a duplicate while the current invoice attempt is active', async () => {
+    const { useCase, emailService, orderRepository } = buildDependencies();
+    orderRepository.claimInvoiceEmailAttempt.mockResolvedValueOnce(undefined);
+
+    await expect(useCase.execute('ORD000123', actor)).rejects.toThrow(
+      'Invoice email is already queued',
+    );
+    expect(emailService.sendJob).not.toHaveBeenCalled();
   });
 });

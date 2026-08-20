@@ -36,7 +36,12 @@ const ALLOWED_STATUS_TRANSITIONS: Partial<
   [order_status.PROCESSING]: [order_status.SHIPPING, order_status.CANCELLED],
   [order_status.SHIPPING]: [order_status.DELIVERED, order_status.CANCELLED],
   [order_status.DELIVERED]: [],
-  [order_status.CANCELLED]: [],
+  [order_status.CANCELLED]: [
+    order_status.PENDING,
+    order_status.CONFIRMED,
+    order_status.PROCESSING,
+    order_status.SHIPPING,
+  ],
   [order_status.PARTIALLY_REFUNDED]: [],
   [order_status.REFUNDED]: [],
 };
@@ -57,8 +62,61 @@ export function buildShippingAddress(address: ShippingAddressInput) {
     .join(', ');
 }
 
-export function buildStatusUpdateData(status: order_status) {
+export function buildStatusUpdateData(
+  status: order_status,
+  currentStatus?: order_status,
+  currentMetadata?: unknown,
+) {
   const now = new Date();
+  const metadata =
+    currentMetadata &&
+    typeof currentMetadata === 'object' &&
+    !Array.isArray(currentMetadata)
+      ? { ...currentMetadata }
+      : {};
+
+  if (
+    status === order_status.CANCELLED &&
+    currentStatus &&
+    currentStatus !== order_status.CANCELLED
+  ) {
+    return {
+      status,
+      metadata: {
+        ...metadata,
+        cancellation: {
+          previousStatus: currentStatus,
+          cancelledAt: now.toISOString(),
+        },
+      },
+    };
+  }
+
+  if (
+    currentStatus === order_status.CANCELLED &&
+    status !== order_status.CANCELLED
+  ) {
+    const cancellation =
+      'cancellation' in metadata &&
+      metadata.cancellation &&
+      typeof metadata.cancellation === 'object' &&
+      !Array.isArray(metadata.cancellation)
+        ? metadata.cancellation
+        : {};
+
+    return Object.keys(cancellation).length > 0
+      ? {
+          status,
+          metadata: {
+            ...metadata,
+            cancellation: {
+              ...cancellation,
+              restoredAt: now.toISOString(),
+            },
+          },
+        }
+      : { status };
+  }
 
   switch (status) {
     case order_status.CONFIRMED:
@@ -87,6 +145,7 @@ export function assertCanUpdateOrderStatus(
     refund_status?: order_refund_summary_status | null;
     fulfillment_method?: fulfillment_method;
     invoice_number?: string | null;
+    metadata?: unknown;
   },
   nextStatus: order_status,
 ) {
@@ -103,10 +162,6 @@ export function assertCanUpdateOrderStatus(
     );
   }
 
-  if (nextStatus === order_status.CANCELLED && order.invoice_number) {
-    throw new BadRequestError('Issued orders must use the refund lifecycle');
-  }
-
   if (
     order.fulfillment_method === fulfillment_method.PICKUP &&
     nextStatus === order_status.SHIPPING
@@ -120,6 +175,33 @@ export function assertCanUpdateOrderStatus(
     nextStatus === order_status.DELIVERED
   ) {
     return;
+  }
+
+  if (order.status === order_status.CANCELLED) {
+    const metadata =
+      order.metadata &&
+      typeof order.metadata === 'object' &&
+      !Array.isArray(order.metadata)
+        ? order.metadata
+        : undefined;
+    const cancellation =
+      metadata &&
+      'cancellation' in metadata &&
+      metadata.cancellation &&
+      typeof metadata.cancellation === 'object' &&
+      !Array.isArray(metadata.cancellation)
+        ? metadata.cancellation
+        : undefined;
+    const previousStatus =
+      cancellation && 'previousStatus' in cancellation
+        ? cancellation.previousStatus
+        : undefined;
+
+    if (!previousStatus || nextStatus !== previousStatus) {
+      throw new BadRequestError(
+        'Cancelled orders can only return to their previous status',
+      );
+    }
   }
 
   const allowedNextStatuses = ALLOWED_STATUS_TRANSITIONS[order.status] ?? [];

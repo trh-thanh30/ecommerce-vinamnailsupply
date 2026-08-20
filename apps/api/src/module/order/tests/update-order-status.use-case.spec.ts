@@ -40,7 +40,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
       refund_status: 'NONE',
     }),
     adminOrder,
-    findAdminOrderForConfirmation: jest.fn().mockResolvedValue(adminOrder),
+    findForConfirmation: jest.fn().mockResolvedValue(adminOrder),
     findPaymentsByOrderId: jest.fn().mockResolvedValue([]),
     updateById: jest.fn(),
     updateByCode: jest.fn().mockResolvedValue({
@@ -95,7 +95,7 @@ describe('UpdateOrderStatusUseCase', () => {
 
     await useCase.byCode('ORD-ADMIN-001', order_status.PROCESSING);
 
-    expect(repository.findAdminOrderForConfirmation).toHaveBeenCalledWith(
+    expect(repository.findForConfirmation).toHaveBeenCalledWith(
       'ORD-ADMIN-001',
       tx,
     );
@@ -124,7 +124,7 @@ describe('UpdateOrderStatusUseCase', () => {
         status: order_status.PROCESSING,
         refund_status: 'NONE',
       }),
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue({
+      findForConfirmation: jest.fn().mockResolvedValue({
         id: 'order-id',
         order_code: 'ORD-ADMIN-001',
         status: order_status.PROCESSING,
@@ -257,6 +257,162 @@ describe('UpdateOrderStatusUseCase', () => {
     ).rejects.toBeInstanceOf(BadRequestError);
   });
 
+  it('allows cancelling an issued order when no payment was captured', async () => {
+    const repository = buildRepository({
+      findByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        source: order_source.ADMIN,
+        status: order_status.PROCESSING,
+        refund_status: 'NONE',
+        invoice_number: 'INV000042',
+        total_amount: 100,
+      }),
+      findForConfirmation: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.PROCESSING,
+        items: [],
+        payments: [
+          {
+            status: payment_status.PENDING,
+            payment_method: payment_method.CASH_ON_DELIVERY,
+            amount: 100,
+          },
+        ],
+      }),
+      updateByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.CANCELLED,
+      }),
+    });
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      buildProcessAdminOrderStockUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await expect(
+      useCase.byCode('ORD-ADMIN-001', order_status.CANCELLED),
+    ).resolves.toEqual(
+      expect.objectContaining({ status: order_status.CANCELLED }),
+    );
+  });
+
+  it('allows cancelling an order with captured payment without changing payment', async () => {
+    const repository = buildRepository({
+      findByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        source: order_source.ADMIN,
+        status: order_status.PROCESSING,
+        refund_status: 'NONE',
+        invoice_number: 'INV000042',
+        total_amount: 100,
+      }),
+      findForConfirmation: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.PROCESSING,
+        items: [],
+        payments: [
+          {
+            status: payment_status.PAID,
+            payment_method: payment_method.CARD,
+            amount: 100,
+          },
+        ],
+      }),
+      updateByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.CANCELLED,
+      }),
+    });
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      buildProcessAdminOrderStockUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await expect(
+      useCase.byCode('ORD-ADMIN-001', order_status.CANCELLED),
+    ).resolves.toEqual(
+      expect.objectContaining({ status: order_status.CANCELLED }),
+    );
+    expect(repository.updateByCode).toHaveBeenCalled();
+  });
+
+  it('restores a cancelled order to the status recorded before cancellation', async () => {
+    const repository = buildRepository({
+      findByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        source: order_source.ADMIN,
+        status: order_status.CANCELLED,
+        refund_status: 'NONE',
+        metadata: {
+          cancellation: {
+            previousStatus: order_status.PROCESSING,
+            cancelledAt: '2026-08-20T00:00:00.000Z',
+          },
+        },
+      }),
+      findForConfirmation: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        source: order_source.ADMIN,
+        status: order_status.CANCELLED,
+        refund_status: 'NONE',
+        total_amount: 100,
+        items: [],
+        payments: [],
+        metadata: {
+          cancellation: {
+            previousStatus: order_status.PROCESSING,
+            cancelledAt: '2026-08-20T00:00:00.000Z',
+          },
+        },
+      }),
+      updateByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        status: order_status.PROCESSING,
+      }),
+    });
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      buildProcessAdminOrderStockUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await expect(
+      useCase.byCode('ORD-ADMIN-001', order_status.PROCESSING),
+    ).resolves.toEqual(
+      expect.objectContaining({ status: order_status.PROCESSING }),
+    );
+    expect(repository.updateByCode).toHaveBeenCalledWith(
+      'ORD-ADMIN-001',
+      expect.objectContaining({
+        status: order_status.PROCESSING,
+        metadata: expect.objectContaining({
+          cancellation: expect.objectContaining({
+            previousStatus: order_status.PROCESSING,
+            restoredAt: expect.any(String),
+          }),
+        }),
+      }),
+      tx,
+    );
+  });
+
   it('rejects shipping unpaid non-COD admin orders', async () => {
     const repository = buildRepository({
       findByCode: jest.fn().mockResolvedValue({
@@ -266,7 +422,7 @@ describe('UpdateOrderStatusUseCase', () => {
         status: order_status.PROCESSING,
         refund_status: 'NONE',
       }),
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue({
+      findForConfirmation: jest.fn().mockResolvedValue({
         id: 'order-id',
         order_code: 'ORD-ADMIN-001',
         status: order_status.PROCESSING,

@@ -1,3 +1,10 @@
+export interface OrderInvoiceEmailDeliveryTracking {
+  type: 'order-invoice';
+  orderId: string;
+  invoiceNumber: string;
+  trackingId: string;
+}
+
 export interface SendEmailJobData {
   kind?: 'send-email';
   to: string;
@@ -7,6 +14,8 @@ export interface SendEmailJobData {
   template?: string;
   context?: Record<string, any>;
   idempotencyKey?: string;
+  deliveryTracking?: OrderInvoiceEmailDeliveryTracking;
+  deliveryAcceptedAt?: string;
 }
 
 export type AuthRecoveryJobInput =

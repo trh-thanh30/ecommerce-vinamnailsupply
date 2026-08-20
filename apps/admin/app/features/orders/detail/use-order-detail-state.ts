@@ -7,8 +7,12 @@ import {
   buildOrderActivities,
   canMoveOrderToShipping,
   canRefundOrder,
+  hasActiveCurrentInvoiceEmail,
+  getCancellationRestoreStatus,
+  hasQueuedCurrentInvoiceEmail,
   getOrderReadiness,
   isPaymentReadyForShipping,
+  resolveInvoiceRecipientEmail,
 } from './utils';
 
 export function useOrderDetailState(orderCode: string) {
@@ -24,6 +28,9 @@ export function useOrderDetailState(orderCode: string) {
       paymentSummary: summarizePayments([], 0),
       isLoading,
       customerEmail: undefined,
+      invoiceRecipientEmail: undefined,
+      invoiceEmailBlockedReason: 'Invoice has not been issued for this order.',
+      hasQueuedInvoiceEmail: false,
       vatAmount: 0,
       showVat: false,
       vatLabel: 'VAT',
@@ -38,6 +45,8 @@ export function useOrderDetailState(orderCode: string) {
       canRunNextStatusAction: false,
       nextStatusActionIssues: [],
       canCancelOrder: false,
+      cancellationRestoreStatus: undefined,
+      cancellationRestoreBlockedReason: undefined,
       canConfirmPayment: false,
       canMarkPaymentPending: false,
       canMarkPaymentFailed: false,
@@ -46,6 +55,16 @@ export function useOrderDetailState(orderCode: string) {
   }
 
   const customerEmail = order.customer?.user?.email || order.user?.email;
+  const invoiceRecipientEmail = resolveInvoiceRecipientEmail(order);
+  const hasActiveInvoiceEmail = hasActiveCurrentInvoiceEmail(order);
+  const invoiceEmailBlockedReason = !order.invoice_number?.trim()
+    ? 'Issue an Invoice Number before sending the invoice.'
+    : !invoiceRecipientEmail
+      ? 'Add a valid customer email before sending the invoice.'
+      : hasActiveInvoiceEmail
+        ? 'Invoice email is already queued.'
+        : undefined;
+  const hasQueuedInvoiceEmail = hasQueuedCurrentInvoiceEmail(order);
   const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
   const vatAmount = Number(order.vat_amount ?? 0);
   const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
@@ -54,7 +73,7 @@ export function useOrderDetailState(orderCode: string) {
   const readiness = getOrderReadiness({ order, paymentReady });
   const readinessIssues = [...readiness.blockingIssues, ...readiness.warningIssues];
   const canMoveToShipping = canMoveOrderToShipping({ order, paymentReady });
-  const canRefund = canRefundOrder({ order, refunds, latestPayment });
+  const canRefund = canRefundOrder({ order, refunds, paymentSummary });
   const createRefundHref = `/order-refunds/create?order_code=${encodeURIComponent(
     order.order_code,
   )}`;
@@ -64,6 +83,12 @@ export function useOrderDetailState(orderCode: string) {
     order.status !== 'DELIVERED';
   const canCancelOrder =
     !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
+  const cancellationRestoreStatus =
+    order.refund_status !== 'REFUNDED' ? getCancellationRestoreStatus(order) : undefined;
+  const cancellationRestoreBlockedReason =
+    order.status === 'CANCELLED' && order.refund_status !== 'REFUNDED' && !cancellationRestoreStatus
+      ? 'Previous order status is unavailable for this legacy cancellation.'
+      : undefined;
   const canConfirmPayment =
     !paymentSummary.isMixed &&
     latestPayment?.payment_method !== 'STRIPE' &&
@@ -84,6 +109,9 @@ export function useOrderDetailState(orderCode: string) {
     paymentSummary,
     isLoading,
     customerEmail,
+    invoiceRecipientEmail,
+    invoiceEmailBlockedReason,
+    hasQueuedInvoiceEmail,
     vatAmount,
     showVat,
     vatLabel,
@@ -96,6 +124,8 @@ export function useOrderDetailState(orderCode: string) {
     createRefundHref,
     canChangeFulfillment,
     canCancelOrder,
+    cancellationRestoreStatus,
+    cancellationRestoreBlockedReason,
     canConfirmPayment,
     canMarkPaymentPending,
     canMarkPaymentFailed,

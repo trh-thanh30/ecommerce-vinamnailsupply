@@ -47,7 +47,7 @@ describe('CalculateAdminOrderShippingUseCase', () => {
     },
   } = {}) {
     const orderRepository = {
-      findAdminOrderProducts: jest.fn().mockResolvedValue(products),
+      findOrderProducts: jest.fn().mockResolvedValue(products),
     };
     const shippingService = {
       getShippingQuote: jest.fn().mockResolvedValue(shippingQuote),

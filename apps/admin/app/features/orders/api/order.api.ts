@@ -55,6 +55,8 @@ export interface UpdateInvoiceNumberPayload {
   reason?: string;
 }
 
+export type SendInvoiceEmailResult = Pick<Order, 'order_code' | 'invoice_number' | 'metadata'>;
+
 export interface CreateAdminOrderPayload {
   fulfillment_method: 'SHIPPING' | 'PICKUP';
   invoice_number?: string;
@@ -304,6 +306,16 @@ export const orderApi = {
    */
   sendConfirmationEmail: async (order_code: string): Promise<void> => {
     await http.post(`/order/admin/${order_code}/send-confirmation-email`);
+  },
+
+  /**
+   * Queue the issued invoice email after an explicit Admin/Staff action.
+   */
+  sendInvoiceEmail: async (order_code: string): Promise<SendInvoiceEmailResult> => {
+    const { data } = await http.post<{ data: SendInvoiceEmailResult }>(
+      `/order/admin/${order_code}/send-invoice-email`,
+    );
+    return data.data;
   },
 
   fullRefundOutOfStock: async (order_code: string, payload: FullRefundPayload): Promise<void> => {

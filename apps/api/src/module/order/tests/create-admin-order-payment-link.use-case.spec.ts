@@ -39,7 +39,7 @@ function makeOrder(overrides: Record<string, unknown> = {}) {
 
 function makeUseCase(order = makeOrder()) {
   const orderRepository = {
-    findAdminOrderForPaymentLink: jest.fn().mockResolvedValue(order),
+    findForPaymentLink: jest.fn().mockResolvedValue(order),
     updatePayment: jest.fn(),
   };
   const stripe = {

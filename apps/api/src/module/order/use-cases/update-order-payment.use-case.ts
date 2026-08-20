@@ -3,19 +3,19 @@ import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { isPaidInvoiceTrigger } from './invoice-issuance.policy';
 
 @Injectable()
 export class UpdateOrderPaymentUseCase {
   constructor(
-    private readonly orderRepository: OrderRepository,
+    private readonly orderAdminRepository: OrderAdminRepository,
     private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async byCode(orderCode: string, dto: UpdateOrderPaymentDto) {
-    await this.orderRepository.transaction(async (tx) => {
-      const foundOrder = await this.orderRepository.findAdminOrderForPayment(
+    await this.orderAdminRepository.transaction(async (tx) => {
+      const foundOrder = await this.orderAdminRepository.findForPayment(
         orderCode,
         tx,
       );
@@ -29,7 +29,7 @@ export class UpdateOrderPaymentUseCase {
           foundOrder.id,
           tx,
         );
-      const order = await this.orderRepository.findAdminOrderForPayment(
+      const order = await this.orderAdminRepository.findForPayment(
         orderCode,
         tx,
       );
@@ -69,13 +69,13 @@ export class UpdateOrderPaymentUseCase {
       };
 
       if (latestPayment) {
-        await this.orderRepository.updatePayment(
+        await this.orderAdminRepository.updatePayment(
           latestPayment.id,
           paymentData,
           tx,
         );
       } else {
-        await this.orderRepository.createPayment(
+        await this.orderAdminRepository.createPayment(
           {
             order_id: order.id,
             ...paymentData,
@@ -95,6 +95,6 @@ export class UpdateOrderPaymentUseCase {
       }
     });
 
-    return this.orderRepository.findAdminByCode(orderCode);
+    return this.orderAdminRepository.findDetailsByCode(orderCode);
   }
 }

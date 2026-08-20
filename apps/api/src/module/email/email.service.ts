@@ -23,7 +23,16 @@ export class EmailService {
 
   async sendJob(data: SendEmailJobData): Promise<void> {
     try {
-      await this.emailQueue.add('send-email', data);
+      await this.emailQueue.add(
+        'send-email',
+        data,
+        data.deliveryTracking
+          ? {
+              attempts: 6,
+              backoff: { type: 'exponential', delay: 5000 },
+            }
+          : undefined,
+      );
       this.logger.log(`Email job queued for ${maskEmail(data.to)}`);
     } catch (error) {
       this.logger.error(

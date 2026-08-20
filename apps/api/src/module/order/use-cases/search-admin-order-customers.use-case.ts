@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 function clampSuggestionLimit(limit: number) {
   if (!Number.isFinite(limit)) return 8;
@@ -8,7 +8,7 @@ function clampSuggestionLimit(limit: number) {
 
 @Injectable()
 export class SearchAdminOrderCustomersUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
   async execute(q: string, limit = 8) {
     const query = q.trim();
@@ -17,7 +17,7 @@ export class SearchAdminOrderCustomersUseCase {
       return [];
     }
 
-    const customers = await this.orderRepository.searchCustomers(
+    const customers = await this.orderAdminRepository.searchCustomers(
       query,
       clampSuggestionLimit(limit),
     );

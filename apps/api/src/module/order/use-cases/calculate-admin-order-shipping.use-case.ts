@@ -3,10 +3,10 @@ import { BadRequestError } from 'app/common/response';
 import { ShippingService } from 'app/module/shipping-fee/service/shipping-fee.service';
 import type { ShippingQuoteCartItem } from 'app/module/shipping-fee/types';
 import { CalculateAdminOrderShippingDto } from '../dto/calculate-admin-order-shipping.dto';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 type AdminOrderProduct = Awaited<
-  ReturnType<OrderRepository['findAdminOrderProducts']>
+  ReturnType<OrderAdminRepository['findOrderProducts']>
 >[number];
 
 type AdminShippingQuote = {
@@ -21,7 +21,7 @@ type AdminShippingQuote = {
 @Injectable()
 export class CalculateAdminOrderShippingUseCase {
   constructor(
-    private readonly orderRepository: OrderRepository,
+    private readonly orderAdminRepository: OrderAdminRepository,
     private readonly shippingService: ShippingService,
   ) {}
 
@@ -45,7 +45,7 @@ export class CalculateAdminOrderShippingUseCase {
       );
     }
 
-    const products = await this.orderRepository.findAdminOrderProducts(
+    const products = await this.orderAdminRepository.findOrderProducts(
       dto.items,
     );
     const productById = new Map(

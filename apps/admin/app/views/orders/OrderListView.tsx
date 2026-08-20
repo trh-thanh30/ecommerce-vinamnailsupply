@@ -17,7 +17,7 @@ import {
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Eye, Plus, RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { OrderStats } from '../../features/orders/components/OrderStats';
@@ -27,6 +27,7 @@ import {
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
 import { OrderTableToolbar } from './components/OrderTableToolbar';
+import { OrderTableActionMenu } from './components/OrderTableActionMenu';
 
 // --- Order List View ---
 export function OrderListView() {
@@ -177,18 +178,7 @@ export function OrderListView() {
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (order) => (
-        <Link href={`/orders/${order.order_code}`}>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 hover:bg-muted hover:text-foreground rounded-full transition-all hover:scale-110 active:scale-95"
-          >
-            <Eye className="h-4 w-4" />
-            <span className="sr-only">Details</span>
-          </Button>
-        </Link>
-      ),
+      cell: (order) => <OrderTableActionMenu order={order} />,
     },
   ];
 
@@ -251,12 +241,7 @@ export function OrderListView() {
           <p className="truncate text-xs text-muted-foreground">
             {formatDate(order.created_at, { showTime: true })}
           </p>
-          <Link href={`/orders/${order.order_code}`}>
-            <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-              <Eye className="mr-1 h-3.5 w-3.5" />
-              Details
-            </Button>
-          </Link>
+          <OrderTableActionMenu order={order} />
         </div>
       </div>
     );

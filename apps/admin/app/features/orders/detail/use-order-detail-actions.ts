@@ -2,11 +2,13 @@
 
 import {
   useSendOrderConfirmationEmail,
+  useSendOrderInvoiceEmail,
   useCreateAdminOrderPaymentLink,
   useUpdateOrderPayment,
   useUpdateOrderStatus,
 } from '@/app/features/orders/hooks/useOrders';
 import {
+  ApiError,
   usePrintInvoice,
   useToast,
   type Order,
@@ -30,6 +32,7 @@ export function useOrderDetailActions({
   const updatePayment = useUpdateOrderPayment();
   const createPaymentLink = useCreateAdminOrderPaymentLink();
   const sendConfirmationEmail = useSendOrderConfirmationEmail();
+  const sendInvoiceEmail = useSendOrderInvoiceEmail();
   const { success: toastSuccess, error: toastError } = useToast();
   const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
 
@@ -43,8 +46,8 @@ export function useOrderDetailActions({
     try {
       await updateStatus.mutateAsync({ order_code: orderCode, status: newStatus });
       toastSuccess('Order status updated successfully');
-    } catch {
-      toastError('Failed to update order status');
+    } catch (error) {
+      toastError(error instanceof ApiError ? error.message : 'Failed to update order status');
     }
   };
 
@@ -65,28 +68,21 @@ export function useOrderDetailActions({
     }
   };
 
-  const handleMarkAsShipping = async () => {
-    const nextStatus = order?.fulfillment_method === 'PICKUP' ? 'DELIVERED' : 'SHIPPING';
-    try {
-      await updateStatus.mutateAsync({ order_code: orderCode, status: nextStatus });
-      toastSuccess(
-        nextStatus === 'DELIVERED' ? 'Pickup order completed' : 'Order moved to Shipping',
-      );
-    } catch {
-      toastError(
-        nextStatus === 'DELIVERED'
-          ? 'Failed to complete pickup'
-          : 'Failed to move order to Shipping',
-      );
-    }
-  };
-
   const handleSendConfirmationEmail = async () => {
     try {
       await sendConfirmationEmail.mutateAsync(orderCode);
       toastSuccess('Order confirmation email queued successfully');
     } catch {
       toastError('Failed to send order confirmation email');
+    }
+  };
+
+  const handleSendInvoiceEmail = async () => {
+    try {
+      await sendInvoiceEmail.mutateAsync(orderCode);
+      toastSuccess('Invoice email queued successfully');
+    } catch (error) {
+      toastError(error instanceof ApiError ? error.message : 'Failed to send invoice email');
     }
   };
 
@@ -126,12 +122,13 @@ export function useOrderDetailActions({
     isUpdatingPayment: updatePayment.isPending,
     isCreatingPaymentLink: createPaymentLink.isPending,
     isSendingConfirmationEmail: sendConfirmationEmail.isPending,
+    isSendingInvoiceEmail: sendInvoiceEmail.isPending,
     handlePrintInvoice,
     handleStatusChange,
     handlePaymentStatusChange,
     handleCreatePaymentLink,
     handleCopyPaymentLink,
-    handleMarkAsShipping,
     handleSendConfirmationEmail,
+    handleSendInvoiceEmail,
   };
 }

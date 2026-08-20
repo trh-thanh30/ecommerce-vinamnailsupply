@@ -1,10 +1,7 @@
 import type { OrderItem } from '@repo/shared';
-import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { Loader2, Package, Truck } from 'lucide-react';
+import { Package } from 'lucide-react';
 import Image from 'next/image';
-import { OrderFulfillmentConfirmContent } from './OrderFulfillmentConfirmContent';
 
 function OrderItemImage({ item }: { item: OrderItem }) {
   return (
@@ -76,23 +73,7 @@ function OrderItemMobileCard({ item }: { item: OrderItem }) {
   );
 }
 
-export function OrderItemsCard({
-  items,
-  canMoveToShipping,
-  readinessIssues,
-  readinessWarnings,
-  isUpdatingStatus,
-  onMarkAsShipping,
-  isPickup,
-}: {
-  items: OrderItem[];
-  canMoveToShipping: boolean;
-  readinessIssues: string[];
-  readinessWarnings: string[];
-  isUpdatingStatus: boolean;
-  onMarkAsShipping: () => void;
-  isPickup: boolean;
-}) {
+export function OrderItemsCard({ items }: { items: OrderItem[] }) {
   return (
     <Card className="overflow-hidden rounded-2xl border-none shadow-xl shadow-gray-200/50">
       <CardHeader className="border-b bg-gray-100 py-4">
@@ -192,50 +173,6 @@ export function OrderItemsCard({
           </table>
         </div>
       </CardContent>
-      {canMoveToShipping ? (
-        <div className="flex items-center justify-end gap-3 border-t bg-muted/20 px-6 py-4">
-          {readinessIssues.length > 0 ? (
-            <p className="mr-auto text-xs text-muted-foreground">{readinessIssues[0]}</p>
-          ) : null}
-          <ConfirmDialog
-            contentClassName="max-w-xl md:max-w-2xl"
-            title={isPickup ? 'Complete pickup?' : 'Confirm shipment?'}
-            description={
-              <OrderFulfillmentConfirmContent
-                description={
-                  isPickup
-                    ? 'Confirm that the customer has collected this in-store order.'
-                    : 'The order will be moved to Shipping. Make sure all products have been packed.'
-                }
-                warningIssues={readinessWarnings}
-              />
-            }
-            confirmText={
-              readinessWarnings.length > 0
-                ? 'Push to shipping anyway'
-                : isPickup
-                  ? 'Complete pickup'
-                  : 'Confirm shipment'
-            }
-            cancelText="Cancel"
-            variant="default"
-            onConfirm={onMarkAsShipping}
-            trigger={
-              <Button
-                className="h-9 gap-2 rounded-full bg-primary text-xs font-semibold uppercase text-white hover:bg-primary/90"
-                disabled={isUpdatingStatus}
-              >
-                {isUpdatingStatus ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Truck className="h-4 w-4" />
-                )}
-                {isPickup ? 'Complete pickup' : 'Confirm shipment'}
-              </Button>
-            }
-          />
-        </div>
-      ) : null}
     </Card>
   );
 }

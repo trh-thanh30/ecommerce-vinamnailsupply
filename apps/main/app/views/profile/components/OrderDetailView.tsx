@@ -103,8 +103,9 @@ export function OrderDetailView({
   const vatAmount = Number(order?.vat_amount ?? 0);
   const showVat = Boolean(order?.vat_enabled) && vatAmount > 0;
   const vatLabel = getVatLabel({ vat_label: order?.vat_label });
+  const canPrintInvoice = Boolean(order && isInvoiceIssued(order) && order.can_download_invoice);
   const handlePrintInvoice = async () => {
-    if (!order || !isInvoiceIssued(order)) return;
+    if (!order || !canPrintInvoice) return;
 
     await printInvoice({ orderCode: order.order_code, scope: 'customer' });
   };
@@ -142,12 +143,11 @@ export function OrderDetailView({
                 )}
               </div>
             </div>
-            {order && (
+            {canPrintInvoice ? (
               <button
                 type="button"
-                disabled={!isInvoiceIssued(order) || isPrintingInvoice}
+                disabled={isPrintingInvoice}
                 onClick={handlePrintInvoice}
-                title={isInvoiceIssued(order) ? 'Print invoice' : 'Invoice has not been issued'}
                 className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-medium uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
                 {isPrintingInvoice ? (
@@ -155,9 +155,9 @@ export function OrderDetailView({
                 ) : (
                   <Printer size={14} />
                 )}
-                Print Invoice
+                {isPrintingInvoice ? 'Preparing Invoice...' : 'Print Invoice'}
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 

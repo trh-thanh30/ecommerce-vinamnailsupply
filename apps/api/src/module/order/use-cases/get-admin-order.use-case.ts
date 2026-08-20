@@ -1,13 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
 
 @Injectable()
 export class GetAdminOrderUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
   async byId(id: string) {
-    const order = await this.orderRepository.findAdminById(id);
+    const order = await this.orderAdminRepository.findDetailsById(id);
 
     if (!order) {
       throw new NotFoundException(`Order with ID ${id} not found`);
@@ -17,7 +17,7 @@ export class GetAdminOrderUseCase {
   }
 
   async byCode(orderCode: string) {
-    const order = await this.orderRepository.findAdminByCode(orderCode);
+    const order = await this.orderAdminRepository.findDetailsByCode(orderCode);
 
     if (!order) {
       throw new NotFoundException(`Order with code ${orderCode} not found`);

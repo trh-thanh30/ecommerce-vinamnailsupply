@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { customer_tier } from '@prisma/client';
 import { resolveEffectivePrice } from 'app/common/helpers/price.util';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 function clampSuggestionLimit(limit: number) {
   if (!Number.isFinite(limit)) return 8;
@@ -10,7 +10,7 @@ function clampSuggestionLimit(limit: number) {
 
 @Injectable()
 export class SearchAdminOrderProductsUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
   async execute(q: string, customerId?: string, limit = 8) {
     const query = q.trim();
@@ -20,10 +20,10 @@ export class SearchAdminOrderProductsUseCase {
     }
 
     const customer = customerId
-      ? await this.orderRepository.findCustomerForAdminOrder(customerId)
+      ? await this.orderAdminRepository.findCustomerForOrder(customerId)
       : null;
     const tier = customer?.customer_tier ?? customer_tier.MEMBER;
-    const products = await this.orderRepository.searchProducts(
+    const products = await this.orderAdminRepository.searchProducts(
       query,
       clampSuggestionLimit(limit),
     );

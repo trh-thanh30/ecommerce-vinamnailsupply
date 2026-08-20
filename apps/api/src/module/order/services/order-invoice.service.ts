@@ -3,6 +3,7 @@ import { type ConfigType } from '@nestjs/config';
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   UnauthorizedError,
 } from 'app/common/response';
@@ -13,6 +14,7 @@ import { InvoicePdfRendererService } from '../invoice/invoice-pdf-renderer.servi
 import { InvoiceTemplateRegistry } from '../invoice/invoice-template.registry';
 import type { InvoiceOrder, InvoiceSetting } from '../invoice/invoice.types';
 import { sanitizeInvoiceFilenameSegment } from '@repo/shared/core';
+import { canCustomerDownloadInvoice } from '../helpers/invoice-lifecycle';
 import { OrderRepository } from '../repository/order.repository';
 
 interface InvoiceTokenPayload {
@@ -73,6 +75,16 @@ export class OrderInvoiceService {
 
     if (!order) {
       throw new NotFoundError('Invoice');
+    }
+
+    if (!order.invoice_number) {
+      return this.createInvoicePdf(order);
+    }
+
+    if (!canCustomerDownloadInvoice(order)) {
+      throw new ForbiddenError(
+        'Invoice is available after it has been sent by Admin',
+      );
     }
 
     return this.createInvoicePdf(order);

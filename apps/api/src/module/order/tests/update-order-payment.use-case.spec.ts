@@ -7,7 +7,7 @@ const tx = { tx: true };
 function buildRepository(overrides: Record<string, unknown> = {}) {
   return {
     transaction: jest.fn((callback) => callback(tx)),
-    findAdminOrderForPayment: jest.fn().mockResolvedValue({
+    findForPayment: jest.fn().mockResolvedValue({
       id: 'order-id',
       order_code: 'ORD-001',
       status: order_status.PENDING,
@@ -16,7 +16,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
     }),
     createPayment: jest.fn().mockResolvedValue({ id: 'payment-id' }),
     updatePayment: jest.fn(),
-    findAdminByCode: jest.fn().mockResolvedValue({ order_code: 'ORD-001' }),
+    findDetailsByCode: jest.fn().mockResolvedValue({ order_code: 'ORD-001' }),
     ...overrides,
   };
 }
@@ -71,7 +71,7 @@ describe('UpdateOrderPaymentUseCase', () => {
 
   it('records a late paid payment without issuing an invoice for a cancelled order', async () => {
     const repository = buildRepository({
-      findAdminOrderForPayment: jest.fn().mockResolvedValue({
+      findForPayment: jest.fn().mockResolvedValue({
         id: 'order-id',
         order_code: 'ORD-001',
         status: order_status.CANCELLED,
@@ -105,7 +105,7 @@ describe('UpdateOrderPaymentUseCase', () => {
 
   it('updates the latest payment when one already exists', async () => {
     const repository = buildRepository({
-      findAdminOrderForPayment: jest.fn().mockResolvedValue({
+      findForPayment: jest.fn().mockResolvedValue({
         id: 'order-id',
         order_code: 'ORD-001',
         total_amount: 52,
@@ -145,7 +145,7 @@ describe('UpdateOrderPaymentUseCase', () => {
 
   it('rejects missing orders', async () => {
     const repository = buildRepository({
-      findAdminOrderForPayment: jest.fn().mockResolvedValue(null),
+      findForPayment: jest.fn().mockResolvedValue(null),
     });
     const useCase = new UpdateOrderPaymentUseCase(
       repository as any,
@@ -161,7 +161,7 @@ describe('UpdateOrderPaymentUseCase', () => {
 
   it('rejects updates to a mixed payment group', async () => {
     const repository = buildRepository({
-      findAdminOrderForPayment: jest.fn().mockResolvedValue({
+      findForPayment: jest.fn().mockResolvedValue({
         id: 'order-id',
         order_code: 'ORD-001',
         total_amount: 52,

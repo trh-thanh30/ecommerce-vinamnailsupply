@@ -6,7 +6,7 @@ import {
   type User,
 } from '@prisma/client';
 import { BadRequestError, ConflictError } from 'app/common/response';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { UpdateInvoiceNumberUseCase } from '../use-cases/update-invoice-number.use-case';
 
 describe('UpdateInvoiceNumberUseCase', () => {
@@ -35,7 +35,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     findPaymentsForInvoicePolicy: jest.fn(),
     updateInvoiceNumber: jest.fn(),
     createInvoiceNumberChange: jest.fn(),
-    findAdminByCode: jest.fn(),
+    findDetailsByCode: jest.fn(),
   };
   const invoiceNumberAllocator = {
     lockOrderForInvoiceWithTransaction: jest.fn(),
@@ -44,7 +44,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
       .mockResolvedValue(false),
   };
   const useCase = new UpdateInvoiceNumberUseCase(
-    repository as unknown as OrderRepository,
+    repository as unknown as OrderAdminRepository,
     invoiceNumberAllocator as never,
   );
 
@@ -75,7 +75,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
         group_ref: null,
       },
     ]);
-    repository.findAdminByCode.mockResolvedValue({
+    repository.findDetailsByCode.mockResolvedValue({
       order_code: 'ORD000038',
       invoice_number: 'INV-2026-00038',
     });

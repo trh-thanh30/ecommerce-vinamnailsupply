@@ -5,16 +5,18 @@ import { OrderProgressStepper } from '@/app/features/orders/components/OrderProg
 import { OrderActionWarning } from '@/app/features/orders/detail/components/OrderActionWarning';
 import { OrderActivityTimeline } from '@/app/features/orders/detail/components/OrderActivityTimeline';
 import { OrderCustomerCard } from '@/app/features/orders/detail/components/OrderCustomerCard';
+import { OrderDetailActionsMenu } from '@/app/features/orders/detail/components/OrderDetailActionsMenu';
 import { OrderDetailHeader } from '@/app/features/orders/detail/components/OrderDetailHeader';
 import { OrderDetailLoading } from '@/app/features/orders/detail/components/OrderDetailLoading';
 import { OrderDetailNotFound } from '@/app/features/orders/detail/components/OrderDetailNotFound';
 import { OrderItemsCard } from '@/app/features/orders/detail/components/OrderItemsCard';
 import { OrderPaymentCard } from '@/app/features/orders/detail/components/OrderPaymentCard';
-import { OrderQuickActionsCard } from '@/app/features/orders/detail/components/OrderQuickActionsCard';
+import { OrderReadinessCard } from '@/app/features/orders/detail/components/OrderReadinessCard';
 import { OrderRefundHistoryCard } from '@/app/features/orders/detail/components/OrderRefundHistoryCard';
 import { getNextStatusAction } from '@/app/features/orders/detail/constants';
 import { useOrderDetailActions } from '@/app/features/orders/detail/use-order-detail-actions';
 import { useOrderDetailState } from '@/app/features/orders/detail/use-order-detail-state';
+import { isInvoiceIssued } from '@repo/shared';
 
 interface OrderDetailViewProps {
   order_code: string;
@@ -66,12 +68,32 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         nextStatusAction={nextStatusAction}
         canRunNextStatusAction={canRunNextStatusAction}
         readinessWarnings={requiresFulfillmentReadiness ? state.overrideReadinessIssues : []}
-        canCancelOrder={state.canCancelOrder}
         paymentSummary={state.paymentSummary}
-        isPrintingInvoice={actions.isPrintingInvoice}
         isUpdatingStatus={actions.isUpdatingStatus}
-        onPrintInvoice={actions.handlePrintInvoice}
         onStatusChange={actions.handleStatusChange}
+        actionsMenu={
+          <OrderDetailActionsMenu
+            invoiceIssued={isInvoiceIssued(order)}
+            invoiceNumber={order.invoice_number}
+            invoiceRecipientEmail={state.invoiceRecipientEmail}
+            invoiceEmailBlockedReason={state.invoiceEmailBlockedReason}
+            hasQueuedInvoiceEmail={state.hasQueuedInvoiceEmail}
+            canRefund={state.canRefund}
+            createRefundHref={state.createRefundHref}
+            canCancelOrder={state.canCancelOrder}
+            cancellationRestoreStatus={state.cancellationRestoreStatus}
+            cancellationRestoreBlockedReason={state.cancellationRestoreBlockedReason}
+            isPrintingInvoice={actions.isPrintingInvoice}
+            isSendingConfirmationEmail={actions.isSendingConfirmationEmail}
+            isSendingInvoiceEmail={actions.isSendingInvoiceEmail}
+            isUpdatingStatus={actions.isUpdatingStatus}
+            onPrintInvoice={actions.handlePrintInvoice}
+            onSendConfirmationEmail={actions.handleSendConfirmationEmail}
+            onSendInvoiceEmail={actions.handleSendInvoiceEmail}
+            onCancelOrder={() => actions.handleStatusChange('CANCELLED')}
+            onRestoreOrder={actions.handleStatusChange}
+          />
+        }
       />
 
       <OrderActionWarning
@@ -92,15 +114,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_0.5fr]">
         <div className="space-y-6 lg:space-y-8">
-          <OrderItemsCard
-            items={order.items || []}
-            canMoveToShipping={state.canMoveToShipping}
-            readinessIssues={state.readinessIssues}
-            readinessWarnings={state.overrideReadinessIssues}
-            isUpdatingStatus={actions.isUpdatingStatus}
-            onMarkAsShipping={actions.handleMarkAsShipping}
-            isPickup={isPickup}
-          />
+          <OrderItemsCard items={order.items || []} />
 
           <OrderPaymentCard
             order={order}
@@ -130,18 +144,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             paymentSummary={state.paymentSummary}
           />
 
-          <OrderQuickActionsCard
-            readinessIssues={state.readinessIssues}
-            canMoveToShipping={state.canMoveToShipping}
-            readinessWarnings={state.overrideReadinessIssues}
-            isUpdatingStatus={actions.isUpdatingStatus}
-            isSendingConfirmationEmail={actions.isSendingConfirmationEmail}
-            canRefund={state.canRefund}
-            createRefundHref={state.createRefundHref}
-            onMarkAsShipping={actions.handleMarkAsShipping}
-            isPickup={isPickup}
-            onSendConfirmationEmail={actions.handleSendConfirmationEmail}
-          />
+          <OrderReadinessCard readinessIssues={state.readinessIssues} isPickup={isPickup} />
         </div>
       </div>
     </div>

@@ -10,14 +10,14 @@ import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
 import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { isInvoiceNumberUniqueViolation } from '../utils/invoice-number.utils';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 @Injectable()
 export class UpdateInvoiceNumberUseCase {
   private readonly logger = new Logger(UpdateInvoiceNumberUseCase.name);
 
   constructor(
-    private readonly orderRepository: OrderRepository,
+    private readonly orderAdminRepository: OrderAdminRepository,
     private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
@@ -26,8 +26,8 @@ export class UpdateInvoiceNumberUseCase {
     let wasManualIssue = false;
 
     try {
-      await this.orderRepository.transaction(async (tx) => {
-        const order = await this.orderRepository.findByCode(orderCode, tx);
+      await this.orderAdminRepository.transaction(async (tx) => {
+        const order = await this.orderAdminRepository.findByCode(orderCode, tx);
 
         if (!order) {
           throw new NotFoundError('Order not found');
@@ -50,7 +50,7 @@ export class UpdateInvoiceNumberUseCase {
 
         if (isManualIssue) {
           const payments =
-            await this.orderRepository.findPaymentsForInvoicePolicy(
+            await this.orderAdminRepository.findPaymentsForInvoicePolicy(
               order.id,
               tx,
             );
@@ -70,7 +70,7 @@ export class UpdateInvoiceNumberUseCase {
           throw new BadRequestError('Invoice number has not changed');
         }
 
-        const existing = await this.orderRepository.findByInvoiceNumber(
+        const existing = await this.orderAdminRepository.findByInvoiceNumber(
           invoiceNumber,
           tx,
         );
@@ -84,13 +84,13 @@ export class UpdateInvoiceNumberUseCase {
           tx,
         );
 
-        await this.orderRepository.updateInvoiceNumber(
+        await this.orderAdminRepository.updateInvoiceNumber(
           order.id,
           invoiceNumber,
           lockedOrder.invoice_issued_at ?? new Date(),
           tx,
         );
-        await this.orderRepository.createInvoiceNumberChange(
+        await this.orderAdminRepository.createInvoiceNumberChange(
           {
             order_id: order.id,
             previous_number: previousInvoiceNumber,
@@ -119,7 +119,8 @@ export class UpdateInvoiceNumberUseCase {
       throw error;
     }
 
-    const updatedOrder = await this.orderRepository.findAdminByCode(orderCode);
+    const updatedOrder =
+      await this.orderAdminRepository.findDetailsByCode(orderCode);
     this.logger.log({
       event: wasManualIssue
         ? 'invoice.issued_manually'

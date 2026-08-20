@@ -26,9 +26,10 @@
           padding='0'
         >Order number<br /><strong
             style='font-size:15px;color:#111111;'
-          >#{{orderCode}}</strong>{{#if invoiceIssued}}<br />Invoice number<br /><strong
-            style='font-size:15px;color:#111111;'
-          >{{invoiceNumber}}</strong>{{/if}}</mj-text>
+          >#{{orderCode}}</strong>{{#if invoiceIssued}}<br />Invoice number<br
+            /><strong
+              style='font-size:15px;color:#111111;'
+            >{{invoiceNumber}}</strong>{{/if}}</mj-text>
       </mj-column>
     </mj-section>
     <mj-section background-color='#fb2f9a' padding='8px 0'><mj-column><mj-spacer
@@ -171,12 +172,6 @@
           color='#ffffff'
           padding='0 0 12px'
         >Track your order</mj-button>
-        {{#if invoiceDownloadUrl}}<mj-button
-            href='{{invoiceDownloadUrl}}'
-            background-color='#fff0f8'
-            color='#fd81c0'
-            padding='0'
-          >Download invoice PDF</mj-button>{{/if}}
       </mj-column>
     </mj-section>
     <mj-section background-color='#ffffff' padding='0 24px 34px'>
@@ -223,8 +218,8 @@
           <a
             href='mailto:{{contactEmail}}'
             style='color:#8a8a8a;text-decoration:none;'
-          >{{contactEmail}}</a><br />Add: EWM House, Regent Street,
-          Liverpool, England</mj-text>
+          >{{contactEmail}}</a><br />Add: EWM House, Regent Street, Liverpool,
+          England</mj-text>
         <mj-text
           align='center'
           color='#8a8a8a'

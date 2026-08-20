@@ -11,6 +11,7 @@ import {
   type UpdateInvoiceNumberPayload,
 } from '../api/order.api';
 import {
+  shouldPollInvoiceEmail,
   type Order,
   type OrderQueryParams,
   type OrderRefundQueryParams,
@@ -46,6 +47,8 @@ export const useOrderDetail = (order_code: string) => {
     queryKey: orderKeys.detail(order_code),
     queryFn: () => orderApi.getByOrderCode(order_code),
     enabled: !!order_code,
+    refetchInterval: (query) =>
+      shouldPollInvoiceEmail(query.state.data?.metadata?.invoiceEmail) ? 3000 : false,
   });
 };
 
@@ -244,6 +247,31 @@ export const useUpdateInvoiceNumber = () => {
 export const useSendOrderConfirmationEmail = () => {
   return useMutation({
     mutationFn: (order_code: string) => orderApi.sendConfirmationEmail(order_code),
+  });
+};
+
+export const useSendOrderInvoiceEmail = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (order_code: string) => orderApi.sendInvoiceEmail(order_code),
+    onSuccess: (result) => {
+      queryClient.setQueryData<Order | undefined>(orderKeys.detail(result.order_code), (order) =>
+        order
+          ? {
+              ...order,
+              invoice_number: result.invoice_number,
+              metadata: result.metadata,
+            }
+          : order,
+      );
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(result.order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+    },
+    onSettled: (_result, _error, orderCode) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderCode) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+    },
   });
 };
 

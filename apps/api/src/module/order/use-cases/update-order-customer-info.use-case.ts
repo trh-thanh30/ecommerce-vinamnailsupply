@@ -6,14 +6,14 @@ import {
 } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { UpdateOrderCustomerInfoDto } from '../dto/update-order-customer-info.dto';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 @Injectable()
 export class UpdateOrderCustomerInfoUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
   async execute(orderCode: string, dto: UpdateOrderCustomerInfoDto) {
-    const order = await this.orderRepository.findByCode(orderCode);
+    const order = await this.orderAdminRepository.findByCode(orderCode);
 
     if (!order) {
       throw new NotFoundError('Order not found');
@@ -40,9 +40,9 @@ export class UpdateOrderCustomerInfoUseCase {
     this.assignIfProvided(data, dto, 'zip_code');
     this.assignIfProvided(data, dto, 'note');
 
-    await this.orderRepository.updateByCode(orderCode, data);
+    await this.orderAdminRepository.updateByCode(orderCode, data);
 
-    return this.orderRepository.findAdminByCode(orderCode);
+    return this.orderAdminRepository.findDetailsByCode(orderCode);
   }
 
   private assignIfProvided(

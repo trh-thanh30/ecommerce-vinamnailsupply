@@ -35,10 +35,11 @@ export function assertRefundableOrder(order: RefundableOrder | null) {
 
   if (
     order.status !== order_status.CONFIRMED &&
-    order.status !== order_status.PROCESSING
+    order.status !== order_status.PROCESSING &&
+    order.status !== order_status.CANCELLED
   ) {
     throw new BadRequestError(
-      'Only CONFIRMED or PROCESSING orders can be refunded',
+      'Only CONFIRMED, PROCESSING, or CANCELLED orders can be refunded',
     );
   }
 

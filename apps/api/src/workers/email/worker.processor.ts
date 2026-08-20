@@ -7,6 +7,7 @@ import {
 } from 'module/email/email-job.types';
 import { AuthRecoveryProcessorService } from './auth-recovery.processor.service';
 import { WorkerEmailService } from './worker.service';
+import { InvoiceEmailDeliveryTrackerService } from './invoice-email-delivery-tracker.service';
 import { maskEmail, redactEmails } from 'common/helpers/email-security.util';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class EmailProcessor extends WorkerHost {
   constructor(
     private readonly emailService: WorkerEmailService,
     private readonly authRecoveryProcessor: AuthRecoveryProcessorService,
+    private readonly invoiceEmailDeliveryTracker: InvoiceEmailDeliveryTrackerService,
   ) {
     super();
   }
@@ -52,6 +54,15 @@ export class EmailProcessor extends WorkerHost {
       // send progress
       await job.updateProgress(50);
 
+      if (
+        data.deliveryAcceptedAt &&
+        data.deliveryTracking?.type === 'order-invoice'
+      ) {
+        await this.invoiceEmailDeliveryTracker.markSent(data.deliveryTracking);
+        await job.updateProgress(100);
+        return;
+      }
+
       if (template && context) {
         // Send templated email
         await this.emailService.sendTemplatedEmail(to, template, context);
@@ -65,7 +76,13 @@ export class EmailProcessor extends WorkerHost {
         );
       }
 
-      // Mark as processed for idempotency
+      if (data.deliveryTracking?.type === 'order-invoice') {
+        data.deliveryAcceptedAt = new Date().toISOString();
+        await job.updateData(data);
+        await this.invoiceEmailDeliveryTracker.markSent(data.deliveryTracking);
+      }
+
+      // Mark as processed for idempotency only after all required side effects succeed.
       if (idempotencyKey) {
         this.processedJobs.add(idempotencyKey);
         // Clean up old processed jobs to prevent memory leak
@@ -93,8 +110,19 @@ export class EmailProcessor extends WorkerHost {
   }
 
   @OnWorkerEvent('failed')
-  onFailed(job: Job<EmailQueueJobData>, err: Error) {
+  async onFailed(job: Job<EmailQueueJobData>, err: Error) {
     this.logger.error(`Email job ${job.id} failed: ${redactEmails(err)}`);
+
+    const tracking =
+      job.data.kind === 'auth-recovery' ? undefined : job.data.deliveryTracking;
+    const maxAttempts = job.opts.attempts ?? 1;
+    if (
+      tracking?.type === 'order-invoice' &&
+      !('deliveryAcceptedAt' in job.data && job.data.deliveryAcceptedAt) &&
+      job.attemptsMade >= maxAttempts
+    ) {
+      await this.invoiceEmailDeliveryTracker.markFailed(tracking);
+    }
   }
 
   @OnWorkerEvent('active')

@@ -150,6 +150,7 @@ export interface Order {
   invoice_number: string | null;
   invoice_issued_at?: Date | string | null;
   invoice_status?: InvoiceStatus;
+  can_download_invoice?: boolean;
   metadata?: OrderMetadata | null;
   seller_name?: string | null;
   seller_phone?: string | null;
@@ -195,11 +196,15 @@ export interface Order {
   } | null;
   customer?: {
     id: string;
-    user: {
+    email?: string | null;
+    user?: {
       id: string;
       email: string;
       full_name?: string | null;
-    };
+    } | null;
+  } | null;
+  address?: {
+    email?: string | null;
   } | null;
   created_by?: {
     id: string;
@@ -209,9 +214,14 @@ export interface Order {
 }
 
 export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
+export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED';
 
 export interface InvoiceEmailMetadata {
+  status?: InvoiceEmailDeliveryStatus;
+  trackingId?: string;
   lastQueuedAt: string;
+  lastSentAt?: string;
+  lastFailedAt?: string;
   invoiceNumber: string;
   lastQueuedBy: {
     userId: string;
@@ -222,6 +232,11 @@ export interface InvoiceEmailMetadata {
 
 export interface OrderMetadata {
   invoiceEmail?: InvoiceEmailMetadata;
+  cancellation?: {
+    previousStatus: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPING';
+    cancelledAt?: string;
+    restoredAt?: string;
+  };
   [key: string]: unknown;
 }
 

@@ -58,10 +58,10 @@ function buildProduct(overrides: Record<string, unknown> = {}) {
 
 function buildService(products = [buildProduct()]) {
   const repository = {
-    findCustomerForAdminOrder: jest
+    findCustomerForOrder: jest
       .fn()
       .mockResolvedValue({ id: 'customer-id', customer_tier: 'MEMBER' }),
-    findAdminOrderProducts: jest.fn().mockResolvedValue(products),
+    findOrderProducts: jest.fn().mockResolvedValue(products),
     create: jest.fn(),
     createAddress: jest.fn(),
   };
@@ -79,8 +79,8 @@ describe('AdminOrderCalculationService', () => {
     await expect(service.calculate(buildDto({ items: [] }))).rejects.toThrow(
       'At least one product is required',
     );
-    expect(repository.findCustomerForAdminOrder).not.toHaveBeenCalled();
-    expect(repository.findAdminOrderProducts).not.toHaveBeenCalled();
+    expect(repository.findCustomerForOrder).not.toHaveBeenCalled();
+    expect(repository.findOrderProducts).not.toHaveBeenCalled();
     expect(repository.create).not.toHaveBeenCalled();
   });
 
@@ -114,7 +114,7 @@ describe('AdminOrderCalculationService', () => {
         taxAmount: 38.33,
       }),
     );
-    expect(repository.findAdminOrderProducts).toHaveBeenCalledWith(
+    expect(repository.findOrderProducts).toHaveBeenCalledWith(
       buildDto().items,
       transactionClient,
     );
@@ -166,7 +166,7 @@ describe('AdminOrderCalculationService', () => {
     await expect(
       service.calculate(buildDto({ customer_id: null, shipping_address: '' })),
     ).rejects.toThrow('Shipping orders require: Customer, Shipping address');
-    expect(repository.findAdminOrderProducts).not.toHaveBeenCalled();
+    expect(repository.findOrderProducts).not.toHaveBeenCalled();
   });
 
   it('rejects missing products and variants', async () => {
@@ -194,12 +194,12 @@ describe('AdminOrderCalculationService', () => {
 
   it('rejects a missing customer before reading catalog products', async () => {
     const { repository, service } = buildService();
-    repository.findCustomerForAdminOrder.mockResolvedValue(null);
+    repository.findCustomerForOrder.mockResolvedValue(null);
 
     await expect(service.calculate(buildDto())).rejects.toThrow(
       'Customer not found',
     );
-    expect(repository.findAdminOrderProducts).not.toHaveBeenCalled();
+    expect(repository.findOrderProducts).not.toHaveBeenCalled();
   });
 
   it('builds the selected variant snapshot', async () => {

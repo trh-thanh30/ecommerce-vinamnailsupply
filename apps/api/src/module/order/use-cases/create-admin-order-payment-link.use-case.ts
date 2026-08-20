@@ -5,10 +5,10 @@ import { BadRequestError, NotFoundError } from 'app/common/response';
 import { stripeConfig } from 'app/config';
 import { PAYMENT_LINK_REGENERATE_COOLDOWN_MS } from '@repo/shared/core';
 import Stripe from 'stripe';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 type PaymentLinkOrder = NonNullable<
-  Awaited<ReturnType<OrderRepository['findAdminOrderForPaymentLink']>>
+  Awaited<ReturnType<OrderAdminRepository['findForPaymentLink']>>
 >;
 type PaymentLinkPayment = PaymentLinkOrder['payments'][number] & {
   payment_link_generated_at?: Date | null;
@@ -19,15 +19,14 @@ const CHECKOUT_SESSION_TTL_SECONDS = 30 * 60;
 @Injectable()
 export class CreateAdminOrderPaymentLinkUseCase {
   constructor(
-    private readonly orderRepository: OrderRepository,
+    private readonly orderAdminRepository: OrderAdminRepository,
     private readonly stripe: Stripe,
     @Inject(stripeConfig.KEY)
     private readonly configStripe: ConfigType<typeof stripeConfig>,
   ) {}
 
   async execute(orderCode: string) {
-    const order =
-      await this.orderRepository.findAdminOrderForPaymentLink(orderCode);
+    const order = await this.orderAdminRepository.findForPaymentLink(orderCode);
 
     if (!order) {
       throw new NotFoundError('Order not found');
@@ -109,7 +108,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
       ? new Date(session.expires_at * 1000)
       : null;
 
-    await this.orderRepository.updatePayment(latestPayment.id, {
+    await this.orderAdminRepository.updatePayment(latestPayment.id, {
       checkout_session_id: session.id,
       payment_link_url: session.url,
       payment_link_expires_at: expiresAt,
