@@ -1,12 +1,14 @@
 'use client';
 import { useCallback, useState } from 'react';
 import { http } from '../lib/http';
+import { sanitizeInvoiceFilenameSegment } from '../utils/invoice';
 import { useToast } from './use-toast';
 
 type InvoiceScope = 'admin' | 'customer';
 
 interface PrintInvoiceInput {
   orderCode: string;
+  invoiceNumber?: string | null;
   scope?: InvoiceScope;
   endpoint?: string;
 }
@@ -25,6 +27,12 @@ function buildInvoiceEndpoint({ orderCode, scope = 'customer', endpoint }: Print
   return `/order/code/${encodedOrderCode}/invoice.pdf`;
 }
 
+function buildInvoiceFilename({ orderCode, invoiceNumber }: PrintInvoiceInput) {
+  const identifier = invoiceNumber?.trim() || orderCode;
+
+  return `invoice-${sanitizeInvoiceFilenameSegment(identifier)}.pdf`;
+}
+
 export function usePrintInvoice() {
   const [isPrintingInvoice, setIsPrintingInvoice] = useState(false);
   const { error: toastError } = useToast();
@@ -40,7 +48,10 @@ export function usePrintInvoice() {
           responseType: 'blob',
         });
         const pdfBlob = data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' });
-        const pdfUrl = URL.createObjectURL(pdfBlob);
+        const pdfFile = new File([pdfBlob], buildInvoiceFilename(input), {
+          type: 'application/pdf',
+        });
+        const pdfUrl = URL.createObjectURL(pdfFile);
         const frame = document.createElement('iframe');
 
         frame.style.position = 'fixed';

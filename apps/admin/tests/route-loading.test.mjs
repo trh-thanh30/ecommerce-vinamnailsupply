@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const appDirectory = path.dirname(fileURLToPath(import.meta.url));
+const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
 const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
 
 test('dashboard route loading preserves the dashboard shell', async () => {

@@ -39,7 +39,11 @@ export function useOrderDetailActions({
   const handlePrintInvoice = async () => {
     if (!order) return;
 
-    await printInvoice({ orderCode: order.order_code, scope: 'admin' });
+    await printInvoice({
+      orderCode: order.order_code,
+      invoiceNumber: order.invoice_number,
+      scope: 'admin',
+    });
   };
 
   const handleStatusChange = async (newStatus: OrderStatus) => {

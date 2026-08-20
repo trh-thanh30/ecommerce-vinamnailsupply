@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  calculateInvoiceNetAmount,
   formatInvoiceDocumentDate,
   resolveInvoiceNumber,
 } from '@repo/shared/core';
@@ -34,6 +35,10 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     });
     const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const netAmount = calculateInvoiceNetAmount(
+      order.total_amount,
+      vatLine?.amount,
+    );
     const paymentSummary = getInvoicePaymentSummary({ order });
     const lines: string[] = [
       setting.brand_name,
@@ -71,9 +76,6 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
 
     lines.push('');
     lines.push(
-      `${`${setting.grand_total_label}:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
-    );
-    lines.push(
       `${`${setting.discount_label}:`.padStart(36)} ${formatMoney(order.discount_amount).padStart(12)}`,
     );
     lines.push(
@@ -84,6 +86,10 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
         `${`${vatLine.label}:`.padStart(36)} ${formatMoney(vatLine.amount).padStart(12)}`,
       );
     }
+    lines.push(`${'NET:'.padStart(36)} ${formatMoney(netAmount).padStart(12)}`);
+    lines.push(
+      `${`${setting.grand_total_label}:`.padStart(36)} ${formatMoney(order.total_amount).padStart(12)}`,
+    );
     if (!hidePaymentBlock) {
       lines.push(
         ...getPaymentBreakdownTextLines(
@@ -109,6 +115,10 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     });
     const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const netAmount = calculateInvoiceNetAmount(
+      order.total_amount,
+      vatLine?.amount,
+    );
     const paymentSummary = getInvoicePaymentSummary({ order });
     const { primary, secondary } = resolveTemplateColors(setting, this.key);
     const logoHtml = setting.logo_url
@@ -179,6 +189,8 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
             .total-row { display: grid; grid-template-columns: 1fr 90px; gap: 16px; margin-bottom: 7px; }
             .total-row span:first-child { text-align: right; }
             .total-row span:last-child { text-align: right; }
+            .net { font-size: 10px; }
+            .grand { border-top: 1px solid ${escapeCss(primary)}; padding-top: 5px; }
             .footer {
               margin-top: 50px;
               text-align: center;
@@ -221,7 +233,6 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
             </table>
 
             <section class="totals">
-              <div class="total-row"><span>${escapeHtml(setting.grand_total_label)}:</span><span>${formatMoney(order.total_amount)}</span></div>
               <div class="total-row"><span>${escapeHtml(setting.discount_label)}:</span><span>${formatMoney(order.discount_amount)}</span></div>
               <div class="total-row"><span>${escapeHtml(setting.shipping_label)}:</span><span>${formatMoney(order.shipping_fee)}</span></div>
               ${
@@ -229,6 +240,8 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
                   ? `<div class="total-row"><span>${escapeHtml(vatLine.label)}:</span><span>${formatMoney(vatLine.amount)}</span></div>`
                   : ''
               }
+              <div class="total-row net"><span>NET:</span><span>${formatMoney(netAmount)}</span></div>
+              <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}:</span><span>${formatMoney(order.total_amount)}</span></div>
               ${
                 hidePaymentBlock
                   ? ''

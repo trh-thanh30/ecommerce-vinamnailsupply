@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  calculateInvoiceNetAmount,
   formatInvoiceDocumentDate,
   resolveInvoiceNumber,
 } from '@repo/shared/core';
@@ -35,6 +36,10 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
     });
     const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const netAmount = calculateInvoiceNetAmount(
+      order.total_amount,
+      vatLine?.amount,
+    );
 
     const lines: string[] = [
       setting.brand_name,
@@ -87,6 +92,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
         `${`${vatLine.label}:`.padStart(42)} ${formatMoney(vatLine.amount).padStart(12)}`,
       );
     }
+    lines.push(`${'NET:'.padStart(42)} ${formatMoney(netAmount).padStart(12)}`);
     lines.push(
       `${`${setting.grand_total_label}:`.padStart(42)} ${formatMoney(order.total_amount).padStart(12)}`,
     );
@@ -99,14 +105,6 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
           42,
         ),
       );
-    }
-
-    if (
-      !hidePaymentBlock &&
-      setting.show_payment_status &&
-      paymentSummary.allocations.length
-    ) {
-      lines.push(`${`Status:`.padStart(42)} ${paymentSummary.status}`);
     }
 
     lines.push('');
@@ -127,6 +125,10 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
     });
     const { sellerName, sellerPhone } = getInvoiceSellerInfo({ order });
     const vatLine = getInvoiceVatLine({ order });
+    const netAmount = calculateInvoiceNetAmount(
+      order.total_amount,
+      vatLine?.amount,
+    );
     const { primary, secondary, accent } = resolveTemplateColors(
       setting,
       this.key,
@@ -180,6 +182,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
             .center { text-align: center; }
             .totals { width: 280px; margin-left: auto; margin-top: 18px; }
             .total-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #e5e7eb; }
+            .net { font-size: 11px; }
             .grand { font-size: 16px; font-weight: 700; border-bottom: 2px solid ${escapeCss(primary)}; }
             .footer { margin-top: 32px; border-top: 1px solid #e5e7eb; padding-top: 16px; color: ${escapeCss(secondary)}; line-height: 1.6; }
           </style>
@@ -213,16 +216,11 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
                 ${address ? `<div class="muted">Address: ${escapeHtml(address)}</div>` : ''}
               </div>
               ${
-                hidePaymentBlock
+                hidePaymentBlock || !setting.payment_note
                   ? ''
                   : `<div>
                       <div class="label">${escapeHtml(setting.payment_label)}</div>
-                      ${
-                        setting.show_payment_status
-                          ? `<div class="value">${escapeHtml(paymentSummary.status)}</div>`
-                          : ''
-                      }
-                      ${setting.payment_note ? `<div class="muted">${escapeHtml(setting.payment_note)}</div>` : ''}
+                      <div class="muted">${escapeHtml(setting.payment_note)}</div>
                     </div>`
               }
             </div>
@@ -249,6 +247,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
                   ? `<div class="total-row"><span>${escapeHtml(vatLine.label)}</span><span>${formatMoney(vatLine.amount)}</span></div>`
                   : ''
               }
+              <div class="total-row net"><span>NET</span><span>${formatMoney(netAmount)}</span></div>
               <div class="total-row grand"><span>${escapeHtml(setting.grand_total_label)}</span><span>${formatMoney(order.total_amount)}</span></div>
               ${hidePaymentBlock ? '' : renderPaymentBreakdownHtml(paymentSummary, setting.payment_label)}
             </div>

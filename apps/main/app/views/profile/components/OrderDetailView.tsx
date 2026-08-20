@@ -107,7 +107,11 @@ export function OrderDetailView({
   const handlePrintInvoice = async () => {
     if (!order || !canPrintInvoice) return;
 
-    await printInvoice({ orderCode: order.order_code, scope: 'customer' });
+    await printInvoice({
+      orderCode: order.order_code,
+      invoiceNumber: order.invoice_number,
+      scope: 'customer',
+    });
   };
 
   return (

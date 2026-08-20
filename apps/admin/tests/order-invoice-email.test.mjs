@@ -4,8 +4,18 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const appDirectory = path.dirname(fileURLToPath(import.meta.url));
+const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
 const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
+
+test('invoice preview and settings do not expose payment status', async () => {
+  const [invoicePreview, invoiceSettings] = await Promise.all([
+    readAppFile('features', 'orders', 'components', 'OrderInvoice.tsx'),
+    readAppFile('views', 'settings', 'components', 'InvoiceSettingForm.tsx'),
+  ]);
+
+  assert.doesNotMatch(invoicePreview, /Payment status/);
+  assert.doesNotMatch(invoiceSettings, /Show payment status/);
+});
 
 test('invoice actions require confirmation and stay visible while work is pending', async () => {
   const [detailActions, tableActions] = await Promise.all([

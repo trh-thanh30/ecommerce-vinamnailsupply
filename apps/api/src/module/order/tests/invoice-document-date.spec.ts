@@ -22,14 +22,21 @@ const order = {
   seller_name: null,
   seller_phone: null,
   items: [],
-  payments: [],
-  subtotal: 0,
+  payments: [
+    {
+      payment_method: 'CARD',
+      status: 'PAID',
+      amount: 26,
+      group_ref: null,
+    },
+  ],
+  subtotal: 18,
   discount_amount: 0,
-  shipping_fee: 0,
-  vat_enabled: false,
-  vat_amount: 0,
+  shipping_fee: 8,
+  vat_enabled: true,
+  vat_amount: 4.33,
   vat_label: 'VAT',
-  total_amount: 0,
+  total_amount: 26,
 };
 
 const setting = {
@@ -60,5 +67,29 @@ describe('invoice document date', () => {
     expect(lines).toContain('Date: 11/08/2026');
     expect(lines).not.toContain('Date: 20/08/2026');
     expect(lines).not.toContain('Date: 22/08/2026');
+  });
+
+  it.each([
+    new DefaultInvoiceTemplate(),
+    new ModernInvoiceTemplate(),
+    new ReceiptInvoiceTemplate(),
+  ])('$key template omits payment status', (template) => {
+    const lines = template.renderTextLines({ order, setting } as never);
+
+    expect(lines).not.toContainEqual(expect.stringContaining('Status:'));
+  });
+
+  it.each([
+    new DefaultInvoiceTemplate(),
+    new ModernInvoiceTemplate(),
+    new ReceiptInvoiceTemplate(),
+  ])('$key template renders NET as Grand minus VAT', (template) => {
+    const context = { order, setting } as never;
+    const lines = template.renderTextLines(context);
+    const html = template.renderHtml(context);
+
+    expect(lines).toContainEqual(expect.stringMatching(/NET:\s+£21\.67/));
+    expect(html).toContain('class="total-row net"');
+    expect(html).toContain('£21.67');
   });
 });

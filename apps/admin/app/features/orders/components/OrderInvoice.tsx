@@ -1,7 +1,12 @@
 'use client';
 
 import React from 'react';
-import { formatInvoiceDocumentDate, resolveInvoiceNumber, type Order } from '@repo/shared';
+import {
+  calculateInvoiceNetAmount,
+  formatInvoiceDocumentDate,
+  resolveInvoiceNumber,
+  type Order,
+} from '@repo/shared';
 import { cn } from '@repo/ui/lib/utils';
 
 interface OrderInvoiceProps {
@@ -17,6 +22,7 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
     const vatAmount = Number(order.vat_amount ?? 0);
     const showVat = Boolean(order.vat_enabled) && vatAmount > 0;
     const vatLabel = order.vat_label?.trim() || 'VAT';
+    const netAmount = calculateInvoiceNetAmount(order.total_amount, showVat ? vatAmount : 0);
 
     return (
       <div
@@ -102,12 +108,6 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
                 <span className="text-gray-500">Payment method</span>
                 <span className="font-semibold capitalize">
                   {payment?.payment_method ? String(payment.payment_method).toLowerCase() : 'N/A'}
-                </span>
-              </p>
-              <p className="flex justify-between text-sm">
-                <span className="text-gray-500">Payment status</span>
-                <span className="font-semibold capitalize">
-                  {payment?.status ? String(payment.status).toLowerCase() : 'N/A'}
                 </span>
               </p>
             </div>
@@ -208,6 +208,10 @@ export const OrderInvoice = React.forwardRef<HTMLDivElement, OrderInvoiceProps>(
                 <span className="font-semibold">${vatAmount.toLocaleString()}</span>
               </div>
             )}
+            <div className="flex justify-between text-xs">
+              <span>NET</span>
+              <span>${netAmount.toLocaleString()}</span>
+            </div>
             <div className="flex items-center justify-between border-t border-gray-200 pt-4">
               <span className="text-base font-semibold">Total</span>
               <span

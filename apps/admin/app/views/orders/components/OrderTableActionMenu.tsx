@@ -37,7 +37,11 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
   const handlePrintInvoice = async () => {
     if (!invoiceNumber) return;
 
-    await printInvoice({ orderCode: order.order_code, scope: 'admin' });
+    await printInvoice({
+      orderCode: order.order_code,
+      invoiceNumber,
+      scope: 'admin',
+    });
     close();
   };
 

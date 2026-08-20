@@ -4,6 +4,15 @@ export const DEFAULT_SELLER_NAME = 'Admin';
 export const DEFAULT_SELLER_PHONE = '+44 73 8370 8370';
 export const UNISSUED_INVOICE_LABEL = 'Not issued';
 
+export function calculateInvoiceNetAmount(grandTotal: unknown, vatAmount: unknown) {
+  const total = Number(grandTotal ?? 0);
+  const vat = Number(vatAmount ?? 0);
+  const totalPence = Number.isFinite(total) ? Math.round(total * 100) : 0;
+  const vatPence = Number.isFinite(vat) ? Math.round(vat * 100) : 0;
+
+  return Math.max(0, totalPence - vatPence) / 100;
+}
+
 export function formatInvoiceDocumentDate(
   order: { created_at: Date | string | number },
   options: Intl.DateTimeFormatOptions = {},

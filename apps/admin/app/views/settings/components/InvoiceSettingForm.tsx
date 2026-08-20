@@ -221,20 +221,12 @@ export function InvoiceSettingForm({
                 </Field>
                 <TemplateColorSection form={form} disabled={isLoading || isPending} />
               </div>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3">
                 <ToggleField
                   checked={values.show_sku}
                   disabled={isLoading || isPending}
                   label="Show item SKU"
                   onChange={(checked) => form.setValue('show_sku', checked, { shouldDirty: true })}
-                />
-                <ToggleField
-                  checked={values.show_payment_status}
-                  disabled={isLoading || isPending}
-                  label="Show payment status"
-                  onChange={(checked) =>
-                    form.setValue('show_payment_status', checked, { shouldDirty: true })
-                  }
                 />
               </div>
             </Section>
