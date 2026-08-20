@@ -411,11 +411,27 @@ export class OrderAdminRepository {
     });
   }
 
-  updateMetadata(orderId: string, metadata: Prisma.InputJsonObject) {
-    return this.prisma.order.update({
-      where: { id: orderId },
-      data: { metadata },
-    });
+  async mergeInvoiceEmailMetadata(
+    orderId: string,
+    invoiceEmail: Prisma.InputJsonObject,
+  ) {
+    const metadataPatch = JSON.stringify({ invoiceEmail });
+    const [updatedOrder] = await this.prisma.$queryRaw<
+      Array<{
+        order_code: string;
+        invoice_number: string | null;
+        metadata: Prisma.JsonValue | null;
+      }>
+    >(Prisma.sql`
+      UPDATE "order"
+      SET
+        "metadata" = COALESCE("metadata", '{}'::jsonb) || CAST(${metadataPatch} AS jsonb),
+        "updated_at" = NOW()
+      WHERE "id" = ${orderId}::uuid
+      RETURNING "order_code", "invoice_number", "metadata"
+    `);
+
+    return updatedOrder;
   }
 
   private orderDetailsInclude() {

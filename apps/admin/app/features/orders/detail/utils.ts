@@ -1,6 +1,12 @@
 import { getPaymentMethodLabel } from '@/app/features/orders/components/PaymentMeta';
 import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
-import type { Order, OrderRefund, Payment, PaymentSummary } from '@repo/shared';
+import {
+  isInvoiceEmailQueuedForNumber,
+  type Order,
+  type OrderRefund,
+  type Payment,
+  type PaymentSummary,
+} from '@repo/shared';
 import { z } from 'zod';
 import type { ActivityTone, OrderActivity } from './types';
 
@@ -28,6 +34,10 @@ export function resolveInvoiceRecipientEmail(order: Pick<Order, 'email' | 'custo
 export function getInvoiceEmailMetadata(order: Pick<Order, 'metadata'>) {
   const parsed = invoiceEmailMetadataSchema.safeParse(order.metadata?.invoiceEmail);
   return parsed.success ? parsed.data : undefined;
+}
+
+export function hasQueuedCurrentInvoiceEmail(order: Pick<Order, 'metadata' | 'invoice_number'>) {
+  return isInvoiceEmailQueuedForNumber(getInvoiceEmailMetadata(order), order.invoice_number);
 }
 
 export function isPaymentReadyForShipping(paymentSummary: PaymentSummary) {
@@ -219,8 +229,8 @@ export function buildOrderActivities({
   if (invoiceEmail) {
     activities.push({
       key: 'invoice-email-latest',
-      title: 'Invoice email have been sent',
-      description: `${invoiceEmail.lastQueuedBy.displayName} sent invoice ${invoiceEmail.invoiceNumber} to ${invoiceEmail.recipient}.`,
+      title: 'Invoice email queued',
+      description: `${invoiceEmail.lastQueuedBy.displayName} queued invoice ${invoiceEmail.invoiceNumber} for ${invoiceEmail.recipient}.`,
       timestamp: invoiceEmail.lastQueuedAt,
       tone: 'success',
     });

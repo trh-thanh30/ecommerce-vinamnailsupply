@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma, type User } from '@prisma/client';
+import { type User } from '@prisma/client';
 import { EmailService } from 'app/module/email/email.service';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { randomUUID } from 'node:crypto';
@@ -61,7 +61,7 @@ export class SendOrderInvoiceEmailUseCase {
       idempotencyKey: `order-invoice:${order.id}:${randomUUID()}`,
     });
 
-    const metadata = this.mergeInvoiceEmailMetadata(order.metadata, {
+    const invoiceEmailMetadata = {
       lastQueuedAt: queuedAt.toISOString(),
       invoiceNumber,
       lastQueuedBy: {
@@ -70,11 +70,12 @@ export class SendOrderInvoiceEmailUseCase {
           actor.full_name?.trim() || actor.username?.trim() || 'Admin',
       },
       recipient,
-    });
-    const updatedOrder = await this.orderAdminRepository.updateMetadata(
-      order.id,
-      metadata,
-    );
+    };
+    const updatedOrder =
+      await this.orderAdminRepository.mergeInvoiceEmailMetadata(
+        order.id,
+        invoiceEmailMetadata,
+      );
 
     this.logger.log({
       event: 'invoice.email_queued_manually',
@@ -102,27 +103,5 @@ export class SendOrderInvoiceEmailUseCase {
       order.address?.email?.trim() ||
       null
     );
-  }
-
-  private mergeInvoiceEmailMetadata(
-    currentMetadata: Prisma.JsonValue | null,
-    invoiceEmail: {
-      lastQueuedAt: string;
-      invoiceNumber: string;
-      lastQueuedBy: { userId: string; displayName: string };
-      recipient: string;
-    },
-  ): Prisma.InputJsonObject {
-    const existingMetadata =
-      currentMetadata &&
-      typeof currentMetadata === 'object' &&
-      !Array.isArray(currentMetadata)
-        ? currentMetadata
-        : {};
-
-    return {
-      ...existingMetadata,
-      invoiceEmail,
-    } as Prisma.InputJsonObject;
   }
 }

@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const appDirectory = path.dirname(fileURLToPath(import.meta.url));
+const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
+
+test('invoice actions require confirmation and stay visible while work is pending', async () => {
+  const [detailActions, tableActions] = await Promise.all([
+    readAppFile('features', 'orders', 'detail', 'components', 'OrderDetailActionsMenu.tsx'),
+    readAppFile('views', 'orders', 'components', 'OrderTableActionMenu.tsx'),
+  ]);
+
+  for (const actions of [detailActions, tableActions]) {
+    assert.match(actions, /<ConfirmDialog/);
+    assert.match(actions, /hasQueuedInvoiceEmail \? 'Resend invoice' : 'Send invoice'/);
+    assert.match(actions, /disabled=\{Boolean\(invoiceEmailBlockedReason\) \|\| isBusy\}/);
+  }
+
+  assert.match(detailActions, /const isBusy =[\s\S]*isSendingInvoiceEmail/);
+  assert.match(tableActions, /const isBusy = isPrintingInvoice \|\| sendInvoiceEmail\.isPending/);
+});
+
+test('send versus resend follows the current invoice and activity reports queue state', async () => {
+  const [detailState, detailUtils] = await Promise.all([
+    readAppFile('features', 'orders', 'detail', 'use-order-detail-state.ts'),
+    readAppFile('features', 'orders', 'detail', 'utils.ts'),
+  ]);
+
+  assert.match(detailState, /hasQueuedCurrentInvoiceEmail\(order\)/);
+  assert.match(
+    detailUtils,
+    /isInvoiceEmailQueuedForNumber\(getInvoiceEmailMetadata\(order\), order\.invoice_number\)/,
+  );
+  assert.match(detailUtils, /title: 'Invoice email queued'/);
+  assert.doesNotMatch(detailUtils, /Invoice email have been sent/);
+});
+
+test('successful invoice send refreshes detail metadata and order lists', async () => {
+  const hooks = await readAppFile('features', 'orders', 'hooks', 'useOrders.ts');
+
+  assert.match(
+    hooks,
+    /useSendOrderInvoiceEmail[\s\S]*setQueryData<Order \| undefined>[\s\S]*metadata: result\.metadata/,
+  );
+  assert.match(
+    hooks,
+    /useSendOrderInvoiceEmail[\s\S]*invalidateQueries\(\{ queryKey: orderKeys\.lists\(\) \}\)/,
+  );
+});

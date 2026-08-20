@@ -7,7 +7,7 @@ import {
   buildOrderActivities,
   canMoveOrderToShipping,
   canRefundOrder,
-  getInvoiceEmailMetadata,
+  hasQueuedCurrentInvoiceEmail,
   getOrderReadiness,
   isPaymentReadyForShipping,
   resolveInvoiceRecipientEmail,
@@ -57,7 +57,7 @@ export function useOrderDetailState(orderCode: string) {
     : !invoiceRecipientEmail
       ? 'Add a valid customer email before sending the invoice.'
       : undefined;
-  const hasQueuedInvoiceEmail = Boolean(getInvoiceEmailMetadata(order));
+  const hasQueuedInvoiceEmail = hasQueuedCurrentInvoiceEmail(order);
   const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
   const vatAmount = Number(order.vat_amount ?? 0);
   const showVat = Boolean(order.vat_enabled) && vatAmount > 0;

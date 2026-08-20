@@ -25,10 +25,13 @@ function buildOrder(overrides: Record<string, unknown> = {}) {
 function buildDependencies(order = buildOrder()) {
   const orderRepository = {
     findForInvoiceEmail: jest.fn().mockResolvedValue(order),
-    updateMetadata: jest
+    mergeInvoiceEmailMetadata: jest
       .fn()
-      .mockImplementation((_orderId, metadata) =>
-        Promise.resolve({ ...order, metadata }),
+      .mockImplementation((_orderId, invoiceEmail) =>
+        Promise.resolve({
+          ...order,
+          metadata: { ...order.metadata, invoiceEmail },
+        }),
       ),
   } as any;
   const emailService = {
@@ -62,7 +65,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
       'Order not found',
     );
     expect(emailService.sendJob).not.toHaveBeenCalled();
-    expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+    expect(orderRepository.mergeInvoiceEmailMetadata).not.toHaveBeenCalled();
   });
 
   it('queues the dedicated invoice email and merges the latest attempt into order metadata', async () => {
@@ -91,20 +94,17 @@ describe('SendOrderInvoiceEmailUseCase', () => {
         }),
       }),
     );
-    expect(orderRepository.updateMetadata).toHaveBeenCalledWith(
+    expect(orderRepository.mergeInvoiceEmailMetadata).toHaveBeenCalledWith(
       'order-id',
-      expect.objectContaining({
-        source: 'checkout',
-        invoiceEmail: {
-          lastQueuedAt: expect.any(String),
-          invoiceNumber: 'INV000123',
-          lastQueuedBy: {
-            userId: 'admin-id',
-            displayName: 'Invoice Admin',
-          },
-          recipient: 'snapshot@example.com',
+      {
+        lastQueuedAt: expect.any(String),
+        invoiceNumber: 'INV000123',
+        lastQueuedBy: {
+          userId: 'admin-id',
+          displayName: 'Invoice Admin',
         },
-      }),
+        recipient: 'snapshot@example.com',
+      },
     );
     expect(result).toEqual(
       expect.objectContaining({
@@ -151,7 +151,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
       'Invoice has not been issued for this order',
     );
     expect(emailService.sendJob).not.toHaveBeenCalled();
-    expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+    expect(orderRepository.mergeInvoiceEmailMetadata).not.toHaveBeenCalled();
   });
 
   it.each([null, '', 'not-an-email'])(
@@ -169,7 +169,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
         'Customer email is missing or invalid',
       );
       expect(emailService.sendJob).not.toHaveBeenCalled();
-      expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+      expect(orderRepository.mergeInvoiceEmailMetadata).not.toHaveBeenCalled();
     },
   );
 
@@ -180,7 +180,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
     await expect(useCase.execute('ORD000123', actor)).rejects.toThrow(
       'Queue unavailable',
     );
-    expect(orderRepository.updateMetadata).not.toHaveBeenCalled();
+    expect(orderRepository.mergeInvoiceEmailMetadata).not.toHaveBeenCalled();
   });
 
   it('uses a fresh idempotency key for every resend request', async () => {

@@ -2,7 +2,7 @@
 
 import { OrderInvoiceEmailConfirmContent } from '@/app/features/orders/detail/components/OrderInvoiceEmailConfirmContent';
 import {
-  getInvoiceEmailMetadata,
+  hasQueuedCurrentInvoiceEmail,
   resolveInvoiceRecipientEmail,
 } from '@/app/features/orders/detail/utils';
 import { useSendOrderInvoiceEmail } from '@/app/features/orders/hooks/useOrders';
@@ -22,12 +22,13 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
   const toast = useToast();
   const invoiceNumber = order.invoice_number?.trim() || null;
   const recipientEmail = resolveInvoiceRecipientEmail(order);
-  const hasQueuedInvoiceEmail = Boolean(getInvoiceEmailMetadata(order));
+  const hasQueuedInvoiceEmail = hasQueuedCurrentInvoiceEmail(order);
   const invoiceEmailBlockedReason = !invoiceNumber
     ? 'Invoice has not been issued.'
     : !recipientEmail
       ? 'Customer email is missing or invalid.'
       : undefined;
+  const isBusy = isPrintingInvoice || sendInvoiceEmail.isPending;
 
   const handlePrintInvoice = async () => {
     if (!invoiceNumber) return;
@@ -57,7 +58,11 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
             aria-label={`Open actions for order ${order.order_code}`}
             title="Order actions"
           >
-            <MoreHorizontal className="h-4 w-4" />
+            {isBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MoreHorizontal className="h-4 w-4" />
+            )}
           </Button>
         </PopoverTrigger>
 
@@ -80,7 +85,7 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
             variant="ghost"
             size="sm"
             className="h-9 w-full justify-start px-2 text-xs"
-            disabled={!invoiceNumber || isPrintingInvoice}
+            disabled={!invoiceNumber || isBusy}
             aria-busy={isPrintingInvoice}
             title={invoiceNumber ? 'Print invoice' : 'Invoice has not been issued'}
             onClick={handlePrintInvoice}
@@ -98,7 +103,7 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
             variant="ghost"
             size="sm"
             className="h-9 w-full justify-start px-2 text-xs"
-            disabled={Boolean(invoiceEmailBlockedReason) || sendInvoiceEmail.isPending}
+            disabled={Boolean(invoiceEmailBlockedReason) || isBusy}
             title={invoiceEmailBlockedReason}
             onClick={() => {
               close();

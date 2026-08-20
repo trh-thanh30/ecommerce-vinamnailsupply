@@ -90,7 +90,7 @@ export function OrderDetailActionsMenu({
             variant="ghost"
             size="sm"
             className="h-10 w-full justify-start px-3 text-sm"
-            disabled={!invoiceIssued || isPrintingInvoice}
+            disabled={!invoiceIssued || isBusy}
             aria-busy={isPrintingInvoice}
             title={invoiceIssued ? 'Print invoice' : 'Invoice has not been issued'}
             onClick={handlePrintInvoice}
@@ -108,7 +108,7 @@ export function OrderDetailActionsMenu({
             variant="ghost"
             size="sm"
             className="h-10 w-full justify-start px-3 text-sm"
-            disabled={Boolean(invoiceEmailBlockedReason) || isSendingInvoiceEmail}
+            disabled={Boolean(invoiceEmailBlockedReason) || isBusy}
             title={invoiceEmailBlockedReason}
             onClick={() => {
               close();
@@ -128,7 +128,7 @@ export function OrderDetailActionsMenu({
             variant="ghost"
             size="sm"
             className="h-10 w-full justify-start px-3 text-sm"
-            disabled={isSendingConfirmationEmail}
+            disabled={isBusy}
             aria-busy={isSendingConfirmationEmail}
             onClick={handleSendConfirmationEmail}
           >
@@ -140,7 +140,7 @@ export function OrderDetailActionsMenu({
             {isSendingConfirmationEmail ? 'Sending email...' : 'Resend confirmation email'}
           </Button>
 
-          {canRefund ? (
+          {canRefund && !isBusy ? (
             <Button
               variant="ghost"
               size="sm"
@@ -160,7 +160,11 @@ export function OrderDetailActionsMenu({
               size="sm"
               className="h-10 w-full justify-start px-3 text-sm"
               disabled
-              title="Refund is available only for paid Confirmed or Processing orders"
+              title={
+                isBusy
+                  ? 'Wait for the current action to finish'
+                  : 'Refund is available only for paid Confirmed or Processing orders'
+              }
             >
               <RotateCcw className="mr-2 h-4 w-4" />
               Refund order
@@ -175,7 +179,7 @@ export function OrderDetailActionsMenu({
                 variant="ghost"
                 size="sm"
                 className="h-10 w-full justify-start px-3 text-sm text-rose-700 hover:bg-rose-50 hover:text-rose-800"
-                disabled={isUpdatingStatus}
+                disabled={isBusy}
                 onClick={() => {
                   close();
                   setCancelDialogOpen(true);

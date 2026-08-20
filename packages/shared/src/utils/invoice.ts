@@ -14,6 +14,18 @@ export function isInvoiceIssued(order: { invoice_number?: string | null }) {
   return Boolean(order.invoice_number?.trim());
 }
 
+export function isInvoiceEmailQueuedForNumber(
+  invoiceEmail: { invoiceNumber?: string | null } | null | undefined,
+  invoiceNumber: string | null | undefined,
+) {
+  const queuedInvoiceNumber = invoiceEmail?.invoiceNumber?.trim();
+  const currentInvoiceNumber = invoiceNumber?.trim();
+
+  return Boolean(
+    queuedInvoiceNumber && currentInvoiceNumber && queuedInvoiceNumber === currentInvoiceNumber,
+  );
+}
+
 export function sanitizeInvoiceFilenameSegment(invoiceNumber: string) {
   const sanitized = invoiceNumber
     .trim()
