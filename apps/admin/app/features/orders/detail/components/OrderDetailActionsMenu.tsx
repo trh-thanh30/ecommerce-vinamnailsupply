@@ -29,6 +29,7 @@ interface OrderDetailActionsMenuProps {
   createRefundHref: string;
   canCancelOrder: boolean;
   cancellationRestoreStatus?: OrderStatus;
+  cancellationRestoreBlockedReason?: string;
   isPrintingInvoice: boolean;
   isSendingConfirmationEmail: boolean;
   isSendingInvoiceEmail: boolean;
@@ -50,6 +51,7 @@ export function OrderDetailActionsMenu({
   createRefundHref,
   canCancelOrder,
   cancellationRestoreStatus,
+  cancellationRestoreBlockedReason,
   isPrintingInvoice,
   isSendingConfirmationEmail,
   isSendingInvoiceEmail,
@@ -202,6 +204,21 @@ export function OrderDetailActionsMenu({
               >
                 <Ban className="mr-2 h-4 w-4" />
                 Cancel order
+              </Button>
+            </>
+          ) : cancellationRestoreBlockedReason ? (
+            <>
+              <div className="my-1 h-px bg-border" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-10 w-full justify-start px-3 text-sm"
+                disabled
+                title={cancellationRestoreBlockedReason}
+              >
+                <Undo2 className="mr-2 h-4 w-4" />
+                Undo cancellation
               </Button>
             </>
           ) : null}

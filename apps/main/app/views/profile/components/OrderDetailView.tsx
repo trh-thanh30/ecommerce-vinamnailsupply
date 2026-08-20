@@ -13,7 +13,6 @@ import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
 import {
   getVatLabel,
-  isInvoiceEmailSentForNumber,
   isInvoiceIssued,
   OrderItem,
   resolveInvoiceNumber,
@@ -104,11 +103,7 @@ export function OrderDetailView({
   const vatAmount = Number(order?.vat_amount ?? 0);
   const showVat = Boolean(order?.vat_enabled) && vatAmount > 0;
   const vatLabel = getVatLabel({ vat_label: order?.vat_label });
-  const canPrintInvoice = Boolean(
-    order &&
-    isInvoiceIssued(order) &&
-    isInvoiceEmailSentForNumber(order.metadata?.invoiceEmail, order.invoice_number),
-  );
+  const canPrintInvoice = Boolean(order && isInvoiceIssued(order) && order.can_download_invoice);
   const handlePrintInvoice = async () => {
     if (!order || !canPrintInvoice) return;
 

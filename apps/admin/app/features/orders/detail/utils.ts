@@ -2,6 +2,7 @@ import { getPaymentMethodLabel } from '@/app/features/orders/components/PaymentM
 import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
 import {
   isInvoiceEmailQueuedForNumber,
+  shouldPollInvoiceEmail,
   type Order,
   type OrderRefund,
   type Payment,
@@ -12,7 +13,7 @@ import type { ActivityTone, OrderActivity } from './types';
 
 const emailSchema = z.string().email();
 const invoiceEmailMetadataSchema = z.object({
-  status: z.enum(['QUEUED', 'SENT', 'FAILED']).optional().default('QUEUED'),
+  status: z.enum(['QUEUED', 'SENT', 'FAILED']),
   trackingId: z.string().trim().min(1).optional(),
   lastQueuedAt: z.string().datetime({ offset: true }),
   lastSentAt: z.string().datetime({ offset: true }).optional(),
@@ -48,11 +49,19 @@ export function hasQueuedCurrentInvoiceEmail(order: Pick<Order, 'metadata' | 'in
   return isInvoiceEmailQueuedForNumber(getInvoiceEmailMetadata(order), order.invoice_number);
 }
 
+export function hasActiveCurrentInvoiceEmail(order: Pick<Order, 'metadata' | 'invoice_number'>) {
+  const invoiceEmail = getInvoiceEmailMetadata(order);
+  return (
+    isInvoiceEmailQueuedForNumber(invoiceEmail, order.invoice_number) &&
+    shouldPollInvoiceEmail(invoiceEmail)
+  );
+}
+
 export function getCancellationRestoreStatus(order: Pick<Order, 'status' | 'metadata'>) {
   if (order.status !== 'CANCELLED') return undefined;
 
   const parsed = cancellationMetadataSchema.safeParse(order.metadata?.cancellation);
-  return parsed.success ? parsed.data.previousStatus : 'CONFIRMED';
+  return parsed.success ? parsed.data.previousStatus : undefined;
 }
 
 export function isPaymentReadyForShipping(paymentSummary: PaymentSummary) {
@@ -242,12 +251,15 @@ export function buildOrderActivities({
 
   const invoiceEmail = getInvoiceEmailMetadata(order);
   if (invoiceEmail) {
+    const isQueueActive = shouldPollInvoiceEmail(invoiceEmail);
     const activityByStatus = {
       QUEUED: {
-        title: 'Invoice email queued',
+        title: isQueueActive
+          ? 'Invoice email queued'
+          : 'Invoice delivery status pending verification',
         description: `${invoiceEmail.lastQueuedBy.displayName} queued invoice ${invoiceEmail.invoiceNumber} for ${invoiceEmail.recipient}.`,
         timestamp: invoiceEmail.lastQueuedAt,
-        tone: 'default' as const,
+        tone: isQueueActive ? ('default' as const) : ('warning' as const),
       },
       SENT: {
         title: 'Invoice email sent',

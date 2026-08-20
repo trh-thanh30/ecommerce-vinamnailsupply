@@ -82,6 +82,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             createRefundHref={state.createRefundHref}
             canCancelOrder={state.canCancelOrder}
             cancellationRestoreStatus={state.cancellationRestoreStatus}
+            cancellationRestoreBlockedReason={state.cancellationRestoreBlockedReason}
             isPrintingInvoice={actions.isPrintingInvoice}
             isSendingConfirmationEmail={actions.isSendingConfirmationEmail}
             isSendingInvoiceEmail={actions.isSendingInvoiceEmail}

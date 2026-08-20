@@ -12,10 +12,7 @@ test('customer print invoice action requires a sent current invoice email', asyn
     'utf8',
   );
 
-  assert.match(orderDetail, /isInvoiceEmailSentForNumber\(/);
-  assert.match(
-    orderDetail,
-    /isInvoiceEmailSentForNumber\([\s\S]*order\.metadata\?\.invoiceEmail,[\s\S]*order\.invoice_number/,
-  );
+  assert.match(orderDetail, /order\.can_download_invoice/);
+  assert.doesNotMatch(orderDetail, /order\.metadata\?\.invoiceEmail/);
   assert.match(orderDetail, /\{canPrintInvoice \? \([\s\S]*Print Invoice/);
 });

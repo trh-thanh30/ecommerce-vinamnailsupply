@@ -35,6 +35,30 @@ export function isInvoiceEmailSentForNumber(
   );
 }
 
+export function shouldPollInvoiceEmail(
+  invoiceEmail:
+    | {
+        status?: string | null;
+        trackingId?: string | null;
+        lastQueuedAt?: string | null;
+      }
+    | null
+    | undefined,
+  now = Date.now(),
+  maxAgeMs = 5 * 60 * 1000,
+) {
+  if (
+    invoiceEmail?.status !== 'QUEUED' ||
+    !invoiceEmail.trackingId?.trim() ||
+    !invoiceEmail.lastQueuedAt
+  ) {
+    return false;
+  }
+
+  const queuedAt = Date.parse(invoiceEmail.lastQueuedAt);
+  return Number.isFinite(queuedAt) && now - queuedAt >= 0 && now - queuedAt < maxAgeMs;
+}
+
 export function sanitizeInvoiceFilenameSegment(invoiceNumber: string) {
   const sanitized = invoiceNumber
     .trim()

@@ -150,6 +150,7 @@ export interface Order {
   invoice_number: string | null;
   invoice_issued_at?: Date | string | null;
   invoice_status?: InvoiceStatus;
+  can_download_invoice?: boolean;
   metadata?: OrderMetadata | null;
   seller_name?: string | null;
   seller_phone?: string | null;

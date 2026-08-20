@@ -411,11 +411,13 @@ export class OrderAdminRepository {
     });
   }
 
-  async mergeInvoiceEmailMetadata(
+  async claimInvoiceEmailAttempt(
     orderId: string,
+    invoiceNumber: string,
     invoiceEmail: Prisma.InputJsonObject,
   ) {
     const metadataPatch = JSON.stringify({ invoiceEmail });
+    const activeAfter = new Date(Date.now() - 5 * 60 * 1000).toISOString();
     const [updatedOrder] = await this.prisma.$queryRaw<
       Array<{
         order_code: string;
@@ -428,6 +430,13 @@ export class OrderAdminRepository {
         "metadata" = COALESCE("metadata", '{}'::jsonb) || CAST(${metadataPatch} AS jsonb),
         "updated_at" = NOW()
       WHERE "id" = ${orderId}::uuid
+        AND "invoice_number" = ${invoiceNumber}
+        AND NOT (
+          COALESCE("metadata"->'invoiceEmail'->>'status', '') = 'QUEUED'
+          AND COALESCE("metadata"->'invoiceEmail'->>'invoiceNumber', '') = ${invoiceNumber}
+          AND COALESCE("metadata"->'invoiceEmail'->>'trackingId', '') <> ''
+          AND COALESCE("metadata"->'invoiceEmail'->>'lastQueuedAt', '') >= ${activeAfter}
+        )
       RETURNING "order_code", "invoice_number", "metadata"
     `);
 

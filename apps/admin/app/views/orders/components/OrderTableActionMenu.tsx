@@ -2,6 +2,7 @@
 
 import { OrderInvoiceEmailConfirmContent } from '@/app/features/orders/detail/components/OrderInvoiceEmailConfirmContent';
 import {
+  hasActiveCurrentInvoiceEmail,
   hasQueuedCurrentInvoiceEmail,
   resolveInvoiceRecipientEmail,
 } from '@/app/features/orders/detail/utils';
@@ -23,11 +24,14 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
   const invoiceNumber = order.invoice_number?.trim() || null;
   const recipientEmail = resolveInvoiceRecipientEmail(order);
   const hasQueuedInvoiceEmail = hasQueuedCurrentInvoiceEmail(order);
+  const hasActiveInvoiceEmail = hasActiveCurrentInvoiceEmail(order);
   const invoiceEmailBlockedReason = !invoiceNumber
     ? 'Invoice has not been issued.'
     : !recipientEmail
       ? 'Customer email is missing or invalid.'
-      : undefined;
+      : hasActiveInvoiceEmail
+        ? 'Invoice email is already queued.'
+        : undefined;
   const isBusy = isPrintingInvoice || sendInvoiceEmail.isPending;
 
   const handlePrintInvoice = async () => {

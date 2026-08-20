@@ -197,9 +197,7 @@ export function assertCanUpdateOrderStatus(
         ? cancellation.previousStatus
         : undefined;
 
-    const restoreStatus = previousStatus ?? order_status.CONFIRMED;
-
-    if (nextStatus !== restoreStatus) {
+    if (!previousStatus || nextStatus !== previousStatus) {
       throw new BadRequestError(
         'Cancelled orders can only return to their previous status',
       );

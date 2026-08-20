@@ -11,6 +11,7 @@ import {
   type UpdateInvoiceNumberPayload,
 } from '../api/order.api';
 import {
+  shouldPollInvoiceEmail,
   type Order,
   type OrderQueryParams,
   type OrderRefundQueryParams,
@@ -47,7 +48,7 @@ export const useOrderDetail = (order_code: string) => {
     queryFn: () => orderApi.getByOrderCode(order_code),
     enabled: !!order_code,
     refetchInterval: (query) =>
-      query.state.data?.metadata?.invoiceEmail?.status === 'QUEUED' ? 3000 : false,
+      shouldPollInvoiceEmail(query.state.data?.metadata?.invoiceEmail) ? 3000 : false,
   });
 };
 
@@ -265,6 +266,10 @@ export const useSendOrderInvoiceEmail = () => {
           : order,
       );
       queryClient.invalidateQueries({ queryKey: orderKeys.detail(result.order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+    },
+    onSettled: (_result, _error, orderCode) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderCode) });
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
     },
   });

@@ -1,5 +1,5 @@
 import { order_status } from '@prisma/client';
-import { ConflictError } from 'app/common/response';
+import { ConflictError, ForbiddenError } from 'app/common/response';
 import { OrderInvoiceService } from '../services/order-invoice.service';
 
 describe('OrderInvoiceService', () => {
@@ -43,6 +43,25 @@ describe('OrderInvoiceService', () => {
     await expect(
       service.generateCustomerInvoicePdf('ORD000001', 'customer-id'),
     ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('does not generate a customer PDF before the current invoice email was sent', async () => {
+    const service = buildService({
+      findInvoiceByCodeForCustomer: jest.fn().mockResolvedValue({
+        ...unissuedOrder,
+        invoice_number: 'INV000001',
+        metadata: {
+          invoiceEmail: {
+            status: 'QUEUED',
+            invoiceNumber: 'INV000001',
+          },
+        },
+      }),
+    });
+
+    await expect(
+      service.generateCustomerInvoicePdf('ORD000001', 'customer-id'),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it('does not generate a signed-link PDF before the invoice has been issued', async () => {

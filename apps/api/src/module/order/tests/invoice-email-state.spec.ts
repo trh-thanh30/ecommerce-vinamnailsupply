@@ -1,6 +1,7 @@
 import {
   isInvoiceEmailQueuedForNumber,
   isInvoiceEmailSentForNumber,
+  shouldPollInvoiceEmail,
 } from '@repo/shared/core';
 
 describe('invoice email state', () => {
@@ -30,6 +31,37 @@ describe('invoice email state', () => {
       isInvoiceEmailSentForNumber(
         { invoiceNumber: 'INV000001', status: 'SENT' },
         'INV000002',
+      ),
+    ).toBe(false);
+  });
+
+  it('polls only a recent tracked queued attempt', () => {
+    const now = Date.parse('2026-08-20T10:05:00.000Z');
+
+    expect(
+      shouldPollInvoiceEmail(
+        {
+          status: 'QUEUED',
+          trackingId: 'tracking-id',
+          lastQueuedAt: '2026-08-20T10:04:00.000Z',
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      shouldPollInvoiceEmail(
+        {
+          status: 'QUEUED',
+          trackingId: 'tracking-id',
+          lastQueuedAt: '2026-08-20T09:00:00.000Z',
+        },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      shouldPollInvoiceEmail(
+        { status: 'QUEUED', lastQueuedAt: '2026-08-20T10:04:00.000Z' },
+        now,
       ),
     ).toBe(false);
   });

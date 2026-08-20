@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OrderRepository } from '../repository/order.repository';
-import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
+import { toCustomerOrder } from '../helpers/invoice-lifecycle';
 
 @Injectable()
 export class ListCustomerOrdersUseCase {
@@ -21,7 +21,7 @@ export class ListCustomerOrdersUseCase {
     );
 
     return {
-      data: data.map(withInvoiceStatus),
+      data: data.map(toCustomerOrder),
       pagination: {
         total,
         page: Math.floor(query.skip / query.take) + 1,

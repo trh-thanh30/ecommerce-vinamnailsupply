@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OrderRepository } from '../repository/order.repository';
-import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
+import { toCustomerOrder } from '../helpers/invoice-lifecycle';
 
 @Injectable()
 export class GetCustomerOrderUseCase {
@@ -8,7 +8,7 @@ export class GetCustomerOrderUseCase {
 
   async execute(id: string, customerId: string) {
     const order = await this.orderRepository.findForCustomer(id, customerId);
-    return order ? withInvoiceStatus(order) : null;
+    return order ? toCustomerOrder(order) : null;
   }
 
   async executeByCode(orderCode: string, customerId: string) {
@@ -16,6 +16,6 @@ export class GetCustomerOrderUseCase {
       orderCode,
       customerId,
     );
-    return order ? withInvoiceStatus(order) : null;
+    return order ? toCustomerOrder(order) : null;
   }
 }

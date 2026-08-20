@@ -54,6 +54,15 @@ export class EmailProcessor extends WorkerHost {
       // send progress
       await job.updateProgress(50);
 
+      if (
+        data.deliveryAcceptedAt &&
+        data.deliveryTracking?.type === 'order-invoice'
+      ) {
+        await this.invoiceEmailDeliveryTracker.markSent(data.deliveryTracking);
+        await job.updateProgress(100);
+        return;
+      }
+
       if (template && context) {
         // Send templated email
         await this.emailService.sendTemplatedEmail(to, template, context);
@@ -67,7 +76,13 @@ export class EmailProcessor extends WorkerHost {
         );
       }
 
-      // Mark as processed for idempotency
+      if (data.deliveryTracking?.type === 'order-invoice') {
+        data.deliveryAcceptedAt = new Date().toISOString();
+        await job.updateData(data);
+        await this.invoiceEmailDeliveryTracker.markSent(data.deliveryTracking);
+      }
+
+      // Mark as processed for idempotency only after all required side effects succeed.
       if (idempotencyKey) {
         this.processedJobs.add(idempotencyKey);
         // Clean up old processed jobs to prevent memory leak
@@ -77,10 +92,6 @@ export class EmailProcessor extends WorkerHost {
           this.processedJobs.clear();
           recentJobs.forEach((key) => this.processedJobs.add(key));
         }
-      }
-
-      if (data.deliveryTracking?.type === 'order-invoice') {
-        await this.invoiceEmailDeliveryTracker.markSent(data.deliveryTracking);
       }
 
       // mark job as completed
@@ -105,7 +116,11 @@ export class EmailProcessor extends WorkerHost {
     const tracking =
       job.data.kind === 'auth-recovery' ? undefined : job.data.deliveryTracking;
     const maxAttempts = job.opts.attempts ?? 1;
-    if (tracking?.type === 'order-invoice' && job.attemptsMade >= maxAttempts) {
+    if (
+      tracking?.type === 'order-invoice' &&
+      !('deliveryAcceptedAt' in job.data && job.data.deliveryAcceptedAt) &&
+      job.attemptsMade >= maxAttempts
+    ) {
       await this.invoiceEmailDeliveryTracker.markFailed(tracking);
     }
   }

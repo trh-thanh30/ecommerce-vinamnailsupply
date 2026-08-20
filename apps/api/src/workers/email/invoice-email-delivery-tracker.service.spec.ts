@@ -30,13 +30,15 @@ describe('InvoiceEmailDeliveryTrackerService', () => {
     );
   });
 
-  it('does not retry SMTP delivery when audit persistence fails', async () => {
+  it('surfaces audit persistence failures so the worker can retry tracking', async () => {
     const service = new InvoiceEmailDeliveryTrackerService({
       $executeRaw: jest
         .fn()
         .mockRejectedValue(new Error('Database unavailable')),
     } as any);
 
-    await expect(service.markSent(tracking)).resolves.toBeUndefined();
+    await expect(service.markSent(tracking)).rejects.toThrow(
+      'Database unavailable',
+    );
   });
 });

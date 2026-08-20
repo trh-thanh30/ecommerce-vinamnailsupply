@@ -1,7 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { type User } from '@prisma/client';
 import { EmailService } from 'app/module/email/email.service';
-import { BadRequestError, NotFoundError } from 'app/common/response';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from 'app/common/response';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { OrderAdminRepository } from '../repository/order-admin.repository';
@@ -57,10 +61,17 @@ export class SendOrderInvoiceEmailUseCase {
       recipient,
     };
     const updatedOrder =
-      await this.orderAdminRepository.mergeInvoiceEmailMetadata(
+      await this.orderAdminRepository.claimInvoiceEmailAttempt(
         order.id,
+        invoiceNumber,
         invoiceEmailMetadata,
       );
+
+    if (!updatedOrder) {
+      throw new ConflictError(
+        'Invoice email is already queued. Refresh the order before retrying',
+      );
+    }
 
     try {
       await this.emailService.sendJob({

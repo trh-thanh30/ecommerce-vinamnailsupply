@@ -132,7 +132,7 @@ describe('order business rules', () => {
       ).toThrow('Cancelled orders can only return to their previous status');
     });
 
-    it('allows a legacy cancelled order without metadata to reopen as confirmed', () => {
+    it('blocks restoring a legacy cancelled order without trustworthy history', () => {
       expect(() =>
         assertCanUpdateOrderStatus(
           {
@@ -141,7 +141,7 @@ describe('order business rules', () => {
           },
           order_status.CONFIRMED,
         ),
-      ).not.toThrow();
+      ).toThrow('Cancelled orders can only return to their previous status');
     });
   });
 

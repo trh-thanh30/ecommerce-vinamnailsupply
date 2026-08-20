@@ -15,6 +15,7 @@ export interface SendEmailJobData {
   context?: Record<string, any>;
   idempotencyKey?: string;
   deliveryTracking?: OrderInvoiceEmailDeliveryTracking;
+  deliveryAcceptedAt?: string;
 }
 
 export type AuthRecoveryJobInput =

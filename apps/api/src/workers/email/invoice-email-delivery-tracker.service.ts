@@ -64,7 +64,6 @@ export class InvoiceEmailDeliveryTrackerService {
         trackingId: tracking.trackingId,
       });
     } catch (error) {
-      // Delivery has already been attempted. Tracking failure must not resend the email.
       this.logger.error({
         event: 'invoice.email_delivery_tracking_failed',
         orderId: tracking.orderId,
@@ -72,6 +71,7 @@ export class InvoiceEmailDeliveryTrackerService {
         trackingId: tracking.trackingId,
         reason: error instanceof Error ? error.name : 'UnknownError',
       });
+      throw error;
     }
   }
 }

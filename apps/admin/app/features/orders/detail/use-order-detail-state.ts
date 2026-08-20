@@ -7,6 +7,7 @@ import {
   buildOrderActivities,
   canMoveOrderToShipping,
   canRefundOrder,
+  hasActiveCurrentInvoiceEmail,
   getCancellationRestoreStatus,
   hasQueuedCurrentInvoiceEmail,
   getOrderReadiness,
@@ -45,6 +46,7 @@ export function useOrderDetailState(orderCode: string) {
       nextStatusActionIssues: [],
       canCancelOrder: false,
       cancellationRestoreStatus: undefined,
+      cancellationRestoreBlockedReason: undefined,
       canConfirmPayment: false,
       canMarkPaymentPending: false,
       canMarkPaymentFailed: false,
@@ -54,11 +56,14 @@ export function useOrderDetailState(orderCode: string) {
 
   const customerEmail = order.customer?.user?.email || order.user?.email;
   const invoiceRecipientEmail = resolveInvoiceRecipientEmail(order);
+  const hasActiveInvoiceEmail = hasActiveCurrentInvoiceEmail(order);
   const invoiceEmailBlockedReason = !order.invoice_number?.trim()
     ? 'Issue an Invoice Number before sending the invoice.'
     : !invoiceRecipientEmail
       ? 'Add a valid customer email before sending the invoice.'
-      : undefined;
+      : hasActiveInvoiceEmail
+        ? 'Invoice email is already queued.'
+        : undefined;
   const hasQueuedInvoiceEmail = hasQueuedCurrentInvoiceEmail(order);
   const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
   const vatAmount = Number(order.vat_amount ?? 0);
@@ -80,6 +85,10 @@ export function useOrderDetailState(orderCode: string) {
     !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
   const cancellationRestoreStatus =
     order.refund_status !== 'REFUNDED' ? getCancellationRestoreStatus(order) : undefined;
+  const cancellationRestoreBlockedReason =
+    order.status === 'CANCELLED' && order.refund_status !== 'REFUNDED' && !cancellationRestoreStatus
+      ? 'Previous order status is unavailable for this legacy cancellation.'
+      : undefined;
   const canConfirmPayment =
     !paymentSummary.isMixed &&
     latestPayment?.payment_method !== 'STRIPE' &&
@@ -116,6 +125,7 @@ export function useOrderDetailState(orderCode: string) {
     canChangeFulfillment,
     canCancelOrder,
     cancellationRestoreStatus,
+    cancellationRestoreBlockedReason,
     canConfirmPayment,
     canMarkPaymentPending,
     canMarkPaymentFailed,

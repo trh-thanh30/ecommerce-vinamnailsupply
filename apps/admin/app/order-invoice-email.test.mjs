@@ -30,13 +30,16 @@ test('send versus resend follows the current invoice and activity reports queue 
   ]);
 
   assert.match(detailState, /hasQueuedCurrentInvoiceEmail\(order\)/);
+  assert.match(detailState, /hasActiveCurrentInvoiceEmail\(order\)/);
+  assert.match(detailState, /Invoice email is already queued/);
   assert.match(
     detailUtils,
     /isInvoiceEmailQueuedForNumber\(getInvoiceEmailMetadata\(order\), order\.invoice_number\)/,
   );
-  assert.match(detailUtils, /title: 'Invoice email queued'/);
+  assert.match(detailUtils, /'Invoice email queued'/);
   assert.match(detailUtils, /title: 'Invoice email sent'/);
   assert.match(detailUtils, /title: 'Invoice email failed'/);
+  assert.match(detailUtils, /Invoice delivery status pending verification/);
   assert.doesNotMatch(detailUtils, /Invoice email have been sent/);
 });
 
@@ -51,6 +54,8 @@ test('successful invoice send refreshes detail metadata and order lists', async 
     hooks,
     /useSendOrderInvoiceEmail[\s\S]*invalidateQueries\(\{ queryKey: orderKeys\.lists\(\) \}\)/,
   );
+  assert.match(hooks, /useSendOrderInvoiceEmail[\s\S]*onSettled:/);
+  assert.match(hooks, /refetchInterval:[\s\S]*shouldPollInvoiceEmail/);
 });
 
 test('order status actions preserve backend business error messages', async () => {
@@ -89,10 +94,11 @@ test('cancelled order can restore the status recorded before cancellation', asyn
   ]);
 
   assert.match(utils, /getCancellationRestoreStatus/);
-  assert.match(utils, /return parsed\.success \? parsed\.data\.previousStatus : 'CONFIRMED'/);
+  assert.match(utils, /return parsed\.success \? parsed\.data\.previousStatus : undefined/);
   assert.match(state, /cancellationRestoreStatus =[\s\S]*getCancellationRestoreStatus\(order\)/);
   assert.match(state, /order\.refund_status !== 'REFUNDED'/);
   assert.match(menu, /Undo cancellation/);
+  assert.match(state, /Previous order status is unavailable/);
   assert.match(menu, /Payment and refund information will not be changed/);
   assert.match(view, /onRestoreOrder=\{actions\.handleStatusChange\}/);
 });
