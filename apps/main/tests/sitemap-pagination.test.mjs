@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collectPaginatedItems } from './sitemap-pagination.js';
+import { collectPaginatedItems } from '../app/sitemap-pagination.js';
 
 test('collectPaginatedItems includes records from every API page', async () => {
   const requestedPages = [];

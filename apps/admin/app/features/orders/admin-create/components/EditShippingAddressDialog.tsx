@@ -9,6 +9,7 @@ import {
 import type { AdminOrderFormState } from '@/app/features/orders/admin-create/types';
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
 import { useDebounce } from '@/app/hooks/use-debounce';
+import { useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
@@ -17,7 +18,7 @@ import { Label } from '@repo/ui/label';
 import { Textarea } from '@repo/ui/textarea';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Loader2, MapPin } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ErrorText, Field, SearchBox, SuggestionMenu } from './form-controls';
 
 type ShippingAddressDraft = Pick<
@@ -89,6 +90,19 @@ function draftFromSuggestion(address: AddressSuggestion): ShippingAddressDraft {
   };
 }
 
+function hasAddressDraftContent(draft: ShippingAddressDraft) {
+  return Boolean(
+    draft.address_id ||
+    draft.address_line1.trim() ||
+    draft.address_line2.trim() ||
+    draft.city.trim() ||
+    draft.state.trim() ||
+    draft.postal_code.trim() ||
+    draft.zip_code.trim() ||
+    draft.shipping_address.trim(),
+  );
+}
+
 export function EditShippingAddressDialog({
   controller,
   open,
@@ -98,9 +112,11 @@ export function EditShippingAddressDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const toast = useToast();
   const { errors, form, setFormValue } = controller;
   const customerId = form.customer_id;
   const [draft, setDraft] = useState<ShippingAddressDraft>(() => draftFromForm(form));
+  const hasEditedAddressRef = useRef(false);
   const [addressQuery, setAddressQuery] = useState('');
   const [isAddressMenuOpen, setIsAddressMenuOpen] = useState(false);
   const debouncedAddressQuery = useDebounce(addressQuery, 500);
@@ -126,6 +142,7 @@ export function EditShippingAddressDialog({
       return;
     }
 
+    hasEditedAddressRef.current = false;
     setDraft(draftFromForm(form));
     setAddressQuery('');
     setIsAddressMenuOpen(false);
@@ -140,26 +157,27 @@ export function EditShippingAddressDialog({
       return;
     }
 
-    const selectedAddress = draft.address_id
-      ? customer.addresses.find((address) => address.id === draft.address_id)
-      : undefined;
-    const preferredAddress = selectedAddress || selectPreferredCustomerAddress(customer.addresses);
-
-    if (preferredAddress && !draft.shipping_address) {
-      setDraft(draftFromCustomerAddress(preferredAddress));
-    } else if (selectedAddress) {
-      setDraft(draftFromCustomerAddress(selectedAddress));
+    if (hasEditedAddressRef.current || hasAddressDraftContent(draft)) {
+      return;
     }
-  }, [customer, draft.address_id, draft.shipping_address, open]);
+
+    const preferredAddress = selectPreferredCustomerAddress(customer.addresses);
+
+    if (preferredAddress) {
+      setDraft(draftFromCustomerAddress(preferredAddress));
+    }
+  }, [customer, draft, open]);
 
   const setEditableAddressValue = <Key extends keyof ShippingAddressDraft>(
     key: Key,
     value: ShippingAddressDraft[Key],
   ) => {
+    hasEditedAddressRef.current = true;
     setDraft((current) => ({ ...current, [key]: value, address_id: '', save_address: true }));
   };
 
   const applyAddress = (address: AddressSuggestion) => {
+    hasEditedAddressRef.current = true;
     setDraft(draftFromSuggestion(address));
     setAddressQuery(address.display_name);
     setIsAddressMenuOpen(false);
@@ -179,6 +197,7 @@ export function EditShippingAddressDialog({
     setFormValue('shipping_address', draft.shipping_address);
     setFormValue('save_address', draft.save_address);
     onOpenChange(false);
+    toast.success('Shipping address updated locally');
   };
 
   return (
@@ -214,7 +233,10 @@ export function EditShippingAddressDialog({
                       className={`w-full rounded-md border p-3 text-left transition hover:border-primary/60 hover:bg-muted/40 ${
                         isSelected ? 'border-primary bg-primary/5' : 'bg-background'
                       }`}
-                      onClick={() => setDraft(draftFromCustomerAddress(address))}
+                      onClick={() => {
+                        hasEditedAddressRef.current = true;
+                        setDraft(draftFromCustomerAddress(address));
+                      }}
                     >
                       <span className="flex items-start justify-between gap-3">
                         <span className="min-w-0">

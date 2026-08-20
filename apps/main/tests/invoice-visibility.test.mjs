@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const appDirectory = path.dirname(fileURLToPath(import.meta.url));
+const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
 
 test('customer print invoice action requires a sent current invoice email', async () => {
   const orderDetail = await readFile(
