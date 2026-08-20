@@ -11,6 +11,7 @@ function buildOrder(overrides: Record<string, unknown> = {}) {
     id: 'order-id',
     order_code: 'ORD000123',
     invoice_number: 'INV000123',
+    created_at: new Date('2026-08-10T23:30:00.000Z'),
     invoice_issued_at: new Date('2026-08-20T00:00:00.000Z'),
     metadata: { source: 'checkout' },
     email: 'snapshot@example.com',
@@ -94,6 +95,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
           subject: 'Invoice INV000123 for order ORD000123',
           orderCode: 'ORD000123',
           invoiceNumber: 'INV000123',
+          invoiceDate: '11 Aug 2026',
           receiverName: 'Customer Name',
           totalAmount: '125.50',
           invoiceDownloadUrl:

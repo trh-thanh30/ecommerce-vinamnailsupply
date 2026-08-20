@@ -13,6 +13,7 @@ import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
 import {
   getVatLabel,
+  formatDate,
   isInvoiceIssued,
   OrderItem,
   resolveInvoiceNumber,
@@ -21,7 +22,6 @@ import {
   type CanReviewResponse,
 } from '@repo/shared';
 import { useQueries } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import {
   ArrowLeft,
   Calendar,
@@ -134,7 +134,7 @@ export function OrderDetailView({
                 {order && (
                   <>
                     <p className="text-[10px] sm:text-xs text-zinc-400 font-medium truncate">
-                      Placed on {format(new Date(order.created_at), 'MMM dd, yyyy • HH:mm')}
+                      Placed on {formatDate(order.created_at, { showTime: true })}
                     </p>
                     <p className="truncate text-[10px] font-medium text-zinc-400 sm:text-xs">
                       Invoice: {resolveInvoiceNumber(order.invoice_number)}

@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { resolveInvoiceNumber } from '@repo/shared/core';
+import {
+  formatInvoiceDocumentDate,
+  resolveInvoiceNumber,
+} from '@repo/shared/core';
 import {
   escapeCss,
   escapeCssFont,
@@ -25,9 +28,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
   readonly key: InvoiceTemplateKey = 'default';
 
   renderTextLines({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
-    const issuedAt = (
-      order.invoice_issued_at ?? order.created_at
-    ).toLocaleDateString('en-GB');
+    const invoiceDate = formatInvoiceDocumentDate(order);
     const paymentSummary = getInvoicePaymentSummary({ order });
     const { customerName, phone, address, email } = getInvoiceCustomerInfo({
       order,
@@ -44,7 +45,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
       '',
       setting.invoice_title,
       `${setting.invoice_number_label}: ${resolveInvoiceNumber(order.invoice_number)}`,
-      `${setting.invoice_date_label}: ${issuedAt}`,
+      `${setting.invoice_date_label}: ${invoiceDate}`,
       '',
       setting.customer_label,
       `Name: ${customerName}`,
@@ -119,9 +120,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
   }
 
   renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
-    const issuedAt = (
-      order.invoice_issued_at ?? order.created_at
-    ).toLocaleDateString('en-GB');
+    const invoiceDate = formatInvoiceDocumentDate(order);
     const paymentSummary = getInvoicePaymentSummary({ order });
     const { customerName, phone, address, email } = getInvoiceCustomerInfo({
       order,
@@ -201,7 +200,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
               <div class="title">
                 <h1>${escapeHtml(setting.invoice_title)}</h1>
                 <div class="muted">${escapeHtml(setting.invoice_number_label)}: ${escapeHtml(resolveInvoiceNumber(order.invoice_number))}</div>
-                <div class="muted">${escapeHtml(setting.invoice_date_label)}: ${issuedAt}</div>
+                <div class="muted">${escapeHtml(setting.invoice_date_label)}: ${invoiceDate}</div>
               </div>
             </div>
 
