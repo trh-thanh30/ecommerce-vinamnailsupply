@@ -4,7 +4,7 @@ import { summarizePayments } from '@repo/shared/core';
 import { NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { ConfirmAdminOrderDto } from '../dto/confirm-admin-order.dto';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import {
   assertCanUpdateOrderStatus,
   assertPaymentReadyForFulfillment,
@@ -19,15 +19,17 @@ import { ProcessAdminOrderStockUseCase } from './process-admin-order-stock.use-c
 @Injectable()
 export class ConfirmAdminOrderUseCase {
   constructor(
-    private readonly orderRepository: OrderRepository,
+    private readonly orderAdminRepository: OrderAdminRepository,
     private readonly processAdminOrderStockUseCase: ProcessAdminOrderStockUseCase,
     private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
   ) {}
 
   async execute(orderCode: string, dto: ConfirmAdminOrderDto) {
-    await this.orderRepository.transaction(async (tx) => {
-      const foundOrder =
-        await this.orderRepository.findAdminOrderForConfirmation(orderCode, tx);
+    await this.orderAdminRepository.transaction(async (tx) => {
+      const foundOrder = await this.orderAdminRepository.findForConfirmation(
+        orderCode,
+        tx,
+      );
 
       if (!foundOrder) {
         throw new NotFoundError('Admin order not found');
@@ -37,7 +39,7 @@ export class ConfirmAdminOrderUseCase {
         foundOrder.id,
         tx,
       );
-      const order = await this.orderRepository.findAdminOrderForConfirmation(
+      const order = await this.orderAdminRepository.findForConfirmation(
         orderCode,
         tx,
       );
@@ -73,13 +75,13 @@ export class ConfirmAdminOrderUseCase {
 
       if (!paymentSummary.isMixed) {
         if (latestPayment) {
-          await this.orderRepository.updatePayment(
+          await this.orderAdminRepository.updatePayment(
             latestPayment.id,
             paymentData,
             tx,
           );
         } else {
-          await this.orderRepository.createPayment(
+          await this.orderAdminRepository.createPayment(
             {
               order_id: order.id,
               ...paymentData,
@@ -98,7 +100,7 @@ export class ConfirmAdminOrderUseCase {
         await this.processAdminOrderStockUseCase.execute(order, tx);
       }
 
-      await this.orderRepository.updateByCode(
+      await this.orderAdminRepository.updateByCode(
         orderCode,
         buildStatusUpdateData(dto.order_status),
         tx,
@@ -117,6 +119,6 @@ export class ConfirmAdminOrderUseCase {
       }
     });
 
-    return this.orderRepository.findAdminByCode(orderCode);
+    return this.orderAdminRepository.findDetailsByCode(orderCode);
   }
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import {
   INVOICE_STATUS,
   withInvoiceStatus,
@@ -7,7 +7,7 @@ import {
 
 @Injectable()
 export class ListAdminOrdersUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
   async execute(query: {
     where: Record<string, any>;
@@ -53,7 +53,7 @@ export class ListAdminOrdersUseCase {
       delete where.invoiceStatus;
     }
 
-    const [data, total] = await this.orderRepository.listAdmin({
+    const [data, total] = await this.orderAdminRepository.list({
       ...query,
       where,
     });

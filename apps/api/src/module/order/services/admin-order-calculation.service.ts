@@ -6,10 +6,10 @@ import {
   AdminOrderPaymentType,
   type CreateAdminOrderDto,
 } from '../dto/create-admin-order.dto';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 type AdminOrderProduct = Awaited<
-  ReturnType<OrderRepository['findAdminOrderProducts']>
+  ReturnType<OrderAdminRepository['findOrderProducts']>
 >[number];
 
 export type CalculatedAdminOrderItem = {
@@ -55,7 +55,7 @@ export type CalculatedAdminOrder = {
 
 @Injectable()
 export class AdminOrderCalculationService {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
   async calculate(
     dto: CreateAdminOrderDto,
@@ -68,7 +68,7 @@ export class AdminOrderCalculationService {
     this.validateFulfillment(dto, fulfillmentMethod);
 
     if (dto.customer_id) {
-      const customer = await this.orderRepository.findCustomerForAdminOrder(
+      const customer = await this.orderAdminRepository.findCustomerForOrder(
         dto.customer_id,
         client,
       );
@@ -78,7 +78,7 @@ export class AdminOrderCalculationService {
       }
     }
 
-    const products = await this.orderRepository.findAdminOrderProducts(
+    const products = await this.orderAdminRepository.findOrderProducts(
       dto.items,
       client,
     );

@@ -11,7 +11,7 @@ describe('ListAdminOrdersUseCase invoice status', () => {
 
   it('filters and marks orders whose invoice has not been issued', async () => {
     const repository = {
-      listAdmin: jest
+      list: jest
         .fn()
         .mockResolvedValue([[{ id: 'order-id', invoice_number: null }], 1]),
     };
@@ -22,7 +22,7 @@ describe('ListAdminOrdersUseCase invoice status', () => {
       where: { invoiceStatus: INVOICE_STATUS.NOT_ISSUED },
     });
 
-    expect(repository.listAdmin).toHaveBeenCalledWith(
+    expect(repository.list).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           AND: [
@@ -40,7 +40,7 @@ describe('ListAdminOrdersUseCase invoice status', () => {
 
   it('filters issued invoices by a non-null invoice number', async () => {
     const repository = {
-      listAdmin: jest
+      list: jest
         .fn()
         .mockResolvedValue([
           [{ id: 'order-id', invoice_number: 'INV000001' }],
@@ -54,7 +54,7 @@ describe('ListAdminOrdersUseCase invoice status', () => {
       where: { invoiceStatus: INVOICE_STATUS.ISSUED },
     });
 
-    expect(repository.listAdmin).toHaveBeenCalledWith(
+    expect(repository.list).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           AND: [

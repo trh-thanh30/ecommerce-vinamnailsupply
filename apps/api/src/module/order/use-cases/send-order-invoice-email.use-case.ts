@@ -4,7 +4,7 @@ import { EmailService } from 'app/module/email/email.service';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { OrderInvoiceService } from '../services/order-invoice.service';
 
 const emailSchema = z.string().email();
@@ -14,13 +14,14 @@ export class SendOrderInvoiceEmailUseCase {
   private readonly logger = new Logger(SendOrderInvoiceEmailUseCase.name);
 
   constructor(
-    private readonly orderRepository: OrderRepository,
+    private readonly orderAdminRepository: OrderAdminRepository,
     private readonly emailService: EmailService,
     private readonly orderInvoiceService: OrderInvoiceService,
   ) {}
 
   async execute(orderCode: string, actor: User) {
-    const order = await this.orderRepository.findForInvoiceEmail(orderCode);
+    const order =
+      await this.orderAdminRepository.findForInvoiceEmail(orderCode);
 
     if (!order) {
       throw new NotFoundError('Order not found');
@@ -70,7 +71,7 @@ export class SendOrderInvoiceEmailUseCase {
       },
       recipient,
     });
-    const updatedOrder = await this.orderRepository.updateMetadata(
+    const updatedOrder = await this.orderAdminRepository.updateMetadata(
       order.id,
       metadata,
     );

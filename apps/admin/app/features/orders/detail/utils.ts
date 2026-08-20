@@ -219,8 +219,8 @@ export function buildOrderActivities({
   if (invoiceEmail) {
     activities.push({
       key: 'invoice-email-latest',
-      title: 'Invoice email queued',
-      description: `${invoiceEmail.lastQueuedBy.displayName} queued invoice ${invoiceEmail.invoiceNumber} to ${invoiceEmail.recipient}.`,
+      title: 'Invoice email have been sent',
+      description: `${invoiceEmail.lastQueuedBy.displayName} sent invoice ${invoiceEmail.invoiceNumber} to ${invoiceEmail.recipient}.`,
       timestamp: invoiceEmail.lastQueuedAt,
       tone: 'success',
     });

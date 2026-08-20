@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, inventory_action, order_status } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
 import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 const STOCK_PROCESSING_STATUSES = new Set<order_status>([
   order_status.PROCESSING,
@@ -10,12 +11,15 @@ const STOCK_PROCESSING_STATUSES = new Set<order_status>([
 ]);
 
 type AdminOrderForStock = NonNullable<
-  Awaited<ReturnType<OrderRepository['findAdminOrderForConfirmation']>>
+  Awaited<ReturnType<OrderAdminRepository['findForConfirmation']>>
 >;
 
 @Injectable()
 export class ProcessAdminOrderStockUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(
+    private readonly orderAdminRepository: OrderAdminRepository,
+    private readonly orderRepository: OrderRepository,
+  ) {}
 
   shouldProcess(previousStatus: order_status, nextStatus: order_status) {
     return (
@@ -26,10 +30,8 @@ export class ProcessAdminOrderStockUseCase {
 
   async execute(order: AdminOrderForStock, tx: Prisma.TransactionClient) {
     for (const item of order.items) {
-      const inventory = await this.orderRepository.findInventoryForOrderItem(
-        item,
-        tx,
-      );
+      const inventory =
+        await this.orderAdminRepository.findInventoryForOrderItem(item, tx);
 
       if (inventory?.is_tracking) {
         if (inventory.quantity < item.quantity) {
@@ -38,27 +40,28 @@ export class ProcessAdminOrderStockUseCase {
           );
         }
 
-        const updated = await this.orderRepository.decrementInventoryQuantity(
-          inventory.id,
-          item.quantity,
-          tx,
-        );
+        const updated =
+          await this.orderAdminRepository.decrementInventoryQuantity(
+            inventory.id,
+            item.quantity,
+            tx,
+          );
 
         if (updated.product_id) {
-          await this.orderRepository.decrementProductQuantity(
+          await this.orderAdminRepository.decrementProductQuantity(
             updated.product_id,
             item.quantity,
             tx,
           );
         } else if (updated.variant_id) {
-          await this.orderRepository.decrementVariantQuantity(
+          await this.orderAdminRepository.decrementVariantQuantity(
             updated.variant_id,
             item.quantity,
             tx,
           );
         }
 
-        await this.orderRepository.createInventoryLog(
+        await this.orderAdminRepository.createInventoryLog(
           {
             inventory_id: inventory.id,
             action: inventory_action.EXPORT,

@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { order_refund_summary_status, order_status } from '@prisma/client';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { emptyOrderStats } from './order-business-rules';
 
 @Injectable()
 export class GetOrderStatsUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
+  constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
   async execute() {
     const [stats, refundStats] = await Promise.all([
-      this.orderRepository.groupStats(),
-      this.orderRepository.groupRefundStats(),
+      this.orderAdminRepository.groupStats(),
+      this.orderAdminRepository.groupRefundStats(),
     ]);
     const formattedStats = emptyOrderStats();
 

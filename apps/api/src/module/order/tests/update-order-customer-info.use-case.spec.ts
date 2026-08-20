@@ -1,12 +1,12 @@
 import { order_refund_summary_status, order_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { UpdateOrderCustomerInfoUseCase } from '../use-cases/update-order-customer-info.use-case';
 
 type RepositoryMock = {
   findByCode: jest.Mock;
   updateByCode: jest.Mock;
-  findAdminByCode: jest.Mock;
+  findDetailsByCode: jest.Mock;
 };
 
 function buildRepository(overrides: Record<string, unknown> = {}) {
@@ -18,7 +18,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
       refund_status: order_refund_summary_status.NONE,
     }),
     updateByCode: jest.fn().mockResolvedValue({ id: 'order-id' }),
-    findAdminByCode: jest.fn().mockResolvedValue({
+    findDetailsByCode: jest.fn().mockResolvedValue({
       order_code: 'ORD-001',
       receiver_name: 'Jane Doe',
       receiver_phone: '07123456789',
@@ -29,7 +29,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
 
 function buildUseCase(repository: RepositoryMock) {
   return new UpdateOrderCustomerInfoUseCase(
-    repository as unknown as OrderRepository,
+    repository as unknown as OrderAdminRepository,
   );
 }
 

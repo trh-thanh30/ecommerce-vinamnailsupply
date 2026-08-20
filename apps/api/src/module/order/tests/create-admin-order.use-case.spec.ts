@@ -70,16 +70,16 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
   return {
     transaction: jest.fn((callback) => callback(tx)),
     findByInvoiceNumber: jest.fn().mockResolvedValue(null),
-    findCustomerForAdminOrder: jest.fn().mockResolvedValue({
+    findCustomerForOrder: jest.fn().mockResolvedValue({
       id: 'customer-id',
       customer_tier: 'MEMBER',
     }),
     findCustomerAddress: jest.fn(),
     createAddress: jest.fn().mockResolvedValue({ id: 'address-id' }),
-    findAdminOrderProducts: jest.fn().mockResolvedValue([buildProduct()]),
-    create: jest.fn().mockResolvedValue({ id: 'order-id' }),
+    findOrderProducts: jest.fn().mockResolvedValue([buildProduct()]),
+    createOrder: jest.fn().mockResolvedValue({ id: 'order-id' }),
     createInvoiceNumberChange: jest.fn().mockResolvedValue(undefined),
-    findAdminByCode: jest
+    findDetailsByCode: jest
       .fn()
       .mockResolvedValue({ order_code: 'ORD-ADMIN-001' }),
     ...overrides,
@@ -136,9 +136,9 @@ describe('CreateAdminOrderUseCase', () => {
       actor as any,
     );
 
-    expect(repository.findCustomerForAdminOrder).not.toHaveBeenCalled();
+    expect(repository.findCustomerForOrder).not.toHaveBeenCalled();
     expect(repository.createAddress).not.toHaveBeenCalled();
-    expect(repository.create).toHaveBeenCalledWith(
+    expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         fulfillment_method: fulfillment_method.PICKUP,
         customer_id: null,
@@ -148,7 +148,7 @@ describe('CreateAdminOrderUseCase', () => {
       }),
       tx,
     );
-    const data = repository.create.mock.calls[0][0];
+    const data = repository.createOrder.mock.calls[0][0];
     expect(data.shipping_fee.toString()).toBe('0');
     expect(data.total_amount.toString()).toBe('230');
   });
@@ -177,7 +177,7 @@ describe('CreateAdminOrderUseCase', () => {
     ).rejects.toThrow(
       'Cash on delivery is not available for in-store pickup orders',
     );
-    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.createOrder).not.toHaveBeenCalled();
   });
 
   it('keeps an optional saved customer address for in-store pickup', async () => {
@@ -212,7 +212,7 @@ describe('CreateAdminOrderUseCase', () => {
       'pickup-address-id',
       tx,
     );
-    expect(repository.create).toHaveBeenCalledWith(
+    expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         fulfillment_method: fulfillment_method.PICKUP,
         address_id: 'pickup-address-id',
@@ -238,7 +238,7 @@ describe('CreateAdminOrderUseCase', () => {
         actor as any,
       ),
     ).rejects.toThrow('Shipping orders require: Customer, Shipping address');
-    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.createOrder).not.toHaveBeenCalled();
   });
 
   it('creates a real pending admin order with a pending payment snapshot and no inventory side effects', async () => {
@@ -267,7 +267,7 @@ describe('CreateAdminOrderUseCase', () => {
       }),
       tx,
     );
-    expect(repository.create).toHaveBeenCalledWith(
+    expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         order_code: 'ORD-ADMIN-001',
         invoice_number: null,
@@ -282,7 +282,7 @@ describe('CreateAdminOrderUseCase', () => {
       tx,
     );
 
-    const data = repository.create.mock.calls[0][0];
+    const data = repository.createOrder.mock.calls[0][0];
     expect(data.payments.create[0]).toEqual(
       expect.objectContaining({
         status: payment_status.PENDING,
@@ -341,7 +341,7 @@ describe('CreateAdminOrderUseCase', () => {
       actor as any,
     );
 
-    expect(repository.create.mock.calls[0][0]).toEqual(
+    expect(repository.createOrder.mock.calls[0][0]).toEqual(
       expect.objectContaining({ created_at: createdAt }),
     );
   });
@@ -374,7 +374,7 @@ describe('CreateAdminOrderUseCase', () => {
       actor as any,
     );
 
-    const data = repository.create.mock.calls[0][0];
+    const data = repository.createOrder.mock.calls[0][0];
     expect(data.subtotal.toString()).toBe('18');
     expect(data.shipping_fee.toString()).toBe('5');
     expect(data.total_amount.toString()).toBe('23');
@@ -400,7 +400,7 @@ describe('CreateAdminOrderUseCase', () => {
       actor as any,
     );
 
-    expect(repository.create.mock.calls[0][0].payments.create).toEqual([
+    expect(repository.createOrder.mock.calls[0][0].payments.create).toEqual([
       expect.objectContaining({
         payment_method: payment_method.CASH,
         status: payment_status.PAID,
@@ -439,7 +439,7 @@ describe('CreateAdminOrderUseCase', () => {
       actor as any,
     );
 
-    const payments = repository.create.mock.calls[0][0].payments.create;
+    const payments = repository.createOrder.mock.calls[0][0].payments.create;
     expect(payments).toHaveLength(3);
     expect(payments.map((payment) => payment.payment_method)).toEqual([
       payment_method.CASH,
@@ -484,7 +484,7 @@ describe('CreateAdminOrderUseCase', () => {
       ),
     ).rejects.toThrow('Mixed payment allocations must equal the order total');
 
-    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.createOrder).not.toHaveBeenCalled();
   });
 
   it('uses a custom invoice number when one is supplied', async () => {
@@ -504,7 +504,7 @@ describe('CreateAdminOrderUseCase', () => {
       actor as any,
     );
 
-    expect(repository.create).toHaveBeenCalledWith(
+    expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         order_code: 'ORD-ADMIN-006',
         invoice_number: 'INV-2026-00006',
@@ -547,7 +547,7 @@ describe('CreateAdminOrderUseCase', () => {
       ),
     ).rejects.toBeInstanceOf(ConflictError);
 
-    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.createOrder).not.toHaveBeenCalled();
   });
 
   it('returns a conflict when invoice uniqueness is lost during creation', async () => {
@@ -608,7 +608,7 @@ describe('CreateAdminOrderUseCase', () => {
       tx,
     );
     expect(repository.createAddress).not.toHaveBeenCalled();
-    expect(repository.create.mock.calls[0][0].address_id).toBe(
+    expect(repository.createOrder.mock.calls[0][0].address_id).toBe(
       'existing-address-id',
     );
   });
@@ -636,7 +636,7 @@ describe('CreateAdminOrderUseCase', () => {
     expect(
       notificationService.sendAdminCreatedOrderConfirmation,
     ).toHaveBeenCalledWith('order-id');
-    expect(repository.findAdminByCode).toHaveBeenCalledWith('ORD-ADMIN-005');
+    expect(repository.findDetailsByCode).toHaveBeenCalledWith('ORD-ADMIN-005');
   });
 
   it('rejects missing customers or catalog products', async () => {
@@ -644,7 +644,7 @@ describe('CreateAdminOrderUseCase', () => {
     await expect(
       new CreateAdminOrderUseCase(
         buildRepository({
-          findCustomerForAdminOrder: jest.fn().mockResolvedValue(null),
+          findCustomerForOrder: jest.fn().mockResolvedValue(null),
         }) as any,
         {
           generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-003'),
@@ -662,7 +662,7 @@ describe('CreateAdminOrderUseCase', () => {
     await expect(
       new CreateAdminOrderUseCase(
         buildRepository({
-          findAdminOrderProducts: jest.fn().mockResolvedValue([]),
+          findOrderProducts: jest.fn().mockResolvedValue([]),
         }) as any,
         {
           generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-004'),

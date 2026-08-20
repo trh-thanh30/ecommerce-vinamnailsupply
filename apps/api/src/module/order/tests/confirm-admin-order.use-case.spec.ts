@@ -35,11 +35,11 @@ function buildOrder(overrides: Record<string, unknown> = {}) {
 function buildRepository(overrides: Record<string, unknown> = {}) {
   return {
     transaction: jest.fn((callback) => callback(tx)),
-    findAdminOrderForConfirmation: jest.fn().mockResolvedValue(buildOrder()),
+    findForConfirmation: jest.fn().mockResolvedValue(buildOrder()),
     createPayment: jest.fn(),
     updatePayment: jest.fn(),
     updateByCode: jest.fn(),
-    findAdminByCode: jest
+    findDetailsByCode: jest
       .fn()
       .mockResolvedValue({ order_code: 'ORD-ADMIN-001' }),
     findInventoryForOrderItem: jest.fn().mockResolvedValue({
@@ -82,7 +82,10 @@ describe('ConfirmAdminOrderUseCase', () => {
     const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new ConfirmAdminOrderUseCase(
       repository as never,
-      new ProcessAdminOrderStockUseCase(repository as never),
+      new ProcessAdminOrderStockUseCase(
+        repository as never,
+        repository as never,
+      ),
       invoiceNumberAllocator as never,
     );
 
@@ -136,7 +139,7 @@ describe('ConfirmAdminOrderUseCase', () => {
 
   it('does not process stock again for orders already past processing', async () => {
     const repository = buildRepository({
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+      findForConfirmation: jest.fn().mockResolvedValue(
         buildOrder({
           status: order_status.PROCESSING,
           payments: [{ id: 'payment-id' }],
@@ -145,7 +148,7 @@ describe('ConfirmAdminOrderUseCase', () => {
     });
     const useCase = new ConfirmAdminOrderUseCase(
       repository as any,
-      new ProcessAdminOrderStockUseCase(repository as any),
+      new ProcessAdminOrderStockUseCase(repository as any, repository as any),
       buildInvoiceNumberAllocator() as any,
     );
 
@@ -166,7 +169,7 @@ describe('ConfirmAdminOrderUseCase', () => {
 
   it('does not issue an invoice when a pending COD admin order is only confirmed', async () => {
     const repository = buildRepository({
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+      findForConfirmation: jest.fn().mockResolvedValue(
         buildOrder({
           status: order_status.PENDING,
           payments: [
@@ -182,7 +185,7 @@ describe('ConfirmAdminOrderUseCase', () => {
     const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new ConfirmAdminOrderUseCase(
       repository as any,
-      new ProcessAdminOrderStockUseCase(repository as any),
+      new ProcessAdminOrderStockUseCase(repository as any, repository as any),
       invoiceNumberAllocator as any,
     );
 
@@ -199,7 +202,7 @@ describe('ConfirmAdminOrderUseCase', () => {
 
   it('does not revive or issue an invoice for a cancelled admin order', async () => {
     const repository = buildRepository({
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+      findForConfirmation: jest.fn().mockResolvedValue(
         buildOrder({
           status: order_status.CANCELLED,
           payments: [
@@ -215,7 +218,10 @@ describe('ConfirmAdminOrderUseCase', () => {
     const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new ConfirmAdminOrderUseCase(
       repository as never,
-      new ProcessAdminOrderStockUseCase(repository as never),
+      new ProcessAdminOrderStockUseCase(
+        repository as never,
+        repository as never,
+      ),
       invoiceNumberAllocator as never,
     );
 
@@ -246,7 +252,7 @@ describe('ConfirmAdminOrderUseCase', () => {
     });
     const useCase = new ConfirmAdminOrderUseCase(
       repository as any,
-      new ProcessAdminOrderStockUseCase(repository as any),
+      new ProcessAdminOrderStockUseCase(repository as any, repository as any),
       buildInvoiceNumberAllocator() as any,
     );
 
@@ -261,7 +267,7 @@ describe('ConfirmAdminOrderUseCase', () => {
 
   it('rejects shipping unpaid non-COD admin orders', async () => {
     const repository = buildRepository({
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue(
+      findForConfirmation: jest.fn().mockResolvedValue(
         buildOrder({
           status: order_status.PROCESSING,
           payments: [{ id: 'payment-id' }],
@@ -270,7 +276,7 @@ describe('ConfirmAdminOrderUseCase', () => {
     });
     const useCase = new ConfirmAdminOrderUseCase(
       repository as any,
-      new ProcessAdminOrderStockUseCase(repository as any),
+      new ProcessAdminOrderStockUseCase(repository as any, repository as any),
       buildInvoiceNumberAllocator() as any,
     );
 

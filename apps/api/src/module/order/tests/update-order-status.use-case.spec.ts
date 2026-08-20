@@ -40,7 +40,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
       refund_status: 'NONE',
     }),
     adminOrder,
-    findAdminOrderForConfirmation: jest.fn().mockResolvedValue(adminOrder),
+    findForConfirmation: jest.fn().mockResolvedValue(adminOrder),
     findPaymentsByOrderId: jest.fn().mockResolvedValue([]),
     updateById: jest.fn(),
     updateByCode: jest.fn().mockResolvedValue({
@@ -95,7 +95,7 @@ describe('UpdateOrderStatusUseCase', () => {
 
     await useCase.byCode('ORD-ADMIN-001', order_status.PROCESSING);
 
-    expect(repository.findAdminOrderForConfirmation).toHaveBeenCalledWith(
+    expect(repository.findForConfirmation).toHaveBeenCalledWith(
       'ORD-ADMIN-001',
       tx,
     );
@@ -124,7 +124,7 @@ describe('UpdateOrderStatusUseCase', () => {
         status: order_status.PROCESSING,
         refund_status: 'NONE',
       }),
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue({
+      findForConfirmation: jest.fn().mockResolvedValue({
         id: 'order-id',
         order_code: 'ORD-ADMIN-001',
         status: order_status.PROCESSING,
@@ -266,7 +266,7 @@ describe('UpdateOrderStatusUseCase', () => {
         status: order_status.PROCESSING,
         refund_status: 'NONE',
       }),
-      findAdminOrderForConfirmation: jest.fn().mockResolvedValue({
+      findForConfirmation: jest.fn().mockResolvedValue({
         id: 'order-id',
         order_code: 'ORD-ADMIN-001',
         status: order_status.PROCESSING,
