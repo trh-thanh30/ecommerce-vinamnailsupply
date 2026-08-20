@@ -55,10 +55,20 @@ describe('order refund business rules', () => {
       expect(payment.id).toBe('payment-1');
     });
 
+    it('allows a paid cancelled order to be refunded separately', () => {
+      const payment = assertRefundableOrder(
+        makeOrder({ status: order_status.CANCELLED }),
+      );
+
+      expect(payment.id).toBe('payment-1');
+    });
+
     it('rejects orders that are not refundable', () => {
       expect(() =>
         assertRefundableOrder(makeOrder({ status: order_status.PENDING })),
-      ).toThrow('Only CONFIRMED or PROCESSING orders can be refunded');
+      ).toThrow(
+        'Only CONFIRMED, PROCESSING, or CANCELLED orders can be refunded',
+      );
     });
 
     it('rejects unpaid orders', () => {

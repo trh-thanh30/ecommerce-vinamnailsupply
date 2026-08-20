@@ -46,8 +46,8 @@ export function useOrderDetailActions({
     try {
       await updateStatus.mutateAsync({ order_code: orderCode, status: newStatus });
       toastSuccess('Order status updated successfully');
-    } catch {
-      toastError('Failed to update order status');
+    } catch (error) {
+      toastError(error instanceof ApiError ? error.message : 'Failed to update order status');
     }
   };
 

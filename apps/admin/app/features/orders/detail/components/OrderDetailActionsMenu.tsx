@@ -163,7 +163,7 @@ export function OrderDetailActionsMenu({
               title={
                 isBusy
                   ? 'Wait for the current action to finish'
-                  : 'Refund is available only for paid Confirmed or Processing orders'
+                  : 'Refund is available only for paid Confirmed, Processing, or Cancelled orders'
               }
             >
               <RotateCcw className="mr-2 h-4 w-4" />

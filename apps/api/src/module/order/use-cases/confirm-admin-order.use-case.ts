@@ -66,10 +66,13 @@ export class ConfirmAdminOrderUseCase {
         order.payments,
         order.total_amount,
       );
+      const effectivePayments = paymentSummary.isMixed
+        ? order.payments
+        : [paymentData];
 
       assertPaymentReadyForFulfillment(
         dto.order_status,
-        paymentSummary.isMixed ? order.payments : [paymentData],
+        effectivePayments,
         order.total_amount,
       );
 

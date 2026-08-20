@@ -103,10 +103,6 @@ export function assertCanUpdateOrderStatus(
     );
   }
 
-  if (nextStatus === order_status.CANCELLED && order.invoice_number) {
-    throw new BadRequestError('Issued orders must use the refund lifecycle');
-  }
-
   if (
     order.fulfillment_method === fulfillment_method.PICKUP &&
     nextStatus === order_status.SHIPPING

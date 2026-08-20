@@ -84,7 +84,7 @@ describe('order business rules', () => {
       ).not.toThrow();
     });
 
-    it('requires an issued order to use the refund lifecycle instead of cancellation', () => {
+    it('allows an issued but unpaid order to enter cancellation', () => {
       expect(() =>
         assertCanUpdateOrderStatus(
           {
@@ -93,7 +93,7 @@ describe('order business rules', () => {
           },
           order_status.CANCELLED,
         ),
-      ).toThrow('Issued orders must use the refund lifecycle');
+      ).not.toThrow();
     });
   });
 

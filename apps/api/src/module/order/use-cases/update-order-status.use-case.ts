@@ -60,6 +60,7 @@ export class UpdateOrderStatusUseCase {
           currentOrder.id,
           tx,
         );
+
         if (hasCodConfirmationInvoiceTrigger(payments, status)) {
           await this.invoiceNumberAllocator.issueForOrderWithTransaction(
             currentOrder.id,
@@ -121,6 +122,12 @@ export class UpdateOrderStatusUseCase {
           currentOrder.source === order_source.ADMIN
             ? await this.orderAdminRepository.findForConfirmation(orderCode, tx)
             : null;
+        const payments =
+          adminOrder?.payments ??
+          (await this.orderAdminRepository.findPaymentsByOrderId(
+            currentOrder.id,
+            tx,
+          ));
 
         if (adminOrder) {
           assertPaymentReadyForFulfillment(
@@ -146,12 +153,6 @@ export class UpdateOrderStatusUseCase {
           tx,
         );
 
-        const payments =
-          adminOrder?.payments ??
-          (await this.orderAdminRepository.findPaymentsByOrderId(
-            currentOrder.id,
-            tx,
-          ));
         if (hasCodConfirmationInvoiceTrigger(payments, status)) {
           await this.invoiceNumberAllocator.issueForOrderWithTransaction(
             currentOrder.id,

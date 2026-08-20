@@ -108,19 +108,19 @@ export function canMoveOrderToShipping({
 export function canRefundOrder({
   order,
   refunds,
-  latestPayment,
+  paymentSummary,
 }: {
   order: Order;
   refunds: OrderRefund[];
-  latestPayment?: Payment;
+  paymentSummary: PaymentSummary;
 }) {
   const hasFullRefund = refunds.some(
     (refund) => refund.refund_type === 'FULL' && refund.status !== 'FAILED',
   );
 
   return (
-    ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
-    (latestPayment?.status === 'PAID' || latestPayment?.status === 'PARTIALLY_REFUNDED') &&
+    ['CONFIRMED', 'PROCESSING', 'CANCELLED'].includes(order.status) &&
+    paymentSummary.paidAmount > 0 &&
     order.refund_status !== 'REFUNDED' &&
     !hasFullRefund
   );

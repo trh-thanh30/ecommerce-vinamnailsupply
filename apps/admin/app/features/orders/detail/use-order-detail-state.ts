@@ -66,7 +66,7 @@ export function useOrderDetailState(orderCode: string) {
   const readiness = getOrderReadiness({ order, paymentReady });
   const readinessIssues = [...readiness.blockingIssues, ...readiness.warningIssues];
   const canMoveToShipping = canMoveOrderToShipping({ order, paymentReady });
-  const canRefund = canRefundOrder({ order, refunds, latestPayment });
+  const canRefund = canRefundOrder({ order, refunds, paymentSummary });
   const createRefundHref = `/order-refunds/create?order_code=${encodeURIComponent(
     order.order_code,
   )}`;

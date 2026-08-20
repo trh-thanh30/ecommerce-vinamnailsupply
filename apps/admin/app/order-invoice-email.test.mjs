@@ -52,3 +52,30 @@ test('successful invoice send refreshes detail metadata and order lists', async 
     /useSendOrderInvoiceEmail[\s\S]*invalidateQueries\(\{ queryKey: orderKeys\.lists\(\) \}\)/,
   );
 });
+
+test('order status actions preserve backend business error messages', async () => {
+  const actions = await readAppFile('features', 'orders', 'detail', 'use-order-detail-actions.ts');
+  const statusHandler = actions.slice(
+    actions.indexOf('const handleStatusChange'),
+    actions.indexOf('const handlePaymentStatusChange'),
+  );
+
+  assert.match(statusHandler, /catch \(error\)[\s\S]*error instanceof ApiError \? error\.message/);
+});
+
+test('order detail keeps cancellation and refund as separate actions', async () => {
+  const [state, menu, refundForm, utils] = await Promise.all([
+    readAppFile('features', 'orders', 'detail', 'use-order-detail-state.ts'),
+    readAppFile('features', 'orders', 'detail', 'components', 'OrderDetailActionsMenu.tsx'),
+    readAppFile('views', 'orders', 'OrderRefundFormView.tsx'),
+    readAppFile('features', 'orders', 'detail', 'utils.ts'),
+  ]);
+
+  assert.doesNotMatch(state, /paymentSummary\.paidAmount === 0/);
+  assert.match(state, /order-refunds\/create\?order_code=/);
+  assert.match(utils, /\['CONFIRMED', 'PROCESSING', 'CANCELLED'\]/);
+  assert.match(menu, /paid Confirmed, Processing, or Cancelled orders/);
+  assert.match(menu, /Refund order/);
+  assert.doesNotMatch(menu, /Cancel &amp; refund/);
+  assert.doesNotMatch(refundForm, /modeParam/);
+});
