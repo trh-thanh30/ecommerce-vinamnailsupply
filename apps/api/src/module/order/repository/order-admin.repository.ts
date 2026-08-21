@@ -197,6 +197,65 @@ export class OrderAdminRepository {
     });
   }
 
+  async findHardDeleteContextByCode(
+    orderCode: string,
+    client: Prisma.TransactionClient,
+  ) {
+    const [lockedOrder] = await client.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`
+        SELECT "id"
+        FROM "order"
+        WHERE "order_code" = ${orderCode}
+        FOR UPDATE
+      `,
+    );
+
+    if (!lockedOrder) {
+      return null;
+    }
+
+    await client.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT "id"
+      FROM "payment"
+      WHERE "order_id" = ${lockedOrder.id}::uuid
+      FOR UPDATE
+    `);
+
+    return client.order.findUnique({
+      where: { id: lockedOrder.id },
+      select: {
+        id: true,
+        order_code: true,
+        status: true,
+        total_amount: true,
+        payments: {
+          orderBy: { created_at: 'desc' },
+          select: {
+            payment_method: true,
+            status: true,
+            amount: true,
+            group_ref: true,
+          },
+        },
+      },
+    });
+  }
+
+  unlinkOrderItemReviews(orderId: string, client: Prisma.TransactionClient) {
+    return client.review.updateMany({
+      where: {
+        order_item: {
+          is: { order_id: orderId },
+        },
+      },
+      data: { order_item_id: null },
+    });
+  }
+
+  hardDeleteById(orderId: string, client: Prisma.TransactionClient) {
+    return client.order.delete({ where: { id: orderId } });
+  }
+
   findDetailsById(id: string) {
     return this.prisma.order.findUnique({
       where: { id },
