@@ -62,12 +62,20 @@ describe('buildInvoiceProductionAudit', () => {
         }),
         buildOrder({ id: 'pending-id', order_code: 'ORD000013' }),
       ],
-      {
-        key: 'default',
-        prefix: 'INV',
-        current_value: 12n,
-        padding: 6,
-      },
+      [
+        {
+          key: 'INV',
+          prefix: 'INV',
+          current_value: 12n,
+          padding: 6,
+        },
+        {
+          key: 'ORD',
+          prefix: 'ORD',
+          current_value: 11n,
+          padding: 6,
+        },
+      ],
       generatedAt,
     );
 
@@ -86,14 +94,23 @@ describe('buildInvoiceProductionAudit', () => {
         other: 1,
       },
     });
-    expect(report.sequence).toEqual(
-      expect.objectContaining({
-        currentValue: '12',
-        maximumObservedValue: '12',
-        recommendedCurrentValue: '12',
-        nextInvoiceNumber: 'INV000013',
-        counterIsSafe: true,
-      }),
+    expect(report.sequences).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          expectedPrefix: 'INV',
+          currentValue: '12',
+          nextInvoiceNumber: 'INV000013',
+          counterIsSafe: true,
+        }),
+        expect.objectContaining({
+          expectedPrefix: 'ORD',
+          currentValue: '11',
+          maximumObservedValue: '11',
+          recommendedCurrentValue: '11',
+          nextInvoiceNumber: 'ORD000012',
+          counterIsSafe: true,
+        }),
+      ]),
     );
     expect(report.cleanupCandidates).toEqual([
       expect.objectContaining({
@@ -143,12 +160,20 @@ describe('buildInvoiceProductionAudit', () => {
           payments: [],
         }),
       ],
-      {
-        key: 'default',
-        prefix: 'INV',
-        current_value: 10n,
-        padding: 6,
-      },
+      [
+        {
+          key: 'INV',
+          prefix: 'INV',
+          current_value: 10n,
+          padding: 6,
+        },
+        {
+          key: 'ORD',
+          prefix: 'ORD',
+          current_value: 0n,
+          padding: 6,
+        },
+      ],
       generatedAt,
     );
 
@@ -157,9 +182,12 @@ describe('buildInvoiceProductionAudit', () => {
     expect(report.dataQuality.invalidInvoiceNumbers).toHaveLength(1);
     expect(report.dataQuality.issuedAtWithoutInvoice).toHaveLength(1);
     expect(report.dataQuality.paidWithoutInvoice).toHaveLength(2);
-    expect(report.sequence.counterIsSafe).toBe(false);
-    expect(report.sequence.recommendedCurrentValue).toBe('20');
-    expect(report.sequence.nextInvoiceNumber).toBe('INV000021');
+    const invSequence = report.sequences.find(
+      (sequence) => sequence.expectedPrefix === 'INV',
+    );
+    expect(invSequence?.counterIsSafe).toBe(false);
+    expect(invSequence?.recommendedCurrentValue).toBe('20');
+    expect(invSequence?.nextInvoiceNumber).toBe('INV000021');
     expect(report.readiness.blockers).toEqual(
       expect.arrayContaining([
         expect.stringContaining('duplicate'),
@@ -171,18 +199,65 @@ describe('buildInvoiceProductionAudit', () => {
     );
   });
 
-  it('blocks rollout when the default sequence is missing', () => {
+  it('blocks rollout when the required sequences are missing', () => {
+    const report = buildInvoiceProductionAudit([buildOrder()], [], generatedAt);
+
+    expect(report.sequences.every((sequence) => !sequence.configured)).toBe(
+      true,
+    );
+    expect(
+      report.sequences.every((sequence) => sequence.nextInvoiceNumber === null),
+    ).toBe(true);
+    expect(report.readiness.safeToDeploy).toBe(false);
+    expect(report.readiness.blockers).toContain(
+      'Invoice sequence ORD is not configured.',
+    );
+  });
+
+  it('blocks rollout when sequence keys and prefixes do not match', () => {
     const report = buildInvoiceProductionAudit(
       [buildOrder()],
-      null,
+      [
+        {
+          key: 'INV',
+          prefix: 'ORD',
+          current_value: 10n,
+          padding: 6,
+        },
+        {
+          key: 'ORD',
+          prefix: 'INV',
+          current_value: 20n,
+          padding: 6,
+        },
+      ],
       generatedAt,
     );
 
-    expect(report.sequence.configured).toBe(false);
-    expect(report.sequence.nextInvoiceNumber).toBeNull();
+    expect(report.sequences).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          expectedPrefix: 'INV',
+          key: 'INV',
+          prefix: 'ORD',
+          configured: false,
+          counterIsSafe: false,
+        }),
+        expect.objectContaining({
+          expectedPrefix: 'ORD',
+          key: 'ORD',
+          prefix: 'INV',
+          configured: false,
+          counterIsSafe: false,
+        }),
+      ]),
+    );
     expect(report.readiness.safeToDeploy).toBe(false);
-    expect(report.readiness.blockers).toContain(
-      'Default invoice sequence is not configured.',
+    expect(report.readiness.blockers).toEqual(
+      expect.arrayContaining([
+        'Invoice sequence ORD is not configured correctly.',
+        'Invoice sequence INV is not configured correctly.',
+      ]),
     );
   });
 });

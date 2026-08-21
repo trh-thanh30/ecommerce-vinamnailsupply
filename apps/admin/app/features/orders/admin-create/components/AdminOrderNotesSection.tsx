@@ -11,6 +11,11 @@ export function AdminOrderNotesSection({
 }: {
   controller: AdminOrderCreateFormController;
 }) {
+  const expectedInvoicePrefix =
+    controller.form.fulfillment_method === 'PICKUP' && controller.form.payment_type === 'CASH'
+      ? 'INV'
+      : 'ORD';
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -57,11 +62,14 @@ export function AdminOrderNotesSection({
             id="create-order-invoice-number"
             value={controller.form.invoice_number}
             maxLength={50}
-            placeholder="Invoice number"
+            placeholder={`${expectedInvoicePrefix}-2026-00001`}
             onChange={(event) =>
               controller.setFormValue('invoice_number', event.target.value.toUpperCase())
             }
           />
+          <p className="text-xs text-muted-foreground">
+            Must start with {expectedInvoicePrefix} to match this order type.
+          </p>
           {controller.form.invoice_number.trim() ? (
             <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

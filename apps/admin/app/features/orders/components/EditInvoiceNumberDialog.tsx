@@ -24,6 +24,9 @@ export function EditInvoiceNumberDialog({
   paymentStatus?: PaymentSummaryStatus;
 }) {
   const currentInvoiceNumber = order.invoice_number?.trim() ?? '';
+  const expectedInvoicePrefix = order.order_code.trim().toUpperCase().startsWith('INV')
+    ? 'INV'
+    : 'ORD';
   const isIssuing = !currentInvoiceNumber;
   const issueBlockedReason =
     order.status === 'CANCELLED'
@@ -43,7 +46,9 @@ export function EditInvoiceNumberDialog({
   }, [open, currentInvoiceNumber]);
 
   const normalizedNumber = invoiceNumber.trim().toUpperCase();
-  const canSubmit = normalizedNumber.length > 0 && normalizedNumber !== currentInvoiceNumber;
+  const hasExpectedPrefix = normalizedNumber.startsWith(expectedInvoicePrefix);
+  const canSubmit =
+    normalizedNumber.length > 0 && normalizedNumber !== currentInvoiceNumber && hasExpectedPrefix;
 
   const handleSubmit = async () => {
     try {
@@ -92,12 +97,19 @@ export function EditInvoiceNumberDialog({
             value={invoiceNumber}
             maxLength={50}
             onChange={(event) => setInvoiceNumber(event.target.value.toUpperCase())}
-            placeholder="e.g. INV-2026-00038"
+            placeholder={`e.g. ${expectedInvoicePrefix}-2026-00038`}
             disabled={updateInvoiceNumber.isPending}
           />
           <p className="text-xs text-muted-foreground">
-            Letters, numbers, hyphens, underscores and slashes only.
+            Must start with {expectedInvoicePrefix}. Letters, numbers, hyphens, underscores and
+            slashes only.
           </p>
+          {normalizedNumber && !hasExpectedPrefix ? (
+            <p className="text-xs text-destructive">
+              Invoice number must start with {expectedInvoicePrefix} to match order #
+              {order.order_code}.
+            </p>
+          ) : null}
           {isIssuing ? (
             <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

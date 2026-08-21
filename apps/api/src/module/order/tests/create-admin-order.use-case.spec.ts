@@ -512,14 +512,14 @@ describe('CreateAdminOrderUseCase', () => {
     );
 
     await useCase.execute(
-      buildDto({ invoice_number: ' inv-2026-00006 ' }) as any,
+      buildDto({ invoice_number: ' ord-2026-00006 ' }) as any,
       actor as any,
     );
 
     expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         order_code: 'ORD-ADMIN-006',
-        invoice_number: 'INV-2026-00006',
+        invoice_number: 'ORD-2026-00006',
         invoice_issued_at: expect.any(Date),
       }),
       tx,
@@ -528,7 +528,7 @@ describe('CreateAdminOrderUseCase', () => {
       {
         order_id: 'order-id',
         previous_number: null,
-        new_number: 'INV-2026-00006',
+        new_number: 'ORD-2026-00006',
         reason: 'Invoice number manually issued during admin order creation',
         changed_by_id: 'staff-id',
       },
@@ -540,6 +540,37 @@ describe('CreateAdminOrderUseCase', () => {
       invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction.mock
         .invocationCallOrder[0],
     );
+    expect(
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
+    ).toHaveBeenCalledWith('ORD-2026-00006', 'ORD-ADMIN-006', tx);
+  });
+
+  it('rejects a custom invoice number with a different prefix from the allocated order code', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('INV000006'),
+      } as any,
+      buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await expect(
+      useCase.execute(
+        buildDto({
+          fulfillment_method: fulfillment_method.PICKUP,
+          payment: { type: 'CASH' },
+          invoice_number: 'ORD000006',
+        }) as any,
+        actor as any,
+      ),
+    ).rejects.toThrow(
+      'Invoice number must start with INV to match order INV000006',
+    );
+
+    expect(repository.createOrder).not.toHaveBeenCalled();
   });
 
   it('rejects an invoice number already used by another order', async () => {
@@ -560,7 +591,7 @@ describe('CreateAdminOrderUseCase', () => {
 
     await expect(
       useCase.execute(
-        buildDto({ invoice_number: 'INV-EXISTING' }) as any,
+        buildDto({ invoice_number: 'ORD-EXISTING' }) as any,
         actor as any,
       ),
     ).rejects.toBeInstanceOf(ConflictError);
@@ -590,7 +621,7 @@ describe('CreateAdminOrderUseCase', () => {
 
     await expect(
       useCase.execute(
-        buildDto({ invoice_number: 'INV-CONCURRENT' }) as any,
+        buildDto({ invoice_number: 'ORD-CONCURRENT' }) as any,
         actor as any,
       ),
     ).rejects.toBeInstanceOf(ConflictError);

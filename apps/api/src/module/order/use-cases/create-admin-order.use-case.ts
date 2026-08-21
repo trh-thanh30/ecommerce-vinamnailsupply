@@ -28,7 +28,11 @@ import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { arePaymentsFullyPaid } from './invoice-issuance.policy';
-import { resolveAdminOrderCodePrefix } from '../utils/order-code-prefix';
+import {
+  hasMatchingOrderCodePrefix,
+  resolveAdminOrderCodePrefix,
+  resolveOrderCodePrefix,
+} from '../utils/order-code-prefix';
 
 @Injectable()
 export class CreateAdminOrderUseCase {
@@ -89,8 +93,15 @@ export class CreateAdminOrderUseCase {
         );
 
         if (invoiceNumber) {
+          if (!hasMatchingOrderCodePrefix(invoiceNumber, orderCode)) {
+            throw new BadRequestError(
+              `Invoice number must start with ${resolveOrderCodePrefix(orderCode)} to match order ${orderCode}`,
+            );
+          }
+
           await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
             invoiceNumber,
+            orderCode,
             tx,
           );
         }

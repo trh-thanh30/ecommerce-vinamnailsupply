@@ -149,6 +149,20 @@ export const createAdminOrderSchema = z
       .min(1, 'Please add at least one product'),
   })
   .superRefine((value, context) => {
+    const expectedInvoicePrefix =
+      value.fulfillment_method === 'PICKUP' && value.payment.type === 'CASH' ? 'INV' : 'ORD';
+
+    if (
+      value.invoice_number?.trim() &&
+      !value.invoice_number.trim().toUpperCase().startsWith(expectedInvoicePrefix)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['invoice_number'],
+        message: `Invoice number must start with ${expectedInvoicePrefix} for this order`,
+      });
+    }
+
     if (value.fulfillment_method === 'SHIPPING') {
       const requiredFields = [
         ['customer_id', value.customer_id, 'Please select a customer'],

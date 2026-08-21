@@ -8,6 +8,26 @@ export const ORDER_CODE_PREFIX = {
 export type OrderCodePrefix =
   (typeof ORDER_CODE_PREFIX)[keyof typeof ORDER_CODE_PREFIX];
 
+const ORDER_CODE_PREFIXES = Object.values(ORDER_CODE_PREFIX);
+
+export function resolveOrderCodePrefix(
+  orderCode: string,
+): OrderCodePrefix | null {
+  const normalizedCode = orderCode.trim().toUpperCase();
+
+  return (
+    ORDER_CODE_PREFIXES.find((prefix) => normalizedCode.startsWith(prefix)) ??
+    null
+  );
+}
+
+export function hasMatchingOrderCodePrefix(value: string, orderCode: string) {
+  const expectedPrefix = resolveOrderCodePrefix(orderCode);
+  return expectedPrefix
+    ? value.trim().toUpperCase().startsWith(expectedPrefix)
+    : false;
+}
+
 export function resolveAdminOrderCodePrefix({
   fulfillmentMethod,
   paymentType,

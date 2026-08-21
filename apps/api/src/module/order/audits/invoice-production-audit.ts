@@ -3,8 +3,13 @@ import {
   type PaymentSummaryInput,
   type PaymentSummaryStatus,
 } from '@repo/shared/core';
+import {
+  ORDER_CODE_PREFIX,
+  resolveOrderCodePrefix,
+  type OrderCodePrefix,
+} from '../utils/order-code-prefix';
 
-export const INVOICE_AUDIT_VERSION = 1;
+export const INVOICE_AUDIT_VERSION = 2;
 
 export type InvoiceAuditOrder = {
   id: string;
@@ -23,7 +28,7 @@ export type InvoiceAuditSequence = {
   prefix: string;
   current_value: bigint;
   padding: number;
-} | null;
+};
 
 type AuditOrderReference = {
   orderId: string;
@@ -50,8 +55,9 @@ export type InvoiceProductionAuditReport = {
     unissuedOrders: number;
     lifecycleGroups: Record<LifecycleGroup, number>;
   };
-  sequence: {
+  sequences: Array<{
     configured: boolean;
+    expectedPrefix: OrderCodePrefix;
     key: string | null;
     prefix: string | null;
     padding: number | null;
@@ -60,7 +66,7 @@ export type InvoiceProductionAuditReport = {
     recommendedCurrentValue: string | null;
     nextInvoiceNumber: string | null;
     counterIsSafe: boolean;
-  };
+  }>;
   dataQuality: {
     duplicateInvoiceNumbers: Array<{
       invoiceNumber: string;
@@ -68,6 +74,7 @@ export type InvoiceProductionAuditReport = {
       orderCodes: string[];
     }>;
     invalidInvoiceNumbers: AuditOrderReference[];
+    mismatchedInvoicePrefixes: AuditOrderReference[];
     unparseableForDefaultSequence: AuditOrderReference[];
     invoiceWithoutIssuedAt: AuditOrderReference[];
     issuedAtWithoutInvoice: AuditOrderReference[];
@@ -93,7 +100,7 @@ const APP_INVOICE_NUMBER_PATTERN = /^[A-Z0-9][A-Z0-9/_-]*$/;
 
 export function buildInvoiceProductionAudit(
   orders: InvoiceAuditOrder[],
-  sequence: InvoiceAuditSequence,
+  sequences: InvoiceAuditSequence[],
   generatedAt = new Date(),
 ): InvoiceProductionAuditReport {
   const lifecycleGroups: Record<LifecycleGroup, number> = {
@@ -110,6 +117,7 @@ export function buildInvoiceProductionAudit(
   );
   const invoiceGroups = new Map<string, InvoiceAuditOrder[]>();
   const invalidInvoiceNumbers: AuditOrderReference[] = [];
+  const mismatchedInvoicePrefixes: AuditOrderReference[] = [];
   const unparseableForDefaultSequence: AuditOrderReference[] = [];
   const invoiceWithoutIssuedAt: AuditOrderReference[] = [];
   const issuedAtWithoutInvoice: AuditOrderReference[] = [];
@@ -117,10 +125,10 @@ export function buildInvoiceProductionAudit(
   const failedWithInvoice: AuditOrderReference[] = [];
   const cleanupCandidates: InvoiceProductionAuditReport['cleanupCandidates'] =
     [];
-  let maximumObservedValue: bigint | null = null;
-  const sequencePattern = sequence
-    ? new RegExp(`^${escapeRegex(sequence.prefix)}(\\d+)$`)
-    : null;
+  const sequenceByKey = new Map(
+    sequences.map((sequence) => [sequence.key, sequence]),
+  );
+  const maximumObservedByPrefix = new Map<OrderCodePrefix, bigint>();
 
   for (const order of orders) {
     const invoiceNumber = order.invoice_number?.trim() || null;
@@ -142,16 +150,27 @@ export function buildInvoiceProductionAudit(
         invalidInvoiceNumbers.push(reference);
       }
 
+      const expectedPrefix = resolveOrderCodePrefix(order.order_code);
+      const invoicePrefix = resolveOrderCodePrefix(invoiceNumber);
+      const sequencePattern = invoicePrefix
+        ? new RegExp(`^${escapeRegex(invoicePrefix)}(\\d+)$`)
+        : null;
       const match = sequencePattern?.exec(invoiceNumber);
+
+      if (
+        expectedPrefix &&
+        !invoiceNumber.toUpperCase().startsWith(expectedPrefix)
+      ) {
+        mismatchedInvoicePrefixes.push(reference);
+      }
+
       if (!match) {
         unparseableForDefaultSequence.push(reference);
-      } else {
+      } else if (invoicePrefix) {
         const observedValue = BigInt(match[1]);
-        if (
-          maximumObservedValue === null ||
-          observedValue > maximumObservedValue
-        ) {
-          maximumObservedValue = observedValue;
+        const maximumObservedValue = maximumObservedByPrefix.get(invoicePrefix);
+        if (!maximumObservedValue || observedValue > maximumObservedValue) {
+          maximumObservedByPrefix.set(invoicePrefix, observedValue);
         }
       }
 
@@ -193,17 +212,59 @@ export function buildInvoiceProductionAudit(
       count: duplicateOrders.length,
       orderCodes: duplicateOrders.map((order) => order.order_code),
     }));
-  const recommendedCurrentValue = maxBigInt(
-    sequence?.current_value ?? null,
-    maximumObservedValue,
+  const sequenceReports = Object.values(ORDER_CODE_PREFIX).map(
+    (expectedPrefix) => {
+      const sequence = sequenceByKey.get(expectedPrefix);
+      const configured = sequence?.prefix === expectedPrefix;
+      const maximumObservedValue =
+        maximumObservedByPrefix.get(expectedPrefix) ?? null;
+      const recommendedCurrentValue = maxBigInt(
+        configured ? sequence.current_value : null,
+        maximumObservedValue,
+      );
+      const counterIsSafe = Boolean(
+        configured &&
+        (maximumObservedValue === null ||
+          sequence.current_value >= maximumObservedValue),
+      );
+
+      return {
+        configured,
+        expectedPrefix,
+        key: sequence?.key ?? null,
+        prefix: sequence?.prefix ?? null,
+        padding: sequence?.padding ?? null,
+        currentValue: sequence?.current_value.toString() ?? null,
+        maximumObservedValue: maximumObservedValue?.toString() ?? null,
+        recommendedCurrentValue: recommendedCurrentValue?.toString() ?? null,
+        nextInvoiceNumber:
+          configured && recommendedCurrentValue !== null
+            ? formatInvoiceNumber(
+                expectedPrefix,
+                recommendedCurrentValue + 1n,
+                sequence.padding,
+              )
+            : null,
+        counterIsSafe,
+      };
+    },
   );
-  const counterIsSafe = Boolean(
-    sequence &&
-    (maximumObservedValue === null ||
-      sequence.current_value >= maximumObservedValue),
-  );
+  const missingSequencePrefixes = sequenceReports
+    .filter((sequence) => sequence.key === null)
+    .map((sequence) => sequence.expectedPrefix);
+  const misconfiguredSequencePrefixes = sequenceReports
+    .filter((sequence) => sequence.key !== null && !sequence.configured)
+    .map((sequence) => sequence.expectedPrefix);
+  const unsafeSequencePrefixes = sequenceReports
+    .filter((sequence) => sequence.configured && !sequence.counterIsSafe)
+    .map((sequence) => sequence.expectedPrefix);
   const blockers = [
-    !sequence && 'Default invoice sequence is not configured.',
+    ...missingSequencePrefixes.map(
+      (prefix) => `Invoice sequence ${prefix} is not configured.`,
+    ),
+    ...misconfiguredSequencePrefixes.map(
+      (prefix) => `Invoice sequence ${prefix} is not configured correctly.`,
+    ),
     duplicateInvoiceNumbers.length > 0 &&
       `${duplicateInvoiceNumbers.length} duplicate invoice number group(s) found.`,
     invalidInvoiceNumbers.length > 0 &&
@@ -212,15 +273,18 @@ export function buildInvoiceProductionAudit(
       `${issuedAtWithoutInvoice.length} order(s) have invoice_issued_at without an invoice number.`,
     paidWithoutInvoice.length > 0 &&
       `${paidWithoutInvoice.length} paid/refunded order(s) do not have an invoice number.`,
-    sequence &&
-      !counterIsSafe &&
-      'The default invoice counter is behind an existing invoice number.',
+    ...unsafeSequencePrefixes.map(
+      (prefix) =>
+        `The ${prefix} invoice counter is behind an existing invoice number.`,
+    ),
   ].filter((message): message is string => Boolean(message));
   const warnings = [
     invoiceWithoutIssuedAt.length > 0 &&
       `${invoiceWithoutIssuedAt.length} historical invoice(s) have no invoice_issued_at timestamp.`,
+    mismatchedInvoicePrefixes.length > 0 &&
+      `${mismatchedInvoicePrefixes.length} legacy invoice number(s) do not match their order prefix.`,
     unparseableForDefaultSequence.length > 0 &&
-      `${unparseableForDefaultSequence.length} invoice number(s) do not belong to the default sequence.`,
+      `${unparseableForDefaultSequence.length} invoice number(s) do not belong to their configured sequence.`,
     failedWithInvoice.length > 0 &&
       `${failedWithInvoice.length} failed order(s) already have an invoice number and require review.`,
     cleanupCandidates.length > 0 &&
@@ -237,27 +301,11 @@ export function buildInvoiceProductionAudit(
       unissuedOrders: orders.length - invoiceOrders.length,
       lifecycleGroups,
     },
-    sequence: {
-      configured: Boolean(sequence),
-      key: sequence?.key ?? null,
-      prefix: sequence?.prefix ?? null,
-      padding: sequence?.padding ?? null,
-      currentValue: sequence?.current_value.toString() ?? null,
-      maximumObservedValue: maximumObservedValue?.toString() ?? null,
-      recommendedCurrentValue: recommendedCurrentValue?.toString() ?? null,
-      nextInvoiceNumber:
-        sequence && recommendedCurrentValue !== null
-          ? formatInvoiceNumber(
-              sequence.prefix,
-              recommendedCurrentValue + 1n,
-              sequence.padding,
-            )
-          : null,
-      counterIsSafe,
-    },
+    sequences: sequenceReports,
     dataQuality: {
       duplicateInvoiceNumbers,
       invalidInvoiceNumbers,
+      mismatchedInvoicePrefixes,
       unparseableForDefaultSequence,
       invoiceWithoutIssuedAt,
       issuedAtWithoutInvoice,
@@ -271,7 +319,7 @@ export function buildInvoiceProductionAudit(
       warnings,
     },
     notes: [
-      'This report is read-only and never changes invoice data or the invoice counter.',
+      'This report is read-only and never changes invoice data or invoice counters.',
       'Legacy invoice numbers are preserved, including failed and cancelled orders.',
       'Cleanup candidates must not be changed without external evidence and explicit approval.',
     ],

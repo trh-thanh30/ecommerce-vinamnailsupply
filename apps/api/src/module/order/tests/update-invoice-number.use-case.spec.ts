@@ -77,26 +77,26 @@ describe('UpdateInvoiceNumberUseCase', () => {
     ]);
     repository.findDetailsByCode.mockResolvedValue({
       order_code: 'ORD000038',
-      invoice_number: 'INV-2026-00038',
+      invoice_number: 'ORD-2026-00038',
     });
   });
 
   it('updates the number and records an audit entry in one transaction', async () => {
     const result = await useCase.execute(
       'ORD000038',
-      { invoice_number: 'inv-2026-00038', reason: 'Customer correction' },
+      { invoice_number: 'ord-2026-00038', reason: 'Customer correction' },
       actor,
     );
 
     expect(repository.updateInvoiceNumber).toHaveBeenCalledWith(
       'order-id',
-      'INV-2026-00038',
+      'ORD-2026-00038',
       new Date('2026-08-01T00:00:00.000Z'),
       expect.any(Object),
     );
     expect(
       invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
-    ).toHaveBeenCalledWith('INV-2026-00038', expect.any(Object));
+    ).toHaveBeenCalledWith('ORD-2026-00038', 'ORD000038', expect.any(Object));
     expect(
       invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mock
         .invocationCallOrder[0],
@@ -108,7 +108,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
       {
         order_id: 'order-id',
         previous_number: 'ORD000038',
-        new_number: 'INV-2026-00038',
+        new_number: 'ORD-2026-00038',
         reason: 'Customer correction',
         changed_by_id: 'admin-id',
       },
@@ -116,7 +116,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     );
     expect(result).toEqual({
       order_code: 'ORD000038',
-      invoice_number: 'INV-2026-00038',
+      invoice_number: 'ORD-2026-00038',
       invoice_status: 'ISSUED',
     });
   });
@@ -124,7 +124,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
   it('uses a default audit reason when the admin only changes the invoice number', async () => {
     await useCase.execute(
       'ORD000038',
-      { invoice_number: 'INV-2026-00038' },
+      { invoice_number: 'ORD-2026-00038' },
       actor,
     );
 
@@ -146,7 +146,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     );
 
     await expect(
-      useCase.execute('ORD000038', { invoice_number: 'INV-CONCURRENT' }, actor),
+      useCase.execute('ORD000038', { invoice_number: 'ORD-CONCURRENT' }, actor),
     ).rejects.toBeInstanceOf(ConflictError);
   });
 
@@ -156,7 +156,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     await expect(
       useCase.execute(
         'ORD000038',
-        { invoice_number: 'INV-EXISTING', reason: 'Customer correction' },
+        { invoice_number: 'ORD-EXISTING', reason: 'Customer correction' },
         actor,
       ),
     ).rejects.toBeInstanceOf(ConflictError);
@@ -226,7 +226,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     await expect(
       useCase.execute(
         'ORD000038',
-        { invoice_number: 'INV000038', reason: 'Manual issuance' },
+        { invoice_number: 'ORD000039', reason: 'Manual issuance' },
         actor,
       ),
     ).rejects.toBeInstanceOf(BadRequestError);
@@ -263,7 +263,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     ]);
 
     await expect(
-      useCase.execute('ORD000038', { invoice_number: 'INV000038' }, actor),
+      useCase.execute('ORD000038', { invoice_number: 'ORD000039' }, actor),
     ).rejects.toThrow(
       'Cannot issue an invoice number for an order with failed payment',
     );
@@ -282,10 +282,27 @@ describe('UpdateInvoiceNumberUseCase', () => {
     ]);
 
     await expect(
-      useCase.execute('ORD000038', { invoice_number: 'INV-CORRECTED' }, actor),
+      useCase.execute('ORD000038', { invoice_number: 'ORD-CORRECTED' }, actor),
     ).resolves.toBeDefined();
 
     expect(repository.findPaymentsForInvoicePolicy).not.toHaveBeenCalled();
     expect(repository.updateInvoiceNumber).toHaveBeenCalled();
+  });
+
+  it('rejects a manual invoice number whose prefix does not match the order code', async () => {
+    await expect(
+      useCase.execute(
+        'ORD000038',
+        { invoice_number: 'INV000038', reason: 'Wrong series' },
+        actor,
+      ),
+    ).rejects.toThrow(
+      'Invoice number must start with ORD to match order ORD000038',
+    );
+
+    expect(
+      invoiceNumberAllocator.lockOrderForInvoiceWithTransaction,
+    ).not.toHaveBeenCalled();
+    expect(repository.updateInvoiceNumber).not.toHaveBeenCalled();
   });
 });

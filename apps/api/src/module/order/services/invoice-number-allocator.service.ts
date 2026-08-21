@@ -2,11 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { order_status, Prisma } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-
-const DEFAULT_INVOICE_SEQUENCE_KEY = 'default';
+import {
+  hasMatchingOrderCodePrefix,
+  resolveOrderCodePrefix,
+} from '../utils/order-code-prefix';
 
 export type LockedOrderInvoice = {
   id: string;
+  order_code: string;
   invoice_number: string | null;
   invoice_issued_at: Date | null;
   status: order_status;
@@ -50,7 +53,7 @@ export class InvoiceNumberAllocatorService {
     tx: Prisma.TransactionClient,
   ): Promise<LockedOrderInvoice> {
     const [order] = await tx.$queryRaw<LockedOrderInvoice[]>(Prisma.sql`
-      SELECT "id", "invoice_number", "invoice_issued_at", "status"
+      SELECT "id", "order_code", "invoice_number", "invoice_issued_at", "status"
       FROM "order"
       WHERE "id" = ${orderId}::uuid
       FOR UPDATE
@@ -96,12 +99,20 @@ export class InvoiceNumberAllocatorService {
       };
     }
 
+    const prefix = resolveOrderCodePrefix(order.order_code);
+
+    if (!prefix) {
+      throw new Error(
+        `Order ${order.order_code} does not use a supported invoice prefix`,
+      );
+    }
+
     let sequence;
     try {
       sequence = await tx.invoiceSequence.update({
-        where: { key: DEFAULT_INVOICE_SEQUENCE_KEY },
+        where: { key: prefix },
         data: { current_value: { increment: 1 } },
-        select: { prefix: true, current_value: true, padding: true },
+        select: { current_value: true, padding: true },
       });
     } catch (error) {
       this.logger.error({
@@ -112,7 +123,7 @@ export class InvoiceNumberAllocatorService {
       throw error;
     }
     const invoiceNumber = this.formatInvoiceNumber(
-      sequence.prefix,
+      prefix,
       sequence.current_value,
       sequence.padding,
     );
@@ -153,22 +164,33 @@ export class InvoiceNumberAllocatorService {
 
   async syncSequenceWithInvoiceNumberWithTransaction(
     invoiceNumber: string,
+    orderCode: string,
     tx: Prisma.TransactionClient,
   ) {
+    const expectedPrefix = resolveOrderCodePrefix(orderCode);
+
+    if (!expectedPrefix) {
+      throw new Error(
+        `Order ${orderCode} does not use a supported invoice prefix`,
+      );
+    }
+
+    if (!hasMatchingOrderCodePrefix(invoiceNumber, orderCode)) {
+      throw new Error(
+        `Invoice number ${invoiceNumber} does not match order prefix ${expectedPrefix}`,
+      );
+    }
+
     const sequence = await tx.invoiceSequence.findUnique({
-      where: { key: DEFAULT_INVOICE_SEQUENCE_KEY },
-      select: { prefix: true },
+      where: { key: expectedPrefix },
+      select: { key: true },
     });
 
     if (!sequence) {
-      throw new Error('Default invoice sequence is not configured');
+      throw new Error(`Invoice sequence ${expectedPrefix} is not configured`);
     }
 
-    const escapedPrefix = sequence.prefix.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      '\\$&',
-    );
-    const match = invoiceNumber.match(new RegExp(`^${escapedPrefix}(\\d+)$`));
+    const match = invoiceNumber.match(new RegExp(`^${expectedPrefix}(\\d+)$`));
 
     if (!match) {
       return false;
@@ -177,7 +199,7 @@ export class InvoiceNumberAllocatorService {
     const observedValue = BigInt(match[1]);
     const result = await tx.invoiceSequence.updateMany({
       where: {
-        key: DEFAULT_INVOICE_SEQUENCE_KEY,
+        key: expectedPrefix,
         current_value: { lt: observedValue },
       },
       data: { current_value: observedValue },
