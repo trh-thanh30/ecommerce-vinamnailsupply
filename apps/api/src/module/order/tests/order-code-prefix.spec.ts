@@ -1,7 +1,9 @@
 import { fulfillment_method, payment_method } from '@prisma/client';
 import {
+  hasMatchingOrderCodePrefix,
   ORDER_CODE_PREFIX,
   resolveAdminOrderCodePrefix,
+  resolveOrderCodePrefix,
 } from '../utils/order-code-prefix';
 
 describe('resolveAdminOrderCodePrefix', () => {
@@ -29,4 +31,23 @@ describe('resolveAdminOrderCodePrefix', () => {
       ).toBe(ORDER_CODE_PREFIX.STANDARD);
     },
   );
+});
+
+describe('order code prefix matching', () => {
+  it.each([
+    ['ORD000001', ORDER_CODE_PREFIX.STANDARD],
+    ['ORD-ADMIN-001', ORDER_CODE_PREFIX.STANDARD],
+    ['INV000001', ORDER_CODE_PREFIX.IN_STORE_CASH],
+  ])('resolves %s to %s', (orderCode, expectedPrefix) => {
+    expect(resolveOrderCodePrefix(orderCode)).toBe(expectedPrefix);
+  });
+
+  it('returns null for unsupported legacy prefixes', () => {
+    expect(resolveOrderCodePrefix('ONLINE000001')).toBeNull();
+  });
+
+  it('accepts custom invoice formats only when their prefix matches the order', () => {
+    expect(hasMatchingOrderCodePrefix('ORD-2026-001', 'ORD000001')).toBe(true);
+    expect(hasMatchingOrderCodePrefix('INV-2026-001', 'ORD000001')).toBe(false);
+  });
 });

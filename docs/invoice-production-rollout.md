@@ -1,6 +1,7 @@
 # Invoice lifecycle production rollout
 
-This runbook covers INV-104. The audit command is permanently read-only: it
+This runbook covers the invoice lifecycle from INV-104 and the dual ORD/INV
+invoice sequences from NUM-102. The audit command is permanently read-only: it
 starts a repeatable-read transaction, marks it read-only, and has no apply or
 cleanup mode.
 
@@ -55,17 +56,20 @@ Required checks:
 - `invalidInvoiceNumbers` is empty or each value has an approved correction.
 - `issuedAtWithoutInvoice` is empty.
 - `paidWithoutInvoice` is empty or each order has an approved recovery plan.
-- `sequence.configured` and `sequence.counterIsSafe` are both `true`.
-- `sequence.nextInvoiceNumber` is greater than every invoice in the default
-  sequence.
+- `sequences` contains exactly one valid entry for each required prefix, `ORD`
+  and `INV`.
+- For both entries, `key`, `prefix`, and `expectedPrefix` are equal, while
+  `configured` and `counterIsSafe` are both `true`.
+- Each `nextInvoiceNumber` is greater than every canonical invoice using the
+  same prefix.
 - Review `invoiceWithoutIssuedAt` as historical data. Do not infer that those
   invoices were never issued.
 - Review all `cleanupCandidates`; they are never automatically eligible for
   cleanup.
 
-Custom/manual invoice numbers reported under
-`unparseableForDefaultSequence` do not change the default counter and are kept
-unchanged.
+Custom/manual invoice numbers reported under the legacy response field
+`unparseableForDefaultSequence` do not change either canonical counter and are
+kept unchanged.
 
 ## 3. Cleanup policy
 
@@ -94,8 +98,10 @@ audit command always sets `automaticCleanupAllowed` to `false`.
 5. Run `prisma migrate deploy` once.
 6. Set the GitHub production environment variable `RUN_INVOICE_AUDIT=true` and
    start the release. The deployment script runs the production audit. Confirm
-   the default sequence exists and is not behind the maximum observed
-   `INV<number>`.
+   both the `ORD` and `INV` sequence entries are configured correctly and are
+   not behind their maximum observed canonical invoice number.
+   The legacy `default` sequence remains intentionally present so the previous
+   API version can continue issuing invoices if the audit blocks deployment.
 7. Deploy API and email worker from the same release.
 8. Deploy Admin and storefront.
 9. The deployment script runs a post-health-check audit and saves both reports.
@@ -104,15 +110,19 @@ audit command always sets `automaticCleanupAllowed` to `false`.
 
 ## 5. Post-deploy smoke tests
 
-- Create a pending Stripe/COD order without a manual INV: it shows `Not issued`.
-- Manually issue an INV for a pending admin order: warning is shown, the INV is
-  saved once, and an audit entry is created.
+- Create a pending storefront or non-cash-pickup order without a manual invoice:
+  its Order Code uses `ORD` and the invoice shows `Not issued`.
+- Create an Admin pickup order paid by cash: its Order Code uses `INV` and the
+  invoice shows `Not issued` until issuance.
+- Manually issue an invoice for each order type: the number must use the same
+  prefix as its Order Code, is saved once, and creates an audit entry.
 - Attempt first issuance for failed payment: API rejects it.
-- Cancel an unissued order: it remains without an INV.
-- Confirm a paid order: exactly one new INV is issued.
-- Repeat the payment webhook/action: the same INV remains.
+- Cancel an unissued order: it remains without an invoice number.
+- Confirm a paid order: exactly one invoice with the matching `ORD` or `INV`
+  prefix is issued.
+- Repeat the payment webhook/action: the same invoice number remains.
 - Print from Admin and customer UI only after issuance.
-- Refund an issued invoice: PDF/email retain the original INV.
+- Refund an issued invoice: PDF/email retain the original invoice number.
 - Re-run the audit and save the result as the post-deploy report.
 
 ## 6. Monitoring and alerts
@@ -141,6 +151,9 @@ false or when `paidWithoutInvoice` becomes non-empty.
 - Do not roll back by deleting invoice columns, sequence rows, issued numbers,
   or audit records. The invoice migrations are additive and historical numbers
   must remain immutable.
+- Do not delete the legacy `default` sequence during this rollout. It is the
+  compatibility bridge for the previous API and should be removed only through
+  a separately reviewed cleanup after NUM-102 is stable.
 - If allocation behavior is unsafe, disable invoice-affecting operations at the
   application/deployment layer and preserve the database for investigation.
 - Restore a database backup only for a confirmed database incident and only

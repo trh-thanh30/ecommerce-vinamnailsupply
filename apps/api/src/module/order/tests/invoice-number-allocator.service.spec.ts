@@ -5,20 +5,29 @@ import { InvoiceNumberAllocatorService } from '../services/invoice-number-alloca
 function buildTransaction(
   order: {
     id: string;
+    order_code?: string;
     invoice_number: string | null;
     invoice_issued_at: Date | null;
     status: order_status;
   } | null,
 ) {
   return {
-    $queryRaw: jest.fn().mockResolvedValue(order ? [order] : []),
+    $queryRaw: jest.fn().mockResolvedValue(
+      order
+        ? [
+            {
+              order_code: 'INV000001',
+              ...order,
+            },
+          ]
+        : [],
+    ),
     invoiceSequence: {
       update: jest.fn().mockResolvedValue({
-        prefix: 'INV',
         current_value: 42n,
         padding: 6,
       }),
-      findUnique: jest.fn().mockResolvedValue({ prefix: 'INV' }),
+      findUnique: jest.fn().mockResolvedValue({ key: 'INV' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     order: {
@@ -48,9 +57,9 @@ describe('InvoiceNumberAllocatorService', () => {
       newlyIssued: true,
     });
     expect(tx.invoiceSequence.update).toHaveBeenCalledWith({
-      where: { key: 'default' },
+      where: { key: 'INV' },
       data: { current_value: { increment: 1 } },
-      select: { prefix: true, current_value: true, padding: true },
+      select: { current_value: true, padding: true },
     });
     expect(tx.order.update).toHaveBeenCalledWith({
       where: { id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad' },
@@ -59,6 +68,36 @@ describe('InvoiceNumberAllocatorService', () => {
         invoice_issued_at: result.issuedAt,
       },
     });
+  });
+
+  it('issues an ORD invoice for an ORD order using its independent sequence', async () => {
+    const tx = buildTransaction({
+      id: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+      order_code: 'ORD000021',
+      invoice_number: null,
+      invoice_issued_at: null,
+      status: order_status.PROCESSING,
+    });
+    tx.invoiceSequence.update.mockResolvedValueOnce({
+      current_value: 21n,
+      padding: 6,
+    });
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.issueForOrderWithTransaction(
+        '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
+        tx,
+      ),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        invoiceNumber: 'ORD000021',
+        newlyIssued: true,
+      }),
+    );
+    expect(tx.invoiceSequence.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { key: 'ORD' } }),
+    );
   });
 
   it('returns an existing invoice without consuming another sequence value', async () => {
@@ -126,10 +165,14 @@ describe('InvoiceNumberAllocatorService', () => {
     const service = new InvoiceNumberAllocatorService({} as any);
 
     await expect(
-      service.syncSequenceWithInvoiceNumberWithTransaction('INV000120', tx),
+      service.syncSequenceWithInvoiceNumberWithTransaction(
+        'INV000120',
+        'INV000001',
+        tx,
+      ),
     ).resolves.toBe(true);
     expect(tx.invoiceSequence.updateMany).toHaveBeenCalledWith({
-      where: { key: 'default', current_value: { lt: 120n } },
+      where: { key: 'INV', current_value: { lt: 120n } },
       data: { current_value: 120n },
     });
   });
@@ -141,9 +184,27 @@ describe('InvoiceNumberAllocatorService', () => {
     await expect(
       service.syncSequenceWithInvoiceNumberWithTransaction(
         'INV-2026-00120',
+        'INV000001',
         tx,
       ),
     ).resolves.toBe(false);
+    expect(tx.invoiceSequence.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects syncing a manual invoice into a different order prefix sequence', async () => {
+    const tx = buildTransaction(null);
+    const service = new InvoiceNumberAllocatorService({} as any);
+
+    await expect(
+      service.syncSequenceWithInvoiceNumberWithTransaction(
+        'INV000120',
+        'ORD000001',
+        tx,
+      ),
+    ).rejects.toThrow(
+      'Invoice number INV000120 does not match order prefix ORD',
+    );
+    expect(tx.invoiceSequence.findUnique).not.toHaveBeenCalled();
     expect(tx.invoiceSequence.updateMany).not.toHaveBeenCalled();
   });
 

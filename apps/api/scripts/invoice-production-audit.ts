@@ -22,11 +22,11 @@ async function main() {
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
   try {
-    const { orders, sequence } = await prisma.$transaction(
+    const { orders, sequences } = await prisma.$transaction(
       async (tx) => {
         await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
 
-        const [orders, sequence] = await Promise.all([
+        const [orders, sequences] = await Promise.all([
           tx.order.findMany({
             orderBy: { id: 'asc' },
             select: {
@@ -49,14 +49,17 @@ async function main() {
               },
             },
           }),
-          tx.invoiceSequence.findUnique({ where: { key: 'default' } }),
+          tx.invoiceSequence.findMany({
+            where: { key: { in: ['ORD', 'INV'] } },
+            orderBy: { key: 'asc' },
+          }),
         ]);
 
-        return { orders, sequence };
+        return { orders, sequences };
       },
       { isolationLevel: 'RepeatableRead' },
     );
-    const report = buildInvoiceProductionAudit(orders, sequence);
+    const report = buildInvoiceProductionAudit(orders, sequences);
     const output = `${JSON.stringify(report, null, 2)}\n`;
 
     if (options.outputPath) {
