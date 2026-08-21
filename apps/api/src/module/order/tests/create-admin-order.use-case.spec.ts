@@ -259,6 +259,7 @@ describe('CreateAdminOrderUseCase', () => {
     const result = await useCase.execute(buildDto() as any, actor as any);
 
     expect(result.order_code).toBe('ORD-ADMIN-001');
+    expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(tx);
     expect(repository.createAddress).toHaveBeenCalledWith(
       expect.objectContaining({
         customer_id: 'customer-id',
@@ -489,14 +490,16 @@ describe('CreateAdminOrderUseCase', () => {
 
   it('uses a custom invoice number when one is supplied', async () => {
     const repository = buildRepository();
+    const generateOrderCodeUseCase = {
+      generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-006'),
+    };
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
-      {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-006'),
-      } as any,
+      generateOrderCodeUseCase as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
-      buildInvoiceNumberAllocator() as any,
+      invoiceNumberAllocator as any,
     );
 
     await useCase.execute(
@@ -521,6 +524,12 @@ describe('CreateAdminOrderUseCase', () => {
         changed_by_id: 'staff-id',
       },
       tx,
+    );
+    expect(
+      generateOrderCodeUseCase.generateOrderCode.mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction.mock
+        .invocationCallOrder[0],
     );
   });
 

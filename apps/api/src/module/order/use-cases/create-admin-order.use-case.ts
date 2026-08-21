@@ -51,124 +51,124 @@ export class CreateAdminOrderUseCase {
   async execute(dto: CreateAdminOrderDto, actor: User) {
     dto.fulfillment_method ??= fulfillment_method.SHIPPING;
 
-    const orderCode = await this.generateOrderCodeUseCase.generateOrderCode();
     const invoiceNumber = dto.invoice_number?.trim().toUpperCase() || null;
 
-    let createdOrderId: string;
+    let createdOrder: { id: string; orderCode: string };
 
     try {
-      createdOrderId = await this.orderAdminRepository.transaction(
-        async (tx) => {
-          const existingInvoice = invoiceNumber
-            ? await this.orderAdminRepository.findByInvoiceNumber(
-                invoiceNumber,
-                tx,
-              )
-            : null;
-
-          if (existingInvoice) {
-            throw new ConflictError('Invoice number already exists');
-          }
-
-          const calculation = await this.adminOrderCalculationService.calculate(
-            dto,
-            tx,
-          );
-          const addressId = await this.resolveAddressId(dto, tx);
-          const paymentRecords = this.buildPaymentRecords(
-            dto,
-            calculation.totalAmount,
-          );
-
-          if (invoiceNumber) {
-            await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
+      createdOrder = await this.orderAdminRepository.transaction(async (tx) => {
+        const existingInvoice = invoiceNumber
+          ? await this.orderAdminRepository.findByInvoiceNumber(
               invoiceNumber,
               tx,
-            );
-          }
+            )
+          : null;
 
-          const order = await this.orderAdminRepository.createOrder(
+        if (existingInvoice) {
+          throw new ConflictError('Invoice number already exists');
+        }
+
+        const calculation = await this.adminOrderCalculationService.calculate(
+          dto,
+          tx,
+        );
+        const addressId = await this.resolveAddressId(dto, tx);
+        const paymentRecords = this.buildPaymentRecords(
+          dto,
+          calculation.totalAmount,
+        );
+
+        const orderCode =
+          await this.generateOrderCodeUseCase.generateOrderCode(tx);
+
+        if (invoiceNumber) {
+          await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
+            invoiceNumber,
+            tx,
+          );
+        }
+
+        const order = await this.orderAdminRepository.createOrder(
+          {
+            order_code: orderCode,
+            invoice_number: invoiceNumber,
+            invoice_issued_at: invoiceNumber ? new Date() : null,
+            seller_name: dto.seller_name?.trim() || null,
+            seller_phone: dto.seller_phone?.trim() || null,
+            ...(dto.created_at ? { created_at: dto.created_at } : {}),
+            customer_id: dto.customer_id ?? null,
+            address_id: addressId,
+            coupon_id: null,
+            status: order_status.PENDING,
+            source: order_source.ADMIN,
+            fulfillment_method: dto.fulfillment_method,
+            created_by_id: actor.id,
+            receiver_name: dto.receiver_name?.trim() || null,
+            email: dto.email?.trim() || null,
+            receiver_phone: dto.receiver_phone?.trim() || null,
+            shipping_address: dto.shipping_address?.trim() || null,
+            zip_code: dto.zip_code?.trim() || null,
+            subtotal: new Prisma.Decimal(calculation.subtotal),
+            discount_amount: new Prisma.Decimal(calculation.discountAmount),
+            shipping_fee: new Prisma.Decimal(calculation.shippingFee),
+            vat_enabled: calculation.vatEnabled,
+            vat_rate: new Prisma.Decimal(calculation.vatRate),
+            vat_label: 'VAT',
+            vat_amount: new Prisma.Decimal(calculation.vatAmount),
+            tax_mode: tax_mode.INCLUDED,
+            total_amount: new Prisma.Decimal(calculation.totalAmount),
+            note: dto.note?.trim() || null,
+            out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
+            payments: {
+              create: paymentRecords,
+            },
+            items: {
+              create: calculation.items.map((item) => ({
+                product_id: item.productId,
+                variant_id: item.variantId,
+                combo_id: null,
+                name: item.name,
+                sku: item.sku,
+                attributes: item.attributes,
+                image_url: item.imageUrl,
+                unit_price: new Prisma.Decimal(item.unitPrice),
+                quantity: item.quantity,
+                total_price: new Prisma.Decimal(item.totalPrice),
+                tax_category_id: item.taxCategoryId,
+                tax_category_code: item.taxCategoryCode,
+                tax_category_name: item.taxCategoryName,
+                tax_rate: new Prisma.Decimal(item.taxRate),
+                tax_amount: new Prisma.Decimal(item.taxAmount),
+                tax_label: item.taxLabel,
+              })),
+            },
+          },
+          tx,
+        );
+
+        if (invoiceNumber) {
+          await this.orderAdminRepository.createInvoiceNumberChange(
             {
-              order_code: orderCode,
-              invoice_number: invoiceNumber,
-              invoice_issued_at: invoiceNumber ? new Date() : null,
-              seller_name: dto.seller_name?.trim() || null,
-              seller_phone: dto.seller_phone?.trim() || null,
-              ...(dto.created_at ? { created_at: dto.created_at } : {}),
-              customer_id: dto.customer_id ?? null,
-              address_id: addressId,
-              coupon_id: null,
-              status: order_status.PENDING,
-              source: order_source.ADMIN,
-              fulfillment_method: dto.fulfillment_method,
-              created_by_id: actor.id,
-              receiver_name: dto.receiver_name?.trim() || null,
-              email: dto.email?.trim() || null,
-              receiver_phone: dto.receiver_phone?.trim() || null,
-              shipping_address: dto.shipping_address?.trim() || null,
-              zip_code: dto.zip_code?.trim() || null,
-              subtotal: new Prisma.Decimal(calculation.subtotal),
-              discount_amount: new Prisma.Decimal(calculation.discountAmount),
-              shipping_fee: new Prisma.Decimal(calculation.shippingFee),
-              vat_enabled: calculation.vatEnabled,
-              vat_rate: new Prisma.Decimal(calculation.vatRate),
-              vat_label: 'VAT',
-              vat_amount: new Prisma.Decimal(calculation.vatAmount),
-              tax_mode: tax_mode.INCLUDED,
-              total_amount: new Prisma.Decimal(calculation.totalAmount),
-              note: dto.note?.trim() || null,
-              out_of_stock_action: out_of_stock_action.CONTACT_CUSTOMER,
-              payments: {
-                create: paymentRecords,
-              },
-              items: {
-                create: calculation.items.map((item) => ({
-                  product_id: item.productId,
-                  variant_id: item.variantId,
-                  combo_id: null,
-                  name: item.name,
-                  sku: item.sku,
-                  attributes: item.attributes,
-                  image_url: item.imageUrl,
-                  unit_price: new Prisma.Decimal(item.unitPrice),
-                  quantity: item.quantity,
-                  total_price: new Prisma.Decimal(item.totalPrice),
-                  tax_category_id: item.taxCategoryId,
-                  tax_category_code: item.taxCategoryCode,
-                  tax_category_name: item.taxCategoryName,
-                  tax_rate: new Prisma.Decimal(item.taxRate),
-                  tax_amount: new Prisma.Decimal(item.taxAmount),
-                  tax_label: item.taxLabel,
-                })),
-              },
+              order_id: order.id,
+              previous_number: null,
+              new_number: invoiceNumber,
+              reason:
+                'Invoice number manually issued during admin order creation',
+              changed_by_id: actor.id,
             },
             tx,
           );
+        }
 
-          if (invoiceNumber) {
-            await this.orderAdminRepository.createInvoiceNumberChange(
-              {
-                order_id: order.id,
-                previous_number: null,
-                new_number: invoiceNumber,
-                reason:
-                  'Invoice number manually issued during admin order creation',
-                changed_by_id: actor.id,
-              },
-              tx,
-            );
-          }
+        if (arePaymentsFullyPaid(paymentRecords)) {
+          await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+            order.id,
+            tx,
+          );
+        }
 
-          if (arePaymentsFullyPaid(paymentRecords)) {
-            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
-              order.id,
-              tx,
-            );
-          }
-
-          return order.id;
-        },
-      );
+        return { id: order.id, orderCode };
+      });
     } catch (error) {
       if (isInvoiceNumberUniqueViolation(error)) {
         throw new ConflictError('Invoice number already exists');
@@ -176,6 +176,8 @@ export class CreateAdminOrderUseCase {
 
       throw error;
     }
+
+    const { id: createdOrderId, orderCode } = createdOrder;
 
     if (invoiceNumber) {
       this.logger.log({

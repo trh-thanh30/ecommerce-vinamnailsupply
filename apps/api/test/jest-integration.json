@@ -1,0 +1,16 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": ".*\\.integration-spec\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "moduleNameMapper": {
+    "^app/(.*)$": "<rootDir>/src/$1",
+    "^common/(.*)$": "<rootDir>/src/common/$1",
+    "^config/(.*)$": "<rootDir>/src/config/$1",
+    "^module/(.*)$": "<rootDir>/src/module/$1",
+    "^shared/(.*)$": "<rootDir>/src/shared/$1"
+  }
+}

@@ -33,32 +33,39 @@ export class CreateOrderUseCase {
     discountAmount: number,
     finalShippingFee: number,
     totalAmount: number,
-    vatSnapshot?: {
-      vat_enabled: boolean;
-      vat_rate: number;
-      vat_label: string;
-      vat_amount: number;
-      tax_mode: tax_mode;
-    },
-    itemTaxSnapshots: Array<{
-      cart_item_id: string;
-      tax_category_id: string | null;
-      tax_category_code: string | null;
-      tax_category_name: string | null;
-      tax_rate: number;
-      tax_amount: number;
-      tax_label: string;
-    }> = [],
-    note?: string,
-    tx?: Prisma.TransactionClient,
+    vatSnapshot:
+      | {
+          vat_enabled: boolean;
+          vat_rate: number;
+          vat_label: string;
+          vat_amount: number;
+          tax_mode: tax_mode;
+        }
+      | undefined,
+    itemTaxSnapshots:
+      | Array<{
+          cart_item_id: string;
+          tax_category_id: string | null;
+          tax_category_code: string | null;
+          tax_category_name: string | null;
+          tax_rate: number;
+          tax_amount: number;
+          tax_label: string;
+        }>
+      | undefined,
+    note: string | undefined,
+    tx: Prisma.TransactionClient,
     outOfStockAction?: out_of_stock_action,
   ) {
     const customerTier = await this.getCustomerTier(customerId, tx);
     const itemTaxByCartItemId = new Map(
-      itemTaxSnapshots.map((snapshot) => [snapshot.cart_item_id, snapshot]),
+      (itemTaxSnapshots ?? []).map((snapshot) => [
+        snapshot.cart_item_id,
+        snapshot,
+      ]),
     );
 
-    const orderCode = await this.generateCodeOrder.generateOrderCode();
+    const orderCode = await this.generateCodeOrder.generateOrderCode(tx);
 
     return this.orderRepository.create(
       {

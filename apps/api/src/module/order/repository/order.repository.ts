@@ -8,17 +8,50 @@ type DbClient = Prisma.TransactionClient | PrismaService;
 export class OrderRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findLastOrderCode(prefix: string) {
-    return this.prisma.order.findFirst({
-      where: {
-        order_code: {
-          startsWith: prefix,
-        },
-      },
-      orderBy: {
-        order_code: 'desc',
-      },
-    });
+  async acquireOrderCodeAllocationLock(client: Prisma.TransactionClient) {
+    await client.$queryRaw<Array<{ acquired: boolean }>>(Prisma.sql`
+      SELECT pg_advisory_xact_lock(
+        hashtext('order-code-allocation')
+      ) IS NULL AS acquired
+    `);
+  }
+
+  async findSmallestAvailableOrderNumbers(
+    prefix: string,
+    count: number,
+    client: Prisma.TransactionClient,
+  ) {
+    const rows = await client.$queryRaw<Array<{ value: bigint }>>(Prisma.sql`
+      WITH canonical_suffixes AS (
+        SELECT substring(
+          "order_code" FROM char_length(${prefix}) + 1
+        ) AS value
+        FROM "order"
+        WHERE left("order_code", char_length(${prefix})) = ${prefix}
+      ),
+      used_numbers AS (
+        SELECT DISTINCT value::bigint AS value
+        FROM canonical_suffixes
+        WHERE value ~ '^[0-9]+$'
+          AND value::numeric > 0
+      ),
+      upper_bound AS (
+        SELECT COUNT(*)::bigint + ${count}::bigint AS value
+        FROM used_numbers
+      )
+      SELECT candidate AS value
+      FROM upper_bound
+      CROSS JOIN LATERAL generate_series(
+        1::bigint,
+        upper_bound.value
+      ) AS candidates(candidate)
+      LEFT JOIN used_numbers ON used_numbers.value = candidate
+      WHERE used_numbers.value IS NULL
+      ORDER BY candidate ASC
+      LIMIT ${count}
+    `);
+
+    return rows.map(({ value }) => Number(value));
   }
 
   findCustomerTier(customerId: string, client: DbClient = this.prisma) {
