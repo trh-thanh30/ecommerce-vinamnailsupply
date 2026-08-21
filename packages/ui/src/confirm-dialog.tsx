@@ -29,6 +29,7 @@ interface ConfirmDialogProps {
   secondaryActionText?: string;
   onSecondaryAction?: () => void | Promise<void>;
   secondaryActionClassName?: string;
+  isConfirming?: boolean;
   // Controlled mode
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -51,6 +52,7 @@ export function ConfirmDialog({
   secondaryActionText,
   onSecondaryAction,
   secondaryActionClassName,
+  isConfirming = false,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: ConfirmDialogProps) {
@@ -62,12 +64,14 @@ export function ConfirmDialog({
 
   const handleConfirm = async (e: React.MouseEvent) => {
     e.preventDefault();
+    if (isConfirming) return;
     await onConfirm();
     setOpen(false);
   };
 
   const handleSecondaryAction = async (e: React.MouseEvent) => {
     e.preventDefault();
+    if (isConfirming) return;
     await onSecondaryAction?.();
     setOpen(false);
   };
@@ -98,11 +102,21 @@ export function ConfirmDialog({
       >
         <AlertDialogHeader>
           <AlertDialogTitle className={titleClassName}>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          {typeof description === 'string' ? (
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          ) : (
+            <AlertDialogDescription asChild>
+              <div>{description}</div>
+            </AlertDialogDescription>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <Button className={cn('cursor-pointer', cancelClassName)} variant="outline">
+            <Button
+              className={cn('cursor-pointer', cancelClassName)}
+              variant="outline"
+              disabled={isConfirming}
+            >
               {cancelText}
             </Button>
           </AlertDialogCancel>
@@ -112,6 +126,7 @@ export function ConfirmDialog({
                 className={cn('cursor-pointer', secondaryActionClassName)}
                 variant="outline"
                 onClick={handleSecondaryAction}
+                disabled={isConfirming}
               >
                 {secondaryActionText}
               </Button>
@@ -122,6 +137,8 @@ export function ConfirmDialog({
               className={cn('cursor-pointer', confirmClassName)}
               variant={variant}
               onClick={handleConfirm}
+              disabled={isConfirming}
+              aria-busy={isConfirming}
             >
               {confirmText}
             </Button>

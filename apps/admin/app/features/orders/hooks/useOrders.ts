@@ -52,6 +52,19 @@ export const useOrderDetail = (order_code: string) => {
   });
 };
 
+export const useHardDeleteAdminOrder = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderCode: string) => orderApi.hardDelete(orderCode),
+    onSuccess: (_result, orderCode) => {
+      queryClient.removeQueries({ queryKey: orderKeys.detail(orderCode) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
+    },
+  });
+};
+
 /**
  * Hook to get order stats
  */

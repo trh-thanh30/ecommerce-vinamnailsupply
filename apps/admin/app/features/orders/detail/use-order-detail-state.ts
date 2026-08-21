@@ -2,15 +2,16 @@
 
 import { getLatestPayment } from '@/app/features/orders/components/PaymentMeta';
 import { useOrderDetail, useOrderRefunds } from '@/app/features/orders/hooks/useOrders';
+import { canPermanentlyDeleteOrder } from '@/app/features/orders/utils/delete-order';
 import { summarizePayments } from '@repo/shared';
 import {
   buildOrderActivities,
   canMoveOrderToShipping,
   canRefundOrder,
-  hasActiveCurrentInvoiceEmail,
   getCancellationRestoreStatus,
-  hasQueuedCurrentInvoiceEmail,
   getOrderReadiness,
+  hasActiveCurrentInvoiceEmail,
+  hasQueuedCurrentInvoiceEmail,
   isPaymentReadyForShipping,
   resolveInvoiceRecipientEmail,
 } from './utils';
@@ -45,6 +46,7 @@ export function useOrderDetailState(orderCode: string) {
       canRunNextStatusAction: false,
       nextStatusActionIssues: [],
       canCancelOrder: false,
+      canDeletePermanently: false,
       cancellationRestoreStatus: undefined,
       cancellationRestoreBlockedReason: undefined,
       canConfirmPayment: false,
@@ -83,6 +85,7 @@ export function useOrderDetailState(orderCode: string) {
     order.status !== 'DELIVERED';
   const canCancelOrder =
     !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
+  const canDeletePermanently = canPermanentlyDeleteOrder(order.status, paymentSummary.status);
   const cancellationRestoreStatus =
     order.refund_status !== 'REFUNDED' ? getCancellationRestoreStatus(order) : undefined;
   const cancellationRestoreBlockedReason =
@@ -124,6 +127,7 @@ export function useOrderDetailState(orderCode: string) {
     createRefundHref,
     canChangeFulfillment,
     canCancelOrder,
+    canDeletePermanently,
     cancellationRestoreStatus,
     cancellationRestoreBlockedReason,
     canConfirmPayment,
