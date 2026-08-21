@@ -32,6 +32,11 @@ export class ListAdminOrdersUseCase {
       where.payments = { some: paymentsFilter };
     }
 
+    if (where.orderCodePrefix) {
+      where.order_code = { startsWith: where.orderCodePrefix };
+      delete where.orderCodePrefix;
+    }
+
     if (where.invoiceStatus) {
       const invoiceFilter =
         where.invoiceStatus === INVOICE_STATUS.ISSUED

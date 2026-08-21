@@ -1,7 +1,7 @@
 import { INVOICE_STATUS } from '../helpers/invoice-lifecycle';
 import { ListAdminOrdersUseCase } from '../use-cases/list-admin-orders.use-case';
 
-describe('ListAdminOrdersUseCase invoice status', () => {
+describe('ListAdminOrdersUseCase filters', () => {
   const query = {
     where: {},
     skip: 0,
@@ -72,4 +72,27 @@ describe('ListAdminOrdersUseCase invoice status', () => {
       expect.objectContaining({ invoice_status: INVOICE_STATUS.ISSUED }),
     );
   });
+
+  it.each(['ORD', 'INV'] as const)(
+    'filters orders whose order code starts with %s',
+    async (orderCodePrefix) => {
+      const repository = {
+        list: jest.fn().mockResolvedValue([[], 0]),
+      };
+      const useCase = new ListAdminOrdersUseCase(repository as never);
+
+      await useCase.execute({
+        ...query,
+        where: { orderCodePrefix },
+      });
+
+      expect(repository.list).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            order_code: { startsWith: orderCodePrefix },
+          },
+        }),
+      );
+    },
+  );
 });
