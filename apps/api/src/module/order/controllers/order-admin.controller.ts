@@ -1,7 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -220,6 +223,13 @@ export class OrderAdminController {
     @User() user: UserEntity,
   ) {
     return this.orderAdminService.sendInvoiceEmailByCode(orderCode, user);
+  }
+
+  @Delete(':order_code')
+  @Roles([user_role.ADMIN])
+  @HttpCode(HttpStatus.NO_CONTENT)
+  hardDelete(@Param('order_code') orderCode: string) {
+    return this.orderAdminService.hardDeleteByCode(orderCode);
   }
 
   private sendPdf(

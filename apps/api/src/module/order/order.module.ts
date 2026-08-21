@@ -38,6 +38,7 @@ import { UpdateOrderCustomerInfoUseCase } from './use-cases/update-order-custome
 import { ProcessAdminOrderStockUseCase } from './use-cases/process-admin-order-stock.use-case';
 import { UpdateInvoiceNumberUseCase } from './use-cases/update-invoice-number.use-case';
 import { SendOrderInvoiceEmailUseCase } from './use-cases/send-order-invoice-email.use-case';
+import { HardDeleteAdminOrderUseCase } from './use-cases/hard-delete-admin-order.use-case';
 import Stripe from 'stripe';
 
 @Module({
@@ -81,6 +82,7 @@ import Stripe from 'stripe';
     IncrementSoldCountForCompletedOrderUseCase,
     UpdateInvoiceNumberUseCase,
     SendOrderInvoiceEmailUseCase,
+    HardDeleteAdminOrderUseCase,
     {
       provide: Stripe,
       useFactory: (config: ConfigType<typeof stripeConfig>) => {

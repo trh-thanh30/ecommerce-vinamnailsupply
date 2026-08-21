@@ -22,6 +22,7 @@ import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
 import { UpdateInvoiceNumberUseCase } from '../use-cases/update-invoice-number.use-case';
 import { UpdateOrderStatusUseCase } from '../use-cases/update-order-status.use-case';
 import { SendOrderInvoiceEmailUseCase } from '../use-cases/send-order-invoice-email.use-case';
+import { HardDeleteAdminOrderUseCase } from '../use-cases/hard-delete-admin-order.use-case';
 
 @Injectable()
 export class OrderAdminService {
@@ -41,6 +42,7 @@ export class OrderAdminService {
     private readonly searchAdminOrderProductsUseCase: SearchAdminOrderProductsUseCase,
     private readonly updateInvoiceNumberUseCase: UpdateInvoiceNumberUseCase,
     private readonly sendOrderInvoiceEmailUseCase: SendOrderInvoiceEmailUseCase,
+    private readonly hardDeleteAdminOrderUseCase: HardDeleteAdminOrderUseCase,
   ) {}
 
   findAll(query: {
@@ -143,5 +145,9 @@ export class OrderAdminService {
 
   sendInvoiceEmailByCode(orderCode: string, actor: User) {
     return this.sendOrderInvoiceEmailUseCase.execute(orderCode, actor);
+  }
+
+  hardDeleteByCode(orderCode: string) {
+    return this.hardDeleteAdminOrderUseCase.execute(orderCode);
   }
 }
