@@ -141,7 +141,7 @@ export class CreateAdminOrderUseCase {
               create: paymentRecords,
             },
             items: {
-              create: calculation.items.map((item) => ({
+              create: calculation.items.map((item, position) => ({
                 product_id: item.productId,
                 variant_id: item.variantId,
                 combo_id: null,
@@ -152,6 +152,8 @@ export class CreateAdminOrderUseCase {
                 unit_price: new Prisma.Decimal(item.unitPrice),
                 quantity: item.quantity,
                 total_price: new Prisma.Decimal(item.totalPrice),
+                line_note: item.lineNote,
+                position,
                 tax_category_id: item.taxCategoryId,
                 tax_category_code: item.taxCategoryCode,
                 tax_category_name: item.taxCategoryName,

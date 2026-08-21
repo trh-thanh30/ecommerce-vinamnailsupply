@@ -91,6 +91,7 @@ export class OrderRepository {
         orderBy,
         include: {
           items: {
+            orderBy: { position: 'asc' },
             include: {
               product: {
                 select: {
@@ -123,6 +124,7 @@ export class OrderRepository {
       where: { id, customer_id: customerId },
       include: {
         items: {
+          orderBy: { position: 'asc' },
           include: {
             product: {
               select: {
@@ -153,6 +155,7 @@ export class OrderRepository {
       where: { order_code: orderCode, customer_id: customerId },
       include: {
         items: {
+          orderBy: { position: 'asc' },
           include: {
             product: {
               select: {
@@ -224,7 +227,7 @@ export class OrderRepository {
       include: {
         address: true,
         customer: true,
-        items: true,
+        items: { orderBy: { position: 'asc' } },
         payments: {
           orderBy: { created_at: 'desc' },
         },
@@ -260,7 +263,7 @@ export class OrderRepository {
       where: { order_code: orderCode },
       include: {
         address: true,
-        items: true,
+        items: { orderBy: { position: 'asc' } },
         payments: {
           orderBy: { created_at: 'desc' },
         },
@@ -282,7 +285,7 @@ export class OrderRepository {
       where: { order_code: orderCode, customer_id: customerId },
       include: {
         address: true,
-        items: true,
+        items: { orderBy: { position: 'asc' } },
         payments: {
           orderBy: { created_at: 'desc' },
         },

@@ -22,6 +22,7 @@ export type CalculatedAdminOrderItem = {
   unitPrice: number;
   quantity: number;
   totalPrice: number;
+  lineNote: string | null;
   taxCategoryId: string | null;
   taxCategoryCode: string | null;
   taxCategoryName: string | null;
@@ -240,6 +241,7 @@ export class AdminOrderCalculationService {
       unitPrice: item.unit_price,
       quantity: item.quantity,
       totalPrice: lineTotal,
+      lineNote: item.line_note?.trim() || null,
       taxCategoryId: product.tax_category_id ?? null,
       taxCategoryCode: product.tax_category?.code ?? null,
       taxCategoryName: product.tax_category?.name ?? null,

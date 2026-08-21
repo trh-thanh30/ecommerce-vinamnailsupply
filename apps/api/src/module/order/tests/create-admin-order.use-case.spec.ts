@@ -43,6 +43,7 @@ function buildDto(overrides: Record<string, unknown> = {}) {
         variant_id: null,
         quantity: 2,
         unit_price: 120,
+        line_note: 'Promotional bundle',
       },
     ],
     ...overrides,
@@ -311,6 +312,8 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.items.create[0]).toEqual(
       expect.objectContaining({
         product_id: 'product-id',
+        position: 0,
+        line_note: 'Promotional bundle',
         name: 'Desk',
         sku: 'DESK-001',
         tax_category_id: 'tax-standard',
@@ -331,6 +334,64 @@ describe('CreateAdminOrderUseCase', () => {
     expect(
       invoiceNumberAllocator.issueForOrderWithTransaction,
     ).not.toHaveBeenCalled();
+  });
+
+  it('persists duplicate product lines with independent prices, notes and positions', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      {
+        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-002'),
+      } as any,
+      buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        discount_amount: 0,
+        shipping_fee: 0,
+        items: [
+          {
+            product_id: 'product-id',
+            variant_id: null,
+            quantity: 1,
+            unit_price: 120,
+          },
+          {
+            product_id: 'product-id',
+            variant_id: null,
+            quantity: 1,
+            unit_price: 0,
+            line_note: 'Free promotional item',
+          },
+        ],
+      }) as any,
+      actor as any,
+    );
+
+    const items = repository.createOrder.mock.calls[0][0].items.create;
+    expect(items).toHaveLength(2);
+    expect(items[0]).toEqual(
+      expect.objectContaining({
+        product_id: 'product-id',
+        position: 0,
+        line_note: null,
+        quantity: 1,
+      }),
+    );
+    expect(items[0].unit_price.toString()).toBe('120');
+    expect(items[1]).toEqual(
+      expect.objectContaining({
+        product_id: 'product-id',
+        position: 1,
+        line_note: 'Free promotional item',
+        quantity: 1,
+      }),
+    );
+    expect(items[1].unit_price.toString()).toBe('0');
+    expect(items[1].total_price.toString()).toBe('0');
   });
 
   it('uses the provided create date when creating an admin order', async () => {

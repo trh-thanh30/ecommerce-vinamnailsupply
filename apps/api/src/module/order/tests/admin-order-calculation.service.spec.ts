@@ -122,6 +122,51 @@ describe('AdminOrderCalculationService', () => {
     expect(repository.createAddress).not.toHaveBeenCalled();
   });
 
+  it('keeps duplicate product lines independent, including a free line and its note', async () => {
+    const { service } = buildService();
+
+    const result = await service.calculate(
+      buildDto({
+        discount_amount: 0,
+        shipping_fee: 0,
+        items: [
+          {
+            product_id: 'product-standard',
+            variant_id: null,
+            quantity: 1,
+            unit_price: 120,
+          },
+          {
+            product_id: 'product-standard',
+            variant_id: null,
+            quantity: 1,
+            unit_price: 0,
+            line_note: '  Free promotional item  ',
+          },
+        ],
+      }),
+    );
+
+    expect(result.subtotal).toBe(120);
+    expect(result.items).toHaveLength(2);
+    expect(result.items[0]).toEqual(
+      expect.objectContaining({
+        productId: 'product-standard',
+        unitPrice: 120,
+        lineNote: null,
+      }),
+    );
+    expect(result.items[1]).toEqual(
+      expect.objectContaining({
+        productId: 'product-standard',
+        unitPrice: 0,
+        totalPrice: 0,
+        taxAmount: 0,
+        lineNote: 'Free promotional item',
+      }),
+    );
+  });
+
   it('forces pickup shipping to zero without mutating the input', async () => {
     const { service } = buildService();
     const dto = buildDto({

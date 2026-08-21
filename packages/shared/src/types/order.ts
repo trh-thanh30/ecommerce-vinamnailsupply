@@ -75,6 +75,8 @@ export interface OrderItem {
   unit_price: number;
   quantity: number;
   total_price: number;
+  line_note?: string | null;
+  position: number;
   refund_status?: OrderItemRefundStatus;
   refunded_qty?: number;
   refunded_amount?: number | null;

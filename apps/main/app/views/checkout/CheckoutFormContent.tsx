@@ -643,6 +643,17 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           </div>
 
           <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
+            <ShippingOptions
+              register={register}
+              shippingOptions={previewData?.shippingOptions}
+              selectedShippingServiceId={selectedShippingServiceId}
+              onShippingServiceChange={setSelectedShippingServiceId}
+              isShippingLoading={isPreviewLoading}
+              isAddressReady={isAddressReadyForPreview}
+            />
+          </div>
+
+          <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
             <PaymentSection
               selectedMethod={paymentMethod}
               codDisabled={codDisabled}
@@ -657,17 +668,6 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                 })
               }
               error={errors.payment_method?.message}
-            />
-          </div>
-
-          <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
-            <ShippingOptions
-              register={register}
-              shippingOptions={previewData?.shippingOptions}
-              selectedShippingServiceId={selectedShippingServiceId}
-              onShippingServiceChange={setSelectedShippingServiceId}
-              isShippingLoading={isPreviewLoading}
-              isAddressReady={isAddressReadyForPreview}
             />
           </div>
 

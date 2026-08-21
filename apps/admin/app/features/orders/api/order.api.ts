@@ -93,6 +93,7 @@ export interface CreateAdminOrderPayload {
     variant_id?: string | null;
     quantity: number;
     unit_price: number;
+    line_note?: string | null;
   }>;
 }
 

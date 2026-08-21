@@ -99,7 +99,7 @@ export class CreateOrderUseCase {
         out_of_stock_action:
           outOfStockAction ?? out_of_stock_action.CONTACT_CUSTOMER,
         items: {
-          create: selectedItems.map((item) => {
+          create: selectedItems.map((item, position) => {
             const unitPrice = resolveEffectivePrice({
               variantPrice: item.variant?.price,
               variantWholesalePrice: item.variant?.wholesale_price,
@@ -123,6 +123,8 @@ export class CreateOrderUseCase {
               unit_price: new Prisma.Decimal(unitPrice),
               quantity: item.quantity,
               total_price: new Prisma.Decimal(unitPrice * item.quantity),
+              line_note: null,
+              position,
               tax_category_id: taxSnapshot?.tax_category_id ?? null,
               tax_category_code: taxSnapshot?.tax_category_code ?? null,
               tax_category_name: taxSnapshot?.tax_category_name ?? null,

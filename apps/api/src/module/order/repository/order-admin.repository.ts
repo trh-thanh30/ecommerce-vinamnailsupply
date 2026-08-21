@@ -157,7 +157,7 @@ export class OrderAdminRepository {
         skip,
         orderBy,
         include: {
-          items: true,
+          items: { orderBy: { position: 'asc' } },
           payments: {
             orderBy: {
               created_at: 'desc',
@@ -319,7 +319,7 @@ export class OrderAdminRepository {
     return client.order.findFirst({
       where: { order_code: orderCode, source: order_source.ADMIN },
       include: {
-        items: true,
+        items: { orderBy: { position: 'asc' } },
         payments: {
           orderBy: { created_at: 'desc' },
         },
@@ -349,7 +349,7 @@ export class OrderAdminRepository {
     return client.order.findFirst({
       where: { order_code: orderCode, source: order_source.ADMIN },
       include: {
-        items: true,
+        items: { orderBy: { position: 'asc' } },
         payments: {
           orderBy: { created_at: 'desc' },
         },
@@ -528,7 +528,7 @@ export class OrderAdminRepository {
 
   private orderDetailsInclude() {
     return {
-      items: true,
+      items: { orderBy: { position: 'asc' as const } },
       payments: {
         orderBy: {
           created_at: 'desc' as const,

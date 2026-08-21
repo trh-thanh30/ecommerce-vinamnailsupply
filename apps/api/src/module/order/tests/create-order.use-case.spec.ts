@@ -120,6 +120,8 @@ describe('CreateOrderUseCase VAT snapshots', () => {
           create: [
             expect.objectContaining({
               product_id: 'product-1',
+              position: 0,
+              line_note: null,
               tax_category_id: 'tax-standard',
               tax_category_code: 'STANDARD',
               tax_category_name: 'Standard VAT',
@@ -127,6 +129,8 @@ describe('CreateOrderUseCase VAT snapshots', () => {
             }),
             expect.objectContaining({
               product_id: 'product-2',
+              position: 1,
+              line_note: null,
               tax_category_id: 'tax-reduced',
               tax_category_code: 'REDUCED',
               tax_category_name: 'Reduced VAT',
