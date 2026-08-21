@@ -56,7 +56,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
   ].filter(Boolean) as string[];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-3 sm:space-y-8 sm:px-4">
+    <div className="mx-auto max-w-7xl space-y-4 px-3 sm:space-y-5 sm:px-4">
       <ConfirmPaymentDialog
         orderCode={order_code}
         open={actions.confirmPaymentOpen}
@@ -117,7 +117,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
       />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-6 lg:space-y-8">
+        <div className="min-w-0 space-y-4 lg:space-y-5">
           <OrderItemsCard items={order.items || []} />
 
           <OrderPaymentCard
@@ -136,12 +136,10 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             onCreatePaymentLink={actions.handleCreatePaymentLink}
             onCopyPaymentLink={actions.handleCopyPaymentLink}
           />
-
-          <OrderRefundHistoryCard refunds={state.refunds} />
           <OrderActivityTimeline activities={state.activities} />
         </div>
 
-        <div className="min-w-0 space-y-6 lg:space-y-8">
+        <div className="min-w-0 space-y-4 lg:space-y-5">
           <OrderCustomerCard
             order={order}
             customerEmail={state.customerEmail}
@@ -149,6 +147,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           />
 
           <OrderReadinessCard readinessIssues={state.readinessIssues} isPickup={isPickup} />
+          <OrderRefundHistoryCard refunds={state.refunds} />
         </div>
       </div>
     </div>
