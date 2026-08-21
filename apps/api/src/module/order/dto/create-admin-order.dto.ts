@@ -36,6 +36,14 @@ export class CreateAdminOrderItemDto {
   @IsNumber()
   @Min(0)
   unit_price: number;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() ? value.trim() : undefined,
+  )
+  @IsString()
+  @MaxLength(500)
+  line_note?: string | null;
 }
 
 export enum AdminOrderPaymentType {

@@ -730,6 +730,10 @@ model OrderItem {
   quantity           Int
   /// Thành tiền = unit_price × quantity
   total_price        Decimal                       @db.Decimal(12, 2)
+  /// Ghi chú riêng của dòng sản phẩm, có thể hiển thị trên chứng từ cho khách
+  line_note          String?
+  /// Thứ tự ổn định của dòng sản phẩm trong đơn hàng
+  position           Int
   refund_status      order_item_refund_status      @default(NONE)
   refunded_qty       Int                           @default(0)
   refunded_amount    Decimal?                      @db.Decimal(12, 2)
@@ -751,6 +755,7 @@ model OrderItem {
   review             Review?
   refund_items       OrderRefundItem[]
 
+  @@unique([order_id, position])
   @@index([order_id])
   @@index([product_id])
   @@map("order_item")

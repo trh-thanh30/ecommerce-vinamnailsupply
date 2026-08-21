@@ -361,7 +361,9 @@ export class CustomerRepository {
         },
         orders: {
           include: {
-            items: true,
+            items: {
+              orderBy: { position: 'asc' },
+            },
           },
           orderBy: {
             created_at: 'desc',
@@ -415,7 +417,9 @@ export class CustomerRepository {
         take,
         orderBy,
         include: {
-          items: true,
+          items: {
+            orderBy: { position: 'asc' },
+          },
         },
       }),
       this.prisma.order.count({ where: finalWhere }),
