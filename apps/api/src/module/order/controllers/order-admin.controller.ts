@@ -36,6 +36,7 @@ import { INVOICE_STATUS } from '../helpers/invoice-lifecycle';
 import { OrderAdminService } from '../services/order-admin.service';
 import { OrderInvoiceService } from '../services/order-invoice.service';
 import { ProFormaInvoiceService } from '../services/pro-forma-invoice.service';
+import { ORDER_CODE_PREFIX } from '../utils/order-code-prefix';
 
 @Controller('order/admin')
 export class OrderAdminController {
@@ -80,6 +81,9 @@ export class OrderAdminController {
         min_total_amount: z.coerce.number().optional(),
         max_total_amount: z.coerce.number().optional(),
         invoiceStatus: z.nativeEnum(INVOICE_STATUS).optional(),
+        orderCodePrefix: z
+          .enum([ORDER_CODE_PREFIX.STANDARD, ORDER_CODE_PREFIX.IN_STORE_CASH])
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,

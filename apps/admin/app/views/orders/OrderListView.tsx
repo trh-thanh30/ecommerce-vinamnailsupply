@@ -19,14 +19,14 @@ import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
 import { Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { OrderStats } from '../../features/orders/components/OrderStats';
 import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
 import {
   PaymentMethodBadge,
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
-import { OrderTableToolbar } from './components/OrderTableToolbar';
+import { OrderSortControl, OrderTableToolbar } from './components/OrderTableToolbar';
 import { OrderTableActionMenu } from './components/OrderTableActionMenu';
 
 // --- Order List View ---
@@ -75,6 +75,13 @@ export function OrderListView() {
   const orders = useMemo(() => data?.data ?? [], [data?.data]);
   const totalItems = data?.pagination?.total ?? 0;
   const totalPages = data?.pagination?.totalPages ?? 1;
+  const updateFilters = useCallback(
+    (nextFilters: FilterConfig) => {
+      setFilters((previousFilters) => ({ ...previousFilters, ...nextFilters }));
+      setCurrentPage(1);
+    },
+    [setCurrentPage, setFilters],
+  );
 
   const columns: Column<Order>[] = [
     {
@@ -286,7 +293,7 @@ export function OrderListView() {
           <DataTableCard
             searchQuery={searchQuery ?? undefined}
             onSearchChange={setSearchQuery}
-            searchPlaceholder="Quick search..."
+            searchPlaceholder="Search order, invoice, customer or phone..."
             data={orders}
             columns={columns}
             renderMobileCard={renderMobileCard}
@@ -303,29 +310,29 @@ export function OrderListView() {
             onPageChange={setCurrentPage}
             onPageSizeChange={setPageSize}
             sortSelect={
-              <OrderTableToolbar
+              <OrderSortControl
                 sortField={sortField ?? undefined}
                 sortOrder={(sortOrder as 'asc' | 'desc' | undefined) ?? undefined}
                 onSortClear={clearSort}
                 onSortChange={setSortDirect}
+                dateRange={dateRange}
+                initialDateRange={initialDateRange}
+                onDateRangeChange={setDateRange}
+              />
+            }
+            filterBar={
+              <OrderTableToolbar
                 status={status}
                 onStatusChange={setStatus}
                 paymentStatus={filters.paymentStatus as string}
                 paymentMethod={filters.paymentMethod as string}
-                onPaymentFilterChange={(newFilters) =>
-                  setFilters((prev: FilterConfig) => ({ ...prev, ...newFilters }))
-                }
+                onPaymentFilterChange={updateFilters}
                 source={filters.source as string}
-                onSourceChange={(source) =>
-                  setFilters((prev: FilterConfig) => ({ ...prev, source }))
-                }
+                onSourceChange={(source) => updateFilters({ source })}
                 invoiceStatus={filters.invoiceStatus as string}
-                onInvoiceStatusChange={(invoiceStatus) =>
-                  setFilters((prev: FilterConfig) => ({ ...prev, invoiceStatus }))
-                }
-                dateRange={dateRange}
-                initialDateRange={initialDateRange}
-                onDateRangeChange={setDateRange}
+                onInvoiceStatusChange={(invoiceStatus) => updateFilters({ invoiceStatus })}
+                orderCodePrefix={filters.orderCodePrefix as string}
+                onOrderCodePrefixChange={(orderCodePrefix) => updateFilters({ orderCodePrefix })}
               />
             }
           />

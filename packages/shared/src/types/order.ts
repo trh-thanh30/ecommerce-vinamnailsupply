@@ -214,6 +214,7 @@ export interface Order {
 }
 
 export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
+export type OrderCodePrefix = 'ORD' | 'INV';
 export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED';
 
 export interface InvoiceEmailMetadata {
@@ -270,6 +271,7 @@ export interface OrderQueryParams {
   paymentStatus?: string;
   paymentMethod?: string;
   invoiceStatus?: InvoiceStatus;
+  orderCodePrefix?: OrderCodePrefix;
 }
 
 export interface GlobalOrderStats {

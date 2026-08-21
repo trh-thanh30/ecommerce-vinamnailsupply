@@ -11,6 +11,7 @@ import {
   Clock,
   Coins,
   CreditCard,
+  Hash,
   Package,
   PackageCheck,
   RotateCw,
@@ -21,12 +22,6 @@ import {
 } from 'lucide-react';
 
 interface OrderTableToolbarProps {
-  // Sort props
-  sortField?: string;
-  sortOrder?: 'asc' | 'desc';
-  onSortClear: () => void;
-  onSortChange: (field: string, order: 'asc' | 'desc') => void;
-
   // Status props
   status: string;
   onStatusChange: (status: string) => void;
@@ -44,17 +39,155 @@ interface OrderTableToolbarProps {
   invoiceStatus?: string;
   onInvoiceStatusChange: (status?: string) => void;
 
-  // Date props
+  // Order code prefix props
+  orderCodePrefix?: string;
+  onOrderCodePrefixChange: (prefix?: string) => void;
+}
+
+interface OrderSortControlProps {
+  sortField?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSortClear: () => void;
+  onSortChange: (field: string, order: 'asc' | 'desc') => void;
   dateRange?: { from?: string; to?: string };
   initialDateRange?: { from?: string; to?: string };
   onDateRangeChange: (range: { from?: string; to?: string } | undefined) => void;
 }
 
-export function OrderTableToolbar({
+export function OrderSortControl({
   sortField,
   sortOrder,
   onSortClear,
   onSortChange,
+  dateRange,
+  initialDateRange,
+  onDateRangeChange,
+}: OrderSortControlProps) {
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center md:w-auto">
+      <div className="flex min-w-0 items-center gap-1">
+        <Select
+          value={sortField && sortOrder ? `${sortField}__${sortOrder}` : 'none'}
+          onValueChange={(value) => {
+            if (value === 'none') {
+              onSortClear();
+              return;
+            }
+
+            const [field, order] = value.split('__');
+            if (field) onSortChange(field, (order ?? 'desc') as 'asc' | 'desc');
+          }}
+        >
+          <SelectTrigger className="h-9 w-full gap-1.5 text-xs font-semibold sm:w-52.5">
+            <ArrowUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+            <SelectValue placeholder="Sort by..." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none" className="text-xs font-medium text-muted-foreground">
+              Default order
+            </SelectItem>
+            <SelectItem value="created_at__desc" className="text-xs font-medium">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Date — Newest first</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="created_at__asc" className="text-xs font-medium">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Date — Oldest first</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="total_amount__desc" className="text-xs font-medium">
+              <div className="flex items-center gap-2">
+                <Banknote className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Total — High to Low</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="total_amount__asc" className="text-xs font-medium">
+              <div className="flex items-center gap-2">
+                <Banknote className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Total — Low to High</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="items__desc" className="text-xs font-medium">
+              <div className="flex items-center gap-2">
+                <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Items — Most first</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="items__asc" className="text-xs font-medium">
+              <div className="flex items-center gap-2">
+                <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Items — Fewest first</span>
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        {sortField ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+            onClick={onSortClear}
+            title="Clear sort"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="flex min-w-0 items-center gap-1">
+        <DatePickerWithRange
+          date={{
+            from: dateRange?.from ? new Date(dateRange.from) : undefined,
+            to: dateRange?.to ? new Date(dateRange.to) : undefined,
+          }}
+          setDate={(date) =>
+            onDateRangeChange(
+              date
+                ? {
+                    from: date.from ? date.from.toISOString() : undefined,
+                    to: date.to ? date.to.toISOString() : undefined,
+                  }
+                : undefined,
+            )
+          }
+          className="w-full flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs sm:w-72"
+          disabled={{ after: new Date() }}
+        />
+
+        {dateRange &&
+        (dateRange.from !== initialDateRange?.from || dateRange.to !== initialDateRange?.to) ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
+            onClick={() => onDateRangeChange(initialDateRange)}
+            title="Reset to default range"
+          >
+            <RotateCw className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+
+        {dateRange ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => onDateRangeChange(undefined)}
+            title="Clear date filter"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function OrderTableToolbar({
   status,
   onStatusChange,
   paymentStatus,
@@ -64,91 +197,15 @@ export function OrderTableToolbar({
   onSourceChange,
   invoiceStatus,
   onInvoiceStatusChange,
-  dateRange,
-  initialDateRange,
-  onDateRangeChange,
+  orderCodePrefix,
+  onOrderCodePrefixChange,
 }: OrderTableToolbarProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-      {/* Sort Select */}
-      <Select
-        value={sortField && sortOrder ? `${sortField}__${sortOrder}` : 'none'}
-        onValueChange={(val) => {
-          if (val === 'none') {
-            onSortClear();
-          } else {
-            const [field, order] = val.split('__');
-            if (field) onSortChange(field, (order ?? 'desc') as 'asc' | 'desc');
-          }
-        }}
-      >
-        <SelectTrigger className="h-9 w-full text-xs font-semibold gap-1.5 sm:w-52.5">
-          <ArrowUpDown className="h-3 w-3 text-muted-foreground shrink-0" />
-          <SelectValue placeholder="Sort by..." />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="none" className="text-xs font-medium text-muted-foreground">
-            Default order
-          </SelectItem>
-          <SelectItem value="created_at__desc" className="text-xs font-medium">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Date — Newest first</span>
-            </div>
-          </SelectItem>
-          <SelectItem value="created_at__asc" className="text-xs font-medium">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Date — Oldest first</span>
-            </div>
-          </SelectItem>
-          <SelectItem value="total_amount__desc" className="text-xs font-medium">
-            <div className="flex items-center gap-2">
-              <Banknote className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Total — High to Low</span>
-            </div>
-          </SelectItem>
-          <SelectItem value="total_amount__asc" className="text-xs font-medium">
-            <div className="flex items-center gap-2">
-              <Banknote className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Total — Low to High</span>
-            </div>
-          </SelectItem>
-          <SelectItem value="items__desc" className="text-xs font-medium">
-            <div className="flex items-center gap-2">
-              <Package className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Items — Most first</span>
-            </div>
-          </SelectItem>
-          <SelectItem value="items__asc" className="text-xs font-medium">
-            <div className="flex items-center gap-2">
-              <Package className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Items — Fewest first</span>
-            </div>
-          </SelectItem>
-        </SelectContent>
-      </Select>
-
-      {/* Clear Sort Button */}
-      {sortField && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
-          onClick={onSortClear}
-          title="Clear sort"
-        >
-          <X className="h-3.5 w-3.5" />
-        </Button>
-      )}
-
-      {/* Separator */}
-      <div className="hidden h-6 w-px bg-border sm:block" />
-
+    <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {/* Status Filter Select */}
       <div className="flex min-w-0 items-center gap-1">
         <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-46.25">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -228,7 +285,7 @@ export function OrderTableToolbar({
             }
           }}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-50">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold">
             <SelectValue placeholder="All Payments" />
           </SelectTrigger>
           <SelectContent>
@@ -281,7 +338,7 @@ export function OrderTableToolbar({
           value={source || 'ALL'}
           onValueChange={(value) => onSourceChange(value === 'ALL' ? undefined : value)}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-40">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold">
             <SelectValue placeholder="All Sources" />
           </SelectTrigger>
           <SelectContent>
@@ -314,7 +371,7 @@ export function OrderTableToolbar({
           value={invoiceStatus || 'ALL'}
           onValueChange={(value) => onInvoiceStatusChange(value === 'ALL' ? undefined : value)}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-42">
+          <SelectTrigger className="h-9 w-full text-xs font-semibold">
             <SelectValue placeholder="All Invoices" />
           </SelectTrigger>
           <SelectContent>
@@ -342,56 +399,38 @@ export function OrderTableToolbar({
         ) : null}
       </div>
 
-      {/* Separator */}
-      <div className="hidden h-6 w-px bg-border sm:block" />
-
-      {/* Date Range Picker */}
-      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
-        <DatePickerWithRange
-          date={{
-            from: dateRange?.from ? new Date(dateRange.from) : undefined,
-            to: dateRange?.to ? new Date(dateRange.to) : undefined,
-          }}
-          setDate={(date) =>
-            onDateRangeChange(
-              date
-                ? {
-                    from: date.from ? date.from.toISOString() : undefined,
-                    to: date.to ? date.to.toISOString() : undefined,
-                  }
-                : undefined,
-            )
-          }
-          className="w-full sm:w-75 flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs"
-          disabled={{ after: new Date() }}
-        />
-
-        {/* Reset to default date range */}
-        {dateRange &&
-          (dateRange.from !== initialDateRange?.from || dateRange.to !== initialDateRange?.to) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
-              onClick={() => onDateRangeChange(initialDateRange)}
-              title="Reset to default range"
-            >
-              <RotateCw className="h-3.5 w-3.5" />
-            </Button>
-          )}
-
-        {/* Clear date filter */}
-        {dateRange && (
+      <div className="flex min-w-0 items-center gap-1">
+        <Select
+          value={orderCodePrefix || 'ALL'}
+          onValueChange={(value) => onOrderCodePrefixChange(value === 'ALL' ? undefined : value)}
+        >
+          <SelectTrigger className="h-9 w-full text-xs font-semibold">
+            <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <SelectValue placeholder="All prefixes" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
+              All prefixes
+            </SelectItem>
+            <SelectItem value="ORD" className="text-xs font-medium">
+              ORD orders
+            </SelectItem>
+            <SelectItem value="INV" className="text-xs font-medium">
+              INV orders
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {orderCodePrefix ? (
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => onDateRangeChange(undefined)}
-            title="Clear date filter"
+            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            onClick={() => onOrderCodePrefixChange(undefined)}
+            title="Clear prefix filter"
           >
             <X className="h-3.5 w-3.5" />
           </Button>
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -20,6 +20,9 @@ export interface DataTableCardProps<T> extends DataTableProps<T> {
 
   // Sort Select
   sortSelect?: React.ReactNode;
+
+  // Optional full-width filter row below search and sort
+  filterBar?: React.ReactNode;
 }
 
 export function DataTableCard<T>({
@@ -31,6 +34,7 @@ export function DataTableCard<T>({
   onSearchChange,
   isFetching,
   sortSelect,
+  filterBar,
   ...tableProps
 }: DataTableCardProps<T>) {
   return (
@@ -83,6 +87,7 @@ export function DataTableCard<T>({
             )}
           </div>
         </div>
+        {filterBar ? <div className="border-t pt-3">{filterBar}</div> : null}
       </CardHeader>
       <CardContent className="min-w-0 overflow-hidden md:flex-1 md:min-h-0">
         <DataTable
