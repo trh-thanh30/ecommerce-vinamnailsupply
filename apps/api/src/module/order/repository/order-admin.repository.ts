@@ -412,14 +412,31 @@ export class OrderAdminRepository {
     return client.inventoryLog.create({ data });
   }
 
-  decrementInventoryQuantity(
+  async decrementInventoryQuantityIfAvailable(
     inventoryId: string,
     quantity: number,
     client: DbClient = this.prisma,
   ) {
-    return client.inventory.update({
-      where: { id: inventoryId },
+    const result = await client.inventory.updateMany({
+      where: {
+        id: inventoryId,
+        quantity: { gte: quantity },
+      },
       data: { quantity: { decrement: quantity } },
+    });
+
+    if (result.count === 0) {
+      return null;
+    }
+
+    return client.inventory.findUniqueOrThrow({
+      where: { id: inventoryId },
+    });
+  }
+
+  findInventoryById(inventoryId: string, client: DbClient = this.prisma) {
+    return client.inventory.findUnique({
+      where: { id: inventoryId },
     });
   }
 

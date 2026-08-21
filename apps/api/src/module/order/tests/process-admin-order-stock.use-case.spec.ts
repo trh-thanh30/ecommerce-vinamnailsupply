@@ -12,11 +12,19 @@ describe('ProcessAdminOrderStockUseCase', () => {
         quantity: availableQuantity,
         is_tracking: true,
       }),
-      decrementInventoryQuantity: jest.fn().mockResolvedValue({
+      decrementInventoryQuantityIfAvailable: jest.fn().mockResolvedValue(
+        availableQuantity >= 3
+          ? {
+              id: 'inventory-id',
+              product_id: 'product-id',
+              variant_id: null,
+              quantity: availableQuantity - 3,
+            }
+          : null,
+      ),
+      findInventoryById: jest.fn().mockResolvedValue({
         id: 'inventory-id',
-        product_id: 'product-id',
-        variant_id: null,
-        quantity: availableQuantity - 3,
+        quantity: availableQuantity,
       }),
       decrementProductQuantity: jest.fn(),
       decrementVariantQuantity: jest.fn(),
@@ -88,7 +96,7 @@ describe('ProcessAdminOrderStockUseCase', () => {
       orderAdminRepository.findInventoryForOrderItem,
     ).toHaveBeenCalledTimes(1);
     expect(
-      orderAdminRepository.decrementInventoryQuantity,
+      orderAdminRepository.decrementInventoryQuantityIfAvailable,
     ).toHaveBeenCalledWith('inventory-id', 3, tx);
     expect(orderAdminRepository.decrementProductQuantity).toHaveBeenCalledWith(
       'product-id',
@@ -113,7 +121,31 @@ describe('ProcessAdminOrderStockUseCase', () => {
     await expect(execution).rejects.toThrow('Available 2, requested 3');
 
     expect(
-      orderAdminRepository.decrementInventoryQuantity,
+      orderAdminRepository.decrementInventoryQuantityIfAvailable,
+    ).toHaveBeenCalledWith('inventory-id', 3, {});
+    expect(
+      orderAdminRepository.decrementProductQuantity,
     ).not.toHaveBeenCalled();
+    expect(orderAdminRepository.createInventoryLog).not.toHaveBeenCalled();
+  });
+
+  it('rejects when another transaction consumes stock after the initial read', async () => {
+    const { orderAdminRepository, useCase } = buildDependencies(3);
+    orderAdminRepository.decrementInventoryQuantityIfAvailable.mockResolvedValue(
+      null,
+    );
+    orderAdminRepository.findInventoryById.mockResolvedValue({
+      id: 'inventory-id',
+      quantity: 0,
+    });
+
+    await expect(
+      useCase.execute(buildOrder() as never, {} as never),
+    ).rejects.toThrow('Available 0, requested 3');
+
+    expect(
+      orderAdminRepository.decrementProductQuantity,
+    ).not.toHaveBeenCalled();
+    expect(orderAdminRepository.createInventoryLog).not.toHaveBeenCalled();
   });
 });

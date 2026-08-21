@@ -43,20 +43,22 @@ export class ProcessAdminOrderStockUseCase {
         await this.orderAdminRepository.findInventoryForOrderItem(item, tx);
 
       if (inventory?.is_tracking) {
-        if (inventory.quantity < group.quantity) {
-          const duplicateLineContext =
-            group.lineCount > 1 ? ` across ${group.lineCount} order lines` : '';
-          throw new BadRequestError(
-            `${item.name} has insufficient stock. Available ${inventory.quantity}, requested ${group.quantity}${duplicateLineContext}`,
-          );
-        }
-
         const updated =
-          await this.orderAdminRepository.decrementInventoryQuantity(
+          await this.orderAdminRepository.decrementInventoryQuantityIfAvailable(
             inventory.id,
             group.quantity,
             tx,
           );
+
+        if (!updated) {
+          const currentInventory =
+            await this.orderAdminRepository.findInventoryById(inventory.id, tx);
+          const duplicateLineContext =
+            group.lineCount > 1 ? ` across ${group.lineCount} order lines` : '';
+          throw new BadRequestError(
+            `${item.name} has insufficient stock. Available ${currentInventory?.quantity ?? 0}, requested ${group.quantity}${duplicateLineContext}`,
+          );
+        }
 
         if (updated.product_id) {
           await this.orderAdminRepository.decrementProductQuantity(
@@ -77,7 +79,7 @@ export class ProcessAdminOrderStockUseCase {
             inventory_id: inventory.id,
             action: inventory_action.EXPORT,
             quantity: -group.quantity,
-            before_qty: inventory.quantity,
+            before_qty: updated.quantity + group.quantity,
             after_qty: updated.quantity,
             note: `Deducted by admin order fulfillment for #${order.order_code}`,
             ref_id: order.id,
