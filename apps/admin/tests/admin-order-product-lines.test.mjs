@@ -40,3 +40,35 @@ test('admin order line notes are validated and sent to the API', async () => {
   assert.match(products, /visible on the customer invoice/);
   assert.match(products, /errors\[`items\.\$\{index\}\.line_note`\]/);
 });
+
+test('admin order detail shows each line note on desktop and mobile', async () => {
+  const orderItems = await readAppFile(
+    'features',
+    'orders',
+    'detail',
+    'components',
+    'OrderItemsCard.tsx',
+  );
+
+  assert.match(orderItems, />\s*Note\s*</);
+  assert.match(orderItems, />\s*Line note\s*</);
+  assert.match(orderItems, /item\.line_note/);
+  assert.match(orderItems, /aria-label="No line note"/);
+  assert.match(orderItems, /px-2 py-4 align-middle/);
+  assert.doesNotMatch(orderItems, /align-top/);
+  assert.match(orderItems, /@repo\/ui\/tooltip/);
+  assert.match(orderItems, /<TooltipTrigger asChild>/);
+  assert.match(orderItems, /<TooltipContent[\s\S]*\{item\.name\}/);
+  assert.match(orderItems, /min-w-\[760px\]/);
+});
+
+test('admin order list renders one date without a duplicate day line', async () => {
+  const orderList = await readAppFile('views', 'orders', 'OrderListView.tsx');
+
+  assert.match(orderList, /formatDate\(order\.created_at, \{ showTime: false \}\)/);
+  assert.doesNotMatch(
+    orderList,
+    /formatDate\(order\.created_at, \{ showTime: true \}\)\.split\(' '\)\[1\]/,
+  );
+  assert.doesNotMatch(orderList, /formatDate\(order\.created_at, \{ showTime: true \}\)/);
+});

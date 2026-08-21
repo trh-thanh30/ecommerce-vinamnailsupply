@@ -116,8 +116,8 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         updatedAt={order.updated_at ? String(order.updated_at) : null}
       />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_0.5fr]">
-        <div className="space-y-6 lg:space-y-8">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6 lg:space-y-8">
           <OrderItemsCard items={order.items || []} />
 
           <OrderPaymentCard
@@ -141,7 +141,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
           <OrderActivityTimeline activities={state.activities} />
         </div>
 
-        <div className="space-y-6 lg:space-y-8">
+        <div className="min-w-0 space-y-6 lg:space-y-8">
           <OrderCustomerCard
             order={order}
             customerEmail={state.customerEmail}
