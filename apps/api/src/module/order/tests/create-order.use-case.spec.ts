@@ -22,6 +22,7 @@ function buildCartItem(id: string, productId: string, price: number) {
 
 describe('CreateOrderUseCase VAT snapshots', () => {
   it('persists the order VAT snapshot and item tax snapshots from checkout state', async () => {
+    const tx = {} as Prisma.TransactionClient;
     const orderRepository = {
       create: jest.fn().mockResolvedValue({ id: 'order-id' }),
       findCustomerTier: jest
@@ -95,7 +96,10 @@ describe('CreateOrderUseCase VAT snapshots', () => {
         },
       ],
       'Leave at reception',
+      tx,
     );
+
+    expect(generateCodeOrder.generateOrderCode).toHaveBeenCalledWith(tx);
 
     expect(orderRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -127,7 +131,7 @@ describe('CreateOrderUseCase VAT snapshots', () => {
           ],
         },
       }),
-      undefined,
+      tx,
     );
 
     const data = orderRepository.create.mock.calls[0][0];
