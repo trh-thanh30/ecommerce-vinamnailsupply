@@ -144,6 +144,12 @@ export const createAdminOrderSchema = z
           product_id: z.string().min(1),
           quantity: z.coerce.number().min(1),
           unit_price: z.coerce.number().min(0),
+          line_note: z
+            .string()
+            .trim()
+            .max(500, 'Line note must be 500 characters or fewer')
+            .optional()
+            .or(z.literal('')),
         }),
       )
       .min(1, 'Please add at least one product'),

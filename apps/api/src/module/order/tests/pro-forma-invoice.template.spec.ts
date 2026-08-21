@@ -4,7 +4,11 @@ import {
   type InvoiceSetting,
 } from '@repo/shared/core';
 import type { ProFormaInvoiceRenderContext } from '../invoice/pro-forma-invoice.types';
+import { InvoiceTemplateRegistry } from '../invoice/invoice-template.registry';
+import { DefaultInvoiceTemplate } from '../invoice/templates/default-invoice.template';
+import { ModernInvoiceTemplate } from '../invoice/templates/modern-invoice.template';
 import { ProFormaInvoiceTemplate } from '../invoice/templates/pro-forma-invoice.template';
+import { ReceiptInvoiceTemplate } from '../invoice/templates/receipt-invoice.template';
 
 const setting = {
   id: 'default',
@@ -38,13 +42,20 @@ const context: ProFormaInvoiceRenderContext = {
         unitPrice: 10,
         quantity: 2,
         totalPrice: 20,
+        lineNote: 'Use the promotional colour set <free>',
       },
     ],
   },
 };
 
 describe('ProFormaInvoiceTemplate', () => {
-  const template = new ProFormaInvoiceTemplate();
+  const template = new ProFormaInvoiceTemplate(
+    new InvoiceTemplateRegistry(
+      new DefaultInvoiceTemplate(),
+      new ReceiptInvoiceTemplate(),
+      new ModernInvoiceTemplate(),
+    ),
+  );
 
   it('marks the HTML document as a draft and never presents an invoice number', () => {
     const html = template.renderHtml(context);
@@ -64,5 +75,35 @@ describe('ProFormaInvoiceTemplate', () => {
     expect(lines).not.toContain('DRAFT - NOT A TAX INVOICE');
     expect(lines).toContain('Invoice number: Not issued');
     expect(lines).toContainEqual(expect.stringContaining('£22.00'));
+    expect(lines).toContain('Note: Use the promotional colour set <free>');
+  });
+
+  it('renders and escapes the customer-visible note under its product line', () => {
+    const html = template.renderHtml(context);
+
+    expect(html).toContain(
+      '<div class="line-note">Use the promotional colour set &lt;free&gt;</div>',
+    );
+    expect(html).not.toContain('Use the promotional colour set <free>');
+  });
+
+  it('uses the selected invoice template layout for the Pro forma document', () => {
+    const modernHtml = template.renderHtml({
+      ...context,
+      setting: { ...setting, template_key: 'modern' },
+    });
+    const receiptHtml = template.renderHtml({
+      ...context,
+      setting: { ...setting, template_key: 'receipt' },
+    });
+
+    expect(modernHtml).toContain('class="hero"');
+    expect(receiptHtml).toContain('class="receipt"');
+    expect(modernHtml).toContain('PRO FORMA INVOICE');
+    expect(receiptHtml).toContain('PRO FORMA INVOICE');
+    expect(modernHtml).toContain('Use the promotional colour set &lt;free&gt;');
+    expect(receiptHtml).toContain(
+      'Use the promotional colour set &lt;free&gt;',
+    );
   });
 });

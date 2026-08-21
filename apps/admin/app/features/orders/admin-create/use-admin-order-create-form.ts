@@ -389,27 +389,17 @@ export function useAdminOrderCreateForm() {
   }, [calculateShippingQuote, form, items, shippingFeeSource, toast]);
 
   const addProduct = (product: AdminOrderProductSuggestion) => {
-    setItems((current) => {
-      const existingIndex = current.findIndex(
-        (item) => item.product_id === product.product_id && item.variant_id === product.variant_id,
-      );
-
-      if (existingIndex > -1) {
-        return current.map((item, idx) =>
-          idx === existingIndex ? { ...item, quantity: item.quantity + 1 } : item,
-        );
-      }
-
-      return [
-        ...current,
-        {
-          ...product,
-          key: createDraftItemKey(),
-          quantity: 1,
-          unit_price: product.unit_price,
-        },
-      ];
-    });
+    setItems((current) => [
+      ...current,
+      {
+        ...product,
+        key: createDraftItemKey(),
+        quantity: 1,
+        unit_price: product.unit_price,
+        catalog_unit_price: product.unit_price,
+        line_note: '',
+      },
+    ]);
     setProductQuery('');
     setIsProductMenuOpen(false);
     setShippingQuote(null);
@@ -419,11 +409,42 @@ export function useAdminOrderCreateForm() {
     setErrors((current) => ({ ...current, items: undefined }));
   };
 
-  const updateItem = (key: string, patch: Partial<Pick<DraftItem, 'quantity' | 'unit_price'>>) => {
-    setItems((current) => current.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  const addAnotherLine = (key: string) => {
+    setItems((current) => {
+      const sourceIndex = current.findIndex((item) => item.key === key);
+      if (sourceIndex === -1) return current;
+
+      const source = current[sourceIndex];
+      if (!source) return current;
+
+      const duplicate: DraftItem = {
+        ...source,
+        key: createDraftItemKey(),
+        quantity: 1,
+        unit_price: source.catalog_unit_price,
+        line_note: '',
+      };
+
+      return [...current.slice(0, sourceIndex + 1), duplicate, ...current.slice(sourceIndex + 1)];
+    });
     setShippingQuote(null);
     if (shippingFeeSource === 'calculated') {
       setShippingFeeSource('manual');
+    }
+    setErrors((current) => ({ ...current, items: undefined }));
+  };
+
+  const updateItem = (
+    key: string,
+    patch: Partial<Pick<DraftItem, 'quantity' | 'unit_price' | 'line_note'>>,
+  ) => {
+    setItems((current) => current.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+
+    if (patch.quantity !== undefined || patch.unit_price !== undefined) {
+      setShippingQuote(null);
+      if (shippingFeeSource === 'calculated') {
+        setShippingFeeSource('manual');
+      }
     }
   };
 
@@ -672,6 +693,7 @@ export function useAdminOrderCreateForm() {
     applyCustomerAddress,
     clearCustomer,
     addProduct,
+    addAnotherLine,
     updateItem,
     removeItem,
     calculateShipping,

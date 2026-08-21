@@ -4,7 +4,7 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { NumericInput } from '@repo/ui/numeric-input';
-import { Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { ErrorText, SearchBox, SuggestionMenu } from './form-controls';
 
@@ -22,6 +22,7 @@ export function AdminOrderProductsSection({
     setProductQuery,
     setIsProductMenuOpen,
     addProduct,
+    addAnotherLine,
     updateItem,
     removeItem,
   } = controller;
@@ -102,7 +103,7 @@ export function AdminOrderProductsSection({
           </div>
           {items.length ? (
             <div className="divide-y">
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <div
                   key={item.key}
                   className="grid gap-3 p-3 md:grid-cols-[minmax(180px,1fr)_88px_120px_120px_44px] md:items-center"
@@ -124,6 +125,16 @@ export function AdminOrderProductsSection({
                         <p className="mt-1 truncate text-xs text-muted-foreground">
                           SKU: {item.sku || 'No SKU'}
                         </p>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="mt-1 h-7 px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
+                          onClick={() => addAnotherLine(item.key)}
+                        >
+                          <Plus className="mr-1 h-3.5 w-3.5" />
+                          Add another line
+                        </Button>
                       </div>
                     </div>
 
@@ -132,6 +143,7 @@ export function AdminOrderProductsSection({
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 shrink-0 md:hidden"
+                      aria-label={`Remove ${item.name}`}
                       onClick={() => removeItem(item.key)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -188,11 +200,27 @@ export function AdminOrderProductsSection({
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
+                      aria-label={`Remove ${item.name}`}
                       onClick={() => removeItem(item.key)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+
+                  <label className="space-y-1 md:col-span-5">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Line note
+                      <span className="ml-1 font-normal">· visible on the customer invoice</span>
+                    </span>
+                    <Input
+                      maxLength={500}
+                      className="h-9"
+                      placeholder="Optional details for this product line"
+                      value={item.line_note}
+                      onChange={(event) => updateItem(item.key, { line_note: event.target.value })}
+                    />
+                    <ErrorText message={errors[`items.${index}.line_note`]} />
+                  </label>
                 </div>
               ))}
             </div>
