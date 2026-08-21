@@ -1,23 +1,28 @@
 import type { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { OrderRepository } from '../repository/order.repository';
+import type { OrderCodePrefix } from '../utils/order-code-prefix';
 
 export interface IGenerateCodeUseCase {
   generateOrderCodeBatch(
+    prefix: OrderCodePrefix,
     count: number,
     tx: Prisma.TransactionClient,
   ): Promise<string[]>;
-  generateOrderCode(tx: Prisma.TransactionClient): Promise<string>;
+  generateOrderCode(
+    prefix: OrderCodePrefix,
+    tx: Prisma.TransactionClient,
+  ): Promise<string>;
 }
 @Injectable()
 export class GenerateOrderCodeUseCase implements IGenerateCodeUseCase {
-  private readonly prefix = 'ORD';
   private readonly padLength = 6;
 
   constructor(private readonly orderRepository: OrderRepository) {}
 
-  /** Allocate the smallest available canonical ORD numbers in one transaction. */
+  /** Allocate the smallest available canonical numbers for one prefix. */
   async generateOrderCodeBatch(
+    prefix: OrderCodePrefix,
     count: number,
     tx: Prisma.TransactionClient,
   ): Promise<string[]> {
@@ -28,7 +33,7 @@ export class GenerateOrderCodeUseCase implements IGenerateCodeUseCase {
     await this.orderRepository.acquireOrderCodeAllocationLock(tx);
     const numbers =
       await this.orderRepository.findSmallestAvailableOrderNumbers(
-        this.prefix,
+        prefix,
         count,
         tx,
       );
@@ -42,13 +47,16 @@ export class GenerateOrderCodeUseCase implements IGenerateCodeUseCase {
         throw new Error('Allocated order code is outside the supported range');
       }
 
-      return `${this.prefix}${number.toString().padStart(this.padLength, '0')}`;
+      return `${prefix}${number.toString().padStart(this.padLength, '0')}`;
     });
   }
 
-  /** Allocate one canonical order code, for example ORD000001. */
-  async generateOrderCode(tx: Prisma.TransactionClient): Promise<string> {
-    const codes = await this.generateOrderCodeBatch(1, tx);
+  /** Allocate one canonical order code, for example ORD000001 or INV000001. */
+  async generateOrderCode(
+    prefix: OrderCodePrefix,
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
+    const codes = await this.generateOrderCodeBatch(prefix, 1, tx);
     return codes[0];
   }
 }

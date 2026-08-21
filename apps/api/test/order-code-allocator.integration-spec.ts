@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import type { PrismaService } from '../src/database/prisma/prisma.service';
 import { OrderRepository } from '../src/module/order/repository/order.repository';
 import { GenerateOrderCodeUseCase } from '../src/module/order/use-cases/gen-code.usecase';
+import { ORDER_CODE_PREFIX } from '../src/module/order/utils/order-code-prefix';
 
 const databaseUrl = process.env.ORDER_CODE_TEST_DATABASE_URL;
 
@@ -51,7 +52,7 @@ describe('Order code allocator PostgreSQL integration', () => {
     const allocator = createAllocator(clientA);
 
     const codes = await withSchemaTransaction(clientA, schema, (tx) =>
-      allocator.generateOrderCodeBatch(3, tx),
+      allocator.generateOrderCodeBatch(ORDER_CODE_PREFIX.STANDARD, 3, tx),
     );
 
     expect(codes).toEqual(['ORD000002', 'ORD000004', 'ORD000006']);
@@ -65,7 +66,10 @@ describe('Order code allocator PostgreSQL integration', () => {
 
     const allocateAndInsert = (client: PrismaClient) =>
       withSchemaTransaction(client, schema, async (tx) => {
-        const code = await createAllocator(client).generateOrderCode(tx);
+        const code = await createAllocator(client).generateOrderCode(
+          ORDER_CODE_PREFIX.STANDARD,
+          tx,
+        );
 
         // Keep the first transaction open long enough for the second request
         // to contend for the transaction-scoped advisory lock.
@@ -83,6 +87,23 @@ describe('Order code allocator PostgreSQL integration', () => {
     ]);
 
     expect(codes.sort()).toEqual(['ORD000002', 'ORD000004']);
+  });
+
+  it('fills gaps independently for ORD and INV prefixes', async () => {
+    await adminPool.query(
+      `INSERT INTO "${schema}"."order" ("order_code") VALUES ($1), ($2), ($3), ($4)`,
+      ['ORD000001', 'ORD000003', 'INV000001', 'INV000002'],
+    );
+    const allocator = createAllocator(clientA);
+
+    const codes = await withSchemaTransaction(clientA, schema, async (tx) =>
+      Promise.all([
+        allocator.generateOrderCode(ORDER_CODE_PREFIX.STANDARD, tx),
+        allocator.generateOrderCode(ORDER_CODE_PREFIX.IN_STORE_CASH, tx),
+      ]),
+    );
+
+    expect(codes).toEqual(['ORD000002', 'INV000003']);
   });
 });
 

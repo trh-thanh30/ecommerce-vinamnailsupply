@@ -12,6 +12,7 @@ import { resolveEffectivePrice } from 'app/common/helpers/price.util';
 import { OrderRepository } from '../repository/order.repository';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { buildShippingAddress } from './order-business-rules';
+import { ORDER_CODE_PREFIX } from '../utils/order-code-prefix';
 
 type CartItemInput = Prisma.CartItemGetPayload<{
   include: { product: true; variant: true };
@@ -65,7 +66,10 @@ export class CreateOrderUseCase {
       ]),
     );
 
-    const orderCode = await this.generateCodeOrder.generateOrderCode(tx);
+    const orderCode = await this.generateCodeOrder.generateOrderCode(
+      ORDER_CODE_PREFIX.STANDARD,
+      tx,
+    );
 
     return this.orderRepository.create(
       {
