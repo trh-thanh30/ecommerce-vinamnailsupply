@@ -28,6 +28,7 @@ import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { arePaymentsFullyPaid } from './invoice-issuance.policy';
+import { resolveAdminOrderCodePrefix } from '../utils/order-code-prefix';
 
 @Injectable()
 export class CreateAdminOrderUseCase {
@@ -78,8 +79,14 @@ export class CreateAdminOrderUseCase {
           calculation.totalAmount,
         );
 
-        const orderCode =
-          await this.generateOrderCodeUseCase.generateOrderCode(tx);
+        const orderCodePrefix = resolveAdminOrderCodePrefix({
+          fulfillmentMethod: dto.fulfillment_method,
+          paymentType: dto.payment?.type ?? dto.payment_method,
+        });
+        const orderCode = await this.generateOrderCodeUseCase.generateOrderCode(
+          orderCodePrefix,
+          tx,
+        );
 
         if (invoiceNumber) {
           await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(

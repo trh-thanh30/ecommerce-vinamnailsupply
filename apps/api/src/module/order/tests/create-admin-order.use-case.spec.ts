@@ -12,6 +12,7 @@ import { ConflictError, NotFoundError } from 'app/common/response';
 jest.mock('stripe', () => jest.fn(), { virtual: true });
 
 import { CreateAdminOrderUseCase } from '../use-cases/create-admin-order.use-case';
+import { ORDER_CODE_PREFIX } from '../utils/order-code-prefix';
 
 const actor = { id: 'staff-id' };
 const tx = { tx: true };
@@ -108,11 +109,12 @@ function buildInvoiceNumberAllocator() {
 describe('CreateAdminOrderUseCase', () => {
   it('creates an anonymous in-store pickup without customer or shipping details', async () => {
     const repository = buildRepository();
+    const generateOrderCodeUseCase = {
+      generateOrderCode: jest.fn().mockResolvedValue('INV000001'),
+    };
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
-      {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-001'),
-      } as any,
+      generateOrderCodeUseCase as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
       buildInvoiceNumberAllocator() as any,
@@ -138,6 +140,10 @@ describe('CreateAdminOrderUseCase', () => {
 
     expect(repository.findCustomerForOrder).not.toHaveBeenCalled();
     expect(repository.createAddress).not.toHaveBeenCalled();
+    expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(
+      ORDER_CODE_PREFIX.IN_STORE_CASH,
+      tx,
+    );
     expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         fulfillment_method: fulfillment_method.PICKUP,
@@ -259,7 +265,10 @@ describe('CreateAdminOrderUseCase', () => {
     const result = await useCase.execute(buildDto() as any, actor as any);
 
     expect(result.order_code).toBe('ORD-ADMIN-001');
-    expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(tx);
+    expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(
+      ORDER_CODE_PREFIX.STANDARD,
+      tx,
+    );
     expect(repository.createAddress).toHaveBeenCalledWith(
       expect.objectContaining({
         customer_id: 'customer-id',

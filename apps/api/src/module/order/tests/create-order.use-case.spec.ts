@@ -1,5 +1,6 @@
 import { Prisma, customer_tier, order_status, tax_mode } from '@prisma/client';
 import { CreateOrderUseCase } from '../use-cases/create-order.use-case';
+import { ORDER_CODE_PREFIX } from '../utils/order-code-prefix';
 
 function buildCartItem(id: string, productId: string, price: number) {
   return {
@@ -99,7 +100,10 @@ describe('CreateOrderUseCase VAT snapshots', () => {
       tx,
     );
 
-    expect(generateCodeOrder.generateOrderCode).toHaveBeenCalledWith(tx);
+    expect(generateCodeOrder.generateOrderCode).toHaveBeenCalledWith(
+      ORDER_CODE_PREFIX.STANDARD,
+      tx,
+    );
 
     expect(orderRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
