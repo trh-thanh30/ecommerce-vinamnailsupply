@@ -7,6 +7,7 @@ export interface ProFormaInvoiceItem {
   unitPrice: number;
   quantity: number;
   totalPrice: number;
+  lineNote: string | null;
 }
 
 export interface ProFormaInvoiceDocument {

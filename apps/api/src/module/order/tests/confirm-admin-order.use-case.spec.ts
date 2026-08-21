@@ -49,11 +49,15 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
       quantity: 10,
       is_tracking: true,
     }),
-    decrementInventoryQuantity: jest.fn().mockResolvedValue({
+    decrementInventoryQuantityIfAvailable: jest.fn().mockResolvedValue({
       id: 'inventory-id',
       product_id: 'product-id',
       variant_id: null,
       quantity: 8,
+    }),
+    findInventoryById: jest.fn().mockResolvedValue({
+      id: 'inventory-id',
+      quantity: 10,
     }),
     decrementProductQuantity: jest.fn(),
     decrementVariantQuantity: jest.fn(),
@@ -103,11 +107,9 @@ describe('ConfirmAdminOrderUseCase', () => {
       }),
       tx,
     );
-    expect(repository.decrementInventoryQuantity).toHaveBeenCalledWith(
-      'inventory-id',
-      2,
-      tx,
-    );
+    expect(
+      repository.decrementInventoryQuantityIfAvailable,
+    ).toHaveBeenCalledWith('inventory-id', 2, tx);
     expect(repository.decrementProductQuantity).toHaveBeenCalledWith(
       'product-id',
       2,
@@ -163,7 +165,9 @@ describe('ConfirmAdminOrderUseCase', () => {
       expect.objectContaining({ status: payment_status.PAID }),
       tx,
     );
-    expect(repository.decrementInventoryQuantity).not.toHaveBeenCalled();
+    expect(
+      repository.decrementInventoryQuantityIfAvailable,
+    ).not.toHaveBeenCalled();
     expect(repository.incrementProductSoldCount).not.toHaveBeenCalled();
   });
 
@@ -248,6 +252,11 @@ describe('ConfirmAdminOrderUseCase', () => {
         variant_id: null,
         quantity: 1,
         is_tracking: true,
+      }),
+      decrementInventoryQuantityIfAvailable: jest.fn().mockResolvedValue(null),
+      findInventoryById: jest.fn().mockResolvedValue({
+        id: 'inventory-id',
+        quantity: 1,
       }),
     });
     const useCase = new ConfirmAdminOrderUseCase(

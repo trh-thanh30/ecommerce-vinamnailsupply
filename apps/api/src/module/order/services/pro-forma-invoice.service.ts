@@ -95,6 +95,7 @@ export class ProFormaInvoiceService {
         unitPrice: item.unitPrice,
         quantity: item.quantity,
         totalPrice: item.totalPrice,
+        lineNote: item.lineNote,
       })),
     };
   }

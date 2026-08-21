@@ -71,6 +71,9 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
       if (setting.show_sku && item.sku) {
         lines.push(`SKU: ${item.sku}`);
       }
+      if (item.line_note) {
+        lines.push(`Note: ${item.line_note}`);
+      }
       lines.push(
         `${formatMoney(item.unit_price).padEnd(34)}${String(item.quantity).padStart(5)}${formatMoney(item.total_price).padStart(15)}`,
       );
@@ -144,6 +147,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
             <td>
               <div class="item-name">${escapeHtml(item.name)}</div>
               ${setting.show_sku && item.sku ? `<div class="muted">SKU: ${escapeHtml(item.sku)}</div>` : ''}
+              ${item.line_note ? `<div class="line-note">${escapeHtml(item.line_note)}</div>` : ''}
             </td>
             <td class="right">${formatMoney(item.unit_price)}</td>
             <td class="center">${item.quantity}</td>
@@ -178,6 +182,7 @@ export class DefaultInvoiceTemplate implements InvoiceTemplate {
             th { background: ${escapeCss(accent)}; color: ${escapeCss(primary)}; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
             th, td { border-bottom: 1px solid #e5e7eb; padding: 10px 8px; vertical-align: top; }
             .item-name { font-weight: 600; }
+            .line-note { margin-top: 4px; color: ${escapeCss(secondary)}; font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
             .right { text-align: right; }
             .center { text-align: center; }
             .totals { width: 280px; margin-left: auto; margin-top: 18px; }

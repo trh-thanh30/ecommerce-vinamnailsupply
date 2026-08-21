@@ -8,6 +8,8 @@ export type DraftItem = AdminOrderProductSuggestion & {
   key: string;
   quantity: number;
   unit_price: number;
+  catalog_unit_price: number;
+  line_note: string;
 };
 
 export type AdminOrderPaymentType =

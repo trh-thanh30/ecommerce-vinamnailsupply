@@ -69,6 +69,9 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
       if (setting.show_sku && item.sku) {
         lines.push(`SKU: ${item.sku}`);
       }
+      if (item.line_note) {
+        lines.push(`Note: ${item.line_note}`);
+      }
       lines.push(
         `${formatMoney(item.unit_price).padEnd(34)}${String(item.quantity).padStart(5)}${formatMoney(item.total_price).padStart(15)}`,
       );
@@ -142,6 +145,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
             <td>
               <div class="item-name">${escapeHtml(item.name)}</div>
               ${setting.show_sku && item.sku ? `<div class="muted">SKU: ${escapeHtml(item.sku)}</div>` : ''}
+              ${item.line_note ? `<div class="line-note">${escapeHtml(item.line_note)}</div>` : ''}
             </td>
             <td class="right">${formatMoney(item.unit_price)}</td>
             <td class="center">${item.quantity}</td>
@@ -205,6 +209,7 @@ export class ModernInvoiceTemplate implements InvoiceTemplate {
             .value { line-height: 1.55; }
             .value strong { font-size: 15px; }
             .muted { color: ${escapeCss(secondary)}; font-size: 12px; line-height: 1.5; }
+            .line-note { margin-top: 4px; color: ${escapeCss(secondary)}; font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
             table { width: 100%; border-collapse: collapse; }
             th {
               border-bottom: 2px solid ${escapeCss(primary)};

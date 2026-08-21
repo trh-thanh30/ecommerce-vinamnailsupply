@@ -153,6 +153,7 @@ export function buildCreateAdminOrderPayload(
       variant_id: item.variant_id,
       quantity: item.quantity,
       unit_price: item.unit_price,
+      line_note: item.line_note.trim() || undefined,
     })),
   };
 }

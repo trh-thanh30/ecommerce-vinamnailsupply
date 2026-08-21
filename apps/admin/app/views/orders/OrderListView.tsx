@@ -113,14 +113,9 @@ export function OrderListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (order) => (
-        <div className="flex flex-col">
-          <span className="text-sm font-semibold whitespace-nowrap">
-            {formatDate(order.created_at, { showTime: false })}
-          </span>
-          <span className="text-xs text-muted-foreground font-mono">
-            {formatDate(order.created_at, { showTime: true }).split(' ')[1]}
-          </span>
-        </div>
+        <span className="whitespace-nowrap text-sm font-semibold">
+          {formatDate(order.created_at, { showTime: false })}
+        </span>
       ),
     },
     {
@@ -246,7 +241,7 @@ export function OrderListView() {
 
         <div className="flex items-center justify-between gap-2 border-t px-4 py-3">
           <p className="truncate text-xs text-muted-foreground">
-            {formatDate(order.created_at, { showTime: true })}
+            {formatDate(order.created_at, { showTime: false })}
           </p>
           <OrderTableActionMenu order={order} />
         </div>

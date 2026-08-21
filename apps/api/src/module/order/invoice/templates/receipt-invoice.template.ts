@@ -68,6 +68,9 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
       if (setting.show_sku && item.sku) {
         lines.push(`SKU: ${item.sku}`);
       }
+      if (item.line_note) {
+        lines.push(`Note: ${item.line_note}`);
+      }
       lines.push(
         `${formatMoney(item.unit_price).padEnd(24)}${String(item.quantity).padStart(8)}${formatMoney(item.total_price).padStart(15)}`,
       );
@@ -132,6 +135,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
               <span class="stt">${i + 1}.</span>
               ${escapeHtml(item.name)}
               ${setting.show_sku && item.sku ? `<div class="muted">SKU: ${escapeHtml(item.sku)}</div>` : ''}
+              ${item.line_note ? `<div class="line-note">${escapeHtml(item.line_note)}</div>` : ''}
             </td>
           </tr>
           <tr class="item-values">
@@ -182,6 +186,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
             td { padding: 2px 0; vertical-align: top; }
             .stt { font-weight: 700; margin-right: 4px; }
             .item-name { padding-top: 6px; }
+            .line-note { margin: 3px 0 0 20px; color: ${escapeCss(secondary)}; font-size: 12px; font-weight: 400; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
             .item-values td { border-bottom: 1px dashed ${escapeCss(primary)}; padding-bottom: 5px; }
             .center { text-align: center; }
             .right { text-align: right; }

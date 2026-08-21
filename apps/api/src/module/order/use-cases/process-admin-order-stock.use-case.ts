@@ -13,6 +13,13 @@ const STOCK_PROCESSING_STATUSES = new Set<order_status>([
 type AdminOrderForStock = NonNullable<
   Awaited<ReturnType<OrderAdminRepository['findForConfirmation']>>
 >;
+type AdminOrderStockItem = AdminOrderForStock['items'][number];
+
+type StockItemGroup = {
+  representative: AdminOrderStockItem;
+  quantity: number;
+  lineCount: number;
+};
 
 @Injectable()
 export class ProcessAdminOrderStockUseCase {
@@ -30,34 +37,39 @@ export class ProcessAdminOrderStockUseCase {
   }
 
   async execute(order: AdminOrderForStock, tx: Prisma.TransactionClient) {
-    for (const item of order.items) {
+    for (const group of this.groupStockItems(order.items)) {
+      const item = group.representative;
       const inventory =
         await this.orderAdminRepository.findInventoryForOrderItem(item, tx);
 
       if (inventory?.is_tracking) {
-        if (inventory.quantity < item.quantity) {
-          throw new BadRequestError(
-            `${item.name} has insufficient stock. Available ${inventory.quantity}, requested ${item.quantity}`,
-          );
-        }
-
         const updated =
-          await this.orderAdminRepository.decrementInventoryQuantity(
+          await this.orderAdminRepository.decrementInventoryQuantityIfAvailable(
             inventory.id,
-            item.quantity,
+            group.quantity,
             tx,
           );
+
+        if (!updated) {
+          const currentInventory =
+            await this.orderAdminRepository.findInventoryById(inventory.id, tx);
+          const duplicateLineContext =
+            group.lineCount > 1 ? ` across ${group.lineCount} order lines` : '';
+          throw new BadRequestError(
+            `${item.name} has insufficient stock. Available ${currentInventory?.quantity ?? 0}, requested ${group.quantity}${duplicateLineContext}`,
+          );
+        }
 
         if (updated.product_id) {
           await this.orderAdminRepository.decrementProductQuantity(
             updated.product_id,
-            item.quantity,
+            group.quantity,
             tx,
           );
         } else if (updated.variant_id) {
           await this.orderAdminRepository.decrementVariantQuantity(
             updated.variant_id,
-            item.quantity,
+            group.quantity,
             tx,
           );
         }
@@ -66,8 +78,8 @@ export class ProcessAdminOrderStockUseCase {
           {
             inventory_id: inventory.id,
             action: inventory_action.EXPORT,
-            quantity: -item.quantity,
-            before_qty: inventory.quantity,
+            quantity: -group.quantity,
+            before_qty: updated.quantity + group.quantity,
             after_qty: updated.quantity,
             note: `Deducted by admin order fulfillment for #${order.order_code}`,
             ref_id: order.id,
@@ -76,7 +88,9 @@ export class ProcessAdminOrderStockUseCase {
           tx,
         );
       }
+    }
 
+    for (const item of order.items) {
       if (item.product_id) {
         await this.orderRepository.incrementProductSoldCount(
           item.product_id,
@@ -93,5 +107,32 @@ export class ProcessAdminOrderStockUseCase {
         );
       }
     }
+  }
+
+  private groupStockItems(items: AdminOrderStockItem[]) {
+    const groups = new Map<string, StockItemGroup>();
+
+    items.forEach((item) => {
+      const stockKey = item.variant_id
+        ? `variant:${item.variant_id}`
+        : item.product_id
+          ? `product:${item.product_id}`
+          : `line:${item.id}`;
+      const existing = groups.get(stockKey);
+
+      if (existing) {
+        existing.quantity += item.quantity;
+        existing.lineCount += 1;
+        return;
+      }
+
+      groups.set(stockKey, {
+        representative: item,
+        quantity: item.quantity,
+        lineCount: 1,
+      });
+    });
+
+    return groups.values();
   }
 }
