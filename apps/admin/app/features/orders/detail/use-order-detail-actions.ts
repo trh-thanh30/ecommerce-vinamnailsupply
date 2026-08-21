@@ -4,6 +4,7 @@ import {
   useSendOrderConfirmationEmail,
   useSendOrderInvoiceEmail,
   useCreateAdminOrderPaymentLink,
+  useHardDeleteAdminOrder,
   useUpdateOrderPayment,
   useUpdateOrderStatus,
 } from '@/app/features/orders/hooks/useOrders';
@@ -17,6 +18,7 @@ import {
   type PaymentStatus,
 } from '@repo/shared';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export function useOrderDetailActions({
   orderCode,
@@ -27,12 +29,14 @@ export function useOrderDetailActions({
   order?: Order;
   latestPayment?: Payment;
 }) {
+  const router = useRouter();
   const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const updateStatus = useUpdateOrderStatus();
   const updatePayment = useUpdateOrderPayment();
   const createPaymentLink = useCreateAdminOrderPaymentLink();
   const sendConfirmationEmail = useSendOrderConfirmationEmail();
   const sendInvoiceEmail = useSendOrderInvoiceEmail();
+  const hardDeleteOrder = useHardDeleteAdminOrder();
   const { success: toastSuccess, error: toastError } = useToast();
   const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
 
@@ -109,6 +113,16 @@ export function useOrderDetailActions({
     }
   };
 
+  const handleDeletePermanently = async () => {
+    try {
+      await hardDeleteOrder.mutateAsync(orderCode);
+      toastSuccess(`Order ${orderCode} deleted permanently`);
+      router.replace('/orders');
+    } catch (error) {
+      toastError(error instanceof ApiError ? error.message : 'Failed to delete order');
+    }
+  };
+
   const handleCopyPaymentLink = async (paymentLinkUrl: string) => {
     try {
       await navigator.clipboard.writeText(paymentLinkUrl);
@@ -127,6 +141,7 @@ export function useOrderDetailActions({
     isCreatingPaymentLink: createPaymentLink.isPending,
     isSendingConfirmationEmail: sendConfirmationEmail.isPending,
     isSendingInvoiceEmail: sendInvoiceEmail.isPending,
+    isDeletingOrder: hardDeleteOrder.isPending,
     handlePrintInvoice,
     handleStatusChange,
     handlePaymentStatusChange,
@@ -134,5 +149,6 @@ export function useOrderDetailActions({
     handleCopyPaymentLink,
     handleSendConfirmationEmail,
     handleSendInvoiceEmail,
+    handleDeletePermanently,
   };
 }

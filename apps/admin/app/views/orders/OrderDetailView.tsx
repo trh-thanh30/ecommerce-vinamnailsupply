@@ -73,6 +73,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         onStatusChange={actions.handleStatusChange}
         actionsMenu={
           <OrderDetailActionsMenu
+            orderCode={order.order_code}
             invoiceIssued={isInvoiceIssued(order)}
             invoiceNumber={order.invoice_number}
             invoiceRecipientEmail={state.invoiceRecipientEmail}
@@ -81,17 +82,20 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             canRefund={state.canRefund}
             createRefundHref={state.createRefundHref}
             canCancelOrder={state.canCancelOrder}
+            canDeletePermanently={state.canDeletePermanently}
             cancellationRestoreStatus={state.cancellationRestoreStatus}
             cancellationRestoreBlockedReason={state.cancellationRestoreBlockedReason}
             isPrintingInvoice={actions.isPrintingInvoice}
             isSendingConfirmationEmail={actions.isSendingConfirmationEmail}
             isSendingInvoiceEmail={actions.isSendingInvoiceEmail}
             isUpdatingStatus={actions.isUpdatingStatus}
+            isDeletingOrder={actions.isDeletingOrder}
             onPrintInvoice={actions.handlePrintInvoice}
             onSendConfirmationEmail={actions.handleSendConfirmationEmail}
             onSendInvoiceEmail={actions.handleSendInvoiceEmail}
             onCancelOrder={() => actions.handleStatusChange('CANCELLED')}
             onRestoreOrder={actions.handleStatusChange}
+            onDeletePermanently={actions.handleDeletePermanently}
           />
         }
       />

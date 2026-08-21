@@ -1,5 +1,8 @@
 'use client';
 
+import { useAuth } from '@/app/features/auth/hooks/use-auth';
+import { OrderPermanentDeleteConfirmContent } from '@/app/features/orders/components/OrderPermanentDeleteConfirmContent';
+import type { OrderStatus } from '@repo/shared';
 import { useDropdown } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -12,14 +15,15 @@ import {
   MoreHorizontal,
   Printer,
   RotateCcw,
+  Trash2,
   Undo2,
 } from 'lucide-react';
-import type { OrderStatus } from '@repo/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { OrderInvoiceEmailConfirmContent } from './OrderInvoiceEmailConfirmContent';
 
 interface OrderDetailActionsMenuProps {
+  orderCode: string;
   invoiceIssued: boolean;
   invoiceNumber: string | null;
   invoiceRecipientEmail?: string;
@@ -28,20 +32,24 @@ interface OrderDetailActionsMenuProps {
   canRefund: boolean;
   createRefundHref: string;
   canCancelOrder: boolean;
+  canDeletePermanently: boolean;
   cancellationRestoreStatus?: OrderStatus;
   cancellationRestoreBlockedReason?: string;
   isPrintingInvoice: boolean;
   isSendingConfirmationEmail: boolean;
   isSendingInvoiceEmail: boolean;
   isUpdatingStatus: boolean;
+  isDeletingOrder: boolean;
   onPrintInvoice: () => Promise<void>;
   onSendConfirmationEmail: () => Promise<void>;
   onSendInvoiceEmail: () => Promise<void>;
   onCancelOrder: () => Promise<void> | void;
   onRestoreOrder: (status: OrderStatus) => Promise<void> | void;
+  onDeletePermanently: () => Promise<void>;
 }
 
 export function OrderDetailActionsMenu({
+  orderCode,
   invoiceIssued,
   invoiceNumber,
   invoiceRecipientEmail,
@@ -50,24 +58,34 @@ export function OrderDetailActionsMenu({
   canRefund,
   createRefundHref,
   canCancelOrder,
+  canDeletePermanently,
   cancellationRestoreStatus,
   cancellationRestoreBlockedReason,
   isPrintingInvoice,
   isSendingConfirmationEmail,
   isSendingInvoiceEmail,
   isUpdatingStatus,
+  isDeletingOrder,
   onPrintInvoice,
   onSendConfirmationEmail,
   onSendInvoiceEmail,
   onCancelOrder,
   onRestoreOrder,
+  onDeletePermanently,
 }: OrderDetailActionsMenuProps) {
+  const { user } = useAuth();
   const { isOpen, open, close } = useDropdown();
   const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const isBusy =
-    isPrintingInvoice || isSendingConfirmationEmail || isSendingInvoiceEmail || isUpdatingStatus;
+    isPrintingInvoice ||
+    isSendingConfirmationEmail ||
+    isSendingInvoiceEmail ||
+    isUpdatingStatus ||
+    isDeletingOrder;
+  const showPermanentDelete = user?.role === 'ADMIN' && canDeletePermanently;
 
   const handlePrintInvoice = async () => {
     await onPrintInvoice();
@@ -242,6 +260,26 @@ export function OrderDetailActionsMenu({
               </Button>
             </>
           ) : null}
+
+          {showPermanentDelete ? (
+            <>
+              <div className="my-1 h-px bg-border" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-10 w-full justify-start px-3 text-sm text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                disabled={isBusy}
+                onClick={() => {
+                  close();
+                  setDeleteDialogOpen(true);
+                }}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete permanently
+              </Button>
+            </>
+          ) : null}
         </PopoverContent>
       </Popover>
 
@@ -286,6 +324,22 @@ export function OrderDetailActionsMenu({
           cancelText="Keep cancelled"
           variant="default"
           onConfirm={() => onRestoreOrder(cancellationRestoreStatus)}
+        />
+      ) : null}
+
+      {showPermanentDelete ? (
+        <ConfirmDialog
+          open={deleteDialogOpen}
+          confirmClassName="bg-red-500 text-white hover:bg-red-500 "
+          onOpenChange={setDeleteDialogOpen}
+          contentClassName="md:max-w-2xl max-w-lg"
+          title="Delete order permanently?"
+          description={<OrderPermanentDeleteConfirmContent orderCode={orderCode} />}
+          confirmText={isDeletingOrder ? 'Deleting...' : 'Delete permanently'}
+          cancelText="Keep order"
+          variant="destructive"
+          isConfirming={isDeletingOrder}
+          onConfirm={onDeletePermanently}
         />
       ) : null}
     </>

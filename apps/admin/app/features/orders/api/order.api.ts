@@ -254,6 +254,10 @@ export const orderApi = {
     return data.data;
   },
 
+  hardDelete: async (order_code: string): Promise<void> => {
+    await http.delete(`/order/admin/${encodeURIComponent(order_code)}`);
+  },
+
   /**
    * Update order status
    */
