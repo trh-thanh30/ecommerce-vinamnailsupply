@@ -1,10 +1,33 @@
 import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import {
   UpdateAdminOrderDto,
   UpdateAdminOrderItemDto,
 } from '../dto/update-admin-order.dto';
+import { getAdminOrderChangedFields } from '../helpers/admin-order-edit.changes';
+
+const comparableOrder = {
+  items: [],
+  customer_id: '11111111-1111-4111-8111-111111111111',
+  address_id: '22222222-2222-4222-8222-222222222222',
+  receiver_name: 'Jane',
+  email: 'jane@example.com',
+  receiver_phone: '07000000000',
+  shipping_address: 'Old address',
+  zip_code: 'OLD 1AA',
+  discount_amount: 5,
+  shipping_fee: 2,
+  note: null,
+};
+
+async function transformRequest(payload: Record<string, unknown>) {
+  return new ValidationPipe({ transform: true, whitelist: true }).transform(
+    payload,
+    { type: 'body', metatype: UpdateAdminOrderDto },
+  );
+}
 
 describe('UpdateAdminOrderDto transforms', () => {
   it('preserves explicit null relation values for unlink operations', () => {
@@ -52,5 +75,39 @@ describe('UpdateAdminOrderDto transforms', () => {
     expect(validateSync(dto).some((error) => error.property === 'items')).toBe(
       true,
     );
+  });
+
+  it('ignores omitted properties after Nest ValidationPipe transformation', async () => {
+    const dto = await transformRequest({
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      edit_reason: 'Update note only',
+      note: 'Updated note',
+    });
+
+    expect(getAdminOrderChangedFields(comparableOrder, dto)).toEqual(['note']);
+  });
+
+  it('ignores empty relation strings but preserves explicit null unlink operations', async () => {
+    const emptyDto = await transformRequest({
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      edit_reason: 'Update note only',
+      customer_id: '',
+      address_id: '',
+      note: 'Updated note',
+    });
+    const unlinkDto = await transformRequest({
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      edit_reason: 'Unlink customer and address',
+      customer_id: null,
+      address_id: null,
+    });
+
+    expect(getAdminOrderChangedFields(comparableOrder, emptyDto)).toEqual([
+      'note',
+    ]);
+    expect(getAdminOrderChangedFields(comparableOrder, unlinkDto)).toEqual([
+      'customer_id',
+      'address_id',
+    ]);
   });
 });

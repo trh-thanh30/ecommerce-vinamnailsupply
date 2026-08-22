@@ -58,6 +58,7 @@ export function getAdminOrderChangedFields(
 ): AdminOrderEditField[] {
   return Object.keys(dto)
     .filter(isAdminOrderEditField)
+    .filter((field) => dto[field] !== undefined)
     .filter((field) => {
       if (field === 'items') {
         return adminOrderItemsChanged(order.items, dto.items);

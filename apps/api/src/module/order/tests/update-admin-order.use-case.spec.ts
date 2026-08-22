@@ -3,8 +3,10 @@ import {
   order_status,
   payment_status,
 } from '@prisma/client';
+import { ValidationPipe } from '@nestjs/common';
 import { BadRequestError, ConflictError } from 'app/common/response';
 import { UpdateAdminOrderUseCase } from '../use-cases/update-admin-order.use-case';
+import { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
 
 const tx = { transaction: true };
 const actor = {
@@ -125,6 +127,59 @@ describe('UpdateAdminOrderUseCase', () => {
       tx,
     );
     expect(calculator.calculateEdit).not.toHaveBeenCalled();
+  });
+
+  it('does not clear omitted fields from a ValidationPipe-transformed PATCH', async () => {
+    const { useCase, repository, calculator } = buildDependencies();
+    const dto = await new ValidationPipe({
+      transform: true,
+      whitelist: true,
+    }).transform(
+      {
+        ...baseDto,
+        note: 'Updated note',
+      },
+      { type: 'body', metatype: UpdateAdminOrderDto },
+    );
+
+    await useCase.execute('ORD000001', dto, actor as never);
+
+    expect(repository.findCustomerForOrder).not.toHaveBeenCalled();
+    expect(repository.findCustomerAddress).not.toHaveBeenCalled();
+    expect(calculator.calculateEdit).not.toHaveBeenCalled();
+    const updateData = repository.updateEditableOrder.mock.calls[0][1];
+    expect(updateData).toEqual(
+      expect.objectContaining({ note: 'Updated note' }),
+    );
+    expect(updateData).not.toHaveProperty('customer_id');
+    expect(updateData).not.toHaveProperty('address_id');
+    expect(updateData).not.toHaveProperty('discount_amount');
+    expect(updateData).not.toHaveProperty('shipping_fee');
+  });
+
+  it('preserves explicit null as a customer and address unlink operation', async () => {
+    const { useCase, repository } = buildDependencies();
+    const dto = await new ValidationPipe({
+      transform: true,
+      whitelist: true,
+    }).transform(
+      {
+        ...baseDto,
+        customer_id: null,
+        address_id: null,
+      },
+      { type: 'body', metatype: UpdateAdminOrderDto },
+    );
+
+    await useCase.execute('ORD000001', dto, actor as never);
+
+    expect(repository.findCustomerForOrder).not.toHaveBeenCalled();
+    expect(repository.findCustomerAddress).not.toHaveBeenCalled();
+    expect(repository.updateEditableOrder).toHaveBeenCalledWith(
+      'order-id',
+      expect.objectContaining({ customer_id: null, address_id: null }),
+      tx,
+    );
   });
 
   it('rejects item changes when the lifecycle only permits limited edits', async () => {

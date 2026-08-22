@@ -59,14 +59,14 @@ export class UpdateAdminOrderUseCase {
 
       const capability = this.assertEditAllowed(order, changedFields);
       this.assertOwnedItemIds(order, dto);
-      await this.validateRelations(order, dto, tx);
+      await this.validateRelations(order, dto, changedFields, tx);
 
       const commercialChange = changedFields.some((field) =>
         ADMIN_ORDER_COMMERCIAL_FIELDS.has(field),
       );
       const itemChange = changedFields.includes('items');
       const calculation = commercialChange
-        ? await this.calculateUpdatedOrder(order, dto, tx)
+        ? await this.calculateUpdatedOrder(order, dto, changedFields, tx)
         : null;
 
       if (calculation && itemChange && capability.impacts.inventory) {
@@ -169,10 +169,11 @@ export class UpdateAdminOrderUseCase {
   private async validateRelations(
     order: LockedOrder,
     dto: UpdateAdminOrderDto,
+    changedFields: AdminOrderEditField[],
     tx: Prisma.TransactionClient,
   ) {
-    const customerChanged = this.hasOwn(dto, 'customer_id');
-    const addressChanged = this.hasOwn(dto, 'address_id');
+    const customerChanged = changedFields.includes('customer_id');
+    const addressChanged = changedFields.includes('address_id');
     if (!customerChanged && !addressChanged) return;
 
     const customerId = customerChanged ? dto.customer_id : order.customer_id;
@@ -212,6 +213,7 @@ export class UpdateAdminOrderUseCase {
   private calculateUpdatedOrder(
     order: LockedOrder,
     dto: UpdateAdminOrderDto,
+    changedFields: AdminOrderEditField[],
     tx: Prisma.TransactionClient,
   ) {
     const items = this.resolveRequestedItems(order, dto);
@@ -232,10 +234,10 @@ export class UpdateAdminOrderUseCase {
           line_note: item.line_note,
           ...(item.order_item_id ? { order_item_id: item.order_item_id } : {}),
         })),
-        discount_amount: this.hasOwn(dto, 'discount_amount')
+        discount_amount: changedFields.includes('discount_amount')
           ? dto.discount_amount!
           : Number(order.discount_amount),
-        shipping_fee: this.hasOwn(dto, 'shipping_fee')
+        shipping_fee: changedFields.includes('shipping_fee')
           ? dto.shipping_fee!
           : Number(order.shipping_fee),
       },
@@ -370,9 +372,5 @@ export class UpdateAdminOrderUseCase {
       return 'ORDER_NOTE' as const;
     }
     return 'CUSTOMER_INFO' as const;
-  }
-
-  private hasOwn<T extends object>(value: T, key: PropertyKey) {
-    return Object.hasOwn(value, key);
   }
 }
