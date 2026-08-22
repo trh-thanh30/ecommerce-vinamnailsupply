@@ -20,6 +20,8 @@ export const FULL_ORDER_EDITABLE_FIELDS = [
 ] as const;
 
 export const LIMITED_ORDER_EDITABLE_FIELDS = [
+  'customer_id',
+  'address_id',
   'receiver_name',
   'email',
   'receiver_phone',

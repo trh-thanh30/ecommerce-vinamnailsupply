@@ -21,8 +21,8 @@ const trimNullable = ({ value }: { value: unknown }) => {
   return value.trim() || null;
 };
 
-const emptyToUndefined = ({ value }: { value: unknown }) =>
-  value === '' || value === null ? undefined : value;
+const emptyStringToUndefined = ({ value }: { value: unknown }) =>
+  value === '' ? undefined : value;
 
 const trimString = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -36,7 +36,7 @@ export class UpdateAdminOrderItemDto {
   product_id: string;
 
   @IsOptional()
-  @Transform(emptyToUndefined)
+  @Transform(emptyStringToUndefined)
   @IsUUID()
   variant_id?: string | null;
 
@@ -75,12 +75,12 @@ export class UpdateAdminOrderDto {
   items?: UpdateAdminOrderItemDto[];
 
   @IsOptional()
-  @Transform(emptyToUndefined)
+  @Transform(emptyStringToUndefined)
   @IsUUID()
   customer_id?: string | null;
 
   @IsOptional()
-  @Transform(emptyToUndefined)
+  @Transform(emptyStringToUndefined)
   @IsUUID()
   address_id?: string | null;
 

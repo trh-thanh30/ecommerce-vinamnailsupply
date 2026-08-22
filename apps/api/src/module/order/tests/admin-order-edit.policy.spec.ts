@@ -49,7 +49,13 @@ describe('getAdminOrderEditCapability', () => {
       const result = getAdminOrderEditCapability({ ...baseOrder, status });
 
       expect(result.can_edit).toBe(true);
-      expect(result.editable_fields).toContain('shipping_address');
+      expect(result.editable_fields).toEqual(
+        expect.arrayContaining([
+          'customer_id',
+          'address_id',
+          'shipping_address',
+        ]),
+      );
       expect(result.editable_fields).not.toContain('items');
     },
   );
@@ -61,6 +67,9 @@ describe('getAdminOrderEditCapability', () => {
     });
 
     expect(result.can_edit).toBe(true);
+    expect(result.editable_fields).toEqual(
+      expect.arrayContaining(['customer_id', 'address_id']),
+    );
     expect(result.editable_fields).not.toContain('items');
     expect(result.warnings[0]).toContain('Refunded orders');
   });
