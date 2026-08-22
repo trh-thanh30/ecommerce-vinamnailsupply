@@ -31,6 +31,7 @@ export class InvoiceEmailDeliveryTrackerService {
     event: string,
   ) {
     try {
+      const revisionId = tracking.revisionId ?? null;
       const metadataPatch = JSON.stringify(patch);
       const updatedRows = await this.prisma.$executeRaw(Prisma.sql`
         UPDATE "order"
@@ -45,6 +46,8 @@ export class InvoiceEmailDeliveryTrackerService {
         WHERE "id" = ${tracking.orderId}::uuid
           AND "metadata"->'invoiceEmail'->>'trackingId' = ${tracking.trackingId}
           AND "metadata"->'invoiceEmail'->>'invoiceNumber' = ${tracking.invoiceNumber}
+          AND COALESCE("metadata"->'invoiceEmail'->>'revisionId', '') = COALESCE(${revisionId}::text, '')
+          AND COALESCE("metadata"->'invoiceCorrection'->>'revisionId', '') = COALESCE(${revisionId}::text, '')
       `);
 
       if (updatedRows === 0) {

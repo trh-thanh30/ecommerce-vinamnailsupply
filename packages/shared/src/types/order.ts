@@ -217,7 +217,7 @@ export interface Order {
 
 export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
 export type OrderCodePrefix = 'ORD' | 'INV';
-export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED';
+export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED' | 'STALE';
 
 export interface InvoiceEmailMetadata {
   status?: InvoiceEmailDeliveryStatus;
@@ -231,10 +231,26 @@ export interface InvoiceEmailMetadata {
     displayName: string;
   };
   recipient: string;
+  revisionId?: string;
+  staleAt?: string;
+  staleReason?: string;
+}
+
+export interface InvoiceCorrectionMetadata {
+  revisionId: string;
+  invoiceNumber: string;
+  requiredAt: string;
+  requiredBy: {
+    userId: string;
+    displayName: string;
+  };
+  reason: string;
+  changedFields: string[];
 }
 
 export interface OrderMetadata {
   invoiceEmail?: InvoiceEmailMetadata;
+  invoiceCorrection?: InvoiceCorrectionMetadata;
   cancellation?: {
     previousStatus: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPING';
     cancelledAt?: string;

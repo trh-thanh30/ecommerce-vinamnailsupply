@@ -1,3 +1,5 @@
+import { isInvoiceCorrectionRequired } from './invoice-correction';
+
 export const INVOICE_STATUS = {
   ISSUED: 'ISSUED',
   NOT_ISSUED: 'NOT_ISSUED',
@@ -31,7 +33,8 @@ export function canCustomerDownloadInvoice(order: {
     'status' in invoiceEmail &&
     invoiceEmail.status === 'SENT' &&
     'invoiceNumber' in invoiceEmail &&
-    invoiceEmail.invoiceNumber === order.invoice_number,
+    invoiceEmail.invoiceNumber === order.invoice_number &&
+    !isInvoiceCorrectionRequired(metadata),
   );
 }
 

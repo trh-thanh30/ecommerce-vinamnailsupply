@@ -139,6 +139,97 @@ describe('UpdateAdminOrderUseCase', () => {
     expect(calculator.calculateEdit).not.toHaveBeenCalled();
   });
 
+  it('marks a sent invoice stale when an invoice field changes after issuance', async () => {
+    const issuedOrder = {
+      ...currentOrder,
+      invoice_number: 'INV000001',
+      invoice_issued_at: new Date('2026-08-20T00:00:00.000Z'),
+      metadata: {
+        source: 'admin',
+        invoiceEmail: {
+          status: 'SENT',
+          trackingId: 'old-tracking-id',
+          lastQueuedAt: '2026-08-20T01:00:00.000Z',
+          lastSentAt: '2026-08-20T01:00:01.000Z',
+          invoiceNumber: 'INV000001',
+          lastQueuedBy: {
+            userId: 'previous-admin',
+            displayName: 'Previous Admin',
+          },
+          recipient: 'jane@example.com',
+        },
+      },
+    };
+    const { useCase, repository } = buildDependencies(issuedOrder);
+
+    await useCase.execute(
+      'ORD000001',
+      { ...baseDto, receiver_name: 'Updated Jane' },
+      actor as never,
+    );
+
+    const updateData = repository.updateEditableOrder.mock.calls[0][1];
+    expect(updateData).not.toHaveProperty('invoice_number');
+    expect(updateData).not.toHaveProperty('invoice_issued_at');
+    expect(updateData.metadata).toEqual(
+      expect.objectContaining({
+        source: 'admin',
+        invoiceEmail: expect.objectContaining({
+          status: 'STALE',
+          invoiceNumber: 'INV000001',
+          staleAt: expect.any(String),
+          staleReason: 'ORDER_EDITED_AFTER_INVOICE_ISSUED',
+        }),
+        invoiceCorrection: expect.objectContaining({
+          revisionId: expect.any(String),
+          invoiceNumber: 'INV000001',
+          reason: baseDto.edit_reason,
+          changedFields: ['receiver_name'],
+        }),
+        editHistory: expect.arrayContaining([
+          expect.objectContaining({ type: 'CUSTOMER_INFO' }),
+          expect.objectContaining({ type: 'INVOICE_CORRECTION' }),
+        ]),
+      }),
+    );
+    expect(updateData.metadata.invoiceEmail).not.toHaveProperty('trackingId');
+  });
+
+  it('does not require an invoice correction for an internal note-only edit', async () => {
+    const issuedOrder = {
+      ...currentOrder,
+      invoice_number: 'INV000001',
+      invoice_issued_at: new Date('2026-08-20T00:00:00.000Z'),
+      metadata: {
+        invoiceEmail: {
+          status: 'SENT',
+          trackingId: 'current-tracking-id',
+          lastQueuedAt: '2026-08-20T01:00:00.000Z',
+          invoiceNumber: 'INV000001',
+          lastQueuedBy: {
+            userId: 'previous-admin',
+            displayName: 'Previous Admin',
+          },
+          recipient: 'jane@example.com',
+        },
+      },
+    };
+    const { useCase, repository } = buildDependencies(issuedOrder);
+
+    await useCase.execute(
+      'ORD000001',
+      { ...baseDto, note: 'Warehouse-only note' },
+      actor as never,
+    );
+
+    const metadata = repository.updateEditableOrder.mock.calls[0][1].metadata;
+    expect(metadata.invoiceEmail).toEqual(issuedOrder.metadata.invoiceEmail);
+    expect(metadata).not.toHaveProperty('invoiceCorrection');
+    expect(metadata.editHistory).toEqual([
+      expect.objectContaining({ type: 'ORDER_NOTE' }),
+    ]);
+  });
+
   it('does not clear omitted fields from a ValidationPipe-transformed PATCH', async () => {
     const { useCase, repository, calculator } = buildDependencies();
     const dto = await new ValidationPipe({

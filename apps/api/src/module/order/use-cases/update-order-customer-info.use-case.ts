@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type User } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { UpdateOrderCustomerInfoDto } from '../dto/update-order-customer-info.dto';
+import { isAdminOrderInvoiceField } from '../helpers/admin-order-edit.changes';
 import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
+import { requireInvoiceCorrection } from '../helpers/invoice-correction';
 import {
   appendOrderEditHistory,
   buildOrderEditChanges,
@@ -63,14 +65,27 @@ export class UpdateOrderCustomerInfoUseCase {
         return;
       }
 
-      data.metadata = appendOrderEditHistory(order.metadata, {
+      const reason =
+        dto.edit_reason?.trim() ||
+        'Customer information updated from Admin Order';
+      let metadata = appendOrderEditHistory(order.metadata, {
         type: this.resolveChangeType(changes),
         actor,
-        reason:
-          dto.edit_reason?.trim() ||
-          'Customer information updated from Admin Order',
+        reason,
         changes,
       });
+      const invoiceRelevantFields = Object.keys(changes).filter(
+        isAdminOrderInvoiceField,
+      );
+      if (order.invoice_number?.trim() && invoiceRelevantFields.length) {
+        metadata = requireInvoiceCorrection(metadata, {
+          invoiceNumber: order.invoice_number,
+          actor,
+          reason,
+          changedFields: invoiceRelevantFields,
+        });
+      }
+      data.metadata = metadata;
 
       await this.orderAdminRepository.updateByCode(orderCode, data, tx);
     });

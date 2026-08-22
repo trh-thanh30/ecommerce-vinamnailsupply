@@ -13,7 +13,7 @@ import type { ActivityTone, OrderActivity } from './types';
 
 const emailSchema = z.string().email();
 const invoiceEmailMetadataSchema = z.object({
-  status: z.enum(['QUEUED', 'SENT', 'FAILED']),
+  status: z.enum(['QUEUED', 'SENT', 'FAILED', 'STALE']),
   trackingId: z.string().trim().min(1).optional(),
   lastQueuedAt: z.string().datetime({ offset: true }),
   lastSentAt: z.string().datetime({ offset: true }).optional(),
@@ -24,10 +24,23 @@ const invoiceEmailMetadataSchema = z.object({
     displayName: z.string().trim().min(1),
   }),
   recipient: emailSchema,
+  revisionId: z.string().trim().min(1).optional(),
+  staleAt: z.string().datetime({ offset: true }).optional(),
+  staleReason: z.string().optional(),
 });
 const cancellationMetadataSchema = z.object({
   previousStatus: z.enum(['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING']),
   cancelledAt: z.string().datetime({ offset: true }).optional(),
+});
+const invoiceCorrectionHistoryEntrySchema = z.object({
+  id: z.string().trim().min(1),
+  type: z.literal('INVOICE_CORRECTION'),
+  actor: z.object({
+    userId: z.string().trim().min(1),
+    displayName: z.string().trim().min(1),
+  }),
+  reason: z.string(),
+  createdAt: z.string().datetime({ offset: true }),
 });
 
 export function resolveInvoiceRecipientEmail(order: Pick<Order, 'email' | 'customer' | 'address'>) {
@@ -249,6 +262,21 @@ export function buildOrderActivities({
     });
   });
 
+  if (Array.isArray(order.metadata?.editHistory)) {
+    order.metadata.editHistory.forEach((candidate) => {
+      const correction = invoiceCorrectionHistoryEntrySchema.safeParse(candidate);
+      if (!correction.success) return;
+      const entry = correction.data;
+      activities.push({
+        key: `invoice-correction-${entry.id}`,
+        title: 'Invoice correction required',
+        description: `${entry.actor.displayName} edited invoice information. Reason: ${entry.reason}`,
+        timestamp: entry.createdAt,
+        tone: 'warning',
+      });
+    });
+  }
+
   const invoiceEmail = getInvoiceEmailMetadata(order);
   if (invoiceEmail) {
     const isQueueActive = shouldPollInvoiceEmail(invoiceEmail);
@@ -272,6 +300,12 @@ export function buildOrderActivities({
         description: `Invoice ${invoiceEmail.invoiceNumber} could not be sent to ${invoiceEmail.recipient}.`,
         timestamp: invoiceEmail.lastFailedAt || invoiceEmail.lastQueuedAt,
         tone: 'danger' as const,
+      },
+      STALE: {
+        title: 'Invoice requires resend',
+        description: `Invoice ${invoiceEmail.invoiceNumber} became outdated after the order was edited.`,
+        timestamp: invoiceEmail.staleAt || invoiceEmail.lastQueuedAt,
+        tone: 'warning' as const,
       },
     }[invoiceEmail.status];
 
