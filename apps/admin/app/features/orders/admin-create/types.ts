@@ -4,6 +4,8 @@ import type {
 } from '@/app/features/orders/api/order.api';
 import type { Order } from '@repo/shared';
 
+export type AdminOrderPriceBook = 'NORMAL' | 'WHOLESALE';
+
 export type DraftItem = AdminOrderProductSuggestion & {
   key: string;
   quantity: number;

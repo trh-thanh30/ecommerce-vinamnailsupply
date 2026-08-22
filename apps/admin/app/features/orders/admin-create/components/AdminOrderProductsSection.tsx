@@ -1,9 +1,12 @@
+import { getPriceBookUnitPrice } from '@/app/features/orders/admin-create/price-book';
+import type { AdminOrderPriceBook } from '@/app/features/orders/admin-create/types';
 import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
 import { money } from '@/app/features/orders/admin-create/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { NumericInput } from '@repo/ui/numeric-input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Plus, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { ErrorText, SearchBox, SuggestionMenu } from './form-controls';
@@ -15,11 +18,13 @@ export function AdminOrderProductsSection({
 }) {
   const {
     items,
+    priceBook,
     productQuery,
     productSuggestions,
     isProductMenuOpen,
     errors,
     setProductQuery,
+    changePriceBook,
     setIsProductMenuOpen,
     addProduct,
     addAnotherLine,
@@ -30,9 +35,34 @@ export function AdminOrderProductsSection({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-base">Products</CardTitle>
-          <span className="text-xs text-muted-foreground">{items.length} item(s)</span>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-center gap-2">
+            <CardTitle className="text-base">Products</CardTitle>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+              {items.length} item(s)
+            </span>
+          </div>
+
+          <div className="w-full sm:w-52">
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Price book
+            </label>
+            <Select
+              value={priceBook}
+              onValueChange={(value) => changePriceBook(value as AdminOrderPriceBook)}
+            >
+              <SelectTrigger className="h-9 w-full" aria-label="Price book">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="WHOLESALE">Wholesale price</SelectItem>
+                <SelectItem value="NORMAL">Normal price</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              Changing this reprices all lines and resets manual price edits
+            </p>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -53,35 +83,48 @@ export function AdminOrderProductsSection({
           {isProductMenuOpen && productQuery.trim().length ? (
             <SuggestionMenu>
               {productSuggestions.data?.length ? (
-                productSuggestions.data.map((product) => (
-                  <button
-                    key={`${product.product_id}-${product.variant_id || 'base'}`}
-                    type="button"
-                    className="grid min-w-[360px] w-full cursor-pointer grid-cols-[44px_minmax(180px,1fr)_76px] items-center gap-3 px-3 py-2 text-left hover:bg-muted sm:min-w-0 sm:grid-cols-[44px_minmax(0,1fr)_96px]"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => addProduct(product)}
-                  >
-                    <Image
-                      className="rounded-sm object-cover"
-                      width={40}
-                      height={40}
-                      src={product?.image_url || '/logo_black.png'}
-                      alt={product.label}
-                    />
-                    <div className="min-w-0">
-                      <span className="block truncate font-medium">{product.label}</span>
-                      <span className="mt-1 block truncate text-xs text-muted-foreground">
-                        {`SKU: ${product.sku}`}
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <span className="block text-sm font-medium">{money(product.unit_price)}</span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
-                        Stock {product.quantity_available}
-                      </span>
-                    </div>
-                  </button>
-                ))
+                productSuggestions.data.map((product) => {
+                  const selectedUnitPrice = getPriceBookUnitPrice(product, priceBook);
+                  const usesNormalFallback =
+                    priceBook === 'WHOLESALE' && !product.wholesale_available;
+
+                  return (
+                    <button
+                      key={`${product.product_id}-${product.variant_id || 'base'}`}
+                      type="button"
+                      className="grid min-w-100 w-full cursor-pointer grid-cols-[44px_minmax(180px,1fr)_124px] items-center gap-3 px-3 py-2 text-left hover:bg-muted sm:min-w-0"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => addProduct(product)}
+                    >
+                      <Image
+                        className="rounded-sm object-cover"
+                        width={40}
+                        height={40}
+                        src={product?.image_url || '/logo_black.png'}
+                        alt={product.label}
+                      />
+                      <div className="min-w-0">
+                        <span className="block truncate font-medium">{product.label}</span>
+                        <span className="mt-1 block truncate text-xs text-muted-foreground">
+                          {`SKU: ${product.sku}`}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-sm font-medium">
+                          {money(selectedUnitPrice)}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          Stock {product.quantity_available}
+                        </span>
+                        {usesNormalFallback ? (
+                          <span className="mt-0.5 block text-[10px] leading-3 text-amber-700">
+                            Wholesale unavailable – using normal price
+                          </span>
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })
               ) : (
                 <div className="px-3 py-8 text-sm text-center text-muted-foreground">
                   {productSuggestions.isLoading || productSuggestions.isFetching

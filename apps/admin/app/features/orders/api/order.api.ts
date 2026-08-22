@@ -178,6 +178,9 @@ export interface AdminOrderProductSuggestion {
   image_url?: string | null;
   attributes?: Record<string, unknown> | null;
   unit_price: number;
+  normal_unit_price: number;
+  wholesale_unit_price: number;
+  wholesale_available: boolean;
   quantity_available: number;
   tax_category_id?: string | null;
   tax_category_code?: string | null;
