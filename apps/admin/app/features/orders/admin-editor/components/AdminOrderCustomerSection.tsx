@@ -1,5 +1,5 @@
-import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
-import { getMissingShippingAddressFields } from '@/app/features/orders/admin-editor/utils';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
+import { getMissingShippingAddressFields } from '@/app/features/orders/admin-editor/utils/utils';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';

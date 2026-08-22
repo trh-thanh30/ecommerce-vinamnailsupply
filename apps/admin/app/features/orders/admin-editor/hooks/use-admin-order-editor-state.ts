@@ -23,9 +23,9 @@ import {
   BLANK_ADMIN_ORDER_FORM,
   BLANK_OFFLINE_CUSTOMER,
   getCurrentDateTimeString,
-} from './constants';
-import { buildQuickCreateCustomerSchema } from './schema';
-import { getPriceBookUnitPrice } from './price-book';
+} from '../model/constants';
+import { buildQuickCreateCustomerSchema } from '../model/schema';
+import { getPriceBookUnitPrice } from '../utils/price-book';
 import type {
   AdminOrderEditorErrors,
   AdminOrderFormState,
@@ -35,7 +35,7 @@ import type {
   OfflineCustomerState,
   ShippingFeeSource,
   ShippingQuoteState,
-} from './types';
+} from '../model/types';
 import {
   buildAdminOrderShippingQuotePayload,
   createDraftItemKey,
@@ -43,8 +43,8 @@ import {
   getMissingShippingAddressFields,
   mapValidationErrors,
   validationSummary,
-} from './utils';
-import { formatCustomerAddress, selectPreferredCustomerAddress } from './address-utils';
+} from '../utils/utils';
+import { formatCustomerAddress, selectPreferredCustomerAddress } from '../utils/address-utils';
 
 function formatOfflineShippingAddress(customer: {
   shipping_address: string;

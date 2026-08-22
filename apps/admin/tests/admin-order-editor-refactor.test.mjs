@@ -24,9 +24,9 @@ test('create order route uses the shared order editor in create mode', async () 
 
 test('order editor state is independent from create and preview mutations', async () => {
   const [state, createAdapter, controller] = await Promise.all([
-    readAppFile('features', 'orders', 'admin-editor', 'use-admin-order-editor-state.ts'),
-    readAppFile('features', 'orders', 'admin-editor', 'use-create-admin-order-editor.ts'),
-    readAppFile('features', 'orders', 'admin-editor', 'controller.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'hooks', 'use-admin-order-editor-state.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'hooks', 'use-create-admin-order-editor.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'model', 'controller.ts'),
   ]);
 
   assert.match(state, /useAdminOrderEditorState/);
@@ -54,7 +54,7 @@ test('shared editor components depend on the neutral controller contract', async
   );
 
   for (const component of components) {
-    assert.match(component, /admin-editor\/controller/);
+    assert.match(component, /admin-editor\/model\/controller/);
     assert.doesNotMatch(component, /use-create-admin-order-editor/);
   }
 });

@@ -12,6 +12,7 @@ test('admin order creation keeps duplicate products as independent lines', async
     'features',
     'orders',
     'admin-editor',
+    'hooks',
     'use-admin-order-editor-state.ts',
   );
 
@@ -25,7 +26,7 @@ test('admin order creation keeps duplicate products as independent lines', async
 
 test('admin order price book defaults to wholesale and reprices all current lines', async () => {
   const [form, products, priceBook] = await Promise.all([
-    readAppFile('features', 'orders', 'admin-editor', 'use-admin-order-editor-state.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'hooks', 'use-admin-order-editor-state.ts'),
     readAppFile(
       'features',
       'orders',
@@ -33,7 +34,7 @@ test('admin order price book defaults to wholesale and reprices all current line
       'components',
       'AdminOrderProductsSection.tsx',
     ),
-    readAppFile('features', 'orders', 'admin-editor', 'price-book.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'utils', 'price-book.ts'),
   ]);
 
   assert.match(form, /initialState\.priceBook \?\? 'WHOLESALE'/);
@@ -55,8 +56,8 @@ test('admin order price book defaults to wholesale and reprices all current line
 
 test('admin order line notes are validated and sent to the API', async () => {
   const [schema, utils, products] = await Promise.all([
-    readAppFile('features', 'orders', 'admin-editor', 'schema.ts'),
-    readAppFile('features', 'orders', 'admin-editor', 'utils.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'model', 'schema.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'utils', 'utils.ts'),
     readAppFile(
       'features',
       'orders',

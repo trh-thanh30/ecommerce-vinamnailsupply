@@ -5,9 +5,9 @@ import { customerApi, type CustomerAddress } from '@/app/features/customers/api/
 import {
   formatCustomerAddress,
   selectPreferredCustomerAddress,
-} from '@/app/features/orders/admin-editor/address-utils';
-import type { AdminOrderFormState } from '@/app/features/orders/admin-editor/types';
-import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
+} from '@/app/features/orders/admin-editor/utils/address-utils';
+import type { AdminOrderFormState } from '@/app/features/orders/admin-editor/model/types';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';

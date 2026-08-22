@@ -3,7 +3,7 @@ import type {
   CreateAdminOrderPayload,
 } from '@/app/features/orders/api/order.api';
 import { ApiError, calculateIncludedVat } from '@repo/shared';
-import type { AdminOrderEditorErrors, AdminOrderFormState, DraftItem } from './types';
+import type { AdminOrderEditorErrors, AdminOrderFormState, DraftItem } from '../model/types';
 
 const REQUIRED_SHIPPING_ADDRESS_FIELDS: Array<{
   key: keyof Pick<

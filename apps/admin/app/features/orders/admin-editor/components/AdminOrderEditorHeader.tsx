@@ -1,4 +1,4 @@
-import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import { Button } from '@repo/ui/button';
 import { ArrowLeft, FileSearch, Loader2 } from 'lucide-react';
 import Link from 'next/link';

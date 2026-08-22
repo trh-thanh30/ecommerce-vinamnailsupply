@@ -1,10 +1,10 @@
-import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import {
   calculateAdminOrderIncludedVat,
   MIXED_PAYMENT_FIELDS,
   money,
   PAYMENT_METHOD_OPTIONS,
-} from '@/app/features/orders/admin-editor/utils';
+} from '@/app/features/orders/admin-editor/utils/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Label } from '@repo/ui/label';

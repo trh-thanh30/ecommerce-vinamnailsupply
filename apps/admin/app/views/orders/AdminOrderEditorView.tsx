@@ -5,7 +5,7 @@ import { AdminOrderEditorHeader } from '@/app/features/orders/admin-editor/compo
 import { AdminOrderDetailsSection } from '@/app/features/orders/admin-editor/components/AdminOrderDetailsSection';
 import { AdminOrderProductsSection } from '@/app/features/orders/admin-editor/components/AdminOrderProductsSection';
 import { AdminOrderShippingAddressSection } from '@/app/features/orders/admin-editor/components/AdminOrderShippingAddressSection';
-import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import { Button } from '@repo/ui/button';
 import { Loader2 } from 'lucide-react';
 

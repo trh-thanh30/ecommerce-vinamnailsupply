@@ -6,14 +6,14 @@ import {
 } from '@/app/features/orders/hooks/useOrders';
 import { useToast } from '@repo/shared';
 import { useRouter } from 'next/navigation';
-import { createAdminOrderSchema } from './schema';
+import { createAdminOrderSchema } from '../model/schema';
 import { useAdminOrderEditorState } from './use-admin-order-editor-state';
 import {
   buildCreateAdminOrderPayload,
   errorMessage,
   mapValidationErrors,
   validationSummary,
-} from './utils';
+} from '../utils/utils';
 
 function renderProFormaLoadingState(previewWindow: Window) {
   previewWindow.opener = null;

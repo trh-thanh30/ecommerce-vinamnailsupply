@@ -2,9 +2,9 @@
 
 import { customerApi } from '@/app/features/customers/api/customer.api';
 import { useUpdateCustomerInfo } from '@/app/features/customers/hooks/use-customers';
-import { editCustomerContactSchema } from '@/app/features/orders/admin-editor/schema';
-import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
-import { mapValidationErrors } from '@/app/features/orders/admin-editor/utils';
+import { editCustomerContactSchema } from '@/app/features/orders/admin-editor/model/schema';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
+import { mapValidationErrors } from '@/app/features/orders/admin-editor/utils/utils';
 import type { AdminOrderCustomerSuggestion } from '@/app/features/orders/api/order.api';
 import { orderApi } from '@/app/features/orders/api/order.api';
 import { useToast } from '@repo/shared';

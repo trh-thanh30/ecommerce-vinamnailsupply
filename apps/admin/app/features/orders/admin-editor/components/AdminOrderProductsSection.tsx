@@ -1,7 +1,7 @@
-import { getPriceBookUnitPrice } from '@/app/features/orders/admin-editor/price-book';
-import type { AdminOrderPriceBook } from '@/app/features/orders/admin-editor/types';
-import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
-import { money } from '@/app/features/orders/admin-editor/utils';
+import { getPriceBookUnitPrice } from '@/app/features/orders/admin-editor/utils/price-book';
+import type { AdminOrderPriceBook } from '@/app/features/orders/admin-editor/model/types';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
+import { money } from '@/app/features/orders/admin-editor/utils/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';

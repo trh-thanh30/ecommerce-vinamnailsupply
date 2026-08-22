@@ -1,7 +1,7 @@
 import type {
   OfflineCustomerErrors,
   OfflineCustomerState,
-} from '@/app/features/orders/admin-editor/types';
+} from '@/app/features/orders/admin-editor/model/types';
 import { Button } from '@repo/ui/button';
 import { Plus } from 'lucide-react';
 import { CustomerInfoDialogForm } from './CustomerInfoDialogForm';

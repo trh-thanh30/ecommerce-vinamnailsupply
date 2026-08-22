@@ -1,4 +1,4 @@
-import type { AdminOrderEditorState } from './use-admin-order-editor-state';
+import type { AdminOrderEditorState } from '../hooks/use-admin-order-editor-state';
 
 export type AdminOrderEditorField =
   | 'items'
