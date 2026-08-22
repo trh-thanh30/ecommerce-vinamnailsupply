@@ -60,7 +60,7 @@ export function AdminOrderProductsSection({
               </SelectContent>
             </Select>
             <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-              Applies to newly added lines
+              Changing this reprices all lines and resets manual price edits
             </p>
           </div>
         </div>

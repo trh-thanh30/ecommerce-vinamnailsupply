@@ -23,7 +23,7 @@ test('admin order creation keeps duplicate products as independent lines', async
   assert.doesNotMatch(form, /const existingIndex = current\.findIndex/);
 });
 
-test('admin order price book defaults to wholesale and only prices newly added lines', async () => {
+test('admin order price book defaults to wholesale and reprices all current lines', async () => {
   const [form, products, priceBook] = await Promise.all([
     readAppFile('features', 'orders', 'admin-create', 'use-admin-order-create-form.ts'),
     readAppFile(
@@ -46,7 +46,8 @@ test('admin order price book defaults to wholesale and only prices newly added l
   assert.match(products, /onValueChange=\{\(value\) =>[\s\S]*changePriceBook/);
   assert.match(products, /Normal price/);
   assert.match(products, /Wholesale price/);
-  assert.match(products, /Applies to newly added lines/);
+  assert.match(products, /Changing this reprices all lines and resets manual price edits/);
+  assert.doesNotMatch(products, /Applies to newly added lines/);
   assert.match(products, /Wholesale unavailable – using normal price/);
   assert.match(priceBook, /product\.wholesale_unit_price/);
   assert.match(priceBook, /product\.normal_unit_price/);
