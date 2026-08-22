@@ -1,54 +1,103 @@
 import { Injectable } from '@nestjs/common';
-import {
-  order_refund_summary_status,
-  order_status,
-  Prisma,
-} from '@prisma/client';
+import { Prisma, type User } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { UpdateOrderCustomerInfoDto } from '../dto/update-order-customer-info.dto';
+import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
+import {
+  appendOrderEditHistory,
+  buildOrderEditChanges,
+} from '../helpers/order-edit-metadata';
 import { OrderAdminRepository } from '../repository/order-admin.repository';
 
 @Injectable()
 export class UpdateOrderCustomerInfoUseCase {
   constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
 
-  async execute(orderCode: string, dto: UpdateOrderCustomerInfoDto) {
-    const order = await this.orderAdminRepository.findByCode(orderCode);
-
-    if (!order) {
-      throw new NotFoundError('Order not found');
-    }
-
-    if (
-      order.status === order_status.CANCELLED ||
-      order.status === order_status.DELIVERED
-    ) {
-      throw new BadRequestError(
-        'Completed or cancelled orders cannot be edited',
+  async execute(
+    orderCode: string,
+    dto: UpdateOrderCustomerInfoDto,
+    actor: User,
+  ) {
+    await this.orderAdminRepository.transaction(async (tx) => {
+      const order = await this.orderAdminRepository.findByCodeForUpdate(
+        orderCode,
+        tx,
       );
-    }
 
-    if (order.refund_status === order_refund_summary_status.REFUNDED) {
-      throw new BadRequestError('Fully refunded orders cannot be edited');
-    }
+      if (!order) {
+        throw new NotFoundError('Order not found');
+      }
 
-    const data: Prisma.OrderUpdateInput = {};
-    this.assignIfProvided(data, dto, 'receiver_name');
-    this.assignIfProvided(data, dto, 'email');
-    this.assignIfProvided(data, dto, 'receiver_phone');
-    this.assignIfProvided(data, dto, 'shipping_address');
-    this.assignIfProvided(data, dto, 'zip_code');
-    this.assignIfProvided(data, dto, 'note');
+      const capability = getAdminOrderEditCapability({
+        ...order,
+        payments: [],
+      });
+      if (!capability.can_edit) {
+        throw new BadRequestError(
+          capability.blocked_reason || 'This order cannot be edited',
+          'ORDER_EDIT_BLOCKED',
+        );
+      }
 
-    await this.orderAdminRepository.updateByCode(orderCode, data);
+      const data: Prisma.OrderUpdateInput = {};
+      this.assignIfProvided(data, dto, 'receiver_name');
+      this.assignIfProvided(data, dto, 'email');
+      this.assignIfProvided(data, dto, 'receiver_phone');
+      this.assignIfProvided(data, dto, 'shipping_address');
+      this.assignIfProvided(data, dto, 'zip_code');
+      this.assignIfProvided(data, dto, 'note');
+
+      const changes = buildOrderEditChanges(
+        {
+          receiver_name: order.receiver_name,
+          email: order.email,
+          receiver_phone: order.receiver_phone,
+          shipping_address: order.shipping_address,
+          zip_code: order.zip_code,
+          note: order.note,
+        },
+        data as Record<string, unknown>,
+      );
+
+      if (Object.keys(changes).length === 0) {
+        return;
+      }
+
+      data.metadata = appendOrderEditHistory(order.metadata, {
+        type: this.resolveChangeType(changes),
+        actor,
+        reason:
+          dto.edit_reason?.trim() ||
+          'Customer information updated from Admin Order',
+        changes,
+      });
+
+      await this.orderAdminRepository.updateByCode(orderCode, data, tx);
+    });
 
     return this.orderAdminRepository.findDetailsByCode(orderCode);
+  }
+
+  private resolveChangeType(changes: Record<string, unknown>) {
+    const fields = Object.keys(changes);
+    if (fields.every((field) => field === 'note')) {
+      return 'ORDER_NOTE' as const;
+    }
+    if (
+      fields.some(
+        (field) => field === 'shipping_address' || field === 'zip_code',
+      )
+    ) {
+      return 'SHIPPING_ADDRESS' as const;
+    }
+
+    return 'CUSTOMER_INFO' as const;
   }
 
   private assignIfProvided(
     data: Prisma.OrderUpdateInput,
     dto: UpdateOrderCustomerInfoDto,
-    key: keyof UpdateOrderCustomerInfoDto,
+    key: Exclude<keyof UpdateOrderCustomerInfoDto, 'edit_reason'>,
   ) {
     if (!Object.prototype.hasOwnProperty.call(dto, key)) return;
 

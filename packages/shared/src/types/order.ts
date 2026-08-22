@@ -240,7 +240,60 @@ export interface OrderMetadata {
     cancelledAt?: string;
     restoredAt?: string;
   };
+  editHistory?: OrderEditHistoryEntry[];
   [key: string]: unknown;
+}
+
+export type OrderEditChangeType =
+  | 'ORDER_ITEMS'
+  | 'CUSTOMER_INFO'
+  | 'SHIPPING_ADDRESS'
+  | 'PRICING'
+  | 'ORDER_NOTE'
+  | 'INVENTORY_RECONCILIATION'
+  | 'PAYMENT_RECONCILIATION'
+  | 'INVOICE_CORRECTION';
+
+export type OrderEditScalarValue = string | number | boolean | null;
+
+export interface OrderEditFieldChange {
+  before: OrderEditScalarValue;
+  after: OrderEditScalarValue;
+}
+
+export interface OrderEditHistoryEntry {
+  id: string;
+  type: OrderEditChangeType;
+  actor: {
+    userId: string;
+    displayName: string;
+  };
+  reason: string;
+  changes: Record<string, OrderEditFieldChange>;
+  createdAt: string;
+}
+
+export interface AdminOrderEditImpact {
+  inventory: boolean;
+  payment: boolean;
+  invoice: boolean;
+}
+
+export interface AdminOrderEditCapability {
+  can_edit: boolean;
+  blocked_reason: string | null;
+  editable_fields: string[];
+  impacts: AdminOrderEditImpact;
+  warnings: string[];
+}
+
+export interface AdminOrderEditDetail {
+  order: Order;
+  capability: AdminOrderEditCapability;
+}
+
+export interface AdminOrderEditPreview extends AdminOrderEditCapability {
+  changed_fields: string[];
 }
 
 export interface InvoiceNumberChange {
