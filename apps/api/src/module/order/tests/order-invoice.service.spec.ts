@@ -78,4 +78,31 @@ describe('OrderInvoiceService', () => {
       service.generateInvoicePdf(unissuedOrder.order_code, token!),
     ).rejects.toBeInstanceOf(ConflictError);
   });
+
+  it('blocks an old signed link after the issued invoice becomes stale', async () => {
+    const staleOrder = {
+      ...unissuedOrder,
+      invoice_number: 'INV000001',
+      metadata: {
+        invoiceEmail: {
+          status: 'STALE',
+          invoiceNumber: 'INV000001',
+          revisionId: 'revision-1',
+        },
+        invoiceCorrection: { revisionId: 'revision-2' },
+      },
+    };
+    const service = buildService({
+      findInvoiceByCode: jest.fn().mockResolvedValue(staleOrder),
+    });
+    const downloadUrl = service.buildDownloadUrl(
+      staleOrder.id,
+      staleOrder.order_code,
+    );
+    const token = new URL(downloadUrl).searchParams.get('token');
+
+    await expect(
+      service.generateInvoicePdf(staleOrder.order_code, token!),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
 });

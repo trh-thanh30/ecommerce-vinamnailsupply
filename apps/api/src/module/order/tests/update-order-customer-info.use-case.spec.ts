@@ -114,6 +114,104 @@ describe('UpdateOrderCustomerInfoUseCase', () => {
     );
   });
 
+  it('requires a resend when customer invoice data changes after issuance', async () => {
+    const repository = buildRepository({
+      findByCodeForUpdate: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-001',
+        status: order_status.PROCESSING,
+        refund_status: order_refund_summary_status.NONE,
+        invoice_number: 'INV000001',
+        metadata: {
+          invoiceEmail: {
+            status: 'SENT',
+            trackingId: 'old-tracking-id',
+            lastQueuedAt: '2026-08-20T01:00:00.000Z',
+            invoiceNumber: 'INV000001',
+            lastQueuedBy: {
+              userId: 'previous-admin',
+              displayName: 'Previous Admin',
+            },
+            recipient: 'old@example.com',
+          },
+        },
+        receiver_name: 'Old name',
+        email: 'old@example.com',
+        receiver_phone: '07000000000',
+        shipping_address: 'Old address',
+        zip_code: 'OLD 1AA',
+        note: null,
+      }),
+    });
+    const useCase = buildUseCase(repository);
+
+    await useCase.execute(
+      'ORD-001',
+      {
+        edit_reason: 'Correct invoice recipient',
+        receiver_name: 'Jane Doe',
+      },
+      actor,
+    );
+
+    const updateData = repository.updateByCode.mock.calls[0][1];
+    expect(updateData.metadata).toEqual(
+      expect.objectContaining({
+        invoiceEmail: expect.objectContaining({
+          status: 'STALE',
+          staleReason: 'ORDER_EDITED_AFTER_INVOICE_ISSUED',
+        }),
+        invoiceCorrection: expect.objectContaining({
+          invoiceNumber: 'INV000001',
+          reason: 'Correct invoice recipient',
+          changedFields: ['receiver_name'],
+        }),
+        editHistory: expect.arrayContaining([
+          expect.objectContaining({ type: 'CUSTOMER_INFO' }),
+          expect.objectContaining({ type: 'INVOICE_CORRECTION' }),
+        ]),
+      }),
+    );
+    expect(updateData.metadata.invoiceEmail).not.toHaveProperty('trackingId');
+  });
+
+  it('does not invalidate an issued invoice for an internal note-only edit', async () => {
+    const invoiceEmail = {
+      status: 'SENT',
+      trackingId: 'current-tracking-id',
+      lastQueuedAt: '2026-08-20T01:00:00.000Z',
+      invoiceNumber: 'INV000001',
+      lastQueuedBy: {
+        userId: 'previous-admin',
+        displayName: 'Previous Admin',
+      },
+      recipient: 'old@example.com',
+    };
+    const repository = buildRepository({
+      findByCodeForUpdate: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-001',
+        status: order_status.PROCESSING,
+        refund_status: order_refund_summary_status.NONE,
+        invoice_number: 'INV000001',
+        metadata: { invoiceEmail },
+        receiver_name: 'Old name',
+        email: 'old@example.com',
+        receiver_phone: '07000000000',
+        shipping_address: 'Old address',
+        zip_code: 'OLD 1AA',
+        note: null,
+      }),
+    });
+    const useCase = buildUseCase(repository);
+
+    await useCase.execute('ORD-001', { note: 'Internal note' }, actor);
+
+    const metadata = repository.updateByCode.mock.calls[0][1].metadata;
+    expect(metadata.invoiceEmail).toEqual(invoiceEmail);
+    expect(metadata).not.toHaveProperty('invoiceCorrection');
+  });
+
   it('allows phone to be cleared while updating billing address and note', async () => {
     const repository = buildRepository();
     const useCase = buildUseCase(repository);

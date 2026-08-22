@@ -54,6 +54,12 @@ export class OrderInvoiceService {
       throw new NotFoundError('Invoice');
     }
 
+    if (order.invoice_number && !canCustomerDownloadInvoice(order)) {
+      throw new ForbiddenError(
+        'Invoice is available after it has been sent by Admin',
+      );
+    }
+
     return this.createInvoicePdf(order);
   }
 

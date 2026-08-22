@@ -216,6 +216,25 @@ describe('SendOrderInvoiceEmailUseCase', () => {
     expect(firstKey).not.toBe(secondKey);
   });
 
+  it('queues the current correction revision when resending an edited invoice', async () => {
+    const { useCase, orderRepository } = buildDependencies(
+      buildOrder({
+        metadata: {
+          source: 'checkout',
+          invoiceCorrection: { revisionId: 'revision-2' },
+        },
+      }),
+    );
+
+    await useCase.execute('ORD000123', actor);
+
+    expect(orderRepository.claimInvoiceEmailAttempt).toHaveBeenCalledWith(
+      'order-id',
+      'INV000123',
+      expect.objectContaining({ revisionId: 'revision-2' }),
+    );
+  });
+
   it('does not enqueue a duplicate while the current invoice attempt is active', async () => {
     const { useCase, emailService, orderRepository } = buildDependencies();
     orderRepository.claimInvoiceEmailAttempt.mockResolvedValueOnce(undefined);
