@@ -226,7 +226,17 @@ export class OrderAdminRepository {
     const order = await this.findByCodeForUpdate(orderCode, client);
     if (!order) return null;
 
+    await this.lockPaymentsForOrder(order.id, client);
     return this.findDetailsById(order.id, client);
+  }
+
+  lockPaymentsForOrder(orderId: string, client: Prisma.TransactionClient) {
+    return client.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT "id"
+      FROM "payment"
+      WHERE "order_id" = ${orderId}::uuid
+      FOR UPDATE
+    `);
   }
 
   async findHardDeleteContextByCode(

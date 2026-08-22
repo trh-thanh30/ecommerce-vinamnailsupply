@@ -20,6 +20,10 @@ import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
 import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { AdminOrderCalculationService } from '../services/admin-order-calculation.service';
 import { AdminOrderInventoryReconciliationService } from '../services/admin-order-inventory-reconciliation.service';
+import {
+  AdminOrderPaymentReconciliationService,
+  type AdminOrderPaymentReconciliationResult,
+} from '../services/admin-order-payment-reconciliation.service';
 
 type LockedOrder = NonNullable<
   Awaited<ReturnType<OrderAdminRepository['findDetailsByCodeForUpdate']>>
@@ -40,6 +44,7 @@ export class UpdateAdminOrderUseCase {
     private readonly orderAdminRepository: OrderAdminRepository,
     private readonly calculationService: AdminOrderCalculationService,
     private readonly inventoryReconciliationService: AdminOrderInventoryReconciliationService,
+    private readonly paymentReconciliationService: AdminOrderPaymentReconciliationService,
   ) {}
 
   async execute(orderCode: string, dto: UpdateAdminOrderDto, actor: User) {
@@ -69,14 +74,28 @@ export class UpdateAdminOrderUseCase {
         ? await this.calculateUpdatedOrder(order, dto, changedFields, tx)
         : null;
 
-      if (calculation && itemChange && capability.impacts.inventory) {
-        await this.inventoryReconciliationService.reconcile(
-          order,
-          calculation.items,
-          actor,
-          tx,
-        );
-      }
+      const inventoryReconciliation =
+        calculation && itemChange && capability.impacts.inventory
+          ? await this.inventoryReconciliationService.reconcile(
+              order,
+              calculation.items,
+              actor,
+              tx,
+            )
+          : null;
+
+      const totalChanged =
+        calculation &&
+        this.toPence(calculation.totalAmount) !==
+          this.toPence(order.total_amount);
+      const paymentReconciliation =
+        calculation && totalChanged && capability.impacts.payment
+          ? await this.paymentReconciliationService.reconcile(
+              order,
+              calculation.totalAmount,
+              tx,
+            )
+          : null;
 
       if (calculation) {
         await this.orderAdminRepository.replaceOrderItems(
@@ -88,12 +107,36 @@ export class UpdateAdminOrderUseCase {
       }
 
       const data = this.buildUpdateData(order, dto, changedFields, calculation);
-      data.metadata = appendOrderEditHistory(order.metadata, {
+      let metadata = appendOrderEditHistory(order.metadata, {
         type: this.resolveChangeType(changedFields),
         actor,
         reason: dto.edit_reason,
         changes: this.buildAuditChanges(order, dto, changedFields, calculation),
       });
+      if (inventoryReconciliation?.adjustedLineCount) {
+        metadata = appendOrderEditHistory(metadata, {
+          type: 'INVENTORY_RECONCILIATION',
+          actor,
+          reason: dto.edit_reason,
+          changes: buildOrderEditChanges(
+            { inventory_delta_units: 0, adjusted_stock_lines: 0 },
+            {
+              inventory_delta_units:
+                inventoryReconciliation.inventoryDeltaUnits,
+              adjusted_stock_lines: inventoryReconciliation.adjustedLineCount,
+            },
+          ),
+        });
+      }
+      if (paymentReconciliation) {
+        metadata = appendOrderEditHistory(metadata, {
+          type: 'PAYMENT_RECONCILIATION',
+          actor,
+          reason: dto.edit_reason,
+          changes: this.buildPaymentAuditChanges(paymentReconciliation),
+        });
+      }
+      data.metadata = metadata;
 
       await this.orderAdminRepository.updateEditableOrder(order.id, data, tx);
       return order.id;
@@ -372,5 +415,30 @@ export class UpdateAdminOrderUseCase {
       return 'ORDER_NOTE' as const;
     }
     return 'CUSTOMER_INFO' as const;
+  }
+
+  private buildPaymentAuditChanges(
+    result: AdminOrderPaymentReconciliationResult,
+  ) {
+    return buildOrderEditChanges(
+      {
+        order_total: result.previousOrderTotal,
+        allocated_amount: result.previousAllocatedAmount,
+        outstanding_balance: result.balanceBefore,
+        pending_payment_synced: false,
+        payment_link_invalidated: false,
+      },
+      {
+        order_total: result.nextOrderTotal,
+        allocated_amount: result.nextAllocatedAmount,
+        outstanding_balance: result.balanceAfter,
+        pending_payment_synced: result.pendingPaymentUpdated,
+        payment_link_invalidated: result.paymentLinkInvalidated,
+      },
+    );
+  }
+
+  private toPence(value: unknown) {
+    return Math.round(Number(value || 0) * 100);
   }
 }

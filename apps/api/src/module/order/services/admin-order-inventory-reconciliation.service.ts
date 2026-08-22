@@ -46,6 +46,8 @@ export class AdminOrderInventoryReconciliationService {
       })),
     );
     const keys = new Set([...previousGroups.keys(), ...nextGroups.keys()]);
+    let adjustedLineCount = 0;
+    let inventoryDeltaUnits = 0;
 
     for (const key of keys) {
       const previous = previousGroups.get(key);
@@ -53,17 +55,23 @@ export class AdminOrderInventoryReconciliationService {
       const delta = (next?.quantity ?? 0) - (previous?.quantity ?? 0);
       if (delta === 0) continue;
 
-      await this.reconcileTrackedInventory(
+      const adjusted = await this.reconcileTrackedInventory(
         order,
         next ?? previous!,
         delta,
         actor,
         tx,
       );
+      if (adjusted) {
+        adjustedLineCount += 1;
+        inventoryDeltaUnits += delta;
+      }
     }
 
     await this.reconcileProductSoldCounts(order.items, nextItems, tx);
     await this.reconcileRemovedComboSoldCounts(order.items, tx);
+
+    return { adjustedLineCount, inventoryDeltaUnits };
   }
 
   private async reconcileTrackedInventory(
@@ -73,13 +81,13 @@ export class AdminOrderInventoryReconciliationService {
     actor: Pick<User, 'id'>,
     tx: Prisma.TransactionClient,
   ) {
-    if (!item.productId) return;
+    if (!item.productId) return false;
 
     const inventory = await this.orderAdminRepository.findInventoryForOrderItem(
       { product_id: item.productId, variant_id: item.variantId },
       tx,
     );
-    if (!inventory?.is_tracking) return;
+    if (!inventory?.is_tracking) return false;
 
     if (delta > 0) {
       const updated =
@@ -113,7 +121,7 @@ export class AdminOrderInventoryReconciliationService {
         },
         tx,
       );
-      return;
+      return true;
     }
 
     const returnedQuantity = Math.abs(delta);
@@ -136,6 +144,7 @@ export class AdminOrderInventoryReconciliationService {
       },
       tx,
     );
+    return true;
   }
 
   private adjustStockSnapshot(

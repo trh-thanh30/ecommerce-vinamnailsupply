@@ -106,4 +106,25 @@ describe('Order item read ordering', () => {
       }),
     );
   });
+
+  it('locks payment rows before loading editable order details', async () => {
+    const prisma = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'order-id' }])
+        .mockResolvedValueOnce([{ id: 'payment-id' }]),
+      order: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValueOnce({ id: 'order-id' })
+          .mockResolvedValueOnce({ id: 'order-id', payments: [] }),
+      },
+    };
+    const repository = new OrderAdminRepository(prisma as never);
+
+    await repository.findDetailsByCodeForUpdate('ORD000001', prisma as never);
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.order.findUnique).toHaveBeenCalledTimes(2);
+  });
 });

@@ -74,7 +74,7 @@ describe('AdminOrderInventoryReconciliationService', () => {
       repository as never,
     );
 
-    await service.reconcile(
+    const result = await service.reconcile(
       order,
       [calculatedItem(5)],
       actor as never,
@@ -94,6 +94,7 @@ describe('AdminOrderInventoryReconciliationService', () => {
       3,
       tx,
     );
+    expect(result).toEqual({ adjustedLineCount: 1, inventoryDeltaUnits: 3 });
   });
 
   it('returns the negative quantity delta to stock', async () => {
@@ -102,7 +103,7 @@ describe('AdminOrderInventoryReconciliationService', () => {
       repository as never,
     );
 
-    await service.reconcile(
+    const result = await service.reconcile(
       order,
       [calculatedItem(1)],
       actor as never,
@@ -124,6 +125,7 @@ describe('AdminOrderInventoryReconciliationService', () => {
       -1,
       tx,
     );
+    expect(result).toEqual({ adjustedLineCount: 1, inventoryDeltaUnits: -1 });
   });
 
   it('throws when the atomic stock deduction cannot satisfy the delta', async () => {

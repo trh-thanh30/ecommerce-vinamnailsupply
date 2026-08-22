@@ -72,13 +72,23 @@ function buildDependencies(order = currentOrder) {
   const inventoryReconciliation = {
     reconcile: jest.fn(),
   };
+  const paymentReconciliation = {
+    reconcile: jest.fn(),
+  };
   const useCase = new UpdateAdminOrderUseCase(
     repository as never,
     calculator as never,
     inventoryReconciliation as never,
+    paymentReconciliation as never,
   );
 
-  return { useCase, repository, calculator, inventoryReconciliation };
+  return {
+    useCase,
+    repository,
+    calculator,
+    inventoryReconciliation,
+    paymentReconciliation,
+  };
 }
 
 describe('UpdateAdminOrderUseCase', () => {
@@ -217,8 +227,13 @@ describe('UpdateAdminOrderUseCase', () => {
       invoice_number: 'ORD000001',
       payments: [{ status: payment_status.PAID }],
     };
-    const { useCase, repository, calculator, inventoryReconciliation } =
-      buildDependencies(paidOrder);
+    const {
+      useCase,
+      repository,
+      calculator,
+      inventoryReconciliation,
+      paymentReconciliation,
+    } = buildDependencies(paidOrder);
     const requestedItems = [
       {
         order_item_id: 'item-id',
@@ -258,6 +273,21 @@ describe('UpdateAdminOrderUseCase', () => {
       ],
     };
     calculator.calculateEdit.mockResolvedValue(calculation);
+    inventoryReconciliation.reconcile.mockResolvedValue({
+      adjustedLineCount: 1,
+      inventoryDeltaUnits: 1,
+    });
+    paymentReconciliation.reconcile.mockResolvedValue({
+      previousOrderTotal: 10,
+      nextOrderTotal: 19,
+      paidAmount: 10,
+      previousAllocatedAmount: 10,
+      nextAllocatedAmount: 10,
+      balanceBefore: 0,
+      balanceAfter: 9,
+      pendingPaymentUpdated: false,
+      paymentLinkInvalidated: false,
+    });
 
     await useCase.execute(
       'ORD000001',
@@ -284,6 +314,11 @@ describe('UpdateAdminOrderUseCase', () => {
       actor,
       tx,
     );
+    expect(paymentReconciliation.reconcile).toHaveBeenCalledWith(
+      paidOrder,
+      19,
+      tx,
+    );
     expect(repository.replaceOrderItems).toHaveBeenCalledWith(
       'order-id',
       requestedItems,
@@ -292,9 +327,74 @@ describe('UpdateAdminOrderUseCase', () => {
     );
     expect(repository.updateEditableOrder).toHaveBeenCalledWith(
       'order-id',
-      expect.objectContaining({ total_amount: expect.anything() }),
+      expect.objectContaining({
+        total_amount: expect.anything(),
+        metadata: expect.objectContaining({
+          editHistory: expect.arrayContaining([
+            expect.objectContaining({ type: 'INVENTORY_RECONCILIATION' }),
+            expect.objectContaining({ type: 'PAYMENT_RECONCILIATION' }),
+          ]),
+        }),
+      }),
       tx,
     );
+  });
+
+  it('does not reconcile payment when a commercial edit keeps the same total', async () => {
+    const paidOrder = {
+      ...currentOrder,
+      payments: [{ status: payment_status.PAID }],
+    };
+    const { useCase, calculator, paymentReconciliation } =
+      buildDependencies(paidOrder);
+    calculator.calculateEdit.mockResolvedValue({
+      subtotal: 10,
+      discountAmount: 0,
+      shippingFee: 0,
+      vatEnabled: false,
+      vatRate: 0,
+      vatAmount: 2,
+      totalAmount: 10,
+      items: [
+        {
+          productId: currentOrder.items[0].product_id,
+          variantId: null,
+          name: 'Gel polish',
+          sku: null,
+          attributes: {},
+          imageUrl: null,
+          unitPrice: 10,
+          quantity: 1,
+          totalPrice: 10,
+          lineNote: 'Updated note',
+          taxCategoryId: null,
+          taxCategoryCode: null,
+          taxCategoryName: null,
+          taxRate: 0,
+          taxAmount: 0,
+          taxLabel: 'VAT',
+        },
+      ],
+    });
+
+    await useCase.execute(
+      'ORD000001',
+      {
+        ...baseDto,
+        items: [
+          {
+            order_item_id: 'item-id',
+            product_id: currentOrder.items[0].product_id,
+            quantity: 1,
+            unit_price: 10,
+            line_note: 'Updated note',
+          },
+        ],
+      },
+      actor as never,
+    );
+
+    expect(paymentReconciliation.reconcile).not.toHaveBeenCalled();
   });
 
   it('does not reconcile stock before the order reaches a stock-processing status', async () => {
