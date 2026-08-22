@@ -1,6 +1,6 @@
-import { getPriceBookUnitPrice } from '@/app/features/orders/admin-editor/utils/price-book';
-import type { AdminOrderPriceBook } from '@/app/features/orders/admin-editor/model/types';
 import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
+import type { AdminOrderPriceBook } from '@/app/features/orders/admin-editor/model/types';
+import { getPriceBookUnitPrice } from '@/app/features/orders/admin-editor/utils/price-book';
 import { money } from '@/app/features/orders/admin-editor/utils/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -43,7 +43,7 @@ export function AdminOrderProductsSection({
             </span>
           </div>
 
-          <div className="w-full sm:w-52">
+          <div className="w-full sm:w-80">
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Price book
             </label>
