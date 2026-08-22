@@ -206,7 +206,7 @@ function appendOrderEditActivities(
     activities.push({
       key: `order-edit-${entry.id}`,
       title: ORDER_EDIT_ACTIVITY_LABELS[entry.type],
-      description: `${entry.actor.displayName} updated ${changedFields.join(', ') || 'order data'}. Reason: ${entry.reason}`,
+      description: `${entry.actor.displayName} updated ${changedFields.join(', ') || 'order data'}.${entry.reason.trim() ? ` Reason: ${entry.reason}` : ''}`,
       timestamp: entry.createdAt,
       tone:
         entry.type === 'ORDER_ITEMS'

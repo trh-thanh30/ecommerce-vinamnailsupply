@@ -124,7 +124,7 @@ export function buildUpdateAdminOrderPayload({
 }): UpdateAdminOrderPayload {
   const payload: UpdateAdminOrderPayload = {
     expected_updated_at: new Date(order.updated_at).toISOString(),
-    edit_reason: editReason.trim(),
+    ...(editReason.trim() ? { edit_reason: editReason.trim() } : {}),
   };
 
   if (canEditField('items')) {

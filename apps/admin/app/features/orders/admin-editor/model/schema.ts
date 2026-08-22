@@ -7,8 +7,9 @@ const optionalText = (max: number, message: string) =>
 export const adminOrderEditReasonSchema = z
   .string()
   .trim()
-  .min(3, 'Please explain why this order is being changed')
-  .max(500, 'Edit reason must be 500 characters or fewer');
+  .max(500, 'Edit reason must be 500 characters or fewer')
+  .optional()
+  .or(z.literal(''));
 
 export const adminOrderEditSchema = z.object({
   edit_reason: adminOrderEditReasonSchema,

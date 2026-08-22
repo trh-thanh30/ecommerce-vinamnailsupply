@@ -9,7 +9,6 @@ import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Skeleton } from '@repo/ui/skeleton';
 import { ArrowLeft, RefreshCcw } from 'lucide-react';
 import Link from 'next/link';
-import { AdminOrderEditConfirmContent } from './AdminOrderEditConfirmContent';
 import { AdminOrderEditNotice } from './AdminOrderEditNotice';
 import { AdminOrderEditReasonCard } from './AdminOrderEditReasonCard';
 import { useEditAdminOrderEditor } from '../hooks/use-edit-admin-order-editor';
@@ -87,13 +86,10 @@ function LoadedEditAdminOrderEditor({ detail }: { detail: AdminOrderEditDetail }
         <ConfirmDialog
           open={editor.isConfirmationOpen}
           onOpenChange={editor.setIsConfirmationOpen}
-          contentClassName="max-w-xl md:max-w-2xl"
-          title="Apply order changes?"
-          description={
-            <AdminOrderEditConfirmContent preview={editor.preview} reason={editor.editReason} />
-          }
-          confirmText={editor.isConfirming ? 'Saving changes…' : 'Apply changes'}
-          cancelText="Keep editing"
+          title="Update order?"
+          description="Are you sure you want to update this order?"
+          confirmText={editor.isConfirming ? 'Updating order…' : 'Update order'}
+          cancelText="Cancel"
           isConfirming={editor.isConfirming}
           onConfirm={editor.confirmUpdate}
         />

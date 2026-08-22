@@ -173,7 +173,7 @@ export interface UpdateAdminOrderItemPayload {
 
 export interface UpdateAdminOrderPayload {
   expected_updated_at: string;
-  edit_reason: string;
+  edit_reason?: string;
   items?: UpdateAdminOrderItemPayload[];
   customer_id?: string | null;
   address_id?: string | null;

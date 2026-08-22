@@ -63,6 +63,7 @@ export class UpdateAdminOrderUseCase {
 
       const changedFields = getAdminOrderChangedFields(order, dto);
       if (changedFields.length === 0) return order.id;
+      const editReason = dto.edit_reason?.trim() || '';
 
       const capability = this.assertEditAllowed(order, changedFields);
       this.assertOwnedItemIds(order, dto);
@@ -113,7 +114,7 @@ export class UpdateAdminOrderUseCase {
       let metadata = appendOrderEditHistory(order.metadata, {
         type: this.resolveChangeType(changedFields),
         actor,
-        reason: dto.edit_reason,
+        reason: editReason,
         changes: this.buildAuditChanges(order, dto, changedFields, calculation),
         now: auditAt,
       });
@@ -121,7 +122,7 @@ export class UpdateAdminOrderUseCase {
         metadata = appendOrderEditHistory(metadata, {
           type: 'INVENTORY_RECONCILIATION',
           actor,
-          reason: dto.edit_reason,
+          reason: editReason,
           now: auditAt,
           changes: buildOrderEditChanges(
             { inventory_delta_units: 0, adjusted_stock_lines: 0 },
@@ -137,7 +138,7 @@ export class UpdateAdminOrderUseCase {
         metadata = appendOrderEditHistory(metadata, {
           type: 'PAYMENT_RECONCILIATION',
           actor,
-          reason: dto.edit_reason,
+          reason: editReason,
           changes: this.buildPaymentAuditChanges(paymentReconciliation),
           now: auditAt,
         });
@@ -149,7 +150,7 @@ export class UpdateAdminOrderUseCase {
         metadata = requireInvoiceCorrection(metadata, {
           invoiceNumber: order.invoice_number,
           actor,
-          reason: dto.edit_reason,
+          reason: editReason,
           changedFields: invoiceRelevantFields,
           requiredAt: auditAt,
         });

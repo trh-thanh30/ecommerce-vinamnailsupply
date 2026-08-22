@@ -30,6 +30,21 @@ async function transformRequest(payload: Record<string, unknown>) {
 }
 
 describe('UpdateAdminOrderDto transforms', () => {
+  it('accepts an omitted or blank audit reason', async () => {
+    const omitted = await transformRequest({
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      note: 'Updated note',
+    });
+    const blank = await transformRequest({
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      edit_reason: '   ',
+      note: 'Updated note',
+    });
+
+    expect(omitted.edit_reason).toBeUndefined();
+    expect(blank.edit_reason).toBeUndefined();
+  });
+
   it('preserves explicit null relation values for unlink operations', () => {
     const dto = plainToInstance(UpdateAdminOrderDto, {
       expected_updated_at: '2026-08-22T10:00:00.000Z',

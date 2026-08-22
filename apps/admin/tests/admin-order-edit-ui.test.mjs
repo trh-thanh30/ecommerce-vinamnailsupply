@@ -17,7 +17,11 @@ test('admin order edit route loads the edit adapter', async () => {
   assert.match(route, /orderCode=\{order_code\}/);
   assert.match(editor, /useAdminOrderForEdit/);
   assert.match(editor, /AdminOrderEditReasonCard/);
-  assert.match(editor, /AdminOrderEditConfirmContent/);
+  assert.match(editor, /Are you sure you want to update this order\?/);
+  assert.match(
+    editor,
+    /confirmText=\{editor\.isConfirming \? 'Updating order…' : 'Update order'\}/,
+  );
 });
 
 test('edit controller previews impacts before transaction-safe update', async () => {
@@ -35,13 +39,14 @@ test('edit controller previews impacts before transaction-safe update', async ()
   assert.match(hook, /setIsConfirmationOpen\(true\)/);
   assert.match(hook, /updateMutation\.mutateAsync\(buildPayload\(\)\)/);
   assert.match(hook, /capability\.blocked_reason/);
+  assert.match(hook, /submitLabel: 'Update order'/);
 });
 
-test('edit payload preserves order item ids and audit reason', async () => {
+test('edit payload preserves order item ids and omits a blank optional audit reason', async () => {
   const mapper = await readAppFile('features', 'orders', 'admin-editor', 'utils', 'edit-order.ts');
 
   assert.match(mapper, /expected_updated_at: new Date\(order\.updated_at\)\.toISOString\(\)/);
-  assert.match(mapper, /edit_reason: editReason\.trim\(\)/);
+  assert.match(mapper, /editReason\.trim\(\) \? \{ edit_reason: editReason\.trim\(\) \} : \{\}/);
   assert.match(mapper, /item\.order_item_id \? \{ order_item_id: item\.order_item_id \}/);
   assert.match(mapper, /createAdminOrderEditFieldGuard/);
 });

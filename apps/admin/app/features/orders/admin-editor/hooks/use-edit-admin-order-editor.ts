@@ -117,7 +117,7 @@ export function useEditAdminOrderEditor(detail: AdminOrderEditDetail) {
     mode: 'edit',
     title: `Edit ${order.order_code}`,
     description: 'Update the order safely with inventory, payment, and invoice reconciliation.',
-    submitLabel: 'Review changes',
+    submitLabel: 'Update order',
     backHref: `/orders/${encodeURIComponent(order.order_code)}`,
     isSubmitting: updateMutation.isPending,
     isPreviewingProForma: previewMutation.isPending,
