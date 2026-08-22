@@ -304,6 +304,17 @@ export const orderApi = {
     return data.data;
   },
 
+  updateAdminOrder: async (
+    order_code: string,
+    payload: UpdateAdminOrderPayload,
+  ): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${encodeURIComponent(order_code)}`,
+      payload,
+    );
+    return data.data;
+  },
+
   hardDelete: async (order_code: string): Promise<void> => {
     await http.delete(`/order/admin/${encodeURIComponent(order_code)}`);
   },

@@ -26,6 +26,7 @@ import { HardDeleteAdminOrderUseCase } from '../use-cases/hard-delete-admin-orde
 import { GetAdminOrderEditUseCase } from '../use-cases/get-admin-order-edit.use-case';
 import { PreviewAdminOrderEditUseCase } from '../use-cases/preview-admin-order-edit.use-case';
 import { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
+import { UpdateAdminOrderUseCase } from '../use-cases/update-admin-order.use-case';
 
 @Injectable()
 export class OrderAdminService {
@@ -48,6 +49,7 @@ export class OrderAdminService {
     private readonly hardDeleteAdminOrderUseCase: HardDeleteAdminOrderUseCase,
     private readonly getAdminOrderEditUseCase: GetAdminOrderEditUseCase,
     private readonly previewAdminOrderEditUseCase: PreviewAdminOrderEditUseCase,
+    private readonly updateAdminOrderUseCase: UpdateAdminOrderUseCase,
   ) {}
 
   findAll(query: {
@@ -112,6 +114,10 @@ export class OrderAdminService {
 
   previewEdit(orderCode: string, dto: UpdateAdminOrderDto) {
     return this.previewAdminOrderEditUseCase.execute(orderCode, dto);
+  }
+
+  update(orderCode: string, dto: UpdateAdminOrderDto, actor: User) {
+    return this.updateAdminOrderUseCase.execute(orderCode, dto, actor);
   }
 
   updateStatus(id: string, status: order_status) {

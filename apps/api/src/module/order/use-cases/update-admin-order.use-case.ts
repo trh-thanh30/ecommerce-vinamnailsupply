@@ -1,0 +1,376 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, type User } from '@prisma/client';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from 'app/common/response';
+import { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
+import {
+  ADMIN_ORDER_COMMERCIAL_FIELDS,
+  getAdminOrderChangedFields,
+  type AdminOrderEditField,
+} from '../helpers/admin-order-edit.changes';
+import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
+import {
+  appendOrderEditHistory,
+  buildOrderEditChanges,
+} from '../helpers/order-edit-metadata';
+import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
+import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { AdminOrderCalculationService } from '../services/admin-order-calculation.service';
+import { AdminOrderInventoryReconciliationService } from '../services/admin-order-inventory-reconciliation.service';
+
+type LockedOrder = NonNullable<
+  Awaited<ReturnType<OrderAdminRepository['findDetailsByCodeForUpdate']>>
+>;
+
+type ResolvedOrderEditItem = {
+  order_item_id?: string;
+  product_id: string | null;
+  variant_id?: string | null;
+  quantity: number;
+  unit_price: number;
+  line_note?: string | null;
+};
+
+@Injectable()
+export class UpdateAdminOrderUseCase {
+  constructor(
+    private readonly orderAdminRepository: OrderAdminRepository,
+    private readonly calculationService: AdminOrderCalculationService,
+    private readonly inventoryReconciliationService: AdminOrderInventoryReconciliationService,
+  ) {}
+
+  async execute(orderCode: string, dto: UpdateAdminOrderDto, actor: User) {
+    const orderId = await this.orderAdminRepository.transaction(async (tx) => {
+      const order = await this.orderAdminRepository.findDetailsByCodeForUpdate(
+        orderCode,
+        tx,
+      );
+      if (!order) {
+        throw new NotFoundError('Order not found');
+      }
+
+      this.assertFreshVersion(order, dto.expected_updated_at);
+
+      const changedFields = getAdminOrderChangedFields(order, dto);
+      if (changedFields.length === 0) return order.id;
+
+      const capability = this.assertEditAllowed(order, changedFields);
+      this.assertOwnedItemIds(order, dto);
+      await this.validateRelations(order, dto, changedFields, tx);
+
+      const commercialChange = changedFields.some((field) =>
+        ADMIN_ORDER_COMMERCIAL_FIELDS.has(field),
+      );
+      const itemChange = changedFields.includes('items');
+      const calculation = commercialChange
+        ? await this.calculateUpdatedOrder(order, dto, changedFields, tx)
+        : null;
+
+      if (calculation && itemChange && capability.impacts.inventory) {
+        await this.inventoryReconciliationService.reconcile(
+          order,
+          calculation.items,
+          actor,
+          tx,
+        );
+      }
+
+      if (calculation) {
+        await this.orderAdminRepository.replaceOrderItems(
+          order.id,
+          this.resolveRequestedItems(order, dto),
+          calculation.items,
+          tx,
+        );
+      }
+
+      const data = this.buildUpdateData(order, dto, changedFields, calculation);
+      data.metadata = appendOrderEditHistory(order.metadata, {
+        type: this.resolveChangeType(changedFields),
+        actor,
+        reason: dto.edit_reason,
+        changes: this.buildAuditChanges(order, dto, changedFields, calculation),
+      });
+
+      await this.orderAdminRepository.updateEditableOrder(order.id, data, tx);
+      return order.id;
+    });
+
+    const updatedOrder =
+      await this.orderAdminRepository.findDetailsById(orderId);
+    if (!updatedOrder) {
+      throw new NotFoundError('Order not found');
+    }
+
+    return withInvoiceStatus(updatedOrder);
+  }
+
+  private assertFreshVersion(order: LockedOrder, expectedUpdatedAt: string) {
+    const expected = new Date(expectedUpdatedAt).getTime();
+    if (order.updated_at.getTime() !== expected) {
+      throw new ConflictError(
+        'This order was updated by another user. Refresh and try again.',
+        'ORDER_EDIT_CONFLICT',
+        { current_updated_at: order.updated_at.toISOString() },
+      );
+    }
+  }
+
+  private assertEditAllowed(
+    order: LockedOrder,
+    changedFields: AdminOrderEditField[],
+  ) {
+    const capability = getAdminOrderEditCapability(order);
+    if (!capability.can_edit) {
+      throw new BadRequestError(
+        capability.blocked_reason || 'This order cannot be edited',
+        'ORDER_EDIT_BLOCKED',
+      );
+    }
+
+    const disallowed = changedFields.filter(
+      (field) => !capability.editable_fields.includes(field),
+    );
+    if (disallowed.length) {
+      throw new BadRequestError(
+        `These fields cannot be edited for the current order: ${disallowed.join(', ')}`,
+        'ORDER_EDIT_FIELDS_BLOCKED',
+        { fields: disallowed },
+      );
+    }
+
+    return capability;
+  }
+
+  private assertOwnedItemIds(order: LockedOrder, dto: UpdateAdminOrderDto) {
+    if (!dto.items) return;
+
+    const currentIds = new Set(order.items.map((item) => item.id));
+    const requestedIds = dto.items.flatMap((item) =>
+      item.order_item_id ? [item.order_item_id] : [],
+    );
+    const duplicateIds = requestedIds.filter(
+      (id, index) => requestedIds.indexOf(id) !== index,
+    );
+    const invalidIds = requestedIds.filter((id) => !currentIds.has(id));
+
+    if (duplicateIds.length || invalidIds.length) {
+      throw new BadRequestError(
+        'One or more order item IDs are invalid for this order.',
+        'ORDER_EDIT_INVALID_ITEM',
+        { item_ids: [...new Set([...duplicateIds, ...invalidIds])] },
+      );
+    }
+  }
+
+  private async validateRelations(
+    order: LockedOrder,
+    dto: UpdateAdminOrderDto,
+    changedFields: AdminOrderEditField[],
+    tx: Prisma.TransactionClient,
+  ) {
+    const customerChanged = changedFields.includes('customer_id');
+    const addressChanged = changedFields.includes('address_id');
+    if (!customerChanged && !addressChanged) return;
+
+    const customerId = customerChanged ? dto.customer_id : order.customer_id;
+    const addressId = addressChanged ? dto.address_id : order.address_id;
+
+    if (customerChanged && customerId) {
+      const customer = await this.orderAdminRepository.findCustomerForOrder(
+        customerId,
+        tx,
+      );
+      if (!customer) throw new NotFoundError('Customer not found');
+    }
+
+    if (customerChanged && !addressChanged && order.address_id) {
+      throw new BadRequestError(
+        'address_id must be provided when changing the customer.',
+        'ORDER_EDIT_ADDRESS_REQUIRED',
+      );
+    }
+
+    if (addressId) {
+      if (!customerId) {
+        throw new BadRequestError(
+          'An address cannot be linked without a customer.',
+          'ORDER_EDIT_CUSTOMER_REQUIRED',
+        );
+      }
+      const address = await this.orderAdminRepository.findCustomerAddress(
+        customerId,
+        addressId,
+        tx,
+      );
+      if (!address) throw new NotFoundError('Address not found');
+    }
+  }
+
+  private calculateUpdatedOrder(
+    order: LockedOrder,
+    dto: UpdateAdminOrderDto,
+    changedFields: AdminOrderEditField[],
+    tx: Prisma.TransactionClient,
+  ) {
+    const items = this.resolveRequestedItems(order, dto);
+    if (items.some((item) => !item.product_id)) {
+      throw new BadRequestError(
+        'Combo order lines cannot be commercially edited yet.',
+        'ORDER_EDIT_UNSUPPORTED_ITEM',
+      );
+    }
+
+    return this.calculationService.calculateEdit(
+      {
+        items: items.map((item) => ({
+          product_id: item.product_id!,
+          variant_id: item.variant_id,
+          quantity: item.quantity,
+          unit_price: Number(item.unit_price),
+          line_note: item.line_note,
+          ...(item.order_item_id ? { order_item_id: item.order_item_id } : {}),
+        })),
+        discount_amount: changedFields.includes('discount_amount')
+          ? dto.discount_amount!
+          : Number(order.discount_amount),
+        shipping_fee: changedFields.includes('shipping_fee')
+          ? dto.shipping_fee!
+          : Number(order.shipping_fee),
+      },
+      tx,
+    );
+  }
+
+  private resolveRequestedItems(
+    order: LockedOrder,
+    dto: UpdateAdminOrderDto,
+  ): ResolvedOrderEditItem[] {
+    return (
+      dto.items ??
+      order.items.map((item) => ({
+        order_item_id: item.id,
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        quantity: item.quantity,
+        unit_price: Number(item.unit_price),
+        line_note: item.line_note,
+      }))
+    );
+  }
+
+  private buildUpdateData(
+    order: LockedOrder,
+    dto: UpdateAdminOrderDto,
+    changedFields: AdminOrderEditField[],
+    calculation: Awaited<
+      ReturnType<AdminOrderCalculationService['calculateEdit']>
+    > | null,
+  ): Prisma.OrderUncheckedUpdateInput {
+    const data: Prisma.OrderUncheckedUpdateInput = {};
+    const scalarFields = [
+      'customer_id',
+      'address_id',
+      'receiver_name',
+      'email',
+      'receiver_phone',
+      'shipping_address',
+      'zip_code',
+      'note',
+    ] as const;
+
+    scalarFields.forEach((field) => {
+      if (changedFields.includes(field)) data[field] = dto[field] ?? null;
+    });
+
+    if (calculation) {
+      data.subtotal = new Prisma.Decimal(calculation.subtotal);
+      data.discount_amount = new Prisma.Decimal(calculation.discountAmount);
+      data.shipping_fee = new Prisma.Decimal(calculation.shippingFee);
+      data.vat_enabled = calculation.vatEnabled;
+      data.vat_rate = new Prisma.Decimal(calculation.vatRate);
+      data.vat_amount = new Prisma.Decimal(calculation.vatAmount);
+      data.total_amount = new Prisma.Decimal(calculation.totalAmount);
+    }
+
+    return data;
+  }
+
+  private buildAuditChanges(
+    order: LockedOrder,
+    dto: UpdateAdminOrderDto,
+    changedFields: AdminOrderEditField[],
+    calculation: Awaited<
+      ReturnType<AdminOrderCalculationService['calculateEdit']>
+    > | null,
+  ) {
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+
+    changedFields.forEach((field) => {
+      if (field === 'items') {
+        before.items = JSON.stringify(this.auditItemSnapshot(order.items));
+        after.items = JSON.stringify(
+          this.auditItemSnapshot(this.resolveRequestedItems(order, dto)),
+        );
+        return;
+      }
+      before[field] =
+        field === 'discount_amount' || field === 'shipping_fee'
+          ? Number(order[field])
+          : order[field];
+      after[field] = dto[field];
+    });
+
+    if (calculation) {
+      before.total_amount = Number(order.total_amount);
+      after.total_amount = calculation.totalAmount;
+      before.vat_amount = Number(order.vat_amount);
+      after.vat_amount = calculation.vatAmount;
+    }
+
+    return buildOrderEditChanges(before, after);
+  }
+
+  private auditItemSnapshot(
+    items: Array<{
+      product_id: string | null;
+      variant_id?: string | null;
+      quantity: number;
+      unit_price: unknown;
+      line_note?: string | null;
+    }>,
+  ) {
+    return items.map((item) => ({
+      product_id: item.product_id,
+      variant_id: item.variant_id ?? null,
+      quantity: item.quantity,
+      unit_price: Number(item.unit_price),
+      line_note: item.line_note ?? null,
+    }));
+  }
+
+  private resolveChangeType(changedFields: AdminOrderEditField[]) {
+    if (changedFields.includes('items')) return 'ORDER_ITEMS' as const;
+    if (
+      changedFields.includes('discount_amount') ||
+      changedFields.includes('shipping_fee')
+    ) {
+      return 'PRICING' as const;
+    }
+    if (
+      changedFields.includes('shipping_address') ||
+      changedFields.includes('zip_code') ||
+      changedFields.includes('address_id')
+    ) {
+      return 'SHIPPING_ADDRESS' as const;
+    }
+    if (changedFields.every((field) => field === 'note')) {
+      return 'ORDER_NOTE' as const;
+    }
+    return 'CUSTOMER_INFO' as const;
+  }
+}

@@ -68,4 +68,31 @@ describe('OrderAdminController', () => {
       actor,
     );
   });
+
+  it('passes the authenticated actor to the transaction-safe order update', async () => {
+    const updated = { order_code: 'ORD000002' };
+    const orderAdminService = {
+      update: jest.fn().mockResolvedValue(updated),
+    };
+    const controller = new OrderAdminController(
+      orderAdminService as never,
+      {} as never,
+      {} as never,
+    );
+    const actor = { id: 'admin-id' } as never;
+    const payload = {
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      edit_reason: 'Customer requested a change',
+      note: 'Updated note',
+    };
+
+    await expect(controller.update('ORD000002', payload, actor)).resolves.toBe(
+      updated,
+    );
+    expect(orderAdminService.update).toHaveBeenCalledWith(
+      'ORD000002',
+      payload,
+      actor,
+    );
+  });
 });

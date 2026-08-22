@@ -9,12 +9,13 @@ const apiFile = path.resolve(
   '../app/features/orders/api/order.api.ts',
 );
 
-test('Admin Order SDK exposes edit detail and preview contracts without an update mutation', async () => {
+test('Admin Order SDK exposes edit detail, preview, and update contracts', async () => {
   const source = await readFile(apiFile, 'utf8');
 
   assert.match(source, /export interface UpdateAdminOrderPayload/);
   assert.match(source, /getAdminOrderForEdit/);
   assert.match(source, /previewAdminOrderEdit/);
   assert.match(source, /\/edit-preview/);
-  assert.doesNotMatch(source, /updateAdminOrder:\s*async/);
+  assert.match(source, /updateAdminOrder:\s*async/);
+  assert.match(source, /http\.patch<\{ data: Order \}>/);
 });
