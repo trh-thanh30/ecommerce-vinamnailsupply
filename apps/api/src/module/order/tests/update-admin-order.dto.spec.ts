@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import {
   UpdateAdminOrderDto,
   UpdateAdminOrderItemDto,
@@ -39,5 +40,17 @@ describe('UpdateAdminOrderDto transforms', () => {
     expect(dto.customer_id).toBeUndefined();
     expect(dto.address_id).toBeUndefined();
     expect(item.variant_id).toBeUndefined();
+  });
+
+  it('rejects an explicitly empty item list', () => {
+    const dto = plainToInstance(UpdateAdminOrderDto, {
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      edit_reason: 'Remove all items',
+      items: [],
+    });
+
+    expect(validateSync(dto).some((error) => error.property === 'items')).toBe(
+      true,
+    );
   });
 });

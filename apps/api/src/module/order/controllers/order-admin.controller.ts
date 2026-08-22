@@ -181,6 +181,16 @@ export class OrderAdminController {
     return this.orderAdminService.findOneByCode(orderCode);
   }
 
+  @Patch(':order_code')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  update(
+    @Param('order_code') orderCode: string,
+    @Body() dto: UpdateAdminOrderDto,
+    @User() user: UserEntity,
+  ) {
+    return this.orderAdminService.update(orderCode, dto, user);
+  }
+
   @Get(':order_code/invoice.pdf')
   @Roles([user_role.ADMIN, user_role.STAFF])
   async downloadInvoice(

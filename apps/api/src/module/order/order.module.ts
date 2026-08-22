@@ -41,6 +41,8 @@ import { SendOrderInvoiceEmailUseCase } from './use-cases/send-order-invoice-ema
 import { HardDeleteAdminOrderUseCase } from './use-cases/hard-delete-admin-order.use-case';
 import { GetAdminOrderEditUseCase } from './use-cases/get-admin-order-edit.use-case';
 import { PreviewAdminOrderEditUseCase } from './use-cases/preview-admin-order-edit.use-case';
+import { UpdateAdminOrderUseCase } from './use-cases/update-admin-order.use-case';
+import { AdminOrderInventoryReconciliationService } from './services/admin-order-inventory-reconciliation.service';
 import Stripe from 'stripe';
 
 @Module({
@@ -87,6 +89,8 @@ import Stripe from 'stripe';
     HardDeleteAdminOrderUseCase,
     GetAdminOrderEditUseCase,
     PreviewAdminOrderEditUseCase,
+    UpdateAdminOrderUseCase,
+    AdminOrderInventoryReconciliationService,
     {
       provide: Stripe,
       useFactory: (config: ConfigType<typeof stripeConfig>) => {
