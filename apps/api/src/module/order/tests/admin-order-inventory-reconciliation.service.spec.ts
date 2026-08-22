@@ -53,6 +53,7 @@ function buildRepository() {
       variant_id: null,
     }),
     findInventoryById: jest.fn(),
+    findProcessedInventoryQuantityForOrder: jest.fn().mockResolvedValue(2),
     incrementInventoryQuantity: jest.fn().mockResolvedValue({
       id: 'inventory-id',
       quantity: 10,
@@ -148,5 +149,94 @@ describe('AdminOrderInventoryReconciliationService', () => {
     });
     expect(repository.adjustProductQuantity).not.toHaveBeenCalled();
     expect(repository.createInventoryLog).not.toHaveBeenCalled();
+  });
+
+  it('does not return stock for an existing line that was never exported', async () => {
+    const repository = buildRepository();
+    repository.findProcessedInventoryQuantityForOrder.mockResolvedValue(0);
+    const service = new AdminOrderInventoryReconciliationService(
+      repository as never,
+    );
+
+    const result = await service.reconcile(
+      order,
+      [],
+      actor as never,
+      tx as never,
+    );
+
+    expect(repository.incrementInventoryQuantity).not.toHaveBeenCalled();
+    expect(repository.adjustProductQuantity).not.toHaveBeenCalled();
+    expect(repository.createInventoryLog).not.toHaveBeenCalled();
+    expect(result).toEqual({ adjustedLineCount: 0, inventoryDeltaUnits: 0 });
+  });
+
+  it('reconciles each tracked line against its actual exported quantity', async () => {
+    const repository = buildRepository();
+    repository.findProcessedInventoryQuantityForOrder.mockResolvedValue(1);
+    const service = new AdminOrderInventoryReconciliationService(
+      repository as never,
+    );
+
+    await service.reconcile(
+      order,
+      [calculatedItem(3)],
+      actor as never,
+      tx as never,
+    );
+
+    expect(
+      repository.decrementInventoryQuantityIfAvailable,
+    ).toHaveBeenCalledWith('inventory-id', 2, tx);
+  });
+
+  it('returns only the lines actually exported for a partially processed order', async () => {
+    const repository = buildRepository();
+    repository.findInventoryForOrderItem.mockImplementation(
+      ({ product_id }: { product_id: string }) =>
+        Promise.resolve({
+          id: product_id === 'product-a' ? 'inventory-a' : 'inventory-b',
+          is_tracking: true,
+          product_id,
+          variant_id: null,
+        }),
+    );
+    repository.findProcessedInventoryQuantityForOrder.mockImplementation(
+      (inventoryId: string) =>
+        Promise.resolve(inventoryId === 'inventory-a' ? 2 : 0),
+    );
+    repository.incrementInventoryQuantity.mockImplementation(
+      (inventoryId: string, quantity: number) =>
+        Promise.resolve({
+          id: inventoryId,
+          quantity: 10 + quantity,
+          product_id: inventoryId === 'inventory-a' ? 'product-a' : 'product-b',
+          variant_id: null,
+        }),
+    );
+    const service = new AdminOrderInventoryReconciliationService(
+      repository as never,
+    );
+
+    const result = await service.reconcile(
+      {
+        ...order,
+        items: [
+          { ...order.items[0], product_id: 'product-a' },
+          { ...order.items[0], product_id: 'product-b' },
+        ],
+      },
+      [],
+      actor as never,
+      tx as never,
+    );
+
+    expect(repository.incrementInventoryQuantity).toHaveBeenCalledTimes(1);
+    expect(repository.incrementInventoryQuantity).toHaveBeenCalledWith(
+      'inventory-a',
+      2,
+      tx,
+    );
+    expect(result).toEqual({ adjustedLineCount: 1, inventoryDeltaUnits: -2 });
   });
 });

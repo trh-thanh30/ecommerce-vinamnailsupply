@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, order_source, product_status } from '@prisma/client';
+import {
+  inventory_action,
+  Prisma,
+  order_source,
+  product_status,
+} from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
@@ -578,6 +583,23 @@ export class OrderAdminRepository {
     return client.inventory.findUnique({
       where: { id: inventoryId },
     });
+  }
+
+  async findProcessedInventoryQuantityForOrder(
+    inventoryId: string,
+    orderId: string,
+    client: DbClient = this.prisma,
+  ) {
+    const result = await client.inventoryLog.aggregate({
+      where: {
+        inventory_id: inventoryId,
+        ref_id: orderId,
+        action: { in: [inventory_action.EXPORT, inventory_action.RETURN] },
+      },
+      _sum: { quantity: true },
+    });
+
+    return Math.max(0, -(result._sum.quantity ?? 0));
   }
 
   decrementProductQuantity(

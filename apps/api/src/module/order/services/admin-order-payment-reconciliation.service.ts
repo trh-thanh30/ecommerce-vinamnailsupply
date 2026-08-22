@@ -9,6 +9,7 @@ type PaymentForReconciliation = {
   amount: unknown;
   group_ref: string | null;
   checkout_session_id: string | null;
+  gateway_data: unknown;
 };
 
 type OrderForPaymentReconciliation = {
@@ -61,7 +62,7 @@ export class AdminOrderPaymentReconciliationService {
         );
       }
 
-      const pendingPayment = pendingPayments[0]!;
+      const pendingPayment = pendingPayments[0];
       paymentLinkInvalidated = Boolean(pendingPayment.checkout_session_id);
       await this.orderAdminRepository.updatePayment(
         pendingPayment.id,
@@ -69,9 +70,13 @@ export class AdminOrderPaymentReconciliationService {
           amount: new Prisma.Decimal(normalizedNextTotal),
           ...(paymentLinkInvalidated
             ? {
+                checkout_session_id: null,
                 payment_link_url: null,
                 payment_link_expires_at: null,
                 payment_link_generated_at: null,
+                client_secret: null,
+                gateway_ref: null,
+                gateway_data: this.buildInvalidatedGatewayData(pendingPayment),
               }
             : {}),
         },
@@ -122,5 +127,20 @@ export class AdminOrderPaymentReconciliationService {
   private toMoney(value: unknown) {
     const amount = Number(value || 0);
     return Math.round(amount * 100) / 100;
+  }
+
+  private buildInvalidatedGatewayData(payment: PaymentForReconciliation) {
+    const current =
+      payment.gateway_data &&
+      typeof payment.gateway_data === 'object' &&
+      !Array.isArray(payment.gateway_data)
+        ? payment.gateway_data
+        : {};
+
+    return {
+      ...current,
+      invalidated_checkout_session_id: payment.checkout_session_id,
+      invalidated_reason: 'ORDER_EDIT_TOTAL_CHANGED',
+    } satisfies Prisma.InputJsonObject;
   }
 }

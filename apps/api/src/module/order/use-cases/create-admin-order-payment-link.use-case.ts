@@ -78,7 +78,9 @@ export class CreateAdminOrderPaymentLinkUseCase {
     const expiresAtUnix =
       Math.floor(now.getTime() / 1000) + CHECKOUT_SESSION_TTL_SECONDS;
 
-    await this.expirePreviousCheckoutSession(latestPayment.checkout_session_id);
+    await this.expirePreviousCheckoutSession(
+      this.resolvePreviousCheckoutSessionId(latestPayment),
+    );
 
     const session = await this.stripe.checkout.sessions.create({
       mode: 'payment',
@@ -216,6 +218,27 @@ export class CreateAdminOrderPaymentLinkUseCase {
 
       throw error;
     }
+  }
+
+  private resolvePreviousCheckoutSessionId(payment: PaymentLinkPayment) {
+    if (payment.checkout_session_id) return payment.checkout_session_id;
+
+    const gatewayData = payment.gateway_data;
+    if (
+      gatewayData &&
+      typeof gatewayData === 'object' &&
+      !Array.isArray(gatewayData)
+    ) {
+      const invalidatedSessionId = Reflect.get(
+        gatewayData,
+        'invalidated_checkout_session_id',
+      );
+      return typeof invalidatedSessionId === 'string'
+        ? invalidatedSessionId
+        : null;
+    }
+
+    return null;
   }
 
   private async retrieveCheckoutSession(checkoutSessionId: string) {

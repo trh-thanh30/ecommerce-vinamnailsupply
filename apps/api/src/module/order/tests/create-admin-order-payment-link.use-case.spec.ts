@@ -107,6 +107,33 @@ describe('CreateAdminOrderPaymentLinkUseCase', () => {
     );
   });
 
+  it('expires a session invalidated by an order edit before generating its replacement', async () => {
+    const { useCase, stripe } = makeUseCase(
+      makeOrder({
+        payments: [
+          {
+            id: 'payment-1',
+            status: payment_status.PENDING,
+            payment_method: payment_method.STRIPE,
+            checkout_session_id: null,
+            payment_link_url: null,
+            payment_link_generated_at: null,
+            gateway_data: {
+              invalidated_checkout_session_id: 'cs_old',
+              invalidated_reason: 'ORDER_EDIT_TOTAL_CHANGED',
+            },
+          },
+        ],
+      }),
+    );
+
+    await useCase.execute('ORD-001');
+
+    expect(stripe.checkout.sessions.retrieve).toHaveBeenCalledWith('cs_old');
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_old');
+    expect(stripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
+  });
+
   it('continues generating a new link when the previous session is already expired', async () => {
     const { useCase, stripe } = makeUseCase();
     stripe.checkout.sessions.expire.mockRejectedValueOnce(

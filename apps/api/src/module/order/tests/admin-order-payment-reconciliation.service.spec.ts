@@ -11,6 +11,7 @@ function payment(
     amount: number;
     group_ref: string | null;
     checkout_session_id: string | null;
+    gateway_data: Record<string, unknown> | null;
   }> = {},
 ) {
   return {
@@ -19,6 +20,7 @@ function payment(
     amount: 20,
     group_ref: null,
     checkout_session_id: null,
+    gateway_data: null,
     ...overrides,
   };
 }
@@ -74,9 +76,14 @@ describe('AdminOrderPaymentReconciliationService', () => {
     expect(repository.updatePayment).toHaveBeenCalledWith(
       'payment-id',
       expect.objectContaining({
+        checkout_session_id: null,
         payment_link_url: null,
         payment_link_expires_at: null,
         payment_link_generated_at: null,
+        gateway_data: expect.objectContaining({
+          invalidated_checkout_session_id: 'cs_old',
+          invalidated_reason: 'ORDER_EDIT_TOTAL_CHANGED',
+        }),
       }),
       tx,
     );

@@ -1,4 +1,5 @@
 import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { inventory_action } from '@prisma/client';
 
 describe('OrderAdminRepository inventory allocation', () => {
   it('decrements inventory only when the requested quantity is still available', async () => {
@@ -47,5 +48,33 @@ describe('OrderAdminRepository inventory allocation', () => {
       repository.decrementInventoryQuantityIfAvailable('inventory-id', 3),
     ).resolves.toBeNull();
     expect(prisma.inventory.findUniqueOrThrow).not.toHaveBeenCalled();
+  });
+
+  it('derives processed order stock from export and return ledger entries', async () => {
+    const prisma = {
+      inventoryLog: {
+        aggregate: jest.fn().mockResolvedValue({
+          _sum: { quantity: -3 },
+        }),
+      },
+    };
+    const repository = new OrderAdminRepository(prisma as never);
+
+    const quantity = await repository.findProcessedInventoryQuantityForOrder(
+      'inventory-id',
+      'order-id',
+    );
+
+    expect(prisma.inventoryLog.aggregate).toHaveBeenCalledWith({
+      where: {
+        inventory_id: 'inventory-id',
+        ref_id: 'order-id',
+        action: {
+          in: [inventory_action.EXPORT, inventory_action.RETURN],
+        },
+      },
+      _sum: { quantity: true },
+    });
+    expect(quantity).toBe(3);
   });
 });

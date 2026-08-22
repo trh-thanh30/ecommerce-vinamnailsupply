@@ -199,6 +199,50 @@ describe('admin manual order Stripe duplicate payment handling', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('rejects an invalidated Stripe session even when the order total returns to the old amount', async () => {
+    const repository = makeRepository();
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    repository.findPaymentById.mockResolvedValue({
+      id: 'payment-1',
+      order_id: 'order-1',
+      status: payment_status.PENDING,
+      transaction_id: null,
+      checkout_session_id: null,
+    });
+    const useCase = new HandleCheckoutSessionCompletedUseCase(
+      repository as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'cs_invalidated',
+      amount_total: 10500,
+      payment_status: 'paid',
+      status: 'complete',
+      payment_intent: 'pi_invalidated',
+      metadata: {
+        source: 'admin_manual_order',
+        order_id: 'order-1',
+        payment_id: 'payment-1',
+      },
+    } as any);
+
+    expect(repository.updatePayment).not.toHaveBeenCalled();
+    expect(repository.upsertPaymentByTransaction).toHaveBeenCalledWith(
+      'pi_invalidated',
+      expect.objectContaining({
+        order_id: 'order-1',
+        status: DUPLICATE_PAYMENT_STATUS,
+      }),
+      expect.objectContaining({ status: DUPLICATE_PAYMENT_STATUS }),
+      tx,
+    );
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+  });
+
   it('issues an invoice when the active admin Stripe payment is accepted', async () => {
     const repository = makeRepository();
     repository.findPaymentById.mockResolvedValue({

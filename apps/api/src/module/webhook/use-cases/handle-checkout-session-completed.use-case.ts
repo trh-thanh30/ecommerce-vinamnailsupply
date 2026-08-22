@@ -92,10 +92,7 @@ export class HandleCheckoutSessionCompletedUseCase {
         return;
       }
 
-      if (
-        payment?.checkout_session_id &&
-        payment.checkout_session_id !== session.id
-      ) {
+      if (payment && payment.checkout_session_id !== session.id) {
         await this.recordDuplicatePayment(
           orderId,
           payment.id,
