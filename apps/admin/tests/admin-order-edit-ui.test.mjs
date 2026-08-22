@@ -15,6 +15,8 @@ test('admin order edit route loads the edit adapter', async () => {
 
   assert.match(route, /EditAdminOrderEditor/);
   assert.match(route, /orderCode=\{order_code\}/);
+  assert.match(route, /generateMetadata/);
+  assert.match(route, /title: `Edit \$\{order_code\}`/);
   assert.match(editor, /useAdminOrderForEdit/);
   assert.match(editor, /AdminOrderEditReasonCard/);
   assert.match(editor, /Are you sure you want to update this order\?/);
