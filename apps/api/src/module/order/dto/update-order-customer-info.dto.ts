@@ -16,6 +16,14 @@ const trimOptional = ({ value }: { value: unknown }) => {
 };
 
 export class UpdateOrderCustomerInfoDto {
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim() ? value.trim() : undefined,
+  )
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  edit_reason?: string;
+
   @Transform(trimOptional)
   @IsOptional()
   @IsString()

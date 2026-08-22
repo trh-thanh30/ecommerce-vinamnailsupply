@@ -197,6 +197,28 @@ export class OrderAdminRepository {
     });
   }
 
+  async findByCodeForUpdate(
+    orderCode: string,
+    client: Prisma.TransactionClient,
+  ) {
+    const [lockedOrder] = await client.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`
+        SELECT "id"
+        FROM "order"
+        WHERE "order_code" = ${orderCode}
+        FOR UPDATE
+      `,
+    );
+
+    if (!lockedOrder) {
+      return null;
+    }
+
+    return client.order.findUnique({
+      where: { id: lockedOrder.id },
+    });
+  }
+
   async findHardDeleteContextByCode(
     orderCode: string,
     client: Prisma.TransactionClient,

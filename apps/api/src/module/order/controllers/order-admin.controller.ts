@@ -32,6 +32,7 @@ import { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
 import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
 import { UpdateOrderCustomerInfoDto } from '../dto/update-order-customer-info.dto';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
+import { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
 import { INVOICE_STATUS } from '../helpers/invoice-lifecycle';
 import { OrderAdminService } from '../services/order-admin.service';
 import { OrderInvoiceService } from '../services/order-invoice.service';
@@ -159,6 +160,21 @@ export class OrderAdminController {
     return this.orderAdminService.createPaymentLink(orderCode);
   }
 
+  @Get(':order_code/edit')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  getEditDetail(@Param('order_code') orderCode: string) {
+    return this.orderAdminService.getEditDetail(orderCode);
+  }
+
+  @Post(':order_code/edit-preview')
+  @Roles([user_role.ADMIN, user_role.STAFF])
+  previewEdit(
+    @Param('order_code') orderCode: string,
+    @Body() dto: UpdateAdminOrderDto,
+  ) {
+    return this.orderAdminService.previewEdit(orderCode, dto);
+  }
+
   @Get(':order_code')
   @Roles([user_role.ADMIN, user_role.STAFF])
   findOne(@Param('order_code') orderCode: string) {
@@ -200,8 +216,13 @@ export class OrderAdminController {
   updateCustomerInfo(
     @Param('order_code') orderCode: string,
     @Body() dto: UpdateOrderCustomerInfoDto,
+    @User() user: UserEntity,
   ) {
-    return this.orderAdminService.updateCustomerInfoByCode(orderCode, dto);
+    return this.orderAdminService.updateCustomerInfoByCode(
+      orderCode,
+      dto,
+      user,
+    );
   }
 
   @Patch(':order_code/invoice-number')
