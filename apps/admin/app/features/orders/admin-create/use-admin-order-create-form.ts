@@ -28,9 +28,11 @@ import {
   getCurrentDateTimeString,
 } from './constants';
 import { buildQuickCreateCustomerSchema, createAdminOrderSchema } from './schema';
+import { getPriceBookUnitPrice } from './price-book';
 import type {
   AdminOrderCreateErrors,
   AdminOrderFormState,
+  AdminOrderPriceBook,
   DraftItem,
   OfflineCustomerErrors,
   OfflineCustomerState,
@@ -102,6 +104,7 @@ export function useAdminOrderCreateForm() {
     created_at: getCurrentDateTimeString(),
   }));
   const [items, setItems] = useState<DraftItem[]>([]);
+  const [priceBook, setPriceBook] = useState<AdminOrderPriceBook>('WHOLESALE');
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteState>(null);
   const [shippingFeeSource, setShippingFeeSource] = useState<ShippingFeeSource>(null);
   const [customerQuery, setCustomerQuery] = useState('');
@@ -389,14 +392,16 @@ export function useAdminOrderCreateForm() {
   }, [calculateShippingQuote, form, items, shippingFeeSource, toast]);
 
   const addProduct = (product: AdminOrderProductSuggestion) => {
+    const catalogUnitPrice = getPriceBookUnitPrice(product, priceBook);
+
     setItems((current) => [
       ...current,
       {
         ...product,
         key: createDraftItemKey(),
         quantity: 1,
-        unit_price: product.unit_price,
-        catalog_unit_price: product.unit_price,
+        unit_price: catalogUnitPrice,
+        catalog_unit_price: catalogUnitPrice,
         line_note: '',
       },
     ]);
@@ -409,6 +414,27 @@ export function useAdminOrderCreateForm() {
     setErrors((current) => ({ ...current, items: undefined }));
   };
 
+  const changePriceBook = (nextPriceBook: AdminOrderPriceBook) => {
+    if (nextPriceBook === priceBook) return;
+
+    setPriceBook(nextPriceBook);
+    setItems((current) =>
+      current.map((item) => {
+        const catalogUnitPrice = getPriceBookUnitPrice(item, nextPriceBook);
+
+        return {
+          ...item,
+          unit_price: catalogUnitPrice,
+          catalog_unit_price: catalogUnitPrice,
+        };
+      }),
+    );
+    setShippingQuote(null);
+    if (shippingFeeSource === 'calculated') {
+      setShippingFeeSource(null);
+    }
+  };
+
   const addAnotherLine = (key: string) => {
     setItems((current) => {
       const sourceIndex = current.findIndex((item) => item.key === key);
@@ -416,12 +442,14 @@ export function useAdminOrderCreateForm() {
 
       const source = current[sourceIndex];
       if (!source) return current;
+      const catalogUnitPrice = getPriceBookUnitPrice(source, priceBook);
 
       const duplicate: DraftItem = {
         ...source,
         key: createDraftItemKey(),
         quantity: 1,
-        unit_price: source.catalog_unit_price,
+        unit_price: catalogUnitPrice,
+        catalog_unit_price: catalogUnitPrice,
         line_note: '',
       };
 
@@ -662,6 +690,7 @@ export function useAdminOrderCreateForm() {
   return {
     form,
     items,
+    priceBook,
     offlineCustomer,
     offlineCustomerErrors,
     errors,
@@ -683,6 +712,7 @@ export function useAdminOrderCreateForm() {
     shippingQuote,
     shippingFeeSource,
     setFormValue,
+    changePriceBook,
     setOfflineCustomer: setOfflineCustomerValue,
     setCustomerQuery,
     setProductQuery,

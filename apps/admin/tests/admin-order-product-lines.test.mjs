@@ -16,9 +16,40 @@ test('admin order creation keeps duplicate products as independent lines', async
   );
 
   assert.match(form, /const addAnotherLine = \(key: string\)/);
-  assert.match(form, /catalog_unit_price: product\.unit_price/);
-  assert.match(form, /unit_price: source\.catalog_unit_price/);
+  assert.match(form, /const catalogUnitPrice = getPriceBookUnitPrice\(product, priceBook\)/);
+  assert.match(form, /const catalogUnitPrice = getPriceBookUnitPrice\(source, priceBook\)/);
+  assert.match(form, /unit_price: catalogUnitPrice/);
+  assert.match(form, /catalog_unit_price: catalogUnitPrice/);
   assert.doesNotMatch(form, /const existingIndex = current\.findIndex/);
+});
+
+test('admin order price book defaults to wholesale and only prices newly added lines', async () => {
+  const [form, products, priceBook] = await Promise.all([
+    readAppFile('features', 'orders', 'admin-create', 'use-admin-order-create-form.ts'),
+    readAppFile(
+      'features',
+      'orders',
+      'admin-create',
+      'components',
+      'AdminOrderProductsSection.tsx',
+    ),
+    readAppFile('features', 'orders', 'admin-create', 'price-book.ts'),
+  ]);
+
+  assert.match(form, /useState<AdminOrderPriceBook>\('WHOLESALE'\)/);
+  assert.doesNotMatch(form, /getDefaultAdminOrderPriceBook/);
+  assert.match(form, /const changePriceBook = \(nextPriceBook: AdminOrderPriceBook\)/);
+  assert.match(form, /setItems\(\(current\) =>[\s\S]*current\.map/);
+  assert.match(form, /unit_price: catalogUnitPrice/);
+  assert.match(form, /catalog_unit_price: catalogUnitPrice/);
+  assert.match(products, /@repo\/ui\/select/);
+  assert.match(products, /onValueChange=\{\(value\) =>[\s\S]*changePriceBook/);
+  assert.match(products, /Normal price/);
+  assert.match(products, /Wholesale price/);
+  assert.match(products, /Applies to newly added lines/);
+  assert.match(products, /Wholesale unavailable – using normal price/);
+  assert.match(priceBook, /product\.wholesale_unit_price/);
+  assert.match(priceBook, /product\.normal_unit_price/);
 });
 
 test('admin order line notes are validated and sent to the API', async () => {
