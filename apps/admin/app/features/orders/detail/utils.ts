@@ -32,6 +32,16 @@ const cancellationMetadataSchema = z.object({
   previousStatus: z.enum(['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING']),
   cancelledAt: z.string().datetime({ offset: true }).optional(),
 });
+const invoiceCorrectionHistoryEntrySchema = z.object({
+  id: z.string().trim().min(1),
+  type: z.literal('INVOICE_CORRECTION'),
+  actor: z.object({
+    userId: z.string().trim().min(1),
+    displayName: z.string().trim().min(1),
+  }),
+  reason: z.string(),
+  createdAt: z.string().datetime({ offset: true }),
+});
 
 export function resolveInvoiceRecipientEmail(order: Pick<Order, 'email' | 'customer' | 'address'>) {
   const candidate =
@@ -251,6 +261,21 @@ export function buildOrderActivities({
       tone: 'warning',
     });
   });
+
+  if (Array.isArray(order.metadata?.editHistory)) {
+    order.metadata.editHistory.forEach((candidate) => {
+      const correction = invoiceCorrectionHistoryEntrySchema.safeParse(candidate);
+      if (!correction.success) return;
+      const entry = correction.data;
+      activities.push({
+        key: `invoice-correction-${entry.id}`,
+        title: 'Invoice correction required',
+        description: `${entry.actor.displayName} edited invoice information. Reason: ${entry.reason}`,
+        timestamp: entry.createdAt,
+        tone: 'warning',
+      });
+    });
+  }
 
   const invoiceEmail = getInvoiceEmailMetadata(order);
   if (invoiceEmail) {

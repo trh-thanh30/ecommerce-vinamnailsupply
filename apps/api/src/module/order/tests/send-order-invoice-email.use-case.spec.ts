@@ -79,6 +79,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
     expect(orderInvoiceService.buildDownloadUrl).toHaveBeenCalledWith(
       'order-id',
       'ORD000123',
+      null,
     );
     expect(emailService.sendJob).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -90,6 +91,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
           orderId: 'order-id',
           invoiceNumber: 'INV000123',
           trackingId: expect.any(String),
+          revisionId: null,
         },
         context: expect.objectContaining({
           subject: 'Invoice INV000123 for order ORD000123',
@@ -117,6 +119,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
         },
         recipient: 'snapshot@example.com',
       },
+      null,
     );
     expect(
       orderRepository.claimInvoiceEmailAttempt.mock.invocationCallOrder[0],
@@ -232,6 +235,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
       'order-id',
       'INV000123',
       expect.objectContaining({ revisionId: 'revision-2' }),
+      'revision-2',
     );
   });
 
@@ -240,7 +244,7 @@ describe('SendOrderInvoiceEmailUseCase', () => {
     orderRepository.claimInvoiceEmailAttempt.mockResolvedValueOnce(undefined);
 
     await expect(useCase.execute('ORD000123', actor)).rejects.toThrow(
-      'Invoice email is already queued',
+      'The order changed or an invoice email is already queued',
     );
     expect(emailService.sendJob).not.toHaveBeenCalled();
   });

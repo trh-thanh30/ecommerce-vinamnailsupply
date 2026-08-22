@@ -50,6 +50,8 @@ test('send versus resend follows the current invoice and activity reports queue 
   assert.match(detailUtils, /title: 'Invoice email sent'/);
   assert.match(detailUtils, /title: 'Invoice email failed'/);
   assert.match(detailUtils, /title: 'Invoice requires resend'/);
+  assert.match(detailUtils, /order\.metadata\?\.editHistory/);
+  assert.match(detailUtils, /Invoice correction required/);
   assert.match(detailUtils, /Invoice delivery status pending verification/);
   assert.doesNotMatch(detailUtils, /Invoice email have been sent/);
 });

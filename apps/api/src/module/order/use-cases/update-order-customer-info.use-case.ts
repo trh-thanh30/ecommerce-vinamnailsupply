@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type User } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { UpdateOrderCustomerInfoDto } from '../dto/update-order-customer-info.dto';
+import { isAdminOrderInvoiceField } from '../helpers/admin-order-edit.changes';
 import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
 import { requireInvoiceCorrection } from '../helpers/invoice-correction';
 import {
@@ -74,7 +75,7 @@ export class UpdateOrderCustomerInfoUseCase {
         changes,
       });
       const invoiceRelevantFields = Object.keys(changes).filter(
-        (field) => field !== 'note',
+        isAdminOrderInvoiceField,
       );
       if (order.invoice_number?.trim() && invoiceRelevantFields.length) {
         metadata = requireInvoiceCorrection(metadata, {

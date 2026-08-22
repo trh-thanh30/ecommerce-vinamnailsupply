@@ -709,6 +709,7 @@ export class OrderAdminRepository {
     orderId: string,
     invoiceNumber: string,
     invoiceEmail: Prisma.InputJsonObject,
+    expectedRevisionId: string | null,
   ) {
     const metadataPatch = JSON.stringify({ invoiceEmail });
     const activeAfter = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -725,6 +726,7 @@ export class OrderAdminRepository {
         "updated_at" = NOW()
       WHERE "id" = ${orderId}::uuid
         AND "invoice_number" = ${invoiceNumber}
+        AND COALESCE("metadata"->'invoiceCorrection'->>'revisionId', '') = COALESCE(${expectedRevisionId}::text, '')
         AND NOT (
           COALESCE("metadata"->'invoiceEmail'->>'status', '') = 'QUEUED'
           AND COALESCE("metadata"->'invoiceEmail'->>'invoiceNumber', '') = ${invoiceNumber}

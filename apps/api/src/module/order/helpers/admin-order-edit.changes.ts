@@ -20,7 +20,7 @@ export const ADMIN_ORDER_COMMERCIAL_FIELDS = new Set([
   'shipping_fee',
 ]);
 
-export const ADMIN_ORDER_INVOICE_FIELDS = new Set<AdminOrderEditField>([
+export const ADMIN_ORDER_INVOICE_FIELDS: ReadonlySet<string> = new Set([
   'items',
   'customer_id',
   'address_id',
@@ -32,6 +32,12 @@ export const ADMIN_ORDER_INVOICE_FIELDS = new Set<AdminOrderEditField>([
   'discount_amount',
   'shipping_fee',
 ]);
+
+export function isAdminOrderInvoiceField(
+  field: string,
+): field is AdminOrderEditField {
+  return ADMIN_ORDER_INVOICE_FIELDS.has(field);
+}
 
 export type AdminOrderEditField = Exclude<
   keyof UpdateAdminOrderDto,

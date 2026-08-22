@@ -8,8 +8,8 @@ import {
 import { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
 import {
   ADMIN_ORDER_COMMERCIAL_FIELDS,
-  ADMIN_ORDER_INVOICE_FIELDS,
   getAdminOrderChangedFields,
+  isAdminOrderInvoiceField,
   type AdminOrderEditField,
 } from '../helpers/admin-order-edit.changes';
 import { requireInvoiceCorrection } from '../helpers/invoice-correction';
@@ -138,8 +138,8 @@ export class UpdateAdminOrderUseCase {
           changes: this.buildPaymentAuditChanges(paymentReconciliation),
         });
       }
-      const invoiceRelevantFields = changedFields.filter((field) =>
-        ADMIN_ORDER_INVOICE_FIELDS.has(field),
+      const invoiceRelevantFields = changedFields.filter(
+        isAdminOrderInvoiceField,
       );
       if (order.invoice_number?.trim() && invoiceRelevantFields.length) {
         metadata = requireInvoiceCorrection(metadata, {

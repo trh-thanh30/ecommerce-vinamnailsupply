@@ -49,6 +49,7 @@ export class SendOrderInvoiceEmailUseCase {
     const invoiceDownloadUrl = this.orderInvoiceService.buildDownloadUrl(
       order.id,
       order.order_code,
+      correctionRevision,
     );
 
     const invoiceEmailMetadata = {
@@ -69,11 +70,12 @@ export class SendOrderInvoiceEmailUseCase {
         order.id,
         invoiceNumber,
         invoiceEmailMetadata,
+        correctionRevision,
       );
 
     if (!updatedOrder) {
       throw new ConflictError(
-        'Invoice email is already queued. Refresh the order before retrying',
+        'The order changed or an invoice email is already queued. Refresh before retrying',
       );
     }
 
@@ -98,6 +100,7 @@ export class SendOrderInvoiceEmailUseCase {
           orderId: order.id,
           invoiceNumber,
           trackingId,
+          revisionId: correctionRevision,
         },
       });
     } catch (error) {

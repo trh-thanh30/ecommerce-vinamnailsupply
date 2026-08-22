@@ -15,11 +15,13 @@ import { InvoiceTemplateRegistry } from '../invoice/invoice-template.registry';
 import type { InvoiceOrder, InvoiceSetting } from '../invoice/invoice.types';
 import { sanitizeInvoiceFilenameSegment } from '@repo/shared/core';
 import { canCustomerDownloadInvoice } from '../helpers/invoice-lifecycle';
+import { getInvoiceCorrectionRevision } from '../helpers/invoice-correction';
 import { OrderRepository } from '../repository/order.repository';
 
 interface InvoiceTokenPayload {
   orderId: string;
   orderCode: string;
+  revisionId?: string | null;
 }
 
 @Injectable()
@@ -35,8 +37,12 @@ export class OrderInvoiceService {
 
   private readonly logger = new Logger(OrderInvoiceService.name);
 
-  buildDownloadUrl(orderId: string, orderCode: string) {
-    const token = this.signToken({ orderId, orderCode });
+  buildDownloadUrl(
+    orderId: string,
+    orderCode: string,
+    revisionId: string | null = null,
+  ) {
+    const token = this.signToken({ orderId, orderCode, revisionId });
 
     return `${this.invoiceCfg.publicApiUrl}/order/${encodeURIComponent(orderCode)}/invoice.pdf?token=${encodeURIComponent(token)}`;
   }
@@ -52,6 +58,14 @@ export class OrderInvoiceService {
 
     if (!order || order.id !== payload.orderId) {
       throw new NotFoundError('Invoice');
+    }
+
+    const tokenRevision = payload.revisionId ?? null;
+    const currentRevision = getInvoiceCorrectionRevision(order.metadata);
+    if (tokenRevision !== currentRevision) {
+      throw new ForbiddenError(
+        'This invoice link is outdated. Use the latest invoice email',
+      );
     }
 
     if (order.invoice_number && !canCustomerDownloadInvoice(order)) {
