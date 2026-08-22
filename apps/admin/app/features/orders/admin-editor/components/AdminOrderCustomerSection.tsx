@@ -1,5 +1,5 @@
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
-import { getMissingShippingAddressFields } from '@/app/features/orders/admin-create/utils';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
+import { getMissingShippingAddressFields } from '@/app/features/orders/admin-editor/utils';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -14,7 +14,7 @@ import { QuickCreateCustomerDialog } from './QuickCreateCustomerDialog';
 export function AdminOrderCustomerSection({
   controller,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
 }) {
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [isShippingDialogOpen, setIsShippingDialogOpen] = useState(false);

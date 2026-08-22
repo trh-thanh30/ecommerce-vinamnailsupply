@@ -1,20 +1,18 @@
 'use client';
 
-import { AdminOrderCustomerSection } from '@/app/features/orders/admin-create/components/AdminOrderCustomerSection';
-import { AdminOrderHeader } from '@/app/features/orders/admin-create/components/AdminOrderHeader';
-import { AdminOrderNotesSection } from '@/app/features/orders/admin-create/components/AdminOrderNotesSection';
-import { AdminOrderProductsSection } from '@/app/features/orders/admin-create/components/AdminOrderProductsSection';
-import { AdminOrderShippingAddressSection } from '@/app/features/orders/admin-create/components/AdminOrderShippingAddressSection';
-import { useAdminOrderCreateForm } from '@/app/features/orders/admin-create/use-admin-order-create-form';
+import { AdminOrderCustomerSection } from '@/app/features/orders/admin-editor/components/AdminOrderCustomerSection';
+import { AdminOrderEditorHeader } from '@/app/features/orders/admin-editor/components/AdminOrderEditorHeader';
+import { AdminOrderDetailsSection } from '@/app/features/orders/admin-editor/components/AdminOrderDetailsSection';
+import { AdminOrderProductsSection } from '@/app/features/orders/admin-editor/components/AdminOrderProductsSection';
+import { AdminOrderShippingAddressSection } from '@/app/features/orders/admin-editor/components/AdminOrderShippingAddressSection';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
 import { Button } from '@repo/ui/button';
 import { Loader2 } from 'lucide-react';
 
-export function AdminOrderCreateView() {
-  const controller = useAdminOrderCreateForm();
-
+export function AdminOrderEditorView({ controller }: { controller: AdminOrderEditorController }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 ">
-      <AdminOrderHeader controller={controller} />
+      <AdminOrderEditorHeader controller={controller} />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-2.5">
@@ -24,7 +22,7 @@ export function AdminOrderCreateView() {
 
         <div className="min-w-0 flex flex-col gap-2.5 xl:sticky xl:top-4">
           <AdminOrderCustomerSection controller={controller} />
-          <AdminOrderNotesSection controller={controller} />
+          <AdminOrderDetailsSection controller={controller} />
           <Button
             size={'lg'}
             className="gap-2 py-2.5 text-sm cursor-pointer  flex-1 w-full"
@@ -32,7 +30,7 @@ export function AdminOrderCreateView() {
             onClick={controller.submit}
           >
             {controller.isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Create Order
+            {controller.submitLabel}
           </Button>
         </div>
       </div>

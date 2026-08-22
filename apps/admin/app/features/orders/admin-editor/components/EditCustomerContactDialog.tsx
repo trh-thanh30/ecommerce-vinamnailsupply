@@ -2,9 +2,9 @@
 
 import { customerApi } from '@/app/features/customers/api/customer.api';
 import { useUpdateCustomerInfo } from '@/app/features/customers/hooks/use-customers';
-import { editCustomerContactSchema } from '@/app/features/orders/admin-create/schema';
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
-import { mapValidationErrors } from '@/app/features/orders/admin-create/utils';
+import { editCustomerContactSchema } from '@/app/features/orders/admin-editor/schema';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
+import { mapValidationErrors } from '@/app/features/orders/admin-editor/utils';
 import type { AdminOrderCustomerSuggestion } from '@/app/features/orders/api/order.api';
 import { orderApi } from '@/app/features/orders/api/order.api';
 import { useToast } from '@repo/shared';
@@ -68,7 +68,7 @@ export function EditCustomerContactDialog({
   open,
   onOpenChange,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {

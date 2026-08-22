@@ -69,7 +69,7 @@ export type OfflineCustomerState = {
   customer_tier: 'MEMBER' | 'WHOLESALE';
 };
 
-export type AdminOrderCreateErrors = Record<string, string | undefined>;
+export type AdminOrderEditorErrors = Record<string, string | undefined>;
 export type OfflineCustomerErrors = Partial<Record<keyof OfflineCustomerState, string>>;
 
 export type CreatedAdminOrder = Order;

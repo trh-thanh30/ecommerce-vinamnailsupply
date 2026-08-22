@@ -11,8 +11,8 @@ test('admin order creation keeps duplicate products as independent lines', async
   const form = await readAppFile(
     'features',
     'orders',
-    'admin-create',
-    'use-admin-order-create-form.ts',
+    'admin-editor',
+    'use-admin-order-editor-state.ts',
   );
 
   assert.match(form, /const addAnotherLine = \(key: string\)/);
@@ -25,18 +25,18 @@ test('admin order creation keeps duplicate products as independent lines', async
 
 test('admin order price book defaults to wholesale and reprices all current lines', async () => {
   const [form, products, priceBook] = await Promise.all([
-    readAppFile('features', 'orders', 'admin-create', 'use-admin-order-create-form.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'use-admin-order-editor-state.ts'),
     readAppFile(
       'features',
       'orders',
-      'admin-create',
+      'admin-editor',
       'components',
       'AdminOrderProductsSection.tsx',
     ),
-    readAppFile('features', 'orders', 'admin-create', 'price-book.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'price-book.ts'),
   ]);
 
-  assert.match(form, /useState<AdminOrderPriceBook>\('WHOLESALE'\)/);
+  assert.match(form, /initialState\.priceBook \?\? 'WHOLESALE'/);
   assert.doesNotMatch(form, /getDefaultAdminOrderPriceBook/);
   assert.match(form, /const changePriceBook = \(nextPriceBook: AdminOrderPriceBook\)/);
   assert.match(form, /setItems\(\(current\) =>[\s\S]*current\.map/);
@@ -55,12 +55,12 @@ test('admin order price book defaults to wholesale and reprices all current line
 
 test('admin order line notes are validated and sent to the API', async () => {
   const [schema, utils, products] = await Promise.all([
-    readAppFile('features', 'orders', 'admin-create', 'schema.ts'),
-    readAppFile('features', 'orders', 'admin-create', 'utils.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'schema.ts'),
+    readAppFile('features', 'orders', 'admin-editor', 'utils.ts'),
     readAppFile(
       'features',
       'orders',
-      'admin-create',
+      'admin-editor',
       'components',
       'AdminOrderProductsSection.tsx',
     ),

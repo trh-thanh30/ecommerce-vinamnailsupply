@@ -5,9 +5,9 @@ import { customerApi, type CustomerAddress } from '@/app/features/customers/api/
 import {
   formatCustomerAddress,
   selectPreferredCustomerAddress,
-} from '@/app/features/orders/admin-create/address-utils';
-import type { AdminOrderFormState } from '@/app/features/orders/admin-create/types';
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
+} from '@/app/features/orders/admin-editor/address-utils';
+import type { AdminOrderFormState } from '@/app/features/orders/admin-editor/types';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
@@ -108,7 +108,7 @@ export function EditShippingAddressDialog({
   open,
   onOpenChange,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {

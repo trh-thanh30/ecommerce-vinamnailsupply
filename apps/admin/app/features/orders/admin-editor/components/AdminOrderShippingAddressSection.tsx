@@ -1,10 +1,10 @@
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
 import {
   calculateAdminOrderIncludedVat,
   MIXED_PAYMENT_FIELDS,
   money,
   PAYMENT_METHOD_OPTIONS,
-} from '@/app/features/orders/admin-create/utils';
+} from '@/app/features/orders/admin-editor/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Label } from '@repo/ui/label';
@@ -35,7 +35,7 @@ const paymentMethodIcons = {
 export function AdminOrderShippingAddressSection({
   controller,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
 }) {
   const {
     form,

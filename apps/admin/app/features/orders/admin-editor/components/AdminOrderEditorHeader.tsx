@@ -1,9 +1,9 @@
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/controller';
 import { Button } from '@repo/ui/button';
 import { ArrowLeft, FileSearch, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
-export function AdminOrderHeader({ controller }: { controller: AdminOrderCreateFormController }) {
+export function AdminOrderEditorHeader({ controller }: { controller: AdminOrderEditorController }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 items-center gap-3">
@@ -13,10 +13,8 @@ export function AdminOrderHeader({ controller }: { controller: AdminOrderCreateF
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Create Order</h1>
-          <p className="text-sm text-muted-foreground">
-            Create a real order for registered or offline customers.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{controller.title}</h1>
+          <p className="text-sm text-muted-foreground">{controller.description}</p>
         </div>
       </div>
       <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
@@ -45,7 +43,7 @@ export function AdminOrderHeader({ controller }: { controller: AdminOrderCreateF
           aria-busy={controller.isSubmitting}
         >
           {controller.isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Create Order
+          {controller.submitLabel}
         </Button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import type {
   OfflineCustomerErrors,
   OfflineCustomerState,
-} from '@/app/features/orders/admin-create/types';
+} from '@/app/features/orders/admin-editor/types';
 import { http, useClickOutside, useDebounce } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import {
