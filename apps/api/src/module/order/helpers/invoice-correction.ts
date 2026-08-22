@@ -97,6 +97,7 @@ export function requireInvoiceCorrection(
     type: 'INVOICE_CORRECTION',
     actor: input.actor,
     reason: input.reason,
+    now: input.requiredAt,
     changes: buildOrderEditChanges(
       {
         invoice_revision: previousRevision,

@@ -429,6 +429,32 @@ describe('UpdateAdminOrderUseCase', () => {
       }),
       tx,
     );
+
+    const updateData = repository.updateEditableOrder.mock.calls[0][1];
+    const editHistory = updateData.metadata.editHistory;
+    expect(
+      new Set(
+        editHistory.map((entry: { createdAt: string }) => entry.createdAt),
+      ).size,
+    ).toBe(1);
+    const orderItemsEntry = editHistory.find(
+      (entry: { type: string }) => entry.type === 'ORDER_ITEMS',
+    );
+    expect(JSON.parse(orderItemsEntry.changes.items.before)).toEqual([
+      expect.objectContaining({
+        name: 'Gel polish',
+        quantity: 1,
+        unit_price: 10,
+      }),
+    ]);
+    expect(JSON.parse(orderItemsEntry.changes.items.after)).toEqual([
+      expect.objectContaining({
+        name: 'Gel polish',
+        sku: 'GEL-1',
+        quantity: 2,
+        unit_price: 9,
+      }),
+    ]);
   });
 
   it('does not reconcile payment when a commercial edit keeps the same total', async () => {

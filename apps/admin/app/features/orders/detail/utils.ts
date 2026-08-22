@@ -32,16 +32,199 @@ const cancellationMetadataSchema = z.object({
   previousStatus: z.enum(['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING']),
   cancelledAt: z.string().datetime({ offset: true }).optional(),
 });
-const invoiceCorrectionHistoryEntrySchema = z.object({
+const orderEditHistoryEntrySchema = z.object({
   id: z.string().trim().min(1),
-  type: z.literal('INVOICE_CORRECTION'),
+  type: z.enum([
+    'ORDER_ITEMS',
+    'CUSTOMER_INFO',
+    'SHIPPING_ADDRESS',
+    'PRICING',
+    'ORDER_NOTE',
+    'INVENTORY_RECONCILIATION',
+    'PAYMENT_RECONCILIATION',
+    'INVOICE_CORRECTION',
+  ]),
   actor: z.object({
     userId: z.string().trim().min(1),
     displayName: z.string().trim().min(1),
   }),
   reason: z.string(),
+  changes: z.record(
+    z.string(),
+    z.object({
+      before: z.union([z.string(), z.number(), z.boolean(), z.null()]),
+      after: z.union([z.string(), z.number(), z.boolean(), z.null()]),
+    }),
+  ),
   createdAt: z.string().datetime({ offset: true }),
 });
+type OrderEditHistoryEntry = z.infer<typeof orderEditHistoryEntrySchema>;
+
+const orderEditItemSnapshotSchema = z.object({
+  product_id: z.string().nullable(),
+  variant_id: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  sku: z.string().nullable().optional(),
+  quantity: z.number(),
+  unit_price: z.number(),
+  line_note: z.string().nullable().optional(),
+});
+
+const ORDER_EDIT_IMPACT_TYPES = new Set<OrderEditHistoryEntry['type']>([
+  'INVENTORY_RECONCILIATION',
+  'PAYMENT_RECONCILIATION',
+  'INVOICE_CORRECTION',
+]);
+
+const ORDER_EDIT_ACTIVITY_LABELS = {
+  ORDER_ITEMS: 'Order items updated',
+  CUSTOMER_INFO: 'Customer information updated',
+  SHIPPING_ADDRESS: 'Billing address updated',
+  PRICING: 'Order pricing updated',
+  ORDER_NOTE: 'Order note updated',
+  INVENTORY_RECONCILIATION: 'Inventory reconciled',
+  PAYMENT_RECONCILIATION: 'Payment reconciled',
+  INVOICE_CORRECTION: 'Invoice correction required',
+} as const;
+
+const ORDER_EDIT_FIELD_LABELS: Record<string, string> = {
+  items: 'product lines',
+  customer_id: 'customer',
+  address_id: 'saved address',
+  receiver_name: 'customer name',
+  email: 'customer email',
+  receiver_phone: 'customer phone',
+  shipping_address: 'billing address',
+  zip_code: 'postcode',
+  discount_amount: 'discount',
+  shipping_fee: 'shipping fee',
+  note: 'order note',
+  total_amount: 'order total',
+  vat_amount: 'VAT total',
+  inventory_delta_units: 'inventory units',
+  adjusted_stock_lines: 'stock lines',
+  outstanding_balance: 'outstanding balance',
+  pending_payment_synced: 'pending payment',
+  payment_link_invalidated: 'payment link',
+  invoice_revision: 'invoice revision',
+  correction_required: 'invoice correction status',
+};
+
+type OrderItemIdentity = { name: string; sku: string | null };
+
+function orderItemIdentityKey(productId: string | null, variantId: string | null) {
+  return `${productId ?? 'unknown'}:${variantId ?? 'default'}`;
+}
+
+function parseOrderItemSnapshots(
+  value: unknown,
+  itemIdentityByKey: ReadonlyMap<string, OrderItemIdentity>,
+) {
+  if (typeof value !== 'string') return [];
+
+  try {
+    const parsed = z.array(orderEditItemSnapshotSchema).safeParse(JSON.parse(value));
+    if (!parsed.success) return [];
+
+    return parsed.data.map((item) => {
+      const identity = itemIdentityByKey.get(
+        orderItemIdentityKey(item.product_id, item.variant_id ?? null),
+      );
+
+      return {
+        productId: item.product_id,
+        variantId: item.variant_id ?? null,
+        name: item.name ?? identity?.name ?? null,
+        sku: item.sku ?? identity?.sku ?? null,
+        quantity: item.quantity,
+        unitPrice: item.unit_price,
+        lineNote: item.line_note ?? null,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+function belongsToSameOrderEdit(primary: OrderEditHistoryEntry, impact: OrderEditHistoryEntry) {
+  return (
+    primary.actor.userId === impact.actor.userId &&
+    primary.reason === impact.reason &&
+    Math.abs(new Date(primary.createdAt).getTime() - new Date(impact.createdAt).getTime()) <= 5_000
+  );
+}
+
+function appendOrderEditActivities(
+  activities: OrderActivity[],
+  history: unknown[],
+  currentItems: NonNullable<Order['items']>,
+) {
+  const itemIdentityByKey = new Map(
+    currentItems.flatMap((item) =>
+      item.product_id
+        ? [
+            [
+              orderItemIdentityKey(item.product_id, item.variant_id ?? null),
+              { name: item.name, sku: item.sku ?? null },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+  const entries = history.flatMap((candidate) => {
+    const parsed = orderEditHistoryEntrySchema.safeParse(candidate);
+    return parsed.success ? [parsed.data] : [];
+  });
+
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index];
+    if (!entry) continue;
+
+    const impacts: OrderEditHistoryEntry[] = [];
+    if (!ORDER_EDIT_IMPACT_TYPES.has(entry.type)) {
+      while (index + 1 < entries.length) {
+        const candidate = entries[index + 1];
+        if (
+          !candidate ||
+          !ORDER_EDIT_IMPACT_TYPES.has(candidate.type) ||
+          !belongsToSameOrderEdit(entry, candidate)
+        ) {
+          break;
+        }
+        impacts.push(candidate);
+        index += 1;
+      }
+    }
+
+    const changedFields = Object.keys(entry.changes).map(
+      (field) => ORDER_EDIT_FIELD_LABELS[field] || field.replaceAll('_', ' '),
+    );
+    const itemChange = entry.changes.items;
+    const beforeItems = parseOrderItemSnapshots(itemChange?.before, itemIdentityByKey);
+    const afterItems = parseOrderItemSnapshots(itemChange?.after, itemIdentityByKey);
+
+    activities.push({
+      key: `order-edit-${entry.id}`,
+      title: ORDER_EDIT_ACTIVITY_LABELS[entry.type],
+      description: `${entry.actor.displayName} updated ${changedFields.join(', ') || 'order data'}. Reason: ${entry.reason}`,
+      timestamp: entry.createdAt,
+      tone:
+        entry.type === 'ORDER_ITEMS'
+          ? 'info'
+          : ORDER_EDIT_IMPACT_TYPES.has(entry.type)
+            ? 'warning'
+            : 'default',
+      impacts: impacts.map((impact) => ({
+        label: ORDER_EDIT_ACTIVITY_LABELS[impact.type],
+        tone: 'warning' as const,
+      })),
+      itemChanges:
+        beforeItems.length || afterItems.length
+          ? { before: beforeItems, after: afterItems }
+          : undefined,
+    });
+  }
+}
 
 export function resolveInvoiceRecipientEmail(order: Pick<Order, 'email' | 'customer' | 'address'>) {
   const candidate =
@@ -263,18 +446,7 @@ export function buildOrderActivities({
   });
 
   if (Array.isArray(order.metadata?.editHistory)) {
-    order.metadata.editHistory.forEach((candidate) => {
-      const correction = invoiceCorrectionHistoryEntrySchema.safeParse(candidate);
-      if (!correction.success) return;
-      const entry = correction.data;
-      activities.push({
-        key: `invoice-correction-${entry.id}`,
-        title: 'Invoice correction required',
-        description: `${entry.actor.displayName} edited invoice information. Reason: ${entry.reason}`,
-        timestamp: entry.createdAt,
-        tone: 'warning',
-      });
-    });
+    appendOrderEditActivities(activities, order.metadata.editHistory, order.items ?? []);
   }
 
   const invoiceEmail = getInvoiceEmailMetadata(order);
@@ -335,6 +507,7 @@ export function activityToneClass(tone: ActivityTone) {
     success: 'bg-emerald-100 text-emerald-500',
     warning: 'bg-amber-100 text-amber-500',
     danger: 'bg-rose-100 text-rose-500',
+    info: 'bg-sky-100 text-sky-500',
     default: 'bg-slate-100 text-slate-500',
   };
 

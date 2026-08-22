@@ -24,6 +24,7 @@ export const orderKeys = {
   list: (params?: OrderQueryParams) => [...orderKeys.lists(), params] as const,
   details: () => [...orderKeys.all, 'detail'] as const,
   detail: (order_code: string) => [...orderKeys.details(), order_code] as const,
+  edit: (order_code: string) => [...orderKeys.detail(order_code), 'edit'] as const,
   stats: () => [...orderKeys.all, 'stats'] as const,
   refunds: (order_code: string) => [...orderKeys.detail(order_code), 'refunds'] as const,
   refundLists: () => [...orderKeys.all, 'refund-list'] as const,

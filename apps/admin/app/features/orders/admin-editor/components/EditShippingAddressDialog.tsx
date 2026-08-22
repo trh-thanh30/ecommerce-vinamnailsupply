@@ -114,6 +114,7 @@ export function EditShippingAddressDialog({
 }) {
   const toast = useToast();
   const { errors, form, setFormValue } = controller;
+  const canSaveAddress = controller.mode === 'create';
   const customerId = form.customer_id;
   const [draft, setDraft] = useState<ShippingAddressDraft>(() => draftFromForm(form));
   const hasEditedAddressRef = useRef(false);
@@ -125,13 +126,13 @@ export function EditShippingAddressDialog({
     isFetching: isCustomerFetching,
     refetch: refetchCustomer,
   } = useQuery({
-    queryKey: ['admin-order-create', 'shipping-address', customerId],
+    queryKey: ['admin-order-editor', 'shipping-address', customerId],
     queryFn: () => customerApi.getById(customerId),
     enabled: false,
     staleTime: 0,
   });
   const addressSuggestions = useQuery({
-    queryKey: ['admin-order-create-dialog-address-suggestions', debouncedAddressQuery.trim()],
+    queryKey: ['admin-order-editor', 'address-suggestions', debouncedAddressQuery.trim()],
     queryFn: () => commonApi.searchAddresses(debouncedAddressQuery.trim()),
     enabled: debouncedAddressQuery.trim().length >= 1,
     staleTime: 60_000,
@@ -173,12 +174,17 @@ export function EditShippingAddressDialog({
     value: ShippingAddressDraft[Key],
   ) => {
     hasEditedAddressRef.current = true;
-    setDraft((current) => ({ ...current, [key]: value, address_id: '', save_address: true }));
+    setDraft((current) => ({
+      ...current,
+      [key]: value,
+      address_id: '',
+      save_address: canSaveAddress,
+    }));
   };
 
   const applyAddress = (address: AddressSuggestion) => {
     hasEditedAddressRef.current = true;
-    setDraft(draftFromSuggestion(address));
+    setDraft({ ...draftFromSuggestion(address), save_address: canSaveAddress });
     setAddressQuery(address.display_name);
     setIsAddressMenuOpen(false);
   };
@@ -366,24 +372,34 @@ export function EditShippingAddressDialog({
               />
               <ErrorText message={errors.shipping_address} />
             </div>
-            <label className="flex items-center gap-2 md:col-span-2">
-              <Checkbox
-                checked={draft.save_address}
-                onCheckedChange={(value) => {
-                  const checked = Boolean(value);
-                  setDraft((current) => ({
-                    ...current,
-                    save_address: checked,
-                    address_id: checked ? '' : current.address_id,
-                  }));
-                }}
-              />
-              <span className="text-sm">Save as a new address in the customer address book</span>
-            </label>
-            <p className="-mt-2 text-xs text-muted-foreground md:col-span-2">
-              Existing saved addresses are not overwritten. If this is unchecked, the address is
-              used only for this order.
-            </p>
+            {canSaveAddress ? (
+              <>
+                <label className="flex items-center gap-2 md:col-span-2">
+                  <Checkbox
+                    checked={draft.save_address}
+                    onCheckedChange={(value) => {
+                      const checked = Boolean(value);
+                      setDraft((current) => ({
+                        ...current,
+                        save_address: checked,
+                        address_id: checked ? '' : current.address_id,
+                      }));
+                    }}
+                  />
+                  <span className="text-sm">
+                    Save as a new address in the customer address book
+                  </span>
+                </label>
+                <p className="-mt-2 text-xs text-muted-foreground md:col-span-2">
+                  Existing saved addresses are not overwritten. If this is unchecked, the address is
+                  used only for this order.
+                </p>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground md:col-span-2">
+                This changes the order snapshot only. Saved addresses remain unchanged.
+              </p>
+            )}
           </div>
         </div>
 

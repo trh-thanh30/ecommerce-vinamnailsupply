@@ -124,9 +124,12 @@ export function useCreateAdminOrderEditor() {
     title: 'Create Order',
     description: 'Create a real order for registered or offline customers.',
     submitLabel: 'Create Order',
+    backHref: '/orders',
     isSubmitting: createOrder.isPending,
     isPreviewingProForma: previewProForma.isPending,
+    isSubmitDisabled: createOrder.isPending || previewProForma.isPending,
     canEditField: () => true,
+    canShowField: () => true,
     previewProFormaInvoice,
     submit,
   };

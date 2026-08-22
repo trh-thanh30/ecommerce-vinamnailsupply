@@ -134,7 +134,9 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
     enabled: Boolean(form.customer_id),
     staleTime: 0,
   });
-  const autoAppliedAddressCustomerRef = useRef<string | null>(null);
+  const autoAppliedAddressCustomerRef = useRef<string | null>(
+    initialState.form?.customer_id || null,
+  );
   const autoShippingQuoteSignatureRef = useRef<string | null>(null);
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0),

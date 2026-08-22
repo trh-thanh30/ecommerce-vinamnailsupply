@@ -8,6 +8,7 @@ export type AdminOrderPriceBook = 'NORMAL' | 'WHOLESALE';
 
 export type DraftItem = AdminOrderProductSuggestion & {
   key: string;
+  order_item_id?: string;
   quantity: number;
   unit_price: number;
   catalog_unit_price: number;

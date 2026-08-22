@@ -74,6 +74,7 @@ export function EditCustomerContactDialog({
 }) {
   const toast = useToast();
   const { form, setFormValue, applyCustomer } = controller;
+  const canUpdateCustomerProfile = controller.mode === 'create';
   const customerId = form.customer_id;
   const updateCustomer = useUpdateCustomerInfo(customerId);
   const [draft, setDraft] = useState<ContactDraft>(emptyContact);
@@ -88,7 +89,7 @@ export function EditCustomerContactDialog({
     isFetching: isCustomerFetching,
     refetch: refetchCustomer,
   } = useQuery({
-    queryKey: ['admin-order-create', 'customer-contact', customerId],
+    queryKey: ['admin-order-editor', 'customer-contact', customerId],
     queryFn: () => customerApi.getById(customerId),
     enabled: false,
     staleTime: 0,
@@ -166,7 +167,7 @@ export function EditCustomerContactDialog({
     const contact = parsed.data;
 
     try {
-      if (contact.update_profile) {
+      if (canUpdateCustomerProfile && contact.update_profile) {
         const updated = await updateCustomer.mutateAsync({
           full_name: contact.full_name,
           email: contact.email,
@@ -259,15 +260,21 @@ export function EditCustomerContactDialog({
               placeholder="Customer phone number"
               onChange={(value) => setContactValue('phone', value)}
             />
-            <label className="flex items-center gap-2 sm:col-span-2 mt-2">
-              <Checkbox
-                checked={draft.update_profile}
-                onCheckedChange={(value) => setContactValue('update_profile', Boolean(value))}
-              />
-              <span className="text-sm">
-                Update the customer profile with this contact information
-              </span>
-            </label>
+            {canUpdateCustomerProfile ? (
+              <label className="mt-2 flex items-center gap-2 sm:col-span-2">
+                <Checkbox
+                  checked={draft.update_profile}
+                  onCheckedChange={(value) => setContactValue('update_profile', Boolean(value))}
+                />
+                <span className="text-sm">
+                  Update the customer profile with this contact information
+                </span>
+              </label>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground sm:col-span-2">
+                This changes the order snapshot only. The customer profile remains unchanged.
+              </p>
+            )}
           </div>
 
           <DialogFooter className="gap-2">

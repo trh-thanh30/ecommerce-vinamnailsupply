@@ -9,6 +9,7 @@ import {
   type UpdateOrderCustomerInfoPayload,
   type UpdateOrderPaymentPayload,
   type UpdateInvoiceNumberPayload,
+  type UpdateAdminOrderPayload,
 } from '../api/order.api';
 import {
   shouldPollInvoiceEmail,
@@ -84,6 +85,35 @@ export const useCreateAdminOrder = () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
       queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
       queryClient.setQueryData(orderKeys.detail(order.order_code), order);
+    },
+  });
+};
+
+export const useAdminOrderForEdit = (orderCode: string) => {
+  return useQuery({
+    queryKey: orderKeys.edit(orderCode),
+    queryFn: () => orderApi.getAdminOrderForEdit(orderCode),
+    enabled: Boolean(orderCode),
+  });
+};
+
+export const usePreviewAdminOrderEdit = (orderCode: string) => {
+  return useMutation({
+    mutationFn: (payload: UpdateAdminOrderPayload) =>
+      orderApi.previewAdminOrderEdit(orderCode, payload),
+  });
+};
+
+export const useUpdateAdminOrder = (orderCode: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateAdminOrderPayload) => orderApi.updateAdminOrder(orderCode, payload),
+    onSuccess: (order) => {
+      queryClient.setQueryData(orderKeys.detail(order.order_code), order);
+      queryClient.removeQueries({ queryKey: orderKeys.edit(order.order_code) });
+      queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: orderKeys.stats() });
     },
   });
 };
