@@ -8,7 +8,7 @@ const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
 
 test('admin order creation validates invoice prefix from fulfillment and payment type', async () => {
-  const schema = await readAppFile('features', 'orders', 'admin-create', 'schema.ts');
+  const schema = await readAppFile('features', 'orders', 'admin-editor', 'model', 'schema.ts');
 
   assert.match(schema, /value\.fulfillment_method === 'PICKUP'/);
   assert.match(schema, /value\.payment\.type === 'CASH' \? 'INV' : 'ORD'/);

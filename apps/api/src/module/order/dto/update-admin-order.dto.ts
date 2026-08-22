@@ -25,8 +25,8 @@ const trimNullable = ({ value }: { value: unknown }) => {
 const emptyStringToUndefined = ({ value }: { value: unknown }) =>
   value === '' ? undefined : value;
 
-const trimString = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+const trimOptionalString = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || undefined : value;
 
 export class UpdateAdminOrderItemDto {
   @IsOptional()
@@ -62,11 +62,12 @@ export class UpdateAdminOrderDto {
   @IsDateString()
   expected_updated_at: string;
 
-  @Transform(trimString)
+  @IsOptional()
+  @Transform(trimOptionalString)
   @IsString()
   @MinLength(3)
   @MaxLength(500)
-  edit_reason: string;
+  edit_reason?: string;
 
   @IsOptional()
   @IsArray()

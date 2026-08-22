@@ -1,10 +1,96 @@
-import { formatDate } from '@repo/shared';
+'use client';
+
+import { formatCurrency, formatDate } from '@repo/shared';
+import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { Clock3 } from 'lucide-react';
-import type { OrderActivity } from '../types';
+import { ChevronDown, Clock3, Eye } from 'lucide-react';
+import { useState } from 'react';
+import type { OrderActivity, OrderActivityItemSnapshot } from '../types';
 import { activityToneClass } from '../utils';
 
+function ProductSnapshotList({
+  label,
+  items,
+}: {
+  label: 'Before' | 'After';
+  items: OrderActivityItemSnapshot[];
+}) {
+  return (
+    <section className="min-w-0 rounded-xl border bg-background p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium">
+          {items.length} {items.length === 1 ? 'line' : 'lines'}
+        </span>
+      </div>
+      <div className="divide-y">
+        {items.length ? (
+          items.map((item, index) => (
+            <div
+              key={`${item.productId || 'unknown'}-${item.variantId || 'default'}-${index}`}
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2 first:pt-0 last:pb-0"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-foreground">
+                  {item.name || item.sku || 'Product details unavailable'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {item.sku
+                    ? `SKU: ${item.sku}`
+                    : item.productId
+                      ? `ID: ${item.productId}`
+                      : 'No SKU'}
+                </p>
+                {item.lineNote ? (
+                  <p className="mt-1 break-words text-[11px] italic text-muted-foreground">
+                    Note: {item.lineNote}
+                  </p>
+                ) : null}
+              </div>
+              <div className="text-right text-[11px]">
+                <p className="font-semibold">
+                  {item.quantity} × {formatCurrency(item.unitPrice)}
+                </p>
+                <p className="mt-0.5 text-muted-foreground">
+                  {formatCurrency(item.quantity * item.unitPrice)}
+                </p>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="py-2 text-xs text-muted-foreground">No product lines</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function OrderActivityTimeline({ activities }: { activities: OrderActivity[] }) {
+  const [expandedDetailKeys, setExpandedDetailKeys] = useState<Set<string>>(
+    () => new Set(activities.map((activity) => activity.key)),
+  );
+  const [expandedActivityKeys, setExpandedActivityKeys] = useState<Set<string>>(new Set());
+
+  const toggleActivityDetails = (key: string) => {
+    setExpandedDetailKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleProductChanges = (key: string) => {
+    setExpandedActivityKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
   return (
     <Card className="rounded-2xl border-none shadow-xl shadow-gray-200/50 border-b border-b-gray-200">
       <CardHeader>
@@ -15,33 +101,101 @@ export function OrderActivityTimeline({ activities }: { activities: OrderActivit
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {activities.map((activity, index) => (
-            <div key={activity.key} className="flex gap-3">
-              <div className="flex flex-col items-center">
-                <span
-                  className={`mt-1 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ${activityToneClass(
-                    activity.tone,
-                  )}`}
-                >
-                  <span className="h-2.5 w-2.5 rounded-full bg-current" />
-                </span>
-                {index < activities.length - 1 ? (
-                  <span className="mt-1 h-full min-h-10 w-px bg-border" />
-                ) : null}
+          {activities.map((activity, index) => {
+            const isDetailsExpanded = expandedDetailKeys.has(activity.key);
+
+            return (
+              <div key={activity.key} className="flex gap-3">
+                <div className="flex flex-col items-center">
+                  <span
+                    className={`mt-1 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ${activityToneClass(
+                      activity.tone,
+                    )}`}
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full bg-current" />
+                  </span>
+                  {index < activities.length - 1 ? (
+                    <span className="mt-1 h-full min-h-10 w-px bg-border" />
+                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1 pb-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="md:text-base text-sm font-semibold text-gray-900">
+                      {activity.title}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`${isDetailsExpanded ? 'Hide' : 'Show'} ${activity.title} details`}
+                      aria-expanded={isDetailsExpanded}
+                      aria-controls={`activity-details-${activity.key}`}
+                      onClick={() => toggleActivityDetails(activity.key)}
+                      className="-mt-1 shrink-0 rounded-full text-muted-foreground"
+                    >
+                      <ChevronDown
+                        className={`transition-transform ${isDetailsExpanded ? 'rotate-180' : ''}`}
+                      />
+                    </Button>
+                  </div>
+                  <div
+                    id={`activity-details-${activity.key}`}
+                    className={isDetailsExpanded ? 'block' : 'hidden'}
+                  >
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {activity.description}
+                    </p>
+                    {activity.impacts?.length ? (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {activity.impacts.map((impact) => (
+                          <span
+                            key={impact.label}
+                            className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
+                          >
+                            {impact.label}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {activity.itemChanges ? (
+                      <div className="mt-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-expanded={expandedActivityKeys.has(activity.key)}
+                          onClick={() => toggleProductChanges(activity.key)}
+                          className="h-7 rounded-full px-2.5 text-xs"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          {expandedActivityKeys.has(activity.key)
+                            ? 'Hide product changes'
+                            : 'View product changes'}
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 transition-transform ${
+                              expandedActivityKeys.has(activity.key) ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </Button>
+                        {expandedActivityKeys.has(activity.key) ? (
+                          <div className="mt-2 grid gap-2 rounded-xl bg-muted/40 p-2 md:grid-cols-2">
+                            <ProductSnapshotList
+                              label="Before"
+                              items={activity.itemChanges.before}
+                            />
+                            <ProductSnapshotList label="After" items={activity.itemChanges.after} />
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+                    {formatDate(activity.timestamp, { showTime: true })}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 pb-1">
-                <p className="md:text-base text-sm  font-semibold text-gray-900">
-                  {activity.title}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {activity.description}
-                </p>
-                <p className="mt-1 text-[11px] font-medium text-muted-foreground">
-                  {formatDate(activity.timestamp, { showTime: true })}
-                </p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </CardContent>
     </Card>

@@ -1,8 +1,8 @@
-import { CustomerInfoDialogForm } from '@/app/features/orders/admin-create/components/CustomerInfoDialogForm';
+import { CustomerInfoDialogForm } from '@/app/features/orders/admin-editor/components/CustomerInfoDialogForm';
 import type {
   OfflineCustomerErrors,
   OfflineCustomerState,
-} from '@/app/features/orders/admin-create/types';
+} from '@/app/features/orders/admin-editor/model/types';
 import { useUpdateOrderCustomerInfo } from '@/app/features/orders/hooks/useOrders';
 import { useToast, type Order } from '@repo/shared';
 import { Button } from '@repo/ui/button';

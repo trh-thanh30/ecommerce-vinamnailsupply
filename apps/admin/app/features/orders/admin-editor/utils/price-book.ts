@@ -1,5 +1,5 @@
 import type { AdminOrderProductSuggestion } from '@/app/features/orders/api/order.api';
-import type { AdminOrderPriceBook } from './types';
+import type { AdminOrderPriceBook } from '../model/types';
 
 type PriceBookProduct = Pick<
   AdminOrderProductSuggestion,

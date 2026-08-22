@@ -8,6 +8,7 @@ export type AdminOrderPriceBook = 'NORMAL' | 'WHOLESALE';
 
 export type DraftItem = AdminOrderProductSuggestion & {
   key: string;
+  order_item_id?: string;
   quantity: number;
   unit_price: number;
   catalog_unit_price: number;
@@ -69,7 +70,7 @@ export type OfflineCustomerState = {
   customer_tier: 'MEMBER' | 'WHOLESALE';
 };
 
-export type AdminOrderCreateErrors = Record<string, string | undefined>;
+export type AdminOrderEditorErrors = Record<string, string | undefined>;
 export type OfflineCustomerErrors = Partial<Record<keyof OfflineCustomerState, string>>;
 
 export type CreatedAdminOrder = Order;

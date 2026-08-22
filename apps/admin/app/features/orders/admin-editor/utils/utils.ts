@@ -3,7 +3,7 @@ import type {
   CreateAdminOrderPayload,
 } from '@/app/features/orders/api/order.api';
 import { ApiError, calculateIncludedVat } from '@repo/shared';
-import type { AdminOrderCreateErrors, AdminOrderFormState, DraftItem } from './types';
+import type { AdminOrderEditorErrors, AdminOrderFormState, DraftItem } from '../model/types';
 
 const REQUIRED_SHIPPING_ADDRESS_FIELDS: Array<{
   key: keyof Pick<
@@ -60,7 +60,7 @@ export function errorMessage(error: unknown, fallback: string) {
 export function mapValidationErrors(
   issues: Array<{ path: Array<string | number>; message: string }>,
 ) {
-  return issues.reduce<AdminOrderCreateErrors>((nextErrors, issue) => {
+  return issues.reduce<AdminOrderEditorErrors>((nextErrors, issue) => {
     const key = issue.path.join('.');
     if (key) nextErrors[key] = issue.message;
     return nextErrors;

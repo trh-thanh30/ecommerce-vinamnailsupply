@@ -13,24 +13,21 @@ import {
   useAdminOrderCustomerSuggestions,
   useAdminOrderProductSuggestions,
   useCalculateAdminOrderShipping,
-  useCreateAdminOrder,
-  usePreviewAdminOrderProForma,
 } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BLANK_ADMIN_ORDER_FORM,
   BLANK_OFFLINE_CUSTOMER,
   getCurrentDateTimeString,
-} from './constants';
-import { buildQuickCreateCustomerSchema, createAdminOrderSchema } from './schema';
-import { getPriceBookUnitPrice } from './price-book';
+} from '../model/constants';
+import { buildQuickCreateCustomerSchema } from '../model/schema';
+import { getPriceBookUnitPrice } from '../utils/price-book';
 import type {
-  AdminOrderCreateErrors,
+  AdminOrderEditorErrors,
   AdminOrderFormState,
   AdminOrderPriceBook,
   DraftItem,
@@ -38,17 +35,16 @@ import type {
   OfflineCustomerState,
   ShippingFeeSource,
   ShippingQuoteState,
-} from './types';
+} from '../model/types';
 import {
   buildAdminOrderShippingQuotePayload,
-  buildCreateAdminOrderPayload,
   createDraftItemKey,
   errorMessage,
   getMissingShippingAddressFields,
   mapValidationErrors,
   validationSummary,
-} from './utils';
-import { formatCustomerAddress, selectPreferredCustomerAddress } from './address-utils';
+} from '../utils/utils';
+import { formatCustomerAddress, selectPreferredCustomerAddress } from '../utils/address-utils';
 
 function formatOfflineShippingAddress(customer: {
   shipping_address: string;
@@ -92,19 +88,28 @@ function buildAutoShippingQuoteSignature(form: AdminOrderFormState, items: Draft
   });
 }
 
-export function useAdminOrderCreateForm() {
-  const router = useRouter();
+export type AdminOrderEditorInitialState = {
+  form?: AdminOrderFormState;
+  items?: DraftItem[];
+  priceBook?: AdminOrderPriceBook;
+};
+
+export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialState = {}) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const createOrder = useCreateAdminOrder();
-  const previewProForma = usePreviewAdminOrderProForma();
   const calculateShippingQuote = useCalculateAdminOrderShipping();
-  const [form, setForm] = useState<AdminOrderFormState>(() => ({
-    ...BLANK_ADMIN_ORDER_FORM,
-    created_at: getCurrentDateTimeString(),
-  }));
-  const [items, setItems] = useState<DraftItem[]>([]);
-  const [priceBook, setPriceBook] = useState<AdminOrderPriceBook>('WHOLESALE');
+  const [form, setForm] = useState<AdminOrderFormState>(() =>
+    initialState.form
+      ? { ...initialState.form }
+      : {
+          ...BLANK_ADMIN_ORDER_FORM,
+          created_at: getCurrentDateTimeString(),
+        },
+  );
+  const [items, setItems] = useState<DraftItem[]>(() => initialState.items ?? []);
+  const [priceBook, setPriceBook] = useState<AdminOrderPriceBook>(
+    initialState.priceBook ?? 'WHOLESALE',
+  );
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteState>(null);
   const [shippingFeeSource, setShippingFeeSource] = useState<ShippingFeeSource>(null);
   const [customerQuery, setCustomerQuery] = useState('');
@@ -115,7 +120,7 @@ export function useAdminOrderCreateForm() {
   const [isApplyingCustomer, setIsApplyingCustomer] = useState(false);
   const [offlineCustomer, setOfflineCustomer] = useState(BLANK_OFFLINE_CUSTOMER);
   const [offlineCustomerErrors, setOfflineCustomerErrors] = useState<OfflineCustomerErrors>({});
-  const [errors, setErrors] = useState<AdminOrderCreateErrors>({});
+  const [errors, setErrors] = useState<AdminOrderEditorErrors>({});
   const debouncedCustomerQuery = useDebounce(customerQuery, 250);
   const debouncedProductQuery = useDebounce(productQuery, 250);
   const customerSuggestions = useAdminOrderCustomerSuggestions(debouncedCustomerQuery);
@@ -129,7 +134,9 @@ export function useAdminOrderCreateForm() {
     enabled: Boolean(form.customer_id),
     staleTime: 0,
   });
-  const autoAppliedAddressCustomerRef = useRef<string | null>(null);
+  const autoAppliedAddressCustomerRef = useRef<string | null>(
+    initialState.form?.customer_id || null,
+  );
   const autoShippingQuoteSignatureRef = useRef<string | null>(null);
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0),
@@ -181,6 +188,21 @@ export function useAdminOrderCreateForm() {
       }
     }
     setErrors((current) => ({ ...current, [key]: undefined }));
+  };
+
+  const replaceEditorState = (nextState: Required<AdminOrderEditorInitialState>) => {
+    setForm({ ...nextState.form });
+    setItems([...nextState.items]);
+    setPriceBook(nextState.priceBook);
+    setShippingQuote(null);
+    setShippingFeeSource(null);
+    setCustomerQuery(nextState.form.receiver_name);
+    setProductQuery('');
+    setIsCustomerMenuOpen(false);
+    setIsProductMenuOpen(false);
+    setErrors({});
+    autoAppliedAddressCustomerRef.current = nextState.form.customer_id || null;
+    autoShippingQuoteSignatureRef.current = null;
   };
 
   const applyCustomerAddress = (address: CustomerAddress, shouldSaveAddress = false) => {
@@ -590,98 +612,6 @@ export function useAdminOrderCreateForm() {
     }
   };
 
-  const submit = async () => {
-    const payload = buildCreateAdminOrderPayload(form, items);
-    const parsed = createAdminOrderSchema.safeParse(payload);
-
-    if (!parsed.success) {
-      setErrors(mapValidationErrors(parsed.error.issues));
-      toast.error(validationSummary(parsed.error.issues));
-      return;
-    }
-
-    try {
-      const order = await createOrder.mutateAsync(payload);
-      if (payload.payment.type === 'STRIPE') {
-        const paymentLinkUrl = order.payments?.[0]?.payment_link_url;
-        if (paymentLinkUrl && navigator.clipboard) {
-          try {
-            await navigator.clipboard.writeText(paymentLinkUrl);
-            toast.success('Admin order created and Stripe payment link copied');
-          } catch {
-            toast.success('Admin order created and Stripe payment link generated');
-          }
-        } else {
-          toast.success('Admin order created and Stripe payment link generated');
-        }
-      } else {
-        toast.success('Admin order created');
-      }
-      router.push(`/orders/${order.order_code}`);
-    } catch (error) {
-      toast.error(errorMessage(error, 'Failed to create order'));
-    }
-  };
-
-  const previewProFormaInvoice = async () => {
-    const payload = buildCreateAdminOrderPayload(form, items);
-    const parsed = createAdminOrderSchema.safeParse(payload);
-
-    if (!parsed.success) {
-      setErrors(mapValidationErrors(parsed.error.issues));
-      toast.error(validationSummary(parsed.error.issues));
-      return;
-    }
-
-    const previewWindow = window.open('', '_blank');
-    if (!previewWindow) {
-      toast.error('Preview was blocked. Please allow pop-ups for this site and try again.');
-      return;
-    }
-
-    previewWindow.opener = null;
-    previewWindow.document.title = 'Preparing Pro forma invoice';
-    previewWindow.document.body.innerHTML = `
-        <style>
-          @keyframes pro-forma-spin { to { transform: rotate(360deg); } }
-          html, body { min-height: 100%; margin: 0; }
-          .pro-forma-loader {
-            width: 36px;
-            height: 36px;
-            margin: 0 auto 22px;
-            border: 3px solid #cbd5e1;
-            border-top-color: #0f172a;
-            border-radius: 9999px;
-            animation: pro-forma-spin .8s linear infinite;
-          }
-          @media (prefers-reduced-motion: reduce) {
-            .pro-forma-loader { animation: none; border-color: #0f172a #cbd5e1 #cbd5e1; }
-          }
-        </style>
-        <main style="min-height:100vh;display:grid;place-items:center;background:#f8fafc;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">
-          <div role="status" aria-live="polite" style="text-align:center">
-            <div class="pro-forma-loader" aria-hidden="true"></div>
-            <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#64748b">Draft document</div>
-            <div style="margin-top:10px;font-size:18px;font-weight:700">Preparing Pro forma invoice…</div>
-          </div>
-        </main>
-      `;
-
-    try {
-      const blob = await previewProForma.mutateAsync(payload);
-      const pdfBlob =
-        blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-      const pdfUrl = URL.createObjectURL(pdfBlob);
-
-      previewWindow.location.replace(pdfUrl);
-
-      window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
-    } catch (error) {
-      previewWindow.close();
-      toast.error(errorMessage(error, 'Failed to preview Pro forma invoice'));
-    }
-  };
-
   const setOfflineCustomerValue = (value: OfflineCustomerState) => {
     setOfflineCustomer(value);
     setOfflineCustomerErrors({});
@@ -706,11 +636,11 @@ export function useAdminOrderCreateForm() {
     isCustomerHydrating,
     subtotal,
     grandTotal,
-    isSubmitting: createOrder.isPending,
-    isPreviewingProForma: previewProForma.isPending,
     isCalculatingShipping: calculateShippingQuote.isPending,
     shippingQuote,
     shippingFeeSource,
+    setErrors,
+    replaceEditorState,
     setFormValue,
     changePriceBook,
     setOfflineCustomer: setOfflineCustomerValue,
@@ -728,9 +658,7 @@ export function useAdminOrderCreateForm() {
     removeItem,
     calculateShipping,
     quickCreateCustomer,
-    previewProFormaInvoice,
-    submit,
   };
 }
 
-export type AdminOrderCreateFormController = ReturnType<typeof useAdminOrderCreateForm>;
+export type AdminOrderEditorState = ReturnType<typeof useAdminOrderEditorState>;

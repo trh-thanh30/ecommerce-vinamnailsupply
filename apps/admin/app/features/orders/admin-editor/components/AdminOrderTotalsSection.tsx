@@ -1,12 +1,15 @@
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
-import { calculateAdminOrderIncludedVat, money } from '@/app/features/orders/admin-create/utils';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
+import {
+  calculateAdminOrderIncludedVat,
+  money,
+} from '@/app/features/orders/admin-editor/utils/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { NumberField, SummaryLine } from './form-controls';
 
 export function AdminOrderTotalsSection({
   controller,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
 }) {
   const { form, items, subtotal, grandTotal, setFormValue } = controller;
   const vatAmount = calculateAdminOrderIncludedVat(items, grandTotal);

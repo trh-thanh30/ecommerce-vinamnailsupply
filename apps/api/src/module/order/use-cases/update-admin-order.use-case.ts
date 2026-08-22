@@ -63,6 +63,7 @@ export class UpdateAdminOrderUseCase {
 
       const changedFields = getAdminOrderChangedFields(order, dto);
       if (changedFields.length === 0) return order.id;
+      const editReason = dto.edit_reason?.trim() || '';
 
       const capability = this.assertEditAllowed(order, changedFields);
       this.assertOwnedItemIds(order, dto);
@@ -109,17 +110,20 @@ export class UpdateAdminOrderUseCase {
       }
 
       const data = this.buildUpdateData(order, dto, changedFields, calculation);
+      const auditAt = new Date();
       let metadata = appendOrderEditHistory(order.metadata, {
         type: this.resolveChangeType(changedFields),
         actor,
-        reason: dto.edit_reason,
+        reason: editReason,
         changes: this.buildAuditChanges(order, dto, changedFields, calculation),
+        now: auditAt,
       });
       if (inventoryReconciliation?.adjustedLineCount) {
         metadata = appendOrderEditHistory(metadata, {
           type: 'INVENTORY_RECONCILIATION',
           actor,
-          reason: dto.edit_reason,
+          reason: editReason,
+          now: auditAt,
           changes: buildOrderEditChanges(
             { inventory_delta_units: 0, adjusted_stock_lines: 0 },
             {
@@ -134,8 +138,9 @@ export class UpdateAdminOrderUseCase {
         metadata = appendOrderEditHistory(metadata, {
           type: 'PAYMENT_RECONCILIATION',
           actor,
-          reason: dto.edit_reason,
+          reason: editReason,
           changes: this.buildPaymentAuditChanges(paymentReconciliation),
+          now: auditAt,
         });
       }
       const invoiceRelevantFields = changedFields.filter(
@@ -145,8 +150,9 @@ export class UpdateAdminOrderUseCase {
         metadata = requireInvoiceCorrection(metadata, {
           invoiceNumber: order.invoice_number,
           actor,
-          reason: dto.edit_reason,
+          reason: editReason,
           changedFields: invoiceRelevantFields,
+          requiredAt: auditAt,
         });
       }
       data.metadata = metadata;
@@ -370,7 +376,17 @@ export class UpdateAdminOrderUseCase {
       if (field === 'items') {
         before.items = JSON.stringify(this.auditItemSnapshot(order.items));
         after.items = JSON.stringify(
-          this.auditItemSnapshot(this.resolveRequestedItems(order, dto)),
+          calculation
+            ? calculation.items.map((item) => ({
+                product_id: item.productId,
+                variant_id: item.variantId,
+                name: item.name,
+                sku: item.sku,
+                quantity: item.quantity,
+                unit_price: item.unitPrice,
+                line_note: item.lineNote,
+              }))
+            : this.auditItemSnapshot(this.resolveRequestedItems(order, dto)),
         );
         return;
       }
@@ -395,6 +411,8 @@ export class UpdateAdminOrderUseCase {
     items: Array<{
       product_id: string | null;
       variant_id?: string | null;
+      name?: string;
+      sku?: string | null;
       quantity: number;
       unit_price: unknown;
       line_note?: string | null;
@@ -403,6 +421,8 @@ export class UpdateAdminOrderUseCase {
     return items.map((item) => ({
       product_id: item.product_id,
       variant_id: item.variant_id ?? null,
+      name: item.name ?? null,
+      sku: item.sku ?? null,
       quantity: item.quantity,
       unit_price: Number(item.unit_price),
       line_note: item.line_note ?? null,
