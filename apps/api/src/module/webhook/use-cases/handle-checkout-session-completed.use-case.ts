@@ -58,6 +58,20 @@ export class HandleCheckoutSessionCompletedUseCase {
           tx,
         ));
 
+      if (!this.matchesCurrentOrderTotal(session, lockedOrder.total_amount)) {
+        await this.recordDuplicatePayment(
+          orderId,
+          payment?.id ?? null,
+          session,
+          paymentIntentId,
+          tx,
+        );
+        this.logger.warn(
+          `Checkout Session ${session.id} amount no longer matches edited order ${orderId}. Recorded as duplicate.`,
+        );
+        return;
+      }
+
       if (payment?.status === payment_status.PAID) {
         if (!orderWasCancelled) {
           await this.invoiceNumberAllocator.issueForOrderWithTransaction(
@@ -78,10 +92,7 @@ export class HandleCheckoutSessionCompletedUseCase {
         return;
       }
 
-      if (
-        payment?.checkout_session_id &&
-        payment.checkout_session_id !== session.id
-      ) {
+      if (payment && payment.checkout_session_id !== session.id) {
         await this.recordDuplicatePayment(
           orderId,
           payment.id,
@@ -243,6 +254,15 @@ export class HandleCheckoutSessionCompletedUseCase {
 
   private resolveCheckoutSessionAmount(session: Stripe.Checkout.Session) {
     return Number(session.amount_total ?? 0) / 100;
+  }
+
+  private matchesCurrentOrderTotal(
+    session: Stripe.Checkout.Session,
+    orderTotal: unknown,
+  ) {
+    const sessionAmount = Number(session.amount_total ?? 0);
+    const currentOrderAmount = Math.round(Number(orderTotal || 0) * 100);
+    return sessionAmount === currentOrderAmount;
   }
 
   private resolveCheckoutSessionExpiresAt(session: Stripe.Checkout.Session) {

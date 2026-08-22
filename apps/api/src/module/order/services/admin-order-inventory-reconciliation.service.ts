@@ -46,40 +46,57 @@ export class AdminOrderInventoryReconciliationService {
       })),
     );
     const keys = new Set([...previousGroups.keys(), ...nextGroups.keys()]);
+    let adjustedLineCount = 0;
+    let inventoryDeltaUnits = 0;
 
     for (const key of keys) {
       const previous = previousGroups.get(key);
       const next = nextGroups.get(key);
-      const delta = (next?.quantity ?? 0) - (previous?.quantity ?? 0);
-      if (delta === 0) continue;
+      const requestedDelta = (next?.quantity ?? 0) - (previous?.quantity ?? 0);
+      if (requestedDelta === 0) continue;
 
-      await this.reconcileTrackedInventory(
+      const adjustment = await this.reconcileTrackedInventory(
         order,
         next ?? previous!,
-        delta,
+        next?.quantity ?? 0,
         actor,
         tx,
       );
+      if (adjustment !== 0) {
+        adjustedLineCount += 1;
+        inventoryDeltaUnits += adjustment;
+      }
     }
 
     await this.reconcileProductSoldCounts(order.items, nextItems, tx);
     await this.reconcileRemovedComboSoldCounts(order.items, tx);
+
+    return { adjustedLineCount, inventoryDeltaUnits };
   }
 
   private async reconcileTrackedInventory(
     order: OrderForInventoryEdit,
     item: StockGroup,
-    delta: number,
+    desiredQuantity: number,
     actor: Pick<User, 'id'>,
     tx: Prisma.TransactionClient,
   ) {
-    if (!item.productId) return;
+    if (!item.productId) return 0;
 
     const inventory = await this.orderAdminRepository.findInventoryForOrderItem(
       { product_id: item.productId, variant_id: item.variantId },
       tx,
     );
-    if (!inventory?.is_tracking) return;
+    if (!inventory?.is_tracking) return 0;
+
+    const processedQuantity =
+      await this.orderAdminRepository.findProcessedInventoryQuantityForOrder(
+        inventory.id,
+        order.id,
+        tx,
+      );
+    const delta = desiredQuantity - processedQuantity;
+    if (delta === 0) return 0;
 
     if (delta > 0) {
       const updated =
@@ -113,7 +130,7 @@ export class AdminOrderInventoryReconciliationService {
         },
         tx,
       );
-      return;
+      return delta;
     }
 
     const returnedQuantity = Math.abs(delta);
@@ -136,6 +153,7 @@ export class AdminOrderInventoryReconciliationService {
       },
       tx,
     );
+    return delta;
   }
 
   private adjustStockSnapshot(

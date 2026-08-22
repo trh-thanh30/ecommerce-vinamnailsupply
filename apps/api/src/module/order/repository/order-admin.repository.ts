@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, order_source, product_status } from '@prisma/client';
+import {
+  inventory_action,
+  Prisma,
+  order_source,
+  product_status,
+} from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
@@ -226,7 +231,17 @@ export class OrderAdminRepository {
     const order = await this.findByCodeForUpdate(orderCode, client);
     if (!order) return null;
 
+    await this.lockPaymentsForOrder(order.id, client);
     return this.findDetailsById(order.id, client);
+  }
+
+  lockPaymentsForOrder(orderId: string, client: Prisma.TransactionClient) {
+    return client.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT "id"
+      FROM "payment"
+      WHERE "order_id" = ${orderId}::uuid
+      FOR UPDATE
+    `);
   }
 
   async findHardDeleteContextByCode(
@@ -568,6 +583,23 @@ export class OrderAdminRepository {
     return client.inventory.findUnique({
       where: { id: inventoryId },
     });
+  }
+
+  async findProcessedInventoryQuantityForOrder(
+    inventoryId: string,
+    orderId: string,
+    client: DbClient = this.prisma,
+  ) {
+    const result = await client.inventoryLog.aggregate({
+      where: {
+        inventory_id: inventoryId,
+        ref_id: orderId,
+        action: { in: [inventory_action.EXPORT, inventory_action.RETURN] },
+      },
+      _sum: { quantity: true },
+    });
+
+    return Math.max(0, -(result._sum.quantity ?? 0));
   }
 
   decrementProductQuantity(

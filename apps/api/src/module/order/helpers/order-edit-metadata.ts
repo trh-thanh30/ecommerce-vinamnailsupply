@@ -43,7 +43,7 @@ export function buildOrderEditChanges(
 }
 
 export function appendOrderEditHistory(
-  metadata: Prisma.JsonValue | null | undefined,
+  metadata: Prisma.JsonValue | Prisma.InputJsonObject | null | undefined,
   input: {
     type: OrderEditChangeType;
     actor: Pick<User, 'id' | 'email' | 'full_name'>;

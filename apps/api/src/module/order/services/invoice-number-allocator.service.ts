@@ -13,6 +13,7 @@ export type LockedOrderInvoice = {
   invoice_number: string | null;
   invoice_issued_at: Date | null;
   status: order_status;
+  total_amount: Prisma.Decimal;
 };
 
 export type IssuedInvoiceNumber = {
@@ -53,7 +54,7 @@ export class InvoiceNumberAllocatorService {
     tx: Prisma.TransactionClient,
   ): Promise<LockedOrderInvoice> {
     const [order] = await tx.$queryRaw<LockedOrderInvoice[]>(Prisma.sql`
-      SELECT "id", "order_code", "invoice_number", "invoice_issued_at", "status"
+      SELECT "id", "order_code", "invoice_number", "invoice_issued_at", "status", "total_amount"
       FROM "order"
       WHERE "id" = ${orderId}::uuid
       FOR UPDATE
