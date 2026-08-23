@@ -324,7 +324,7 @@ jobs:
           echo "HIGH/CRITICAL secrets and misconfigurations always block CI." >> "$GITHUB_STEP_SUMMARY"
 
   continuous_delivery:
-    name: Production CD
+    name: Production Deployment
     needs:
       - detect_changes
       - test_api

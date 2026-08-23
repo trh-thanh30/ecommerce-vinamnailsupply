@@ -3,6 +3,10 @@ name: Docker Build & Push
 on:
   workflow_call:
     inputs:
+      job_name:
+        description: Display name for the reusable Docker build job
+        required: true
+        type: string
       image_name:
         description: Docker image name
         required: true
@@ -57,7 +61,7 @@ on:
 
 jobs:
   docker:
-    name: Build Docker Image
+    name: ${{ inputs.job_name }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

@@ -208,6 +208,7 @@ jobs:
     if: needs.detect_changes.outputs.should_deploy == 'true' && needs.detect_changes.outputs.main == 'true'
     uses: ./.github/workflows/docker-build.yml
     with:
+      job_name: Build & Push Storefront
       image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-main
       image_tag: latest
       commit_sha: ${{ needs.detect_changes.outputs.deploy_sha }}
@@ -233,6 +234,7 @@ jobs:
     if: needs.detect_changes.outputs.should_deploy == 'true' && needs.detect_changes.outputs.admin == 'true'
     uses: ./.github/workflows/docker-build.yml
     with:
+      job_name: Build & Push Admin
       image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-admin
       image_tag: latest
       commit_sha: ${{ needs.detect_changes.outputs.deploy_sha }}
