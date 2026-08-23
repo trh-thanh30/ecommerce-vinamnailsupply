@@ -44,7 +44,7 @@ export default function AllCategoriesStrip() {
 
   if (isLoading) {
     return (
-      <section className="bg-white py-12 md:py-16">
+      <section className="bg-white ">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-10 flex flex-col items-center gap-3 text-center">
             <Skeleton className="h-8 w-72 rounded-full" />
@@ -65,7 +65,7 @@ export default function AllCategoriesStrip() {
   }
 
   return (
-    <section className="bg-white py-12 md:py-16">
+    <section className="bg-white">
       <SectionDivider
         title="Discover Our Categories"
         icon={Tags}
