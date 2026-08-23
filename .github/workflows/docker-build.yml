@@ -44,6 +44,11 @@ on:
         required: false
         default: true
         type: boolean
+      publish_latest:
+        description: Publish the mutable image_tag in addition to the immutable SHA tag
+        required: false
+        default: true
+        type: boolean
     secrets:
       DOCKER_USERNAME:
         required: true
@@ -80,7 +85,7 @@ jobs:
         with:
           images: ${{ inputs.image_name }}
           tags: |
-            type=raw,value=${{ inputs.image_tag }}
+            type=raw,value=${{ inputs.image_tag }},enable=${{ inputs.publish_latest }}
             type=raw,value=sha-${{ inputs.commit_sha }}
 
       - name: Build and optionally push image

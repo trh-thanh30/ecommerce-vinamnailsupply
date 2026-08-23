@@ -165,9 +165,7 @@ jobs:
           platforms: linux/amd64
           target: runner
           push: true
-          tags: |
-            ${{ env.API_IMAGE }}:latest
-            ${{ env.API_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
+          tags: ${{ env.API_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
 
       - name: Build and push API migrator
@@ -178,9 +176,7 @@ jobs:
           platforms: linux/amd64
           target: migrator
           push: true
-          tags: |
-            ${{ env.API_MIGRATION_IMAGE }}:latest
-            ${{ env.API_MIGRATION_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
+          tags: ${{ env.API_MIGRATION_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
 
       - name: Build and push API worker
@@ -191,9 +187,7 @@ jobs:
           platforms: linux/amd64
           target: worker-runner
           push: true
-          tags: |
-            ${{ env.API_WORKER_IMAGE }}:latest
-            ${{ env.API_WORKER_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
+          tags: ${{ env.API_WORKER_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
 
       - name: Build and push API PDF renderer
@@ -204,9 +198,7 @@ jobs:
           platforms: linux/amd64
           target: pdf-runner
           push: true
-          tags: |
-            ${{ env.API_PDF_IMAGE }}:latest
-            ${{ env.API_PDF_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
+          tags: ${{ env.API_PDF_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
           cache-to: type=gha,mode=max,scope=api-images
 
@@ -230,6 +222,7 @@ jobs:
         NEXT_PUBLIC_ASSET_HOST=${{ vars.PRODUCTION_ASSET_HOST }}
         NEXT_PUBLIC_PAYMENT_DISABLED=${{ vars.NEXT_PUBLIC_PAYMENT_DISABLED }}
       push: true
+      publish_latest: false
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -250,9 +243,186 @@ jobs:
         NEXT_PUBLIC_STOREFRONT_URL=${{ vars.PRODUCTION_NEXT_PUBLIC_STOREFRONT_URL }}
         NEXT_PUBLIC_SENTRY_DSN_ADMIN=${{ vars.PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_ADMIN }}
       push: true
+      publish_latest: false
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  scan_runtime_images:
+    name: Scan Runtime Images
+    needs:
+      - detect_changes
+      - build_api_images
+      - build_main
+      - build_admin
+    if: |
+      always() &&
+      needs.detect_changes.outputs.should_deploy == 'true' &&
+      (needs.detect_changes.outputs.api == 'true' ||
+      needs.detect_changes.outputs.main == 'true' ||
+      needs.detect_changes.outputs.admin == 'true') &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout security policy
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.detect_changes.outputs.deploy_sha }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.72.0
+          cache: true
+
+      - name: Scan changed runtime images
+        id: scan
+        shell: bash
+        env:
+          DEPLOY_SHA: ${{ needs.detect_changes.outputs.deploy_sha }}
+          API_CHANGED: ${{ needs.detect_changes.outputs.api }}
+          MAIN_CHANGED: ${{ needs.detect_changes.outputs.main }}
+          ADMIN_CHANGED: ${{ needs.detect_changes.outputs.admin }}
+          ENFORCE_VULNERABILITIES: ${{ vars.TRIVY_ENFORCE_VULNERABILITIES }}
+        run: |
+          mkdir -p runtime-image-scan
+          names=()
+          images=()
+
+          if [[ "$API_CHANGED" == "true" ]]; then
+            names+=(api api-migrator api-worker api-pdf)
+            images+=(
+              "${API_IMAGE}:sha-${DEPLOY_SHA}"
+              "${API_MIGRATION_IMAGE}:sha-${DEPLOY_SHA}"
+              "${API_WORKER_IMAGE}:sha-${DEPLOY_SHA}"
+              "${API_PDF_IMAGE}:sha-${DEPLOY_SHA}"
+            )
+          fi
+          if [[ "$MAIN_CHANGED" == "true" ]]; then
+            names+=(storefront)
+            images+=("${MAIN_IMAGE}:sha-${DEPLOY_SHA}")
+          fi
+          if [[ "$ADMIN_CHANGED" == "true" ]]; then
+            names+=(admin)
+            images+=("${ADMIN_IMAGE}:sha-${DEPLOY_SHA}")
+          fi
+
+          vulnerability_exit_code=0
+          if [[ "$ENFORCE_VULNERABILITIES" == "true" ]]; then
+            vulnerability_exit_code=1
+          fi
+
+          failed=false
+          for index in "${!images[@]}"; do
+            name="${names[$index]}"
+            image="${images[$index]}"
+            echo "Scanning runtime image: $image"
+
+            if ! trivy image \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --ignorefile .trivyignore.yaml \
+              --exit-code "$vulnerability_exit_code" \
+              --format table \
+              "$image"; then
+              failed=true
+            fi
+
+            if ! trivy image \
+              --scanners secret \
+              --severity HIGH,CRITICAL \
+              --ignorefile .trivyignore.yaml \
+              --exit-code 1 \
+              --format table \
+              "$image"; then
+              failed=true
+            fi
+
+            trivy image \
+              --scanners vuln,secret \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --ignorefile .trivyignore.yaml \
+              --exit-code 0 \
+              --format sarif \
+              --output "runtime-image-scan/${name}.sarif" \
+              "$image"
+          done
+
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+          if [[ "$ENFORCE_VULNERABILITIES" == "true" ]]; then
+            echo "Runtime image HIGH/CRITICAL vulnerabilities are blocking." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Runtime image HIGH/CRITICAL vulnerabilities are report-only." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Runtime image HIGH/CRITICAL secrets always block deployment." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload runtime image scan reports
+        if: always() && hashFiles('runtime-image-scan/*.sarif') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-runtime-images-${{ github.run_id }}-${{ github.run_attempt }}
+          path: runtime-image-scan/*.sarif
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Enforce runtime image security gate
+        if: steps.scan.outputs.failed == 'true'
+        run: |
+          echo "At least one runtime image violates the active Trivy security policy."
+          exit 1
+
+  promote_runtime_images:
+    name: Promote Deployed Images to Latest
+    needs:
+      - detect_changes
+      - scan_runtime_images
+      - deploy
+    if: needs.scan_runtime_images.result == 'success' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Promote immutable image tags
+        shell: bash
+        env:
+          DEPLOY_SHA: ${{ needs.detect_changes.outputs.deploy_sha }}
+          API_CHANGED: ${{ needs.detect_changes.outputs.api }}
+          MAIN_CHANGED: ${{ needs.detect_changes.outputs.main }}
+          ADMIN_CHANGED: ${{ needs.detect_changes.outputs.admin }}
+        run: |
+          repositories=()
+          if [[ "$API_CHANGED" == "true" ]]; then
+            repositories+=("$API_IMAGE" "$API_MIGRATION_IMAGE" "$API_WORKER_IMAGE" "$API_PDF_IMAGE")
+          fi
+          if [[ "$MAIN_CHANGED" == "true" ]]; then
+            repositories+=("$MAIN_IMAGE")
+          fi
+          if [[ "$ADMIN_CHANGED" == "true" ]]; then
+            repositories+=("$ADMIN_IMAGE")
+          fi
+
+          for repository in "${repositories[@]}"; do
+            docker buildx imagetools create \
+              --tag "${repository}:latest" \
+              "${repository}:sha-${DEPLOY_SHA}"
+          done
 
   deploy:
     name: Deploy to Production VPS
@@ -261,6 +431,7 @@ jobs:
       - build_api_images
       - build_main
       - build_admin
+      - scan_runtime_images
     if: |
       always() &&
       vars.ENABLE_PROD_DEPLOY == 'true' &&
@@ -530,6 +701,8 @@ jobs:
       - build_api_images
       - build_main
       - build_admin
+      - scan_runtime_images
+      - promote_runtime_images
       - deploy
       - cleanup_images
     if: always()
