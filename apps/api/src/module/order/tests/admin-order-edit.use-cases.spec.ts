@@ -94,6 +94,24 @@ describe('admin order edit use cases', () => {
     });
   });
 
+  it('reports invoice impact for issued customer snapshot changes', async () => {
+    const repository = {
+      findDetailsByCode: jest.fn().mockResolvedValue({
+        ...baseOrder,
+        invoice_number: 'INV000001',
+      }),
+    };
+    const useCase = new PreviewAdminOrderEditUseCase(repository as never);
+
+    const result = await useCase.execute('ORD000001', {
+      ...basePayload,
+      receiver_name: 'Updated Jane',
+    });
+
+    expect(result.changed_fields).toEqual(['receiver_name']);
+    expect(result.impacts.invoice).toBe(true);
+  });
+
   it('rejects commercial fields for delivered orders', async () => {
     const repository = {
       findDetailsByCode: jest.fn().mockResolvedValue({

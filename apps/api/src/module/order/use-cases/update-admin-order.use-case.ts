@@ -21,6 +21,7 @@ import {
 import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
 import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { AdminOrderCalculationService } from '../services/admin-order-calculation.service';
+import type { AdminOrderPricingTotals } from '../services/admin-order-calculation.service';
 import { AdminOrderInventoryReconciliationService } from '../services/admin-order-inventory-reconciliation.service';
 import {
   AdminOrderPaymentReconciliationService,
@@ -73,15 +74,19 @@ export class UpdateAdminOrderUseCase {
         ADMIN_ORDER_COMMERCIAL_FIELDS.has(field),
       );
       const itemChange = changedFields.includes('items');
-      const calculation = commercialChange
+      const itemCalculation = itemChange
         ? await this.calculateUpdatedOrder(order, dto, changedFields, tx)
+        : null;
+      const calculation = commercialChange
+        ? (itemCalculation ??
+          this.calculateStoredOrderPricing(order, dto, changedFields))
         : null;
 
       const inventoryReconciliation =
-        calculation && itemChange && capability.impacts.inventory
+        itemCalculation && capability.impacts.inventory
           ? await this.inventoryReconciliationService.reconcile(
               order,
-              calculation.items,
+              itemCalculation.items,
               actor,
               tx,
             )
@@ -100,11 +105,11 @@ export class UpdateAdminOrderUseCase {
             )
           : null;
 
-      if (calculation) {
+      if (itemCalculation) {
         await this.orderAdminRepository.replaceOrderItems(
           order.id,
           this.resolveRequestedItems(order, dto),
-          calculation.items,
+          itemCalculation.items,
           tx,
         );
       }
@@ -115,7 +120,13 @@ export class UpdateAdminOrderUseCase {
         type: this.resolveChangeType(changedFields),
         actor,
         reason: editReason,
-        changes: this.buildAuditChanges(order, dto, changedFields, calculation),
+        changes: this.buildAuditChanges(
+          order,
+          dto,
+          changedFields,
+          calculation,
+          itemCalculation,
+        ),
         now: auditAt,
       });
       if (inventoryReconciliation?.adjustedLineCount) {
@@ -307,6 +318,26 @@ export class UpdateAdminOrderUseCase {
     );
   }
 
+  private calculateStoredOrderPricing(
+    order: LockedOrder,
+    dto: UpdateAdminOrderDto,
+    changedFields: AdminOrderEditField[],
+  ) {
+    return this.calculationService.calculateSnapshotPricing({
+      items: order.items.map((item) => ({
+        unit_price: Number(item.unit_price),
+        quantity: item.quantity,
+        tax_rate: Number(item.tax_rate),
+      })),
+      discount_amount: changedFields.includes('discount_amount')
+        ? dto.discount_amount!
+        : Number(order.discount_amount),
+      shipping_fee: changedFields.includes('shipping_fee')
+        ? dto.shipping_fee!
+        : Number(order.shipping_fee),
+    });
+  }
+
   private resolveRequestedItems(
     order: LockedOrder,
     dto: UpdateAdminOrderDto,
@@ -328,9 +359,7 @@ export class UpdateAdminOrderUseCase {
     order: LockedOrder,
     dto: UpdateAdminOrderDto,
     changedFields: AdminOrderEditField[],
-    calculation: Awaited<
-      ReturnType<AdminOrderCalculationService['calculateEdit']>
-    > | null,
+    calculation: AdminOrderPricingTotals | null,
   ): Prisma.OrderUncheckedUpdateInput {
     const data: Prisma.OrderUncheckedUpdateInput = {};
     const scalarFields = [
@@ -365,7 +394,8 @@ export class UpdateAdminOrderUseCase {
     order: LockedOrder,
     dto: UpdateAdminOrderDto,
     changedFields: AdminOrderEditField[],
-    calculation: Awaited<
+    calculation: AdminOrderPricingTotals | null,
+    itemCalculation: Awaited<
       ReturnType<AdminOrderCalculationService['calculateEdit']>
     > | null,
   ) {
@@ -376,8 +406,8 @@ export class UpdateAdminOrderUseCase {
       if (field === 'items') {
         before.items = JSON.stringify(this.auditItemSnapshot(order.items));
         after.items = JSON.stringify(
-          calculation
-            ? calculation.items.map((item) => ({
+          itemCalculation
+            ? itemCalculation.items.map((item) => ({
                 product_id: item.productId,
                 variant_id: item.variantId,
                 name: item.name,

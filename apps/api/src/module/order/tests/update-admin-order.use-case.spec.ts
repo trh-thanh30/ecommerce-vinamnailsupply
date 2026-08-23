@@ -68,6 +68,7 @@ function buildDependencies(order = currentOrder) {
   };
   const calculator = {
     calculateEdit: jest.fn(),
+    calculateSnapshotPricing: jest.fn(),
   };
   const inventoryReconciliation = {
     reconcile: jest.fn(),
@@ -512,6 +513,54 @@ describe('UpdateAdminOrderUseCase', () => {
     );
 
     expect(paymentReconciliation.reconcile).not.toHaveBeenCalled();
+  });
+
+  it('reprices stored snapshots without replacing order items when only pricing changes', async () => {
+    const comboOrder = {
+      ...currentOrder,
+      items: [
+        {
+          ...currentOrder.items[0],
+          product_id: null,
+          combo_id: '44444444-4444-4444-8444-444444444444',
+          name: 'Archived combo snapshot',
+          tax_rate: 20,
+        },
+      ],
+    };
+    const { useCase, repository, calculator } = buildDependencies(comboOrder);
+    calculator.calculateSnapshotPricing.mockReturnValue({
+      subtotal: 10,
+      discountAmount: 1,
+      shippingFee: 2,
+      vatEnabled: true,
+      vatRate: 20,
+      vatAmount: 1.83,
+      totalAmount: 11,
+    });
+
+    await useCase.execute(
+      'ORD000001',
+      { ...baseDto, discount_amount: 1, shipping_fee: 2 },
+      actor as never,
+    );
+
+    expect(calculator.calculateSnapshotPricing).toHaveBeenCalledWith({
+      items: [{ unit_price: 10, quantity: 1, tax_rate: 20 }],
+      discount_amount: 1,
+      shipping_fee: 2,
+    });
+    expect(calculator.calculateEdit).not.toHaveBeenCalled();
+    expect(repository.replaceOrderItems).not.toHaveBeenCalled();
+    expect(repository.updateEditableOrder).toHaveBeenCalledWith(
+      'order-id',
+      expect.objectContaining({
+        discount_amount: expect.anything(),
+        shipping_fee: expect.anything(),
+        total_amount: expect.anything(),
+      }),
+      tx,
+    );
   });
 
   it('does not reconcile stock before the order reaches a stock-processing status', async () => {

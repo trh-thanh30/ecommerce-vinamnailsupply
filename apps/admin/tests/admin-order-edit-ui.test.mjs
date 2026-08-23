@@ -72,6 +72,7 @@ test('order detail exposes Edit order and timeline renders all audit entry types
   assert.match(activity, /impacts: impacts\.map/);
   assert.match(activity, /parseOrderItemSnapshots/);
   assert.match(activity, /itemIdentityByKey/);
+  assert.match(activity, /itemIdentityByProductId/);
   assert.match(activity, /entry\.type === 'ORDER_ITEMS'/);
   assert.match(activity, /info: 'bg-sky-100 text-sky-500'/);
   assert.match(timeline, /View product changes/);

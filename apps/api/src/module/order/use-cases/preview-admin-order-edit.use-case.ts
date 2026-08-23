@@ -5,6 +5,7 @@ import { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
 import {
   ADMIN_ORDER_COMMERCIAL_FIELDS,
   getAdminOrderChangedFields,
+  isAdminOrderInvoiceField,
 } from '../helpers/admin-order-edit.changes';
 import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
 import { OrderAdminRepository } from '../repository/order-admin.repository';
@@ -49,13 +50,14 @@ export class PreviewAdminOrderEditUseCase {
       ADMIN_ORDER_COMMERCIAL_FIELDS.has(field),
     );
     const itemChange = changedFields.includes('items');
+    const invoiceChange = changedFields.some(isAdminOrderInvoiceField);
 
     return {
       ...capability,
       impacts: {
         inventory: capability.impacts.inventory && itemChange,
         payment: capability.impacts.payment && commercialChange,
-        invoice: capability.impacts.invoice && commercialChange,
+        invoice: capability.impacts.invoice && invoiceChange,
       },
       changed_fields: changedFields,
     };

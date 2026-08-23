@@ -343,4 +343,28 @@ describe('AdminOrderCalculationService', () => {
     expect(result.totalAmount).toBe(0);
     expect(result.vatAmount).toBe(0);
   });
+
+  it('reprices persisted snapshots without reading the current catalog', () => {
+    const { repository, service } = buildService([]);
+
+    const result = service.calculateSnapshotPricing({
+      items: [
+        { unit_price: 100, quantity: 1, tax_rate: 20 },
+        { unit_price: 100, quantity: 1, tax_rate: 0 },
+      ],
+      discount_amount: 20,
+      shipping_fee: 0,
+    });
+
+    expect(result).toEqual({
+      subtotal: 200,
+      discountAmount: 20,
+      shippingFee: 0,
+      totalAmount: 180,
+      vatEnabled: true,
+      vatRate: 0,
+      vatAmount: 15,
+    });
+    expect(repository.findOrderProducts).not.toHaveBeenCalled();
+  });
 });

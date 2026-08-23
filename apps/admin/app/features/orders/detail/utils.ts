@@ -119,6 +119,7 @@ function orderItemIdentityKey(productId: string | null, variantId: string | null
 function parseOrderItemSnapshots(
   value: unknown,
   itemIdentityByKey: ReadonlyMap<string, OrderItemIdentity>,
+  itemIdentityByProductId: ReadonlyMap<string, OrderItemIdentity>,
 ) {
   if (typeof value !== 'string') return [];
 
@@ -127,9 +128,9 @@ function parseOrderItemSnapshots(
     if (!parsed.success) return [];
 
     return parsed.data.map((item) => {
-      const identity = itemIdentityByKey.get(
-        orderItemIdentityKey(item.product_id, item.variant_id ?? null),
-      );
+      const identity =
+        itemIdentityByKey.get(orderItemIdentityKey(item.product_id, item.variant_id ?? null)) ??
+        (item.product_id ? itemIdentityByProductId.get(item.product_id) : undefined);
 
       return {
         productId: item.product_id,
@@ -171,6 +172,25 @@ function appendOrderEditActivities(
         : [],
     ),
   );
+  const productIdentityCandidates = new Map<string, OrderItemIdentity[]>();
+  currentItems.forEach((item) => {
+    if (!item.product_id) return;
+    const candidates = productIdentityCandidates.get(item.product_id) ?? [];
+    candidates.push({ name: item.name, sku: item.sku ?? null });
+    productIdentityCandidates.set(item.product_id, candidates);
+  });
+  const itemIdentityByProductId = new Map(
+    [...productIdentityCandidates.entries()].flatMap(([productId, candidates]) => {
+      const identities = candidates.filter(
+        (identity, index) =>
+          candidates.findIndex(
+            (candidate) => candidate.name === identity.name && candidate.sku === identity.sku,
+          ) === index,
+      );
+
+      return identities.length === 1 && identities[0] ? [[productId, identities[0]] as const] : [];
+    }),
+  );
   const entries = history.flatMap((candidate) => {
     const parsed = orderEditHistoryEntrySchema.safeParse(candidate);
     return parsed.success ? [parsed.data] : [];
@@ -200,8 +220,16 @@ function appendOrderEditActivities(
       (field) => ORDER_EDIT_FIELD_LABELS[field] || field.replaceAll('_', ' '),
     );
     const itemChange = entry.changes.items;
-    const beforeItems = parseOrderItemSnapshots(itemChange?.before, itemIdentityByKey);
-    const afterItems = parseOrderItemSnapshots(itemChange?.after, itemIdentityByKey);
+    const beforeItems = parseOrderItemSnapshots(
+      itemChange?.before,
+      itemIdentityByKey,
+      itemIdentityByProductId,
+    );
+    const afterItems = parseOrderItemSnapshots(
+      itemChange?.after,
+      itemIdentityByKey,
+      itemIdentityByProductId,
+    );
 
     activities.push({
       key: `order-edit-${entry.id}`,
