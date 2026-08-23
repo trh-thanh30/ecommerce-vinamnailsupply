@@ -149,10 +149,11 @@ async function main() {
   }
 
   if (mode === 'image' || mode === 'both') {
+    const caption = renderTelegramHtmlMessage(payload, 1024);
     await client.sendPhoto({
       photo: await renderCardPng(payload),
       filename: `${payload.event}-${payload.status}.png`,
-      caption: renderTelegramHtmlMessage(payload),
+      caption: caption.length <= 1024 ? caption : undefined,
     });
   }
 }

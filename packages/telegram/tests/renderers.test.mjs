@@ -58,3 +58,53 @@ test('normalizes workflow status values', () => {
   assert.equal(normalizeTelegramStatus('skipped'), 'skipped');
   assert.equal(normalizeTelegramStatus('success'), 'success');
 });
+
+test('keeps large CI workflow notifications within the Telegram text limit', () => {
+  const jobs = Array.from({ length: 20 }, (_, jobIndex) => ({
+    name: `Production CD / Long workflow job ${jobIndex + 1}`,
+    status: jobIndex === 0 ? 'failed' : 'success',
+    duration: '1m43s',
+    url: `https://github.com/owner/ecommerce-base/actions/runs/1/job/${jobIndex + 1}`,
+    steps: Array.from({ length: 15 }, (_, stepIndex) => ({
+      name: `Long workflow step ${stepIndex + 1}`,
+      status: jobIndex === 0 && stepIndex === 0 ? 'failed' : 'success',
+      duration: '10.00s',
+    })),
+  }));
+
+  const html = renderTelegramHtmlMessage({
+    event: 'ci',
+    status: 'failed',
+    project: 'ecommerce-base',
+    environment: 'ci',
+    repository: 'owner/ecommerce-base',
+    commitMessage: 'A representative CI result with many reusable workflow jobs',
+    workflow: 'CI Pipeline',
+    jobs,
+    totals: {
+      passed: 19,
+      failed: 1,
+      running: 0,
+      cancelled: 0,
+      skipped: 0,
+    },
+    runUrl: 'https://github.com/owner/ecommerce-base/actions/runs/1',
+  });
+
+  assert.ok(html.length <= 4096, `rendered ${html.length} characters`);
+  assert.match(html, /Long workflow job 1/);
+  assert.match(html, /Long workflow step 1/);
+
+  const caption = renderTelegramHtmlMessage(
+    {
+      event: 'ci',
+      status: 'failed',
+      project: 'ecommerce-base',
+      environment: 'ci',
+      jobs,
+      runUrl: 'https://github.com/owner/ecommerce-base/actions/runs/1',
+    },
+    1024,
+  );
+  assert.ok(caption.length <= 1024, `rendered ${caption.length} caption characters`);
+});

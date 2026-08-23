@@ -97,11 +97,13 @@ const jobs = allJobs
     status: mapStatus(job.status, job.conclusion),
     duration: formatDuration(job.started_at, job.completed_at),
     url: job.html_url,
-    steps: (job.steps ?? []).map((step) => ({
-      name: step.name,
-      status: mapStatus(step.status, step.conclusion),
-      duration: formatDuration(step.started_at, step.completed_at),
-    })),
+    steps: (job.steps ?? [])
+      .map((step) => ({
+        name: step.name,
+        status: mapStatus(step.status, step.conclusion),
+        duration: formatDuration(step.started_at, step.completed_at),
+      }))
+      .filter((step) => step.status === 'failed' || step.status === 'cancelled'),
   }));
 
 const totals = jobs.reduce(
