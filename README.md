@@ -183,12 +183,12 @@ git commit -m "docs: update API authentication guide"
 
 ## CI/CD Pipelines
 
-| Workflow            | Trigger                        | Mô tả                         |
-| :------------------ | :----------------------------- | :---------------------------- |
-| `ci.yml`            | Push / PR to `main`, `develop` | Lint, type-check, test, build |
-| `cd-staging.yml`    | Push to `develop`              | Deploy to Staging             |
-| `cd-production.yml` | Push to `main`, `develop`      | Deploy to Production          |
-| `docker-build.yml`  | Reusable                       | Build & push Docker image     |
+| Workflow            | Trigger                        | Mô tả                                                                                |
+| :------------------ | :----------------------------- | :----------------------------------------------------------------------------------- |
+| `ci.yml`            | Push / PR                      | Lint, type-check, test, security scan; queue CD after successful protected-branch CI |
+| `cd-staging.yml`    | Push to `develop`              | Deploy to Staging                                                                    |
+| `cd-production.yml` | Called by CI / manual dispatch | Automatic CD waits for CI; manual dispatch is an authorized override                 |
+| `docker-build.yml`  | Reusable                       | Build & push Docker image                                                            |
 
 ## Documentation
 

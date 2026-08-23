@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
 env:
   NODE_VERSION: '22'
@@ -29,6 +29,10 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       main: ${{ steps.filter.outputs.main }}
       admin: ${{ steps.filter.outputs.admin }}
+      deploy_api: ${{ steps.deployment_filter.outputs.api }}
+      deploy_main: ${{ steps.deployment_filter.outputs.main }}
+      deploy_admin: ${{ steps.deployment_filter.outputs.admin }}
+      deploy_config: ${{ steps.deployment_filter.outputs.deploy_config }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -67,6 +71,55 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'turbo.json'
               - '.github/workflows/ci.yml'
+      - name: Detect deployment image changes
+        id: deployment_filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/shared/src/core.ts'
+              - 'packages/shared/src/constants/**'
+              - 'packages/shared/src/types/**'
+              - 'packages/shared/src/utils/**'
+              - 'packages/shared/package.json'
+              - 'packages/shared/tsconfig.json'
+              - 'packages/api-migrator/**'
+              - 'packages/api-pdf-renderer/**'
+              - 'packages/typescript-config/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            main:
+              - 'apps/main/**'
+              - 'packages/shared/**'
+              - 'packages/ui/**'
+              - 'packages/eslint-config/**'
+              - 'packages/typescript-config/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            admin:
+              - 'apps/admin/**'
+              - 'packages/shared/**'
+              - 'packages/ui/**'
+              - 'packages/eslint-config/**'
+              - 'packages/typescript-config/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            deploy_config:
+              - 'docker-compose.deploy.yml'
+              - 'infra/observability/**'
+              - 'Makefile'
+              - 'scripts/vps-deploy-safe.sh'
+              - 'scripts/backup-production.sh'
+              - 'scripts/migrate-storage-to-minio.sh'
+              - '.github/workflows/cd-production.yml'
+              - '.github/workflows/docker-build.yml'
 
   test_api:
     name: API - Lint, Test, Build
@@ -174,6 +227,126 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
 
+  security_scan:
+    name: Security - Trivy Repository Scan
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Validate Trivy ignore policy
+        run: node .github/scripts/validate-trivy-ignores.mjs
+
+      - name: Test Trivy ignore policy validator
+        run: node .github/scripts/tests/validate-trivy-ignores.test.mjs
+
+      - name: Generate Trivy security report
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          trivy-config: .trivy/trivy-fs.yaml
+          trivyignores: .trivyignore.yaml
+          scanners: vuln,secret,misconfig
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: false
+          format: sarif
+          output: trivy-results.sarif
+          exit-code: '0'
+          limit-severities-for-sarif: false
+          version: v0.72.0
+
+      - name: Upload Trivy workflow artifact
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-repository-${{ github.run_id }}-${{ github.run_attempt }}
+          path: trivy-results.sarif
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Trivy results to GitHub Code Scanning
+        if: >-
+          always() &&
+          hashFiles('trivy-results.sarif') != '' &&
+          vars.ENABLE_GITHUB_CODE_SCANNING == 'true' &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-repository
+
+      - name: Check fixable high and critical vulnerabilities
+        if: always()
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          trivy-config: .trivy/trivy-fs.yaml
+          trivyignores: .trivyignore.yaml
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: ${{ vars.TRIVY_ENFORCE_VULNERABILITIES == 'true' && '1' || '0' }}
+          skip-setup-trivy: true
+
+      - name: Block high and critical secrets and misconfigurations
+        if: always()
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          trivy-config: .trivy/trivy-fs.yaml
+          trivyignores: .trivyignore.yaml
+          scanners: secret,misconfig
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: '1'
+          skip-setup-trivy: true
+
+      - name: Record Trivy enforcement mode
+        if: always()
+        env:
+          ENFORCE_VULNERABILITIES: ${{ vars.TRIVY_ENFORCE_VULNERABILITIES }}
+        run: |
+          if [[ "$ENFORCE_VULNERABILITIES" == "true" ]]; then
+            echo "Fixable HIGH/CRITICAL dependency vulnerabilities are blocking." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Fixable HIGH/CRITICAL dependency vulnerabilities are report-only during baseline remediation." >> "$GITHUB_STEP_SUMMARY"
+            echo "Set repository variable TRIVY_ENFORCE_VULNERABILITIES=true after the baseline is clean." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "HIGH/CRITICAL secrets and misconfigurations always block CI." >> "$GITHUB_STEP_SUMMARY"
+
+  continuous_delivery:
+    name: Queue CD After CI
+    needs:
+      - detect_changes
+      - test_api
+      - test_main
+      - test_admin
+      - security_scan
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      (github.ref_name == 'main' || github.ref_name == 'develop') &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
+    uses: ./.github/workflows/cd-production.yml
+    with:
+      deploy_sha: ${{ github.sha }}
+      deploy_branch: ${{ github.ref_name }}
+      api_changed: ${{ needs.detect_changes.outputs.deploy_api == 'true' }}
+      main_changed: ${{ needs.detect_changes.outputs.deploy_main == 'true' }}
+      admin_changed: ${{ needs.detect_changes.outputs.deploy_admin == 'true' }}
+      deploy_config_changed: ${{ needs.detect_changes.outputs.deploy_config == 'true' }}
+    secrets: inherit
+
   notify_result:
     name: Notify Telegram - CI Result
     needs:
@@ -181,6 +354,7 @@ jobs:
       - test_api
       - test_main
       - test_admin
+      - security_scan
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -212,5 +386,5 @@ jobs:
           project: ${{ github.event.repository.name }}
           environment: ci
           message: ${{ github.event.head_commit.message || github.event.pull_request.title || github.workflow }}
-          job: API, Storefront, Admin
+          job: API, Storefront, Admin, Security
           collect_jobs: 'true'
