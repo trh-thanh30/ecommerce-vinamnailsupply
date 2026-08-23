@@ -12,11 +12,18 @@ Repository variables:
   Keep this unset when GitHub Code Security is unavailable; the SARIF workflow
   artifact is always retained for 30 days.
 
-This task scans the checked-out repository only. Runtime Docker image scanning
-is not part of this workflow and is tracked separately as `TRIVY-102`.
+The CI repository job scans the checked-out source tree. Before production
+deployment, CD also scans every newly built runtime image under its immutable
+`sha-*` tag: API, migrator, worker, PDF renderer, storefront, and admin. Images
+are promoted to `latest` only after the runtime scan and production deployment
+both pass.
+
+Runtime image `HIGH` and `CRITICAL` secrets always block promotion and deploy.
+Fixable runtime vulnerabilities follow `TRIVY_ENFORCE_VULNERABILITIES`, matching
+the repository rollout policy. Runtime SARIF reports are retained for 30 days.
 
 The ignore file uses JSON, which Trivy accepts as a strict YAML subset, so the
-checkout-only CI job can parse and validate it structurally without installing dependencies. Do not add an
-exception without `statement` and `expired_at`. An exception remains valid
-through its expiry date in UTC and fails validation on the following day. Scope
-it with `paths` or `purls` whenever possible.
+checkout-only CI job can parse and validate it structurally without installing
+dependencies. Do not add an exception without `statement` and `expired_at`. An
+exception remains valid through its expiry date in UTC and fails validation on
+the following day. Scope it with `paths` or `purls` whenever possible.
