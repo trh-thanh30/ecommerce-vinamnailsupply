@@ -11,6 +11,10 @@ on:
         description: Docker image tag
         required: true
         type: string
+      commit_sha:
+        description: Exact Git commit SHA that passed CI
+        required: true
+        type: string
       dockerfile:
         description: Dockerfile path
         required: true
@@ -53,6 +57,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit_sha }}
 
       - name: Set up QEMU
         if: inputs.platforms != 'linux/amd64'
@@ -75,7 +81,7 @@ jobs:
           images: ${{ inputs.image_name }}
           tags: |
             type=raw,value=${{ inputs.image_tag }}
-            type=raw,value=sha-${{ github.sha }}
+            type=raw,value=sha-${{ inputs.commit_sha }}
 
       - name: Build and optionally push image
         uses: docker/build-push-action@v6

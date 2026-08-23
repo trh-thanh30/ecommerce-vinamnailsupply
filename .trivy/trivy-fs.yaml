@@ -1,0 +1,15 @@
+# Shared defaults for repository security scans.
+# Output format, scanners, severity, and exit policy are set per CI step so
+# reporting and blocking scans can use different thresholds.
+timeout: 10m
+ignorefile: .trivyignore.yaml
+
+scan:
+  disable-telemetry: true
+  skip-version-check: true
+  skip-dirs:
+    - '**/.git'
+    - '**/.next'
+    - '**/coverage'
+    - '**/dist'
+    - '**/node_modules'

@@ -1,10 +1,32 @@
 name: CD - Production
 
 on:
-  push:
-    branches:
-      - main
-      - develop
+  workflow_call:
+    inputs:
+      deploy_sha:
+        description: Exact Git commit SHA that passed CI
+        required: true
+        type: string
+      deploy_branch:
+        description: Branch whose CI run passed
+        required: true
+        type: string
+      api_changed:
+        description: Build and deploy API images
+        required: true
+        type: boolean
+      main_changed:
+        description: Build and deploy the storefront image
+        required: true
+        type: boolean
+      admin_changed:
+        description: Build and deploy the admin image
+        required: true
+        type: boolean
+      deploy_config_changed:
+        description: Deploy infrastructure configuration changes
+        required: true
+        type: boolean
   workflow_dispatch:
 
 permissions:
@@ -27,87 +49,87 @@ env:
 
 jobs:
   detect_changes:
-    name: Detect Changes
+    name: Resolve Deployment Inputs
+    if: github.ref_name == 'main' || github.ref_name == 'develop'
     runs-on: ubuntu-latest
     outputs:
-      api: ${{ steps.filter.outputs.api }}
-      main: ${{ steps.filter.outputs.main }}
-      admin: ${{ steps.filter.outputs.admin }}
-      deploy_config: ${{ steps.filter.outputs.deploy_config }}
-      should_deploy: ${{ steps.should_deploy.outputs.value }}
+      api: ${{ steps.inputs.outputs.api }}
+      main: ${{ steps.inputs.outputs.main }}
+      admin: ${{ steps.inputs.outputs.admin }}
+      deploy_config: ${{ steps.inputs.outputs.deploy_config }}
+      should_deploy: ${{ steps.inputs.outputs.should_deploy }}
+      deploy_sha: ${{ steps.inputs.outputs.deploy_sha }}
+      deploy_branch: ${{ steps.inputs.outputs.deploy_branch }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 2
-
-      - name: Detect changed paths
-        id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            api:
-              - 'apps/api/**'
-              - 'packages/shared/src/core.ts'
-              - 'packages/shared/src/constants/**'
-              - 'packages/shared/src/types/**'
-              - 'packages/shared/src/utils/**'
-              - 'packages/shared/package.json'
-              - 'packages/shared/tsconfig.json'
-              - 'packages/api-migrator/**'
-              - 'packages/api-pdf-renderer/**'
-              - 'packages/typescript-config/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'turbo.json'
-            main:
-              - 'apps/main/**'
-              - 'packages/shared/**'
-              - 'packages/ui/**'
-              - 'packages/eslint-config/**'
-              - 'packages/typescript-config/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'turbo.json'
-            admin:
-              - 'apps/admin/**'
-              - 'packages/shared/**'
-              - 'packages/ui/**'
-              - 'packages/eslint-config/**'
-              - 'packages/typescript-config/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'turbo.json'
-            deploy_config:
-              - 'docker-compose.deploy.yml'
-              - 'infra/observability/**'
-              - 'Makefile'
-              - 'scripts/vps-deploy-safe.sh'
-              - 'scripts/backup-production.sh'
-              - '.github/workflows/cd-production.yml'
-              - '.github/workflows/docker-build.yml'
-
-      - name: Decide whether deployment is needed
-        id: should_deploy
+      - name: Validate and resolve deployment inputs
+        id: inputs
+        shell: bash
+        env:
+          CALLED_SHA: ${{ inputs.deploy_sha }}
+          CALLED_BRANCH: ${{ inputs.deploy_branch }}
+          CALLED_API: ${{ inputs.api_changed }}
+          CALLED_MAIN: ${{ inputs.main_changed }}
+          CALLED_ADMIN: ${{ inputs.admin_changed }}
+          CALLED_DEPLOY_CONFIG: ${{ inputs.deploy_config_changed }}
+          MANUAL_SHA: ${{ github.sha }}
+          MANUAL_BRANCH: ${{ github.ref_name }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "${{ steps.filter.outputs.api }}" == "true" || "${{ steps.filter.outputs.main }}" == "true" || "${{ steps.filter.outputs.admin }}" == "true" || "${{ steps.filter.outputs.deploy_config }}" == "true" ]]; then
-            echo "value=true" >> "$GITHUB_OUTPUT"
+          if [[ -n "$CALLED_SHA" ]]; then
+            deploy_sha="$CALLED_SHA"
+            deploy_branch="$CALLED_BRANCH"
+            api="$CALLED_API"
+            main="$CALLED_MAIN"
+            admin="$CALLED_ADMIN"
+            deploy_config="$CALLED_DEPLOY_CONFIG"
           else
-            echo "value=false" >> "$GITHUB_OUTPUT"
+            deploy_sha="$MANUAL_SHA"
+            deploy_branch="$MANUAL_BRANCH"
+            api=true
+            main=true
+            admin=true
+            deploy_config=true
           fi
+
+          if [[ ! "$deploy_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Deployment SHA must be a full 40-character Git commit SHA."
+            exit 1
+          fi
+          if [[ "$deploy_branch" != "main" && "$deploy_branch" != "develop" ]]; then
+            echo "Deployment branch must be main or develop."
+            exit 1
+          fi
+          for value in "$api" "$main" "$admin" "$deploy_config"; do
+            if [[ "$value" != "true" && "$value" != "false" ]]; then
+              echo "Deployment change flags must be true or false."
+              exit 1
+            fi
+          done
+
+          should_deploy=false
+          if [[ "$api" == "true" || "$main" == "true" || "$admin" == "true" || "$deploy_config" == "true" ]]; then
+            should_deploy=true
+          fi
+
+          {
+            echo "api=$api"
+            echo "main=$main"
+            echo "admin=$admin"
+            echo "deploy_config=$deploy_config"
+            echo "should_deploy=$should_deploy"
+            echo "deploy_sha=${deploy_sha,,}"
+            echo "deploy_branch=$deploy_branch"
+          } >> "$GITHUB_OUTPUT"
 
   build_api_images:
     name: Build & Push API Images
     needs: detect_changes
-    if: needs.detect_changes.outputs.should_deploy == 'true' && (github.event_name
-      == 'workflow_dispatch' || needs.detect_changes.outputs.api == 'true')
+    if: needs.detect_changes.outputs.should_deploy == 'true' && needs.detect_changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.detect_changes.outputs.deploy_sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -128,7 +150,7 @@ jobs:
           push: true
           tags: |
             ${{ env.API_IMAGE }}:latest
-            ${{ env.API_IMAGE }}:sha-${{ github.sha }}
+            ${{ env.API_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
 
       - name: Build and push API migrator
@@ -141,7 +163,7 @@ jobs:
           push: true
           tags: |
             ${{ env.API_MIGRATION_IMAGE }}:latest
-            ${{ env.API_MIGRATION_IMAGE }}:sha-${{ github.sha }}
+            ${{ env.API_MIGRATION_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
 
       - name: Build and push API worker
@@ -154,7 +176,7 @@ jobs:
           push: true
           tags: |
             ${{ env.API_WORKER_IMAGE }}:latest
-            ${{ env.API_WORKER_IMAGE }}:sha-${{ github.sha }}
+            ${{ env.API_WORKER_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
 
       - name: Build and push API PDF renderer
@@ -167,19 +189,19 @@ jobs:
           push: true
           tags: |
             ${{ env.API_PDF_IMAGE }}:latest
-            ${{ env.API_PDF_IMAGE }}:sha-${{ github.sha }}
+            ${{ env.API_PDF_IMAGE }}:sha-${{ needs.detect_changes.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
           cache-to: type=gha,mode=max,scope=api-images
 
   build_main:
     name: Build & Push Storefront
     needs: detect_changes
-    if: needs.detect_changes.outputs.should_deploy == 'true' && (github.event_name
-      == 'workflow_dispatch' || needs.detect_changes.outputs.main == 'true')
+    if: needs.detect_changes.outputs.should_deploy == 'true' && needs.detect_changes.outputs.main == 'true'
     uses: ./.github/workflows/docker-build.yml
     with:
       image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-main
       image_tag: latest
+      commit_sha: ${{ needs.detect_changes.outputs.deploy_sha }}
       dockerfile: apps/main/Dockerfile
       target: runner
       build_args: |
@@ -198,12 +220,12 @@ jobs:
   build_admin:
     name: Build & Push Admin
     needs: detect_changes
-    if: needs.detect_changes.outputs.should_deploy == 'true' && (github.event_name
-      == 'workflow_dispatch' || needs.detect_changes.outputs.admin == 'true')
+    if: needs.detect_changes.outputs.should_deploy == 'true' && needs.detect_changes.outputs.admin == 'true'
     uses: ./.github/workflows/docker-build.yml
     with:
       image_name: ${{ vars.DOCKER_USERNAME }}/ecommerce-admin
       image_tag: latest
+      commit_sha: ${{ needs.detect_changes.outputs.deploy_sha }}
       dockerfile: apps/admin/Dockerfile
       target: runner
       build_args: |
@@ -225,7 +247,8 @@ jobs:
     if: |
       always() &&
       vars.ENABLE_PROD_DEPLOY == 'true' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') &&
+      (needs.detect_changes.outputs.deploy_branch == 'main' ||
+      needs.detect_changes.outputs.deploy_branch == 'develop') &&
       needs.detect_changes.outputs.should_deploy == 'true' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
@@ -236,6 +259,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.detect_changes.outputs.deploy_sha }}
 
       - name: Read deploy files
         id: deploy_files
@@ -335,14 +360,14 @@ jobs:
               . ./.deploy-image-tags
             fi
 
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ needs.detect_changes.outputs.api }}" = "true" ]; then
-              API_IMAGE_TAG=sha-${{ github.sha }}
+            if [ "${{ needs.detect_changes.outputs.api }}" = "true" ]; then
+              API_IMAGE_TAG=sha-${{ needs.detect_changes.outputs.deploy_sha }}
             fi
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ needs.detect_changes.outputs.main }}" = "true" ]; then
-              MAIN_IMAGE_TAG=sha-${{ github.sha }}
+            if [ "${{ needs.detect_changes.outputs.main }}" = "true" ]; then
+              MAIN_IMAGE_TAG=sha-${{ needs.detect_changes.outputs.deploy_sha }}
             fi
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ needs.detect_changes.outputs.admin }}" = "true" ]; then
-              ADMIN_IMAGE_TAG=sha-${{ github.sha }}
+            if [ "${{ needs.detect_changes.outputs.admin }}" = "true" ]; then
+              ADMIN_IMAGE_TAG=sha-${{ needs.detect_changes.outputs.deploy_sha }}
             fi
 
             export API_IMAGE_TAG MAIN_IMAGE_TAG ADMIN_IMAGE_TAG
@@ -495,6 +520,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.detect_changes.outputs.deploy_sha || inputs.deploy_sha || github.sha }}
 
       - name: Resolve CD status
         id: status

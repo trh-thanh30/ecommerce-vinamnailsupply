@@ -1,0 +1,9 @@
+# Security exceptions must be narrow, documented, and temporary.
+# Every future entry must include:
+#   - id: Trivy finding ID
+#   - statement: business/security justification
+#   - expired_at: YYYY-MM-DD
+# Add `paths` or `purls` whenever the exception can be scoped further.
+vulnerabilities: []
+misconfigurations: []
+secrets: []
