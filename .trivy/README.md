@@ -12,5 +12,11 @@ Repository variables:
   Keep this unset when GitHub Code Security is unavailable; the SARIF workflow
   artifact is always retained for 30 days.
 
-Do not add a Trivy exception without `statement` and `expired_at`. Scope it with
-`paths` or `purls` whenever possible.
+This task scans the checked-out repository only. Runtime Docker image scanning
+is not part of this workflow and is tracked separately as `TRIVY-102`.
+
+The ignore file uses JSON, which Trivy accepts as a strict YAML subset, so the
+checkout-only CI job can parse and validate it structurally without installing dependencies. Do not add an
+exception without `statement` and `expired_at`. An exception remains valid
+through its expiry date in UTC and fails validation on the following day. Scope
+it with `paths` or `purls` whenever possible.

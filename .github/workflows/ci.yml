@@ -29,7 +29,10 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       main: ${{ steps.filter.outputs.main }}
       admin: ${{ steps.filter.outputs.admin }}
-      deploy_config: ${{ steps.filter.outputs.deploy_config }}
+      deploy_api: ${{ steps.deployment_filter.outputs.api }}
+      deploy_main: ${{ steps.deployment_filter.outputs.main }}
+      deploy_admin: ${{ steps.deployment_filter.outputs.admin }}
+      deploy_config: ${{ steps.deployment_filter.outputs.deploy_config }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -68,6 +71,46 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'turbo.json'
               - '.github/workflows/ci.yml'
+      - name: Detect deployment image changes
+        id: deployment_filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/shared/src/core.ts'
+              - 'packages/shared/src/constants/**'
+              - 'packages/shared/src/types/**'
+              - 'packages/shared/src/utils/**'
+              - 'packages/shared/package.json'
+              - 'packages/shared/tsconfig.json'
+              - 'packages/api-migrator/**'
+              - 'packages/api-pdf-renderer/**'
+              - 'packages/typescript-config/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            main:
+              - 'apps/main/**'
+              - 'packages/shared/**'
+              - 'packages/ui/**'
+              - 'packages/eslint-config/**'
+              - 'packages/typescript-config/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            admin:
+              - 'apps/admin/**'
+              - 'packages/shared/**'
+              - 'packages/ui/**'
+              - 'packages/eslint-config/**'
+              - 'packages/typescript-config/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
             deploy_config:
               - 'docker-compose.deploy.yml'
               - 'infra/observability/**'
@@ -198,6 +241,9 @@ jobs:
       - name: Validate Trivy ignore policy
         run: node .github/scripts/validate-trivy-ignores.mjs
 
+      - name: Test Trivy ignore policy validator
+        run: node .github/scripts/tests/validate-trivy-ignores.test.mjs
+
       - name: Generate Trivy security report
         uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
         with:
@@ -295,9 +341,9 @@ jobs:
     with:
       deploy_sha: ${{ github.sha }}
       deploy_branch: ${{ github.ref_name }}
-      api_changed: ${{ needs.detect_changes.outputs.api == 'true' }}
-      main_changed: ${{ needs.detect_changes.outputs.main == 'true' }}
-      admin_changed: ${{ needs.detect_changes.outputs.admin == 'true' }}
+      api_changed: ${{ needs.detect_changes.outputs.deploy_api == 'true' }}
+      main_changed: ${{ needs.detect_changes.outputs.deploy_main == 'true' }}
+      admin_changed: ${{ needs.detect_changes.outputs.deploy_admin == 'true' }}
       deploy_config_changed: ${{ needs.detect_changes.outputs.deploy_config == 'true' }}
     secrets: inherit
 
