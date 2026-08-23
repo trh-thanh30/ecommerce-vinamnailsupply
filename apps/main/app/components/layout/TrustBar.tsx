@@ -22,7 +22,7 @@ const FEATURES = [
 ];
 
 export default function TrustBar() {
-  const { scrollRef, handleManualScroll, touchHandlers } = useNativeSlider({
+  const { scrollRef, activeIndex, goToSlide, handleManualScroll, touchHandlers } = useNativeSlider({
     itemCount: FEATURES.length,
     interval: 4000,
   });
@@ -60,36 +60,66 @@ export default function TrustBar() {
         </div>
 
         {/* Mobile Slider */}
-        <div
-          ref={scrollRef}
-          onScroll={handleManualScroll}
-          {...touchHandlers}
-          className="md:hidden flex overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-0"
-        >
-          {infiniteItems.map(({ icon, title, description }, index) => (
-            <div
-              key={`${title}-${index}`}
-              className="min-w-full snap-center flex flex-col items-center text-center gap-3 px-6 shrink-0"
-            >
-              <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
-                <Image
-                  src={icon}
-                  alt={title}
-                  width={24}
-                  height={24}
-                  className="w-6 h-6 object-contain"
-                />
+        <div className="md:hidden">
+          <div
+            ref={scrollRef}
+            onScroll={handleManualScroll}
+            {...touchHandlers}
+            className="scrollbar-hide flex snap-x snap-mandatory gap-0 overflow-x-auto"
+          >
+            {infiniteItems.map(({ icon, title, description }, index) => (
+              <div
+                key={`${title}-${index}`}
+                className="flex min-w-full shrink-0 snap-center flex-col items-center gap-3 px-6 text-center"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100">
+                  <Image
+                    src={icon}
+                    alt={title}
+                    width={24}
+                    height={24}
+                    className="h-6 w-6 object-contain"
+                  />
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium uppercase tracking-wider text-primary-500">
+                    {title}
+                  </h3>
+                  <p className="mx-auto mt-1 max-w-55 text-xs leading-relaxed text-secondary-900">
+                    {description}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-medium tracking-wider uppercase text-primary-500">
-                  {title}
-                </h3>
-                <p className="text-xs text-secondary-900 mt-1 leading-relaxed max-w-55 mx-auto">
-                  {description}
-                </p>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
+
+          <div
+            className="mt-5 flex items-center justify-center"
+            role="tablist"
+            aria-label="Trust features"
+          >
+            {FEATURES.map((feature, index) => {
+              const isActive = activeIndex === index;
+
+              return (
+                <button
+                  key={feature.title}
+                  type="button"
+                  role="tab"
+                  aria-label={`Show ${feature.title}`}
+                  aria-selected={isActive}
+                  onClick={() => goToSlide(index)}
+                  className="flex h-8 w-8 items-center justify-center"
+                >
+                  <span
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      isActive ? 'w-5 bg-primary-400' : 'w-1.5 bg-primary-100 hover:bg-primary-200'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

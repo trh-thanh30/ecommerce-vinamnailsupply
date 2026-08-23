@@ -20,9 +20,9 @@ import { appConfig } from 'app/config';
 
 // common
 import { AllExceptionsFilter } from 'common/filters/all-exceptions.filter';
+import { configureTrustedProxy } from 'common/http/trusted-proxy';
 import { HttpLogInterceptor } from 'common/interceptors/http-logger.interceptor';
 import { ResponseInterceptor } from 'common/interceptors/response.interceptor';
-import { configureTrustedProxy } from 'common/http/trusted-proxy';
 
 // external
 import cookieParser from 'cookie-parser';

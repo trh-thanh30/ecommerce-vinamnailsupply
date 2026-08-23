@@ -14,6 +14,7 @@ export function useNativeSlider({
 }: UseNativeSliderProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const isJumping = useRef(false);
   const containerWidthRef = useRef(0);
   const { getContainerWidth } = useHorizontalScroll();
@@ -50,6 +51,7 @@ export function useNativeSlider({
 
     // Silent Jump: Nếu chạm tới clone cuối (N+1), nhảy về thật đầu (1)
     if (scrollLeft >= (itemCount + 1) * clientWidth - 5) {
+      setActiveIndex(0);
       isJumping.current = true;
       container.scrollTo({ left: clientWidth, behavior: 'auto' });
       // Reset flag sau một frame để cho phép scroll tiếp theo
@@ -59,13 +61,29 @@ export function useNativeSlider({
     }
     // Silent Jump: Nếu chạm tới clone đầu (0), nhảy về thật cuối (N)
     else if (scrollLeft <= 5) {
+      setActiveIndex(itemCount - 1);
       isJumping.current = true;
       container.scrollTo({ left: itemCount * clientWidth, behavior: 'auto' });
       requestAnimationFrame(() => {
         isJumping.current = false;
       });
+    } else {
+      const renderedIndex = Math.round(scrollLeft / clientWidth);
+      setActiveIndex(Math.min(itemCount - 1, Math.max(0, renderedIndex - 1)));
     }
   }, [itemCount]);
+
+  const goToSlide = useCallback(
+    (index: number) => {
+      const container = scrollRef.current;
+      const width = containerWidthRef.current;
+      if (!container || width === 0 || index < 0 || index >= itemCount) return;
+
+      setActiveIndex(index);
+      container.scrollTo({ left: (index + 1) * width, behavior: 'smooth' });
+    },
+    [itemCount],
+  );
 
   // Handle resize to keep scroll position correct
   useEffect(() => {
@@ -115,6 +133,8 @@ export function useNativeSlider({
 
   return {
     scrollRef,
+    activeIndex,
+    goToSlide,
     handleManualScroll,
     touchHandlers,
   };
