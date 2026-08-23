@@ -44,7 +44,7 @@ function ProductSnapshotList({
                       : 'No SKU'}
                 </p>
                 {item.lineNote ? (
-                  <p className="mt-1 break-words text-[11px] italic text-muted-foreground">
+                  <p className="mt-1 wrap-break-word text-[11px] italic text-muted-foreground">
                     Note: {item.lineNote}
                   </p>
                 ) : null}

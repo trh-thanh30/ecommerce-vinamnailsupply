@@ -1,7 +1,7 @@
 'use client';
 
 import { useUpdateOrderPayment } from '@/app/features/orders/hooks/useOrders';
-import { useToast } from '@repo/shared';
+import { formatGBP, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import {
   Dialog,
@@ -15,11 +15,17 @@ import { BanknoteIcon, Loader2 } from 'lucide-react';
 
 interface ConfirmPaymentDialogProps {
   orderCode: string;
+  remainingAmount: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function ConfirmPaymentDialog({ orderCode, open, onOpenChange }: ConfirmPaymentDialogProps) {
+export function ConfirmPaymentDialog({
+  orderCode,
+  remainingAmount,
+  open,
+  onOpenChange,
+}: ConfirmPaymentDialogProps) {
   const updatePayment = useUpdateOrderPayment();
   const { success: toastSuccess, error: toastError } = useToast();
 
@@ -50,6 +56,12 @@ export function ConfirmPaymentDialog({ orderCode, open, onOpenChange }: ConfirmP
             Confirm that the customer has paid successfully. The payment status will be updated to{' '}
             <span className="font-semibold text-foreground">Paid</span>.
           </DialogDescription>
+          <div className="mt-3 flex items-center justify-between rounded-xl border bg-muted/30 px-4 py-3 text-sm">
+            <span className="text-muted-foreground">Outstanding balance</span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {formatGBP(remainingAmount)}
+            </span>
+          </div>
         </DialogHeader>
 
         <DialogFooter className="gap-2">
@@ -73,7 +85,7 @@ export function ConfirmPaymentDialog({ orderCode, open, onOpenChange }: ConfirmP
             ) : (
               <BanknoteIcon className="h-4 w-4" />
             )}
-            {updatePayment.isPending ? 'Confirming...' : 'Receive payment'}
+            {updatePayment.isPending ? 'Confirming...' : 'Mark as paid'}
           </Button>
         </DialogFooter>
       </DialogContent>

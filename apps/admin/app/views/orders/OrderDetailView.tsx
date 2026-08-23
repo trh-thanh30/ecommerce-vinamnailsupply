@@ -59,6 +59,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
     <div className="mx-auto max-w-7xl space-y-4 px-3 sm:space-y-5 sm:px-4">
       <ConfirmPaymentDialog
         orderCode={order_code}
+        remainingAmount={state.paymentSummary.remainingAmount}
         open={actions.confirmPaymentOpen}
         onOpenChange={actions.setConfirmPaymentOpen}
       />
