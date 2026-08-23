@@ -2,9 +2,9 @@
 
 import { customerApi } from '@/app/features/customers/api/customer.api';
 import { useUpdateCustomerInfo } from '@/app/features/customers/hooks/use-customers';
-import { editCustomerContactSchema } from '@/app/features/orders/admin-create/schema';
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
-import { mapValidationErrors } from '@/app/features/orders/admin-create/utils';
+import { editCustomerContactSchema } from '@/app/features/orders/admin-editor/model/schema';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
+import { mapValidationErrors } from '@/app/features/orders/admin-editor/utils/utils';
 import type { AdminOrderCustomerSuggestion } from '@/app/features/orders/api/order.api';
 import { orderApi } from '@/app/features/orders/api/order.api';
 import { useToast } from '@repo/shared';
@@ -68,12 +68,13 @@ export function EditCustomerContactDialog({
   open,
   onOpenChange,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const toast = useToast();
   const { form, setFormValue, applyCustomer } = controller;
+  const canUpdateCustomerProfile = controller.mode === 'create';
   const customerId = form.customer_id;
   const updateCustomer = useUpdateCustomerInfo(customerId);
   const [draft, setDraft] = useState<ContactDraft>(emptyContact);
@@ -88,7 +89,7 @@ export function EditCustomerContactDialog({
     isFetching: isCustomerFetching,
     refetch: refetchCustomer,
   } = useQuery({
-    queryKey: ['admin-order-create', 'customer-contact', customerId],
+    queryKey: ['admin-order-editor', 'customer-contact', customerId],
     queryFn: () => customerApi.getById(customerId),
     enabled: false,
     staleTime: 0,
@@ -166,7 +167,7 @@ export function EditCustomerContactDialog({
     const contact = parsed.data;
 
     try {
-      if (contact.update_profile) {
+      if (canUpdateCustomerProfile && contact.update_profile) {
         const updated = await updateCustomer.mutateAsync({
           full_name: contact.full_name,
           email: contact.email,
@@ -259,15 +260,21 @@ export function EditCustomerContactDialog({
               placeholder="Customer phone number"
               onChange={(value) => setContactValue('phone', value)}
             />
-            <label className="flex items-center gap-2 sm:col-span-2 mt-2">
-              <Checkbox
-                checked={draft.update_profile}
-                onCheckedChange={(value) => setContactValue('update_profile', Boolean(value))}
-              />
-              <span className="text-sm">
-                Update the customer profile with this contact information
-              </span>
-            </label>
+            {canUpdateCustomerProfile ? (
+              <label className="mt-2 flex items-center gap-2 sm:col-span-2">
+                <Checkbox
+                  checked={draft.update_profile}
+                  onCheckedChange={(value) => setContactValue('update_profile', Boolean(value))}
+                />
+                <span className="text-sm">
+                  Update the customer profile with this contact information
+                </span>
+              </label>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground sm:col-span-2">
+                This changes the order snapshot only. The customer profile remains unchanged.
+              </p>
+            )}
           </div>
 
           <DialogFooter className="gap-2">

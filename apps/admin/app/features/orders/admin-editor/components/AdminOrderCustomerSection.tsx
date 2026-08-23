@@ -1,5 +1,5 @@
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
-import { getMissingShippingAddressFields } from '@/app/features/orders/admin-create/utils';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
+import { getMissingShippingAddressFields } from '@/app/features/orders/admin-editor/utils/utils';
 import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -14,7 +14,7 @@ import { QuickCreateCustomerDialog } from './QuickCreateCustomerDialog';
 export function AdminOrderCustomerSection({
   controller,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
 }) {
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [isShippingDialogOpen, setIsShippingDialogOpen] = useState(false);
@@ -41,6 +41,13 @@ export function AdminOrderCustomerSection({
   const hasSelectedCustomer = Boolean(form.customer_id);
   const missingShippingAddressFields =
     form.fulfillment_method === 'SHIPPING' ? getMissingShippingAddressFields(form) : [];
+  const canChangeCustomer = controller.canEditField('customer_id');
+  const canEditContact = ['receiver_name', 'email', 'receiver_phone'].some((field) =>
+    controller.canEditField(field as 'receiver_name' | 'email' | 'receiver_phone'),
+  );
+  const canEditAddress = ['address_id', 'shipping_address', 'zip_code'].some((field) =>
+    controller.canEditField(field as 'address_id' | 'shipping_address' | 'zip_code'),
+  );
 
   return (
     <Card>
@@ -86,7 +93,13 @@ export function AdminOrderCustomerSection({
                   <span className="text-muted-foreground">Current order</span>
                 </p>
               </div>
-              <Button type="button" variant="ghost" size="icon" onClick={clearCustomer}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={clearCustomer}
+                disabled={!canChangeCustomer}
+              >
                 <X className="h-4 w-4 text-muted-foreground" />
               </Button>
             </div>
@@ -99,7 +112,7 @@ export function AdminOrderCustomerSection({
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
-                  disabled={isCustomerHydrating}
+                  disabled={isCustomerHydrating || !canEditContact}
                   onClick={() => setIsContactDialogOpen(true)}
                 >
                   <Pencil className="h-4 w-4 text-muted-foreground" />
@@ -134,7 +147,7 @@ export function AdminOrderCustomerSection({
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
-                  disabled={isCustomerHydrating}
+                  disabled={isCustomerHydrating || !canEditAddress}
                   onClick={() => setIsShippingDialogOpen(true)}
                 >
                   <Pencil className="h-4 w-4 text-muted-foreground" />
@@ -173,6 +186,7 @@ export function AdminOrderCustomerSection({
                         size="sm"
                         className="h-8 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
                         onClick={() => setIsShippingDialogOpen(true)}
+                        disabled={!canEditAddress}
                       >
                         Complete address
                       </Button>
@@ -193,7 +207,7 @@ export function AdminOrderCustomerSection({
               onOpenChange={setIsShippingDialogOpen}
             />
           </div>
-        ) : (
+        ) : canChangeCustomer ? (
           <>
             <div className="relative">
               <SearchBox
@@ -266,6 +280,10 @@ export function AdminOrderCustomerSection({
               onSubmit={quickCreateCustomer}
             />
           </>
+        ) : (
+          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600">
+            Customer information is locked for this order lifecycle.
+          </div>
         )}
       </CardContent>
     </Card>

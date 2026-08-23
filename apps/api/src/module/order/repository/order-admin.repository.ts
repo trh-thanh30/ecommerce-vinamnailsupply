@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, order_source, product_status } from '@prisma/client';
+import {
+  inventory_action,
+  Prisma,
+  order_source,
+  product_status,
+} from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
@@ -197,6 +202,48 @@ export class OrderAdminRepository {
     });
   }
 
+  async findByCodeForUpdate(
+    orderCode: string,
+    client: Prisma.TransactionClient,
+  ) {
+    const [lockedOrder] = await client.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`
+        SELECT "id"
+        FROM "order"
+        WHERE "order_code" = ${orderCode}
+        FOR UPDATE
+      `,
+    );
+
+    if (!lockedOrder) {
+      return null;
+    }
+
+    return client.order.findUnique({
+      where: { id: lockedOrder.id },
+    });
+  }
+
+  async findDetailsByCodeForUpdate(
+    orderCode: string,
+    client: Prisma.TransactionClient,
+  ) {
+    const order = await this.findByCodeForUpdate(orderCode, client);
+    if (!order) return null;
+
+    await this.lockPaymentsForOrder(order.id, client);
+    return this.findDetailsById(order.id, client);
+  }
+
+  lockPaymentsForOrder(orderId: string, client: Prisma.TransactionClient) {
+    return client.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT "id"
+      FROM "payment"
+      WHERE "order_id" = ${orderId}::uuid
+      FOR UPDATE
+    `);
+  }
+
   async findHardDeleteContextByCode(
     orderCode: string,
     client: Prisma.TransactionClient,
@@ -256,15 +303,15 @@ export class OrderAdminRepository {
     return client.order.delete({ where: { id: orderId } });
   }
 
-  findDetailsById(id: string) {
-    return this.prisma.order.findUnique({
+  findDetailsById(id: string, client: DbClient = this.prisma) {
+    return client.order.findUnique({
       where: { id },
       include: this.orderDetailsInclude(),
     });
   }
 
-  findDetailsByCode(orderCode: string) {
-    return this.prisma.order.findUnique({
+  findDetailsByCode(orderCode: string, client: DbClient = this.prisma) {
+    return client.order.findUnique({
       where: { order_code: orderCode },
       include: this.orderDetailsInclude(),
     });
@@ -373,6 +420,93 @@ export class OrderAdminRepository {
     return client.order.update({ where: { order_code: orderCode }, data });
   }
 
+  updateEditableOrder(
+    orderId: string,
+    data: Prisma.OrderUncheckedUpdateInput,
+    client: DbClient = this.prisma,
+  ) {
+    return client.order.update({ where: { id: orderId }, data });
+  }
+
+  async replaceOrderItems(
+    orderId: string,
+    requestedItems: Array<{ order_item_id?: string }>,
+    calculatedItems: Array<{
+      productId: string;
+      variantId: string | null;
+      name: string;
+      sku: string | null;
+      attributes: Prisma.InputJsonObject;
+      imageUrl: string | null;
+      unitPrice: number;
+      quantity: number;
+      totalPrice: number;
+      lineNote: string | null;
+      taxCategoryId: string | null;
+      taxCategoryCode: string | null;
+      taxCategoryName: string | null;
+      taxRate: number;
+      taxAmount: number;
+      taxLabel: string;
+    }>,
+    client: Prisma.TransactionClient,
+  ) {
+    const retainedIds = requestedItems.flatMap((item) =>
+      item.order_item_id ? [item.order_item_id] : [],
+    );
+
+    await client.orderItem.deleteMany({
+      where: {
+        order_id: orderId,
+        ...(retainedIds.length ? { id: { notIn: retainedIds } } : {}),
+      },
+    });
+
+    if (retainedIds.length) {
+      await client.$executeRaw(Prisma.sql`
+        UPDATE "order_item"
+        SET "position" = -"position" - 1
+        WHERE "order_id" = ${orderId}::uuid
+          AND "id" IN (${Prisma.join(retainedIds.map((id) => Prisma.sql`${id}::uuid`))})
+      `);
+    }
+
+    for (const [position, calculated] of calculatedItems.entries()) {
+      const requested = requestedItems[position];
+      const data = {
+        product_id: calculated.productId,
+        variant_id: calculated.variantId,
+        combo_id: null,
+        name: calculated.name,
+        sku: calculated.sku,
+        attributes: calculated.attributes,
+        image_url: calculated.imageUrl,
+        unit_price: new Prisma.Decimal(calculated.unitPrice),
+        quantity: calculated.quantity,
+        total_price: new Prisma.Decimal(calculated.totalPrice),
+        line_note: calculated.lineNote,
+        position,
+        tax_category_id: calculated.taxCategoryId,
+        tax_category_code: calculated.taxCategoryCode,
+        tax_category_name: calculated.taxCategoryName,
+        tax_rate: new Prisma.Decimal(calculated.taxRate),
+        tax_amount: new Prisma.Decimal(calculated.taxAmount),
+        tax_label: calculated.taxLabel,
+      };
+
+      if (requested?.order_item_id) {
+        await client.orderItem.update({
+          where: { id: requested.order_item_id },
+          data,
+        });
+      } else {
+        await client.orderItem.create({
+          data: { order_id: orderId, ...data },
+        });
+      }
+    }
+  }
+
   groupStats() {
     return this.prisma.order.groupBy({
       by: ['status'],
@@ -434,10 +568,38 @@ export class OrderAdminRepository {
     });
   }
 
+  incrementInventoryQuantity(
+    inventoryId: string,
+    quantity: number,
+    client: DbClient = this.prisma,
+  ) {
+    return client.inventory.update({
+      where: { id: inventoryId },
+      data: { quantity: { increment: quantity } },
+    });
+  }
+
   findInventoryById(inventoryId: string, client: DbClient = this.prisma) {
     return client.inventory.findUnique({
       where: { id: inventoryId },
     });
+  }
+
+  async findProcessedInventoryQuantityForOrder(
+    inventoryId: string,
+    orderId: string,
+    client: DbClient = this.prisma,
+  ) {
+    const result = await client.inventoryLog.aggregate({
+      where: {
+        inventory_id: inventoryId,
+        ref_id: orderId,
+        action: { in: [inventory_action.EXPORT, inventory_action.RETURN] },
+      },
+      _sum: { quantity: true },
+    });
+
+    return Math.max(0, -(result._sum.quantity ?? 0));
   }
 
   decrementProductQuantity(
@@ -459,6 +621,62 @@ export class OrderAdminRepository {
     return client.productVariant.update({
       where: { id: variantId },
       data: { quantity: { decrement: quantity } },
+    });
+  }
+
+  adjustProductQuantity(
+    productId: string,
+    delta: number,
+    client: DbClient = this.prisma,
+  ) {
+    return client.product.update({
+      where: { id: productId },
+      data: {
+        quantity:
+          delta >= 0 ? { increment: delta } : { decrement: Math.abs(delta) },
+      },
+    });
+  }
+
+  adjustVariantQuantity(
+    variantId: string,
+    delta: number,
+    client: DbClient = this.prisma,
+  ) {
+    return client.productVariant.update({
+      where: { id: variantId },
+      data: {
+        quantity:
+          delta >= 0 ? { increment: delta } : { decrement: Math.abs(delta) },
+      },
+    });
+  }
+
+  adjustProductSoldCount(
+    productId: string,
+    delta: number,
+    client: DbClient = this.prisma,
+  ) {
+    return client.product.update({
+      where: { id: productId },
+      data: {
+        sold_count:
+          delta >= 0 ? { increment: delta } : { decrement: Math.abs(delta) },
+      },
+    });
+  }
+
+  adjustComboSoldCount(
+    comboId: string,
+    delta: number,
+    client: DbClient = this.prisma,
+  ) {
+    return client.combo.update({
+      where: { id: comboId },
+      data: {
+        sold_count:
+          delta >= 0 ? { increment: delta } : { decrement: Math.abs(delta) },
+      },
     });
   }
 
@@ -491,6 +709,7 @@ export class OrderAdminRepository {
     orderId: string,
     invoiceNumber: string,
     invoiceEmail: Prisma.InputJsonObject,
+    expectedRevisionId: string | null,
   ) {
     const metadataPatch = JSON.stringify({ invoiceEmail });
     const activeAfter = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -507,6 +726,7 @@ export class OrderAdminRepository {
         "updated_at" = NOW()
       WHERE "id" = ${orderId}::uuid
         AND "invoice_number" = ${invoiceNumber}
+        AND COALESCE("metadata"->'invoiceCorrection'->>'revisionId', '') = COALESCE(${expectedRevisionId}::text, '')
         AND NOT (
           COALESCE("metadata"->'invoiceEmail'->>'status', '') = 'QUEUED'
           AND COALESCE("metadata"->'invoiceEmail'->>'invoiceNumber', '') = ${invoiceNumber}

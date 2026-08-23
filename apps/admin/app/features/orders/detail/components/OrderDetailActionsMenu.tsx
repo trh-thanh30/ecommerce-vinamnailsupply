@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Trash2,
   Undo2,
+  PencilLine,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -24,6 +25,8 @@ import { OrderInvoiceEmailConfirmContent } from './OrderInvoiceEmailConfirmConte
 
 interface OrderDetailActionsMenuProps {
   orderCode: string;
+  canEditOrder: boolean;
+  editBlockedReason?: string;
   invoiceIssued: boolean;
   invoiceNumber: string | null;
   invoiceRecipientEmail?: string;
@@ -50,6 +53,8 @@ interface OrderDetailActionsMenuProps {
 
 export function OrderDetailActionsMenu({
   orderCode,
+  canEditOrder,
+  editBlockedReason,
   invoiceIssued,
   invoiceNumber,
   invoiceRecipientEmail,
@@ -120,6 +125,37 @@ export function OrderDetailActionsMenu({
         </PopoverTrigger>
 
         <PopoverContent align="end" className="z-50 flex w-64 flex-col gap-1 p-2">
+          {canEditOrder && !isBusy ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className="h-10 w-full justify-start px-3 text-sm"
+              onClick={close}
+            >
+              <Link
+                href={`/orders/${encodeURIComponent(orderCode)}/edit`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <PencilLine className="mr-2 h-4 w-4 text-muted-foreground" />
+                Edit order
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-10 w-full justify-start px-3 text-sm"
+              disabled
+              title={editBlockedReason || 'Wait for the current action to finish'}
+            >
+              <PencilLine className="mr-2 h-4 w-4" />
+              Edit order
+            </Button>
+          )}
+
           <Button
             type="button"
             variant="ghost"

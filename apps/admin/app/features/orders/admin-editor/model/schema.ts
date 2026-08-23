@@ -4,6 +4,32 @@ const textField = (message: string) => z.string().trim().min(1, message);
 const optionalText = (max: number, message: string) =>
   z.string().trim().max(max, message).optional().or(z.literal(''));
 
+export const adminOrderEditReasonSchema = z
+  .string()
+  .trim()
+  .max(500, 'Edit reason must be 500 characters or fewer')
+  .optional()
+  .or(z.literal(''));
+
+export const adminOrderEditSchema = z.object({
+  edit_reason: adminOrderEditReasonSchema,
+  email: z.string().trim().email('Enter a valid email address').optional().or(z.literal('')),
+  discount_amount: z.coerce.number().min(0, 'Discount cannot be negative'),
+  shipping_fee: z.coerce.number().min(0, 'Shipping fee cannot be negative'),
+  note: z.string().max(2000, 'Order note must be 2,000 characters or fewer'),
+  items: z
+    .array(
+      z.object({
+        product_id: z.string().min(1),
+        quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
+        unit_price: z.coerce.number().min(0, 'Unit price cannot be negative'),
+        line_note: z.string().max(500, 'Line note must be 500 characters or fewer'),
+      }),
+    )
+    .min(1, 'Please keep at least one product line')
+    .optional(),
+});
+
 export const buildQuickCreateCustomerSchema = ({ requireAddress }: { requireAddress: boolean }) =>
   z
     .object({

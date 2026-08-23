@@ -78,4 +78,59 @@ describe('OrderInvoiceService', () => {
       service.generateInvoicePdf(unissuedOrder.order_code, token!),
     ).rejects.toBeInstanceOf(ConflictError);
   });
+
+  it('blocks an old signed link after the issued invoice becomes stale', async () => {
+    const staleOrder = {
+      ...unissuedOrder,
+      invoice_number: 'INV000001',
+      metadata: {
+        invoiceEmail: {
+          status: 'STALE',
+          invoiceNumber: 'INV000001',
+          revisionId: 'revision-1',
+        },
+        invoiceCorrection: { revisionId: 'revision-2' },
+      },
+    };
+    const service = buildService({
+      findInvoiceByCode: jest.fn().mockResolvedValue(staleOrder),
+    });
+    const downloadUrl = service.buildDownloadUrl(
+      staleOrder.id,
+      staleOrder.order_code,
+    );
+    const token = new URL(downloadUrl).searchParams.get('token');
+
+    await expect(
+      service.generateInvoicePdf(staleOrder.order_code, token!),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('keeps an old revision link blocked after the corrected invoice is sent', async () => {
+    const correctedOrder = {
+      ...unissuedOrder,
+      invoice_number: 'INV000001',
+      metadata: {
+        invoiceEmail: {
+          status: 'SENT',
+          invoiceNumber: 'INV000001',
+          revisionId: 'revision-2',
+        },
+        invoiceCorrection: { revisionId: 'revision-2' },
+      },
+    };
+    const service = buildService({
+      findInvoiceByCode: jest.fn().mockResolvedValue(correctedOrder),
+    });
+    const oldDownloadUrl = service.buildDownloadUrl(
+      correctedOrder.id,
+      correctedOrder.order_code,
+      'revision-1',
+    );
+    const oldToken = new URL(oldDownloadUrl).searchParams.get('token');
+
+    await expect(
+      service.generateInvoicePdf(correctedOrder.order_code, oldToken!),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
 });

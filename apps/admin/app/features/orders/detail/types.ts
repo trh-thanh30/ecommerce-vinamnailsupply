@@ -6,7 +6,7 @@ export type OrderStatusAction = {
   description: string;
 };
 
-export type ActivityTone = 'default' | 'success' | 'warning' | 'danger';
+export type ActivityTone = 'default' | 'info' | 'success' | 'warning' | 'danger';
 
 export type OrderActivity = {
   key: string;
@@ -14,4 +14,22 @@ export type OrderActivity = {
   description: string;
   timestamp: Date | string;
   tone: ActivityTone;
+  impacts?: Array<{
+    label: string;
+    tone: Extract<ActivityTone, 'default' | 'warning'>;
+  }>;
+  itemChanges?: {
+    before: OrderActivityItemSnapshot[];
+    after: OrderActivityItemSnapshot[];
+  };
+};
+
+export type OrderActivityItemSnapshot = {
+  productId: string | null;
+  variantId: string | null;
+  name: string | null;
+  sku: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineNote: string | null;
 };

@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { OrderInvoiceService } from '../services/order-invoice.service';
+import { getInvoiceCorrectionRevision } from '../helpers/invoice-correction';
 
 const emailSchema = z.string().email();
 
@@ -44,9 +45,11 @@ export class SendOrderInvoiceEmailUseCase {
 
     const queuedAt = new Date();
     const trackingId = randomUUID();
+    const correctionRevision = getInvoiceCorrectionRevision(order.metadata);
     const invoiceDownloadUrl = this.orderInvoiceService.buildDownloadUrl(
       order.id,
       order.order_code,
+      correctionRevision,
     );
 
     const invoiceEmailMetadata = {
@@ -60,17 +63,19 @@ export class SendOrderInvoiceEmailUseCase {
           actor.full_name?.trim() || actor.username?.trim() || 'Admin',
       },
       recipient,
+      ...(correctionRevision ? { revisionId: correctionRevision } : {}),
     };
     const updatedOrder =
       await this.orderAdminRepository.claimInvoiceEmailAttempt(
         order.id,
         invoiceNumber,
         invoiceEmailMetadata,
+        correctionRevision,
       );
 
     if (!updatedOrder) {
       throw new ConflictError(
-        'Invoice email is already queued. Refresh the order before retrying',
+        'The order changed or an invoice email is already queued. Refresh before retrying',
       );
     }
 
@@ -95,6 +100,7 @@ export class SendOrderInvoiceEmailUseCase {
           orderId: order.id,
           invoiceNumber,
           trackingId,
+          revisionId: correctionRevision,
         },
       });
     } catch (error) {

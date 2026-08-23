@@ -23,6 +23,10 @@ import { UpdateInvoiceNumberUseCase } from '../use-cases/update-invoice-number.u
 import { UpdateOrderStatusUseCase } from '../use-cases/update-order-status.use-case';
 import { SendOrderInvoiceEmailUseCase } from '../use-cases/send-order-invoice-email.use-case';
 import { HardDeleteAdminOrderUseCase } from '../use-cases/hard-delete-admin-order.use-case';
+import { GetAdminOrderEditUseCase } from '../use-cases/get-admin-order-edit.use-case';
+import { PreviewAdminOrderEditUseCase } from '../use-cases/preview-admin-order-edit.use-case';
+import { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
+import { UpdateAdminOrderUseCase } from '../use-cases/update-admin-order.use-case';
 
 @Injectable()
 export class OrderAdminService {
@@ -43,6 +47,9 @@ export class OrderAdminService {
     private readonly updateInvoiceNumberUseCase: UpdateInvoiceNumberUseCase,
     private readonly sendOrderInvoiceEmailUseCase: SendOrderInvoiceEmailUseCase,
     private readonly hardDeleteAdminOrderUseCase: HardDeleteAdminOrderUseCase,
+    private readonly getAdminOrderEditUseCase: GetAdminOrderEditUseCase,
+    private readonly previewAdminOrderEditUseCase: PreviewAdminOrderEditUseCase,
+    private readonly updateAdminOrderUseCase: UpdateAdminOrderUseCase,
   ) {}
 
   findAll(query: {
@@ -101,6 +108,18 @@ export class OrderAdminService {
     return this.getAdminOrderUseCase.byCode(orderCode);
   }
 
+  getEditDetail(orderCode: string) {
+    return this.getAdminOrderEditUseCase.execute(orderCode);
+  }
+
+  previewEdit(orderCode: string, dto: UpdateAdminOrderDto) {
+    return this.previewAdminOrderEditUseCase.execute(orderCode, dto);
+  }
+
+  update(orderCode: string, dto: UpdateAdminOrderDto, actor: User) {
+    return this.updateAdminOrderUseCase.execute(orderCode, dto, actor);
+  }
+
   updateStatus(id: string, status: order_status) {
     return this.updateOrderStatusUseCase.byId(id, status);
   }
@@ -113,8 +132,12 @@ export class OrderAdminService {
     return this.updateOrderPaymentUseCase.byCode(orderCode, dto);
   }
 
-  updateCustomerInfoByCode(orderCode: string, dto: UpdateOrderCustomerInfoDto) {
-    return this.updateOrderCustomerInfoUseCase.execute(orderCode, dto);
+  updateCustomerInfoByCode(
+    orderCode: string,
+    dto: UpdateOrderCustomerInfoDto,
+    actor: User,
+  ) {
+    return this.updateOrderCustomerInfoUseCase.execute(orderCode, dto, actor);
   }
 
   updateInvoiceNumber(

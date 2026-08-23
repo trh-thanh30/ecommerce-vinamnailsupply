@@ -59,6 +59,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
     <div className="mx-auto max-w-7xl space-y-4 px-3 sm:space-y-5 sm:px-4">
       <ConfirmPaymentDialog
         orderCode={order_code}
+        remainingAmount={state.paymentSummary.remainingAmount}
         open={actions.confirmPaymentOpen}
         onOpenChange={actions.setConfirmPaymentOpen}
       />
@@ -74,6 +75,12 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
         actionsMenu={
           <OrderDetailActionsMenu
             orderCode={order.order_code}
+            canEditOrder={order.status !== 'CANCELLED'}
+            editBlockedReason={
+              order.status === 'CANCELLED'
+                ? 'Undo cancellation before editing this order.'
+                : undefined
+            }
             invoiceIssued={isInvoiceIssued(order)}
             invoiceNumber={order.invoice_number}
             invoiceRecipientEmail={state.invoiceRecipientEmail}

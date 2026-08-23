@@ -217,7 +217,7 @@ export interface Order {
 
 export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
 export type OrderCodePrefix = 'ORD' | 'INV';
-export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED';
+export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED' | 'STALE';
 
 export interface InvoiceEmailMetadata {
   status?: InvoiceEmailDeliveryStatus;
@@ -231,16 +231,85 @@ export interface InvoiceEmailMetadata {
     displayName: string;
   };
   recipient: string;
+  revisionId?: string;
+  staleAt?: string;
+  staleReason?: string;
+}
+
+export interface InvoiceCorrectionMetadata {
+  revisionId: string;
+  invoiceNumber: string;
+  requiredAt: string;
+  requiredBy: {
+    userId: string;
+    displayName: string;
+  };
+  reason: string;
+  changedFields: string[];
 }
 
 export interface OrderMetadata {
   invoiceEmail?: InvoiceEmailMetadata;
+  invoiceCorrection?: InvoiceCorrectionMetadata;
   cancellation?: {
     previousStatus: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPING';
     cancelledAt?: string;
     restoredAt?: string;
   };
+  editHistory?: OrderEditHistoryEntry[];
   [key: string]: unknown;
+}
+
+export type OrderEditChangeType =
+  | 'ORDER_ITEMS'
+  | 'CUSTOMER_INFO'
+  | 'SHIPPING_ADDRESS'
+  | 'PRICING'
+  | 'ORDER_NOTE'
+  | 'INVENTORY_RECONCILIATION'
+  | 'PAYMENT_RECONCILIATION'
+  | 'INVOICE_CORRECTION';
+
+export type OrderEditScalarValue = string | number | boolean | null;
+
+export interface OrderEditFieldChange {
+  before: OrderEditScalarValue;
+  after: OrderEditScalarValue;
+}
+
+export interface OrderEditHistoryEntry {
+  id: string;
+  type: OrderEditChangeType;
+  actor: {
+    userId: string;
+    displayName: string;
+  };
+  reason: string;
+  changes: Record<string, OrderEditFieldChange>;
+  createdAt: string;
+}
+
+export interface AdminOrderEditImpact {
+  inventory: boolean;
+  payment: boolean;
+  invoice: boolean;
+}
+
+export interface AdminOrderEditCapability {
+  can_edit: boolean;
+  blocked_reason: string | null;
+  editable_fields: string[];
+  impacts: AdminOrderEditImpact;
+  warnings: string[];
+}
+
+export interface AdminOrderEditDetail {
+  order: Order;
+  capability: AdminOrderEditCapability;
+}
+
+export interface AdminOrderEditPreview extends AdminOrderEditCapability {
+  changed_fields: string[];
 }
 
 export interface InvoiceNumberChange {

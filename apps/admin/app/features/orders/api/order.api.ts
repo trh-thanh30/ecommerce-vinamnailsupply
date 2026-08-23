@@ -6,6 +6,8 @@ import {
   type OrderRefund,
   type OrderRefundStats,
   type GlobalOrderStats,
+  type AdminOrderEditDetail,
+  type AdminOrderEditPreview,
   type OrderStatus,
   type OrderSource,
   type PaymentMethod,
@@ -22,6 +24,7 @@ export const orderKeys = {
   list: (params?: OrderQueryParams) => [...orderKeys.lists(), params] as const,
   details: () => [...orderKeys.all, 'detail'] as const,
   detail: (order_code: string) => [...orderKeys.details(), order_code] as const,
+  edit: (order_code: string) => [...orderKeys.detail(order_code), 'edit'] as const,
   stats: () => [...orderKeys.all, 'stats'] as const,
   refunds: (order_code: string) => [...orderKeys.detail(order_code), 'refunds'] as const,
   refundLists: () => [...orderKeys.all, 'refund-list'] as const,
@@ -150,11 +153,37 @@ export interface UpdateOrderPaymentPayload {
 }
 
 export interface UpdateOrderCustomerInfoPayload {
+  edit_reason?: string;
   receiver_name?: string | null;
   email?: string | null;
   receiver_phone?: string | null;
   shipping_address?: string | null;
   zip_code?: string | null;
+  note?: string | null;
+}
+
+export interface UpdateAdminOrderItemPayload {
+  order_item_id?: string;
+  product_id: string;
+  variant_id?: string | null;
+  quantity: number;
+  unit_price: number;
+  line_note?: string | null;
+}
+
+export interface UpdateAdminOrderPayload {
+  expected_updated_at: string;
+  edit_reason?: string;
+  items?: UpdateAdminOrderItemPayload[];
+  customer_id?: string | null;
+  address_id?: string | null;
+  receiver_name?: string | null;
+  email?: string | null;
+  receiver_phone?: string | null;
+  shipping_address?: string | null;
+  zip_code?: string | null;
+  discount_amount?: number;
+  shipping_fee?: number;
   note?: string | null;
 }
 
@@ -255,6 +284,35 @@ export const orderApi = {
    */
   getByOrderCode: async (order_code: string): Promise<Order> => {
     const { data } = await http.get<{ data: Order }>(`/order/admin/${order_code}`);
+    return data.data;
+  },
+
+  getAdminOrderForEdit: async (order_code: string): Promise<AdminOrderEditDetail> => {
+    const { data } = await http.get<{ data: AdminOrderEditDetail }>(
+      `/order/admin/${encodeURIComponent(order_code)}/edit`,
+    );
+    return data.data;
+  },
+
+  previewAdminOrderEdit: async (
+    order_code: string,
+    payload: UpdateAdminOrderPayload,
+  ): Promise<AdminOrderEditPreview> => {
+    const { data } = await http.post<{ data: AdminOrderEditPreview }>(
+      `/order/admin/${encodeURIComponent(order_code)}/edit-preview`,
+      payload,
+    );
+    return data.data;
+  },
+
+  updateAdminOrder: async (
+    order_code: string,
+    payload: UpdateAdminOrderPayload,
+  ): Promise<Order> => {
+    const { data } = await http.patch<{ data: Order }>(
+      `/order/admin/${encodeURIComponent(order_code)}`,
+      payload,
+    );
     return data.data;
   },
 

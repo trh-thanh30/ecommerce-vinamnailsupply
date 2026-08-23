@@ -210,7 +210,7 @@ export function OrderPaymentCard({
                 disabled={isUpdatingPayment}
               >
                 <BanknoteIcon className="h-4 w-4" />
-                Receive payment
+                {paymentSummary.status === 'PARTIALLY_PAID' ? 'Mark as paid' : 'Receive payment'}
               </Button>
             ) : null}
             {canMarkPaymentPending ? (

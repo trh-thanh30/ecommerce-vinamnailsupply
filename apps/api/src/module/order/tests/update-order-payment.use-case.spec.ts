@@ -143,6 +143,44 @@ describe('UpdateOrderPaymentUseCase', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('settles an under-allocated paid payment to the full order total', async () => {
+    const repository = buildRepository({
+      findForPayment: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-001',
+        status: order_status.PENDING,
+        total_amount: 62,
+        payments: [
+          {
+            id: 'partial-payment-id',
+            status: payment_status.PAID,
+            amount: 53,
+            payment_method: payment_method.CASH_ON_DELIVERY,
+          },
+        ],
+      }),
+    });
+    const useCase = new UpdateOrderPaymentUseCase(
+      repository as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await useCase.byCode('ORD-001', {
+      payment_status: payment_status.PAID,
+      paid_at: '2026-08-23T10:00:00.000Z',
+    });
+
+    expect(repository.updatePayment).toHaveBeenCalledWith(
+      'partial-payment-id',
+      expect.objectContaining({
+        status: payment_status.PAID,
+        amount: 62,
+        paid_at: new Date('2026-08-23T10:00:00.000Z'),
+      }),
+      tx,
+    );
+  });
+
   it('rejects missing orders', async () => {
     const repository = buildRepository({
       findForPayment: jest.fn().mockResolvedValue(null),

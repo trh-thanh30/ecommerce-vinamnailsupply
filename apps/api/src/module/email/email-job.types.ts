@@ -3,6 +3,7 @@ export interface OrderInvoiceEmailDeliveryTracking {
   orderId: string;
   invoiceNumber: string;
   trackingId: string;
+  revisionId?: string | null;
 }
 
 export interface SendEmailJobData {

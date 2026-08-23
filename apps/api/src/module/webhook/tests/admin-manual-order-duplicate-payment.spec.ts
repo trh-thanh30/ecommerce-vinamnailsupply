@@ -33,6 +33,7 @@ function makeInvoiceNumberAllocator() {
       status: order_status.PROCESSING,
       invoice_number: null,
       invoice_issued_at: null,
+      total_amount: 105,
     }),
     issueForOrderWithTransaction: jest.fn().mockResolvedValue(undefined),
   };
@@ -137,6 +138,104 @@ describe('admin manual order Stripe duplicate payment handling', () => {
         status: DUPLICATE_PAYMENT_STATUS,
         checkout_session_id: 'cs_stale',
       }),
+      tx,
+    );
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('rejects a stale payment link whose amount differs from the edited order total', async () => {
+    const repository = makeRepository();
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mockResolvedValue(
+      {
+        id: 'order-1',
+        status: order_status.PROCESSING,
+        invoice_number: null,
+        invoice_issued_at: null,
+        total_amount: 125,
+      },
+    );
+    repository.findPaymentById.mockResolvedValue({
+      id: 'payment-1',
+      order_id: 'order-1',
+      status: payment_status.PENDING,
+      transaction_id: null,
+      checkout_session_id: 'cs_old_amount',
+    });
+    const useCase = new HandleCheckoutSessionCompletedUseCase(
+      repository as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'cs_old_amount',
+      amount_total: 10500,
+      payment_status: 'paid',
+      status: 'complete',
+      payment_intent: 'pi_old_amount',
+      metadata: {
+        source: 'admin_manual_order',
+        order_id: 'order-1',
+        payment_id: 'payment-1',
+      },
+    } as any);
+
+    expect(repository.updatePayment).not.toHaveBeenCalled();
+    expect(repository.upsertPaymentByTransaction).toHaveBeenCalledWith(
+      'pi_old_amount',
+      expect.objectContaining({
+        order_id: 'order-1',
+        status: DUPLICATE_PAYMENT_STATUS,
+        amount: 105,
+      }),
+      expect.objectContaining({ status: DUPLICATE_PAYMENT_STATUS }),
+      tx,
+    );
+    expect(
+      invoiceNumberAllocator.issueForOrderWithTransaction,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalidated Stripe session even when the order total returns to the old amount', async () => {
+    const repository = makeRepository();
+    const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    repository.findPaymentById.mockResolvedValue({
+      id: 'payment-1',
+      order_id: 'order-1',
+      status: payment_status.PENDING,
+      transaction_id: null,
+      checkout_session_id: null,
+    });
+    const useCase = new HandleCheckoutSessionCompletedUseCase(
+      repository as any,
+      makeLogger() as any,
+      invoiceNumberAllocator as any,
+    );
+
+    await useCase.execute({
+      id: 'cs_invalidated',
+      amount_total: 10500,
+      payment_status: 'paid',
+      status: 'complete',
+      payment_intent: 'pi_invalidated',
+      metadata: {
+        source: 'admin_manual_order',
+        order_id: 'order-1',
+        payment_id: 'payment-1',
+      },
+    } as any);
+
+    expect(repository.updatePayment).not.toHaveBeenCalled();
+    expect(repository.upsertPaymentByTransaction).toHaveBeenCalledWith(
+      'pi_invalidated',
+      expect.objectContaining({
+        order_id: 'order-1',
+        status: DUPLICATE_PAYMENT_STATUS,
+      }),
+      expect.objectContaining({ status: DUPLICATE_PAYMENT_STATUS }),
       tx,
     );
     expect(

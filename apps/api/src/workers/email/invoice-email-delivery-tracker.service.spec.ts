@@ -6,6 +6,7 @@ describe('InvoiceEmailDeliveryTrackerService', () => {
     orderId: '8ec8b92e-6d47-4fe6-b446-abfb9909cdad',
     invoiceNumber: 'INV000142',
     trackingId: 'tracking-id',
+    revisionId: 'revision-2',
   };
 
   it('updates only the matching invoice delivery attempt', async () => {
@@ -23,6 +24,7 @@ describe('InvoiceEmailDeliveryTrackerService', () => {
         tracking.orderId,
         tracking.trackingId,
         tracking.invoiceNumber,
+        tracking.revisionId,
       ]),
     );
     expect(query.values).toEqual(

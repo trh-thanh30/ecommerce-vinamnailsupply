@@ -95,11 +95,12 @@ export function useOrderDetailState(orderCode: string) {
   const canConfirmPayment =
     !paymentSummary.isMixed &&
     latestPayment?.payment_method !== 'STRIPE' &&
-    latestPayment?.status !== 'PAID' &&
-    latestPayment?.status !== 'REFUNDED' &&
-    latestPayment?.status !== 'PARTIALLY_REFUNDED';
+    paymentSummary.status !== 'PAID' &&
+    paymentSummary.status !== 'REFUNDED' &&
+    paymentSummary.status !== 'PARTIALLY_REFUNDED';
   const canMarkPaymentPending =
     !paymentSummary.isMixed &&
+    paymentSummary.status !== 'PARTIALLY_PAID' &&
     (latestPayment?.status === 'PAID' || latestPayment?.status === 'FAILED');
   const canMarkPaymentFailed =
     !paymentSummary.isMixed && (latestPayment?.status === 'PENDING' || !latestPayment);

@@ -1,10 +1,10 @@
-import type { AdminOrderCreateFormController } from '@/app/features/orders/admin-create/use-admin-order-create-form';
+import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import {
   calculateAdminOrderIncludedVat,
   MIXED_PAYMENT_FIELDS,
   money,
   PAYMENT_METHOD_OPTIONS,
-} from '@/app/features/orders/admin-create/utils';
+} from '@/app/features/orders/admin-editor/utils/utils';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Label } from '@repo/ui/label';
@@ -35,7 +35,7 @@ const paymentMethodIcons = {
 export function AdminOrderShippingAddressSection({
   controller,
 }: {
-  controller: AdminOrderCreateFormController;
+  controller: AdminOrderEditorController;
 }) {
   const {
     form,
@@ -58,6 +58,10 @@ export function AdminOrderShippingAddressSection({
     0,
   );
   const remainingPayment = Math.round((grandTotal - allocatedPayment) * 100) / 100;
+  const canEditFulfillment = controller.canEditField('fulfillment_method');
+  const canEditPayment = controller.canEditField('payment');
+  const canEditDiscount = controller.canEditField('discount_amount');
+  const canEditShippingFee = controller.canEditField('shipping_fee');
 
   return (
     <Card>
@@ -68,6 +72,7 @@ export function AdminOrderShippingAddressSection({
         <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 rounded-md bg-muted/30 p-1.5">
           <button
             type="button"
+            disabled={!canEditFulfillment}
             onClick={() => setFormValue('fulfillment_method', 'SHIPPING')}
             className={`flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-sm border px-3 text-left transition-colors ${
               form.fulfillment_method === 'SHIPPING'
@@ -83,6 +88,7 @@ export function AdminOrderShippingAddressSection({
           </button>
           <button
             type="button"
+            disabled={!canEditFulfillment}
             onClick={() => setFormValue('fulfillment_method', 'PICKUP')}
             className={`flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-sm border px-3 text-left transition-colors ${
               form.fulfillment_method === 'PICKUP'
@@ -127,6 +133,7 @@ export function AdminOrderShippingAddressSection({
               <Label>Payment method</Label>
               <Select
                 value={form.payment_type}
+                disabled={!canEditPayment}
                 onValueChange={(value) =>
                   setFormValue('payment_type', value as typeof form.payment_type)
                 }
@@ -171,6 +178,7 @@ export function AdminOrderShippingAddressSection({
                       emptyValue={0}
                       className="h-8 text-left"
                       value={form.payment_allocations[method]}
+                      disabled={!canEditPayment}
                       onValueChange={(value) =>
                         setFormValue('payment_allocations', {
                           ...form.payment_allocations,
@@ -216,6 +224,7 @@ export function AdminOrderShippingAddressSection({
                 emptyValue={0}
                 className="h-8 text-left"
                 value={form.discount_amount}
+                disabled={!canEditDiscount}
                 onValueChange={(value) => setFormValue('discount_amount', value as number)}
               />
             </div>
@@ -230,6 +239,7 @@ export function AdminOrderShippingAddressSection({
                   emptyValue={0}
                   className="h-8 text-left"
                   value={form.shipping_fee}
+                  disabled={!canEditShippingFee}
                   onValueChange={(value) => setFormValue('shipping_fee', value as number)}
                 />
               </div>
@@ -253,7 +263,8 @@ export function AdminOrderShippingAddressSection({
                       isCalculatingShipping ||
                       !form.shipping_address ||
                       !form.postal_code ||
-                      !form.country
+                      !form.country ||
+                      !canEditShippingFee
                     }
                   >
                     {isCalculatingShipping ? (

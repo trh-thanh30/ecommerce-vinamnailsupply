@@ -54,6 +54,30 @@ export type CalculatedAdminOrder = {
   items: CalculatedAdminOrderItem[];
 };
 
+export type AdminOrderPricingTotals = Omit<CalculatedAdminOrder, 'items'>;
+
+export type AdminOrderSnapshotPricingInput = {
+  items: Array<{
+    unit_price: number;
+    quantity: number;
+    tax_rate: number;
+  }>;
+  discount_amount: number;
+  shipping_fee: number;
+};
+
+export type AdminOrderPricingInput = {
+  items: Array<{
+    product_id: string;
+    variant_id?: string | null;
+    quantity: number;
+    unit_price: number;
+    line_note?: string | null;
+  }>;
+  discount_amount: number;
+  shipping_fee: number;
+};
+
 @Injectable()
 export class AdminOrderCalculationService {
   constructor(private readonly orderAdminRepository: OrderAdminRepository) {}
@@ -79,25 +103,99 @@ export class AdminOrderCalculationService {
       }
     }
 
+    return this.calculatePricing(
+      {
+        items: dto.items,
+        discount_amount: dto.discount_amount || 0,
+        shipping_fee:
+          fulfillmentMethod === fulfillment_method.PICKUP
+            ? 0
+            : dto.shipping_fee || 0,
+      },
+      client,
+    );
+  }
+
+  calculateEdit(
+    input: AdminOrderPricingInput,
+    client: Prisma.TransactionClient,
+  ) {
+    this.validateItems(input);
+    return this.calculatePricing(input, client);
+  }
+
+  calculateSnapshotPricing(
+    input: AdminOrderSnapshotPricingInput,
+  ): AdminOrderPricingTotals {
+    this.validateItems(input);
+
+    const subtotal = this.roundMoney(
+      input.items.reduce(
+        (sum, item) => sum + Number(item.unit_price || 0) * item.quantity,
+        0,
+      ),
+    );
+    const discountAmount = this.roundMoney(input.discount_amount || 0);
+    const shippingFee = this.roundMoney(input.shipping_fee || 0);
+    const totalAmount = Math.max(
+      0,
+      this.roundMoney(subtotal - discountAmount + shippingFee),
+    );
+    const itemRates = new Set(
+      input.items.map((item) => Number(item.tax_rate || 0)),
+    );
+    const positiveRates = [...itemRates].filter((rate) => rate > 0);
+    const hasSingleTaxableRate =
+      itemRates.size === 1 && positiveRates.length === 1;
+    const vatRate = hasSingleTaxableRate ? positiveRates[0] : 0;
+    const vatAmount = hasSingleTaxableRate
+      ? this.roundMoney(calculateIncludedVat(totalAmount, vatRate))
+      : this.roundMoney(
+          input.items.reduce((sum, item) => {
+            const lineTotal = Number(item.unit_price || 0) * item.quantity;
+            const discountShare =
+              subtotal > 0 ? (lineTotal / subtotal) * discountAmount : 0;
+            return (
+              sum +
+              calculateIncludedVat(
+                Math.max(0, lineTotal - discountShare),
+                Number(item.tax_rate || 0),
+              )
+            );
+          }, 0),
+        );
+
+    return {
+      subtotal,
+      discountAmount,
+      shippingFee,
+      vatEnabled: vatAmount > 0,
+      vatRate,
+      vatAmount,
+      totalAmount,
+    };
+  }
+
+  private async calculatePricing(
+    input: AdminOrderPricingInput,
+    client?: Prisma.TransactionClient,
+  ): Promise<CalculatedAdminOrder> {
     const products = await this.orderAdminRepository.findOrderProducts(
-      dto.items,
+      input.items,
       client,
     );
     const productById = new Map(
       products.map((product) => [product.id, product]),
     );
     const subtotal = this.roundMoney(
-      dto.items.reduce(
+      input.items.reduce(
         (sum, item) => sum + Number(item.unit_price || 0) * item.quantity,
         0,
       ),
     );
-    const discountAmount = this.roundMoney(dto.discount_amount || 0);
-    const shippingFee =
-      fulfillmentMethod === fulfillment_method.PICKUP
-        ? 0
-        : this.roundMoney(dto.shipping_fee || 0);
-    const items = dto.items.map((item) => {
+    const discountAmount = this.roundMoney(input.discount_amount || 0);
+    const shippingFee = this.roundMoney(input.shipping_fee || 0);
+    const items = input.items.map((item) => {
       const product = productById.get(item.product_id);
 
       if (!product) {
@@ -147,7 +245,7 @@ export class AdminOrderCalculationService {
     };
   }
 
-  private validateItems(dto: CreateAdminOrderDto) {
+  private validateItems(dto: { items: readonly unknown[] }) {
     if (!dto.items.length) {
       throw new BadRequestError('At least one product is required');
     }
@@ -216,7 +314,7 @@ export class AdminOrderCalculationService {
   }
 
   private buildItemSnapshot(
-    item: CreateAdminOrderDto['items'][number],
+    item: AdminOrderPricingInput['items'][number],
     product: AdminOrderProduct,
     variant: AdminOrderProduct['variants'][number] | null | undefined,
     subtotal: number,
