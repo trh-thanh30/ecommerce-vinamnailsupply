@@ -111,7 +111,10 @@ function StripePaymentField({
                 overflow: 'never',
               },
               paymentMethodOrder: ['apple_pay', 'google_pay'],
-
+              wallets: {
+                applePay: 'always',
+                googlePay: 'always',
+              },
               paymentMethods: {
                 applePay: 'always',
                 googlePay: 'always',

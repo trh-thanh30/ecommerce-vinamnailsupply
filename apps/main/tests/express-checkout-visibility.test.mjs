@@ -65,6 +65,10 @@ test('renders Apple Pay and Google Pay only through Express Checkout', async () 
 
   assert.match(paymentSection, /applePay:\s*'always'/);
   assert.match(paymentSection, /googlePay:\s*'always'/);
+  assert.match(
+    paymentSection,
+    /paymentMethodOrder:[\s\S]*wallets:\s*\{\s*applePay:\s*'always',\s*googlePay:\s*'always'[\s\S]*paymentMethods:/,
+  );
   assert.match(paymentSection, /wallets:\s*\{\s*applePay:\s*'never',\s*googlePay:\s*'never'/s);
 });
 
