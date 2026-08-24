@@ -60,6 +60,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [selectedShippingServiceId, setSelectedShippingServiceId] = useState<string>('');
+  const [isExpressCheckoutAmountReady, setIsExpressCheckoutAmountReady] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -485,6 +486,34 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const orderTotal =
     previewData?.totalAmount ??
     Math.max(0, getSelectedTotalPrice() - appliedCouponDiscount - localLoyaltyDiscount);
+  const stripeAmountInMinorUnits = Math.round(orderTotal * 100);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    if (!elements || !previewData || isPreviewLoading || stripeAmountInMinorUnits <= 0) {
+      setIsExpressCheckoutAmountReady(false);
+      return () => {
+        isCurrent = false;
+      };
+    }
+
+    setIsExpressCheckoutAmountReady(false);
+    void elements
+      .update({ amount: stripeAmountInMinorUnits })
+      .then(() => {
+        if (isCurrent) setIsExpressCheckoutAmountReady(true);
+      })
+      .catch((error: unknown) => {
+        console.error('Stripe Elements amount update failed:', error);
+        if (isCurrent) setIsExpressCheckoutAmountReady(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [elements, isPreviewLoading, previewData, stripeAmountInMinorUnits]);
+
   const isPlaceOrderDisabled =
     PAYMENT_DISABLED ||
     isSubmitting ||
@@ -680,6 +709,8 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
               codDisabledReason={codDisabledReason}
               codPostcodePatterns={codPostcodePatterns}
               codPostcodesLoading={isCodPostcodesLoading}
+              expressCheckoutEnabled={isExpressCheckoutAmountReady}
+              onExpressConfirm={() => handleSubmit(onSubmit, onError)()}
               onSelect={(val) =>
                 setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY', {
                   shouldDirty: true,

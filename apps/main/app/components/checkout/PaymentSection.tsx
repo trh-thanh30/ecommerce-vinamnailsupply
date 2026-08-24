@@ -1,5 +1,5 @@
-import { PaymentElement, useStripe } from '@stripe/react-stripe-js';
-import React from 'react';
+import { ExpressCheckoutElement, PaymentElement, useStripe } from '@stripe/react-stripe-js';
+import React, { useState } from 'react';
 import { toast } from '@repo/shared';
 import { PAYMENT_CARD_ICONS, type PaymentMethodIcon } from '@/app/constants/icons';
 import { PAYMENT_DISABLED } from '@/lib/payment-config';
@@ -27,8 +27,17 @@ const paymentOptions: PaymentOption[] = [
   },
 ];
 
-function StripePaymentField() {
+function StripePaymentField({
+  expressCheckoutEnabled,
+  onExpressConfirm,
+}: {
+  expressCheckoutEnabled: boolean;
+  onExpressConfirm: () => Promise<void>;
+}) {
   const stripe = useStripe();
+  const [expressCheckoutAvailability, setExpressCheckoutAvailability] = useState<
+    'loading' | 'available' | 'unavailable'
+  >('loading');
 
   if (!stripe) {
     return (
@@ -49,21 +58,75 @@ function StripePaymentField() {
   }
 
   return (
-    <div className="p-2 bg-zinc-50 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
-      <PaymentElement
-        options={{
-          layout: 'accordion',
-          business: { name: 'Ecommerce Store' },
-          wallets: {
-            applePay: 'auto',
-            googlePay: 'auto',
-          },
-        }}
-        onLoadError={(event) => {
-          console.error('Stripe Payment Element failed to load:', event.error);
-          toast.error('Payment form failed to load. Please refresh and try again.');
-        }}
-      />
+    <div className="space-y-4 bg-zinc-50 p-2 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
+      {expressCheckoutEnabled && expressCheckoutAvailability !== 'unavailable' && (
+        <div
+          className={`space-y-3 transition-opacity duration-300 ${
+            expressCheckoutAvailability === 'available' ? 'opacity-100' : 'invisible opacity-0'
+          }`}
+          aria-hidden={expressCheckoutAvailability !== 'available'}
+        >
+          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+            Express checkout
+          </p>
+          <ExpressCheckoutElement
+            options={{
+              business: { name: 'Vinam Nails Supply' },
+              buttonHeight: 50,
+              layout: {
+                maxColumns: 2,
+                maxRows: 1,
+                overflow: 'never',
+              },
+              paymentMethodOrder: ['apple_pay', 'google_pay'],
+              paymentMethods: {
+                applePay: 'always',
+                googlePay: 'always',
+                amazonPay: 'never',
+                klarna: 'never',
+                link: 'never',
+                paypal: 'never',
+              },
+            }}
+            onReady={({ availablePaymentMethods }) => {
+              const hasAvailableWallet = Boolean(
+                availablePaymentMethods &&
+                (availablePaymentMethods.applePay || availablePaymentMethods.googlePay),
+              );
+              setExpressCheckoutAvailability(hasAvailableWallet ? 'available' : 'unavailable');
+            }}
+            onConfirm={onExpressConfirm}
+            onLoadError={(event) => {
+              console.error('Stripe Express Checkout Element failed to load:', event.error);
+              setExpressCheckoutAvailability('unavailable');
+            }}
+          />
+          <div className="flex items-center gap-3" aria-hidden="true">
+            <div className="h-px flex-1 bg-zinc-200" />
+            <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-400">
+              Or pay by card
+            </span>
+            <div className="h-px flex-1 bg-zinc-200" />
+          </div>
+        </div>
+      )}
+
+      <div>
+        <PaymentElement
+          options={{
+            layout: 'accordion',
+            business: { name: 'Vinam Nails Supply' },
+            wallets: {
+              applePay: 'auto',
+              googlePay: 'auto',
+            },
+          }}
+          onLoadError={(event) => {
+            console.error('Stripe Payment Element failed to load:', event.error);
+            toast.error('Payment form failed to load. Please refresh and try again.');
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -76,6 +139,8 @@ export default function PaymentSection({
   codDisabledReason,
   codPostcodePatterns,
   codPostcodesLoading,
+  expressCheckoutEnabled,
+  onExpressConfirm,
 }: {
   selectedMethod?: string;
   onSelect: (id: string) => void;
@@ -84,6 +149,8 @@ export default function PaymentSection({
   codDisabledReason?: string;
   codPostcodePatterns: string[];
   codPostcodesLoading: boolean;
+  expressCheckoutEnabled: boolean;
+  onExpressConfirm: () => Promise<void>;
 }) {
   const availablePaymentOptions = PAYMENT_DISABLED ? [] : paymentOptions;
 
@@ -132,7 +199,12 @@ export default function PaymentSection({
                 disabledReason={option.id === 'CASH_ON_DELIVERY' ? codDisabledReason : undefined}
                 onSelect={onSelect}
               />
-              {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && <StripePaymentField />}
+              {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && (
+                <StripePaymentField
+                  expressCheckoutEnabled={expressCheckoutEnabled}
+                  onExpressConfirm={onExpressConfirm}
+                />
+              )}
             </React.Fragment>
           ))
         )}
