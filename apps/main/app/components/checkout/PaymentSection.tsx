@@ -58,11 +58,11 @@ function StripePaymentField({
   }
 
   return (
-    <div className="space-y-4  p-2 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
+    <div className="space-y-4  p-2 border bg-gray-50 border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
       {expressCheckoutEnabled && (
         <div aria-busy={expressCheckoutAvailability === 'loading'}>
           {expressCheckoutAvailability === 'available' && (
-            <p className="mb-3 text-center text-sm font-semibold text-gray-500">Express checkout</p>
+            <p className="mb-3 text-center text-sm font-medium text-gray-500">Express checkout</p>
           )}
           <ExpressCheckoutElement
             options={{
