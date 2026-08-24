@@ -26,6 +26,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
 import { buildCheckoutAddressPayload, isPreviewAddressComplete } from './checkout-address.utils';
 import CheckoutReloadWarning from './CheckoutReloadWarning';
+import { resolveCodPostcodeEligibility } from './cod-postcode-eligibility';
 import { useCheckoutCoupon } from './hooks/useCheckoutCoupon';
 import { useCheckoutLoyalty } from './hooks/useCheckoutLoyalty';
 import { CheckoutPreviewData, useCheckoutPreview } from './hooks/useCheckoutPreview';
@@ -220,14 +221,26 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     () => availableCodPostcodes.map((postcode) => postcode.postcode_pattern),
     [availableCodPostcodes],
   );
+  const deliveryPostcode = previewFormData.ship_to_different
+    ? previewFormData.shipping_postcode
+    : previewFormData.billing_postcode;
+  const codPostcodeEligibility = useMemo(
+    () => resolveCodPostcodeEligibility(deliveryPostcode, codPostcodePatterns),
+    [codPostcodePatterns, deliveryPostcode],
+  );
+  const isCodPostcodeIneligible =
+    isCodPostcodesLoaded &&
+    codPostcodePatterns.length > 0 &&
+    codPostcodeEligibility === 'ineligible';
   const isCodEligibilityResolved = isAddressReadyForPreview && previewData !== null;
   const codDisabled =
     (isCodPostcodesLoaded && codPostcodePatterns.length === 0) ||
+    isCodPostcodeIneligible ||
     (isCodEligibilityResolved && previewData.codAvailable !== true);
   const codDisabledReason =
     isCodPostcodesLoaded && codPostcodePatterns.length === 0
       ? 'Cash on Delivery is currently unavailable.'
-      : isCodEligibilityResolved && previewData.codAvailable !== true
+      : isCodPostcodeIneligible || (isCodEligibilityResolved && previewData.codAvailable !== true)
         ? 'Not available for your delivery postcode.'
         : undefined;
 
@@ -277,6 +290,12 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     if (PAYMENT_DISABLED) {
       toast.error('Payments are currently disabled. Please contact support.');
+      return;
+    }
+
+    if (data.payment_method === 'CASH_ON_DELIVERY' && codDisabled) {
+      resetField('payment_method');
+      toast.error('Cash on Delivery is not available for the selected delivery postcode.');
       return;
     }
 
@@ -470,6 +489,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     PAYMENT_DISABLED ||
     isSubmitting ||
     !paymentMethod ||
+    (paymentMethod === 'CASH_ON_DELIVERY' && codDisabled) ||
     (paymentMethod === 'STRIPE' && !stripe) ||
     !confirmOrder;
 

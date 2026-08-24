@@ -149,7 +149,7 @@
           padding='0 0 16px'
         >Payment</mj-text>
         <mj-text padding='0'><strong>{{paymentMethod}}</strong><br />Status:
-          <span style='color:#16a34a;'>{{paymentStatus}}</span></mj-text>
+          <span style='color:#16a34a;font-weight:600;'>{{paymentStatus}}</span></mj-text>
         {{#if showPaymentBreakdown}}<mj-text padding='12px 0 0'>{{#each
               paymentBreakdown
             }}{{method}}: £{{amount}}<br />{{/each}}</mj-text>{{/if}}
