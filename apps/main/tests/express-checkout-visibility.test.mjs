@@ -35,3 +35,12 @@ test('still removes Express Checkout after Stripe reports no available wallet', 
     /setExpressCheckoutAvailability\(hasAvailableWallet \? 'available' : 'unavailable'\)/,
   );
 });
+
+test('declares the card payment method type required by Apple Pay and Google Pay', async () => {
+  const checkoutView = await readFile(
+    path.join(appDirectory, 'views', 'checkout', 'CheckOutView.tsx'),
+    'utf8',
+  );
+
+  assert.match(checkoutView, /paymentMethodTypes:\s*\['card'\]/);
+});

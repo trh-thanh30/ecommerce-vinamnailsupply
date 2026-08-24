@@ -57,6 +57,7 @@ export default function CheckOutView() {
                   mode: 'payment',
                   amount: Math.round(estimatedPaymentAmount * 100) || 100,
                   currency: 'gbp',
+                  paymentMethodTypes: ['card'],
                   appearance: {
                     theme: 'stripe',
                     variables: { colorPrimary: '#000000' },
