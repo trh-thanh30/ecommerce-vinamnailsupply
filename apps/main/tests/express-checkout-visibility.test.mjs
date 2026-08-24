@@ -47,3 +47,48 @@ test('mounts Express Checkout before the address preview amount update completes
   assert.match(checkoutForm, /expressCheckoutEnabled=\{stripeAmountInMinorUnits > 0\}/);
   assert.doesNotMatch(checkoutForm, /isExpressCheckoutAmountReady/);
 });
+
+test('explicitly enables card wallets for deferred Stripe Elements', async () => {
+  const checkoutView = await readFile(
+    path.join(appDirectory, 'views', 'checkout', 'CheckOutView.tsx'),
+    'utf8',
+  );
+
+  assert.match(checkoutView, /paymentMethodTypes:\s*\['card'\]/);
+});
+
+test('renders Apple Pay and Google Pay only through Express Checkout', async () => {
+  const paymentSection = await readFile(
+    path.join(appDirectory, 'components', 'checkout', 'PaymentSection.tsx'),
+    'utf8',
+  );
+
+  assert.match(paymentSection, /applePay:\s*'always'/);
+  assert.match(paymentSection, /googlePay:\s*'always'/);
+  assert.match(paymentSection, /wallets:\s*\{\s*applePay:\s*'never',\s*googlePay:\s*'never'/s);
+});
+
+test('provides opt-in Stripe wallet diagnostics without exposing credentials', async () => {
+  const paymentSection = await readFile(
+    path.join(appDirectory, 'components', 'checkout', 'PaymentSection.tsx'),
+    'utf8',
+  );
+
+  assert.match(paymentSection, /searchParams\.get\('stripe-debug'\) === '1'/);
+  assert.match(paymentSection, /onReady=\{\(\{ availablePaymentMethods \}\)/);
+  assert.match(paymentSection, /Stripe wallet diagnostics/);
+  assert.match(paymentSection, /Ready event/);
+  assert.match(paymentSection, /Availability change/);
+  assert.doesNotMatch(paymentSection, /NEXT_PUBLIC_STRIPE_PUBLIC_KEY\}\}/);
+});
+
+test('waits for the cart query before redirecting a refreshed checkout page', async () => {
+  const checkoutView = await readFile(
+    path.join(appDirectory, 'views', 'checkout', 'CheckOutView.tsx'),
+    'utf8',
+  );
+
+  assert.match(checkoutView, /const \{ items, getSelectedTotalPrice, isLoading \} = useCart\(\)/);
+  assert.match(checkoutView, /mounted && !isLoading && !isSuccess && items\.length === 0/);
+  assert.match(checkoutView, /!mounted \|\| isLoading \|\| \(items\.length === 0 && !isSuccess\)/);
+});

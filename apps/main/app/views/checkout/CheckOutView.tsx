@@ -22,7 +22,7 @@ if (!isValidKey) {
 const stripePromise = isValidKey ? loadStripe(stripePublicKey!) : null;
 
 export default function CheckOutView() {
-  const { items, getSelectedTotalPrice } = useCart();
+  const { items, getSelectedTotalPrice, isLoading } = useCart();
   const [mounted, setMounted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
@@ -33,12 +33,12 @@ export default function CheckOutView() {
   }, []);
 
   useEffect(() => {
-    if (mounted && !isSuccess && items.length === 0) {
+    if (mounted && !isLoading && !isSuccess && items.length === 0) {
       router.push('/cart');
     }
-  }, [mounted, items.length, router, isSuccess]);
+  }, [mounted, isLoading, items.length, router, isSuccess]);
 
-  if (!mounted || (items.length === 0 && !isSuccess)) return null;
+  if (!mounted || isLoading || (items.length === 0 && !isSuccess)) return null;
 
   const estimatedPaymentAmount = getSelectedTotalPrice();
 
@@ -57,6 +57,7 @@ export default function CheckOutView() {
                   mode: 'payment',
                   amount: Math.round(estimatedPaymentAmount * 100) || 100,
                   currency: 'gbp',
+                  paymentMethodTypes: ['card'],
                   appearance: {
                     theme: 'stripe',
                     variables: { colorPrimary: '#000000' },

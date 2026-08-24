@@ -1,9 +1,21 @@
-import { ExpressCheckoutElement, PaymentElement, useStripe } from '@stripe/react-stripe-js';
-import React, { useState } from 'react';
-import { toast } from '@repo/shared';
 import { PAYMENT_CARD_ICONS, type PaymentMethodIcon } from '@/app/constants/icons';
 import { PAYMENT_DISABLED } from '@/lib/payment-config';
+import { toast } from '@repo/shared';
+import { ExpressCheckoutElement, PaymentElement, useStripe } from '@stripe/react-stripe-js';
+import React, { useEffect, useState } from 'react';
 import ToggleCard from './ToggleCard';
+
+type StripeWalletAvailability = {
+  applePay: boolean;
+  googlePay: boolean;
+};
+
+function formatWalletAvailability(value: StripeWalletAvailability | null) {
+  if (!value) return 'Pending';
+  return `Apple Pay: ${value.applePay ? 'available' : 'unavailable'} · Google Pay: ${
+    value.googlePay ? 'available' : 'unavailable'
+  }`;
+}
 
 interface PaymentOption {
   id: string;
@@ -38,6 +50,29 @@ function StripePaymentField({
   const [expressCheckoutAvailability, setExpressCheckoutAvailability] = useState<
     'loading' | 'available' | 'unavailable'
   >('loading');
+  const [stripeDebugEnabled, setStripeDebugEnabled] = useState(false);
+  const [readyWallets, setReadyWallets] = useState<StripeWalletAvailability | null>(null);
+  const [changedWallets, setChangedWallets] = useState<StripeWalletAvailability | null>(null);
+  const [expressCheckoutLoadError, setExpressCheckoutLoadError] = useState<string | null>(null);
+  const [stripeDebugContext, setStripeDebugContext] = useState<{
+    secureContext: boolean;
+    topLevelContext: boolean;
+    userAgent: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const debugEnabled = searchParams.get('stripe-debug') === '1';
+    setStripeDebugEnabled(debugEnabled);
+
+    if (debugEnabled) {
+      setStripeDebugContext({
+        secureContext: window.isSecureContext,
+        topLevelContext: window.self === window.top,
+        userAgent: window.navigator.userAgent,
+      });
+    }
+  }, []);
 
   if (!stripe) {
     return (
@@ -76,6 +111,7 @@ function StripePaymentField({
                 overflow: 'never',
               },
               paymentMethodOrder: ['apple_pay', 'google_pay'],
+
               paymentMethods: {
                 applePay: 'always',
                 googlePay: 'always',
@@ -85,16 +121,29 @@ function StripePaymentField({
                 paypal: 'never',
               },
             }}
-            onAvailablePaymentMethodsChange={({ paymentMethods }) => {
-              const hasAvailableWallet = Boolean(
-                paymentMethods &&
-                (paymentMethods.applePay?.available || paymentMethods.googlePay?.available),
+            onReady={({ availablePaymentMethods }) => {
+              const availability = {
+                applePay: Boolean(availablePaymentMethods?.applePay),
+                googlePay: Boolean(availablePaymentMethods?.googlePay),
+              };
+              setReadyWallets(availability);
+              setExpressCheckoutAvailability(
+                availability.applePay || availability.googlePay ? 'available' : 'unavailable',
               );
+            }}
+            onAvailablePaymentMethodsChange={({ paymentMethods }) => {
+              const availability = {
+                applePay: Boolean(paymentMethods?.applePay?.available),
+                googlePay: Boolean(paymentMethods?.googlePay?.available),
+              };
+              setChangedWallets(availability);
+              const hasAvailableWallet = availability.applePay || availability.googlePay;
               setExpressCheckoutAvailability(hasAvailableWallet ? 'available' : 'unavailable');
             }}
             onConfirm={onExpressConfirm}
             onLoadError={(event) => {
               console.error('Stripe Express Checkout Element failed to load:', event.error);
+              setExpressCheckoutLoadError(event.error.message ?? 'Express Checkout failed to load');
               setExpressCheckoutAvailability('unavailable');
             }}
           />
@@ -107,6 +156,37 @@ function StripePaymentField({
               <div className="h-px flex-1 bg-zinc-200" />
             </div>
           )}
+          {stripeDebugEnabled && (
+            <div
+              data-testid="stripe-wallet-diagnostics"
+              className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950"
+            >
+              <p className="font-semibold">Stripe wallet diagnostics</p>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                <dt className="font-medium">Element state</dt>
+                <dd>{expressCheckoutAvailability}</dd>
+                <dt className="font-medium">Ready event</dt>
+                <dd>{formatWalletAvailability(readyWallets)}</dd>
+                <dt className="font-medium">Availability change</dt>
+                <dd>{formatWalletAvailability(changedWallets)}</dd>
+                <dt className="font-medium">Secure context</dt>
+                <dd>{stripeDebugContext?.secureContext ? 'Yes' : 'No'}</dd>
+                <dt className="font-medium">Top-level page</dt>
+                <dd>{stripeDebugContext?.topLevelContext ? 'Yes' : 'No'}</dd>
+                <dt className="font-medium">Mode</dt>
+                <dd>Payment · GBP · card</dd>
+                {expressCheckoutLoadError && (
+                  <>
+                    <dt className="font-medium text-red-700">Load error</dt>
+                    <dd className="text-red-700">{expressCheckoutLoadError}</dd>
+                  </>
+                )}
+              </dl>
+              <p className="mt-2 break-all text-[10px] text-amber-800">
+                Browser: {stripeDebugContext?.userAgent ?? 'Pending'}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -116,8 +196,8 @@ function StripePaymentField({
             layout: 'accordion',
             business: { name: 'Vinam Nails Supply' },
             wallets: {
-              applePay: 'auto',
-              googlePay: 'auto',
+              applePay: 'never',
+              googlePay: 'never',
             },
           }}
           onLoadError={(event) => {
