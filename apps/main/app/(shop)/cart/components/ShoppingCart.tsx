@@ -2,6 +2,7 @@
 
 import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useCart } from '@/app/hooks/useCart';
+import { areAllCartItemsSelected } from '@/app/(shop)/store/cart-selection';
 import { cn, formatPrice } from '@/lib/utils';
 import { Checkbox } from '@repo/ui/checkbox';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -111,12 +112,11 @@ export default function ShoppingCart() {
     setDiscountConfirm(null);
   };
 
-  const validSelectedItemIds = (selectedItemIds || []).filter((id) =>
-    items.some((item) => item.id === id),
+  const selectedItemIdSet = new Set(selectedItemIds || []);
+  const isAllSelected = areAllCartItemsSelected(
+    items.map((item) => item.id),
+    selectedItemIds,
   );
-
-  const isAllSelected =
-    items.length > 0 && (selectedItemIds === null || validSelectedItemIds.length === items.length);
 
   const handleSelectAll = (checked: boolean | 'indeterminate') => {
     if (checked === true) {
@@ -165,7 +165,7 @@ export default function ShoppingCart() {
 
           <div className="flex flex-col gap-3">
             {items.map((item, index) => {
-              const isSelected = selectedItemIds === null || validSelectedItemIds.includes(item.id);
+              const isSelected = selectedItemIds === null || selectedItemIdSet.has(item.id);
               const maxQuantity = item.available_quantity;
               const canIncrease = maxQuantity === undefined || item.quantity < maxQuantity;
 
