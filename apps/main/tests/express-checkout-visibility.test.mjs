@@ -69,6 +69,10 @@ test('renders Apple Pay and Google Pay only through Express Checkout', async () 
     paymentSection,
     /paymentMethodOrder:[\s\S]*wallets:\s*\{\s*applePay:\s*'always',\s*googlePay:\s*'always'[\s\S]*paymentMethods:/,
   );
+  assert.match(
+    paymentSection,
+    /buttonTheme:\s*\{\s*applePay:\s*'white-outline',\s*googlePay:\s*'white'/s,
+  );
   assert.match(paymentSection, /wallets:\s*\{\s*applePay:\s*'never',\s*googlePay:\s*'never'/s);
 });
 
@@ -88,18 +92,17 @@ test('uses a valid single-row Express Checkout layout', async () => {
   );
 });
 
-test('provides opt-in Stripe wallet diagnostics without exposing credentials', async () => {
+test('does not ship temporary Stripe wallet diagnostics', async () => {
   const paymentSection = await readFile(
     path.join(appDirectory, 'components', 'checkout', 'PaymentSection.tsx'),
     'utf8',
   );
 
-  assert.match(paymentSection, /searchParams\.get\('stripe-debug'\) === '1'/);
   assert.match(paymentSection, /onReady=\{\(\{ availablePaymentMethods \}\)/);
-  assert.match(paymentSection, /Stripe wallet diagnostics/);
-  assert.match(paymentSection, /Ready event/);
-  assert.match(paymentSection, /Availability change/);
-  assert.doesNotMatch(paymentSection, /NEXT_PUBLIC_STRIPE_PUBLIC_KEY\}\}/);
+  assert.doesNotMatch(paymentSection, /stripe-debug/);
+  assert.doesNotMatch(paymentSection, /stripe-wallet-diagnostics/);
+  assert.doesNotMatch(paymentSection, /Stripe wallet diagnostics/);
+  assert.doesNotMatch(paymentSection, /navigator\.userAgent/);
 });
 
 test('waits for the cart query before redirecting a refreshed checkout page', async () => {
