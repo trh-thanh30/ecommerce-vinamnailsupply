@@ -72,6 +72,22 @@ test('renders Apple Pay and Google Pay only through Express Checkout', async () 
   assert.match(paymentSection, /wallets:\s*\{\s*applePay:\s*'never',\s*googlePay:\s*'never'/s);
 });
 
+test('uses a valid single-row Express Checkout layout', async () => {
+  const paymentSection = await readFile(
+    path.join(appDirectory, 'components', 'checkout', 'PaymentSection.tsx'),
+    'utf8',
+  );
+
+  assert.match(
+    paymentSection,
+    /layout:\s*\{\s*maxColumns:\s*2,\s*maxRows:\s*1,\s*overflow:\s*'auto'/s,
+  );
+  assert.doesNotMatch(
+    paymentSection,
+    /layout:\s*\{[^}]*maxRows:\s*[1-9]\d*,[^}]*overflow:\s*'never'/s,
+  );
+});
+
 test('provides opt-in Stripe wallet diagnostics without exposing credentials', async () => {
   const paymentSection = await readFile(
     path.join(appDirectory, 'components', 'checkout', 'PaymentSection.tsx'),

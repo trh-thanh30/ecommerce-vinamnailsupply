@@ -108,7 +108,7 @@ function StripePaymentField({
               layout: {
                 maxColumns: 2,
                 maxRows: 1,
-                overflow: 'never',
+                overflow: 'auto',
               },
               paymentMethodOrder: ['apple_pay', 'google_pay'],
               wallets: {
@@ -298,7 +298,7 @@ export default function PaymentSection({
         </p>
       )}
 
-      <div className="p-6 bg-zinc-50/50 rounded-none border border-zinc-100 border-dashed space-y-4">
+      <div className="md:p-6 p-4 bg-zinc-50/50 rounded-none border border-zinc-100 border-dashed space-y-4">
         <p className="text-xs font-medium text-gray-500 uppercase tracking-widest text-center leading-relaxed">
           Your personal data will be used to process your order, support your experience throughout
           this website.
@@ -317,7 +317,7 @@ export default function PaymentSection({
               <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <span className="text-xs font-medium text-gray-500 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
+          <span className="text-xs text-center font-medium text-gray-500 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
             Subscribe to our newsletter
           </span>
         </label>

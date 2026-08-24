@@ -674,7 +674,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             />
           </div>
 
-          <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
+          <div className="bg-white p-4 md:p-8 border border-zinc-100 shadow-sm">
             <ShippingOptions
               register={register}
               shippingOptions={previewData?.shippingOptions}
@@ -685,7 +685,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             />
           </div>
 
-          <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
+          <div className="bg-white p-4 md:p-8 border border-zinc-100 shadow-sm">
             <PaymentSection
               selectedMethod={paymentMethod}
               codDisabled={codDisabled}
@@ -710,7 +710,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
               <p className="text-base font-medium text-primary-400 uppercase tracking-[0.2em] lg:text-2xl text-center">
                 Confirm Order
               </p>
-              <p className="mt-2 text-sm text-gray-500">
+              <p className="mt-2 text-sm text-center text-gray-600 font-medium">
                 Please review your contact information, shipping details, and order total before
                 continuing to payment.
               </p>
@@ -723,7 +723,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                 aria-label="Confirm order details"
                 className="mt-0.5"
               />
-              <span className="text-sm text-primary-400 transition-colors duration-200 group-hover:text-primary-500">
+              <span className="text-sm text-primary-500 font-medium text-center transition-colors duration-200 group-hover:text-primary-500">
                 I confirm that my email, delivery address, and selected items are correct.
               </span>
             </label>
@@ -767,7 +767,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
 
       <div className="lg:col-span-5 relative">
         <div className="lg:sticky lg:top-10 space-y-6">
-          <div className="bg-white p-6 md:p-8 border border-zinc-100 shadow-sm">
+          <div className="bg-white p-4 md:p-8 border border-zinc-100 shadow-sm">
             <OrderReview
               previewData={previewData}
               isPreviewLoading={isPreviewLoading}
