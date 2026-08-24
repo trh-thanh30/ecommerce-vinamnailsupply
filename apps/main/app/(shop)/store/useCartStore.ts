@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { reconcileSelectionAfterCartItemAdded } from './cart-selection';
 
 export interface ShippingAddress {
   country: string;
@@ -16,6 +17,7 @@ interface CartState {
   shippingAddress: ShippingAddress | null;
   toggleSelectItem: (id: string, allIds?: string[]) => void;
   setSelectedItems: (ids: string[]) => void;
+  reconcileSelectionAfterItemAdded: (id: string, currentItemIds: string[]) => void;
   clearSelection: () => void;
   setShippingInfo: (fee: number, address: ShippingAddress) => void;
   clearShippingInfo: () => void;
@@ -46,7 +48,17 @@ export const useCartStore = create<CartState>()(
           return { selectedItemIds: newIds, shippingFee: 0, shippingAddress: null };
         }),
       setSelectedItems: (ids) =>
-        set({ selectedItemIds: ids, shippingFee: 0, shippingAddress: null }),
+        set({ selectedItemIds: [...new Set(ids)], shippingFee: 0, shippingAddress: null }),
+      reconcileSelectionAfterItemAdded: (id, currentItemIds) =>
+        set((state) => ({
+          selectedItemIds: reconcileSelectionAfterCartItemAdded(
+            state.selectedItemIds,
+            currentItemIds,
+            id,
+          ),
+          shippingFee: 0,
+          shippingAddress: null,
+        })),
       clearSelection: () => set({ selectedItemIds: [], shippingFee: 0, shippingAddress: null }),
       setShippingInfo: (fee, address) => set({ shippingFee: fee, shippingAddress: address }),
       clearShippingInfo: () => set({ shippingFee: 0, shippingAddress: null }),

@@ -141,6 +141,7 @@ export const useCart = (options?: UseCartOptions) => {
     selectedItemIds,
     toggleSelectItem: storeToggleSelectItem,
     setSelectedItems,
+    reconcileSelectionAfterItemAdded,
     clearSelection,
     shippingFee,
     shippingAddress,
@@ -175,8 +176,11 @@ export const useCart = (options?: UseCartOptions) => {
       clearShippingInfo();
       toast.success('Item added to cart');
 
-      if (selectedItemIds !== null && data?.id) {
-        setSelectedItems([...selectedItemIds, data.id]);
+      if (data?.id) {
+        reconcileSelectionAfterItemAdded(
+          data.id,
+          items.map((item) => item.id),
+        );
       }
     },
     onError: (error: unknown) => {

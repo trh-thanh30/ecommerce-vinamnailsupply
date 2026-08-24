@@ -26,6 +26,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Resolver, SubmitErrorHandler, SubmitHandler, useForm } from 'react-hook-form';
 import { buildCheckoutAddressPayload, isPreviewAddressComplete } from './checkout-address.utils';
 import CheckoutReloadWarning from './CheckoutReloadWarning';
+import { resolveCodPostcodeEligibility } from './cod-postcode-eligibility';
 import { useCheckoutCoupon } from './hooks/useCheckoutCoupon';
 import { useCheckoutLoyalty } from './hooks/useCheckoutLoyalty';
 import { CheckoutPreviewData, useCheckoutPreview } from './hooks/useCheckoutPreview';
@@ -59,6 +60,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [selectedShippingServiceId, setSelectedShippingServiceId] = useState<string>('');
+  const [isExpressCheckoutAmountReady, setIsExpressCheckoutAmountReady] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -220,14 +222,26 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
     () => availableCodPostcodes.map((postcode) => postcode.postcode_pattern),
     [availableCodPostcodes],
   );
+  const deliveryPostcode = previewFormData.ship_to_different
+    ? previewFormData.shipping_postcode
+    : previewFormData.billing_postcode;
+  const codPostcodeEligibility = useMemo(
+    () => resolveCodPostcodeEligibility(deliveryPostcode, codPostcodePatterns),
+    [codPostcodePatterns, deliveryPostcode],
+  );
+  const isCodPostcodeIneligible =
+    isCodPostcodesLoaded &&
+    codPostcodePatterns.length > 0 &&
+    codPostcodeEligibility === 'ineligible';
   const isCodEligibilityResolved = isAddressReadyForPreview && previewData !== null;
   const codDisabled =
     (isCodPostcodesLoaded && codPostcodePatterns.length === 0) ||
+    isCodPostcodeIneligible ||
     (isCodEligibilityResolved && previewData.codAvailable !== true);
   const codDisabledReason =
     isCodPostcodesLoaded && codPostcodePatterns.length === 0
       ? 'Cash on Delivery is currently unavailable.'
-      : isCodEligibilityResolved && previewData.codAvailable !== true
+      : isCodPostcodeIneligible || (isCodEligibilityResolved && previewData.codAvailable !== true)
         ? 'Not available for your delivery postcode.'
         : undefined;
 
@@ -277,6 +291,12 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const onSubmit: SubmitHandler<CheckoutFormData> = async (data) => {
     if (PAYMENT_DISABLED) {
       toast.error('Payments are currently disabled. Please contact support.');
+      return;
+    }
+
+    if (data.payment_method === 'CASH_ON_DELIVERY' && codDisabled) {
+      resetField('payment_method');
+      toast.error('Cash on Delivery is not available for the selected delivery postcode.');
       return;
     }
 
@@ -466,10 +486,39 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const orderTotal =
     previewData?.totalAmount ??
     Math.max(0, getSelectedTotalPrice() - appliedCouponDiscount - localLoyaltyDiscount);
+  const stripeAmountInMinorUnits = Math.round(orderTotal * 100);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    if (!elements || !previewData || isPreviewLoading || stripeAmountInMinorUnits <= 0) {
+      setIsExpressCheckoutAmountReady(false);
+      return () => {
+        isCurrent = false;
+      };
+    }
+
+    setIsExpressCheckoutAmountReady(false);
+    void elements
+      .update({ amount: stripeAmountInMinorUnits })
+      .then(() => {
+        if (isCurrent) setIsExpressCheckoutAmountReady(true);
+      })
+      .catch((error: unknown) => {
+        console.error('Stripe Elements amount update failed:', error);
+        if (isCurrent) setIsExpressCheckoutAmountReady(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [elements, isPreviewLoading, previewData, stripeAmountInMinorUnits]);
+
   const isPlaceOrderDisabled =
     PAYMENT_DISABLED ||
     isSubmitting ||
     !paymentMethod ||
+    (paymentMethod === 'CASH_ON_DELIVERY' && codDisabled) ||
     (paymentMethod === 'STRIPE' && !stripe) ||
     !confirmOrder;
 
@@ -660,6 +709,8 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
               codDisabledReason={codDisabledReason}
               codPostcodePatterns={codPostcodePatterns}
               codPostcodesLoading={isCodPostcodesLoading}
+              expressCheckoutEnabled={isExpressCheckoutAmountReady}
+              onExpressConfirm={() => handleSubmit(onSubmit, onError)()}
               onSelect={(val) =>
                 setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY', {
                   shouldDirty: true,
