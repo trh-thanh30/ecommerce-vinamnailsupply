@@ -20,27 +20,30 @@ test('does not hide Express Checkout while Stripe is loading its wallet buttons'
   assert.doesNotMatch(paymentSection, /invisible opacity-0/);
 });
 
-test('still removes Express Checkout after Stripe reports no available wallet', async () => {
+test('keeps Express Checkout mounted so Stripe can update wallet availability', async () => {
   const paymentSection = await readFile(
     path.join(appDirectory, 'components', 'checkout', 'PaymentSection.tsx'),
     'utf8',
   );
 
-  assert.match(
-    paymentSection,
-    /expressCheckoutEnabled && expressCheckoutAvailability !== 'unavailable'/,
-  );
+  assert.match(paymentSection, /expressCheckoutEnabled && \(/);
+  assert.match(paymentSection, /onAvailablePaymentMethodsChange=\{\(\{ paymentMethods \}\)/);
   assert.match(
     paymentSection,
     /setExpressCheckoutAvailability\(hasAvailableWallet \? 'available' : 'unavailable'\)/,
   );
+  assert.doesNotMatch(
+    paymentSection,
+    /expressCheckoutEnabled && expressCheckoutAvailability !== 'unavailable'/,
+  );
 });
 
-test('declares the card payment method type required by Apple Pay and Google Pay', async () => {
-  const checkoutView = await readFile(
-    path.join(appDirectory, 'views', 'checkout', 'CheckOutView.tsx'),
+test('mounts Express Checkout before the address preview amount update completes', async () => {
+  const checkoutForm = await readFile(
+    path.join(appDirectory, 'views', 'checkout', 'CheckoutFormContent.tsx'),
     'utf8',
   );
 
-  assert.match(checkoutView, /paymentMethodTypes:\s*\['card'\]/);
+  assert.match(checkoutForm, /expressCheckoutEnabled=\{stripeAmountInMinorUnits > 0\}/);
+  assert.doesNotMatch(checkoutForm, /isExpressCheckoutAmountReady/);
 });

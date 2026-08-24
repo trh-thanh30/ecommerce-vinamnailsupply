@@ -59,11 +59,13 @@ function StripePaymentField({
 
   return (
     <div className="space-y-4 bg-zinc-50 p-2 border border-zinc-100 animate-in fade-in slide-in-from-top-2 duration-500">
-      {expressCheckoutEnabled && expressCheckoutAvailability !== 'unavailable' && (
-        <div className="space-y-3" aria-busy={expressCheckoutAvailability === 'loading'}>
-          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-            Express checkout
-          </p>
+      {expressCheckoutEnabled && (
+        <div aria-busy={expressCheckoutAvailability === 'loading'}>
+          {expressCheckoutAvailability === 'available' && (
+            <p className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+              Express checkout
+            </p>
+          )}
           <ExpressCheckoutElement
             options={{
               business: { name: 'Vinam Nails Supply' },
@@ -83,10 +85,10 @@ function StripePaymentField({
                 paypal: 'never',
               },
             }}
-            onReady={({ availablePaymentMethods }) => {
+            onAvailablePaymentMethodsChange={({ paymentMethods }) => {
               const hasAvailableWallet = Boolean(
-                availablePaymentMethods &&
-                (availablePaymentMethods.applePay || availablePaymentMethods.googlePay),
+                paymentMethods &&
+                (paymentMethods.applePay?.available || paymentMethods.googlePay?.available),
               );
               setExpressCheckoutAvailability(hasAvailableWallet ? 'available' : 'unavailable');
             }}
@@ -96,13 +98,15 @@ function StripePaymentField({
               setExpressCheckoutAvailability('unavailable');
             }}
           />
-          <div className="flex items-center gap-3" aria-hidden="true">
-            <div className="h-px flex-1 bg-zinc-200" />
-            <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-400">
-              Or pay by card
-            </span>
-            <div className="h-px flex-1 bg-zinc-200" />
-          </div>
+          {expressCheckoutAvailability === 'available' && (
+            <div className="mt-3 flex items-center gap-3" aria-hidden="true">
+              <div className="h-px flex-1 bg-zinc-200" />
+              <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-400">
+                Or pay by card
+              </span>
+              <div className="h-px flex-1 bg-zinc-200" />
+            </div>
+          )}
         </div>
       )}
 

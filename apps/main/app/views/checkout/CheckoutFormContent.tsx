@@ -60,7 +60,6 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [selectedShippingServiceId, setSelectedShippingServiceId] = useState<string>('');
-  const [isExpressCheckoutAmountReady, setIsExpressCheckoutAmountReady] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -489,29 +488,13 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const stripeAmountInMinorUnits = Math.round(orderTotal * 100);
 
   useEffect(() => {
-    let isCurrent = true;
-
     if (!elements || !previewData || isPreviewLoading || stripeAmountInMinorUnits <= 0) {
-      setIsExpressCheckoutAmountReady(false);
-      return () => {
-        isCurrent = false;
-      };
+      return;
     }
 
-    setIsExpressCheckoutAmountReady(false);
-    void elements
-      .update({ amount: stripeAmountInMinorUnits })
-      .then(() => {
-        if (isCurrent) setIsExpressCheckoutAmountReady(true);
-      })
-      .catch((error: unknown) => {
-        console.error('Stripe Elements amount update failed:', error);
-        if (isCurrent) setIsExpressCheckoutAmountReady(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
+    void elements.update({ amount: stripeAmountInMinorUnits }).catch((error: unknown) => {
+      console.error('Stripe Elements amount update failed:', error);
+    });
   }, [elements, isPreviewLoading, previewData, stripeAmountInMinorUnits]);
 
   const isPlaceOrderDisabled =
@@ -709,7 +692,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
               codDisabledReason={codDisabledReason}
               codPostcodePatterns={codPostcodePatterns}
               codPostcodesLoading={isCodPostcodesLoading}
-              expressCheckoutEnabled={isExpressCheckoutAmountReady}
+              expressCheckoutEnabled={stripeAmountInMinorUnits > 0}
               onExpressConfirm={() => handleSubmit(onSubmit, onError)()}
               onSelect={(val) =>
                 setValue('payment_method', val as 'STRIPE' | 'CASH_ON_DELIVERY', {
