@@ -109,7 +109,7 @@ export default function ToggleCard({
 
           <p
             className={cn(
-              'text-[11px] font-medium transition-all duration-500 leading-relaxed',
+              'text-[12px] font-medium transition-all duration-500 leading-relaxed',
               isSelected ? 'text-zinc-500' : 'text-zinc-400 group-hover:text-zinc-500',
             )}
           >
@@ -117,11 +117,11 @@ export default function ToggleCard({
           </p>
 
           {notice && (
-            <p className="mt-1 text-[11px] font-medium leading-relaxed text-red-600">{notice}</p>
+            <p className="mt-1 text-[12px] font-medium leading-relaxed text-red-500">{notice}</p>
           )}
 
           {disabledReason && (
-            <p className="mt-1 text-[11px] font-medium leading-relaxed text-zinc-600">
+            <p className="mt-1 text-[12px] font-medium leading-relaxed text-zinc-600">
               {disabledReason}
             </p>
           )}
