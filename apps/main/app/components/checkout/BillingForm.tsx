@@ -1,14 +1,14 @@
 'use client';
 
 import { Address } from '@/app/api/address.api';
+import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
 import { cn } from '@/lib/utils';
 import { ChevronDown, MapPin, Truck, User } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
 import { SelectAddressDialog } from './SelectAddressDialog';
-import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 
 interface BillingFormProps {
   className?: string;
@@ -165,7 +165,7 @@ export default function BillingForm({
       <div
         className={cn(
           'overflow-hidden transition-all duration-700 ease-in-out bg-linear-to-b from-white to-zinc-50/20',
-          isOpen ? 'max-h-500 opacity-100 p-8 visible' : 'max-h-0 opacity-0 p-0 invisible',
+          isOpen ? 'max-h-500 opacity-100 md:p-8 p-4 visible' : 'max-h-0 opacity-0 p-0 invisible',
         )}
       >
         <div className="space-y-8">
