@@ -306,23 +306,36 @@ export class CreatePaymentIntentUseCase {
       );
     }
 
-    const intent = await this.stripe.paymentIntents.create({
-      amount: Math.round(totalAmount * 100),
-      currency: 'gbp',
-      automatic_payment_methods: { enabled: true },
-      metadata: {
-        customer_id: customerId,
-        order_id: orderId,
-        total_amount: totalAmount.toFixed(2),
-        ...(loyaltyCheckoutInput
-          ? {
-              loyalty_points: loyaltyCheckoutInput.points.toString(),
-              loyalty_subtotal: loyaltyCheckoutInput.subtotal.toFixed(2),
-              loyalty_shipping_fee: loyaltyCheckoutInput.shippingFee.toFixed(2),
-            }
-          : {}),
-      },
-    });
+    let intent: Stripe.PaymentIntent;
+    try {
+      intent = await this.stripe.paymentIntents.create({
+        amount: Math.round(totalAmount * 100),
+        currency: 'gbp',
+        automatic_payment_methods: { enabled: true },
+        metadata: {
+          customer_id: customerId,
+          order_id: orderId,
+          total_amount: totalAmount.toFixed(2),
+          ...(loyaltyCheckoutInput
+            ? {
+                loyalty_points: loyaltyCheckoutInput.points.toString(),
+                loyalty_subtotal: loyaltyCheckoutInput.subtotal.toFixed(2),
+                loyalty_shipping_fee:
+                  loyaltyCheckoutInput.shippingFee.toFixed(2),
+              }
+            : {}),
+        },
+      });
+    } catch (error) {
+      await this.paymentRepository.transaction((tx) =>
+        this.paymentRepository.cancelUnpaidOrderAfterPaymentFailure(
+          orderId,
+          'Card payment initialization failed',
+          tx,
+        ),
+      );
+      throw error;
+    }
 
     const payment = await this.paymentRepository.createPayment({
       order_id: orderId,

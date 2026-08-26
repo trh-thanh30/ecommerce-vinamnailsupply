@@ -48,13 +48,13 @@ test('mounts Express Checkout before the address preview amount update completes
   assert.doesNotMatch(checkoutForm, /isExpressCheckoutAmountReady/);
 });
 
-test('explicitly enables card wallets for deferred Stripe Elements', async () => {
+test('leaves payment method selection to the PaymentIntent configuration', async () => {
   const checkoutView = await readFile(
     path.join(appDirectory, 'views', 'checkout', 'CheckOutView.tsx'),
     'utf8',
   );
 
-  assert.match(checkoutView, /paymentMethodTypes:\s*\['card'\]/);
+  assert.doesNotMatch(checkoutView, /paymentMethodTypes:\s*\['card'\]/);
 });
 
 test('renders Apple Pay and Google Pay only through Express Checkout', async () => {
