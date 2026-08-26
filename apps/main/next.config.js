@@ -79,7 +79,15 @@ const nextConfig = {
     ];
   },
   images: {
-    unoptimized: process.env.NODE_ENV !== 'production',
+    // Asset images are served by a separate CDN. When that origin is slow or
+    // unavailable, Next's server-side optimizer queues one request per image
+    // and can exhaust the frontend workers (the browser then sees a blank
+    // application). Keep external images fail-open and let the browser request
+    // the CDN directly; re-enable the optimizer explicitly once the asset
+    // origin is healthy again.
+    unoptimized:
+      process.env.NODE_ENV !== 'production' ||
+      process.env.NEXT_PUBLIC_ENABLE_IMAGE_OPTIMIZATION !== 'true',
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [

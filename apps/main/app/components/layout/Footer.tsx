@@ -16,10 +16,15 @@ import {
   Heart,
 } from 'lucide-react';
 import { CookieSettingsButton } from '../ui/CookieSettingsButton';
+import type { StorefrontSetting } from '@repo/shared';
 
-export default function Footer() {
+export default function Footer({
+  initialStorefrontSetting,
+}: {
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
   const currentYear = new Date().getFullYear();
-  const { data: storefrontSetting } = useStorefrontSetting();
+  const { data: storefrontSetting } = useStorefrontSetting(initialStorefrontSetting);
   const footerConfig = storefrontSetting?.footer_config ?? DEFAULT_STOREFRONT_FOOTER_CONFIG;
   const socialIcons = {
     instagram: Instagram,

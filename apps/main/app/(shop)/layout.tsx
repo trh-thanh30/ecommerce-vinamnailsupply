@@ -1,13 +1,22 @@
 import React from 'react';
+import { getStorefrontSettingServer } from '../lib/storefront-setting.server';
 import Footer from '../components/layout/Footer';
 import { HeaderWrap } from '../components/layout/HeaderWrap';
 
-export default function ShopLayout({ children }: { children: React.ReactNode }) {
+export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+  let initialStorefrontSetting;
+
+  try {
+    initialStorefrontSetting = await getStorefrontSettingServer();
+  } catch (error) {
+    console.error('Error loading storefront settings for shop layout:', error);
+  }
+
   return (
     <>
-      <HeaderWrap />
+      <HeaderWrap initialStorefrontSetting={initialStorefrontSetting} />
       <main className="grow">{children}</main>
-      <Footer />
+      <Footer initialStorefrontSetting={initialStorefrontSetting} />
     </>
   );
 }

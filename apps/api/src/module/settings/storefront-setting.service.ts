@@ -55,11 +55,13 @@ export class StorefrontSettingService {
   ) {}
 
   async getSetting() {
-    const setting = await this.prisma.storefrontSetting.upsert({
+    const setting = await this.prisma.storefrontSetting.findUnique({
       where: { id: DEFAULT_STOREFRONT_SETTING_ID },
-      update: {},
-      create: DEFAULT_STOREFRONT_SETTING,
     });
+
+    if (!setting) {
+      return DEFAULT_STOREFRONT_SETTING;
+    }
 
     const hasHeroBanners = this.hasHeroBanners(setting.hero_banners);
     const hasCampaignBanners = this.hasCampaignBanners(
@@ -67,33 +69,18 @@ export class StorefrontSettingService {
     );
     const hasMiniBanners = this.hasMiniBanners(setting.mini_banners);
 
-    if (hasHeroBanners && hasCampaignBanners && hasMiniBanners) {
-      return setting;
-    }
-
-    return this.prisma.storefrontSetting.update({
-      where: { id: DEFAULT_STOREFRONT_SETTING_ID },
-      data: {
-        ...(hasHeroBanners
-          ? {}
-          : {
-              hero_banners:
-                DEFAULT_STOREFRONT_HERO_BANNERS as unknown as Prisma.InputJsonValue,
-            }),
-        ...(hasCampaignBanners
-          ? {}
-          : {
-              campaign_banners:
-                DEFAULT_STOREFRONT_CAMPAIGN_BANNERS as unknown as Prisma.InputJsonValue,
-            }),
-        ...(hasMiniBanners
-          ? {}
-          : {
-              mini_banners:
-                DEFAULT_STOREFRONT_MINI_BANNERS as unknown as Prisma.InputJsonValue,
-            }),
-      },
-    });
+    return {
+      ...setting,
+      hero_banners: hasHeroBanners
+        ? setting.hero_banners
+        : DEFAULT_STOREFRONT_HERO_BANNERS,
+      campaign_banners: hasCampaignBanners
+        ? setting.campaign_banners
+        : DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
+      mini_banners: hasMiniBanners
+        ? setting.mini_banners
+        : DEFAULT_STOREFRONT_MINI_BANNERS,
+    };
   }
 
   async updateSetting(dto: UpdateStorefrontSettingDto) {

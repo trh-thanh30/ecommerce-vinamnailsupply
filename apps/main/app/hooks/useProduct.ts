@@ -42,3 +42,11 @@ export const useRelatedProducts = (productId: string, limit = 20) => {
     enabled: Boolean(productId),
   });
 };
+
+export const usePopularSuggestions = () => {
+  return useQuery({
+    queryKey: ['products', 'popular-suggestions'],
+    queryFn: productApi.getPopularSuggestions,
+    staleTime: 5 * 60 * 1000,
+  });
+};

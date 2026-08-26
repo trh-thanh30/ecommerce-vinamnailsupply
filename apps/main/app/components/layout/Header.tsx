@@ -5,8 +5,15 @@ import CartIcon from '@/app/components/products/CartIcon';
 import WishlistIcon from '@/app/components/products/WishlistIcon';
 import LogoHeader from './LogoHeader';
 import MobileMenu from './MobileMenu';
+import type { StorefrontSetting } from '@repo/shared';
 
-export default function Header({ isScrolled }: { isScrolled?: boolean }) {
+export default function Header({
+  isScrolled,
+  initialStorefrontSetting,
+}: {
+  isScrolled?: boolean;
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
   return (
     <header
       className={`relative z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
@@ -19,7 +26,7 @@ export default function Header({ isScrolled }: { isScrolled?: boolean }) {
         <div className="grid grid-cols-3 xl:flex items-center xl:justify-between h-full gap-0 xl:gap-8 transition-all duration-500">
           {/* Left section - Mobile Menu (Visible until xl) */}
           <div className="flex items-center justify-start gap-4 xl:hidden">
-            <MobileMenu />
+            <MobileMenu initialStorefrontSetting={initialStorefrontSetting} />
             <SearchBar variant="icon" />
           </div>
 

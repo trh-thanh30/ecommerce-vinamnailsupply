@@ -10,6 +10,7 @@ import { RemoveScroll } from 'react-remove-scroll';
 import { useRouter } from 'next/navigation';
 
 import { productApi } from '@/app/api/product.api';
+import { usePopularSuggestions } from '@/app/hooks/useProduct';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
 import {
   FALLBACK_SEARCH_SUGGESTIONS,
@@ -33,7 +34,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
   const [isMobileSearch, setIsMobileSearch] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [popularSuggestions, setPopularSuggestions] = useState<string[]>([]);
+  const { data: popularSuggestions = [] } = usePopularSuggestions();
 
   const isSearching = isLoading || (isTyping && query.trim().length >= 1);
   const router = useRouter();
@@ -51,12 +52,6 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
       setHistory(normalizedHistory);
       localStorage.setItem('search_history', JSON.stringify(normalizedHistory));
     }
-
-    // Fetch popular suggestions
-    productApi
-      .getPopularSuggestions()
-      .then(setPopularSuggestions)
-      .catch(() => setPopularSuggestions([]));
   }, []);
 
   // Search logic — real API call

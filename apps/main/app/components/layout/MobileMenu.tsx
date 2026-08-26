@@ -20,14 +20,18 @@ import Image from 'next/image';
 import SearchBar from '@/app/components/products/SearchBar';
 import { cn } from '@/lib/utils';
 import { useCategoryTree } from '@/app/hooks/useCategory';
-import { type Category } from '@repo/shared';
+import { type Category, type StorefrontSetting } from '@repo/shared';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import { useAuth } from '@/app/hooks/useAuth';
 import { useBrands } from '@/app/hooks/useBrand';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { isVisibleCategory } from '@/app/utils/category-display';
 
-export default function MobileMenu() {
+export default function MobileMenu({
+  initialStorefrontSetting,
+}: {
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
@@ -35,7 +39,7 @@ export default function MobileMenu() {
   const pathname = usePathname();
 
   const { data: categories } = useCategoryTree();
-  const { data: storefrontSetting } = useStorefrontSetting();
+  const { data: storefrontSetting } = useStorefrontSetting(initialStorefrontSetting);
   const { data: brandsRes, isLoading: brandsLoading } = useBrands({
     limit: 10,
     sort_by: 'name',

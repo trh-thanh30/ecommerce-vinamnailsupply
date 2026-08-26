@@ -1,13 +1,14 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { type Category } from '@repo/shared';
+import { type Category, type StorefrontSetting } from '@repo/shared';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 interface NavBarProps {
   isScrolled?: boolean;
+  initialStorefrontSetting?: StorefrontSetting;
 }
 
 function NavLink({
@@ -59,10 +60,10 @@ import { useRef, useState } from 'react';
 import { BrandDropdown } from './BrandDropdown';
 import { CategoryMegaMenu } from './CategoryMegaMenu';
 
-export default function NavBar({ isScrolled = false }: NavBarProps) {
+export default function NavBar({ isScrolled = false, initialStorefrontSetting }: NavBarProps) {
   const pathname = usePathname();
   const { data: categories, isLoading } = useCategoryTree();
-  const { data: storefrontSetting } = useStorefrontSetting();
+  const { data: storefrontSetting } = useStorefrontSetting(initialStorefrontSetting);
   const [activeMegaCategory, setActiveMegaCategory] = useState<Category | null>(null);
   const [activeMenuLabel, setActiveMenuLabel] = useState<string | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);

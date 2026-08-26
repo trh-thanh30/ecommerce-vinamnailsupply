@@ -4,8 +4,13 @@ import Header from './Header';
 import NavBar from './NavBar';
 // import TrustBar from './TrustBar';
 import { usePathname } from 'next/navigation';
+import type { StorefrontSetting } from '@repo/shared';
 
-export function HeaderWrap() {
+export function HeaderWrap({
+  initialStorefrontSetting,
+}: {
+  initialStorefrontSetting?: StorefrontSetting;
+}) {
   const [isScrolled, setIsScrolled] = useState(false);
   const pathName = usePathname();
 
@@ -23,8 +28,8 @@ export function HeaderWrap() {
 
   return (
     <div className="sticky top-0 z-50">
-      <Header isScrolled={isScrolled} />
-      <NavBar isScrolled={isScrolled} />
+      <Header isScrolled={isScrolled} initialStorefrontSetting={initialStorefrontSetting} />
+      <NavBar isScrolled={isScrolled} initialStorefrontSetting={initialStorefrontSetting} />
       <div
         className={`overflow-hidden transition-all duration-500 ease-in-out ${
           isScrolled
