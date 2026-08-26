@@ -291,6 +291,11 @@ services:
       HOSTNAME: 0.0.0.0
       SERVER_API_URL: ${SERVER_API_URL:-http://backend:3000/api/v1}
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_MAIN:-false}
+      ENABLE_MEMORY_METRICS: ${ENABLE_MEMORY_METRICS_MAIN:-true}
+      MEMORY_METRICS_INTERVAL_MS: ${MEMORY_METRICS_INTERVAL_MAIN_MS:-60000}
+      NODE_OPTIONS: ${NODE_OPTIONS_MAIN:---max-old-space-size=1536}
+    mem_reservation: 768m
+    mem_limit: 2g
     expose:
       - '3000'
     healthcheck:
