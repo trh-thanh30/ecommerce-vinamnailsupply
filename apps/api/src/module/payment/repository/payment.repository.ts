@@ -54,27 +54,22 @@ export class PaymentRepository {
     return client.order.update({ where: { id }, data });
   }
 
-  async cancelUnpaidOrderAfterPaymentFailure(
+  async cancelPendingOrderAfterPaymentInitializationFailure(
     orderId: string,
     reason: string,
     client: Prisma.TransactionClient,
   ) {
-    const order = await client.order.findUnique({
-      where: { id: orderId },
-      select: { status: true },
-    });
-
-    if (!order || order.status !== order_status.PENDING) {
-      return;
-    }
-
-    await client.order.update({
-      where: { id: orderId },
+    const transition = await client.order.updateMany({
+      where: { id: orderId, status: order_status.PENDING },
       data: {
         status: order_status.CANCELLED,
         cancel_reason: reason,
       },
     });
+
+    if (transition.count === 0) {
+      return;
+    }
 
     const usages = await client.couponUsage.findMany({
       where: { order_id: orderId },

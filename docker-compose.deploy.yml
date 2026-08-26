@@ -293,7 +293,7 @@ services:
       MAINTENANCE_MODE: ${MAINTENANCE_MODE_MAIN:-false}
       ENABLE_MEMORY_METRICS: ${ENABLE_MEMORY_METRICS_MAIN:-true}
       MEMORY_METRICS_INTERVAL_MS: ${MEMORY_METRICS_INTERVAL_MAIN_MS:-60000}
-      NODE_OPTIONS: ${NODE_OPTIONS_MAIN:---max-old-space-size=1536}
+      NODE_OPTIONS: ${NODE_OPTIONS_MAIN:---max-old-space-size=1024}
     mem_reservation: 768m
     mem_limit: 2g
     expose:
@@ -302,7 +302,7 @@ services:
       test:
         [
           'CMD-SHELL',
-          'node -e "require(''http'').get(''http://127.0.0.1:3000/'', r => process.exit(r.statusCode < 500 ? 0 : 1)).on(''error'', () => process.exit(1))"',
+          'node -e "require(''http'').get(''http://127.0.0.1:3000/health/live'', r => process.exit(r.statusCode === 200 ? 0 : 1)).on(''error'', () => process.exit(1))"',
         ]
       interval: 10s
       timeout: 5s

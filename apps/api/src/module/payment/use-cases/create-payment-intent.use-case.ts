@@ -328,7 +328,7 @@ export class CreatePaymentIntentUseCase {
       });
     } catch (error) {
       await this.paymentRepository.transaction((tx) =>
-        this.paymentRepository.cancelUnpaidOrderAfterPaymentFailure(
+        this.paymentRepository.cancelPendingOrderAfterPaymentInitializationFailure(
           orderId,
           'Card payment initialization failed',
           tx,
