@@ -1,4 +1,5 @@
 const DEFAULT_INTERVAL_MS = 60_000;
+let memoryMetricsStarted = false;
 
 function toMegabytes(bytes: number) {
   return Math.round((bytes / 1024 / 1024) * 100) / 100;
@@ -27,12 +28,18 @@ function emitMemoryMetrics() {
 
 /**
  * Starts low-volume Node memory telemetry for production diagnosis.
- * It is opt-in so normal deployments do not add periodic application logs.
+ * Deployment configuration controls whether periodic application logs are enabled.
  */
 export function startMemoryMetrics() {
   if (process.env.ENABLE_MEMORY_METRICS !== 'true') {
     return;
   }
+
+  if (memoryMetricsStarted) {
+    return;
+  }
+
+  memoryMetricsStarted = true;
 
   emitMemoryMetrics();
 
