@@ -56,6 +56,12 @@ export class HandlePaymentFailedUseCase {
           },
           tx,
         );
+
+        await this.webhookRepository.cancelUnpaidOrderAfterPaymentFailure(
+          orderId,
+          'Card payment failed',
+          tx,
+        );
       });
 
       this.logger.log(
