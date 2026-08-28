@@ -60,6 +60,26 @@ test('feed session hooks hydrate before query and coordinate replay', async () =
   assert.match(hook, /useProductFeedRestoration/);
   assert.match(hook, /fetchNextPage/);
   assert.match(hook, /requestAnimationFrame/);
+  assert.match(hook, /MAX_SCROLL_RESTORE_FRAMES/);
+  assert.match(hook, /attemptRestoreScroll/);
   assert.match(hook, /pagehide/);
   assert.match(hook, /window\.scrollTo/);
+});
+
+test('feed restoration preserves its target during hydration and cancels replay after reset', async () => {
+  const hookPath = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../app/hooks/useProductFeedSession.ts',
+  );
+  const hook = await readFile(hookPath, 'utf8');
+
+  assert.match(hook, /replayCancelledRef/);
+  assert.match(
+    hook,
+    /resetFeedSession[\s\S]*?replayCancelledRef\.current\s*=\s*true[\s\S]*?persist\(1, 0\)/,
+  );
+  assert.match(
+    hook,
+    /if \(!previous \|\| previous\.key !== storageKey\) \{\s*previousStateRef\.current = \{ key: storageKey, signature \};\s*return;/,
+  );
 });

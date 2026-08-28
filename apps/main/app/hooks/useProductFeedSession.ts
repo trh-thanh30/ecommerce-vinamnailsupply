@@ -11,6 +11,8 @@ type ProductFeedUiState = Omit<ProductFeedSessionV1, 'version' | 'loadedPageCoun
 
 type RestoreTarget = Pick<ProductFeedSessionV1, 'loadedPageCount' | 'scrollY'>;
 
+const MAX_SCROLL_RESTORE_FRAMES = 60;
+
 interface UseProductFeedHydrationOptions {
   storageKey: string;
   onRestore: (state: ProductFeedSessionV1) => void;
@@ -77,6 +79,8 @@ export function useProductFeedRestoration({
   const stateRef = useRef(state);
   const loadedPageCountRef = useRef(loadedPageCount);
   const replayRequestRef = useRef(false);
+  const replayCancelledRef = useRef(false);
+  const scrollRestoreFrameRef = useRef<number | null>(null);
   const scrollRestoredKeyRef = useRef<string | null>(null);
   const previousStateRef = useRef<{ key: string; signature: string } | null>(null);
 
@@ -103,6 +107,13 @@ export function useProductFeedRestoration({
   );
 
   const resetFeedSession = useCallback(() => {
+    replayCancelledRef.current = true;
+    replayRequestRef.current = false;
+    if (typeof window !== 'undefined' && scrollRestoreFrameRef.current !== null) {
+      window.cancelAnimationFrame(scrollRestoreFrameRef.current);
+      scrollRestoreFrameRef.current = null;
+    }
+    scrollRestoredKeyRef.current = null;
     persist(1, 0);
   }, [persist]);
 
@@ -113,11 +124,6 @@ export function useProductFeedRestoration({
     const previous = previousStateRef.current;
     if (!previous || previous.key !== storageKey) {
       previousStateRef.current = { key: storageKey, signature };
-      persist(
-        Math.max(1, loadedPageCountRef.current),
-        typeof window === 'undefined' ? 0 : window.scrollY,
-        state,
-      );
       return;
     }
 
@@ -129,6 +135,11 @@ export function useProductFeedRestoration({
 
   useEffect(() => {
     replayRequestRef.current = false;
+    replayCancelledRef.current = false;
+    if (scrollRestoreFrameRef.current !== null) {
+      window.cancelAnimationFrame(scrollRestoreFrameRef.current);
+      scrollRestoreFrameRef.current = null;
+    }
     scrollRestoredKeyRef.current = null;
   }, [restoreTarget.loadedPageCount, restoreTarget.scrollY, storageKey]);
 
@@ -137,7 +148,10 @@ export function useProductFeedRestoration({
       return;
     }
 
-    if (loadedPageCount < restoreTarget.loadedPageCount && hasNextPage) {
+    const targetPageCount = replayCancelledRef.current ? 1 : restoreTarget.loadedPageCount;
+    const targetScrollY = replayCancelledRef.current ? 0 : restoreTarget.scrollY;
+
+    if (loadedPageCount < targetPageCount && hasNextPage) {
       replayRequestRef.current = true;
       void fetchNextPage().finally(() => {
         replayRequestRef.current = false;
@@ -145,17 +159,40 @@ export function useProductFeedRestoration({
       return;
     }
 
-    const replayFinished =
-      loadedPageCount >= restoreTarget.loadedPageCount || hasNextPage === false;
+    const replayFinished = loadedPageCount >= targetPageCount || hasNextPage === false;
     if (!replayFinished || scrollRestoredKeyRef.current === storageKey) return;
 
-    const canReachStoredScroll =
-      restoreTarget.scrollY === 0 ||
-      document.documentElement.scrollHeight >= restoreTarget.scrollY + window.innerHeight;
-    if (canReachStoredScroll) {
-      window.scrollTo({ top: restoreTarget.scrollY, behavior: 'instant' });
-    }
-    scrollRestoredKeyRef.current = storageKey;
+    let attempt = 0;
+    const attemptRestoreScroll = () => {
+      const canReachStoredScroll =
+        targetScrollY === 0 ||
+        document.documentElement.scrollHeight >= targetScrollY + window.innerHeight;
+
+      if (canReachStoredScroll) {
+        window.scrollTo({ top: targetScrollY, behavior: 'instant' });
+        scrollRestoredKeyRef.current = storageKey;
+        scrollRestoreFrameRef.current = null;
+        return;
+      }
+
+      attempt += 1;
+      if (attempt >= MAX_SCROLL_RESTORE_FRAMES) {
+        scrollRestoredKeyRef.current = storageKey;
+        scrollRestoreFrameRef.current = null;
+        return;
+      }
+
+      scrollRestoreFrameRef.current = window.requestAnimationFrame(attemptRestoreScroll);
+    };
+
+    attemptRestoreScroll();
+
+    return () => {
+      if (scrollRestoreFrameRef.current !== null) {
+        window.cancelAnimationFrame(scrollRestoreFrameRef.current);
+        scrollRestoreFrameRef.current = null;
+      }
+    };
   }, [
     enabled,
     fetchNextPage,
