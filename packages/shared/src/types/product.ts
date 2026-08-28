@@ -1,5 +1,9 @@
 import { type ProductStatus } from '../constants';
-import { type PaginatedResponse, type ResponseMetadata } from './common';
+import {
+  type CursorPaginatedResponse,
+  type PaginatedResponse,
+  type ResponseMetadata,
+} from './common';
 import { type InventoryItem } from './inventory';
 import { type Review } from './review';
 import { type CreateProductVariantPayload, type ProductVariant } from './variant';
@@ -100,6 +104,15 @@ export interface ProductResponseMetadata {
 }
 
 export interface PaginatedProductsResponse extends PaginatedResponse<
+  Product,
+  ResponseMetadata & ProductResponseMetadata
+> {}
+
+export type ProductFeedQueryParams = Omit<ProductQueryParams, 'page'> & {
+  cursor?: string;
+};
+
+export interface ProductFeedResponse extends CursorPaginatedResponse<
   Product,
   ResponseMetadata & ProductResponseMetadata
 > {}

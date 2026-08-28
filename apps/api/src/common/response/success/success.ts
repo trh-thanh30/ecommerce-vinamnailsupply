@@ -125,4 +125,47 @@ export class PaginatedResponse<T> extends ApiResponse<T[]> {
   }
 }
 
+export class CursorPaginatedResponse<T> extends ApiResponse<T[]> {
+  public pagination: {
+    limit: number;
+    total: number;
+    nextCursor: string | null;
+    hasNextPage: boolean;
+  };
+
+  constructor(
+    data: T[],
+    limit: number,
+    total: number,
+    nextCursor: string | null,
+    hasNextPage: boolean,
+    message?: string,
+  ) {
+    super(true, data, message);
+    this.pagination = { limit, total, nextCursor, hasNextPage };
+  }
+
+  static from<T>(
+    data: T[],
+    limit: number,
+    total: number,
+    nextCursor: string | null,
+    hasNextPage: boolean,
+    message?: string,
+  ): CursorPaginatedResponse<T> {
+    return new CursorPaginatedResponse(
+      data,
+      limit,
+      total,
+      nextCursor,
+      hasNextPage,
+      message,
+    );
+  }
+
+  toJSON() {
+    return { ...super.toJSON(), pagination: this.pagination };
+  }
+}
+
 export default ApiResponse;
