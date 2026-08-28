@@ -59,6 +59,7 @@ interface UseProductFeedRestorationOptions {
   fetchNextPage: () => Promise<unknown>;
   hasNextPage?: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   loadedPageCount: number;
   renderedItemCount: number;
   restoreTarget: RestoreTarget;
@@ -71,6 +72,7 @@ export function useProductFeedRestoration({
   fetchNextPage,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   loadedPageCount,
   renderedItemCount,
   restoreTarget,
@@ -80,6 +82,7 @@ export function useProductFeedRestoration({
   const loadedPageCountRef = useRef(loadedPageCount);
   const replayRequestRef = useRef(false);
   const replayCancelledRef = useRef(false);
+  const [isReplayCancelled, setIsReplayCancelled] = useState(false);
   const scrollRestoreFrameRef = useRef<number | null>(null);
   const scrollRestoredKeyRef = useRef<string | null>(null);
   const previousStateRef = useRef<{ key: string; signature: string } | null>(null);
@@ -108,6 +111,7 @@ export function useProductFeedRestoration({
 
   const resetFeedSession = useCallback(() => {
     replayCancelledRef.current = true;
+    setIsReplayCancelled(true);
     replayRequestRef.current = false;
     if (typeof window !== 'undefined' && scrollRestoreFrameRef.current !== null) {
       window.cancelAnimationFrame(scrollRestoreFrameRef.current);
@@ -136,6 +140,7 @@ export function useProductFeedRestoration({
   useEffect(() => {
     replayRequestRef.current = false;
     replayCancelledRef.current = false;
+    setIsReplayCancelled(false);
     if (scrollRestoreFrameRef.current !== null) {
       window.cancelAnimationFrame(scrollRestoreFrameRef.current);
       scrollRestoreFrameRef.current = null;
@@ -144,7 +149,13 @@ export function useProductFeedRestoration({
   }, [restoreTarget.loadedPageCount, restoreTarget.scrollY, storageKey]);
 
   useEffect(() => {
-    if (!enabled || loadedPageCount === 0 || isFetchingNextPage || replayRequestRef.current) {
+    if (
+      !enabled ||
+      loadedPageCount === 0 ||
+      isFetchingNextPage ||
+      isFetchNextPageError ||
+      replayRequestRef.current
+    ) {
       return;
     }
 
@@ -197,6 +208,7 @@ export function useProductFeedRestoration({
     enabled,
     fetchNextPage,
     hasNextPage,
+    isFetchNextPageError,
     isFetchingNextPage,
     loadedPageCount,
     renderedItemCount,
@@ -232,5 +244,11 @@ export function useProductFeedRestoration({
   return {
     recordLoadedPageCount,
     resetFeedSession,
+    isRestoringFeed:
+      enabled &&
+      !isReplayCancelled &&
+      !isFetchNextPageError &&
+      loadedPageCount < restoreTarget.loadedPageCount &&
+      hasNextPage === true,
   };
 }

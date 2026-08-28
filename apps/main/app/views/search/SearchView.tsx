@@ -125,12 +125,13 @@ function SearchResultsContent() {
     [advancedFilters, itemsPerPage, selectedBrand, sortValue],
   );
 
-  const { recordLoadedPageCount, resetFeedSession } = useProductFeedRestoration({
+  const { recordLoadedPageCount, resetFeedSession, isRestoringFeed } = useProductFeedRestoration({
     storageKey,
     state: feedState,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     loadedPageCount: productsData?.pages.length ?? 0,
     renderedItemCount: products.length,
     restoreTarget,
@@ -280,7 +281,7 @@ function SearchResultsContent() {
             applyOnClear
           />
 
-          {products.length > 0 ? (
+          {products.length > 0 && !isRestoringFeed ? (
             <div className={cn('w-full', getGridClasses(gridCols))}>
               {products.map((product) => (
                 <ProductCardItem
@@ -291,7 +292,7 @@ function SearchResultsContent() {
                 />
               ))}
             </div>
-          ) : isInitialLoading ? (
+          ) : isInitialLoading || isRestoringFeed ? (
             <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
           ) : (
             <EmptyState
@@ -332,7 +333,7 @@ function SearchResultsContent() {
             />
           )}
 
-          {products.length > 0 && hasNextPage && (
+          {products.length > 0 && !isRestoringFeed && hasNextPage && (
             <LoadMoreSection
               showing={products.length}
               total={totalItems}

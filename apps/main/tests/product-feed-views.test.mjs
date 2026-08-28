@@ -22,6 +22,8 @@ for (const [directory, filename] of feedViews) {
     assert.match(view, /useProductFeedRestoration/);
     assert.match(view, /fetchNextPage/);
     assert.match(view, /pages\.flatMap/);
+    assert.match(view, /isRestoringFeed/);
+    assert.match(view, /isRestoringFeed\s*\?/);
     assert.doesNotMatch(view, /visibleCount/);
     assert.doesNotMatch(view, /useProducts\s*\(/);
   });

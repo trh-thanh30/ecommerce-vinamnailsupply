@@ -74,6 +74,8 @@ test('feed restoration preserves its target during hydration and cancels replay 
   const hook = await readFile(hookPath, 'utf8');
 
   assert.match(hook, /replayCancelledRef/);
+  assert.match(hook, /isFetchNextPageError/);
+  assert.match(hook, /isRestoringFeed/);
   assert.match(
     hook,
     /resetFeedSession[\s\S]*?replayCancelledRef\.current\s*=\s*true[\s\S]*?persist\(1, 0\)/,

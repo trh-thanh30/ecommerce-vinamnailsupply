@@ -110,12 +110,13 @@ export default function NewProductView() {
     [advancedFilters, itemsPerPage, selectedBrand, sortValue],
   );
 
-  const { recordLoadedPageCount, resetFeedSession } = useProductFeedRestoration({
+  const { recordLoadedPageCount, resetFeedSession, isRestoringFeed } = useProductFeedRestoration({
     storageKey: STORAGE_KEY,
     state: feedState,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     loadedPageCount: productsData?.pages.length ?? 0,
     renderedItemCount: products.length,
     restoreTarget,
@@ -234,7 +235,7 @@ export default function NewProductView() {
           />
 
           <div className={cn('w-full', getGridClasses(gridCols))}>
-            {isInitialLoading && products.length === 0 ? (
+            {isInitialLoading || isRestoringFeed ? (
               <div className="col-span-full">
                 <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
               </div>
@@ -257,7 +258,7 @@ export default function NewProductView() {
             )}
           </div>
 
-          {products.length > 0 && hasNextPage && (
+          {products.length > 0 && !isRestoringFeed && hasNextPage && (
             <LoadMoreSection
               showing={products.length}
               total={totalItems}
