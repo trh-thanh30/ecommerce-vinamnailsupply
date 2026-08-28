@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   Res,
+  UnprocessableEntityException,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -39,7 +40,10 @@ import { OptionalAuth } from 'common/decorators/option-auth.decorator';
 import { Public } from 'common/decorators/public.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
 import { User as CurrentUser } from 'common/decorators/user.decorator';
-import { PaginatedResponse } from 'common/response/success/success';
+import {
+  CursorPaginatedResponse,
+  PaginatedResponse,
+} from 'common/response/success/success';
 import { BadRequestError } from 'common/response';
 import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { z } from 'zod';
@@ -47,6 +51,10 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { ProductStatsDto } from './dto/product-stats.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductService } from './product.service';
+import type {
+  ProductFeedSortDirection,
+  ProductFeedSortField,
+} from './use-cases/product-feed-cursor';
 
 type ProductRequestUser = Pick<User, 'role'> & {
   customer_tier?: customer_tier;
@@ -155,6 +163,89 @@ export class ProductController {
       'Products retrieved successfully',
     );
     Object.assign(response.meta, meta);
+    return response;
+  }
+
+  @Get('feed')
+  @OptionalAuth()
+  @ApiOperation({ summary: 'List products with cursor pagination' })
+  async findFeed(
+    @FilterParse({
+      allowPagination: true,
+      allowSorting: true,
+      allowGetBetweenDate: true,
+      defaultSortBy: 'created_at',
+      defaultSort: 'desc',
+      allowedSortBy: [
+        'created_at',
+        'name',
+        'base_price',
+        'sale_price',
+        'view_count',
+      ],
+      searchBy: ['name', 'description', 'sku', 'category_name', 'brand_name'],
+      searchKey: 'q',
+      rangeFields: ['base_price'],
+      schema: z.object({
+        q: z.string().trim().max(80).optional(),
+        sku: z.string().optional(),
+        barcode: z.string().optional(),
+        status: z.nativeEnum(product_status).optional(),
+        category_id: z.string().optional(),
+        category_name: z.string().optional(),
+        brand_id: z.string().optional(),
+        brand_name: z.string().optional(),
+        min_base_price: z
+          .preprocess((val) => Number(val), z.number())
+          .optional(),
+        max_base_price: z
+          .preprocess((val) => Number(val), z.number())
+          .optional(),
+        is_featured: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
+        in_stock_only: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
+        has_brand: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
+        on_sale: z.preprocess((val) => val === 'true', z.boolean()).optional(),
+      }),
+    })
+    query: FilterParseResult<any>,
+    @Query('cursor') cursor?: string,
+    @Query('page') page?: string,
+    @Query('sort_by') sortBy?: ProductFeedSortField,
+    @Query('sort') sort?: ProductFeedSortDirection,
+    @CurrentUser() user?: User,
+    @CurrentCustomer() customer?: Customer,
+  ) {
+    if (page !== undefined) {
+      throw new UnprocessableEntityException(
+        'page is not supported for product feeds',
+      );
+    }
+
+    const pricingUser = resolveProductPricingUser(user, customer);
+    const result = await this.productService.findFeed(
+      { where: query.prismaQuery.where, take: query.limit },
+      {
+        cursor,
+        sortBy: sortBy ?? 'created_at',
+        direction: sort ?? 'desc',
+      },
+      pricingUser,
+    );
+    const response = CursorPaginatedResponse.from(
+      result.data,
+      result.pagination.limit,
+      result.pagination.total,
+      result.pagination.nextCursor,
+      result.pagination.hasNextPage,
+      'Products retrieved successfully',
+    );
+    Object.assign(response.meta, result.meta);
     return response;
   }
 

@@ -11,6 +11,7 @@ import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
+import { ListProductFeedUseCase } from './use-cases/list-product-feed.use-case';
 import { ListRelatedProductsUseCase } from './use-cases/list-related-products.use-case';
 import {
   ProductPricingUser,
@@ -19,6 +20,10 @@ import {
 import { RemoveProductUseCase } from './use-cases/remove-product.use-case';
 import { RecordProductViewUseCase } from './use-cases/record-product-view.use-case';
 import { UpdateProductUseCase } from './use-cases/update-product.use-case';
+import {
+  ProductFeedSortDirection,
+  ProductFeedSortField,
+} from './use-cases/product-feed-cursor';
 
 @Injectable()
 export class ProductService {
@@ -26,6 +31,7 @@ export class ProductService {
     private readonly productRepository: ProductRepository,
     private readonly createProductUseCase: CreateProductUseCase,
     private readonly listProductsUseCase: ListProductsUseCase,
+    private readonly listProductFeedUseCase: ListProductFeedUseCase,
     private readonly listRelatedProductsUseCase: ListRelatedProductsUseCase,
     private readonly getProductUseCase: GetProductUseCase,
     private readonly hardDeleteProductUseCase: HardDeleteProductUseCase,
@@ -56,6 +62,18 @@ export class ProductService {
     currentUser?: ProductPricingUser | null,
   ) {
     return this.listProductsUseCase.execute(query, currentUser);
+  }
+
+  findFeed(
+    query: { where: Record<string, unknown>; take: number },
+    options: {
+      cursor?: string;
+      sortBy: ProductFeedSortField;
+      direction: ProductFeedSortDirection;
+    },
+    currentUser?: ProductPricingUser | null,
+  ) {
+    return this.listProductFeedUseCase.execute(query, options, currentUser);
   }
 
   findRelated(
