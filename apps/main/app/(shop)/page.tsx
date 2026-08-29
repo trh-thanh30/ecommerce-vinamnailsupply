@@ -4,8 +4,6 @@ import HomePage from '@/app/views/home/HomePage';
 import type { StorefrontSetting } from '@repo/shared';
 import { Metadata } from 'next';
 
-export const dynamic = 'force-dynamic';
-
 export const metadata: Metadata = buildSeoMetadata({
   title: 'Professional Nail Products & Tools',
   description:
