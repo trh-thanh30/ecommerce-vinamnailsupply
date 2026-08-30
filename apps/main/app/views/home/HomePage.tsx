@@ -3,15 +3,15 @@
 import TrustBar from '@/app/components/layout/TrustBar';
 import ProductCard from '@/app/components/products/ProductCard';
 import SectionDivider from '@/app/components/ui/SectionDivider';
+import ShopNowButton from '@/app/components/ui/ShopNowButton';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import AllCategoriesStrip from '@/app/views/home/components/AllCategoriesStrip';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
-import MiniHero from '@/app/views/home/components/MiniHero';
 import { HomeSection, HomeSectionGroup } from '@/app/views/home/components/HomeSection';
+import MiniHero from '@/app/views/home/components/MiniHero';
 import { ShoppingBag, Sparkles } from 'lucide-react';
-import Link from 'next/link';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import type { StorefrontSetting } from '@repo/shared';
@@ -65,20 +65,13 @@ export default function HomePage({
             spacing="none"
           />
           {isBestSellersLoading ? (
-            <ProductGridSkeleton gridCols={5} className="!mb-0" />
+            <ProductGridSkeleton gridCols={5} className="mb-0!" />
           ) : (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <ProductCard products={bestSellers} />
             </div>
           )}
-          <div className="flex justify-center">
-            <Link
-              href="/shop"
-              className="rounded-full border border-primary-200 px-5 py-2 text-xs font-medium uppercase tracking-[0.2em] text-primary-400 transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-500"
-            >
-              Shop now
-            </Link>
-          </div>
+          <ShopNowButton />
         </HomeSection>
 
         {/* 5 ─ Campaign promo banners */}
@@ -94,20 +87,13 @@ export default function HomePage({
             spacing="none"
           />
           {isLatestProductsLoading ? (
-            <ProductGridSkeleton gridCols={5} className="!mb-0" />
+            <ProductGridSkeleton gridCols={5} className="mb-0!" />
           ) : (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <ProductCard products={latestProducts} />
             </div>
           )}
-          <div className="flex justify-center">
-            <Link
-              href="/shop"
-              className="rounded-full border border-primary-200 px-5 py-2 text-xs font-medium uppercase tracking-[0.2em] text-primary-400 transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-500"
-            >
-              Shop now
-            </Link>
-          </div>
+          <ShopNowButton />
         </HomeSection>
 
         {/* 7 ─ Mini hero banners */}
