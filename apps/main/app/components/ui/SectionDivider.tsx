@@ -6,6 +6,7 @@ interface SectionDividerProps {
   icon: LucideIcon;
   actionHref?: string;
   actionLabel?: string;
+  spacing?: 'default' | 'none';
 }
 
 export default function SectionDivider({
@@ -13,9 +14,10 @@ export default function SectionDivider({
   icon: Icon,
   actionHref,
   actionLabel = 'View all',
+  spacing = 'default',
 }: SectionDividerProps) {
   return (
-    <div className="w-full my-8">
+    <div className={`w-full ${spacing === 'none' ? '' : 'my-8'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
           <div className="flex-1 h-[0.5px] bg-primary-100"></div>

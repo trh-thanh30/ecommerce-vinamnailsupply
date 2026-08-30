@@ -1,4 +1,5 @@
 import { buildSeoMetadata } from '@/app/seo';
+import SearchView from '@/app/views/search/SearchView';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -21,7 +22,7 @@ export default function ShopPage() {
         Browse professional nail products, tools, and accessories for nail technicians with fast UK
         delivery.
       </p>
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="my-8 flex flex-wrap gap-3">
         <Link
           href="/product-category"
           className="rounded-md bg-primary-500 px-5 py-3 text-sm font-medium uppercase tracking-widest text-white"
@@ -35,6 +36,7 @@ export default function ShopPage() {
           New Products
         </Link>
       </div>
+      <SearchView noneMarginTop={true} />
     </main>
   );
 }

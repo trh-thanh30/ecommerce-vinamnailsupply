@@ -1,13 +1,13 @@
 'use client';
 import NavigationArrow from '@/app/components/ui/NavigationArrow';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
+import useLoadedImages from '@/app/hooks/useLoadedImages';
 import useSlider from '@/app/hooks/useSlider';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { DEFAULT_STOREFRONT_HERO_BANNERS, type StorefrontSetting } from '@repo/shared';
 import Image, { getImageProps } from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import HeroBannerSkeleton from './HeroBannerSkeleton';
-import useLoadedImages from './useLoadedImages';
 
 export default function HeroSection({
   initialStorefrontSetting,

@@ -65,12 +65,13 @@ export default function AllCategoriesStrip() {
   }
 
   return (
-    <section className="bg-white">
+    <section className="space-y-8 bg-white">
       <SectionDivider
         title="Discover Our Categories"
         icon={Tags}
         actionHref="/product-category"
         actionLabel="View all"
+        spacing="none"
       />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative">
