@@ -33,7 +33,7 @@ export default function TrustBar() {
 
   return (
     <div className="w-full bg-white">
-      <div className="max-w-7xl mx-auto py-8">
+      <div className="max-w-7xl mx-auto">
         {/* Desktop Grid */}
         <div className="hidden md:grid grid-cols-3 divide-x divide-primary-100">
           {FEATURES.map(({ icon, title, description }) => (

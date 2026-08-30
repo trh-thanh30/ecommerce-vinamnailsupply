@@ -9,7 +9,9 @@ import AllCategoriesStrip from '@/app/views/home/components/AllCategoriesStrip';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
 import MiniHero from '@/app/views/home/components/MiniHero';
+import { HomeSection, HomeSectionGroup } from '@/app/views/home/components/HomeSection';
 import { ShoppingBag, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import type { StorefrontSetting } from '@repo/shared';
@@ -46,51 +48,71 @@ export default function HomePage({
       {/* 1 ─ Hero banner */}
       <HeroBanner initialStorefrontSetting={initialStorefrontSetting} />
 
-      {/* 2 ─ Trust bar */}
-      <TrustBar />
+      <HomeSectionGroup>
+        {/* 2 ─ Trust bar */}
+        <TrustBar />
 
-      {/* 3 ─ Category shortcuts */}
-      <AllCategoriesStrip />
+        {/* 3 ─ Category shortcuts */}
+        <AllCategoriesStrip />
 
-      {/* 4 ─ Best Sellers */}
-      <SectionDivider
-        title="BEST SELLERS"
-        icon={ShoppingBag}
-        actionHref="/search?sort=popularity"
-        actionLabel="View all"
-      />
-      {isBestSellersLoading ? (
-        <ProductGridSkeleton gridCols={5} />
-      ) : (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ProductCard products={bestSellers} />
-        </div>
-      )}
+        {/* 4 ─ Best Sellers */}
+        <HomeSection>
+          <SectionDivider
+            title="BEST SELLERS"
+            icon={ShoppingBag}
+            actionHref="/search?sort=popularity"
+            actionLabel="View all"
+            spacing="none"
+          />
+          {isBestSellersLoading ? (
+            <ProductGridSkeleton gridCols={5} className="!mb-0" />
+          ) : (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <ProductCard products={bestSellers} />
+            </div>
+          )}
+          <div className="flex justify-center">
+            <Link
+              href="/shop"
+              className="rounded-full border border-primary-200 px-5 py-2 text-xs font-medium uppercase tracking-[0.2em] text-primary-400 transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-500"
+            >
+              Shop now
+            </Link>
+          </div>
+        </HomeSection>
 
-      {/* 5 ─ Campaign promo banners */}
-      <div className="mt-8 md:mt-16">
+        {/* 5 ─ Campaign promo banners */}
         <CampaignSection initialStorefrontSetting={initialStorefrontSetting} />
-      </div>
 
-      {/* 6 ─ Latest Products */}
-      <SectionDivider
-        title="LATEST PRODUCTS"
-        icon={Sparkles}
-        actionHref="/new-product"
-        actionLabel="View all"
-      />
-      {isLatestProductsLoading ? (
-        <ProductGridSkeleton gridCols={5} />
-      ) : (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 md:mb-16">
-          <ProductCard products={latestProducts} />
-        </div>
-      )}
+        {/* 6 ─ Latest Products */}
+        <HomeSection>
+          <SectionDivider
+            title="LATEST PRODUCTS"
+            icon={Sparkles}
+            actionHref="/new-product"
+            actionLabel="View all"
+            spacing="none"
+          />
+          {isLatestProductsLoading ? (
+            <ProductGridSkeleton gridCols={5} className="!mb-0" />
+          ) : (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <ProductCard products={latestProducts} />
+            </div>
+          )}
+          <div className="flex justify-center">
+            <Link
+              href="/shop"
+              className="rounded-full border border-primary-200 px-5 py-2 text-xs font-medium uppercase tracking-[0.2em] text-primary-400 transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-500"
+            >
+              Shop now
+            </Link>
+          </div>
+        </HomeSection>
 
-      {/* 7 ─ Mini hero banners */}
-      <div className="pb-20">
+        {/* 7 ─ Mini hero banners */}
         <MiniHero initialStorefrontSetting={initialStorefrontSetting} />
-      </div>
+      </HomeSectionGroup>
     </main>
   );
 }
