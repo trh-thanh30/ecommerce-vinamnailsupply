@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import { useNativeSlider } from '@/app/hooks/useNativeSlider';
+import Image from 'next/image';
 
 const FEATURES = [
   {
@@ -32,7 +32,7 @@ export default function TrustBar() {
   ) as typeof FEATURES;
 
   return (
-    <div className="w-full bg-white">
+    <div className="w-full bg-white md:mt-6 mt-5.5">
       <div className="max-w-7xl mx-auto">
         {/* Desktop Grid */}
         <div className="hidden md:grid grid-cols-3 divide-x divide-primary-100">
@@ -70,7 +70,7 @@ export default function TrustBar() {
             {infiniteItems.map(({ icon, title, description }, index) => (
               <div
                 key={`${title}-${index}`}
-                className="flex min-w-full shrink-0 snap-center flex-col items-center gap-3 px-6 text-center"
+                className="flex min-w-full shrink-0 snap-center  flex-col items-center gap-3 px-6 text-center"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100">
                   <Image
