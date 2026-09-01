@@ -22,6 +22,7 @@ export const useCategoryTree = () => {
   return useQuery({
     queryKey: ['categoryTree'],
     queryFn: () => categoryApi.getCategoryTree(),
+    staleTime: 5 * 60 * 1000,
   });
 };
 

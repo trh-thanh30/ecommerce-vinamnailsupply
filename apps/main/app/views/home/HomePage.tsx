@@ -8,10 +8,12 @@ import { useProducts } from '@/app/hooks/useProduct';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import AllCategoriesStrip from '@/app/views/home/components/AllCategoriesStrip';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
+import DeferredHomeSection from '@/app/views/home/components/DeferredHomeSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
 import { HomeSection, HomeSectionGroup } from '@/app/views/home/components/HomeSection';
+import LatestProductsSection from '@/app/views/home/components/LatestProductsSection';
 import MiniHero from '@/app/views/home/components/MiniHero';
-import { ShoppingBag, Sparkles } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import type { StorefrontSetting } from '@repo/shared';
@@ -32,14 +34,7 @@ export default function HomePage({
     sort: 'desc',
   });
 
-  const { data: latestProductsData, isLoading: isLatestProductsLoading } = useProducts({
-    limit: latestProductsLimit,
-    sort_by: 'created_at',
-    sort: 'desc',
-  });
-
   const bestSellers = bestSellersData?.data;
-  const latestProducts = latestProductsData?.data;
 
   return (
     <main>
@@ -53,7 +48,9 @@ export default function HomePage({
         <TrustBar />
 
         {/* 3 ─ Category shortcuts */}
-        <AllCategoriesStrip />
+        <DeferredHomeSection fallback={<div className="min-h-[340px]" />}>
+          <AllCategoriesStrip />
+        </DeferredHomeSection>
 
         {/* 4 ─ Best Sellers */}
         <HomeSection>
@@ -75,29 +72,20 @@ export default function HomePage({
         </HomeSection>
 
         {/* 5 ─ Campaign promo banners */}
-        <CampaignSection initialStorefrontSetting={initialStorefrontSetting} />
+        <DeferredHomeSection fallback={<div className="min-h-[220px]" />}>
+          <CampaignSection initialStorefrontSetting={initialStorefrontSetting} />
+        </DeferredHomeSection>
 
         {/* 6 ─ Latest Products */}
-        <HomeSection>
-          <SectionDivider
-            title="LATEST PRODUCTS"
-            icon={Sparkles}
-            actionHref="/new-product"
-            actionLabel="View all"
-            spacing="none"
-          />
-          {isLatestProductsLoading ? (
-            <ProductGridSkeleton gridCols={5} className="mb-0!" />
-          ) : (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <ProductCard products={latestProducts} />
-            </div>
-          )}
+        <DeferredHomeSection fallback={<div className="min-h-[520px]" />} className="space-y-8">
+          <LatestProductsSection limit={latestProductsLimit} />
           <ShopNowButton />
-        </HomeSection>
+        </DeferredHomeSection>
 
         {/* 7 ─ Mini hero banners */}
-        <MiniHero initialStorefrontSetting={initialStorefrontSetting} />
+        <DeferredHomeSection fallback={<div className="min-h-[220px]" />}>
+          <MiniHero initialStorefrontSetting={initialStorefrontSetting} />
+        </DeferredHomeSection>
       </HomeSectionGroup>
     </main>
   );

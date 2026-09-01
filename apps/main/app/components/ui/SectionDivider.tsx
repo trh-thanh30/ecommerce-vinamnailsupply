@@ -20,7 +20,7 @@ export default function SectionDivider({
     <div className={`w-full ${spacing === 'none' ? '' : 'my-8'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-          <div className="flex-1 h-[0.5px] bg-primary-100"></div>
+          <div className="h-px flex-1 bg-primary-100"></div>
           <div className="flex items-center gap-2 px-3 py-1 border border-primary-100 rounded-full bg-white shadow-xs max-w-[90vw] sm:max-w-none">
             <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary-400 shrink-0" />
             <h2 className="text-[10px] sm:text-xs md:text-sm lg:text-base tracking-[0.12em] sm:tracking-[0.2em] text-primary-400 uppercase font-medium whitespace-nowrap">
@@ -28,7 +28,7 @@ export default function SectionDivider({
             </h2>
           </div>
           <div className="flex items-center gap-4">
-            <div className="h-[0.5px] flex-1 bg-primary-100"></div>
+            <div className="h-px flex-1 bg-primary-100"></div>
             {actionHref && (
               <Link
                 href={actionHref}
