@@ -17,7 +17,6 @@ export default function HeroSection({
   const { data: storefrontSetting, isLoading } = useStorefrontSetting(initialStorefrontSetting);
   const [isCarouselReady, setIsCarouselReady] = useState(false);
   const [isFirstDesktopImageLoaded, setIsFirstDesktopImageLoaded] = useState(false);
-  const [isFirstMobileImageLoaded, setIsFirstMobileImageLoaded] = useState(false);
 
   const heroBanners = useMemo(() => {
     if (isLoading) return [];
@@ -49,7 +48,6 @@ export default function HeroSection({
   const firstDesktopSlide = desktopSlides[0];
   const firstMobileSlide = mobileSlides[0];
   const canMountDesktopCarousel = isCarouselReady && isFirstDesktopImageLoaded;
-  const canMountMobileCarousel = isCarouselReady && isFirstMobileImageLoaded;
 
   const slides = useMemo(() => {
     if (desktopSlides.length === 0) return [];
@@ -92,7 +90,7 @@ export default function HeroSection({
   };
 
   const scrollToMobileSlide = (index: number) => {
-    if (!canMountMobileCarousel) return;
+    setMobileActiveIndex(index);
     scrollToIndex(scrollContainerRef.current, index);
   };
 
@@ -113,12 +111,13 @@ export default function HeroSection({
   }, [firstDesktopSlide?.desktopImage]);
 
   useEffect(() => {
-    setIsFirstMobileImageLoaded(false);
-  }, [firstMobileSlide?.mobileImage]);
+    setMobileActiveIndex(0);
+    scrollContainerRef.current?.scrollTo({ left: 0 });
+  }, [mobileSlides]);
 
   if (isLoading) {
     return (
-      <section className="relative h-[50vh] w-full overflow-hidden bg-zinc-100 group select-none md:h-[60vh] lg:h-[calc(100vh-150px)]">
+      <section className="group relative aspect-square h-auto w-full select-none overflow-hidden bg-zinc-100 md:aspect-auto md:h-[60vh] lg:h-[calc(100vh-150px)]">
         <HeroBannerSkeleton />
       </section>
     );
@@ -151,13 +150,12 @@ export default function HeroSection({
       }).props
     : null;
   const fallbackHeroProps = desktopHeroProps ?? mobileHeroProps;
-  const isInitialMobileReady = !firstMobileSlide || isFirstMobileImageLoaded;
   const isInitialDesktopReady = !firstDesktopSlide || isFirstDesktopImageLoaded;
-  const showInitialHero = !isCarouselReady || !isInitialMobileReady || !isInitialDesktopReady;
+  const showInitialHero = !isCarouselReady || !isInitialDesktopReady;
 
   return (
     <section
-      className={`relative h-[50vh] w-full overflow-hidden bg-zinc-100 group select-none md:h-[60vh] lg:h-[calc(100vh-150px)] ${
+      className={`group relative aspect-square h-auto w-full select-none overflow-hidden bg-zinc-100 md:aspect-auto md:h-[60vh] lg:h-[calc(100vh-150px)] ${
         desktopSlides.length === 0 ? 'md:hidden' : ''
       } ${mobileSlides.length === 0 ? 'hidden md:block' : ''}`}
     >
@@ -171,7 +169,6 @@ export default function HeroSection({
             alt={fallbackHeroProps.alt}
             className="object-cover pointer-events-none"
             onLoad={() => {
-              setIsFirstMobileImageLoaded(true);
               setIsFirstDesktopImageLoaded(true);
             }}
           />
@@ -180,49 +177,57 @@ export default function HeroSection({
       )}
 
       {firstMobileSlide && (
-        <div className="md:hidden h-full w-full relative">
-          {canMountMobileCarousel && (
-            <>
-              <div
-                ref={scrollContainerRef}
-                onScroll={handleMobileScroll}
-                className="flex h-full w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
-              >
-                {mobileSlides.map((slide) => {
-                  return (
-                    <div key={slide.id} className="w-full h-full shrink-0 snap-start relative">
-                      <div className="absolute inset-0">
-                        <Image
-                          src={slide.mobileImage}
-                          alt={slide.altText}
-                          fill
-                          className="md:hidden object-cover w-full h-full pointer-events-none"
-                          loading="lazy"
-                          quality={75}
-                          sizes="100vw"
-                        />
-                      </div>
-                      <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20" />
-                    </div>
-                  );
-                })}
-              </div>
+        <div className="relative h-full w-full md:hidden">
+          <div
+            ref={scrollContainerRef}
+            onScroll={handleMobileScroll}
+            className="scrollbar-hide flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth"
+          >
+            {mobileSlides.map((slide, index) => {
+              const shouldRenderImage = index === 0 || Math.abs(index - mobileActiveIndex) <= 1;
 
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2 z-10 bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
-                {mobileSlides.map((_, index) => (
-                  <button
-                    key={index}
-                    onClick={() => scrollToMobileSlide(index)}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      index === mobileActiveIndex
-                        ? 'bg-primary-500 w-4'
-                        : 'bg-primary-400 hover:bg-primary-500 w-1.5'
-                    }`}
-                    aria-label={`Go to slide ${index + 1}`}
-                  />
-                ))}
-              </div>
-            </>
+              return (
+                <div
+                  key={slide.id}
+                  className="relative h-full w-full shrink-0 snap-start overflow-hidden bg-zinc-100"
+                >
+                  {shouldRenderImage && (
+                    <div className="absolute inset-0">
+                      <Image
+                        src={slide.mobileImage}
+                        alt={slide.altText}
+                        fill
+                        className="pointer-events-none h-full w-full object-cover md:hidden"
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        priority={index === 0}
+                        quality={75}
+                        sizes="100vw"
+                      />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/20" />
+                </div>
+              );
+            })}
+          </div>
+
+          {mobileSlides.length > 1 && (
+            <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-2 rounded-full border border-white/40 bg-white/40 px-3 py-1.5 shadow-sm backdrop-blur-md">
+              {mobileSlides.map((_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => scrollToMobileSlide(index)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    index === mobileActiveIndex
+                      ? 'w-4 bg-primary-500'
+                      : 'w-1.5 bg-primary-400 hover:bg-primary-500'
+                  }`}
+                  aria-label={`Go to slide ${index + 1}`}
+                  aria-current={index === mobileActiveIndex ? 'true' : undefined}
+                />
+              ))}
+            </div>
           )}
         </div>
       )}
