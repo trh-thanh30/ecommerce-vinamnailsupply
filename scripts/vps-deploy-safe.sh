@@ -5,6 +5,7 @@ umask 077
 COMPOSE_FILE="${DEPLOY_COMPOSE_FILE:-docker-compose.deploy.yml}"
 ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/health/live}"
+STOREFRONT_HEALTH_URL="${STOREFRONT_HEALTH_URL:-http://127.0.0.1:3000/health/live}"
 HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-90}"
 RUN_INVOICE_AUDIT="${RUN_INVOICE_AUDIT:-false}"
 
@@ -95,6 +96,23 @@ wait_for_health() {
   return 1
 }
 
+wait_for_storefront_health() {
+  deadline=$(( $(date +%s) + HEALTH_TIMEOUT_SECONDS ))
+
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    if compose exec -T \
+      -e HEALTHCHECK_URL="$STOREFRONT_HEALTH_URL" \
+      storefront \
+      node -e 'require("http").get(process.env.HEALTHCHECK_URL, response => process.exit(response.statusCode === 200 ? 0 : 1)).on("error", () => process.exit(1))'; then
+      return 0
+    fi
+
+    sleep 3
+  done
+
+  return 1
+}
+
 log "Preparing persistent directories"
 mkdir -p prisma-data
 chown -R 1001:1001 prisma-data || true
@@ -166,6 +184,16 @@ if ! wait_for_health; then
 fi
 
 log "Backend is healthy"
+
+log "Waiting for storefront health: $STOREFRONT_HEALTH_URL"
+if ! wait_for_storefront_health; then
+  log "Storefront did not become healthy in ${HEALTH_TIMEOUT_SECONDS}s"
+  compose ps
+  compose logs --tail=120 storefront
+  exit 1
+fi
+
+log "Storefront is healthy"
 if [ "$RUN_INVOICE_AUDIT" = "true" ]; then
   run_invoice_audit post-deploy
 fi

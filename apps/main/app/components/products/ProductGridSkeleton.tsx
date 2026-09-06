@@ -6,15 +6,17 @@ import { Skeleton } from '@repo/ui/skeleton';
 type ProductGridSkeletonProps = {
   gridCols?: number;
   count?: number;
+  className?: string;
 };
 
 export default function ProductGridSkeleton({
   gridCols = 5,
   count = gridCols === 1 ? 4 : Math.max(gridCols * 2, 5),
+  className,
 }: ProductGridSkeletonProps) {
   if (gridCols === 1) {
     return (
-      <div className="w-full mb-12 md:mb-16">
+      <div className={cn('w-full mb-12 md:mb-16', className)}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-6">
             {Array.from({ length: count }).map((_, i) => (
@@ -44,7 +46,7 @@ export default function ProductGridSkeleton({
   }
 
   return (
-    <div className="w-full mb-12 md:mb-16">
+    <div className={cn('w-full mb-12 md:mb-16', className)}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Desktop Skeleton Grid */}
         <div className={cn('hidden md:grid', getGridClasses(gridCols))}>

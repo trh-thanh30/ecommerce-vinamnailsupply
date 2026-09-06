@@ -1,32 +1,31 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
-import { cn, getGridClasses } from '@/lib/utils';
-import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import ProductToolbar from '@/app/components/products/ProductToolbar';
 import SearchBar from '@/app/components/products/SearchBar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import LoadMoreSection from '@/app/components/ui/LoadMoreSection';
-
+import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
+import { useBrands } from '@/app/hooks/useBrand';
+import { useCategories } from '@/app/hooks/useCategory';
+import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { isInvalidProductFeedCursorError, useInfiniteProducts } from '@/app/hooks/useProduct';
 import {
   useProductFeedHydration,
   useProductFeedRestoration,
 } from '@/app/hooks/useProductFeedSession';
-import { useBrands } from '@/app/hooks/useBrand';
-import { useCategories } from '@/app/hooks/useCategory';
-import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { formatCompactCount } from '@/app/utils/format-count';
 import { EMPTY_ADVANCED_FILTERS, hasAdvancedFilters } from '@/lib/constants/filters';
 import { normalizeSearchQuery } from '@/lib/constants/search';
+import { cn, getGridClasses } from '@/lib/utils';
 import type { ProductFeedSessionV1 } from '@/lib/product-feed-session';
+import { useQueryClient } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-function SearchResultsContent() {
+function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boolean }) {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const query = normalizeSearchQuery(searchParams.get('q') || '');
@@ -215,8 +214,10 @@ function SearchResultsContent() {
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
-      <div className="relative z-10 mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+      <div className={`relative z-10 ${noneMarginTop ? 'mt-0' : 'mt-20'}`}>
+        <div
+          className={`max-w-7xl mx-auto ${noneMarginTop ? 'px-0' : 'px-4 sm:px-6 lg:px-8 '} w-full`}
+        >
           <div className="mb-10 grid grid-cols-1 items-end gap-4 text-center md:grid-cols-[minmax(0,1fr)_auto] md:text-left">
             <div className="min-w-0 md:max-w-[calc(100vw-28rem)]">
               <p className="text-sm font-medium text-primary-500 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
@@ -349,7 +350,7 @@ function SearchResultsContent() {
   );
 }
 
-export default function SearchView() {
+export default function SearchView({ noneMarginTop }: { noneMarginTop?: boolean }) {
   return (
     <Suspense
       fallback={
@@ -358,7 +359,7 @@ export default function SearchView() {
         </div>
       }
     >
-      <SearchResultsContent />
+      <SearchResultsContent noneMarginTop={noneMarginTop} />
     </Suspense>
   );
 }

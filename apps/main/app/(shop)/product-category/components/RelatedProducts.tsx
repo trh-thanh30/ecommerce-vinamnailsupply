@@ -1,12 +1,12 @@
 'use client';
 
-import { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useRef } from 'react';
 
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 
-import { useRelatedProducts } from '@/app/hooks/useProduct';
 import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
+import { useRelatedProducts } from '@/app/hooks/useProduct';
 
 export default function RelatedProducts({ productId }: { productId: string }) {
   const mobileScrollerRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export default function RelatedProducts({ productId }: { productId: string }) {
   if (!products.length) return null;
 
   return (
-    <div className="mt-20 border-y border-zinc-100 py-12">
+    <div>
       <div className="mb-10 flex items-center justify-between gap-4">
         <h2 className="text-sm md:text-[20px] font-medium uppercase tracking-[0.2em] text-primary-500">
           Related Products

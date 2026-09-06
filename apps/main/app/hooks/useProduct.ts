@@ -22,6 +22,7 @@ export const useProducts = (params?: ProductQueryParams, options?: { enabled?: b
   return useQuery({
     queryKey: ['products', params],
     queryFn: () => productApi.getProducts(params),
+    staleTime: 2 * 60 * 1000,
     placeholderData: (previousData) => previousData,
     ...options,
   });

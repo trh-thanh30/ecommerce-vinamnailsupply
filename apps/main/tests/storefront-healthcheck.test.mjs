@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
-test('storefront healthcheck uses a lightweight liveness route', async () => {
-  const [composeFile, routeFile] = await Promise.all([
+test('deployment checks the lightweight storefront liveness route once without polling it from Docker', async () => {
+  const [composeFile, deployScript, routeFile] = await Promise.all([
     readFile(path.join(repositoryRoot, 'docker-compose.deploy.yml'), 'utf8'),
+    readFile(path.join(repositoryRoot, 'scripts/vps-deploy-safe.sh'), 'utf8'),
     readFile(path.join(repositoryRoot, 'apps/main/app/health/live/route.ts'), 'utf8'),
   ]);
 
@@ -17,8 +18,13 @@ test('storefront healthcheck uses a lightweight liveness route', async () => {
     composeFile.indexOf('  admin:'),
   );
 
-  assert.match(storefrontService, /http:\/\/127\.0\.0\.1:3000\/health\/live/);
-  assert.doesNotMatch(storefrontService, /http:\/\/127\.0\.0\.1:3000\/['"]/);
+  assert.doesNotMatch(storefrontService, /^\s+healthcheck:/m);
+  assert.match(
+    deployScript,
+    /STOREFRONT_HEALTH_URL="\$\{STOREFRONT_HEALTH_URL:-http:\/\/127\.0\.0\.1:3000\/health\/live\}"/,
+  );
+  assert.match(deployScript, /compose exec -T[\s\S]*storefront[\s\S]*HEALTHCHECK_URL/);
+  assert.match(routeFile, /dynamic\s*=\s*['"]force-static['"]/);
   assert.match(routeFile, /status:\s*['"]ok['"]/);
   assert.doesNotMatch(routeFile, /\bfetch\s*\(/);
 });
