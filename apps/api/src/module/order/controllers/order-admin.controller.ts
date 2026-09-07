@@ -133,9 +133,13 @@ export class OrderAdminController {
   @Roles([user_role.ADMIN, user_role.STAFF])
   async downloadProFormaInvoice(
     @Body() dto: CreateAdminOrderDto,
+    @Query('format') format: string | undefined,
     @Res() res: Response,
   ) {
-    const document = await this.proFormaInvoiceService.generatePdf(dto);
+    const document = await this.proFormaInvoiceService.generatePdf(
+      dto,
+      resolveInvoicePdfFormat(format),
+    );
 
     this.sendPdf(res, document);
   }

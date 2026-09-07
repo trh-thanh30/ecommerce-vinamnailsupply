@@ -107,6 +107,17 @@ describe('ProFormaInvoiceTemplate', () => {
       'Use the promotional colour set &lt;free&gt;',
     );
   });
+
+  it('uses the compact receipt layout for a thermal Pro forma document', () => {
+    const html = template.renderHtml({
+      ...context,
+      format: 'THERMAL_80',
+    });
+
+    expect(html).toContain('@page { size: 80mm auto; margin: 0;');
+    expect(html).toContain('class="receipt"');
+    expect(html).toContain('PRO FORMA INVOICE');
+  });
 });
 
 describe('ReceiptInvoiceTemplate thermal layout', () => {

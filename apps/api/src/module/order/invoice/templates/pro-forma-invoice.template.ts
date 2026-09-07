@@ -15,13 +15,21 @@ export class ProFormaInvoiceTemplate {
   constructor(private readonly registry: InvoiceTemplateRegistry) {}
 
   renderTextLines(context: ProFormaInvoiceRenderContext) {
-    const template = this.registry.get(context.setting.template_key);
+    const template = this.registry.get(
+      context.format === 'THERMAL_80'
+        ? 'receipt'
+        : context.setting.template_key,
+    );
 
     return template.renderTextLines(this.toInvoiceContext(context));
   }
 
   renderHtml(context: ProFormaInvoiceRenderContext) {
-    const template = this.registry.get(context.setting.template_key);
+    const template = this.registry.get(
+      context.format === 'THERMAL_80'
+        ? 'receipt'
+        : context.setting.template_key,
+    );
 
     return template.renderHtml(this.toInvoiceContext(context));
   }
@@ -29,11 +37,17 @@ export class ProFormaInvoiceTemplate {
   private toInvoiceContext({
     document,
     setting,
+    format,
   }: ProFormaInvoiceRenderContext) {
+    const isThermal = format === 'THERMAL_80';
     return {
       order: this.toTemplateOrder(document),
-      setting: this.toProFormaSetting(setting, document.note),
+      setting: this.toProFormaSetting(
+        isThermal ? { ...setting, template_key: 'receipt' } : setting,
+        document.note,
+      ),
       hidePaymentBlock: true,
+      format,
     };
   }
 

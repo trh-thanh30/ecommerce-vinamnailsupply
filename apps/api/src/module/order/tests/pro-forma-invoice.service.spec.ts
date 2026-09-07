@@ -115,31 +115,47 @@ describe('ProFormaInvoiceService', () => {
     expect(
       dependencies.invoiceSettingService.getSettingReadOnly,
     ).toHaveBeenCalledTimes(1);
-    expect(dependencies.template.renderHtml).toHaveBeenCalledWith({
-      document: expect.objectContaining({
-        customerName: 'Jane Doe',
-        subtotal: 20,
-        discountAmount: 5,
-        shippingFee: 4,
-        vatAmount: 3.17,
-        totalAmount: 19,
-        items: [
-          expect.objectContaining({
-            name: 'Test Product',
-            unitPrice: 10,
-            quantity: 2,
-            lineNote: 'Customer-visible line note',
-          }),
-        ],
+    expect(dependencies.template.renderHtml).toHaveBeenCalledWith(
+      expect.objectContaining({
+        document: expect.objectContaining({
+          customerName: 'Jane Doe',
+          subtotal: 20,
+          discountAmount: 5,
+          shippingFee: 4,
+          vatAmount: 3.17,
+          totalAmount: 19,
+          items: [
+            expect.objectContaining({
+              name: 'Test Product',
+              unitPrice: 10,
+              quantity: 2,
+              lineNote: 'Customer-visible line note',
+            }),
+          ],
+        }),
+        setting: expect.objectContaining({ brand_name: 'Test Store' }),
       }),
-      setting: expect.objectContaining({ brand_name: 'Test Store' }),
-    });
+    );
     const context = dependencies.template.renderHtml.mock.calls[0][0];
     expect(context.document).not.toHaveProperty('id');
     expect(context.document).not.toHaveProperty('orderCode');
     expect(context.document).not.toHaveProperty('invoiceNumber');
     expect(result.buffer).toEqual(Buffer.from('%PDF-html'));
     expect(result.filename).toMatch(/^pro-forma-invoice-\d{8}T\d{6}Z\.pdf$/);
+  });
+
+  it('propagates the thermal format to the Pro forma template and PDF renderer', async () => {
+    const dependencies = buildService();
+
+    await dependencies.service.generatePdf(dto, 'THERMAL_80');
+
+    expect(dependencies.template.renderHtml).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'THERMAL_80' }),
+    );
+    expect(dependencies.pdfRenderer.createHtmlPdf).toHaveBeenCalledWith(
+      '<h1>PRO FORMA INVOICE</h1>',
+      'THERMAL_80',
+    );
   });
 
   it('falls back to the simple PDF renderer when HTML rendering fails', async () => {

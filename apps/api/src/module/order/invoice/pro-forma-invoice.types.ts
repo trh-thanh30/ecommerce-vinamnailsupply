@@ -1,5 +1,5 @@
 import type { fulfillment_method } from '@prisma/client';
-import type { InvoiceSetting } from './invoice.types';
+import type { InvoicePdfFormat, InvoiceSetting } from './invoice.types';
 
 export interface ProFormaInvoiceItem {
   name: string;
@@ -32,4 +32,5 @@ export interface ProFormaInvoiceDocument {
 export interface ProFormaInvoiceRenderContext {
   document: ProFormaInvoiceDocument;
   setting: InvoiceSetting;
+  format?: InvoicePdfFormat;
 }

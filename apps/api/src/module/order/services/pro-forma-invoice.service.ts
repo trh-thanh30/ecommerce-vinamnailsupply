@@ -4,6 +4,7 @@ import { DEFAULT_SELLER_NAME, DEFAULT_SELLER_PHONE } from '@repo/shared/core';
 import { InvoiceSettingService } from 'app/module/settings/invoice-setting.service';
 import type { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
 import { InvoicePdfRendererService } from '../invoice/invoice-pdf-renderer.service';
+import type { InvoicePdfFormat } from '../invoice/invoice.types';
 import type { ProFormaInvoiceDocument } from '../invoice/pro-forma-invoice.types';
 import { ProFormaInvoiceTemplate } from '../invoice/templates/pro-forma-invoice.template';
 import { AdminOrderCalculationService } from './admin-order-calculation.service';
@@ -19,13 +20,14 @@ export class ProFormaInvoiceService {
     private readonly pdfRenderer: InvoicePdfRendererService,
   ) {}
 
-  async generatePdf(dto: CreateAdminOrderDto) {
+  async generatePdf(dto: CreateAdminOrderDto, format: InvoicePdfFormat = 'A4') {
     const calculation = await this.calculationService.calculate(dto);
     const setting = await this.invoiceSettingService.getSettingReadOnly();
     const document = this.buildDocument(dto, calculation);
     const context = {
       document,
       setting,
+      format,
     };
 
     let buffer: Buffer;
@@ -33,6 +35,7 @@ export class ProFormaInvoiceService {
     try {
       buffer = await this.pdfRenderer.createHtmlPdf(
         this.template.renderHtml(context),
+        format,
       );
     } catch (error) {
       this.logger.error(
