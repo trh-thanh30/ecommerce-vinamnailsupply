@@ -8,6 +8,23 @@ RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 # Install common system dependencies for Node.js on Alpine
 RUN apk add --no-cache libc6-compat openssl libstdc++ ca-certificates
 
+# Runtime stages only need Node.js. Upgrade fixable Alpine packages and remove
+# package managers bundled in the upstream image so their build-time dependency
+# trees are not shipped or exposed in production.
+FROM node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS runtime-base
+RUN apk upgrade --no-cache \
+    && apk add --no-cache libc6-compat openssl libstdc++ ca-certificates \
+    && rm -rf /usr/local/lib/node_modules/npm \
+      /usr/local/lib/node_modules/corepack \
+      /opt/yarn-v1.22.22 \
+    && rm -f /usr/local/bin/npm \
+      /usr/local/bin/npx \
+      /usr/local/bin/corepack \
+      /usr/local/bin/pnpm \
+      /usr/local/bin/pnpx \
+      /usr/local/bin/yarn \
+      /usr/local/bin/yarnpkg
+
 # Stage 3: Pruner - Prepare subsets of the monorepo
 FROM base AS pruner
 RUN npm install -g turbo@2.8.10
@@ -65,14 +82,14 @@ RUN cd /prod/migrator \
       --schema apps/api/prisma/schema.prisma
 
 # One-shot tools image used by deployment jobs for migrations and invoice audit.
-FROM base AS migrator
+FROM runtime-base AS migrator
 WORKDIR /app
 COPY --from=builder --chown=node:node /prod/migrator ./
 USER node
 CMD ["sh", "-lc", "node node_modules/prisma/build/index.js --config apps/api/prisma.config.ts migrate deploy --schema=apps/api/prisma/schema.prisma"]
 
 # Shared production runtime for the API and background workers.
-FROM base AS runtime
+FROM runtime-base AS runtime
 WORKDIR /app
 
 # Security: Don't run as root
@@ -98,7 +115,7 @@ EXPOSE 3000
 CMD ["node", "apps/api/dist/main"]
 
 # Chromium is isolated in a small internal PDF rendering service.
-FROM base AS pdf-runner
+FROM runtime-base AS pdf-runner
 WORKDIR /app
 RUN apk add --no-cache \
     chromium \

@@ -335,14 +335,23 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
+          mkdir -p runtime-image-scan
           trivy image \
             --scanners vuln \
             --severity HIGH,CRITICAL \
             --ignore-unfixed \
             --ignorefile .trivyignore.yaml \
-            --exit-code 1 \
-            --format table \
+            --exit-code 0 \
+            --format json \
+            --output "runtime-image-scan/${{ matrix.name }}-vulnerabilities.json" \
             "${{ matrix.image }}"
+
+          jq -r '
+            [.Results[]?.Vulnerabilities[]?] as $findings |
+            "Fixable HIGH/CRITICAL vulnerabilities: \($findings | length)",
+            ($findings[]? |
+              "- \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) -> \(.FixedVersion // \"unknown\")")
+          ' "runtime-image-scan/${{ matrix.name }}-vulnerabilities.json"
 
       - name: Scan high and critical secrets
         id: secret_scan
@@ -350,13 +359,22 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
+          mkdir -p runtime-image-scan
           trivy image \
             --scanners secret \
             --severity HIGH,CRITICAL \
             --ignorefile .trivyignore.yaml \
-            --exit-code 1 \
-            --format table \
+            --exit-code 0 \
+            --format json \
+            --output "runtime-image-scan/${{ matrix.name }}-secrets.json" \
             "${{ matrix.image }}"
+
+          jq -r '
+            [.Results[]?.Secrets[]?] as $findings |
+            "HIGH/CRITICAL secrets: \($findings | length)",
+            ($findings[]? |
+              "- \(.RuleID): \(.Title // \"Secret detected\")")
+          ' "runtime-image-scan/${{ matrix.name }}-secrets.json"
 
       - name: Generate runtime image scan report
         id: sarif_report
@@ -376,11 +394,11 @@ jobs:
             "${{ matrix.image }}"
 
       - name: Upload runtime image scan reports
-        if: always() && hashFiles('runtime-image-scan/*.sarif') != ''
+        if: always() && hashFiles('runtime-image-scan/*') != ''
         uses: actions/upload-artifact@v4
         with:
           name: trivy-runtime-image-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: runtime-image-scan/${{ matrix.name }}.sarif
+          path: runtime-image-scan/
           if-no-files-found: error
           retention-days: 30
 
@@ -390,19 +408,56 @@ jobs:
           VULNERABILITY_SCAN_OUTCOME: ${{ steps.vulnerability_scan.outcome }}
           SECRET_SCAN_OUTCOME: ${{ steps.secret_scan.outcome }}
           SARIF_REPORT_OUTCOME: ${{ steps.sarif_report.outcome }}
+          VULNERABILITY_REPORT: runtime-image-scan/${{ matrix.name }}-vulnerabilities.json
+          SECRET_REPORT: runtime-image-scan/${{ matrix.name }}-secrets.json
         run: |
+          scan_error=false
+
           {
             echo "Runtime image: ${{ matrix.image }}"
+            echo "Vulnerability scan outcome: $VULNERABILITY_SCAN_OUTCOME"
+            echo "Secret scan outcome: $SECRET_SCAN_OUTCOME"
+            echo "SARIF report outcome: $SARIF_REPORT_OUTCOME"
             echo "Fixable HIGH/CRITICAL vulnerabilities block deployment."
             echo "HIGH/CRITICAL secrets block deployment."
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [[ "$VULNERABILITY_SCAN_OUTCOME" != "success" ||
-                "$SECRET_SCAN_OUTCOME" != "success" ||
-                "$SARIF_REPORT_OUTCOME" != "success" ]]; then
-            echo "Runtime image ${{ matrix.name }} violates the Trivy security policy or could not be scanned."
+          if [[ "$VULNERABILITY_SCAN_OUTCOME" != "success" ]]; then
+            echo "::error::Trivy vulnerability scan could not complete for ${{ matrix.name }}."
+            scan_error=true
+          fi
+          if [[ "$SECRET_SCAN_OUTCOME" != "success" ]]; then
+            echo "::error::Trivy secret scan could not complete for ${{ matrix.name }}."
+            scan_error=true
+          fi
+          if [[ "$SARIF_REPORT_OUTCOME" != "success" ]]; then
+            echo "::error::Trivy SARIF report could not be generated for ${{ matrix.name }}."
+            scan_error=true
+          fi
+          if [[ "$scan_error" == "true" ]]; then
+            echo "Check the failed Trivy step above for image pull, registry, database, or scanner errors."
             exit 1
           fi
+
+          if [[ ! -s "$VULNERABILITY_REPORT" || ! -s "$SECRET_REPORT" ]]; then
+            echo "::error::Trivy JSON report is missing or empty for ${{ matrix.name }}."
+            exit 1
+          fi
+
+          vulnerability_count="$(jq '[.Results[]?.Vulnerabilities[]?] | length' "$VULNERABILITY_REPORT")"
+          secret_count="$(jq '[.Results[]?.Secrets[]?] | length' "$SECRET_REPORT")"
+
+          {
+            echo "Fixable HIGH/CRITICAL vulnerability findings: $vulnerability_count"
+            echo "HIGH/CRITICAL secret findings: $secret_count"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if (( vulnerability_count > 0 || secret_count > 0 )); then
+            echo "::error::Runtime image ${{ matrix.name }} violates the Trivy security policy: ${vulnerability_count} fixable HIGH/CRITICAL vulnerabilities, ${secret_count} HIGH/CRITICAL secrets."
+            exit 1
+          fi
+
+          echo "Runtime image ${{ matrix.name }} passed the Trivy security gate."
 
   promote_runtime_images:
     name: Promote Deployed Images to Latest
