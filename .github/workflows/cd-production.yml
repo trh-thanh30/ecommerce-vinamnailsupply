@@ -346,12 +346,9 @@ jobs:
             --output "runtime-image-scan/${{ matrix.name }}-vulnerabilities.json" \
             "${{ matrix.image }}"
 
-          jq -r '
-            [.Results[]?.Vulnerabilities[]?] as $findings |
-            "Fixable HIGH/CRITICAL vulnerabilities: \($findings | length)",
-            ($findings[]? |
-              "- \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) -> \(.FixedVersion // \"unknown\")")
-          ' "runtime-image-scan/${{ matrix.name }}-vulnerabilities.json"
+          node .github/scripts/summarize-trivy-report.mjs \
+            vulnerabilities \
+            "runtime-image-scan/${{ matrix.name }}-vulnerabilities.json"
 
       - name: Scan high and critical secrets
         id: secret_scan
@@ -369,12 +366,9 @@ jobs:
             --output "runtime-image-scan/${{ matrix.name }}-secrets.json" \
             "${{ matrix.image }}"
 
-          jq -r '
-            [.Results[]?.Secrets[]?] as $findings |
-            "HIGH/CRITICAL secrets: \($findings | length)",
-            ($findings[]? |
-              "- \(.RuleID): \(.Title // \"Secret detected\")")
-          ' "runtime-image-scan/${{ matrix.name }}-secrets.json"
+          node .github/scripts/summarize-trivy-report.mjs \
+            secrets \
+            "runtime-image-scan/${{ matrix.name }}-secrets.json"
 
       - name: Generate runtime image scan report
         id: sarif_report
@@ -444,8 +438,8 @@ jobs:
             exit 1
           fi
 
-          vulnerability_count="$(jq '[.Results[]?.Vulnerabilities[]?] | length' "$VULNERABILITY_REPORT")"
-          secret_count="$(jq '[.Results[]?.Secrets[]?] | length' "$SECRET_REPORT")"
+          vulnerability_count="$(node .github/scripts/summarize-trivy-report.mjs vulnerabilities "$VULNERABILITY_REPORT" --count-only)"
+          secret_count="$(node .github/scripts/summarize-trivy-report.mjs secrets "$SECRET_REPORT" --count-only)"
 
           {
             echo "Fixable HIGH/CRITICAL vulnerability findings: $vulnerability_count"

@@ -241,8 +241,8 @@ jobs:
       - name: Validate Trivy ignore policy
         run: node .github/scripts/validate-trivy-ignores.mjs
 
-      - name: Test Trivy ignore policy validator
-        run: node .github/scripts/tests/validate-trivy-ignores.test.mjs
+      - name: Test Trivy workflow scripts
+        run: node --test .github/scripts/tests/*.test.mjs
 
       - name: Generate Trivy security report
         uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
