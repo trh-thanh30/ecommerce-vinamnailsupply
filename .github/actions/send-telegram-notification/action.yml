@@ -99,7 +99,7 @@ runs:
           exit 0
         fi
 
-        JOBS_JSON=""
+        JOBS_JSON_OPTIONS=()
         PASSED="0"
         FAILED="0"
         RUNNING="0"
@@ -107,7 +107,7 @@ runs:
         SKIPPED="0"
 
         if [ "$COLLECT_JOBS" = "true" ]; then
-          JOBS_JSON="$(cat "$JOBS_JSON_PATH")"
+          JOBS_JSON_OPTIONS=(--jobs-json-file "$JOBS_JSON_PATH")
           PASSED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).success)" "$JOB_TOTALS_PATH")"
           FAILED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).failed)" "$JOB_TOTALS_PATH")"
           RUNNING="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).running)" "$JOB_TOTALS_PATH")"
@@ -115,7 +115,9 @@ runs:
           SKIPPED="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).skipped)" "$JOB_TOTALS_PATH")"
         fi
 
-        pnpm notify:telegram \
+        pnpm --filter @repo/telegram build
+
+        node packages/telegram/dist/cli.js \
           --event "$TELEGRAM_EVENT" \
           --status "$TELEGRAM_STATUS" \
           --mode "$TELEGRAM_MODE" \
@@ -128,7 +130,7 @@ runs:
           --author "${{ github.actor }}" \
           --workflow "${{ github.workflow }}" \
           --job "$TELEGRAM_JOB" \
-          --jobs-json "$JOBS_JSON" \
+          "${JOBS_JSON_OPTIONS[@]}" \
           --passed "$PASSED" \
           --failed "$FAILED" \
           --running "$RUNNING" \

@@ -14,6 +14,7 @@ import type {
   TelegramStatus,
 } from '@/telegram.types.js';
 import { requiredEnv } from '@/utils/env.js';
+import { parseTelegramJobs } from '@/utils/jobs.js';
 import { normalizeTelegramStatus } from '@/utils/status.js';
 
 type CliOptions = Record<string, string | boolean>;
@@ -66,15 +67,11 @@ function numberOption(options: CliOptions, key: string): number {
   return Number(stringOption(options, key) ?? 0);
 }
 
-function parseJobs(value: string | undefined): TelegramJobSummary[] | undefined {
-  if (!value) return undefined;
-
-  const parsed = JSON.parse(value) as TelegramJobSummary[];
-  if (!Array.isArray(parsed)) {
-    throw new Error('--jobs-json must be a JSON array');
-  }
-
-  return parsed;
+function jobsOption(options: CliOptions): TelegramJobSummary[] | undefined {
+  return parseTelegramJobs(
+    stringOption(options, 'jobs-json'),
+    stringOption(options, 'jobs-json-file'),
+  );
 }
 
 async function main() {
@@ -105,7 +102,7 @@ async function main() {
       (author ? `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${author}` : undefined),
     workflow: stringOption(options, 'workflow', process.env.GITHUB_WORKFLOW),
     job: stringOption(options, 'job', process.env.GITHUB_JOB),
-    jobs: parseJobs(stringOption(options, 'jobs-json')),
+    jobs: jobsOption(options),
     duration: stringOption(options, 'duration'),
     totals: {
       passed: numberOption(options, 'passed'),
