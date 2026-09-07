@@ -4,6 +4,7 @@ import {
   type InvoiceSetting,
 } from '@repo/shared/core';
 import type { ProFormaInvoiceRenderContext } from '../invoice/pro-forma-invoice.types';
+import type { InvoiceRenderContext } from '../invoice/invoice.types';
 import { InvoiceTemplateRegistry } from '../invoice/invoice-template.registry';
 import { DefaultInvoiceTemplate } from '../invoice/templates/default-invoice.template';
 import { ModernInvoiceTemplate } from '../invoice/templates/modern-invoice.template';
@@ -104,6 +105,60 @@ describe('ProFormaInvoiceTemplate', () => {
     expect(modernHtml).toContain('Use the promotional colour set &lt;free&gt;');
     expect(receiptHtml).toContain(
       'Use the promotional colour set &lt;free&gt;',
+    );
+  });
+});
+
+describe('ReceiptInvoiceTemplate thermal layout', () => {
+  const receiptTemplate = new ReceiptInvoiceTemplate();
+  const receiptContext: InvoiceRenderContext = {
+    setting,
+    order: {
+      invoice_number: 'INV000001',
+      created_at: new Date('2026-08-19T10:00:00.000Z'),
+      receiver_name: 'Jane Doe',
+      receiver_phone: '07123456789',
+      email: 'jane@example.com',
+      shipping_address: '1 Test Street, London',
+      subtotal: 20,
+      discount_amount: 2,
+      shipping_fee: 4,
+      vat_enabled: true,
+      vat_amount: 3.67,
+      vat_label: 'VAT',
+      total_amount: 22,
+      payments: [],
+      items: [
+        {
+          name: 'Test Product',
+          sku: 'TEST-001',
+          unit_price: 10,
+          quantity: 2,
+          total_price: 20,
+          line_note: null,
+        },
+      ],
+    },
+  };
+
+  it('keeps the default receipt layout on A4', () => {
+    const html = receiptTemplate.renderHtml(receiptContext);
+
+    expect(html).toContain('@page { size: A4;');
+    expect(html).not.toContain('@page { size: 80mm auto;');
+  });
+
+  it('renders a compact 80mm receipt layout with protected totals', () => {
+    const html = receiptTemplate.renderHtml({
+      ...receiptContext,
+      format: 'THERMAL_80',
+    });
+
+    expect(html).toContain('@page { size: 80mm auto; margin: 0;');
+    expect(html).toContain('width: 72mm;');
+    expect(html).toContain('break-inside: avoid;');
+    expect(html.indexOf('class="totals"')).toBeGreaterThan(
+      html.indexOf('Test Product'),
     );
   });
 });

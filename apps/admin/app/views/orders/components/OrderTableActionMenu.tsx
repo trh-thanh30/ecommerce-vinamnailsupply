@@ -53,13 +53,14 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
         : undefined;
   const isBusy = isPrintingInvoice || sendInvoiceEmail.isPending || hardDeleteOrder.isPending;
 
-  const handlePrintInvoice = async () => {
+  const handlePrintInvoice = async (format: 'A4' | 'THERMAL_80' = 'A4') => {
     if (!invoiceNumber) return;
 
     await printInvoice({
       orderCode: order.order_code,
       invoiceNumber,
       scope: 'admin',
+      format,
     });
     close();
   };
@@ -124,7 +125,7 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
             disabled={!invoiceNumber || isBusy}
             aria-busy={isPrintingInvoice}
             title={invoiceNumber ? 'Print invoice' : 'Invoice has not been issued'}
-            onClick={handlePrintInvoice}
+            onClick={() => handlePrintInvoice()}
           >
             {isPrintingInvoice ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -132,6 +133,17 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
               <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
             )}
             {isPrintingInvoice ? 'Preparing invoice...' : 'Print invoice'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 w-full justify-start px-2 text-xs"
+            disabled={!invoiceNumber || isBusy}
+            onClick={() => handlePrintInvoice('THERMAL_80')}
+          >
+            <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
+            Print thermal 80mm
           </Button>
 
           <Button

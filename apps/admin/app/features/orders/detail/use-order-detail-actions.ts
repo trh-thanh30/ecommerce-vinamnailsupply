@@ -40,13 +40,14 @@ export function useOrderDetailActions({
   const { success: toastSuccess, error: toastError } = useToast();
   const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
 
-  const handlePrintInvoice = async () => {
+  const handlePrintInvoice = async (format: 'A4' | 'THERMAL_80' = 'A4') => {
     if (!order) return;
 
     await printInvoice({
       orderCode: order.order_code,
       invoiceNumber: order.invoice_number,
       scope: 'admin',
+      format,
     });
   };
 

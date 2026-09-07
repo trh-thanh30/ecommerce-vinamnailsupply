@@ -53,7 +53,7 @@ const readJsonBody = async (request) => {
   }
 };
 
-const renderPdf = async (html) => {
+const renderPdf = async (html, format = 'A4') => {
   const browser = await getBrowser();
   const page = await browser.newPage();
 
@@ -63,21 +63,38 @@ const renderPdf = async (html) => {
       timeout: 30_000,
     });
 
-    return Buffer.from(
-      await page.pdf({
-        format: 'A4',
-        printBackground: true,
-        margin: {
-          top: '18mm',
-          right: '16mm',
-          bottom: '18mm',
-          left: '16mm',
-        },
-      }),
-    );
+    const pdfOptions =
+      format === 'THERMAL_80'
+        ? await buildThermalPdfOptions(page)
+        : {
+            format: 'A4',
+            printBackground: true,
+            margin: {
+              top: '18mm',
+              right: '16mm',
+              bottom: '18mm',
+              left: '16mm',
+            },
+          };
+
+    return Buffer.from(await page.pdf(pdfOptions));
   } finally {
     await page.close();
   }
+};
+
+const buildThermalPdfOptions = async (page) => {
+  const contentHeightPx = await page.evaluate(() =>
+    Math.max(document.body.scrollHeight, document.documentElement.scrollHeight),
+  );
+  const contentHeightMm = Math.max(40, (contentHeightPx * 25.4) / 96 + 4);
+
+  return {
+    width: '80mm',
+    height: `${contentHeightMm}mm`,
+    printBackground: true,
+    margin: { top: '0mm', right: '0mm', bottom: '0mm', left: '0mm' },
+  };
 };
 
 const server = createServer(async (request, response) => {
@@ -101,7 +118,7 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    const pdf = await renderPdf(body.html);
+    const pdf = await renderPdf(body.html, body.format);
     response.writeHead(200, {
       'content-type': 'application/pdf',
       'content-length': String(pdf.length),

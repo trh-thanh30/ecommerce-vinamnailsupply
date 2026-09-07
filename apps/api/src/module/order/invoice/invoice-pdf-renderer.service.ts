@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { invoiceConfig } from 'app/config';
 import { existsSync } from 'node:fs';
+import type { InvoicePdfFormat } from './invoice.types';
 
 @Injectable()
 export class InvoicePdfRendererService {
@@ -10,14 +11,14 @@ export class InvoicePdfRendererService {
     private readonly invoiceCfg: ConfigType<typeof invoiceConfig>,
   ) {}
 
-  async createHtmlPdf(html: string) {
+  async createHtmlPdf(html: string, format: InvoicePdfFormat = 'A4') {
     if (this.invoiceCfg.rendererUrl) {
       const response = await fetch(`${this.invoiceCfg.rendererUrl}/render`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
         },
-        body: JSON.stringify({ html }),
+        body: JSON.stringify({ html, format }),
         signal: AbortSignal.timeout(45_000),
       });
 
@@ -49,21 +50,41 @@ export class InvoicePdfRendererService {
         waitUntil: 'networkidle0',
       });
 
-      return Buffer.from(
-        await page.pdf({
-          format: 'A4',
-          printBackground: true,
-          margin: {
-            top: '18mm',
-            right: '16mm',
-            bottom: '18mm',
-            left: '16mm',
-          },
-        }),
-      );
+      const pdfOptions =
+        format === 'THERMAL_80'
+          ? await this.buildThermalPdfOptions(page)
+          : {
+              format: 'A4' as const,
+              printBackground: true,
+              margin: {
+                top: '18mm',
+                right: '16mm',
+                bottom: '18mm',
+                left: '16mm',
+              },
+            };
+
+      return Buffer.from(await page.pdf(pdfOptions));
     } finally {
       await browser.close();
     }
+  }
+
+  private async buildThermalPdfOptions(page: import('puppeteer-core').Page) {
+    const contentHeightPx = await page.evaluate(() =>
+      Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+      ),
+    );
+    const contentHeightMm = Math.max(40, (contentHeightPx * 25.4) / 96 + 4);
+
+    return {
+      width: '80mm',
+      height: `${contentHeightMm}mm`,
+      printBackground: true,
+      margin: { top: '0mm', right: '0mm', bottom: '0mm', left: '0mm' },
+    } as const;
   }
 
   createSimplePdf(lines: string[]) {

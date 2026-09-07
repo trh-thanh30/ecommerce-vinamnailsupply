@@ -43,7 +43,7 @@ interface OrderDetailActionsMenuProps {
   isSendingInvoiceEmail: boolean;
   isUpdatingStatus: boolean;
   isDeletingOrder: boolean;
-  onPrintInvoice: () => Promise<void>;
+  onPrintInvoice: (format?: 'A4' | 'THERMAL_80') => Promise<void>;
   onSendConfirmationEmail: () => Promise<void>;
   onSendInvoiceEmail: () => Promise<void>;
   onCancelOrder: () => Promise<void> | void;
@@ -92,8 +92,8 @@ export function OrderDetailActionsMenu({
     isDeletingOrder;
   const showPermanentDelete = user?.role === 'ADMIN' && canDeletePermanently;
 
-  const handlePrintInvoice = async () => {
-    await onPrintInvoice();
+  const handlePrintInvoice = async (format: 'A4' | 'THERMAL_80' = 'A4') => {
+    await onPrintInvoice(format);
     close();
   };
 
@@ -164,7 +164,7 @@ export function OrderDetailActionsMenu({
             disabled={!invoiceIssued || isBusy}
             aria-busy={isPrintingInvoice}
             title={invoiceIssued ? 'Print invoice' : 'Invoice has not been issued'}
-            onClick={handlePrintInvoice}
+            onClick={() => handlePrintInvoice()}
           >
             {isPrintingInvoice ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -172,6 +172,17 @@ export function OrderDetailActionsMenu({
               <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
             )}
             {isPrintingInvoice ? 'Preparing invoice...' : 'Print invoice'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-10 w-full justify-start px-3 text-sm"
+            disabled={!invoiceIssued || isBusy}
+            onClick={() => handlePrintInvoice('THERMAL_80')}
+          >
+            <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
+            Print thermal 80mm
           </Button>
 
           <Button
