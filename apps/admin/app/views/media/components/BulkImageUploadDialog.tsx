@@ -16,7 +16,7 @@ import { format } from 'date-fns';
 import { ArrowLeft, Copy, Download, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 type UploadedMediaRow = {
   id: string;
@@ -110,11 +110,18 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
     copyText(uploadedUrls.join('\n'), 'Copied all image links.');
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!uploadedRows.length) return;
 
     const exportedAt = format(new Date(), 'yyyy-MM-dd HH:mm');
-    const worksheet = XLSX.utils.aoa_to_sheet([
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Ecommerce Admin';
+    workbook.created = new Date();
+    workbook.title = 'Uploaded Product Image Links';
+    workbook.subject = 'Product image asset URLs';
+
+    const worksheet = workbook.addWorksheet('Image Links');
+    worksheet.addRows([
       ['Uploaded Product Image Links'],
       [`Exported at: ${exportedAt}`],
       [`Total images: ${uploadedRows.length}`],
@@ -127,30 +134,37 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
         row.url,
       ]),
     ]);
-    worksheet['!cols'] = [{ wch: 8 }, { wch: 42 }, { wch: 12 }, { wch: 120 }];
-    worksheet['!rows'] = [{ hpt: 24 }, { hpt: 18 }, { hpt: 18 }, { hpt: 8 }, { hpt: 22 }];
-    worksheet['!freeze'] = { xSplit: 0, ySplit: 5 };
-    worksheet['!autofilter'] = {
-      ref: `A5:D${uploadedRows.length + 5}`,
-    };
-    worksheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
+
+    worksheet.columns = [
+      { key: 'number', width: 8 },
+      { key: 'fileName', width: 42 },
+      { key: 'size', width: 12 },
+      { key: 'url', width: 120 },
+    ];
+    worksheet.getRow(1).height = 24;
+    worksheet.getRow(2).height = 18;
+    worksheet.getRow(3).height = 18;
+    worksheet.getRow(4).height = 8;
+    worksheet.getRow(5).height = 22;
+    worksheet.views = [{ state: 'frozen', ySplit: 5 }];
+    worksheet.autoFilter = `A5:D${uploadedRows.length + 5}`;
+    worksheet.mergeCells('A1:D1');
 
     uploadedRows.forEach((row, index) => {
-      const cellAddress = XLSX.utils.encode_cell({ r: index + 5, c: 3 });
-      const cell = worksheet[cellAddress];
-      if (cell) {
-        cell.l = { Target: row.url, Tooltip: `Open ${row.fileName}` };
-      }
+      const cell = worksheet.getCell(index + 6, 4);
+      cell.value = { text: row.url, hyperlink: row.url, tooltip: `Open ${row.fileName}` };
     });
 
-    const workbook = XLSX.utils.book_new();
-    workbook.Props = {
-      Title: 'Uploaded Product Image Links',
-      Subject: 'Product image asset URLs',
-      CreatedDate: new Date(),
-    };
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Image Links');
-    XLSX.writeFile(workbook, `uploaded-product-images-${format(new Date(), 'yyyyMMdd-HHmm')}.xlsx`);
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `uploaded-product-images-${format(new Date(), 'yyyyMMdd-HHmm')}.xlsx`;
+    link.click();
+    URL.revokeObjectURL(downloadUrl);
     toast.success('Exported Excel file.');
   };
 
