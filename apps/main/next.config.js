@@ -42,6 +42,8 @@ const developmentImagePatterns =
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Allow testing the dev server from a phone over the local network.
+  allowedDevOrigins: ['192.168.1.14'],
   turbopack: {
     resolveAlias: {
       '@repo/shared': sharedSourceRelative,
