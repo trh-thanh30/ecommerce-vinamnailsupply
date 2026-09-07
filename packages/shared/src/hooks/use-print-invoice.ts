@@ -3,6 +3,9 @@ import { useCallback, useState } from 'react';
 import { http } from '../lib/http';
 import { sanitizeInvoiceFilenameSegment } from '../utils/invoice';
 import { useToast } from './use-toast';
+import { isMobileDevice } from './invoice-platform';
+
+export { isIosDevice, isMobileDevice } from './invoice-platform';
 
 type InvoiceScope = 'admin' | 'customer';
 
@@ -42,6 +45,7 @@ export function usePrintInvoice() {
       if (!input.orderCode) return;
 
       setIsPrintingInvoice(true);
+      const mobilePrintWindow = isMobileDevice() ? window.open('about:blank', '_blank') : null;
 
       try {
         const { data } = await http.get<Blob>(buildInvoiceEndpoint(input), {
@@ -52,6 +56,18 @@ export function usePrintInvoice() {
           type: 'application/pdf',
         });
         const pdfUrl = URL.createObjectURL(pdfFile);
+
+        if (isMobileDevice()) {
+          if (mobilePrintWindow) {
+            mobilePrintWindow.location.href = pdfUrl;
+          } else {
+            window.location.href = pdfUrl;
+          }
+
+          window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+          return;
+        }
+
         const frame = document.createElement('iframe');
 
         frame.style.position = 'fixed';
@@ -78,6 +94,7 @@ export function usePrintInvoice() {
 
         document.body.appendChild(frame);
       } catch {
+        mobilePrintWindow?.close();
         toastError('Failed to print invoice');
       } finally {
         setIsPrintingInvoice(false);
