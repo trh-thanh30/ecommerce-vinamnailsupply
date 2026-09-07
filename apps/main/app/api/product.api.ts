@@ -3,6 +3,8 @@ import {
   type ApiResponse,
   type PaginatedProductsResponse,
   type Product,
+  type ProductFeedQueryParams,
+  type ProductFeedResponse,
   type ProductQueryParams,
 } from '@repo/shared';
 
@@ -12,6 +14,13 @@ export const productApi = {
    */
   getProducts: async (params?: ProductQueryParams) => {
     const response = await http.get<PaginatedProductsResponse>('/products', {
+      params,
+    });
+    return response.data;
+  },
+
+  getProductFeed: async (params?: ProductFeedQueryParams) => {
+    const response = await http.get<ProductFeedResponse>('/products/feed', {
       params,
     });
     return response.data;

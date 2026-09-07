@@ -27,3 +27,16 @@ export interface PaginatedResponse<T, TMeta = ResponseMetadata> {
   pagination: PaginationInfo;
   meta?: TMeta;
 }
+
+export interface CursorPaginationInfo {
+  limit: number;
+  total: number;
+  nextCursor: string | null;
+  hasNextPage: boolean;
+}
+
+export interface CursorPaginatedResponse<T, TMeta = ResponseMetadata> {
+  data: T[];
+  pagination: CursorPaginationInfo;
+  meta?: TMeta;
+}

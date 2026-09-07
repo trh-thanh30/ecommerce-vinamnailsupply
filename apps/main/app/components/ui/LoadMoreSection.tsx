@@ -7,6 +7,7 @@ type LoadMoreSectionProps = {
   total: number;
   itemLabel: string;
   isLoading?: boolean;
+  idleLabel?: string;
   onClick: () => void;
 };
 
@@ -15,6 +16,7 @@ export default function LoadMoreSection({
   total,
   itemLabel,
   isLoading = false,
+  idleLabel = 'Load More',
   onClick,
 }: LoadMoreSectionProps) {
   return (
@@ -35,7 +37,7 @@ export default function LoadMoreSection({
           </>
         ) : (
           <>
-            <span>Load More</span>
+            <span>{idleLabel}</span>
             <div className="w-1.5 h-1.5 rounded-full bg-primary-400 group-hover:bg-white transition-colors" />
           </>
         )}

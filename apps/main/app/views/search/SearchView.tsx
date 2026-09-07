@@ -7,27 +7,32 @@ import SearchBar from '@/app/components/products/SearchBar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import LoadMoreSection from '@/app/components/ui/LoadMoreSection';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
-import { cn, getGridClasses } from '@/lib/utils';
-import { Search } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
-
 import { useBrands } from '@/app/hooks/useBrand';
 import { useCategories } from '@/app/hooks/useCategory';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
-import { useProducts } from '@/app/hooks/useProduct';
+import { isInvalidProductFeedCursorError, useInfiniteProducts } from '@/app/hooks/useProduct';
+import {
+  useProductFeedHydration,
+  useProductFeedRestoration,
+} from '@/app/hooks/useProductFeedSession';
 import { formatCompactCount } from '@/app/utils/format-count';
 import { EMPTY_ADVANCED_FILTERS, hasAdvancedFilters } from '@/lib/constants/filters';
 import { normalizeSearchQuery } from '@/lib/constants/search';
+import { cn, getGridClasses } from '@/lib/utils';
+import type { ProductFeedSessionV1 } from '@/lib/product-feed-session';
+import { useQueryClient } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boolean }) {
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const query = normalizeSearchQuery(searchParams.get('q') || '');
   const initialSort = searchParams.get('sort') || 'menu_order';
+  const storageKey = `product-feed:v1:search:${encodeURIComponent(query)}`;
 
-  const [visibleCount, setVisibleCount] = useState(15);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
     minPrice: null,
@@ -37,21 +42,34 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
     brandId: null,
     categoryId: null,
   });
-
   const [itemsPerPage, setItemsPerPage] = useState(15);
-  const [gridCols, setGridCols] = useState(5); // Default to 5 columns on desktop
+  const [gridCols, setGridCols] = useState(5);
   const [sortValue, setSortValue] = useState(initialSort);
+  const restoredSessionRef = useRef(false);
+
+  const restoreSession = useCallback((session: ProductFeedSessionV1) => {
+    restoredSessionRef.current = true;
+    setAdvancedFilters(session.filters);
+    setSelectedBrand(session.selectedBrand);
+    setSortValue(session.sortValue);
+    setItemsPerPage(session.itemsPerPage);
+  }, []);
+
+  const { isHydrated, restoreTarget } = useProductFeedHydration({
+    storageKey,
+    onRestore: restoreSession,
+  });
 
   const { data: brandsData } = useBrands({ limit: 100 });
-  const brandOptions = brandsData?.data.map((b) => ({ label: b.name, value: b.id })) || [];
+  const brandOptions =
+    brandsData?.data.map((brand) => ({ label: brand.name, value: brand.id })) ?? [];
 
   const { data: categoriesData } = useCategories({ limit: 100 });
-  const categoryOptions = categoriesData?.data.map((c) => ({ label: c.name, value: c.id })) || [];
+  const categoryOptions =
+    categoriesData?.data.map((category) => ({ label: category.name, value: category.id })) ?? [];
 
-  // Mapping sortValue to ProductQueryParams
   let sortBy: string | undefined;
   let sortDir: 'asc' | 'desc' | undefined;
-
   if (sortValue === 'price') {
     sortBy = 'base_price';
     sortDir = 'asc';
@@ -66,66 +84,89 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
     sortDir = 'desc';
   }
 
-  // Reset visibleCount when query or itemsPerPage changes
-  useEffect(() => {
-    setVisibleCount(itemsPerPage);
-  }, [query, itemsPerPage]);
+  const feedParams = useMemo(
+    () => ({
+      limit: itemsPerPage,
+      q: query,
+      brand_id: selectedBrand || advancedFilters.brandId || undefined,
+      category_id: advancedFilters.categoryId || undefined,
+      is_featured: advancedFilters.isFeatured || undefined,
+      in_stock_only: advancedFilters.inStockOnly || undefined,
+      sort_by: sortBy,
+      sort: sortDir,
+      min_base_price: advancedFilters.minPrice ?? undefined,
+      max_base_price: advancedFilters.maxPrice ?? undefined,
+    }),
+    [advancedFilters, itemsPerPage, query, selectedBrand, sortBy, sortDir],
+  );
 
-  useEffect(() => {
-    setSortValue(initialSort);
-  }, [initialSort]);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (window.innerWidth < 768) {
-        setGridCols(2);
-        setItemsPerPage(10);
-      } else if (window.innerWidth < 1024) {
-        setGridCols(3);
-      }
-    }
-  }, []);
-
-  // Logic to fetch products from API based on query
   const {
     data: productsData,
     isLoading,
     isFetching,
     isError: isProductsError,
     error: productsError,
-  } = useProducts({
-    limit: visibleCount,
-    q: query,
-    brand_id: selectedBrand || advancedFilters.brandId || undefined,
-    category_id: advancedFilters.categoryId || undefined,
-    is_featured: advancedFilters.isFeatured || undefined,
-    in_stock_only: advancedFilters.inStockOnly || undefined,
-    sort_by: sortBy,
-    sort: sortDir,
-    min_base_price: advancedFilters.minPrice ?? undefined,
-    max_base_price: advancedFilters.maxPrice ?? undefined,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteProducts(feedParams, { enabled: isHydrated });
+
+  const products = productsData?.pages.flatMap((page) => page.data) ?? [];
+  const firstPage = productsData?.pages[0];
+  const totalItems = firstPage?.pagination.total ?? 0;
+  const totalItemsLabel = formatCompactCount(totalItems);
+  const priceRange = firstPage?.meta?.priceRange;
+  const isInitialLoading = !isHydrated || isLoading;
+
+  const feedState = useMemo(
+    () => ({ filters: advancedFilters, selectedBrand, sortValue, itemsPerPage }),
+    [advancedFilters, itemsPerPage, selectedBrand, sortValue],
+  );
+
+  const { recordLoadedPageCount, resetFeedSession, isRestoringFeed } = useProductFeedRestoration({
+    storageKey,
+    state: feedState,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    loadedPageCount: productsData?.pages.length ?? 0,
+    renderedItemCount: products.length,
+    restoreTarget,
+    enabled: isHydrated,
   });
 
-  const filteredProducts = productsData?.data || [];
-  const totalItems = productsData?.pagination.total || 0;
-  const totalItemsLabel = formatCompactCount(totalItems);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.innerWidth < 768) {
+      setGridCols(2);
+      if (!restoredSessionRef.current) setItemsPerPage(10);
+    } else if (window.innerWidth < 1024) {
+      setGridCols(3);
+    }
+  }, []);
 
-  const currentProducts = filteredProducts;
+  useEffect(() => {
+    if (!isFetchNextPageError || !isInvalidProductFeedCursorError(productsError)) return;
 
-  const hasMore = visibleCount < totalItems;
-  const hasSelectedFilters = Boolean(selectedBrand) || hasAdvancedFilters(advancedFilters);
+    resetFeedSession();
+    void queryClient.resetQueries({
+      queryKey: ['products', 'feed', feedParams],
+      exact: true,
+    });
+  }, [feedParams, isFetchNextPageError, productsError, queryClient, resetFeedSession]);
 
-  const handleLoadMore = () => {
-    setVisibleCount((prev) => prev + itemsPerPage);
-  };
+  const handleLoadMore = useCallback(async () => {
+    const result = await fetchNextPage();
+    if (!result.isError && result.data) {
+      recordLoadedPageCount(result.data.pages.length);
+    }
+  }, [fetchNextPage, recordLoadedPageCount]);
 
   const handleFilterStateChange = useCallback((filters: AdvancedFilters) => {
     setAdvancedFilters(filters);
   }, []);
-
-  const resetVisibleCount = useCallback(() => {
-    setVisibleCount(itemsPerPage);
-  }, [itemsPerPage]);
 
   const closeMoreFilters = useCallback(() => {
     setIsMoreFiltersOpen(false);
@@ -136,14 +177,40 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
     isError: isProductsError,
     error: productsError,
     onApply: handleFilterStateChange,
-    onBeforeApply: resetVisibleCount,
+    onBeforeApply: resetFeedSession,
     onSuccess: closeMoreFilters,
   });
 
+  const handleItemsPerPageChange = useCallback(
+    (value: number) => {
+      resetFeedSession();
+      setItemsPerPage(value);
+    },
+    [resetFeedSession],
+  );
+
+  const handleSortChange = useCallback(
+    (value: string) => {
+      resetFeedSession();
+      setSortValue(value);
+    },
+    [resetFeedSession],
+  );
+
+  const handleBrandChange = useCallback(
+    (value: string | null) => {
+      resetFeedSession();
+      setSelectedBrand(value);
+    },
+    [resetFeedSession],
+  );
+
   const clearSearchFilters = () => {
-    setSelectedBrand(null);
+    handleBrandChange(null);
     applyFilters(EMPTY_ADVANCED_FILTERS);
   };
+
+  const hasSelectedFilters = Boolean(selectedBrand) || hasAdvancedFilters(advancedFilters);
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
@@ -180,24 +247,23 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
             </p>
           </div>
 
-          {/* Quick Search on Mobile */}
           <div className="md:hidden pb-6">
             <SearchBar className="bg-white shadow-sm ring-1 ring-[#eaddcf]/80" />
           </div>
 
           <ProductToolbar
             currentPage={1}
-            itemsPerPage={currentProducts.length}
+            itemsPerPage={products.length || itemsPerPage}
             totalItems={totalItems}
-            setItemsPerPage={setItemsPerPage}
+            setItemsPerPage={handleItemsPerPageChange}
             gridCols={gridCols}
             setGridCols={setGridCols}
             sortValue={sortValue}
-            onSortSelect={setSortValue}
+            onSortSelect={handleSortChange}
             brandOptions={brandOptions}
             categoryOptions={categoryOptions}
             selectedBrand={selectedBrand}
-            setSelectedBrand={setSelectedBrand}
+            setSelectedBrand={handleBrandChange}
             advancedFilters={advancedFilters}
             setAdvancedFilters={applyFilters}
             onOpenAdvancedFilters={() => setIsMoreFiltersOpen(true)}
@@ -210,30 +276,26 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
             onApply={applyFilters}
             brandOptions={brandOptions}
             categoryOptions={categoryOptions}
-            priceRange={productsData?.meta?.priceRange}
+            priceRange={priceRange}
             isLoading={isApplyingFilters}
             closeOnApply={false}
             applyOnClear
           />
 
-          {filteredProducts.length > 0 ? (
+          {products.length > 0 && !isRestoringFeed ? (
             <div className={cn('w-full', getGridClasses(gridCols))}>
-              {isLoading ? (
-                <div className="col-span-full">
-                  <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
-                </div>
-              ) : (
-                currentProducts.map((product) => (
-                  <ProductCardItem
-                    key={product.id}
-                    product={product}
-                    variant={gridCols === 1 ? 'list' : 'default'}
-                    className={gridCols === 1 ? 'max-w-full' : 'w-full'}
-                  />
-                ))
-              )}
+              {products.map((product) => (
+                <ProductCardItem
+                  key={product.id}
+                  product={product}
+                  variant={gridCols === 1 ? 'list' : 'default'}
+                  className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+                />
+              ))}
             </div>
-          ) : !isLoading ? (
+          ) : isInitialLoading || isRestoringFeed ? (
+            <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
+          ) : (
             <EmptyState
               title="No results found"
               description={
@@ -270,14 +332,15 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
                     },
               }}
             />
-          ) : null}
+          )}
 
-          {filteredProducts.length > 0 && hasMore && (
+          {products.length > 0 && !isRestoringFeed && hasNextPage && (
             <LoadMoreSection
-              showing={currentProducts.length}
+              showing={products.length}
               total={totalItems}
               itemLabel="products"
-              isLoading={isLoading}
+              isLoading={isFetchingNextPage}
+              idleLabel={isFetchNextPageError ? 'Retry' : 'Load More'}
               onClick={handleLoadMore}
             />
           )}

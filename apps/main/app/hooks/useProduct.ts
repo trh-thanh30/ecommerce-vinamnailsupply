@@ -1,6 +1,18 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { productApi } from '../api/product.api';
-import type { Product, ProductQueryParams } from '@repo/shared';
+import type { Product, ProductFeedQueryParams, ProductQueryParams } from '@repo/shared';
+
+export const isInvalidProductFeedCursorError = (error: unknown) => {
+  if (!error || typeof error !== 'object') return false;
+
+  const response = (
+    error as {
+      response?: { status?: number; data?: unknown };
+    }
+  ).response;
+
+  return response?.status === 422 && JSON.stringify(response.data ?? '').includes('Invalid cursor');
+};
 
 /**
  * Hook to fetch a list of products
@@ -12,6 +24,21 @@ export const useProducts = (params?: ProductQueryParams, options?: { enabled?: b
     queryFn: () => productApi.getProducts(params),
     staleTime: 2 * 60 * 1000,
     placeholderData: (previousData) => previousData,
+    ...options,
+  });
+};
+
+export const useInfiniteProducts = (
+  params: Omit<ProductFeedQueryParams, 'cursor'>,
+  options?: { enabled?: boolean },
+) => {
+  return useInfiniteQuery({
+    queryKey: ['products', 'feed', params],
+    queryFn: ({ pageParam }) => productApi.getProductFeed({ ...params, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination.hasNextPage ? (lastPage.pagination.nextCursor ?? undefined) : undefined,
+    retry: (failureCount, error) => !isInvalidProductFeedCursorError(error) && failureCount < 3,
     ...options,
   });
 };

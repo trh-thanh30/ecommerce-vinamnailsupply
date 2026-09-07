@@ -249,25 +249,57 @@ export class ProductRepository {
     where: Prisma.ProductWhereInput;
     skip: number;
     take: number;
-    orderBy: Prisma.ProductOrderByWithRelationInput;
+    orderBy:
+      | Prisma.ProductOrderByWithRelationInput
+      | Prisma.ProductOrderByWithRelationInput[];
   }) {
     const { where, skip, take, orderBy } = params;
     return Promise.all([
-      this.prisma.product.findMany({
-        where,
+      this.findListProducts({ where, take, skip, orderBy }),
+      this.prisma.product.count({ where }),
+    ]);
+  }
+
+  listFeed(params: {
+    where: Prisma.ProductWhereInput;
+    continuation?: Prisma.ProductWhereInput;
+    take: number;
+    orderBy: Prisma.ProductOrderByWithRelationInput[];
+  }) {
+    const { where, continuation, take, orderBy } = params;
+    const pageWhere: Prisma.ProductWhereInput = continuation
+      ? { AND: [where, continuation] }
+      : where;
+
+    return Promise.all([
+      this.findListProducts({
+        where: pageWhere,
         take,
-        skip,
+        skip: 0,
         orderBy,
-        include: {
-          category: { select: { name: true, slug: true } },
-          tax_category: true,
-          brand: { select: { name: true, slug: true, logo_url: true } },
-          tags: { select: { name: true } },
-          variants: { where: { is_deleted: false } },
-        },
       }),
       this.prisma.product.count({ where }),
     ]);
+  }
+
+  private findListProducts(params: {
+    where: Prisma.ProductWhereInput;
+    skip: number;
+    take: number;
+    orderBy:
+      | Prisma.ProductOrderByWithRelationInput
+      | Prisma.ProductOrderByWithRelationInput[];
+  }) {
+    return this.prisma.product.findMany({
+      ...params,
+      include: {
+        category: { select: { name: true, slug: true } },
+        tax_category: true,
+        brand: { select: { name: true, slug: true, logo_url: true } },
+        tags: { select: { name: true } },
+        variants: { where: { is_deleted: false } },
+      },
+    });
   }
 
   aggregatePriceRange(where: Prisma.ProductWhereInput) {
