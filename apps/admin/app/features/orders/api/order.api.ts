@@ -234,9 +234,13 @@ export const orderApi = {
     return data.data;
   },
 
-  previewAdminProForma: async (payload: CreateAdminOrderPayload): Promise<Blob> => {
+  previewAdminProForma: async (
+    payload: CreateAdminOrderPayload,
+    format: 'A4' | 'THERMAL_80' = 'A4',
+  ): Promise<Blob> => {
     const { data } = await http.post<Blob>('/order/admin/pro-forma.pdf', payload, {
       responseType: 'blob',
+      params: format === 'A4' ? undefined : { format },
     });
 
     return data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' });
