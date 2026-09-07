@@ -293,7 +293,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           format: table
-          exit-code: ${{ vars.TRIVY_ENFORCE_VULNERABILITIES == 'true' && '1' || '0' }}
+          exit-code: '1'
           skip-setup-trivy: true
 
       - name: Block high and critical secrets and misconfigurations
@@ -312,16 +312,9 @@ jobs:
 
       - name: Record Trivy enforcement mode
         if: always()
-        env:
-          ENFORCE_VULNERABILITIES: ${{ vars.TRIVY_ENFORCE_VULNERABILITIES }}
         run: |
-          if [[ "$ENFORCE_VULNERABILITIES" == "true" ]]; then
-            echo "Fixable HIGH/CRITICAL dependency vulnerabilities are blocking." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Fixable HIGH/CRITICAL dependency vulnerabilities are report-only during baseline remediation." >> "$GITHUB_STEP_SUMMARY"
-            echo "Set repository variable TRIVY_ENFORCE_VULNERABILITIES=true after the baseline is clean." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          echo "HIGH/CRITICAL secrets and misconfigurations always block CI." >> "$GITHUB_STEP_SUMMARY"
+          echo "Fixable HIGH/CRITICAL dependency vulnerabilities block CI." >> "$GITHUB_STEP_SUMMARY"
+          echo "HIGH/CRITICAL secrets and misconfigurations also block CI." >> "$GITHUB_STEP_SUMMARY"
 
   continuous_delivery:
     name: Production Deployment

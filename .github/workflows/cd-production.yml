@@ -250,22 +250,68 @@ jobs:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
 
+  prepare_runtime_scan_matrix:
+    name: Prepare Runtime Image Scan Matrix
+    needs: detect_changes
+    if: |
+      needs.detect_changes.outputs.should_deploy == 'true' &&
+      (needs.detect_changes.outputs.api == 'true' ||
+      needs.detect_changes.outputs.main == 'true' ||
+      needs.detect_changes.outputs.admin == 'true')
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Build scan matrix
+        id: matrix
+        env:
+          DEPLOY_SHA: ${{ needs.detect_changes.outputs.deploy_sha }}
+          API_CHANGED: ${{ needs.detect_changes.outputs.api }}
+          MAIN_CHANGED: ${{ needs.detect_changes.outputs.main }}
+          ADMIN_CHANGED: ${{ needs.detect_changes.outputs.admin }}
+        shell: bash
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const deploySha = process.env.DEPLOY_SHA;
+          const include = [];
+
+          const addImage = (name, repository) => {
+            include.push({ name, image: `${repository}:sha-${deploySha}` });
+          };
+
+          if (process.env.API_CHANGED === 'true') {
+            addImage('api', process.env.API_IMAGE);
+            addImage('api-migrator', process.env.API_MIGRATION_IMAGE);
+            addImage('api-worker', process.env.API_WORKER_IMAGE);
+            addImage('api-pdf', process.env.API_PDF_IMAGE);
+          }
+          if (process.env.MAIN_CHANGED === 'true') {
+            addImage('storefront', process.env.MAIN_IMAGE);
+          }
+          if (process.env.ADMIN_CHANGED === 'true') {
+            addImage('admin', process.env.ADMIN_IMAGE);
+          }
+
+          console.log(`matrix=${JSON.stringify({ include })}`);
+          NODE
+
   scan_runtime_images:
-    name: Scan Runtime Images
+    name: Scan Runtime Image - ${{ matrix.name }}
     needs:
       - detect_changes
       - build_api_images
       - build_main
       - build_admin
+      - prepare_runtime_scan_matrix
     if: |
       always() &&
-      needs.detect_changes.outputs.should_deploy == 'true' &&
-      (needs.detect_changes.outputs.api == 'true' ||
-      needs.detect_changes.outputs.main == 'true' ||
-      needs.detect_changes.outputs.admin == 'true') &&
+      needs.prepare_runtime_scan_matrix.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare_runtime_scan_matrix.outputs.matrix) }}
     steps:
       - name: Checkout security policy
         uses: actions/checkout@v5
@@ -284,104 +330,79 @@ jobs:
           version: v0.72.0
           cache: true
 
-      - name: Scan changed runtime images
-        id: scan
+      - name: Scan fixable high and critical vulnerabilities
+        id: vulnerability_scan
+        continue-on-error: true
         shell: bash
-        env:
-          DEPLOY_SHA: ${{ needs.detect_changes.outputs.deploy_sha }}
-          API_CHANGED: ${{ needs.detect_changes.outputs.api }}
-          MAIN_CHANGED: ${{ needs.detect_changes.outputs.main }}
-          ADMIN_CHANGED: ${{ needs.detect_changes.outputs.admin }}
-          ENFORCE_VULNERABILITIES: ${{ vars.TRIVY_ENFORCE_VULNERABILITIES }}
+        run: |
+          trivy image \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --ignorefile .trivyignore.yaml \
+            --exit-code 1 \
+            --format table \
+            "${{ matrix.image }}"
+
+      - name: Scan high and critical secrets
+        id: secret_scan
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          trivy image \
+            --scanners secret \
+            --severity HIGH,CRITICAL \
+            --ignorefile .trivyignore.yaml \
+            --exit-code 1 \
+            --format table \
+            "${{ matrix.image }}"
+
+      - name: Generate runtime image scan report
+        id: sarif_report
+        if: always()
+        continue-on-error: true
+        shell: bash
         run: |
           mkdir -p runtime-image-scan
-          names=()
-          images=()
-
-          if [[ "$API_CHANGED" == "true" ]]; then
-            names+=(api api-migrator api-worker api-pdf)
-            images+=(
-              "${API_IMAGE}:sha-${DEPLOY_SHA}"
-              "${API_MIGRATION_IMAGE}:sha-${DEPLOY_SHA}"
-              "${API_WORKER_IMAGE}:sha-${DEPLOY_SHA}"
-              "${API_PDF_IMAGE}:sha-${DEPLOY_SHA}"
-            )
-          fi
-          if [[ "$MAIN_CHANGED" == "true" ]]; then
-            names+=(storefront)
-            images+=("${MAIN_IMAGE}:sha-${DEPLOY_SHA}")
-          fi
-          if [[ "$ADMIN_CHANGED" == "true" ]]; then
-            names+=(admin)
-            images+=("${ADMIN_IMAGE}:sha-${DEPLOY_SHA}")
-          fi
-
-          vulnerability_exit_code=0
-          if [[ "$ENFORCE_VULNERABILITIES" == "true" ]]; then
-            vulnerability_exit_code=1
-          fi
-
-          failed=false
-          for index in "${!images[@]}"; do
-            name="${names[$index]}"
-            image="${images[$index]}"
-            echo "Scanning runtime image: $image"
-
-            if ! trivy image \
-              --scanners vuln \
-              --severity HIGH,CRITICAL \
-              --ignore-unfixed \
-              --ignorefile .trivyignore.yaml \
-              --exit-code "$vulnerability_exit_code" \
-              --format table \
-              "$image"; then
-              failed=true
-            fi
-
-            if ! trivy image \
-              --scanners secret \
-              --severity HIGH,CRITICAL \
-              --ignorefile .trivyignore.yaml \
-              --exit-code 1 \
-              --format table \
-              "$image"; then
-              failed=true
-            fi
-
-            trivy image \
-              --scanners vuln,secret \
-              --severity HIGH,CRITICAL \
-              --ignore-unfixed \
-              --ignorefile .trivyignore.yaml \
-              --exit-code 0 \
-              --format sarif \
-              --output "runtime-image-scan/${name}.sarif" \
-              "$image"
-          done
-
-          echo "failed=$failed" >> "$GITHUB_OUTPUT"
-
-          if [[ "$ENFORCE_VULNERABILITIES" == "true" ]]; then
-            echo "Runtime image HIGH/CRITICAL vulnerabilities are blocking." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Runtime image HIGH/CRITICAL vulnerabilities are report-only." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          echo "Runtime image HIGH/CRITICAL secrets always block deployment." >> "$GITHUB_STEP_SUMMARY"
+          trivy image \
+            --scanners vuln,secret \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --ignorefile .trivyignore.yaml \
+            --exit-code 0 \
+            --format sarif \
+            --output "runtime-image-scan/${{ matrix.name }}.sarif" \
+            "${{ matrix.image }}"
 
       - name: Upload runtime image scan reports
         if: always() && hashFiles('runtime-image-scan/*.sarif') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: trivy-runtime-images-${{ github.run_id }}-${{ github.run_attempt }}
-          path: runtime-image-scan/*.sarif
+          name: trivy-runtime-image-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: runtime-image-scan/${{ matrix.name }}.sarif
           if-no-files-found: error
           retention-days: 30
 
       - name: Enforce runtime image security gate
-        if: steps.scan.outputs.failed == 'true'
+        if: always()
+        env:
+          VULNERABILITY_SCAN_OUTCOME: ${{ steps.vulnerability_scan.outcome }}
+          SECRET_SCAN_OUTCOME: ${{ steps.secret_scan.outcome }}
+          SARIF_REPORT_OUTCOME: ${{ steps.sarif_report.outcome }}
         run: |
-          echo "At least one runtime image violates the active Trivy security policy."
-          exit 1
+          {
+            echo "Runtime image: ${{ matrix.image }}"
+            echo "Fixable HIGH/CRITICAL vulnerabilities block deployment."
+            echo "HIGH/CRITICAL secrets block deployment."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$VULNERABILITY_SCAN_OUTCOME" != "success" ||
+                "$SECRET_SCAN_OUTCOME" != "success" ||
+                "$SARIF_REPORT_OUTCOME" != "success" ]]; then
+            echo "Runtime image ${{ matrix.name }} violates the Trivy security policy or could not be scanned."
+            exit 1
+          fi
 
   promote_runtime_images:
     name: Promote Deployed Images to Latest
@@ -440,6 +461,11 @@ jobs:
       (needs.detect_changes.outputs.deploy_branch == 'main' ||
       needs.detect_changes.outputs.deploy_branch == 'develop') &&
       needs.detect_changes.outputs.should_deploy == 'true' &&
+      (needs.scan_runtime_images.result == 'success' ||
+      (needs.detect_changes.outputs.api != 'true' &&
+      needs.detect_changes.outputs.main != 'true' &&
+      needs.detect_changes.outputs.admin != 'true' &&
+      needs.scan_runtime_images.result == 'skipped')) &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
@@ -703,6 +729,7 @@ jobs:
       - build_api_images
       - build_main
       - build_admin
+      - prepare_runtime_scan_matrix
       - scan_runtime_images
       - promote_runtime_images
       - deploy
