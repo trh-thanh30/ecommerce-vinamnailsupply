@@ -1,5 +1,5 @@
-import { buildSeoMetadata } from '@/app/seo';
 import { getStorefrontSettingServer } from '@/app/lib/storefront-setting.server';
+import { buildSeoMetadata } from '@/app/seo';
 import HomePage from '@/app/views/home/HomePage';
 import type { StorefrontSetting } from '@repo/shared';
 import { Metadata } from 'next';
@@ -12,7 +12,6 @@ export const metadata: Metadata = buildSeoMetadata({
     canonical: '/',
   },
 });
-
 export default async function Page() {
   let initialStorefrontSetting: StorefrontSetting | undefined;
 

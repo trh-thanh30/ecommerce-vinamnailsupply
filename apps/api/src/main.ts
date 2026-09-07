@@ -56,6 +56,7 @@ async function bootstrap() {
         { path: 'health/*path', method: RequestMethod.ALL },
       ],
     });
+
     // Enable CORS
     const origins =
       process.env.CORS_ORIGINS?.split(',').map((o) =>
