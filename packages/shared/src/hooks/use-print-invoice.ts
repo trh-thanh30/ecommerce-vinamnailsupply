@@ -3,9 +3,9 @@ import { useCallback, useState } from 'react';
 import { http } from '../lib/http';
 import { sanitizeInvoiceFilenameSegment } from '../utils/invoice';
 import { useToast } from './use-toast';
-import { isIosDevice } from './invoice-platform';
+import { isMobileDevice } from './invoice-platform';
 
-export { isIosDevice } from './invoice-platform';
+export { isIosDevice, isMobileDevice } from './invoice-platform';
 
 type InvoiceScope = 'admin' | 'customer';
 
@@ -45,7 +45,7 @@ export function usePrintInvoice() {
       if (!input.orderCode) return;
 
       setIsPrintingInvoice(true);
-      const iosPrintWindow = isIosDevice() ? window.open('about:blank', '_blank') : null;
+      const mobilePrintWindow = isMobileDevice() ? window.open('about:blank', '_blank') : null;
 
       try {
         const { data } = await http.get<Blob>(buildInvoiceEndpoint(input), {
@@ -57,9 +57,9 @@ export function usePrintInvoice() {
         });
         const pdfUrl = URL.createObjectURL(pdfFile);
 
-        if (isIosDevice()) {
-          if (iosPrintWindow) {
-            iosPrintWindow.location.href = pdfUrl;
+        if (isMobileDevice()) {
+          if (mobilePrintWindow) {
+            mobilePrintWindow.location.href = pdfUrl;
           } else {
             window.location.href = pdfUrl;
           }
@@ -94,7 +94,7 @@ export function usePrintInvoice() {
 
         document.body.appendChild(frame);
       } catch {
-        iosPrintWindow?.close();
+        mobilePrintWindow?.close();
         toastError('Failed to print invoice');
       } finally {
         setIsPrintingInvoice(false);
