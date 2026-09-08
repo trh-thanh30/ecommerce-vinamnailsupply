@@ -158,7 +158,7 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
             )}
             {isPrintingInvoice && printingFormat === 'THERMAL_80'
               ? 'Preparing thermal invoice...'
-              : 'Print thermal 80mm'}
+              : 'Print thermal invoice'}
           </Button>
 
           <Button
