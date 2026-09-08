@@ -51,6 +51,8 @@ interface OrderDetailActionsMenuProps {
   onDeletePermanently: () => Promise<void>;
 }
 
+type InvoicePrintFormat = 'A4' | 'THERMAL_80';
+
 export function OrderDetailActionsMenu({
   orderCode,
   canEditOrder,
@@ -84,6 +86,7 @@ export function OrderDetailActionsMenu({
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [printingFormat, setPrintingFormat] = useState<InvoicePrintFormat | null>(null);
   const isBusy =
     isPrintingInvoice ||
     isSendingConfirmationEmail ||
@@ -92,9 +95,14 @@ export function OrderDetailActionsMenu({
     isDeletingOrder;
   const showPermanentDelete = user?.role === 'ADMIN' && canDeletePermanently;
 
-  const handlePrintInvoice = async (format: 'A4' | 'THERMAL_80' = 'A4') => {
-    await onPrintInvoice(format);
-    close();
+  const handlePrintInvoice = async (format: InvoicePrintFormat = 'A4') => {
+    setPrintingFormat(format);
+    try {
+      await onPrintInvoice(format);
+      close();
+    } finally {
+      setPrintingFormat(null);
+    }
   };
 
   const handleSendConfirmationEmail = async () => {
@@ -162,16 +170,18 @@ export function OrderDetailActionsMenu({
             size="sm"
             className="h-10 w-full justify-start px-3 text-sm"
             disabled={!invoiceIssued || isBusy}
-            aria-busy={isPrintingInvoice}
+            aria-busy={isPrintingInvoice && printingFormat === 'A4'}
             title={invoiceIssued ? 'Print invoice' : 'Invoice has not been issued'}
             onClick={() => handlePrintInvoice()}
           >
-            {isPrintingInvoice ? (
+            {isPrintingInvoice && printingFormat === 'A4' ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
             )}
-            {isPrintingInvoice ? 'Preparing invoice...' : 'Print invoice'}
+            {isPrintingInvoice && printingFormat === 'A4'
+              ? 'Preparing invoice...'
+              : 'Print invoice'}
           </Button>
           <Button
             type="button"
@@ -179,10 +189,17 @@ export function OrderDetailActionsMenu({
             size="sm"
             className="h-10 w-full justify-start px-3 text-sm"
             disabled={!invoiceIssued || isBusy}
+            aria-busy={isPrintingInvoice && printingFormat === 'THERMAL_80'}
             onClick={() => handlePrintInvoice('THERMAL_80')}
           >
-            <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
-            Print thermal 80mm
+            {isPrintingInvoice && printingFormat === 'THERMAL_80' ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
+            )}
+            {isPrintingInvoice && printingFormat === 'THERMAL_80'
+              ? 'Preparing thermal invoice...'
+              : 'Print thermal 80mm'}
           </Button>
 
           <Button
