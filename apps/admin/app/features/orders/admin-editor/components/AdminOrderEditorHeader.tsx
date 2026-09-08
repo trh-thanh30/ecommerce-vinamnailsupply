@@ -69,7 +69,7 @@ export function AdminOrderEditorHeader({ controller }: { controller: AdminOrderE
               )}
               {controller.isPreviewingProForma && previewFormat === 'THERMAL_80'
                 ? 'Preparing preview…'
-                : 'Preview 80mm'}
+                : 'Preview thermal invoice'}
             </Button>
           </>
         ) : null}
