@@ -209,7 +209,9 @@ export class OrderInvoiceService {
     format: InvoicePdfFormat,
   ) {
     const template = this.invoiceTemplateRegistry.get(
-      setting.template_key || this.invoiceCfg.defaultTemplate,
+      format === 'THERMAL_80'
+        ? 'receipt'
+        : setting.template_key || this.invoiceCfg.defaultTemplate,
     );
     const context = { order, setting };
 
