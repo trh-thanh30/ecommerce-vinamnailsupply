@@ -19,7 +19,6 @@ function readSeedNumber(name: string, fallback: number) {
   if (rawValue === undefined || rawValue === '') {
     return fallback;
   }
-
   const parsedValue = Number(rawValue);
   if (!Number.isInteger(parsedValue) || parsedValue < 0) {
     throw new Error(`${name} must be a non-negative integer.`);

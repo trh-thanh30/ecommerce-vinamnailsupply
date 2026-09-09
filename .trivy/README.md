@@ -1,7 +1,9 @@
 # Trivy repository scanning
 
-The CI repository scan blocks fixable `HIGH` and `CRITICAL` dependency
-vulnerabilities, secrets, and misconfigurations by default.
+The CI repository scan reports dependency vulnerabilities at every severity.
+Fixable `HIGH` dependency vulnerabilities remain visible but do not block CI;
+only fixable `CRITICAL` dependency vulnerabilities block CI. `HIGH` and
+`CRITICAL` secrets and misconfigurations still block CI.
 
 Repository variables:
 
@@ -16,9 +18,10 @@ changed image is scanned in its own matrix job so scans can run in parallel and
 report independent results. Images are promoted to `latest` only after every
 runtime scan and production deployment pass.
 
-Runtime image fixable `HIGH` and `CRITICAL` vulnerabilities and secrets block
-promotion and deploy by default. Runtime SARIF reports are retained per image
-for 30 days.
+Runtime image scans report fixable `HIGH` and `CRITICAL` vulnerabilities, but
+only fixable `CRITICAL` vulnerabilities block promotion and deploy. `HIGH` and
+`CRITICAL` secrets still block. Runtime SARIF reports are retained per image for
+30 days.
 
 The ignore file uses JSON, which Trivy accepts as a strict YAML subset, so the
 checkout-only CI job can parse and validate it structurally without installing

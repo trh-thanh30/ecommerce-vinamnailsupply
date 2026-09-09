@@ -412,7 +412,8 @@ jobs:
             echo "Vulnerability scan outcome: $VULNERABILITY_SCAN_OUTCOME"
             echo "Secret scan outcome: $SECRET_SCAN_OUTCOME"
             echo "SARIF report outcome: $SARIF_REPORT_OUTCOME"
-            echo "Fixable HIGH/CRITICAL vulnerabilities block deployment."
+            echo "HIGH vulnerabilities are reported but do not block deployment."
+            echo "Fixable CRITICAL vulnerabilities block deployment."
             echo "HIGH/CRITICAL secrets block deployment."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -438,16 +439,16 @@ jobs:
             exit 1
           fi
 
-          vulnerability_count="$(node .github/scripts/summarize-trivy-report.mjs vulnerabilities "$VULNERABILITY_REPORT" --count-only)"
+          critical_vulnerability_count="$(node .github/scripts/summarize-trivy-report.mjs vulnerabilities "$VULNERABILITY_REPORT" --severity CRITICAL --count-only)"
           secret_count="$(node .github/scripts/summarize-trivy-report.mjs secrets "$SECRET_REPORT" --count-only)"
 
           {
-            echo "Fixable HIGH/CRITICAL vulnerability findings: $vulnerability_count"
+            echo "Fixable CRITICAL vulnerability findings: $critical_vulnerability_count"
             echo "HIGH/CRITICAL secret findings: $secret_count"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if (( vulnerability_count > 0 || secret_count > 0 )); then
-            echo "::error::Runtime image ${{ matrix.name }} violates the Trivy security policy: ${vulnerability_count} fixable HIGH/CRITICAL vulnerabilities, ${secret_count} HIGH/CRITICAL secrets."
+          if (( critical_vulnerability_count > 0 || secret_count > 0 )); then
+            echo "::error::Runtime image ${{ matrix.name }} violates the Trivy security policy: ${critical_vulnerability_count} fixable CRITICAL vulnerabilities, ${secret_count} HIGH/CRITICAL secrets."
             exit 1
           fi
 

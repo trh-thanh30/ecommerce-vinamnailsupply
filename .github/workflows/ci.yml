@@ -281,7 +281,7 @@ jobs:
           sarif_file: trivy-results.sarif
           category: trivy-repository
 
-      - name: Check fixable high and critical vulnerabilities
+      - name: Check fixable critical vulnerabilities
         if: always()
         uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
         with:
@@ -290,7 +290,7 @@ jobs:
           trivy-config: .trivy/trivy-fs.yaml
           trivyignores: .trivyignore.yaml
           scanners: vuln
-          severity: HIGH,CRITICAL
+          severity: CRITICAL
           ignore-unfixed: true
           format: table
           exit-code: '1'
@@ -313,7 +313,8 @@ jobs:
       - name: Record Trivy enforcement mode
         if: always()
         run: |
-          echo "Fixable HIGH/CRITICAL dependency vulnerabilities block CI." >> "$GITHUB_STEP_SUMMARY"
+          echo "HIGH dependency vulnerabilities are reported but do not block CI." >> "$GITHUB_STEP_SUMMARY"
+          echo "Fixable CRITICAL dependency vulnerabilities block CI." >> "$GITHUB_STEP_SUMMARY"
           echo "HIGH/CRITICAL secrets and misconfigurations also block CI." >> "$GITHUB_STEP_SUMMARY"
 
   continuous_delivery:

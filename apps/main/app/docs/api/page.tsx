@@ -16,7 +16,6 @@ export default function ApiDocumentationPage() {
         The storefront exposes read-only product and category endpoints for catalog discovery.
         Prices and stock can change, so clients should use live responses.
       </p>
-
       <h2 className="mt-10 text-2xl font-medium">Base URL</h2>
       <code className="mt-3 block rounded bg-gray-100 p-4">{API_BASE_URL}</code>
 

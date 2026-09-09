@@ -8,7 +8,7 @@ const FINDING_FIELDS = {
   secrets: 'Secrets',
 };
 
-export function getTrivyFindings(report, kind) {
+export function getTrivyFindings(report, kind, { severity } = {}) {
   const findingField = FINDING_FIELDS[kind];
   if (!findingField) {
     throw new Error(`Unsupported Trivy finding kind: ${kind}`);
@@ -18,8 +18,19 @@ export function getTrivyFindings(report, kind) {
     throw new Error('Trivy report must contain a Results array.');
   }
 
-  return report.Results.flatMap((result) =>
+  const findings = report.Results.flatMap((result) =>
     Array.isArray(result?.[findingField]) ? result[findingField] : [],
+  );
+
+  if (!severity) {
+    return findings;
+  }
+
+  const normalizedSeverity = severity.toUpperCase();
+  return findings.filter(
+    (finding) =>
+      typeof finding?.Severity === 'string' &&
+      finding.Severity.toUpperCase() === normalizedSeverity,
   );
 }
 
@@ -43,16 +54,22 @@ export function formatTrivySummary(report, kind) {
 }
 
 function runCli() {
-  const [kind, reportPath, option] = process.argv.slice(2);
+  const [kind, reportPath, ...options] = process.argv.slice(2);
   if (!kind || !reportPath) {
     throw new Error(
-      'Usage: node summarize-trivy-report.mjs <vulnerabilities|secrets> <report.json> [--count-only]',
+      'Usage: node summarize-trivy-report.mjs <vulnerabilities|secrets> <report.json> [--severity <level>] [--count-only]',
     );
   }
 
+  const severityOptionIndex = options.indexOf('--severity');
+  const severity = severityOptionIndex >= 0 ? options[severityOptionIndex + 1] : undefined;
+  if (severityOptionIndex >= 0 && !severity) {
+    throw new Error('--severity requires a value.');
+  }
+
   const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-  if (option === '--count-only') {
-    console.log(getTrivyFindings(report, kind).length);
+  if (options.includes('--count-only')) {
+    console.log(getTrivyFindings(report, kind, { severity }).length);
     return;
   }
 

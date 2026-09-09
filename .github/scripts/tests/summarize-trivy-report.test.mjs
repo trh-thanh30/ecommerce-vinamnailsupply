@@ -25,6 +25,27 @@ test('collects findings from every Trivy result', () => {
   );
 });
 
+test('filters findings by severity without hiding them from the full report', () => {
+  const report = {
+    Results: [
+      {
+        Vulnerabilities: [
+          { VulnerabilityID: 'CVE-HIGH', Severity: 'HIGH' },
+          { VulnerabilityID: 'CVE-CRITICAL', Severity: 'CRITICAL' },
+        ],
+      },
+    ],
+  };
+
+  assert.equal(getTrivyFindings(report, 'vulnerabilities').length, 2);
+  assert.deepEqual(
+    getTrivyFindings(report, 'vulnerabilities', { severity: 'critical' }).map(
+      (finding) => finding.VulnerabilityID,
+    ),
+    ['CVE-CRITICAL'],
+  );
+});
+
 test('formats vulnerability details without shell escaping', () => {
   const report = {
     Results: [
