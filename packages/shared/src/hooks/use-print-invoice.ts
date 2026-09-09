@@ -4,30 +4,16 @@ import { http } from '../lib/http';
 import { sanitizeInvoiceFilenameSegment } from '../utils/invoice';
 import { useToast } from './use-toast';
 import { isMobileDevice } from './invoice-platform';
+import { buildInvoiceEndpoint, type InvoicePdfFormat, type InvoiceScope } from './invoice-endpoint';
 
 export { isIosDevice, isMobileDevice } from './invoice-platform';
-
-type InvoiceScope = 'admin' | 'customer';
 
 interface PrintInvoiceInput {
   orderCode: string;
   invoiceNumber?: string | null;
   scope?: InvoiceScope;
   endpoint?: string;
-}
-
-function buildInvoiceEndpoint({ orderCode, scope = 'customer', endpoint }: PrintInvoiceInput) {
-  if (endpoint) {
-    return endpoint;
-  }
-
-  const encodedOrderCode = encodeURIComponent(orderCode);
-
-  if (scope === 'admin') {
-    return `/order/admin/${encodedOrderCode}/invoice.pdf`;
-  }
-
-  return `/order/code/${encodedOrderCode}/invoice.pdf`;
+  format?: InvoicePdfFormat;
 }
 
 function buildInvoiceFilename({ orderCode, invoiceNumber }: PrintInvoiceInput) {

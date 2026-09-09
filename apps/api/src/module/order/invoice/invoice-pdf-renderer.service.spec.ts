@@ -30,7 +30,37 @@ describe('InvoicePdfRendererService', () => {
       'http://pdf-renderer:3001/render',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ html: '<h1>Invoice</h1>' }),
+        body: JSON.stringify({ html: '<h1>Invoice</h1>', format: 'A4' }),
+      }),
+    );
+  });
+
+  it('forwards the thermal format to the configured renderer', async () => {
+    const pdf = Buffer.from('%PDF-thermal-test');
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(pdf, {
+        status: 200,
+        headers: { 'content-type': 'application/pdf' },
+      }),
+    );
+    const service = new InvoicePdfRendererService({
+      publicApiUrl: 'http://api.test/api/v1',
+      tokenSecret: 'secret',
+      rendererUrl: 'http://pdf-renderer:3001',
+      chromiumExecutablePath: undefined,
+      defaultTemplate: 'default',
+    } as ConfigType<typeof invoiceConfig>);
+
+    await expect(
+      service.createHtmlPdf('<h1>Receipt</h1>', 'THERMAL_80'),
+    ).resolves.toEqual(pdf);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://pdf-renderer:3001/render',
+      expect.objectContaining({
+        body: JSON.stringify({
+          html: '<h1>Receipt</h1>',
+          format: 'THERMAL_80',
+        }),
       }),
     );
   });

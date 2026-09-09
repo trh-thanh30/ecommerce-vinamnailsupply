@@ -92,7 +92,7 @@ export function useCreateAdminOrderEditor() {
     }
   };
 
-  const previewProFormaInvoice = async () => {
+  const previewProFormaInvoice = async (format: 'A4' | 'THERMAL_80' = 'A4') => {
     const payload = validatePayload();
     if (!payload) return;
 
@@ -105,7 +105,7 @@ export function useCreateAdminOrderEditor() {
     renderProFormaLoadingState(previewWindow);
 
     try {
-      const blob = await previewProForma.mutateAsync(payload);
+      const blob = await previewProForma.mutateAsync({ payload, format });
       const pdfBlob =
         blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
       const pdfUrl = URL.createObjectURL(pdfBlob);

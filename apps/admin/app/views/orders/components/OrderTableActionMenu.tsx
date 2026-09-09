@@ -33,6 +33,7 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
   const { user } = useAuth();
   const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [printingFormat, setPrintingFormat] = useState<'A4' | 'THERMAL_80' | null>(null);
   const { isPrintingInvoice, printInvoice } = usePrintInvoice();
   const sendInvoiceEmail = useSendOrderInvoiceEmail();
   const hardDeleteOrder = useHardDeleteAdminOrder();
@@ -53,15 +54,21 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
         : undefined;
   const isBusy = isPrintingInvoice || sendInvoiceEmail.isPending || hardDeleteOrder.isPending;
 
-  const handlePrintInvoice = async () => {
+  const handlePrintInvoice = async (format: 'A4' | 'THERMAL_80' = 'A4') => {
     if (!invoiceNumber) return;
 
-    await printInvoice({
-      orderCode: order.order_code,
-      invoiceNumber,
-      scope: 'admin',
-    });
-    close();
+    setPrintingFormat(format);
+    try {
+      await printInvoice({
+        orderCode: order.order_code,
+        invoiceNumber,
+        scope: 'admin',
+        format,
+      });
+      close();
+    } finally {
+      setPrintingFormat(null);
+    }
   };
 
   const handleSendInvoiceEmail = async () => {
@@ -122,16 +129,36 @@ export function OrderTableActionMenu({ order }: { order: Order }) {
             size="sm"
             className="h-9 w-full justify-start px-2 text-xs"
             disabled={!invoiceNumber || isBusy}
-            aria-busy={isPrintingInvoice}
+            aria-busy={isPrintingInvoice && printingFormat === 'A4'}
             title={invoiceNumber ? 'Print invoice' : 'Invoice has not been issued'}
-            onClick={handlePrintInvoice}
+            onClick={() => handlePrintInvoice()}
           >
-            {isPrintingInvoice ? (
+            {isPrintingInvoice && printingFormat === 'A4' ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
             )}
-            {isPrintingInvoice ? 'Preparing invoice...' : 'Print invoice'}
+            {isPrintingInvoice && printingFormat === 'A4'
+              ? 'Preparing invoice...'
+              : 'Print invoice'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 w-full justify-start px-2 text-xs"
+            disabled={!invoiceNumber || isBusy}
+            aria-busy={isPrintingInvoice && printingFormat === 'THERMAL_80'}
+            onClick={() => handlePrintInvoice('THERMAL_80')}
+          >
+            {isPrintingInvoice && printingFormat === 'THERMAL_80' ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Printer className="mr-2 h-4 w-4 text-muted-foreground" />
+            )}
+            {isPrintingInvoice && printingFormat === 'THERMAL_80'
+              ? 'Preparing thermal invoice...'
+              : 'Print thermal invoice'}
           </Button>
 
           <Button

@@ -7,6 +7,12 @@ import type { OrderRepository } from '../repository/order.repository';
 
 export type { InvoiceTemplateKey, InvoiceSetting };
 
+export type InvoicePdfFormat = 'A4' | 'THERMAL_80';
+
+export function resolveInvoicePdfFormat(value?: string): InvoicePdfFormat {
+  return value === 'THERMAL_80' ? 'THERMAL_80' : 'A4';
+}
+
 export type InvoiceOrder = Awaited<
   ReturnType<OrderRepository['findInvoiceByCode']>
 >;
@@ -60,6 +66,7 @@ export interface InvoiceRenderContext {
   order: InvoiceTemplateOrder;
   setting: InvoiceSetting;
   hidePaymentBlock?: boolean;
+  format?: InvoicePdfFormat;
 }
 
 export interface InvoiceTemplate {

@@ -111,7 +111,12 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     return lines;
   }
 
-  renderHtml({ order, setting, hidePaymentBlock }: InvoiceRenderContext) {
+  renderHtml({
+    order,
+    setting,
+    hidePaymentBlock,
+    format,
+  }: InvoiceRenderContext) {
     const invoiceDate = formatInvoiceDocumentDate(order);
     const { customerName, phone, address, email } = getInvoiceCustomerInfo({
       order,
@@ -124,6 +129,7 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
     );
     const paymentSummary = getInvoicePaymentSummary({ order });
     const { primary, secondary } = resolveTemplateColors(setting, this.key);
+    const isThermal = format === 'THERMAL_80';
     const logoHtml = setting.logo_url
       ? `<img class="logo" src="${escapeHtml(setting.logo_url)}" alt="${escapeHtml(setting.brand_name)} logo" />`
       : '';
@@ -154,50 +160,50 @@ export class ReceiptInvoiceTemplate implements InvoiceTemplate {
           <meta charset="utf-8" />
           <style>
             * { box-sizing: border-box; }
-            @page { size: A4; margin: 18mm 16mm; }
+            @page { size: ${isThermal ? '80mm auto' : 'A4'}; margin: ${isThermal ? '0' : '18mm 16mm'}; }
             body {
               margin: 0;
               color: ${escapeCss(primary)};
               font-family: ${escapeCssFont(setting.font_family)}, Georgia, serif;
-              font-size: 14px;
+              font-size: ${isThermal ? '10px' : '14px'};
               line-height: 1.2;
             }
             .receipt {
-              width: 420px;
+              width: ${isThermal ? '72mm' : '420px'};
               max-width: 100%;
               margin: 0 auto;
-              padding: 18px 0 28px;
+              padding: ${isThermal ? '4mm 0 6mm' : '18px 0 28px'};
             }
             .header { text-align: center; }
-            .logo { display: block; width: 72px; height: 72px; object-fit: contain; margin: 0 auto 8px; }
-            .brand { font-size: 18px; font-weight: 700; margin-bottom: 3px; }
+            .logo { display: block; width: ${isThermal ? '38px' : '72px'}; height: ${isThermal ? '38px' : '72px'}; object-fit: contain; margin: 0 auto 8px; }
+            .brand { font-size: ${isThermal ? '14px' : '18px'}; font-weight: 700; margin-bottom: 3px; }
             .muted { color: ${escapeCss(secondary)}; }
-            .title { font-size: 22px; font-weight: 800; letter-spacing: .02em; margin-top: 12px; }
-            .customer { margin-top: 18px; }
+            .title { font-size: ${isThermal ? '16px' : '22px'}; font-weight: 800; letter-spacing: .02em; margin-top: 12px; }
+            .customer { margin-top: ${isThermal ? '10px' : '18px'}; }
             .customer div { margin-bottom: 2px; }
             table { width: 100%; border-collapse: collapse; margin-top: 12px; }
             thead th {
               border-top: 1px dashed ${escapeCss(primary)};
               border-bottom: 1px dashed ${escapeCss(primary)};
-              padding: 5px 0;
-              font-size: 14px;
+              padding: ${isThermal ? '3px 0' : '5px 0'};
+              font-size: ${isThermal ? '9px' : '14px'};
               text-align: left;
             }
-            td { padding: 2px 0; vertical-align: top; }
+            td { padding: 2px 0; vertical-align: top; overflow-wrap: anywhere; }
             .stt { font-weight: 700; margin-right: 4px; }
             .item-name { padding-top: 6px; }
-            .line-note { margin: 3px 0 0 20px; color: ${escapeCss(secondary)}; font-size: 12px; font-weight: 400; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
-            .item-values td { border-bottom: 1px dashed ${escapeCss(primary)}; padding-bottom: 5px; }
+            .line-note { margin: 3px 0 0 20px; color: ${escapeCss(secondary)}; font-size: ${isThermal ? '9px' : '12px'}; font-weight: 400; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+            .item-values td { border-bottom: 1px dashed ${escapeCss(primary)}; padding-bottom: ${isThermal ? '4px' : '5px'}; }
             .center { text-align: center; }
             .right { text-align: right; }
-            .totals { width: 245px; margin: 34px 0 0 auto; font-weight: 700; }
-            .total-row { display: grid; grid-template-columns: 1fr 90px; gap: 16px; margin-bottom: 7px; }
+            .totals { width: ${isThermal ? '100%' : '245px'}; margin: ${isThermal ? '16px 0 0' : '34px 0 0 auto'}; font-weight: 700; break-inside: avoid; }
+            .total-row { display: grid; grid-template-columns: 1fr ${isThermal ? '70px' : '90px'}; gap: ${isThermal ? '8px' : '16px'}; margin-bottom: ${isThermal ? '5px' : '7px'}; }
             .total-row span:first-child { text-align: right; }
             .total-row span:last-child { text-align: right; }
             .net { font-size: 10px; }
             .grand { border-top: 1px solid ${escapeCss(primary)}; padding-top: 5px; }
             .footer {
-              margin-top: 50px;
+              margin-top: ${isThermal ? '18px' : '50px'};
               text-align: center;
               font-style: italic;
               color: ${escapeCss(primary)};
