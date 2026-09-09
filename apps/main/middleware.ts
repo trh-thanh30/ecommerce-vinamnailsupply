@@ -44,7 +44,7 @@ function isMaintenanceEnabled() {
   return process.env.MAINTENANCE_MODE === 'true';
 }
 
-export function proxy(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (

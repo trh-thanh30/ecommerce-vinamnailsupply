@@ -11,6 +11,7 @@ const sharedSourceRelative = '../../packages/shared/src/index.ts';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  transpilePackages: ['import-in-the-middle', 'require-in-the-middle'],
   // Allow testing the dev server from a phone over the local network.
   allowedDevOrigins: ['192.168.1.14'],
   turbopack: {
