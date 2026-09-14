@@ -13,7 +13,7 @@ export function AdminOrderDetailsSection({
 }) {
   const expectedInvoicePrefix =
     controller.form.fulfillment_method === 'PICKUP' && controller.form.payment_type === 'CASH'
-      ? 'INV'
+      ? 'VNT'
       : 'ORD';
 
   return (

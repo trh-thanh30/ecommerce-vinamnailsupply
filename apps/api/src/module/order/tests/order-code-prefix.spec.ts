@@ -7,7 +7,7 @@ import {
 } from '../utils/order-code-prefix';
 
 describe('resolveAdminOrderCodePrefix', () => {
-  it('uses INV only for cash paid in-store pickup orders', () => {
+  it('uses VNT for cash paid in-store pickup orders', () => {
     expect(
       resolveAdminOrderCodePrefix({
         fulfillmentMethod: fulfillment_method.PICKUP,
@@ -24,7 +24,7 @@ describe('resolveAdminOrderCodePrefix', () => {
     [fulfillment_method.PICKUP, payment_method.CASH_ON_DELIVERY],
     [fulfillment_method.PICKUP, 'MIXED'],
   ])(
-    'uses ORD for fulfillment %s and payment %s',
+    'keeps ORD for fulfillment %s and payment %s',
     (fulfillmentMethod, paymentType) => {
       expect(
         resolveAdminOrderCodePrefix({ fulfillmentMethod, paymentType }),
@@ -37,7 +37,8 @@ describe('order code prefix matching', () => {
   it.each([
     ['ORD000001', ORDER_CODE_PREFIX.STANDARD],
     ['ORD-ADMIN-001', ORDER_CODE_PREFIX.STANDARD],
-    ['INV000001', ORDER_CODE_PREFIX.IN_STORE_CASH],
+    ['VNT000001', ORDER_CODE_PREFIX.IN_STORE_CASH],
+    ['INV000001', ORDER_CODE_PREFIX.LEGACY_IN_STORE_CASH],
   ])('resolves %s to %s', (orderCode, expectedPrefix) => {
     expect(resolveOrderCodePrefix(orderCode)).toBe(expectedPrefix);
   });

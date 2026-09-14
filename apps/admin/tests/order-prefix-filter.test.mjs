@@ -8,7 +8,7 @@ const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const repositoryRoot = path.resolve(appDirectory, '../../..');
 const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
 
-test('order list exposes ORD and INV filters through the API query state', async () => {
+test('order list exposes ORD, VNT and legacy INV filters through the API query state', async () => {
   const [toolbar, orderList, sharedOrderTypes] = await Promise.all([
     readAppFile('views', 'orders', 'components', 'OrderTableToolbar.tsx'),
     readAppFile('views', 'orders', 'OrderListView.tsx'),
@@ -17,6 +17,7 @@ test('order list exposes ORD and INV filters through the API query state', async
 
   assert.match(sharedOrderTypes, /orderCodePrefix\?: OrderCodePrefix/);
   assert.match(toolbar, /value="ORD"/);
+  assert.match(toolbar, /value="VNT"/);
   assert.match(toolbar, /value="INV"/);
   assert.match(toolbar, /onOrderCodePrefixChange/);
   assert.match(orderList, /orderCodePrefix=\{filters\.orderCodePrefix as string\}/);

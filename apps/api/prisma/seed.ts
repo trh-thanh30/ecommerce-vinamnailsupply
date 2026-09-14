@@ -136,10 +136,10 @@ async function main() {
   await seedTags(prisma, dataDir);
   await seedTaxCategories(prisma);
 
-  const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 3125);
-  const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 0);
+  // const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 100);
+  // const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 0);
 
-  // 7. Seed products from products.json
+  // // 7. Seed products from products.json
   // await seedProductsJSON(prisma, dataDir, productSeedLimit, productSeedOffset);
 
   // 8. Seed UK shipping configuration

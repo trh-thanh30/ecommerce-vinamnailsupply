@@ -24,9 +24,12 @@ export function EditInvoiceNumberDialog({
   paymentStatus?: PaymentSummaryStatus;
 }) {
   const currentInvoiceNumber = order.invoice_number?.trim() ?? '';
-  const expectedInvoicePrefix = order.order_code.trim().toUpperCase().startsWith('INV')
-    ? 'INV'
-    : 'ORD';
+  const normalizedOrderCode = order.order_code.trim().toUpperCase();
+  const expectedInvoicePrefix = normalizedOrderCode.startsWith('VNT')
+    ? 'VNT'
+    : normalizedOrderCode.startsWith('INV')
+      ? 'INV'
+      : 'ORD';
   const isIssuing = !currentInvoiceNumber;
   const issueBlockedReason =
     order.status === 'CANCELLED'

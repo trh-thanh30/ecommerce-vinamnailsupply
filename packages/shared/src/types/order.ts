@@ -216,7 +216,7 @@ export interface Order {
 }
 
 export type InvoiceStatus = 'ISSUED' | 'NOT_ISSUED';
-export type OrderCodePrefix = 'ORD' | 'INV';
+export type OrderCodePrefix = 'ORD' | 'VNT' | 'INV';
 export type InvoiceEmailDeliveryStatus = 'QUEUED' | 'SENT' | 'FAILED' | 'STALE';
 
 export interface InvoiceEmailMetadata {

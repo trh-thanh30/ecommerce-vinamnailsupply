@@ -2,7 +2,8 @@ import { fulfillment_method, payment_method } from '@prisma/client';
 
 export const ORDER_CODE_PREFIX = {
   STANDARD: 'ORD',
-  IN_STORE_CASH: 'INV',
+  IN_STORE_CASH: 'VNT',
+  LEGACY_IN_STORE_CASH: 'INV',
 } as const;
 
 export type OrderCodePrefix =

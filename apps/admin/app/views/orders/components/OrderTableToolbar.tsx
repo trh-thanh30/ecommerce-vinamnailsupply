@@ -415,8 +415,11 @@ export function OrderTableToolbar({
             <SelectItem value="ORD" className="text-xs font-medium">
               ORD orders
             </SelectItem>
+            <SelectItem value="VNT" className="text-xs font-medium">
+              VNT orders
+            </SelectItem>
             <SelectItem value="INV" className="text-xs font-medium">
-              INV orders
+              INV orders (legacy)
             </SelectItem>
           </SelectContent>
         </Select>
