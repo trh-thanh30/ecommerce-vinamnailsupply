@@ -51,7 +51,7 @@ export class GenerateOrderCodeUseCase implements IGenerateCodeUseCase {
     });
   }
 
-  /** Allocate one canonical order code, for example ORD000001 or INV000001. */
+  /** Allocate one canonical order code, for example ORD000001 or VNT000001. */
   async generateOrderCode(
     prefix: OrderCodePrefix,
     tx: Prisma.TransactionClient,

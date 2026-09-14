@@ -89,10 +89,10 @@ describe('Order code allocator PostgreSQL integration', () => {
     expect(codes.sort()).toEqual(['ORD000002', 'ORD000004']);
   });
 
-  it('fills gaps independently for ORD and INV prefixes', async () => {
+  it('fills gaps independently for storefront ORD and admin VNT prefixes', async () => {
     await adminPool.query(
       `INSERT INTO "${schema}"."order" ("order_code") VALUES ($1), ($2), ($3), ($4)`,
-      ['ORD000001', 'ORD000003', 'INV000001', 'INV000002'],
+      ['ORD000001', 'ORD000003', 'VNT000001', 'VNT000002'],
     );
     const allocator = createAllocator(clientA);
 
@@ -103,7 +103,7 @@ describe('Order code allocator PostgreSQL integration', () => {
       ]),
     );
 
-    expect(codes).toEqual(['ORD000002', 'INV000003']);
+    expect(codes).toEqual(['ORD000002', 'VNT000003']);
   });
 });
 

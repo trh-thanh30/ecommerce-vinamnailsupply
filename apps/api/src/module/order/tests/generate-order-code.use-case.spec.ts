@@ -44,14 +44,14 @@ describe('GenerateOrderCodeUseCase', () => {
     ).resolves.toBe('ORD000010');
   });
 
-  it('allocates an independent in-store cash code with the INV prefix', async () => {
+  it('allocates an independent admin code with the VNT prefix', async () => {
     const { repository, useCase } = buildUseCase([2]);
 
     await expect(
       useCase.generateOrderCode(ORDER_CODE_PREFIX.IN_STORE_CASH, tx),
-    ).resolves.toBe('INV000002');
+    ).resolves.toBe('VNT000002');
     expect(repository.findSmallestAvailableOrderNumbers).toHaveBeenCalledWith(
-      'INV',
+      'VNT',
       1,
       tx,
     );

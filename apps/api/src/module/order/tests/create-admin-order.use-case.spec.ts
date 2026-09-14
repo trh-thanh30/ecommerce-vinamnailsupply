@@ -111,7 +111,7 @@ describe('CreateAdminOrderUseCase', () => {
   it('creates an anonymous in-store pickup without customer or shipping details', async () => {
     const repository = buildRepository();
     const generateOrderCodeUseCase = {
-      generateOrderCode: jest.fn().mockResolvedValue('INV000001'),
+      generateOrderCode: jest.fn().mockResolvedValue('VNT000001'),
     };
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
@@ -611,7 +611,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('INV000006'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000006'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -628,7 +628,7 @@ describe('CreateAdminOrderUseCase', () => {
         actor as any,
       ),
     ).rejects.toThrow(
-      'Invoice number must start with INV to match order INV000006',
+      'Invoice number must start with VNT to match order VNT000006',
     );
 
     expect(repository.createOrder).not.toHaveBeenCalled();

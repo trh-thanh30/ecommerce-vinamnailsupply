@@ -182,7 +182,7 @@ export const createAdminOrderSchema = z
   })
   .superRefine((value, context) => {
     const expectedInvoicePrefix =
-      value.fulfillment_method === 'PICKUP' && value.payment.type === 'CASH' ? 'INV' : 'ORD';
+      value.fulfillment_method === 'PICKUP' && value.payment.type === 'CASH' ? 'VNT' : 'ORD';
 
     if (
       value.invoice_number?.trim() &&

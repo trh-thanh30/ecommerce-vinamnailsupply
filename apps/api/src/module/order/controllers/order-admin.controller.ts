@@ -84,7 +84,11 @@ export class OrderAdminController {
         max_total_amount: z.coerce.number().optional(),
         invoiceStatus: z.nativeEnum(INVOICE_STATUS).optional(),
         orderCodePrefix: z
-          .enum([ORDER_CODE_PREFIX.STANDARD, ORDER_CODE_PREFIX.IN_STORE_CASH])
+          .enum([
+            ORDER_CODE_PREFIX.STANDARD,
+            ORDER_CODE_PREFIX.IN_STORE_CASH,
+            ORDER_CODE_PREFIX.LEGACY_IN_STORE_CASH,
+          ])
           .optional(),
       }),
     })
