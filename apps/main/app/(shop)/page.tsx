@@ -12,7 +12,6 @@ export const metadata: Metadata = buildSeoMetadata({
     canonical: '/',
   },
 });
-
 export default async function Page() {
   let initialStorefrontSetting: StorefrontSetting | undefined;
 

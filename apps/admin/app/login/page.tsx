@@ -12,6 +12,7 @@ export default function LoginPage() {
     useAuth();
   const router = useRouter();
   const mounted = useMounted();
+
   useEffect(() => {
     if (!mounted) return;
     if (isAuthServiceUnavailable) return;

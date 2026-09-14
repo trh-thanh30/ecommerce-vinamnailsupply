@@ -91,7 +91,6 @@ async function bootstrap() {
     );
 
     app.useGlobalInterceptors(app.get(ResponseInterceptor));
-
     app.useGlobalFilters(app.get(AllExceptionsFilter));
 
     // Start the application
