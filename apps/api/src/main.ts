@@ -79,7 +79,6 @@ async function bootstrap() {
 
     // Apply global pipes, interceptors, and filters
     app.useGlobalInterceptors(app.get(HttpLogInterceptor));
-
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,

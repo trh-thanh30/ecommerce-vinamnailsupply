@@ -19,7 +19,6 @@ export default function LoginPage() {
       router.push('/');
     }
   }, [isAuthenticated, isLoading, isAuthServiceUnavailable, router, mounted]);
-
   if (!mounted || isLoading) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-4 bg-background">
