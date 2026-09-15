@@ -24,7 +24,7 @@ import {
   BLANK_OFFLINE_CUSTOMER,
   getCurrentDateTimeString,
 } from '../model/constants';
-import { buildQuickCreateCustomerSchema } from '../model/schema';
+import { quickCreateCustomerSchema } from '../model/schema';
 import { getPriceBookUnitPrice } from '../utils/price-book';
 import type {
   AdminOrderEditorErrors,
@@ -537,9 +537,7 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
 
   const quickCreateCustomer = async () => {
     const isPickup = form.fulfillment_method === 'PICKUP';
-    const parsed = buildQuickCreateCustomerSchema({
-      requireAddress: !isPickup,
-    }).safeParse(offlineCustomer);
+    const parsed = quickCreateCustomerSchema.safeParse(offlineCustomer);
 
     if (!parsed.success) {
       setOfflineCustomerErrors(mapValidationErrors(parsed.error.issues) as OfflineCustomerErrors);

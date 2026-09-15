@@ -327,11 +327,11 @@ export function getOrderReadiness({
         : 'Order must be in preparation before Shipping.'),
     order.refund_status === 'REFUNDED' && 'Fully refunded orders cannot be shipped.',
     !hasOrderItems && 'Order has no items.',
-    !isPickup && !hasShippingAddress && 'Billing address or postcode is missing.',
     !paymentReady && 'Payment is not paid, partially refunded, or COD.',
   ].filter(Boolean) as string[];
 
   const warningIssues = [
+    !isPickup && !hasShippingAddress && 'Shipping address or postcode is missing.',
     !isPickup && !hasCustomerName && 'Customer name is missing.',
     !isPickup && !hasCustomerPhone && 'Customer phone is missing.',
   ].filter(Boolean) as string[];
