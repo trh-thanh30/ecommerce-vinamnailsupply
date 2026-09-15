@@ -11,10 +11,6 @@ import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { isInvoiceNumberUniqueViolation } from '../utils/invoice-number.utils';
 import { OrderAdminRepository } from '../repository/order-admin.repository';
-import {
-  hasMatchingOrderCodePrefix,
-  resolveOrderCodePrefix,
-} from '../utils/order-code-prefix';
 
 @Injectable()
 export class UpdateInvoiceNumberUseCase {
@@ -35,12 +31,6 @@ export class UpdateInvoiceNumberUseCase {
 
         if (!order) {
           throw new NotFoundError('Order not found');
-        }
-
-        if (!hasMatchingOrderCodePrefix(invoiceNumber, order.order_code)) {
-          throw new BadRequestError(
-            `Invoice number must start with ${resolveOrderCodePrefix(order.order_code)} to match order ${order.order_code}`,
-          );
         }
 
         const lockedOrder =
@@ -91,7 +81,6 @@ export class UpdateInvoiceNumberUseCase {
 
         await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
           invoiceNumber,
-          order.order_code,
           tx,
         );
 

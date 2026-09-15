@@ -88,7 +88,7 @@ export const buildQuickCreateCustomerSchema = ({ requireAddress }: { requireAddr
     });
 
 export const quickCreateCustomerSchema = buildQuickCreateCustomerSchema({
-  requireAddress: true,
+  requireAddress: false,
 });
 
 export const editCustomerContactSchema = z.object({
@@ -181,30 +181,10 @@ export const createAdminOrderSchema = z
       .min(1, 'Please add at least one product'),
   })
   .superRefine((value, context) => {
-    const expectedInvoicePrefix =
-      value.fulfillment_method === 'PICKUP' && value.payment.type === 'CASH' ? 'VNT' : 'ORD';
-
-    if (
-      value.invoice_number?.trim() &&
-      !value.invoice_number.trim().toUpperCase().startsWith(expectedInvoicePrefix)
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['invoice_number'],
-        message: `Invoice number must start with ${expectedInvoicePrefix} for this order`,
-      });
-    }
-
     if (value.fulfillment_method === 'SHIPPING') {
       const requiredFields = [
         ['customer_id', value.customer_id, 'Please select a customer'],
         ['receiver_name', value.receiver_name, 'Receiver name is required'],
-        ['shipping_address', value.shipping_address, 'Shipping address is required'],
-        ['zip_code', value.zip_code, 'Postcode is required'],
-        ['address_line1', value.address_line1, 'Address line 1 is required'],
-        ['city', value.city, 'City is required'],
-        ['country', value.country, 'Country is required'],
-        ['postal_code', value.postal_code, 'Postal code is required'],
       ] as const;
 
       requiredFields.forEach(([path, fieldValue, message]) => {
@@ -214,7 +194,14 @@ export const createAdminOrderSchema = z
       });
     }
 
-    if (value.fulfillment_method === 'PICKUP' && value.save_address && !value.address_id) {
+    const hasAddressInput = Boolean(
+      value.shipping_address?.trim() ||
+      value.address_line1?.trim() ||
+      value.city?.trim() ||
+      value.postal_code?.trim(),
+    );
+
+    if (value.save_address && !value.address_id && hasAddressInput) {
       const requiredAddressFields = [
         ['address_line1', value.address_line1, 'Address line 1 is required'],
         ['city', value.city, 'City is required'],

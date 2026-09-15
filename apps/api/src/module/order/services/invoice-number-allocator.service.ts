@@ -2,10 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { order_status, Prisma } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import {
-  hasMatchingOrderCodePrefix,
-  resolveOrderCodePrefix,
-} from '../utils/order-code-prefix';
+import { resolveOrderCodePrefix } from '../utils/order-code-prefix';
 
 export type LockedOrderInvoice = {
   id: string;
@@ -108,7 +105,7 @@ export class InvoiceNumberAllocatorService {
       );
     }
 
-    let sequence;
+    let sequence: { current_value: bigint; padding: number };
     try {
       sequence = await tx.invoiceSequence.update({
         where: { key: prefix },
@@ -165,42 +162,27 @@ export class InvoiceNumberAllocatorService {
 
   async syncSequenceWithInvoiceNumberWithTransaction(
     invoiceNumber: string,
-    orderCode: string,
     tx: Prisma.TransactionClient,
   ) {
-    const expectedPrefix = resolveOrderCodePrefix(orderCode);
+    const prefix = resolveOrderCodePrefix(invoiceNumber);
+    if (!prefix) return false;
 
-    if (!expectedPrefix) {
-      throw new Error(
-        `Order ${orderCode} does not use a supported invoice prefix`,
-      );
-    }
-
-    if (!hasMatchingOrderCodePrefix(invoiceNumber, orderCode)) {
-      throw new Error(
-        `Invoice number ${invoiceNumber} does not match order prefix ${expectedPrefix}`,
-      );
-    }
+    const match = invoiceNumber.match(new RegExp(`^${prefix}(\\d+)$`));
+    if (!match) return false;
 
     const sequence = await tx.invoiceSequence.findUnique({
-      where: { key: expectedPrefix },
+      where: { key: prefix },
       select: { key: true },
     });
 
     if (!sequence) {
-      throw new Error(`Invoice sequence ${expectedPrefix} is not configured`);
-    }
-
-    const match = invoiceNumber.match(new RegExp(`^${expectedPrefix}(\\d+)$`));
-
-    if (!match) {
-      return false;
+      throw new Error(`Invoice sequence ${prefix} is not configured`);
     }
 
     const observedValue = BigInt(match[1]);
     const result = await tx.invoiceSequence.updateMany({
       where: {
-        key: expectedPrefix,
+        key: prefix,
         current_value: { lt: observedValue },
       },
       data: { current_value: observedValue },

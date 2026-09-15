@@ -86,7 +86,7 @@ export class OrderAdminController {
         orderCodePrefix: z
           .enum([
             ORDER_CODE_PREFIX.STANDARD,
-            ORDER_CODE_PREFIX.IN_STORE_CASH,
+            ORDER_CODE_PREFIX.ADMIN,
             ORDER_CODE_PREFIX.LEGACY_IN_STORE_CASH,
           ])
           .optional(),

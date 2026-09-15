@@ -96,7 +96,7 @@ describe('UpdateInvoiceNumberUseCase', () => {
     );
     expect(
       invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
-    ).toHaveBeenCalledWith('ORD-2026-00038', 'ORD000038', expect.any(Object));
+    ).toHaveBeenCalledWith('ORD-2026-00038', expect.any(Object));
     expect(
       invoiceNumberAllocator.lockOrderForInvoiceWithTransaction.mock
         .invocationCallOrder[0],
@@ -289,20 +289,23 @@ describe('UpdateInvoiceNumberUseCase', () => {
     expect(repository.updateInvoiceNumber).toHaveBeenCalled();
   });
 
-  it('rejects a manual invoice number whose prefix does not match the order code', async () => {
+  it('allows a manual invoice prefix that differs from the order code', async () => {
     await expect(
       useCase.execute(
         'ORD000038',
-        { invoice_number: 'INV000038', reason: 'Wrong series' },
+        { invoice_number: 'ABC-2026-00038', reason: 'Customer invoice series' },
         actor,
       ),
-    ).rejects.toThrow(
-      'Invoice number must start with ORD to match order ORD000038',
-    );
+    ).resolves.toBeDefined();
 
     expect(
-      invoiceNumberAllocator.lockOrderForInvoiceWithTransaction,
-    ).not.toHaveBeenCalled();
-    expect(repository.updateInvoiceNumber).not.toHaveBeenCalled();
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
+    ).toHaveBeenCalledWith('ABC-2026-00038', expect.any(Object));
+    expect(repository.updateInvoiceNumber).toHaveBeenCalledWith(
+      'order-id',
+      'ABC-2026-00038',
+      expect.any(Date),
+      expect.any(Object),
+    );
   });
 });

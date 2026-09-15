@@ -7,18 +7,18 @@ import { fileURLToPath } from 'node:url';
 const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
 const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
 
-test('admin order creation replaces the former INV prefix with VNT', async () => {
+test('admin-created orders default to VNT and permit a different manual invoice prefix', async () => {
   const [schema, details] = await Promise.all([
     readAppFile('features', 'orders', 'admin-editor', 'model', 'schema.ts'),
     readAppFile('features', 'orders', 'admin-editor', 'components', 'AdminOrderDetailsSection.tsx'),
   ]);
 
-  assert.match(schema, /value\.payment\.type === 'CASH' \? 'VNT' : 'ORD'/);
-  assert.match(schema, /Invoice number must start with \$\{expectedInvoicePrefix\}/);
-  assert.match(details, /controller\.form\.payment_type === 'CASH'[\s\S]*\? 'VNT'[\s\S]*: 'ORD'/);
+  assert.doesNotMatch(schema, /expectedInvoicePrefix/);
+  assert.match(details, /order code remains VNT/);
+  assert.doesNotMatch(details, /payment_type === 'CASH'/);
 });
 
-test('invoice edit communicates and enforces the order code prefix', async () => {
+test('invoice edit accepts a different prefix without changing the order code', async () => {
   const dialog = await readAppFile(
     'features',
     'orders',
@@ -26,8 +26,8 @@ test('invoice edit communicates and enforces the order code prefix', async () =>
     'EditInvoiceNumberDialog.tsx',
   );
 
-  assert.match(dialog, /normalizedOrderCode[\s\S]*startsWith\('VNT'\)/);
-  assert.match(dialog, /normalizedOrderCode[\s\S]*startsWith\('INV'\)/);
-  assert.match(dialog, /normalizedNumber\.startsWith\(expectedInvoicePrefix\)/);
-  assert.match(dialog, /Invoice number must start with \{expectedInvoicePrefix\}/);
+  assert.match(dialog, /order code\. Invoice documents will use/);
+  assert.match(dialog, /invoice prefix can differ from order/);
+  assert.match(dialog, /hasValidFormat/);
+  assert.doesNotMatch(dialog, /hasExpectedPrefix|expectedInvoicePrefix/);
 });

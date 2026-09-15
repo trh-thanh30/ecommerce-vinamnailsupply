@@ -28,11 +28,7 @@ import { OrderAdminRepository } from '../repository/order-admin.repository';
 import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { arePaymentsFullyPaid } from './invoice-issuance.policy';
-import {
-  hasMatchingOrderCodePrefix,
-  resolveAdminOrderCodePrefix,
-  resolveOrderCodePrefix,
-} from '../utils/order-code-prefix';
+import { resolveAdminOrderCodePrefix } from '../utils/order-code-prefix';
 
 @Injectable()
 export class CreateAdminOrderUseCase {
@@ -83,25 +79,15 @@ export class CreateAdminOrderUseCase {
           calculation.totalAmount,
         );
 
-        const orderCodePrefix = resolveAdminOrderCodePrefix({
-          fulfillmentMethod: dto.fulfillment_method,
-          paymentType: dto.payment?.type ?? dto.payment_method,
-        });
+        const orderCodePrefix = resolveAdminOrderCodePrefix();
         const orderCode = await this.generateOrderCodeUseCase.generateOrderCode(
           orderCodePrefix,
           tx,
         );
 
         if (invoiceNumber) {
-          if (!hasMatchingOrderCodePrefix(invoiceNumber, orderCode)) {
-            throw new BadRequestError(
-              `Invoice number must start with ${resolveOrderCodePrefix(orderCode)} to match order ${orderCode}`,
-            );
-          }
-
           await this.invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction(
             invoiceNumber,
-            orderCode,
             tx,
           );
         }
@@ -357,7 +343,6 @@ export class CreateAdminOrderUseCase {
     }
 
     if (
-      dto.fulfillment_method === fulfillment_method.PICKUP &&
       !dto.shipping_address?.trim() &&
       !dto.address_line1?.trim() &&
       !dto.city?.trim() &&
@@ -389,7 +374,7 @@ export class CreateAdminOrderUseCase {
         state: dto.state?.trim() || null,
         postal_code: dto.postal_code!.trim(),
         country: dto.country!.trim(),
-        note: dto.shipping_address!.trim(),
+        note: dto.shipping_address?.trim() || null,
         is_default: false,
       },
       tx,
