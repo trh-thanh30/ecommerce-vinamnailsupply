@@ -9,8 +9,10 @@ export type { InvoiceTemplateKey, InvoiceSetting };
 
 export type InvoicePdfFormat = 'A4' | 'THERMAL_80';
 
-export function resolveInvoicePdfFormat(value?: string): InvoicePdfFormat {
-  return value === 'THERMAL_80' ? 'THERMAL_80' : 'A4';
+export function resolveInvoicePdfFormatFromTemplate(
+  templateKey?: string,
+): InvoicePdfFormat {
+  return templateKey === 'receipt' ? 'THERMAL_80' : 'A4';
 }
 
 export type InvoiceOrder = Awaited<

@@ -32,6 +32,6 @@ export type AdminOrderEditorController = AdminOrderEditorState & {
   submitDisabledReason?: string;
   canEditField: (field: AdminOrderEditorField) => boolean;
   canShowField: (field: AdminOrderEditorField) => boolean;
-  previewProFormaInvoice: (format?: 'A4' | 'THERMAL_80') => Promise<void>;
+  previewProFormaInvoice: () => Promise<void>;
   submit: () => Promise<void>;
 };

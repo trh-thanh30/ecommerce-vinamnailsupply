@@ -58,11 +58,15 @@ const calculation = {
   ],
 };
 
-function buildService(options?: { htmlRenderingFails?: boolean }) {
+function buildService(options?: {
+  htmlRenderingFails?: boolean;
+  templateKey?: 'default' | 'modern' | 'receipt';
+}) {
   const calculationService = {
     calculate: jest.fn().mockResolvedValue(calculation),
   };
   const setting = {
+    template_key: options?.templateKey ?? 'default',
     brand_name: 'Test Store',
     business_address: 'Store address',
     contact_email: 'store@example.com',
@@ -144,10 +148,10 @@ describe('ProFormaInvoiceService', () => {
     expect(result.filename).toMatch(/^pro-forma-invoice-\d{8}T\d{6}Z\.pdf$/);
   });
 
-  it('propagates the thermal format to the Pro forma template and PDF renderer', async () => {
-    const dependencies = buildService();
+  it('uses thermal format when receipt is selected in settings', async () => {
+    const dependencies = buildService({ templateKey: 'receipt' });
 
-    await dependencies.service.generatePdf(dto, 'THERMAL_80');
+    await dependencies.service.generatePdf(dto);
 
     expect(dependencies.template.renderHtml).toHaveBeenCalledWith(
       expect.objectContaining({ format: 'THERMAL_80' }),
@@ -155,6 +159,20 @@ describe('ProFormaInvoiceService', () => {
     expect(dependencies.pdfRenderer.createHtmlPdf).toHaveBeenCalledWith(
       '<h1>PRO FORMA INVOICE</h1>',
       'THERMAL_80',
+    );
+  });
+
+  it('uses A4 when modern is selected in settings', async () => {
+    const dependencies = buildService({ templateKey: 'modern' });
+
+    await dependencies.service.generatePdf(dto);
+
+    expect(dependencies.template.renderHtml).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'A4' }),
+    );
+    expect(dependencies.pdfRenderer.createHtmlPdf).toHaveBeenCalledWith(
+      '<h1>PRO FORMA INVOICE</h1>',
+      'A4',
     );
   });
 

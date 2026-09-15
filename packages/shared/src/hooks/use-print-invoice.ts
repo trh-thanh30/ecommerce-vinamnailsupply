@@ -4,7 +4,7 @@ import { http } from '../lib/http';
 import { sanitizeInvoiceFilenameSegment } from '../utils/invoice';
 import { useToast } from './use-toast';
 import { isMobileDevice } from './invoice-platform';
-import { buildInvoiceEndpoint, type InvoicePdfFormat, type InvoiceScope } from './invoice-endpoint';
+import { buildInvoiceEndpoint, type InvoiceScope } from './invoice-endpoint';
 
 export { isIosDevice, isMobileDevice } from './invoice-platform';
 
@@ -13,7 +13,6 @@ interface PrintInvoiceInput {
   invoiceNumber?: string | null;
   scope?: InvoiceScope;
   endpoint?: string;
-  format?: InvoicePdfFormat;
 }
 
 function buildInvoiceFilename({ orderCode, invoiceNumber }: PrintInvoiceInput) {

@@ -17,6 +17,7 @@ import type {
   InvoicePdfFormat,
   InvoiceSetting,
 } from '../invoice/invoice.types';
+import { resolveInvoicePdfFormatFromTemplate } from '../invoice/invoice.types';
 import { sanitizeInvoiceFilenameSegment } from '@repo/shared/core';
 import { canCustomerDownloadInvoice } from '../helpers/invoice-lifecycle';
 import { getInvoiceCorrectionRevision } from '../helpers/invoice-correction';
@@ -51,11 +52,7 @@ export class OrderInvoiceService {
     return `${this.invoiceCfg.publicApiUrl}/order/${encodeURIComponent(orderCode)}/invoice.pdf?token=${encodeURIComponent(token)}`;
   }
 
-  async generateInvoicePdf(
-    orderCode: string,
-    token: string,
-    format: InvoicePdfFormat = 'A4',
-  ) {
+  async generateInvoicePdf(orderCode: string, token: string) {
     const payload = this.verifyToken(token);
 
     if (payload.orderCode !== orderCode) {
@@ -82,27 +79,20 @@ export class OrderInvoiceService {
       );
     }
 
-    return this.createInvoicePdf(order, format);
+    return this.createInvoicePdf(order);
   }
 
-  async generateAdminInvoicePdf(
-    orderCode: string,
-    format: InvoicePdfFormat = 'A4',
-  ) {
+  async generateAdminInvoicePdf(orderCode: string) {
     const order = await this.orderRepository.findInvoiceByCode(orderCode);
 
     if (!order) {
       throw new NotFoundError('Invoice');
     }
 
-    return this.createInvoicePdf(order, format);
+    return this.createInvoicePdf(order);
   }
 
-  async generateCustomerInvoicePdf(
-    orderCode: string,
-    customerId: string,
-    format: InvoicePdfFormat = 'A4',
-  ) {
+  async generateCustomerInvoicePdf(orderCode: string, customerId: string) {
     const order = await this.orderRepository.findInvoiceByCodeForCustomer(
       orderCode,
       customerId,
@@ -113,7 +103,7 @@ export class OrderInvoiceService {
     }
 
     if (!order.invoice_number) {
-      return this.createInvoicePdf(order, format);
+      return this.createInvoicePdf(order);
     }
 
     if (!canCustomerDownloadInvoice(order)) {
@@ -122,13 +112,10 @@ export class OrderInvoiceService {
       );
     }
 
-    return this.createInvoicePdf(order, format);
+    return this.createInvoicePdf(order);
   }
 
-  private async createInvoicePdf(
-    order: NonNullable<InvoiceOrder>,
-    format: InvoicePdfFormat,
-  ) {
+  private async createInvoicePdf(order: NonNullable<InvoiceOrder>) {
     if (!order.invoice_number) {
       this.logger.warn({
         event: 'invoice.document.blocked_unissued',
@@ -140,6 +127,7 @@ export class OrderInvoiceService {
 
     const setting = await this.invoiceSettingService.getSetting();
     const invoiceNumber = order.invoice_number;
+    const format = resolveInvoicePdfFormatFromTemplate(setting.template_key);
 
     return {
       filename: `invoice-${sanitizeInvoiceFilenameSegment(invoiceNumber)}.pdf`,

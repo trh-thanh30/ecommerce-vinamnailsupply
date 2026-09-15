@@ -1,18 +1,22 @@
 import { DEFAULT_INVOICE_SETTING } from './invoice-setting.service';
 import { InvoiceSettingService } from './invoice-setting.service';
 
-describe('InvoiceSettingService.getSettingReadOnly', () => {
+describe('InvoiceSettingService', () => {
   function buildService(setting: unknown) {
     const invoiceSetting = {
       findUnique: jest.fn().mockResolvedValue(setting),
       upsert: jest.fn(),
     };
+    const template = { renderHtml: jest.fn().mockReturnValue('<invoice />') };
+    const invoiceTemplateRegistry = {
+      get: jest.fn().mockReturnValue(template),
+    };
     const service = new InvoiceSettingService(
       { invoiceSetting } as never,
-      {} as never,
+      invoiceTemplateRegistry as never,
     );
 
-    return { service, invoiceSetting };
+    return { service, invoiceSetting, invoiceTemplateRegistry, template };
   }
 
   it('returns persisted settings without writing to the database', async () => {
@@ -38,5 +42,25 @@ describe('InvoiceSettingService.getSettingReadOnly', () => {
       DEFAULT_INVOICE_SETTING,
     );
     expect(invoiceSetting.upsert).not.toHaveBeenCalled();
+  });
+
+  it('previews receipt settings in thermal format', () => {
+    const { service, template } = buildService(null);
+
+    service.previewSetting({ template_key: 'receipt' });
+
+    expect(template.renderHtml).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'THERMAL_80' }),
+    );
+  });
+
+  it('previews modern settings in A4 format', () => {
+    const { service, template } = buildService(null);
+
+    service.previewSetting({ template_key: 'modern' });
+
+    expect(template.renderHtml).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'A4' }),
+    );
   });
 });

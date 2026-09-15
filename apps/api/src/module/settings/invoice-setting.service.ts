@@ -15,7 +15,10 @@ import {
 } from '@repo/shared/core';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { InvoiceTemplateRegistry } from 'app/module/order/invoice/invoice-template.registry';
-import type { InvoiceOrder } from 'app/module/order/invoice/invoice.types';
+import {
+  resolveInvoicePdfFormatFromTemplate,
+  type InvoiceOrder,
+} from 'app/module/order/invoice/invoice.types';
 
 import { UpdateInvoiceSettingDto } from './dto/invoice-setting.dto';
 
@@ -70,6 +73,7 @@ export class InvoiceSettingService {
       html: template.renderHtml({
         order: PREVIEW_INVOICE_ORDER,
         setting,
+        format: resolveInvoicePdfFormatFromTemplate(setting.template_key),
       }),
     };
   }

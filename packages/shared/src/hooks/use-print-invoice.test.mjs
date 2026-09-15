@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { isIosDevice, isMobileDevice } from './invoice-platform.ts';
@@ -61,21 +62,30 @@ test('classifies Android and iOS as mobile devices', () => {
   );
 });
 
-test('adds the thermal format to customer and admin invoice endpoints', () => {
+test('builds customer and admin invoice endpoints without a format override', () => {
   assert.equal(
     buildInvoiceEndpoint({
       orderCode: 'ORD/001',
-      format: 'THERMAL_80',
     }),
-    '/order/code/ORD%2F001/invoice.pdf?format=THERMAL_80',
+    '/order/code/ORD%2F001/invoice.pdf',
   );
   assert.equal(
     buildInvoiceEndpoint({
       orderCode: 'ORD001',
       scope: 'admin',
-      format: 'THERMAL_80',
     }),
-    '/order/admin/ORD001/invoice.pdf?format=THERMAL_80',
+    '/order/admin/ORD001/invoice.pdf',
   );
   assert.equal(buildInvoiceEndpoint({ orderCode: 'ORD001' }), '/order/code/ORD001/invoice.pdf');
+});
+
+test('does not expose caller-selected invoice formats', async () => {
+  const [endpointSource, hookSource] = await Promise.all([
+    readFile(new URL('./invoice-endpoint.ts', import.meta.url), 'utf8'),
+    readFile(new URL('./use-print-invoice.ts', import.meta.url), 'utf8'),
+  ]);
+
+  assert.doesNotMatch(endpointSource, /InvoicePdfFormat/);
+  assert.doesNotMatch(endpointSource, /THERMAL_80/);
+  assert.doesNotMatch(hookSource, /InvoicePdfFormat/);
 });
