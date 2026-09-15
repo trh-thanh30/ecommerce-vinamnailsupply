@@ -161,6 +161,52 @@ describe('UpdateOrderStatusUseCase', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('allows a paid admin order without an address to move to Shipping', async () => {
+    const repository = buildRepository({
+      findByCode: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-ADMIN-001',
+        source: order_source.ADMIN,
+        status: order_status.PROCESSING,
+        fulfillment_method: 'SHIPPING',
+        shipping_address: null,
+        zip_code: null,
+        refund_status: 'NONE',
+      }),
+      findForConfirmation: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        status: order_status.PROCESSING,
+        total_amount: 100,
+        payments: [
+          {
+            status: payment_status.PAID,
+            payment_method: payment_method.CARD,
+            amount: 100,
+          },
+        ],
+        items: [],
+      }),
+    });
+    const processAdminOrderStockUseCase = buildProcessAdminOrderStockUseCase();
+    processAdminOrderStockUseCase.shouldProcess.mockReturnValue(false);
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      processAdminOrderStockUseCase as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await expect(
+      useCase.byCode('ORD-ADMIN-001', order_status.SHIPPING),
+    ).resolves.toBeDefined();
+    expect(repository.updateByCode).toHaveBeenCalledWith(
+      'ORD-ADMIN-001',
+      expect.objectContaining({ status: order_status.SHIPPING }),
+      tx,
+    );
+  });
+
   it('does not issue an invoice when a customer COD order is only confirmed', async () => {
     const repository = buildRepository({
       findByCode: jest.fn().mockResolvedValue({

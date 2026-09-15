@@ -265,50 +265,43 @@ export class AdminOrderCalculationService {
           'Cash on delivery is not available for in-store pickup orders',
         );
       }
+    } else {
+      const requiredFields: Array<[unknown, string]> = [
+        [dto.customer_id, 'Customer'],
+        [dto.receiver_name, 'Receiver name'],
+      ];
+      const missing = requiredFields
+        .filter(([value]) => typeof value !== 'string' || !value.trim())
+        .map(([, label]) => label);
 
-      const hasPickupAddressInput = Boolean(
-        dto.shipping_address?.trim() ||
-        dto.address_line1?.trim() ||
-        dto.city?.trim() ||
-        dto.postal_code?.trim(),
-      );
-      if (dto.save_address && !dto.address_id && hasPickupAddressInput) {
-        const requiredAddressFields: Array<[unknown, string]> = [
-          [dto.address_line1, 'Address line 1'],
-          [dto.city, 'City'],
-          [dto.country, 'Country'],
-          [dto.postal_code, 'Postal code'],
-        ];
-        const missing = requiredAddressFields
-          .filter(([value]) => typeof value !== 'string' || !value.trim())
-          .map(([, label]) => label);
-
-        if (missing.length) {
-          throw new BadRequestError(
-            `Pickup address is optional, but a saved address requires: ${missing.join(', ')}`,
-          );
-        }
+      if (missing.length) {
+        throw new BadRequestError(
+          `Shipping orders require: ${missing.join(', ')}`,
+        );
       }
-      return;
     }
 
-    const requiredFields: Array<[unknown, string]> = [
-      [dto.customer_id, 'Customer'],
-      [dto.receiver_name, 'Receiver name'],
-      [dto.shipping_address, 'Shipping address'],
-      [dto.zip_code, 'Postcode'],
+    const hasAddressInput = Boolean(
+      dto.shipping_address?.trim() ||
+      dto.address_line1?.trim() ||
+      dto.city?.trim() ||
+      dto.postal_code?.trim(),
+    );
+    if (!dto.save_address || dto.address_id || !hasAddressInput) return;
+
+    const requiredAddressFields: Array<[unknown, string]> = [
       [dto.address_line1, 'Address line 1'],
       [dto.city, 'City'],
       [dto.country, 'Country'],
       [dto.postal_code, 'Postal code'],
     ];
-    const missing = requiredFields
+    const missing = requiredAddressFields
       .filter(([value]) => typeof value !== 'string' || !value.trim())
       .map(([, label]) => label);
 
     if (missing.length) {
       throw new BadRequestError(
-        `Shipping orders require: ${missing.join(', ')}`,
+        `A saved address requires: ${missing.join(', ')}`,
       );
     }
   }

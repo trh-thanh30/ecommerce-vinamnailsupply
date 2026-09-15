@@ -11,11 +11,6 @@ export function AdminOrderDetailsSection({
 }: {
   controller: AdminOrderEditorController;
 }) {
-  const expectedInvoicePrefix =
-    controller.form.fulfillment_method === 'PICKUP' && controller.form.payment_type === 'CASH'
-      ? 'VNT'
-      : 'ORD';
-
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -69,14 +64,14 @@ export function AdminOrderDetailsSection({
               id="order-editor-invoice-number"
               value={controller.form.invoice_number}
               maxLength={50}
-              placeholder={`${expectedInvoicePrefix}-2026-00001`}
+              placeholder="e.g. VNT-2026-00001"
               onChange={(event) =>
                 controller.setFormValue('invoice_number', event.target.value.toUpperCase())
               }
               disabled={!controller.canEditField('invoice_number')}
             />
             <p className="text-xs text-muted-foreground">
-              Must start with {expectedInvoicePrefix} to match this order type.
+              Optional. You can use a different invoice prefix; the order code remains VNT.
             </p>
             {controller.form.invoice_number.trim() ? (
               <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">

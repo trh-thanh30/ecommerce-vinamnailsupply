@@ -99,7 +99,7 @@ describe('Order code allocator PostgreSQL integration', () => {
     const codes = await withSchemaTransaction(clientA, schema, async (tx) =>
       Promise.all([
         allocator.generateOrderCode(ORDER_CODE_PREFIX.STANDARD, tx),
-        allocator.generateOrderCode(ORDER_CODE_PREFIX.IN_STORE_CASH, tx),
+        allocator.generateOrderCode(ORDER_CODE_PREFIX.ADMIN, tx),
       ]),
     );
 

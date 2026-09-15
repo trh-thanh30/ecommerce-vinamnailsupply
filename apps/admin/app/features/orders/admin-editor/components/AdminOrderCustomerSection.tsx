@@ -175,9 +175,12 @@ export function AdminOrderCustomerSection({
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                     <div className="min-w-0 flex-1 space-y-2">
                       <div>
-                        <p className="text-sm font-semibold">Shipping address needs attention</p>
+                        <p className="text-sm font-semibold">Shipping address is missing</p>
                         <p className="mt-1 text-xs text-amber-800">
                           Missing: {missingShippingAddressFields.join(', ')}
+                        </p>
+                        <p className="mt-1 text-xs text-amber-800">
+                          You can still push to shipping after confirming the warning.
                         </p>
                       </div>
                       <Button
@@ -272,7 +275,7 @@ export function AdminOrderCustomerSection({
             ) : null}
             <QuickCreateCustomerDialog
               open={isQuickCreateOpen}
-              addressRequired={form.fulfillment_method === 'SHIPPING'}
+              addressRequired={false}
               value={offlineCustomer}
               errors={offlineCustomerErrors}
               onOpenChange={setIsQuickCreateOpen}

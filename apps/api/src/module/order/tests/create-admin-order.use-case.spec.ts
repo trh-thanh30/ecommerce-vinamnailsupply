@@ -81,9 +81,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
     findOrderProducts: jest.fn().mockResolvedValue([buildProduct()]),
     createOrder: jest.fn().mockResolvedValue({ id: 'order-id' }),
     createInvoiceNumberChange: jest.fn().mockResolvedValue(undefined),
-    findDetailsByCode: jest
-      .fn()
-      .mockResolvedValue({ order_code: 'ORD-ADMIN-001' }),
+    findDetailsByCode: jest.fn().mockResolvedValue({ order_code: 'VNT000001' }),
     ...overrides,
   };
 }
@@ -142,7 +140,7 @@ describe('CreateAdminOrderUseCase', () => {
     expect(repository.findCustomerForOrder).not.toHaveBeenCalled();
     expect(repository.createAddress).not.toHaveBeenCalled();
     expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(
-      ORDER_CODE_PREFIX.IN_STORE_CASH,
+      ORDER_CODE_PREFIX.ADMIN,
       tx,
     );
     expect(repository.createOrder).toHaveBeenCalledWith(
@@ -160,12 +158,43 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.total_amount.toString()).toBe('230');
   });
 
+  it('uses VNT for a shipping order paid by card', async () => {
+    const repository = buildRepository();
+    const generateOrderCodeUseCase = {
+      generateOrderCode: jest.fn().mockResolvedValue('VNT000012'),
+    };
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      generateOrderCodeUseCase as any,
+      buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await useCase.execute(
+      buildDto({ payment: { type: 'CARD' } }) as any,
+      actor as any,
+    );
+
+    expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(
+      ORDER_CODE_PREFIX.ADMIN,
+      tx,
+    );
+    expect(repository.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order_code: 'VNT000012',
+        invoice_number: null,
+      }),
+      tx,
+    );
+  });
+
   it('rejects cash on delivery for in-store pickup', async () => {
     const repository = buildRepository();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-002'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000002'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -196,7 +225,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-PICKUP-003'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000003'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -229,11 +258,11 @@ describe('CreateAdminOrderUseCase', () => {
     );
   });
 
-  it('keeps customer and shipping details mandatory for shipping orders', async () => {
+  it('keeps the customer mandatory for shipping orders', async () => {
     const repository = buildRepository();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
-      { generateOrderCode: jest.fn().mockResolvedValue('ORD-SHIP-001') } as any,
+      { generateOrderCode: jest.fn().mockResolvedValue('VNT000004') } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
       buildInvoiceNumberAllocator() as any,
@@ -244,14 +273,48 @@ describe('CreateAdminOrderUseCase', () => {
         buildDto({ customer_id: null, shipping_address: '' }) as any,
         actor as any,
       ),
-    ).rejects.toThrow('Shipping orders require: Customer, Shipping address');
+    ).rejects.toThrow('Shipping orders require: Customer');
     expect(repository.createOrder).not.toHaveBeenCalled();
+  });
+
+  it('creates a pending shipping order without an address or address-book entry', async () => {
+    const repository = buildRepository();
+    const useCase = new CreateAdminOrderUseCase(
+      repository as any,
+      { generateOrderCode: jest.fn().mockResolvedValue('VNT000004') } as any,
+      buildNotificationService() as any,
+      buildPaymentLinkUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await useCase.execute(
+      buildDto({
+        shipping_address: null,
+        zip_code: null,
+        address_line1: null,
+        city: null,
+        postal_code: null,
+      }) as any,
+      actor as any,
+    );
+
+    expect(repository.createAddress).not.toHaveBeenCalled();
+    expect(repository.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: order_status.PENDING,
+        customer_id: 'customer-id',
+        address_id: null,
+        shipping_address: null,
+        zip_code: null,
+      }),
+      tx,
+    );
   });
 
   it('creates a real pending admin order with a pending payment snapshot and no inventory side effects', async () => {
     const repository = buildRepository();
     const generateOrderCodeUseCase = {
-      generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-001'),
+      generateOrderCode: jest.fn().mockResolvedValue('VNT000001'),
     };
     const notificationService = buildNotificationService();
     const invoiceNumberAllocator = buildInvoiceNumberAllocator();
@@ -265,9 +328,9 @@ describe('CreateAdminOrderUseCase', () => {
 
     const result = await useCase.execute(buildDto() as any, actor as any);
 
-    expect(result.order_code).toBe('ORD-ADMIN-001');
+    expect(result.order_code).toBe('VNT000001');
     expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(
-      ORDER_CODE_PREFIX.STANDARD,
+      ORDER_CODE_PREFIX.ADMIN,
       tx,
     );
     expect(repository.createAddress).toHaveBeenCalledWith(
@@ -280,7 +343,7 @@ describe('CreateAdminOrderUseCase', () => {
     );
     expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
-        order_code: 'ORD-ADMIN-001',
+        order_code: 'VNT000001',
         invoice_number: null,
         invoice_issued_at: null,
         customer_id: 'customer-id',
@@ -341,7 +404,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-002'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000002'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -399,7 +462,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-DATE'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000004'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -422,7 +485,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-VAT'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000005'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -459,7 +522,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-009'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000009'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -489,7 +552,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-010'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000010'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -533,7 +596,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-011'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000011'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -561,7 +624,7 @@ describe('CreateAdminOrderUseCase', () => {
   it('uses a custom invoice number when one is supplied', async () => {
     const repository = buildRepository();
     const generateOrderCodeUseCase = {
-      generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-006'),
+      generateOrderCode: jest.fn().mockResolvedValue('VNT000006'),
     };
     const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new CreateAdminOrderUseCase(
@@ -573,14 +636,14 @@ describe('CreateAdminOrderUseCase', () => {
     );
 
     await useCase.execute(
-      buildDto({ invoice_number: ' ord-2026-00006 ' }) as any,
+      buildDto({ invoice_number: ' abc-2026-00006 ' }) as any,
       actor as any,
     );
 
     expect(repository.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
-        order_code: 'ORD-ADMIN-006',
-        invoice_number: 'ORD-2026-00006',
+        order_code: 'VNT000006',
+        invoice_number: 'ABC-2026-00006',
         invoice_issued_at: expect.any(Date),
       }),
       tx,
@@ -589,7 +652,7 @@ describe('CreateAdminOrderUseCase', () => {
       {
         order_id: 'order-id',
         previous_number: null,
-        new_number: 'ORD-2026-00006',
+        new_number: 'ABC-2026-00006',
         reason: 'Invoice number manually issued during admin order creation',
         changed_by_id: 'staff-id',
       },
@@ -603,11 +666,12 @@ describe('CreateAdminOrderUseCase', () => {
     );
     expect(
       invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
-    ).toHaveBeenCalledWith('ORD-2026-00006', 'ORD-ADMIN-006', tx);
+    ).toHaveBeenCalledWith('ABC-2026-00006', tx);
   });
 
-  it('rejects a custom invoice number with a different prefix from the allocated order code', async () => {
+  it('allows a canonical manual invoice with a different prefix from the allocated order code', async () => {
     const repository = buildRepository();
+    const invoiceNumberAllocator = buildInvoiceNumberAllocator();
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
@@ -615,7 +679,7 @@ describe('CreateAdminOrderUseCase', () => {
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
-      buildInvoiceNumberAllocator() as any,
+      invoiceNumberAllocator as any,
     );
 
     await expect(
@@ -627,11 +691,18 @@ describe('CreateAdminOrderUseCase', () => {
         }) as any,
         actor as any,
       ),
-    ).rejects.toThrow(
-      'Invoice number must start with VNT to match order VNT000006',
-    );
+    ).resolves.toBeDefined();
 
-    expect(repository.createOrder).not.toHaveBeenCalled();
+    expect(repository.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order_code: 'VNT000006',
+        invoice_number: 'ORD000006',
+      }),
+      tx,
+    );
+    expect(
+      invoiceNumberAllocator.syncSequenceWithInvoiceNumberWithTransaction,
+    ).toHaveBeenCalledWith('ORD000006', tx);
   });
 
   it('rejects an invoice number already used by another order', async () => {
@@ -643,7 +714,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-007'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000007'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -673,7 +744,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-008'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000008'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -697,7 +768,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-002'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000002'),
       } as any,
       buildNotificationService() as any,
       buildPaymentLinkUseCase() as any,
@@ -733,7 +804,7 @@ describe('CreateAdminOrderUseCase', () => {
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       {
-        generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-005'),
+        generateOrderCode: jest.fn().mockResolvedValue('VNT000005'),
       } as any,
       notificationService as any,
       buildPaymentLinkUseCase() as any,
@@ -742,11 +813,11 @@ describe('CreateAdminOrderUseCase', () => {
 
     const result = await useCase.execute(buildDto() as any, actor as any);
 
-    expect(result.order_code).toBe('ORD-ADMIN-001');
+    expect(result.order_code).toBe('VNT000001');
     expect(
       notificationService.sendAdminCreatedOrderConfirmation,
     ).toHaveBeenCalledWith('order-id');
-    expect(repository.findDetailsByCode).toHaveBeenCalledWith('ORD-ADMIN-005');
+    expect(repository.findDetailsByCode).toHaveBeenCalledWith('VNT000005');
   });
 
   it('rejects missing customers or catalog products', async () => {
@@ -757,7 +828,7 @@ describe('CreateAdminOrderUseCase', () => {
           findCustomerForOrder: jest.fn().mockResolvedValue(null),
         }) as any,
         {
-          generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-003'),
+          generateOrderCode: jest.fn().mockResolvedValue('VNT000003'),
         } as any,
         missingCustomerNotificationService as any,
         buildPaymentLinkUseCase() as any,
@@ -775,7 +846,7 @@ describe('CreateAdminOrderUseCase', () => {
           findOrderProducts: jest.fn().mockResolvedValue([]),
         }) as any,
         {
-          generateOrderCode: jest.fn().mockResolvedValue('ORD-ADMIN-004'),
+          generateOrderCode: jest.fn().mockResolvedValue('VNT000004'),
         } as any,
         missingProductNotificationService as any,
         buildPaymentLinkUseCase() as any,

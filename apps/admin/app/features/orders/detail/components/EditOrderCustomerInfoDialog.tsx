@@ -7,7 +7,7 @@ import { useUpdateOrderCustomerInfo } from '@/app/features/orders/hooks/useOrder
 import { useToast, type Order } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Pencil } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 function parseOrderShippingAddress(shippingAddress?: string | null) {
   const parts = (shippingAddress || '')
@@ -69,18 +69,18 @@ function buildInitialState(order: Order): OfflineCustomerState {
 }
 
 function formatAddress(value: OfflineCustomerState) {
+  if (![value.address, value.address_line2, value.city, value.state].some((part) => part.trim())) {
+    return '';
+  }
+
   return [value.address, value.address_line2, value.city, value.state, value.country]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(', ');
 }
 
-function validateOrderCustomerInfo(value: OfflineCustomerState, addressRequired: boolean) {
+function validateOrderCustomerInfo(value: OfflineCustomerState) {
   const errors: OfflineCustomerErrors = {};
-
-  if (addressRequired && !value.full_name.trim()) {
-    errors.full_name = 'Customer name is required';
-  }
 
   if (value.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email.trim())) {
     errors.email = 'Enter a valid email address';
@@ -90,15 +90,8 @@ function validateOrderCustomerInfo(value: OfflineCustomerState, addressRequired:
     errors.phone = 'Phone is too short';
   }
 
-  if (addressRequired) {
-    if (!formatAddress(value)) {
-      errors.address = 'Billing address is required before shipping';
-    }
-    if (!value.postcode.trim()) {
-      errors.postcode = 'Postcode is required before shipping';
-    } else if (value.postcode.trim().length < 3) {
-      errors.postcode = 'Postcode is too short';
-    }
+  if (value.postcode.trim() && value.postcode.trim().length < 3) {
+    errors.postcode = 'Postcode is too short';
   }
 
   return errors;
@@ -112,16 +105,12 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
   const [note, setNote] = useState(order.note || '');
   const [noteError, setNoteError] = useState<string>();
   const [errors, setErrors] = useState<OfflineCustomerErrors>({});
-  const addressRequired = order.fulfillment_method !== 'PICKUP';
+  const isShipping = order.fulfillment_method !== 'PICKUP';
   const canEdit =
     !['CANCELLED', 'DELIVERED'].includes(order.status) && order.refund_status !== 'REFUNDED';
-  const description = useMemo(
-    () =>
-      addressRequired
-        ? 'Only updates this order. Customer profile will not be changed. Name, billing address, and postcode are required before shipping. Phone is optional.'
-        : 'Only updates this order. Customer profile will not be changed.',
-    [addressRequired],
-  );
+  const description = isShipping
+    ? 'Only updates this order. Customer profile will not be changed. Missing delivery details will be shown in the shipping confirmation.'
+    : 'Only updates this order. Customer profile will not be changed.';
 
   useEffect(() => {
     if (open) {
@@ -133,7 +122,7 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
   }, [open, order]);
 
   const handleSubmit = async () => {
-    const nextErrors = validateOrderCustomerInfo(value, addressRequired);
+    const nextErrors = validateOrderCustomerInfo(value);
     const nextNoteError = note.trim().length > 2000 ? 'Note is too long' : undefined;
     setErrors(nextErrors);
     setNoteError(nextNoteError);
@@ -154,8 +143,8 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
           receiver_name: value.full_name.trim() || null,
           email: value.email.trim() || null,
           receiver_phone: value.phone.trim() || null,
-          shipping_address: addressRequired ? shippingAddress || null : null,
-          zip_code: addressRequired ? value.postcode.trim() || null : null,
+          shipping_address: isShipping ? shippingAddress || null : null,
+          zip_code: isShipping ? value.postcode.trim() || null : null,
           note: note.trim() || null,
         },
       });
@@ -169,7 +158,7 @@ export function EditOrderCustomerInfoDialog({ order }: { order: Order }) {
   return (
     <CustomerInfoDialogForm
       open={open}
-      addressRequired={addressRequired}
+      addressRequired={false}
       title="Edit order customer info"
       description={description}
       submitLabel="Save changes"

@@ -24,12 +24,6 @@ export function EditInvoiceNumberDialog({
   paymentStatus?: PaymentSummaryStatus;
 }) {
   const currentInvoiceNumber = order.invoice_number?.trim() ?? '';
-  const normalizedOrderCode = order.order_code.trim().toUpperCase();
-  const expectedInvoicePrefix = normalizedOrderCode.startsWith('VNT')
-    ? 'VNT'
-    : normalizedOrderCode.startsWith('INV')
-      ? 'INV'
-      : 'ORD';
   const isIssuing = !currentInvoiceNumber;
   const issueBlockedReason =
     order.status === 'CANCELLED'
@@ -49,9 +43,9 @@ export function EditInvoiceNumberDialog({
   }, [open, currentInvoiceNumber]);
 
   const normalizedNumber = invoiceNumber.trim().toUpperCase();
-  const hasExpectedPrefix = normalizedNumber.startsWith(expectedInvoicePrefix);
+  const hasValidFormat = /^[A-Z0-9][A-Z0-9/_-]*$/.test(normalizedNumber);
   const canSubmit =
-    normalizedNumber.length > 0 && normalizedNumber !== currentInvoiceNumber && hasExpectedPrefix;
+    normalizedNumber.length > 0 && normalizedNumber !== currentInvoiceNumber && hasValidFormat;
 
   const handleSubmit = async () => {
     try {
@@ -100,17 +94,16 @@ export function EditInvoiceNumberDialog({
             value={invoiceNumber}
             maxLength={50}
             onChange={(event) => setInvoiceNumber(event.target.value.toUpperCase())}
-            placeholder={`e.g. ${expectedInvoicePrefix}-2026-00038`}
+            placeholder="e.g. ABC-2026-00038"
             disabled={updateInvoiceNumber.isPending}
           />
           <p className="text-xs text-muted-foreground">
-            Must start with {expectedInvoicePrefix}. Letters, numbers, hyphens, underscores and
-            slashes only.
+            The invoice prefix can differ from order #{order.order_code}. Letters, numbers, hyphens,
+            underscores and slashes only.
           </p>
-          {normalizedNumber && !hasExpectedPrefix ? (
+          {normalizedNumber && !hasValidFormat ? (
             <p className="text-xs text-destructive">
-              Invoice number must start with {expectedInvoicePrefix} to match order #
-              {order.order_code}.
+              Invoice number may only contain letters, numbers, hyphens, underscores and slashes.
             </p>
           ) : null}
           {isIssuing ? (

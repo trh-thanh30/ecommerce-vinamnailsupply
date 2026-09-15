@@ -205,8 +205,7 @@ export function CustomerInfoDialogForm({
                   <h4 className="text-base font-medium">{addressSectionTitle}</h4>
                   {!addressRequired ? (
                     <p className="text-xs text-muted-foreground">
-                      Optional for in-store pickup. Fill this only if this order needs delivery
-                      details.
+                      Address is optional here. Shipping without one requires confirmation.
                     </p>
                   ) : null}
                 </div>

@@ -48,7 +48,7 @@ describe('GenerateOrderCodeUseCase', () => {
     const { repository, useCase } = buildUseCase([2]);
 
     await expect(
-      useCase.generateOrderCode(ORDER_CODE_PREFIX.IN_STORE_CASH, tx),
+      useCase.generateOrderCode(ORDER_CODE_PREFIX.ADMIN, tx),
     ).resolves.toBe('VNT000002');
     expect(repository.findSmallestAvailableOrderNumbers).toHaveBeenCalledWith(
       'VNT',

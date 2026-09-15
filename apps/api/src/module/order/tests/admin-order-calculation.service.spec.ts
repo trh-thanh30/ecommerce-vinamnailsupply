@@ -205,13 +205,45 @@ describe('AdminOrderCalculationService', () => {
     ).rejects.toThrow(BadRequestError);
   });
 
-  it('rejects incomplete shipping details before reading products', async () => {
+  it('requires a customer for shipping orders before reading products', async () => {
     const { repository, service } = buildService();
 
     await expect(
       service.calculate(buildDto({ customer_id: null, shipping_address: '' })),
-    ).rejects.toThrow('Shipping orders require: Customer, Shipping address');
+    ).rejects.toThrow('Shipping orders require: Customer');
     expect(repository.findOrderProducts).not.toHaveBeenCalled();
+  });
+
+  it('calculates a shipping order without an address', async () => {
+    const { repository, service } = buildService();
+    const result = await service.calculate(
+      buildDto({
+        shipping_address: null,
+        zip_code: null,
+        address_line1: null,
+        city: null,
+        postal_code: null,
+      }),
+    );
+
+    expect(result.totalAmount).toBe(235);
+    expect(repository.findCustomerForOrder).toHaveBeenCalledWith(
+      'customer-id',
+      undefined,
+    );
+  });
+
+  it('requires complete fields only when saving a supplied address', async () => {
+    const { repository, service } = buildService();
+    const incomplete = buildDto({ city: null });
+
+    await expect(service.calculate(incomplete)).rejects.toThrow(
+      'A saved address requires: City',
+    );
+    await expect(
+      service.calculate(buildDto({ city: null, save_address: false })),
+    ).resolves.toBeDefined();
+    expect(repository.findOrderProducts).toHaveBeenCalledTimes(1);
   });
 
   it('rejects missing products and variants', async () => {
