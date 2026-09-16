@@ -120,13 +120,7 @@ export const useUpdateAdminOrder = (orderCode: string) => {
 
 export const usePreviewAdminOrderProForma = () => {
   return useMutation({
-    mutationFn: ({
-      payload,
-      format,
-    }: {
-      payload: CreateAdminOrderPayload;
-      format?: 'A4' | 'THERMAL_80';
-    }) => orderApi.previewAdminProForma(payload, format),
+    mutationFn: (payload: CreateAdminOrderPayload) => orderApi.previewAdminProForma(payload),
   });
 };
 

@@ -26,7 +26,7 @@ describe('OrderInvoiceService', () => {
     );
   }
 
-  it('uses the receipt template when rendering a thermal admin invoice', async () => {
+  it('uses the thermal receipt renderer when receipt is selected in settings', async () => {
     const template = {
       renderHtml: jest.fn().mockReturnValue('<receipt />'),
       renderTextLines: jest.fn().mockReturnValue(['receipt']),
@@ -45,16 +45,58 @@ describe('OrderInvoiceService', () => {
         }),
       } as never,
       {
-        getSetting: jest.fn().mockResolvedValue({ template_key: 'default' }),
+        getSetting: jest.fn().mockResolvedValue({ template_key: 'receipt' }),
       } as never,
       registry as never,
       renderer as never,
       { defaultTemplate: 'default', tokenSecret: 'secret' } as never,
     );
 
-    await service.generateAdminInvoicePdf('ORD000001', 'THERMAL_80');
+    await service.generateAdminInvoicePdf('ORD000001');
 
     expect(registry.get).toHaveBeenCalledWith('receipt');
+    expect(template.renderHtml).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'THERMAL_80' }),
+    );
+    expect(renderer.createHtmlPdf).toHaveBeenCalledWith(
+      '<receipt />',
+      'THERMAL_80',
+    );
+  });
+
+  it('uses A4 when a non-receipt template is selected in settings', async () => {
+    const template = {
+      renderHtml: jest.fn().mockReturnValue('<modern />'),
+      renderTextLines: jest.fn().mockReturnValue(['modern']),
+    };
+    const registry = { get: jest.fn().mockReturnValue(template) };
+    const renderer = {
+      createHtmlPdf: jest.fn().mockResolvedValue(Buffer.from('%PDF')),
+    };
+    const service = new OrderInvoiceService(
+      {
+        findInvoiceByCode: jest.fn().mockResolvedValue({
+          id: 'order-id',
+          order_code: 'ORD000001',
+          invoice_number: 'INV000001',
+          metadata: null,
+        }),
+      } as never,
+      {
+        getSetting: jest.fn().mockResolvedValue({ template_key: 'modern' }),
+      } as never,
+      registry as never,
+      renderer as never,
+      { defaultTemplate: 'default', tokenSecret: 'secret' } as never,
+    );
+
+    await service.generateAdminInvoicePdf('ORD000001');
+
+    expect(registry.get).toHaveBeenCalledWith('modern');
+    expect(template.renderHtml).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'A4' }),
+    );
+    expect(renderer.createHtmlPdf).toHaveBeenCalledWith('<modern />', 'A4');
   });
 
   it('does not generate an admin PDF before the invoice has been issued', async () => {

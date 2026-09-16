@@ -38,7 +38,6 @@ import { OrderAdminService } from '../services/order-admin.service';
 import { OrderInvoiceService } from '../services/order-invoice.service';
 import { ProFormaInvoiceService } from '../services/pro-forma-invoice.service';
 import { ORDER_CODE_PREFIX } from '../utils/order-code-prefix';
-import { resolveInvoicePdfFormat } from '../invoice/invoice.types';
 
 @Controller('order/admin')
 export class OrderAdminController {
@@ -137,13 +136,9 @@ export class OrderAdminController {
   @Roles([user_role.ADMIN, user_role.STAFF])
   async downloadProFormaInvoice(
     @Body() dto: CreateAdminOrderDto,
-    @Query('format') format: string | undefined,
     @Res() res: Response,
   ) {
-    const document = await this.proFormaInvoiceService.generatePdf(
-      dto,
-      resolveInvoicePdfFormat(format),
-    );
+    const document = await this.proFormaInvoiceService.generatePdf(dto);
 
     this.sendPdf(res, document);
   }
@@ -204,13 +199,10 @@ export class OrderAdminController {
   @Roles([user_role.ADMIN, user_role.STAFF])
   async downloadInvoice(
     @Param('order_code') orderCode: string,
-    @Query('format') format: string | undefined,
     @Res() res: Response,
   ) {
-    const invoice = await this.orderInvoiceService.generateAdminInvoicePdf(
-      orderCode,
-      resolveInvoicePdfFormat(format),
-    );
+    const invoice =
+      await this.orderInvoiceService.generateAdminInvoicePdf(orderCode);
 
     this.sendPdf(res, invoice);
   }

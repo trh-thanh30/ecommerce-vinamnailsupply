@@ -104,14 +104,13 @@ export function OrderDetailView({
   const showVat = Boolean(order?.vat_enabled) && vatAmount > 0;
   const vatLabel = getVatLabel({ vat_label: order?.vat_label });
   const canPrintInvoice = Boolean(order && isInvoiceIssued(order) && order.can_download_invoice);
-  const handlePrintInvoice = async (format: 'A4' | 'THERMAL_80' = 'A4') => {
+  const handlePrintInvoice = async () => {
     if (!order || !canPrintInvoice) return;
 
     await printInvoice({
       orderCode: order.order_code,
       invoiceNumber: order.invoice_number,
       scope: 'customer',
-      format,
     });
   };
 
@@ -149,30 +148,19 @@ export function OrderDetailView({
               </div>
             </div>
             {canPrintInvoice ? (
-              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                <button
-                  type="button"
-                  disabled={isPrintingInvoice}
-                  onClick={() => handlePrintInvoice()}
-                  className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-medium uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                >
-                  {isPrintingInvoice ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : (
-                    <Printer size={14} />
-                  )}
-                  {isPrintingInvoice ? 'Preparing Invoice...' : 'Print Invoice'}
-                </button>
-                <button
-                  type="button"
-                  disabled={isPrintingInvoice}
-                  onClick={() => handlePrintInvoice('THERMAL_80')}
-                  className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 text-[10px] font-medium uppercase tracking-widest text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                >
+              <button
+                type="button"
+                disabled={isPrintingInvoice}
+                onClick={() => handlePrintInvoice()}
+                className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-4 text-[10px] font-medium uppercase tracking-widest text-primary-500 transition-colors hover:border-primary-200 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              >
+                {isPrintingInvoice ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
                   <Printer size={14} />
-                  Thermal 80mm
-                </button>
-              </div>
+                )}
+                {isPrintingInvoice ? 'Preparing Invoice...' : 'Print Invoice'}
+              </button>
             ) : null}
           </div>
         </div>

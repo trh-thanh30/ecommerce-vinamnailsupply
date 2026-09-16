@@ -9,10 +9,11 @@ const file = path.resolve(
   '../app/features/orders/admin-editor/components/AdminOrderEditorHeader.tsx',
 );
 
-test('shows preview loading only on the selected Pro forma format', async () => {
+test('shows one template-driven Pro forma preview action', async () => {
   const source = await readFile(file, 'utf8');
 
-  assert.match(source, /previewFormat/);
-  assert.match(source, /previewFormat === 'A4'/);
-  assert.match(source, /previewFormat === 'THERMAL_80'/);
+  assert.match(source, /Preview Pro forma/);
+  assert.doesNotMatch(source, /previewFormat/);
+  assert.doesNotMatch(source, /THERMAL_80/);
+  assert.doesNotMatch(source, /Preview thermal invoice/);
 });

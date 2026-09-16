@@ -325,13 +325,13 @@ function InvoicePreview({
   const { data: html, isError, isLoading } = useInvoicePreview(values);
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const targetWidth = values.template_key === 'receipt' ? 320 : 800;
 
   useEffect(() => {
     if (!containerRef.current) return;
 
     const updateScale = () => {
       const containerWidth = containerRef.current?.offsetWidth ?? 0;
-      const targetWidth = 800; // Standard A4-ish width for scaling logic
 
       if (containerWidth < targetWidth && containerWidth > 0) {
         setScale(containerWidth / targetWidth);
@@ -345,7 +345,7 @@ function InvoicePreview({
     updateScale();
 
     return () => observer.disconnect();
-  }, [html]);
+  }, [html, targetWidth]);
 
   if (isLoading && !html) {
     return (
@@ -372,7 +372,7 @@ function InvoicePreview({
     >
       <div
         style={{
-          width: '800px',
+          width: `${targetWidth}px`,
           transform: `scale(${scale})`,
           transformOrigin: 'top center',
           transition: 'transform 0.2s ease-out',

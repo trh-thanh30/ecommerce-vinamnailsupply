@@ -12,7 +12,6 @@ import type { Response } from 'express';
 import z from 'zod';
 import { OrderInvoiceService } from '../services/order-invoice.service';
 import { OrderService } from '../services/order.service';
-import { resolveInvoicePdfFormat } from '../invoice/invoice.types';
 
 @Controller('order')
 export class OrderController {
@@ -24,14 +23,12 @@ export class OrderController {
   @Get('code/:order_code/invoice.pdf')
   async downloadCustomerInvoice(
     @Param('order_code') orderCode: string,
-    @Query('format') format: string | undefined,
     @CurrentCustomerId() customerId: string,
     @Res() res: Response,
   ) {
     const invoice = await this.orderInvoiceService.generateCustomerInvoicePdf(
       orderCode,
       customerId,
-      resolveInvoicePdfFormat(format),
     );
 
     this.sendInvoicePdf(res, invoice);
@@ -42,13 +39,11 @@ export class OrderController {
   async downloadInvoice(
     @Param('order_code') orderCode: string,
     @Query('token') token: string,
-    @Query('format') format: string | undefined,
     @Res() res: Response,
   ) {
     const invoice = await this.orderInvoiceService.generateInvoicePdf(
       orderCode,
       token,
-      resolveInvoicePdfFormat(format),
     );
 
     this.sendInvoicePdf(res, invoice);

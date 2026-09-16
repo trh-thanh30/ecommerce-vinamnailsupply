@@ -15,6 +15,7 @@ test('invoice preview and settings do not expose payment status', async () => {
 
   assert.doesNotMatch(invoicePreview, /Payment status/);
   assert.doesNotMatch(invoiceSettings, /Show payment status/);
+  assert.match(invoiceSettings, /values\.template_key === 'receipt' \? 320 : 800/);
 });
 
 test('invoice actions require confirmation and stay visible while work is pending', async () => {
@@ -31,6 +32,20 @@ test('invoice actions require confirmation and stay visible while work is pendin
 
   assert.match(detailActions, /const isBusy =[\s\S]*isSendingInvoiceEmail/);
   assert.match(tableActions, /const isBusy = isPrintingInvoice \|\| sendInvoiceEmail\.isPending/);
+});
+
+test('invoice actions expose one template-driven print choice', async () => {
+  const [detailActions, tableActions] = await Promise.all([
+    readAppFile('features', 'orders', 'detail', 'components', 'OrderDetailActionsMenu.tsx'),
+    readAppFile('views', 'orders', 'components', 'OrderTableActionMenu.tsx'),
+  ]);
+
+  for (const actions of [detailActions, tableActions]) {
+    assert.match(actions, /Print invoice/i);
+    assert.doesNotMatch(actions, /THERMAL_80/);
+    assert.doesNotMatch(actions, /Thermal 80mm/);
+    assert.doesNotMatch(actions, /printingFormat/);
+  }
 });
 
 test('send versus resend follows the current invoice and activity reports queue state', async () => {
