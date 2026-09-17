@@ -74,8 +74,8 @@ export function OrderCustomerCard({
               <span className="text-xs font-semibold leading-relaxed text-gray-700">
                 {isPickup ? 'In-store pickup' : order.shipping_address || 'No shipping address'}
               </span>
-              <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                {isPickup ? 'Collected in store' : `Zip: ${order.zip_code || '-'}`}
+              <span className="text-xs font-semibold uppercase text-gray-800">
+                {isPickup ? 'Collected in store' : `Postcode: ${order.zip_code || '-'}`}
               </span>
             </div>
           </div>

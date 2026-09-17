@@ -57,7 +57,37 @@ describe('getInvoiceCustomerInfo', () => {
           shipping_address: '1 Pickup Street, London',
         },
       }),
-    ).toEqual(expect.objectContaining({ address: '1 Pickup Street, London' }));
+    ).toEqual(
+      expect.objectContaining({ address: '1 Pickup Street, London, AB12CD' }),
+    );
+  });
+
+  it('appends the address postal code to a captured shipping address', () => {
+    expect(
+      getInvoiceCustomerInfo({
+        order: {
+          ...order,
+          shipping_address:
+            "St George's Shopping centre, 91 Fishergate, Preston, United Kingdom",
+          zip_code: 'OTHER',
+          address: { postal_code: 'PR1 2AB' },
+        },
+      }).address,
+    ).toBe(
+      "St George's Shopping centre, 91 Fishergate, Preston, United Kingdom, PR1 2AB",
+    );
+  });
+
+  it('does not append a postcode already present in the shipping address', () => {
+    expect(
+      getInvoiceCustomerInfo({
+        order: {
+          ...order,
+          shipping_address: '91 Fishergate, Preston, PR1 2AB',
+          address: { postal_code: 'PR1 2AB' },
+        },
+      }).address,
+    ).toBe('91 Fishergate, Preston, PR1 2AB');
   });
 
   it('uses the pickup label when no customer address was captured', () => {
