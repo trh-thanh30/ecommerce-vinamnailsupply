@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { DateTimePicker } from '@repo/ui/date-time-picker';
 import { Input } from '@repo/ui/input';
 import { Textarea } from '@repo/ui/textarea';
-import { AlertTriangle } from 'lucide-react';
 
 export function AdminOrderDetailsSection({
   controller,
@@ -74,13 +73,14 @@ export function AdminOrderDetailsSection({
               Optional. You can use a different invoice prefix; the order code remains VNT.
             </p>
             {controller.form.invoice_number.trim() ? (
-              <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <p>
-                  This invoice number will be issued immediately and cannot be reused, even if
-                  payment later fails or the order is cancelled.
-                </p>
-              </div>
+              // <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              //   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              //   <p>
+              //     This invoice number will be issued immediately and cannot be reused, even if
+              //     payment later fails or the order is cancelled.
+              //   </p>
+              // </div>
+              <></>
             ) : (
               <p className="text-xs text-muted-foreground">
                 Optional. If left empty, an invoice number will be generated when payment is

@@ -23,19 +23,30 @@ export function getInvoiceCustomerInfo({
     order.customer?.username ||
     'Walk-in customer';
   const phone = order.receiver_phone || order.address?.phone || '';
-  const address =
+  const postalCode =
+    order.address?.postal_code?.trim() || order.zip_code?.trim() || '';
+  const baseAddress =
     order.shipping_address ||
     [
       order.address?.address_line1,
       order.address?.address_line2,
       order.address?.city,
       order.address?.state,
-      order.address?.postal_code || order.zip_code,
       order.address?.country,
     ]
       .filter(Boolean)
       .join(', ') ||
     (order.fulfillment_method === 'PICKUP' ? 'In-store pickup' : '');
+  const normalizedPostalCode = postalCode
+    .replace(/[^a-z0-9]/gi, '')
+    .toLowerCase();
+  const normalizedAddress = baseAddress
+    .replace(/[^a-z0-9]/gi, '')
+    .toLowerCase();
+  const address =
+    postalCode && !normalizedAddress.includes(normalizedPostalCode)
+      ? [baseAddress, postalCode].filter(Boolean).join(', ')
+      : baseAddress;
   const email = order.email || order.customer?.email || '';
 
   return { customerName, phone, address, email };
