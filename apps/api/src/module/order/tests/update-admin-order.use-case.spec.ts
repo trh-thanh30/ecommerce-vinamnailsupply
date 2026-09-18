@@ -1,6 +1,7 @@
 import {
   order_refund_summary_status,
   order_status,
+  payment_method,
   payment_status,
 } from '@prisma/client';
 import { ValidationPipe } from '@nestjs/common';
@@ -21,6 +22,8 @@ const currentOrder = {
   status: order_status.PENDING,
   refund_status: order_refund_summary_status.NONE,
   updated_at: new Date('2026-08-22T10:00:00.000Z'),
+  created_at: new Date('2026-08-10T10:00:00.000Z'),
+  fulfillment_method: 'SHIPPING',
   metadata: { invoiceEmail: { status: 'SENT' } },
   invoice_number: null,
   customer_id: '11111111-1111-4111-8111-111111111111',
@@ -56,7 +59,7 @@ const baseDto = {
   edit_reason: 'Customer requested a correction',
 };
 
-function buildDependencies(order = currentOrder) {
+function buildDependencies(order: Record<string, unknown> = currentOrder) {
   const repository = {
     transaction: jest.fn((callback) => callback(tx)),
     findDetailsByCodeForUpdate: jest.fn().mockResolvedValue(order),
@@ -65,6 +68,8 @@ function buildDependencies(order = currentOrder) {
     findCustomerAddress: jest.fn(),
     replaceOrderItems: jest.fn(),
     updateEditableOrder: jest.fn().mockResolvedValue({ id: order.id }),
+    updatePayment: jest.fn(),
+    createPayment: jest.fn(),
   };
   const calculator = {
     calculateEdit: jest.fn(),
@@ -93,6 +98,109 @@ function buildDependencies(order = currentOrder) {
 }
 
 describe('UpdateAdminOrderUseCase', () => {
+  it('updates the existing manual payment method and marks an issued invoice stale', async () => {
+    const order = {
+      ...currentOrder,
+      invoice_number: 'INV000001',
+      payments: [
+        {
+          id: 'payment-id',
+          status: payment_status.PAID,
+          payment_method: payment_method.CASH,
+          group_ref: null,
+        },
+      ],
+    };
+    const { useCase, repository } = buildDependencies(order);
+
+    await useCase.execute(
+      'ORD000001',
+      { ...baseDto, payment_method: payment_method.CARD },
+      actor as never,
+    );
+
+    expect(repository.updatePayment).toHaveBeenCalledWith(
+      'payment-id',
+      { payment_method: payment_method.CARD },
+      tx,
+    );
+    expect(repository.updateEditableOrder.mock.calls[0][1].metadata).toEqual(
+      expect.objectContaining({
+        invoiceCorrection: expect.objectContaining({
+          changedFields: ['payment_method'],
+        }),
+        editHistory: expect.arrayContaining([
+          expect.objectContaining({ type: 'PAYMENT_METHOD' }),
+        ]),
+      }),
+    );
+  });
+
+  it('updates the order date used on the invoice without changing its issue timestamp', async () => {
+    const order = {
+      ...currentOrder,
+      invoice_number: 'INV000001',
+      invoice_issued_at: new Date('2026-08-20T00:00:00.000Z'),
+    };
+    const { useCase, repository } = buildDependencies(order);
+
+    await useCase.execute(
+      'ORD000001',
+      { ...baseDto, created_at: '2026-08-15T10:00:00.000Z' },
+      actor as never,
+    );
+
+    const update = repository.updateEditableOrder.mock.calls[0][1];
+    expect(update.created_at).toEqual(new Date('2026-08-15T10:00:00.000Z'));
+    expect(update).not.toHaveProperty('invoice_issued_at');
+    expect(update.metadata.invoiceCorrection).toEqual(
+      expect.objectContaining({ changedFields: ['created_at'] }),
+    );
+  });
+
+  it('blocks changing a Stripe payment through order edit', async () => {
+    const order = {
+      ...currentOrder,
+      payments: [
+        {
+          id: 'payment-id',
+          status: payment_status.PENDING,
+          payment_method: payment_method.STRIPE,
+          payment_intent_id: 'pi_123',
+        },
+      ],
+    };
+    const { useCase, repository } = buildDependencies(order);
+
+    await expect(
+      useCase.execute(
+        'ORD000001',
+        { ...baseDto, payment_method: payment_method.CASH },
+        actor as never,
+      ),
+    ).rejects.toMatchObject({ code: 'ORDER_EDIT_FIELDS_BLOCKED' });
+    expect(repository.updatePayment).not.toHaveBeenCalled();
+  });
+
+  it('creates a pending manual payment when the order has no payment record', async () => {
+    const { useCase, repository } = buildDependencies();
+
+    await useCase.execute(
+      'ORD000001',
+      { ...baseDto, payment_method: payment_method.BANK_TRANSFER },
+      actor as never,
+    );
+
+    expect(repository.createPayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order_id: 'order-id',
+        status: payment_status.PENDING,
+        payment_method: payment_method.BANK_TRANSFER,
+      }),
+      tx,
+    );
+    expect(Number(repository.createPayment.mock.calls[0][0].amount)).toBe(10);
+  });
   it('rejects a stale expected_updated_at inside the transaction', async () => {
     const { useCase, repository } = buildDependencies();
 

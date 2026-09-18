@@ -5,6 +5,7 @@ import type {
   AdminOrderFormState,
   DraftItem,
 } from '@/app/features/orders/admin-editor/model/types';
+import { toIsoDateTime } from '@/app/features/orders/admin-editor/utils/utils';
 import type { AdminOrderEditCapability, Order, PaymentMethod } from '@repo/shared';
 
 const EDITABLE_PAYMENT_METHODS = new Set<PaymentMethod>([
@@ -17,7 +18,13 @@ const EDITABLE_PAYMENT_METHODS = new Set<PaymentMethod>([
 
 function resolvePaymentState(order: Order) {
   const payments = (order.payments ?? []).filter((payment) => payment.status !== 'DUPLICATE');
-  const paymentMethods = [...new Set(payments.map((payment) => payment.payment_method))];
+  const latest = payments[0];
+  const activePayments = latest?.group_ref
+    ? payments.filter((payment) => payment.group_ref === latest.group_ref)
+    : latest
+      ? [latest]
+      : [];
+  const paymentMethods = [...new Set(activePayments.map((payment) => payment.payment_method))];
   const paymentType =
     paymentMethods.length > 1
       ? 'MIXED'
@@ -30,13 +37,13 @@ function resolvePaymentState(order: Order) {
   return {
     payment_type: paymentType as AdminOrderFormState['payment_type'],
     payment_allocations: {
-      CASH: payments
+      CASH: activePayments
         .filter((payment) => payment.payment_method === 'CASH')
         .reduce((sum, payment) => sum + Number(payment.amount), 0),
-      CARD: payments
+      CARD: activePayments
         .filter((payment) => payment.payment_method === 'CARD')
         .reduce((sum, payment) => sum + Number(payment.amount), 0),
-      BANK_TRANSFER: payments
+      BANK_TRANSFER: activePayments
         .filter((payment) => payment.payment_method === 'BANK_TRANSFER')
         .reduce((sum, payment) => sum + Number(payment.amount), 0),
     },
@@ -149,6 +156,13 @@ export function buildUpdateAdminOrderPayload({
   if (canEditField('discount_amount')) payload.discount_amount = form.discount_amount;
   if (canEditField('shipping_fee')) payload.shipping_fee = form.shipping_fee;
   if (canEditField('note')) payload.note = form.note || null;
+  if (canEditField('created_at')) payload.created_at = toIsoDateTime(form.created_at);
+  if (
+    canEditField('payment_method') &&
+    ['CASH', 'CARD', 'BANK_TRANSFER', 'CASH_ON_DELIVERY'].includes(form.payment_type)
+  ) {
+    payload.payment_method = form.payment_type as UpdateAdminOrderPayload['payment_method'];
+  }
 
   return payload;
 }

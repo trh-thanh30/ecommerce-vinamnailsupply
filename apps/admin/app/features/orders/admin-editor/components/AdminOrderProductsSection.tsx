@@ -156,7 +156,12 @@ export function AdminOrderProductsSection({
             <span />
           </div>
           {items.length ? (
-            <div className="divide-y">
+            <div
+              className="max-h-[32rem] divide-y overflow-y-auto overscroll-contain"
+              role="region"
+              aria-label="Order product lines"
+              tabIndex={0}
+            >
               {items.map((item, index) => (
                 <div
                   key={item.key}

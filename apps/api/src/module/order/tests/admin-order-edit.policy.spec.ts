@@ -1,6 +1,7 @@
 import {
   order_refund_summary_status,
   order_status,
+  payment_method,
   payment_status,
 } from '@prisma/client';
 import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
@@ -18,13 +19,60 @@ describe('getAdminOrderEditCapability', () => {
 
     expect(result.can_edit).toBe(true);
     expect(result.editable_fields).toEqual(
-      expect.arrayContaining(['items', 'discount_amount', 'shipping_address']),
+      expect.arrayContaining([
+        'items',
+        'discount_amount',
+        'shipping_address',
+        'created_at',
+        'payment_method',
+      ]),
     );
     expect(result.impacts).toEqual({
       inventory: false,
       payment: false,
       invoice: false,
     });
+  });
+
+  it('locks payment method for a mixed payment while keeping the order date editable', () => {
+    const result = getAdminOrderEditCapability({
+      ...baseOrder,
+      payments: [
+        {
+          status: payment_status.PAID,
+          payment_method: payment_method.CASH,
+          group_ref: 'mix-1',
+        },
+        {
+          status: payment_status.PAID,
+          payment_method: payment_method.CARD,
+          group_ref: 'mix-1',
+        },
+      ],
+    });
+
+    expect(result.editable_fields).not.toContain('payment_method');
+    expect(result.editable_fields).toContain('created_at');
+  });
+
+  it('allows correcting a delivered manual payment method but not a refunded one', () => {
+    const order = {
+      ...baseOrder,
+      status: order_status.DELIVERED,
+      payments: [
+        { status: payment_status.PAID, payment_method: payment_method.CASH },
+      ],
+    };
+
+    expect(getAdminOrderEditCapability(order).editable_fields).toContain(
+      'payment_method',
+    );
+    expect(
+      getAdminOrderEditCapability({
+        ...order,
+        refund_status: order_refund_summary_status.PARTIALLY_REFUNDED,
+      }).editable_fields,
+    ).not.toContain('payment_method');
   });
 
   it('reports potential reconciliation impacts', () => {

@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type User } from '@prisma/client';
+import {
+  payment_method,
+  payment_status,
+  Prisma,
+  type User,
+} from '@prisma/client';
 import {
   BadRequestError,
   ConflictError,
@@ -13,7 +18,10 @@ import {
   type AdminOrderEditField,
 } from '../helpers/admin-order-edit.changes';
 import { requireInvoiceCorrection } from '../helpers/invoice-correction';
-import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
+import {
+  getAdminOrderEditCapability,
+  getEditableOrderPayment,
+} from '../helpers/admin-order-edit.policy';
 import {
   appendOrderEditHistory,
   buildOrderEditChanges,
@@ -67,6 +75,16 @@ export class UpdateAdminOrderUseCase {
       const editReason = dto.edit_reason?.trim() || '';
 
       const capability = this.assertEditAllowed(order, changedFields);
+      if (
+        changedFields.includes('payment_method') &&
+        dto.payment_method === payment_method.CASH_ON_DELIVERY &&
+        order.fulfillment_method === 'PICKUP'
+      ) {
+        throw new BadRequestError(
+          'Cash on delivery requires shipping.',
+          'ORDER_EDIT_PAYMENT_METHOD_BLOCKED',
+        );
+      }
       this.assertOwnedItemIds(order, dto);
       await this.validateRelations(order, dto, changedFields, tx);
 
@@ -112,6 +130,30 @@ export class UpdateAdminOrderUseCase {
           itemCalculation.items,
           tx,
         );
+      }
+
+      if (changedFields.includes('payment_method')) {
+        const payment = getEditableOrderPayment(order);
+        const method = dto.payment_method!;
+        if (payment) {
+          await this.orderAdminRepository.updatePayment(
+            payment.id!,
+            { payment_method: method },
+            tx,
+          );
+        } else {
+          await this.orderAdminRepository.createPayment(
+            {
+              order_id: order.id,
+              status: payment_status.PENDING,
+              payment_method: method,
+              amount: new Prisma.Decimal(
+                calculation?.totalAmount ?? order.total_amount,
+              ),
+            },
+            tx,
+          );
+        }
       }
 
       const data = this.buildUpdateData(order, dto, changedFields, calculation);
@@ -387,6 +429,10 @@ export class UpdateAdminOrderUseCase {
       data.total_amount = new Prisma.Decimal(calculation.totalAmount);
     }
 
+    if (changedFields.includes('created_at')) {
+      data.created_at = new Date(dto.created_at!);
+    }
+
     return data;
   }
 
@@ -418,6 +464,19 @@ export class UpdateAdminOrderUseCase {
               }))
             : this.auditItemSnapshot(this.resolveRequestedItems(order, dto)),
         );
+        return;
+      }
+      if (field === 'payment_method') {
+        before.payment_method =
+          order.payments.find(
+            (payment) => payment.status !== payment_status.DUPLICATE,
+          )?.payment_method ?? null;
+        after.payment_method = dto.payment_method;
+        return;
+      }
+      if (field === 'created_at') {
+        before.created_at = order.created_at.toISOString();
+        after.created_at = new Date(dto.created_at!).toISOString();
         return;
       }
       before[field] =
@@ -461,6 +520,9 @@ export class UpdateAdminOrderUseCase {
 
   private resolveChangeType(changedFields: AdminOrderEditField[]) {
     if (changedFields.includes('items')) return 'ORDER_ITEMS' as const;
+    if (changedFields.includes('payment_method'))
+      return 'PAYMENT_METHOD' as const;
+    if (changedFields.includes('created_at')) return 'ORDER_DATE' as const;
     if (
       changedFields.includes('discount_amount') ||
       changedFields.includes('shipping_fee')

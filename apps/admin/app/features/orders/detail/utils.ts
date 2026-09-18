@@ -1,6 +1,7 @@
 import { getPaymentMethodLabel } from '@/app/features/orders/components/PaymentMeta';
 import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
 import {
+  formatDate,
   isInvoiceEmailQueuedForNumber,
   shouldPollInvoiceEmail,
   type Order,
@@ -42,6 +43,8 @@ const orderEditHistoryEntrySchema = z.object({
     'ORDER_NOTE',
     'INVENTORY_RECONCILIATION',
     'PAYMENT_RECONCILIATION',
+    'PAYMENT_METHOD',
+    'ORDER_DATE',
     'INVOICE_CORRECTION',
   ]),
   actor: z.object({
@@ -84,6 +87,8 @@ const ORDER_EDIT_ACTIVITY_LABELS = {
   ORDER_NOTE: 'Order note updated',
   INVENTORY_RECONCILIATION: 'Inventory reconciled',
   PAYMENT_RECONCILIATION: 'Payment reconciled',
+  PAYMENT_METHOD: 'Payment method updated',
+  ORDER_DATE: 'Order date updated',
   INVOICE_CORRECTION: 'Invoice correction required',
 } as const;
 
@@ -99,6 +104,8 @@ const ORDER_EDIT_FIELD_LABELS: Record<string, string> = {
   discount_amount: 'discount',
   shipping_fee: 'shipping fee',
   note: 'order note',
+  payment_method: 'payment method',
+  created_at: 'order date',
   total_amount: 'order total',
   vat_amount: 'VAT total',
   inventory_delta_units: 'inventory units',
@@ -109,6 +116,41 @@ const ORDER_EDIT_FIELD_LABELS: Record<string, string> = {
   invoice_revision: 'invoice revision',
   correction_required: 'invoice correction status',
 };
+
+const paymentMethodAuditSchema = z.enum([
+  'STRIPE',
+  'PAYPAL',
+  'BANK_TRANSFER',
+  'CASH_ON_DELIVERY',
+  'CASH',
+  'CARD',
+  'MIXED',
+]);
+
+function formatOrderEditValue(field: string, value: string | number | boolean | null) {
+  if (value === null) return 'Not set';
+
+  if (field === 'created_at') {
+    if (typeof value !== 'string' && typeof value !== 'number') return String(value);
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : formatDate(date, { showTime: true });
+  }
+
+  if (field === 'payment_method') {
+    if (value === 'STRIPE') return 'Stripe';
+    const method = paymentMethodAuditSchema.safeParse(value);
+    return method.success ? getPaymentMethodLabel(method.data) : String(value);
+  }
+
+  return String(value);
+}
+
+function describeOrderEditField(field: string, change: OrderEditHistoryEntry['changes'][string]) {
+  const label = ORDER_EDIT_FIELD_LABELS[field] || field.replaceAll('_', ' ');
+  if (field !== 'created_at' && field !== 'payment_method') return label;
+
+  return `${label} (${formatOrderEditValue(field, change.before)} → ${formatOrderEditValue(field, change.after)})`;
+}
 
 type OrderItemIdentity = { name: string; sku: string | null };
 
@@ -216,8 +258,8 @@ function appendOrderEditActivities(
       }
     }
 
-    const changedFields = Object.keys(entry.changes).map(
-      (field) => ORDER_EDIT_FIELD_LABELS[field] || field.replaceAll('_', ' '),
+    const changedFields = Object.entries(entry.changes).map(([field, change]) =>
+      describeOrderEditField(field, change),
     );
     const itemChange = entry.changes.items;
     const beforeItems = parseOrderItemSnapshots(

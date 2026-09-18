@@ -48,7 +48,7 @@ export function useEditAdminOrderEditor(detail: AdminOrderEditDetail) {
   };
 
   const canShowField = (field: AdminOrderEditorField) =>
-    !['seller', 'invoice_number', 'created_at', 'price_book', 'pro_forma_preview'].includes(field);
+    !['seller', 'invoice_number', 'price_book', 'pro_forma_preview'].includes(field);
 
   const buildPayload = () =>
     buildUpdateAdminOrderPayload({
@@ -66,6 +66,8 @@ export function useEditAdminOrderEditor(detail: AdminOrderEditDetail) {
       discount_amount: editor.form.discount_amount,
       shipping_fee: editor.form.shipping_fee,
       note: editor.form.note,
+      created_at: editor.form.created_at,
+      payment_method: canEditField('payment_method') ? editor.form.payment_type : undefined,
       items: canEditField('items') ? editor.items : undefined,
     });
 

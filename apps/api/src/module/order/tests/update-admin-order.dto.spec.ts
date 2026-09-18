@@ -92,6 +92,24 @@ describe('UpdateAdminOrderDto transforms', () => {
     );
   });
 
+  it('accepts an order date and rejects gateway payment methods in order edit', () => {
+    const valid = plainToInstance(UpdateAdminOrderDto, {
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      created_at: '2026-08-15T10:00:00.000Z',
+      payment_method: 'CASH',
+    });
+    const invalid = plainToInstance(UpdateAdminOrderDto, {
+      expected_updated_at: '2026-08-22T10:00:00.000Z',
+      created_at: 'not-a-date',
+      payment_method: 'STRIPE',
+    });
+
+    expect(validateSync(valid)).toHaveLength(0);
+    expect(validateSync(invalid).map((error) => error.property)).toEqual(
+      expect.arrayContaining(['created_at', 'payment_method']),
+    );
+  });
+
   it('ignores omitted properties after Nest ValidationPipe transformation', async () => {
     const dto = await transformRequest({
       expected_updated_at: '2026-08-22T10:00:00.000Z',

@@ -17,6 +17,11 @@ export const adminOrderEditSchema = z.object({
   discount_amount: z.coerce.number().min(0, 'Discount cannot be negative'),
   shipping_fee: z.coerce.number().min(0, 'Shipping fee cannot be negative'),
   note: z.string().max(2000, 'Order note must be 2,000 characters or fewer'),
+  created_at: z
+    .string()
+    .min(1, 'Select an order date')
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid order date'),
+  payment_method: z.enum(['CASH', 'CARD', 'BANK_TRANSFER', 'CASH_ON_DELIVERY']).optional(),
   items: z
     .array(
       z.object({

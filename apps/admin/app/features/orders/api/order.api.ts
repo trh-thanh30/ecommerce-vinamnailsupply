@@ -174,6 +174,8 @@ export interface UpdateAdminOrderItemPayload {
 export interface UpdateAdminOrderPayload {
   expected_updated_at: string;
   edit_reason?: string;
+  created_at?: string;
+  payment_method?: Extract<PaymentMethod, 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY'>;
   items?: UpdateAdminOrderItemPayload[];
   customer_id?: string | null;
   address_id?: string | null;

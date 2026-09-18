@@ -1,9 +1,11 @@
 import { Transform, Type } from 'class-transformer';
+import { payment_method } from '@prisma/client';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsDateString,
+  IsIn,
   IsEmail,
   IsNumber,
   IsOptional,
@@ -61,6 +63,19 @@ export class UpdateAdminOrderItemDto {
 export class UpdateAdminOrderDto {
   @IsDateString()
   expected_updated_at: string;
+
+  @IsOptional()
+  @IsIn([
+    payment_method.CASH,
+    payment_method.CARD,
+    payment_method.BANK_TRANSFER,
+    payment_method.CASH_ON_DELIVERY,
+  ])
+  payment_method?: payment_method;
+
+  @IsOptional()
+  @IsDateString()
+  created_at?: string;
 
   @IsOptional()
   @Transform(trimOptionalString)
