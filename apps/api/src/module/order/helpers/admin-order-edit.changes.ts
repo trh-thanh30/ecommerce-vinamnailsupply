@@ -1,4 +1,5 @@
 import type { UpdateAdminOrderDto } from '../dto/update-admin-order.dto';
+import { payment_status } from '@prisma/client';
 
 const EDIT_FIELDS = new Set([
   'items',
@@ -12,6 +13,8 @@ const EDIT_FIELDS = new Set([
   'discount_amount',
   'shipping_fee',
   'note',
+  'payment_method',
+  'created_at',
 ]);
 
 export const ADMIN_ORDER_COMMERCIAL_FIELDS = new Set([
@@ -31,6 +34,8 @@ export const ADMIN_ORDER_INVOICE_FIELDS: ReadonlySet<string> = new Set([
   'zip_code',
   'discount_amount',
   'shipping_fee',
+  'payment_method',
+  'created_at',
 ]);
 
 export function isAdminOrderInvoiceField(
@@ -65,6 +70,9 @@ type ComparableOrder = {
   discount_amount: unknown;
   shipping_fee: unknown;
   note: string | null;
+  created_at?: Date;
+  fulfillment_method?: string;
+  payments?: Array<{ status: payment_status; payment_method: string }>;
 };
 
 function isAdminOrderEditField(field: string): field is AdminOrderEditField {
@@ -81,6 +89,22 @@ export function getAdminOrderChangedFields(
     .filter((field) => {
       if (field === 'items') {
         return adminOrderItemsChanged(order.items, dto.items);
+      }
+
+      if (field === 'created_at') {
+        return (
+          new Date(dto.created_at!).getTime() !== order.created_at?.getTime()
+        );
+      }
+
+      if (field === 'payment_method') {
+        const activePayment = order.payments?.find(
+          (payment) => payment.status !== payment_status.DUPLICATE,
+        );
+        const currentMethod =
+          activePayment?.payment_method ??
+          (order.fulfillment_method === 'PICKUP' ? 'CASH' : 'CASH_ON_DELIVERY');
+        return dto.payment_method !== currentMethod;
       }
 
       const requestedValue = dto[field];

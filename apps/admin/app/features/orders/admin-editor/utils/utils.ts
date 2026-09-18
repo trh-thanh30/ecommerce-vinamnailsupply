@@ -44,7 +44,7 @@ export function createDraftItemKey() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function toIsoDateTime(value: string) {
+export function toIsoDateTime(value: string) {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
 

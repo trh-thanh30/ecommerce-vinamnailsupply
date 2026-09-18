@@ -56,7 +56,9 @@ export class PreviewAdminOrderEditUseCase {
       ...capability,
       impacts: {
         inventory: capability.impacts.inventory && itemChange,
-        payment: capability.impacts.payment && commercialChange,
+        payment:
+          (capability.impacts.payment && commercialChange) ||
+          changedFields.includes('payment_method'),
         invoice: capability.impacts.invoice && invoiceChange,
       },
       changed_fields: changedFields,

@@ -105,7 +105,11 @@ export function AdminOrderDetailsSection({
               placeholder="yyyy-mm-dd hh:mm"
               disabled={!controller.canEditField('created_at')}
             />
-            <p className="text-xs text-muted-foreground">Uses the current date if empty</p>
+            <p className="text-xs text-muted-foreground">
+              {controller.mode === 'edit'
+                ? 'This date is also printed on the invoice.'
+                : 'Uses the current date if empty'}
+            </p>
             {controller.errors.created_at ? (
               <p className="text-xs text-destructive">{controller.errors.created_at}</p>
             ) : null}

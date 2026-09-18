@@ -42,6 +42,8 @@ const orderEditHistoryEntrySchema = z.object({
     'ORDER_NOTE',
     'INVENTORY_RECONCILIATION',
     'PAYMENT_RECONCILIATION',
+    'PAYMENT_METHOD',
+    'ORDER_DATE',
     'INVOICE_CORRECTION',
   ]),
   actor: z.object({
@@ -84,6 +86,8 @@ const ORDER_EDIT_ACTIVITY_LABELS = {
   ORDER_NOTE: 'Order note updated',
   INVENTORY_RECONCILIATION: 'Inventory reconciled',
   PAYMENT_RECONCILIATION: 'Payment reconciled',
+  PAYMENT_METHOD: 'Payment method updated',
+  ORDER_DATE: 'Order date updated',
   INVOICE_CORRECTION: 'Invoice correction required',
 } as const;
 
@@ -99,6 +103,8 @@ const ORDER_EDIT_FIELD_LABELS: Record<string, string> = {
   discount_amount: 'discount',
   shipping_fee: 'shipping fee',
   note: 'order note',
+  payment_method: 'payment method',
+  created_at: 'order date',
   total_amount: 'order total',
   vat_amount: 'VAT total',
   inventory_delta_units: 'inventory units',

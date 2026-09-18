@@ -1,6 +1,7 @@
 import {
   order_refund_summary_status,
   order_status,
+  payment_method,
   payment_status,
 } from '@prisma/client';
 import type { AdminOrderEditCapability } from '@repo/shared';
@@ -16,6 +17,7 @@ export const FULL_ORDER_EDITABLE_FIELDS = [
   'zip_code',
   'discount_amount',
   'shipping_fee',
+  'created_at',
   'note',
 ] as const;
 
@@ -28,13 +30,58 @@ export const LIMITED_ORDER_EDITABLE_FIELDS = [
   'shipping_address',
   'zip_code',
   'note',
+  'created_at',
 ] as const;
+
+export const EDITABLE_MANUAL_PAYMENT_METHODS = [
+  payment_method.CASH,
+  payment_method.CARD,
+  payment_method.BANK_TRANSFER,
+  payment_method.CASH_ON_DELIVERY,
+] as const;
+
+export function getEditableOrderPayment(order: EditPolicyOrder) {
+  const payments = (order.payments ?? []).filter(
+    (candidate) => candidate.status !== payment_status.DUPLICATE,
+  );
+  const latest = payments[0];
+  if (!latest) return null;
+  const active = latest.group_ref
+    ? payments.filter((candidate) => candidate.group_ref === latest.group_ref)
+    : [latest];
+  if (
+    active.length !== 1 ||
+    !EDITABLE_MANUAL_PAYMENT_METHODS.includes(
+      latest.payment_method as (typeof EDITABLE_MANUAL_PAYMENT_METHODS)[number],
+    ) ||
+    latest.status === payment_status.REFUNDED ||
+    latest.status === payment_status.PARTIALLY_REFUNDED ||
+    latest.payment_intent_id ||
+    latest.checkout_session_id ||
+    latest.gateway_ref ||
+    latest.client_secret ||
+    latest.payment_link_url
+  ) {
+    return undefined;
+  }
+  return latest;
+}
 
 type EditPolicyOrder = {
   status: order_status;
   refund_status: order_refund_summary_status;
   invoice_number?: string | null;
-  payments?: Array<{ status: payment_status }>;
+  payments?: Array<{
+    id?: string;
+    status: payment_status;
+    payment_method?: payment_method;
+    group_ref?: string | null;
+    payment_intent_id?: string | null;
+    checkout_session_id?: string | null;
+    gateway_ref?: string | null;
+    client_secret?: string | null;
+    payment_link_url?: string | null;
+  }>;
 };
 
 const INVENTORY_PROCESSED_STATUSES = new Set<order_status>([
@@ -77,10 +124,11 @@ export function getAdminOrderEditCapability(
   }
 
   const limited = hasRefund || LIMITED_EDIT_STATUSES.has(order.status);
+  const editablePayment = getEditableOrderPayment(order);
 
   if (hasRefund) {
     warnings.push(
-      'Refunded orders only allow customer, address, and internal note updates.',
+      'Refunded orders only allow customer, address, order date, and internal note updates.',
     );
   } else if (limited) {
     warnings.push(
@@ -101,9 +149,14 @@ export function getAdminOrderEditCapability(
   return {
     can_edit: true,
     blocked_reason: null,
-    editable_fields: limited
-      ? [...LIMITED_ORDER_EDITABLE_FIELDS]
-      : [...FULL_ORDER_EDITABLE_FIELDS],
+    editable_fields: [
+      ...(limited ? LIMITED_ORDER_EDITABLE_FIELDS : FULL_ORDER_EDITABLE_FIELDS),
+      ...(!hasRefund &&
+      editablePayment !== undefined &&
+      (!limited || editablePayment !== null)
+        ? ['payment_method']
+        : []),
+    ],
     impacts: { inventory, payment, invoice },
     warnings,
   };

@@ -268,6 +268,8 @@ export type OrderEditChangeType =
   | 'ORDER_NOTE'
   | 'INVENTORY_RECONCILIATION'
   | 'PAYMENT_RECONCILIATION'
+  | 'PAYMENT_METHOD'
+  | 'ORDER_DATE'
   | 'INVOICE_CORRECTION';
 
 export type OrderEditScalarValue = string | number | boolean | null;

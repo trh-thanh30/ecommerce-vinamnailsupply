@@ -59,7 +59,7 @@ export function AdminOrderShippingAddressSection({
   );
   const remainingPayment = Math.round((grandTotal - allocatedPayment) * 100) / 100;
   const canEditFulfillment = controller.canEditField('fulfillment_method');
-  const canEditPayment = controller.canEditField('payment');
+  const canEditPayment = controller.canEditField('payment_method');
   const canEditDiscount = controller.canEditField('discount_amount');
   const canEditShippingFee = controller.canEditField('shipping_fee');
 
@@ -144,7 +144,11 @@ export function AdminOrderShippingAddressSection({
                 <SelectContent>
                   {PAYMENT_METHOD_OPTIONS.filter(
                     (option) =>
-                      form.fulfillment_method === 'SHIPPING' || option.value !== 'CASH_ON_DELIVERY',
+                      (form.fulfillment_method === 'SHIPPING' ||
+                        option.value !== 'CASH_ON_DELIVERY') &&
+                      (controller.mode === 'create' ||
+                        !canEditPayment ||
+                        !['STRIPE', 'MIXED'].includes(option.value)),
                   ).map((option) => {
                     const Icon = paymentMethodIcons[option.value];
 

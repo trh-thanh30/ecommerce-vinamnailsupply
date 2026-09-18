@@ -13,6 +13,7 @@ export type AdminOrderEditorField =
   | 'discount_amount'
   | 'shipping_fee'
   | 'payment'
+  | 'payment_method'
   | 'fulfillment_method'
   | 'seller'
   | 'invoice_number'
