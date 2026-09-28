@@ -13,6 +13,7 @@ const product = (id: string, createdAt: string) => ({
   base_price: 100,
   sale_price: null,
   wholesale_price: null,
+  sold_count: 0,
   view_count: 0,
   variants: [],
 });
@@ -93,6 +94,47 @@ describe('ListProductFeedUseCase', () => {
     expect(result.pagination).toMatchObject({
       hasNextPage: false,
       nextCursor: null,
+    });
+  });
+
+  it('sorts best-seller feeds by sold count, then view count', async () => {
+    const { repository, useCase } = makeUseCase();
+    repository.listFeed.mockResolvedValueOnce([
+      [
+        {
+          ...product('p2', '2026-08-02'),
+          sold_count: 24,
+          view_count: 120,
+        },
+        { ...product('p1', '2026-08-01'), sold_count: 18 },
+      ],
+      2,
+    ]);
+    repository.aggregatePriceRange.mockResolvedValueOnce({
+      _max: { base_price: 100 },
+    });
+
+    const result = await useCase.execute(
+      { where: {}, take: 1 },
+      { sortBy: 'sold_count', direction: 'desc' },
+    );
+
+    expect(repository.listFeed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [
+          { sold_count: 'desc' },
+          { view_count: 'desc' },
+          { id: 'desc' },
+        ],
+      }),
+    );
+    expect(
+      decodeProductFeedCursor(result.pagination.nextCursor!),
+    ).toMatchObject({
+      sortBy: 'sold_count',
+      value: 24,
+      viewCount: 120,
+      id: 'p2',
     });
   });
 

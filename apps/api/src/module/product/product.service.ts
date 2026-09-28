@@ -57,7 +57,9 @@ export class ProductService {
       where: Record<string, unknown>;
       skip: number;
       take: number;
-      orderBy: Record<string, 'asc' | 'desc'>;
+      orderBy:
+        | Record<string, 'asc' | 'desc'>
+        | Record<string, 'asc' | 'desc'>[];
     },
     currentUser?: ProductPricingUser | null,
   ) {
