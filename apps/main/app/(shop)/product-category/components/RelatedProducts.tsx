@@ -1,32 +1,34 @@
 'use client';
 
+import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRef } from 'react';
 
 import { ProductCardItem } from '@/app/components/products/ProductCard';
 
-import { useHorizontalScroll } from '@/app/hooks/useHorizontalScroll';
 import { useRelatedProducts } from '@/app/hooks/useProduct';
 
 export default function RelatedProducts({ productId }: { productId: string }) {
-  const mobileScrollerRef = useRef<HTMLDivElement>(null);
-  const desktopScrollerRef = useRef<HTMLDivElement>(null);
-  const { scrollByItems } = useHorizontalScroll();
+  const [mobileEmblaRef, mobileEmblaApi] = useEmblaCarousel({
+    align: 'start',
+    loop: true,
+    slidesToScroll: 2,
+  });
+  const [desktopEmblaRef, desktopEmblaApi] = useEmblaCarousel({
+    align: 'start',
+    loop: true,
+    slidesToScroll: 5,
+  });
 
-  const { data: products = [], isLoading } = useRelatedProducts(productId, 20);
+  const { data: products = [], isLoading } = useRelatedProducts(productId, 50);
 
   const scrollProducts = (direction: 'prev' | 'next') => {
-    scrollByItems(desktopScrollerRef.current, {
-      direction,
-      items: 5,
-    });
+    if (direction === 'prev') desktopEmblaApi?.scrollPrev();
+    else desktopEmblaApi?.scrollNext();
   };
 
   const scrollMobileProducts = (direction: 'prev' | 'next') => {
-    scrollByItems(mobileScrollerRef.current, {
-      direction,
-      items: 2,
-    });
+    if (direction === 'prev') mobileEmblaApi?.scrollPrev();
+    else mobileEmblaApi?.scrollNext();
   };
 
   if (isLoading) {
@@ -66,17 +68,18 @@ export default function RelatedProducts({ productId }: { productId: string }) {
         </div>
       </div>
 
-      <div className="md:hidden relative group overflow-hidden">
-        <div
-          ref={mobileScrollerRef}
-          className="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 scroll-smooth"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          {products.map((product) => (
-            <div key={product.id} className="snap-start h-full flex flex-col">
-              <ProductCardItem product={product} />
-            </div>
-          ))}
+      <div className="group relative overflow-hidden md:hidden">
+        <div ref={mobileEmblaRef} className="overflow-hidden">
+          <div className="flex gap-3 py-4">
+            {products.map((product) => (
+              <div
+                key={product.id}
+                className="flex h-full min-w-0 shrink-0 basis-[calc((100%-0.75rem)/2)] flex-col"
+              >
+                <ProductCardItem product={product} />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -90,16 +93,17 @@ export default function RelatedProducts({ productId }: { productId: string }) {
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
 
-        <div
-          ref={desktopScrollerRef}
-          className="grid min-w-0 grid-flow-col auto-cols-[78%] gap-3 overflow-x-auto scroll-smooth pb-4 scrollbar-hide sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-[23%] xl:auto-cols-[calc((100%-48px)/5)]"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          {products.map((product) => (
-            <div key={product.id} className="h-full min-w-0">
-              <ProductCardItem product={product} />
-            </div>
-          ))}
+        <div ref={desktopEmblaRef} className="min-w-0 overflow-hidden">
+          <div className="flex gap-3 pb-4">
+            {products.map((product) => (
+              <div
+                key={product.id}
+                className="h-full min-w-0 shrink-0 basis-[78%] sm:basis-[42%] md:basis-[31%] lg:basis-[23%] xl:basis-[calc((100%-48px)/5)]"
+              >
+                <ProductCardItem product={product} />
+              </div>
+            ))}
+          </div>
         </div>
 
         <button
