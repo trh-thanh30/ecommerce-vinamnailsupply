@@ -15,7 +15,9 @@ export class ListProductsUseCase {
       where: Record<string, unknown>;
       skip: number;
       take: number;
-      orderBy: Record<string, 'asc' | 'desc'>;
+      orderBy:
+        | Record<string, 'asc' | 'desc'>
+        | Record<string, 'asc' | 'desc'>[];
     },
     currentUser?: ProductPricingUser | null,
   ) {
@@ -30,7 +32,7 @@ export class ListProductsUseCase {
       where: finalWhere,
       skip,
       take,
-      orderBy,
+      orderBy: this.withBestSellerTieBreakers(orderBy),
     });
     const priceRangeWhere = omitProductPriceRangeFilter(finalWhere);
     const priceRangeAggregate =
@@ -54,5 +56,19 @@ export class ListProductsUseCase {
         },
       },
     };
+  }
+
+  private withBestSellerTieBreakers(
+    orderBy: Record<string, 'asc' | 'desc'> | Record<string, 'asc' | 'desc'>[],
+  ) {
+    const primarySort = Array.isArray(orderBy) ? orderBy[0] : orderBy;
+    if (!primarySort?.sold_count) return orderBy;
+
+    const direction = primarySort.sold_count;
+    return [
+      { sold_count: direction },
+      { view_count: direction },
+      { id: direction },
+    ];
   }
 }

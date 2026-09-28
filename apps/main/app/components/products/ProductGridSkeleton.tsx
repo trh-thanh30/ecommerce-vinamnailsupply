@@ -51,10 +51,7 @@ export default function ProductGridSkeleton({
         {/* Desktop Skeleton Grid */}
         <div className={cn('hidden md:grid', getGridClasses(gridCols))}>
           {Array.from({ length: count }).map((_, i) => (
-            <div
-              key={i}
-              className="flex h-full w-full flex-col border border-zinc-100 bg-white shadow-sm"
-            >
+            <div key={i} className="flex h-full w-full flex-col border border-zinc-100 bg-white">
               <Skeleton className="aspect-square w-full rounded-none" />
               <div className="flex grow flex-col p-3 text-center">
                 <Skeleton className="mx-auto mb-2 h-3 w-2/5" />

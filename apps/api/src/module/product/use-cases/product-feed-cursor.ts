@@ -7,6 +7,7 @@ export const PRODUCT_FEED_SORT_FIELDS = [
   'created_at',
   'base_price',
   'sale_price',
+  'sold_count',
   'view_count',
 ] as const;
 
@@ -18,6 +19,7 @@ const cursorSchema = z.object({
   sortBy: z.enum(PRODUCT_FEED_SORT_FIELDS),
   direction: z.enum(['asc', 'desc']),
   value: z.union([z.string(), z.number()]),
+  viewCount: z.number().int().nonnegative().optional(),
   id: z.string().min(1),
   queryHash: z.string().min(1),
 });
@@ -58,9 +60,13 @@ export function decodeProductFeedCursor(raw: string): ProductFeedCursorV1 {
       Buffer.from(raw, 'base64url').toString('utf8'),
     );
     const parsed = cursorSchema.parse(decoded);
-    const expectsNumber = parsed.sortBy === 'view_count';
+    const expectsNumber =
+      parsed.sortBy === 'sold_count' || parsed.sortBy === 'view_count';
 
     if (expectsNumber !== (typeof parsed.value === 'number')) {
+      throw invalidCursor();
+    }
+    if (parsed.sortBy === 'sold_count' && parsed.viewCount === undefined) {
       throw invalidCursor();
     }
     if (
@@ -84,6 +90,27 @@ export function buildProductFeedContinuation(
     cursor.sortBy === 'created_at'
       ? new Date(String(cursor.value))
       : cursor.value;
+
+  if (cursor.sortBy === 'sold_count') {
+    return {
+      OR: [
+        { sold_count: { [comparison]: value } },
+        {
+          AND: [
+            { sold_count: value },
+            { view_count: { [comparison]: cursor.viewCount } },
+          ],
+        },
+        {
+          AND: [
+            { sold_count: value },
+            { view_count: cursor.viewCount },
+            { id: { [comparison]: cursor.id } },
+          ],
+        },
+      ],
+    };
+  }
 
   return {
     OR: [

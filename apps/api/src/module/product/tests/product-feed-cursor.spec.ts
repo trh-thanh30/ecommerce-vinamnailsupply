@@ -53,6 +53,44 @@ describe('product feed cursor', () => {
     );
   });
 
+  it('supports a numeric sold count cursor for best-seller feeds', () => {
+    const soldCountCursor: ProductFeedCursorV1 = {
+      ...cursor,
+      sortBy: 'sold_count',
+      value: 24,
+      viewCount: 120,
+    };
+
+    expect(
+      decodeProductFeedCursor(encodeProductFeedCursor(soldCountCursor)),
+    ).toEqual(soldCountCursor);
+  });
+
+  it('builds a best-seller continuation using view count as the tie-breaker', () => {
+    const soldCountCursor: ProductFeedCursorV1 = {
+      ...cursor,
+      sortBy: 'sold_count',
+      value: 24,
+      viewCount: 120,
+    };
+
+    expect(buildProductFeedContinuation(soldCountCursor)).toEqual({
+      OR: [
+        { sold_count: { lt: 24 } },
+        {
+          AND: [{ sold_count: 24 }, { view_count: { lt: 120 } }],
+        },
+        {
+          AND: [
+            { sold_count: 24 },
+            { view_count: 120 },
+            { id: { lt: cursor.id } },
+          ],
+        },
+      ],
+    });
+  });
+
   it('hashes canonical query objects independently of key order', () => {
     const first = createProductFeedQueryHash({
       where: { a: 1, b: 2 },

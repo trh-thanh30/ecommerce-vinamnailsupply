@@ -30,7 +30,7 @@ export default function HomePage({
 
   const { data: bestSellersData, isLoading: isBestSellersLoading } = useProducts({
     limit: bestSellersLimit,
-    sort_by: 'view_count',
+    sort_by: 'sold_count',
     sort: 'desc',
   });
 
@@ -48,7 +48,7 @@ export default function HomePage({
         <TrustBar />
 
         {/* 3 ─ Category shortcuts */}
-        <DeferredHomeSection fallback={<div className="min-h-[340px]" />}>
+        <DeferredHomeSection fallback={<div className="min-h-85" />}>
           <AllCategoriesStrip />
         </DeferredHomeSection>
 
@@ -72,18 +72,18 @@ export default function HomePage({
         </HomeSection>
 
         {/* 5 ─ Campaign promo banners */}
-        <DeferredHomeSection fallback={<div className="min-h-[220px]" />}>
+        <DeferredHomeSection fallback={<div className="min-h-55" />}>
           <CampaignSection initialStorefrontSetting={initialStorefrontSetting} />
         </DeferredHomeSection>
 
         {/* 6 ─ Latest Products */}
-        <DeferredHomeSection fallback={<div className="min-h-[520px]" />} className="space-y-8">
+        <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
           <LatestProductsSection limit={latestProductsLimit} />
           <ShopNowButton />
         </DeferredHomeSection>
 
         {/* 7 ─ Mini hero banners */}
-        <DeferredHomeSection fallback={<div className="min-h-[220px]" />}>
+        <DeferredHomeSection fallback={<div className="min-h-55" />}>
           <MiniHero initialStorefrontSetting={initialStorefrontSetting} />
         </DeferredHomeSection>
       </HomeSectionGroup>

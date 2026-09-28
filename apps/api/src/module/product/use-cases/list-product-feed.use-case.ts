@@ -55,10 +55,14 @@ export class ListProductFeedUseCase {
     const continuation = decodedCursor
       ? buildProductFeedContinuation(decodedCursor)
       : undefined;
-    const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
-      { [options.sortBy]: options.direction },
-      { id: options.direction },
-    ];
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] =
+      options.sortBy === 'sold_count'
+        ? [
+            { sold_count: options.direction },
+            { view_count: options.direction },
+            { id: options.direction },
+          ]
+        : [{ [options.sortBy]: options.direction }, { id: options.direction }];
     const [rows, total] = await this.productRepository.listFeed({
       where: finalWhere,
       continuation,
@@ -75,6 +79,9 @@ export class ListProductFeedUseCase {
             sortBy: options.sortBy,
             direction: options.direction,
             value: this.getCursorValue(lastProduct, options.sortBy),
+            ...(options.sortBy === 'sold_count'
+              ? { viewCount: Number(lastProduct.view_count) }
+              : {}),
             id: lastProduct.id,
             queryHash,
           })
@@ -111,7 +118,9 @@ export class ListProductFeedUseCase {
   ): string | number {
     const value = product[sortBy];
     if (sortBy === 'created_at') return (value as Date).toISOString();
-    if (sortBy === 'view_count') return Number(value);
+    if (sortBy === 'sold_count' || sortBy === 'view_count') {
+      return Number(value);
+    }
     return String(value);
   }
 }
