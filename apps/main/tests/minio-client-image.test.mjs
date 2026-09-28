@@ -5,8 +5,10 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const minioServerImage = 'quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z';
-const minioClientImage = 'quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z';
+const minioServerImage =
+  'cgr.dev/chainguard/minio@sha256:6a1d0b45c8669726bba580ced0bfa4cb9fdeed1ed636dfabd81d1577beb6937b';
+const minioClientImage =
+  'cgr.dev/chainguard/minio-client@sha256:fdb40d819ca51969c86fa76f45a67bb841759daf85d4c6ce9aa86d27f6e47ae9';
 
 test('uses the maintained MinIO registry for the server and initialization client', async () => {
   const composeFiles = await Promise.all(
@@ -20,5 +22,6 @@ test('uses the maintained MinIO registry for the server and initialization clien
     assert.match(composeFile, new RegExp(`image: ${minioClientImage.replaceAll('.', '\\.')}`));
     assert.doesNotMatch(composeFile, /image: minio\/minio:/);
     assert.doesNotMatch(composeFile, /image: minio\/mc:/);
+    assert.doesNotMatch(composeFile, /image: quay\.io\/minio\//);
   }
 });
