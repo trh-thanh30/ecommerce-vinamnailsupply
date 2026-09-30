@@ -1,52 +1,74 @@
 <mjml>
   <mj-head>
     <mj-title>{{subject}}</mj-title>
-    <mj-preview>Your Moonshie verification code is {{code}}</mj-preview>
+    <mj-preview>Your Moonshine verification code is {{code}}. It expires in {{ttl}} minutes.</mj-preview>
     <mj-attributes>
       <mj-all font-family="Arial, Helvetica, sans-serif" />
-      <mj-text color="#3f3f46" font-size="15px" line-height="1.6" />
+      <mj-text color="#5E585C" font-size="15px" line-height="1.6" />
       <mj-section padding="0" />
-      <mj-button background-color="#fb2f9a" border-radius="0" color="#ffffff" font-weight="700" />
     </mj-attributes>
+    <mj-style>
+      @media (prefers-color-scheme: dark) {
+        .email-bg { background-color: #151315 !important; }
+        .email-card, .email-row { background-color: #1F1C1F !important; }
+        .email-main div { color: #F5F2F4 !important; }
+        .email-muted div { color: #B9B2B7 !important; }
+        .email-title div { color: #fd81c0 !important; }
+        .email-codebox td { background-color: #2A1F27 !important; border-color: #5A2A47 !important; }
+        .email-expiry div { color: #F87171 !important; }
+      }
+    </mj-style>
   </mj-head>
-  <mj-body background-color="#f7f7f7" width="600px">
-    <mj-section background-color="#ffffff" padding="24px 24px 10px">
-      <mj-column>
-        <mj-text align="center" color="#fb2f9a" font-size="22px" font-weight="800" padding="0">Moonshie Gel &amp; Polish</mj-text>
-        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="8px 0 0">One-time verification code</mj-text>
-      </mj-column>
-    </mj-section>
-    <mj-section background-color="#fb2f9a" padding="8px 0">
-      <mj-column><mj-spacer height="1px" /></mj-column>
-    </mj-section>
-    <mj-section background-color="#fff0f8" padding="34px 28px 24px">
-      <mj-column>
-        <mj-text align="center" color="#111111" font-size="26px" font-weight="700" padding="0 0 14px">Verify Your Account</mj-text>
-        <mj-text align="center" padding="0">Use this code to complete your account verification.</mj-text>
-      </mj-column>
-    </mj-section>
-    <mj-section background-color="#ffffff" padding="30px 28px">
-      <mj-column>
-        <mj-text align="center" padding="0 0 18px">Hello, {{to}}</mj-text>
-        <mj-text align="center" padding="0 0 22px">Thank you for choosing us. Enter the code below to continue.</mj-text>
-        <mj-table align="center" padding="0">
-          <tr>
-            <td align="center" style="background:#fff0f8;border:1px dashed #fb2f9a;padding:22px 24px;">
-              <span style="font-family:Courier, monospace;font-size:40px;font-weight:700;letter-spacing:10px;color:#fb2f9a;">{{code}}</span>
-            </td>
-          </tr>
-        </mj-table>
-        <mj-text align="center" color="#dc2626" font-size="14px" font-weight="700" padding="22px 0 0">This code will expire in {{ttl}} minutes.</mj-text>
-        <mj-text align="center" color="#71717a" font-size="13px" padding="26px 0 0">If you didn't request this code, you can safely ignore this email.</mj-text>
-      </mj-column>
-    </mj-section>
-    <mj-section background-color="#f7f7f7" border-top="1px solid #dddddd" padding="30px 24px">
-      <mj-column>
-        <mj-text align="center" color="#fb2f9a" font-size="20px" font-weight="700" letter-spacing="2px" padding="0 0 14px">Moonshie Gel &amp; Polish</mj-text>
-        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="0">Sent by Vilatek Ltd- Vinam Liverpool Nail Supply<br />Email: <a href="mailto:{{contactEmail}}" style="color:#8a8a8a;text-decoration:none;">{{contactEmail}}</a><br />Add: EWM House, Regent Street, Liverpool, England</mj-text>
-        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="16px 0 0">&copy; {{year}} Moonshie Gel &amp; Polish. All rights reserved.</mj-text>
-        <mj-text align="center" color="#8a8a8a" font-size="13px" padding="8px 0 0">This email was sent automatically. Please do not reply.</mj-text>
-      </mj-column>
-    </mj-section>
+  <mj-body background-color="#F3F1F2" width="600px" css-class="email-bg">
+    <mj-wrapper padding="0" background-color="#ffffff" border="1px solid #E8E4E7" border-radius="12px" css-class="email-card">
+      <mj-section background-color="#F0289A" padding="0">
+        <mj-column><mj-spacer height="4px" /></mj-column>
+      </mj-section>
+
+      <mj-section background-color="#ffffff" padding="36px 40px 20px" border-bottom="1px solid #EEEAED" css-class="email-row">
+        <mj-column>
+          <mj-image src="{{logoUrl}}" href="{{storefrontUrl}}" alt="Moonshine Gel &amp; Polish" width="140px" padding="0" />
+        </mj-column>
+      </mj-section>
+
+      <mj-section background-color="#ffffff" padding="28px 40px 8px" css-class="email-row">
+        <mj-column>
+          <mj-text align="center" color="#fd81c0" font-size="26px" font-weight="700" line-height="1.6" padding="0 0 10px" css-class="email-title">Verify Your Account</mj-text>
+          <mj-text align="center" padding="0" css-class="email-main">Hi, thanks for choosing Moonshine. Enter this code to finish verifying <span style="color:#fb2f9a;font-weight:600;">{{to}}</span>.</mj-text>
+        </mj-column>
+      </mj-section>
+
+      <mj-section background-color="#ffffff" padding="24px 40px 0" css-class="email-row">
+        <mj-column>
+          <mj-table padding="0" css-class="email-codebox">
+            <tr><td align="center" style="background:#FFF2F9;border:1px solid #F8C6E1;border-radius:10px;padding:24px 16px 22px;font-family:Arial,Helvetica,sans-serif;">
+              <div style="font-size:13px;color:#8A4A6B;margin-bottom:8px;">Your verification code</div>
+              <span style="font-family:Courier,monospace;font-size:40px;font-weight:700;letter-spacing:10px;color:#F0289A;">{{code}}</span>
+            </td></tr>
+          </mj-table>
+        </mj-column>
+      </mj-section>
+
+      <mj-section background-color="#ffffff" padding="18px 40px 0" css-class="email-row">
+        <mj-column>
+          <mj-text align="center" color="#dc2626" font-size="14px" font-weight="700" padding="0" css-class="email-expiry">This code expires in {{ttl}} minutes.</mj-text>
+          <mj-text align="center" color="#7A7479" font-size="13px" padding="6px 0 0" css-class="email-muted">Never share this code with anyone. We will never ask for it by phone or message.</mj-text>
+        </mj-column>
+      </mj-section>
+
+      <mj-section background-color="#ffffff" padding="20px 40px 32px" css-class="email-row">
+        <mj-column>
+          <mj-text align="center" color="#8A8388" font-size="12px" padding="0" css-class="email-muted">Didn't request this code? You can safely ignore this email.</mj-text>
+        </mj-column>
+      </mj-section>
+
+      <mj-section background-color="#FAF8F9" border-top="1px solid #EEEAED" padding="24px 40px 28px" css-class="email-row">
+        <mj-column>
+          <mj-text align="center" font-size="13px" padding="0 0 6px" css-class="email-muted">Need help? Email <a href="mailto:{{contactEmail}}" style="color:#C21E7D;text-decoration:none;">{{contactEmail}}</a></mj-text>
+          <mj-text align="center" color="#6B6569" font-size="12px" padding="0 0 14px" css-class="email-muted">Moonshine Gel &amp; Polish is a trading name of Vilatek Ltd<br />EWM House, Regent Street, Liverpool, England</mj-text>
+          <mj-text align="center" color="#8A8388" font-size="12px" padding="0" css-class="email-muted">&copy; {{year}} Moonshine Gel &amp; Polish. All rights reserved.<br />This email was sent automatically. Please do not reply.</mj-text>
+        </mj-column>
+      </mj-section>
+    </mj-wrapper>
   </mj-body>
 </mjml>

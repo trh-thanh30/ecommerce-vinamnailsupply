@@ -193,12 +193,18 @@ export class WorkerEmailService implements OnModuleInit {
         to,
         ...context,
         contactEmail,
+        logoUrl: this.emailConfig.logoUrl,
+        storefrontUrl: this.emailConfig.storefrontUrl,
       };
       const html = await this.renderTemplate(template, renderContext);
 
       // Generate subject from template or use default
-      const subject =
+      const baseSubject =
         context.subject || `Message from ${this.emailConfig.from}`;
+      const subject =
+        templateName === 'verification'
+          ? `${baseSubject} · ${new Date().toISOString().slice(0, 19).replace('T', ' ')} UTC`
+          : baseSubject;
 
       await this.sendEmail(to, subject, '', html);
     } catch (error) {
