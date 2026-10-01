@@ -241,7 +241,7 @@ export default function ProductInfo({
                     onClick={() => setShowWholesaleModal(true)}
                     className="text-xs font-medium text-primary-400 hover:text-primary-500 hover:underline underline-offset-4 uppercase tracking-widest transition-colors flex items-center gap-1 cursor-pointer"
                   >
-                    Salon Price?
+                    Register for Salon price
                   </button>
                 </div>
               )}
@@ -282,22 +282,22 @@ export default function ProductInfo({
               <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
                 SKU:
               </span>
-              <span className="text-xs font-medium  text-zinc-900">{product.sku || 'N/A'}</span>
+              <span className="text-xs font-medium text-zinc-900">{product.sku || 'N/A'}</span>
             </div>
             {product.barcode && (
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-zinc-400 uppercase tracking-widest">
+                <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
                   Barcode:
                 </span>
-                <span className="text-xs font-medium  text-zinc-900">{product.barcode}</span>
+                <span className="text-xs font-medium text-zinc-900">{product.barcode}</span>
               </div>
             )}
             {product.weight && (
               <div className="flex items-center gap-2">
-                <span className="text-[9px] font-medium  text-zinc-400 uppercase tracking-widest">
+                <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
                   Weight:
                 </span>
-                <span className="text-[10px] font-medium  text-zinc-900">{product.weight}kg</span>
+                <span className="text-xs font-medium text-zinc-900">{product.weight}kg</span>
               </div>
             )}
           </div>
