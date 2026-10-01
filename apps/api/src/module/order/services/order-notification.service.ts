@@ -542,6 +542,7 @@ export class OrderNotificationService {
       orderCode: order.order_code,
       invoiceNumber: order.invoice_number,
       invoiceIssued: Boolean(order.invoice_number),
+      hasCustomerAccount: Boolean(order.customer?.user_id),
       orderStatus: order.status,
       paymentMethod: this.formatPaymentMethod(paymentSummary.method),
       paymentStatus: paymentSummary.status,

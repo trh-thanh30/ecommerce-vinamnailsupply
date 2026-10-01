@@ -92,6 +92,142 @@ describe('WorkerEmailService template resolution', () => {
     expect(html).not.toContain('Moonshie');
   });
 
+  it('renders order confirmation with a real tracking link only when available', async () => {
+    const service = new WorkerEmailService(emailConfig, {} as any);
+    const template = (service as any).getCompiledTemplate('order-confirmation');
+    const base = {
+      subject: 'Order ORD000001 confirmation',
+      orderCode: 'ORD000001',
+      createdAt: '30 Sep 2026, 10:30',
+      orderStatus: 'PENDING',
+      invoiceIssued: false,
+      invoiceNumber: null,
+      items: [
+        {
+          name: 'Demo Gel Polish',
+          quantity: 2,
+          unitPrice: '9.00',
+          totalPrice: '18.00',
+        },
+      ],
+      subtotal: '18.00',
+      shippingFee: '3.00',
+      discountAmount: '0.00',
+      showVatLine: false,
+      vatLabel: 'VAT',
+      vatAmount: '3.50',
+      totalAmount: '21.00',
+      receiverName: 'Alex Example',
+      receiverPhone: '07000 000000',
+      shippingAddress: '1 Example Street',
+      zipCode: 'L1 1AA',
+      orderNote: null,
+      paymentMethod: 'Cash on delivery',
+      paymentStatus: 'PENDING',
+      showPaymentBreakdown: false,
+      paymentBreakdown: [],
+      stripePaymentLinkUrl: null,
+      orderTrackingUrl: 'https://shop.example.com/profile/orders/ORD000001',
+      logoUrl: emailConfig.logoUrl,
+      storefrontUrl: emailConfig.storefrontUrl,
+      contactEmail: 'help@example.com',
+      year: 2026,
+    };
+    const codMarkup = template.render(base);
+    const cod = await mjml2html(codMarkup, { validationLevel: 'strict' });
+    expect(cod.errors).toEqual([]);
+    expect(cod.html).toContain('Your order is confirmed');
+    expect(cod.html).toContain('https://example.com/brand/logo.png');
+    expect(cod.html).toContain('Moonshine Gel &amp; Polish');
+    expect(cod.html).toContain('PENDING');
+    expect(cod.html).toContain('Demo Gel Polish');
+    expect(cod.html).toContain('Returns &amp; Warranty Policy');
+    expect(cod.html).not.toContain('Invoice number');
+    expect(cod.html).not.toContain('Pay securely with Stripe');
+    expect(cod.html).toContain('Track your order');
+    expect(codMarkup).toContain('css-class="email-cta"');
+    expect(cod.html).toMatch(/class="[^"]*email-cta[^"]*"/);
+    expect(cod.html).toMatch(
+      /@media\s*\(prefers-color-scheme:\s*dark\)[\s\S]*?\.email-cta a\s*\{\s*color:\s*#ffffff\s*!important/i,
+    );
+    expect(cod.html).toContain(
+      'href="https://shop.example.com/profile/orders/ORD000001"',
+    );
+    expect(cod.html).not.toContain('href="#"');
+    expect(cod.html).not.toContain('Moonshie');
+    expect(cod.html).toMatch(
+      /@media[^{}]*max-width:\s*479px[\s\S]*?\.payment-mobile[^{]*\{[^}]*text-align:\s*left\s*!important/i,
+    );
+    expect(cod.html.match(/class="[^"]*payment-mobile[^"]*"/g)).toHaveLength(2);
+
+    const stripeMarkup = template.render({
+      ...base,
+      orderStatus: 'COMPLETED',
+      paymentStatus: 'PAID',
+      showPaymentBreakdown: true,
+      paymentBreakdown: [{ method: 'Stripe', amount: '21.00' }],
+      invoiceIssued: true,
+      invoiceNumber: 'INV000001',
+      discountAmount: '2.00',
+      showVatLine: true,
+      stripePaymentLinkUrl: 'https://checkout.stripe.test/session',
+      orderTrackingUrl: null,
+    });
+    const stripe = await mjml2html(stripeMarkup, { validationLevel: 'strict' });
+    expect(stripe.errors).toEqual([]);
+    expect(stripe.html).toContain('Invoice number');
+    expect(stripe.html).toContain('INV000001');
+    expect(stripe.html).toContain('VAT (included)');
+    expect(stripe.html).toContain('Discount');
+    expect(stripe.html).toContain(
+      'href="https://checkout.stripe.test/session"',
+    );
+    expect(stripe.html).not.toContain('Track your order');
+    expect(stripe.html).not.toContain('href="#"');
+    expect(stripe.html.match(/class="[^"]*payment-mobile[^"]*"/g)).toHaveLength(
+      3,
+    );
+  });
+
+  it('builds the order detail URL only for a registered customer', async () => {
+    const prisma = {
+      storefrontSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+    } as any;
+    const service = new WorkerEmailService(emailConfig, prisma);
+    const renderTemplate = jest
+      .spyOn(service as any, 'renderTemplate')
+      .mockResolvedValue('<p>email</p>');
+    jest.spyOn(service, 'sendEmail').mockResolvedValue();
+
+    await service.sendTemplatedEmail(
+      'customer@example.com',
+      'order-confirmation',
+      {
+        orderCode: 'ORD000001',
+        hasCustomerAccount: true,
+        subject: 'Order ORD000001 confirmation',
+      },
+    );
+    await service.sendTemplatedEmail(
+      'guest@example.com',
+      'order-confirmation',
+      {
+        orderCode: 'ORD000002',
+        hasCustomerAccount: false,
+        subject: 'Order ORD000002 confirmation',
+      },
+    );
+
+    expect(renderTemplate.mock.calls[0][1]).toEqual(
+      expect.objectContaining({
+        orderTrackingUrl: 'https://shop.example.com/profile/orders/ORD000001',
+      }),
+    );
+    expect(renderTemplate.mock.calls[1][1]).toEqual(
+      expect.objectContaining({ orderTrackingUrl: null }),
+    );
+  });
+
   it('uses the configured logo and homepage URLs without attaching an image', async () => {
     const prisma = {
       storefrontSetting: { findUnique: jest.fn().mockResolvedValue(null) },

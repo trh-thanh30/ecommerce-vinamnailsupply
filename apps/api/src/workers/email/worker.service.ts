@@ -188,6 +188,15 @@ export class WorkerEmailService implements OnModuleInit {
     try {
       const template = this.getCompiledTemplate(templateName);
       const contactEmail = await this.resolveContactEmail();
+      const orderTrackingUrl =
+        templateName === 'order-confirmation' &&
+        context.hasCustomerAccount &&
+        context.orderCode
+          ? new URL(
+              `/profile/orders/${encodeURIComponent(context.orderCode)}`,
+              this.emailConfig.storefrontUrl,
+            ).toString()
+          : null;
       const renderContext = {
         year: new Date().getFullYear(),
         to,
@@ -195,6 +204,7 @@ export class WorkerEmailService implements OnModuleInit {
         contactEmail,
         logoUrl: this.emailConfig.logoUrl,
         storefrontUrl: this.emailConfig.storefrontUrl,
+        orderTrackingUrl,
       };
       const html = await this.renderTemplate(template, renderContext);
 

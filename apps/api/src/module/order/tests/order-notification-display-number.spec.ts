@@ -90,6 +90,7 @@ describe('OrderNotificationService invoice lifecycle', () => {
           orderCode: 'ORD000001',
           invoiceNumber: 'INV-2026-0001',
           invoiceIssued: true,
+          hasCustomerAccount: true,
           subject: 'Order ORD000001 confirmation',
         }),
       }),
@@ -160,6 +161,7 @@ describe('OrderNotificationService invoice lifecycle', () => {
           orderCode: 'ORD000002',
           invoiceNumber: null,
           invoiceIssued: false,
+          hasCustomerAccount: false,
         }),
       }),
     );
