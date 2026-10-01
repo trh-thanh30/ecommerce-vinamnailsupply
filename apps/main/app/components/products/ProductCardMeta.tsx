@@ -11,14 +11,14 @@ export default function ProductCardMeta({
   soldCount: number;
   compact?: boolean;
 }) {
-  if (viewCount <= 0 && soldCount <= 0) {
-    return null;
-  }
+  const hasMeta = viewCount > 0 || soldCount > 0;
 
   return (
     <div
+      aria-hidden={!hasMeta}
       className={cn(
         'mb-2 flex h-4 items-center justify-center gap-2 text-zinc-400',
+        !hasMeta && 'invisible',
         compact ? 'text-[10px]' : 'text-[11px]',
       )}
     >
