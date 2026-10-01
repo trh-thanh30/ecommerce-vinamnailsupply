@@ -56,6 +56,42 @@ describe('WorkerEmailService template resolution', () => {
     expect(html).not.toContain('Moonshie');
   });
 
+  it('renders password recovery in the verification email design', async () => {
+    const service = new WorkerEmailService(emailConfig, {} as any);
+    const template = (service as any).getCompiledTemplate('forgot-password');
+
+    const markup = template.render({
+      subject: 'Reset your password',
+      to: 'customer@example.com',
+      code: '654321',
+      ttl: 15,
+      year: 2026,
+      contactEmail: 'help@example.com',
+      logoUrl: emailConfig.logoUrl,
+      storefrontUrl: emailConfig.storefrontUrl,
+    });
+    const { html, errors } = await mjml2html(markup, {
+      minify: false,
+      validationLevel: 'strict',
+    });
+
+    expect(errors ?? []).toEqual([]);
+    expect(markup).toContain('css-class="email-card"');
+    expect(markup).toContain('prefers-color-scheme: dark');
+    expect(html).toContain('https://example.com/brand/logo.png');
+    expect(html).toContain('href="https://shop.example.com/"');
+    expect(html).toContain('Reset Your Password');
+    expect(markup).toMatch(
+      /password for:<br\s*\/>\s*<span[^>]*>customer@example\.com<\/span><br\s*\/>\s*Enter the code below to continue\./,
+    );
+    expect(html).toContain('Your password reset code');
+    expect(html).toContain('654321');
+    expect(html).toContain('15 minutes');
+    expect(html).toContain('customer@example.com');
+    expect(html).toContain('help@example.com');
+    expect(html).not.toContain('Moonshie');
+  });
+
   it('uses the configured logo and homepage URLs without attaching an image', async () => {
     const prisma = {
       storefrontSetting: { findUnique: jest.fn().mockResolvedValue(null) },
@@ -121,6 +157,38 @@ describe('WorkerEmailService template resolution', () => {
       'Verify your email to complete registration · 2026-10-01 12:34:57 UTC',
     ]);
     expect(subjects.every((subject) => !subject.includes('123456'))).toBe(true);
+  });
+
+  it('adds the UTC send time to password reset subjects without exposing the code', async () => {
+    const prisma = {
+      storefrontSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+    } as any;
+    const service = new WorkerEmailService(emailConfig, prisma);
+    jest
+      .spyOn(service as any, 'renderTemplate')
+      .mockResolvedValue('<p>email</p>');
+    const sendEmail = jest.spyOn(service, 'sendEmail').mockResolvedValue();
+
+    jest.useFakeTimers({ now: new Date('2026-10-01T12:34:56.000Z') });
+    try {
+      await service.sendTemplatedEmail(
+        'customer@example.com',
+        'forgot-password',
+        {
+          code: '654321',
+          subject: 'Reset your password',
+        },
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      'customer@example.com',
+      'Reset your password · 2026-10-01 12:34:56 UTC',
+      '',
+      '<p>email</p>',
+    );
   });
 
   it('renders the current storefront contact email instead of a hardcoded address', async () => {

@@ -201,10 +201,11 @@ export class WorkerEmailService implements OnModuleInit {
       // Generate subject from template or use default
       const baseSubject =
         context.subject || `Message from ${this.emailConfig.from}`;
-      const subject =
-        templateName === 'verification'
-          ? `${baseSubject} · ${new Date().toISOString().slice(0, 19).replace('T', ' ')} UTC`
-          : baseSubject;
+      const shouldTimestampSubject =
+        templateName === 'verification' || templateName === 'forgot-password';
+      const subject = shouldTimestampSubject
+        ? `${baseSubject} · ${new Date().toISOString().slice(0, 19).replace('T', ' ')} UTC`
+        : baseSubject;
 
       await this.sendEmail(to, subject, '', html);
     } catch (error) {
