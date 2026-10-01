@@ -189,6 +189,44 @@ describe('WorkerEmailService template resolution', () => {
     );
   });
 
+  it('renders the invoice with its current download link and configured branding', async () => {
+    const service = new WorkerEmailService(emailConfig, {} as any);
+    const template = (service as any).getCompiledTemplate('order-invoice');
+    const markup = template.render({
+      subject: 'Invoice INV000001 for order ORD000001',
+      invoiceNumber: 'INV000001',
+      invoiceDate: '30 Sep 2026',
+      orderCode: 'ORD000001',
+      receiverName: 'Alex Example',
+      totalAmount: '25.00',
+      invoiceDownloadUrl: 'https://shop.example.com/invoice.pdf?token=demo',
+      logoUrl: emailConfig.logoUrl,
+      storefrontUrl: emailConfig.storefrontUrl,
+      contactEmail: 'help@example.com',
+      year: 2026,
+    });
+    const { html, errors } = await mjml2html(markup, {
+      minify: false,
+      validationLevel: 'strict',
+    });
+
+    expect(errors).toEqual([]);
+    expect(html).toContain('Your invoice is ready');
+    expect(html).toContain('INV000001');
+    expect(html).toContain('#ORD000001');
+    expect(html).toContain('30 Sep 2026');
+    expect(html).toContain('25.00');
+    expect(html).toContain('Download invoice PDF');
+    expect(html).toContain(
+      'href="https://shop.example.com/invoice.pdf?token&#x3D;demo"',
+    );
+    expect(html).toContain('https://example.com/brand/logo.png');
+    expect(html).toContain('mailto:help@example.com');
+    expect(html).toContain('Moonshine Gel &amp; Polish');
+    expect(html).not.toContain('Moonshie');
+    expect(html).not.toMatch(/\{\{[^}]+\}\}/);
+  });
+
   it('builds the order detail URL only for a registered customer', async () => {
     const prisma = {
       storefrontSetting: { findUnique: jest.fn().mockResolvedValue(null) },

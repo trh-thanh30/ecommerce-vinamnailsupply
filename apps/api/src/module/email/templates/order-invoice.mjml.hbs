@@ -3,127 +3,81 @@
     <mj-title>{{subject}}</mj-title>
     <mj-preview>Your invoice {{invoiceNumber}} is ready to download</mj-preview>
     <mj-attributes>
-      <mj-all font-family='Arial, Helvetica, sans-serif' />
-      <mj-text color='#111111' font-size='14px' line-height='1.6' />
-      <mj-section padding='0' />
-      <mj-button border-radius='4px' font-size='16px' font-weight='700' />
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text color="#5E585C" font-size="14px" line-height="1.6" />
+      <mj-section padding="0" />
+      <mj-button border-radius="7px" font-size="16px" font-weight="700" />
     </mj-attributes>
+    <mj-style inline="inline">
+      .email-cta a { background: #F0289A linear-gradient(#F0289A, #F0289A); }
+    </mj-style>
+    <mj-style>
+      u + .email-bg .gmail-blend-screen { background: #000000; mix-blend-mode: screen; }
+      u + .email-bg .gmail-blend-difference { background: #000000; mix-blend-mode: difference; }
+      @media (prefers-color-scheme: dark) {
+        .email-bg { background-color: #151315 !important; }
+        .email-card, .email-row { background-color: #1F1C1F !important; }
+        .email-footer { background-color: #252225 !important; }
+        .email-main div, .email-main td { color: #F5F2F4 !important; }
+        .email-muted div { color: #B9B2B7 !important; }
+        .email-title div { color: #FD81C0 !important; }
+        .email-summary td { border-color: #5A2A47 !important; }
+        .email-cta a { color: #ffffff !important; }
+      }
+    </mj-style>
   </mj-head>
-  <mj-body background-color='#f5f5f5' width='600px'>
-    <mj-section background-color='#ffffff' padding='24px 24px 16px'>
-      <mj-column>
-        <mj-text
-          align='center'
-          color='#fb2f9a'
-          font-size='22px'
-          font-weight='800'
-          padding='0'
-        >Moonshie Gel &amp; Polish</mj-text>
-      </mj-column>
-    </mj-section>
-
-    <mj-section background-color='#fb2f9a' padding='8px 0'>
-      <mj-column><mj-spacer height='1px' /></mj-column>
-    </mj-section>
-
-    <mj-section background-color='#fff0f8' padding='34px 24px 28px'>
-      <mj-column>
-        <mj-text
-          align='center'
-          color='#111111'
-          font-size='26px'
-          font-weight='700'
-          padding='0 0 12px'
-        >Your invoice is ready</mj-text>
-        <mj-text align='center' padding='0'>
-          Hi
-          {{receiverName}}, your invoice for order
-          <strong>#{{orderCode}}</strong>
-          is ready.
-        </mj-text>
-      </mj-column>
-    </mj-section>
-
-    <mj-section background-color='#ffffff' padding='28px 24px 16px'>
-      <mj-column>
-        <mj-table cellpadding='0' cellspacing='0' padding='0'>
-          <tr>
-            <td style='padding:8px 0;color:#666666;'>Invoice number</td>
-            <td
-              align='right'
-              style='padding:8px 0;font-weight:700;'
-            >{{invoiceNumber}}</td>
-          </tr>
-          <tr>
-            <td style='padding:8px 0;color:#666666;'>Invoice date</td>
-            <td
-              align='right'
-              style='padding:8px 0;font-weight:700;'
-            >{{invoiceDate}}</td>
-          </tr>
-          <tr>
-            <td style='padding:8px 0;color:#666666;'>Order number</td>
-            <td
-              align='right'
-              style='padding:8px 0;font-weight:700;'
-            >#{{orderCode}}</td>
-          </tr>
-          <tr>
-            <td style='padding:8px 0;color:#666666;'>Total</td>
-            <td
-              align='right'
-              style='padding:8px 0;font-weight:700;'
-            >&pound;{{totalAmount}}</td>
-          </tr>
-        </mj-table>
-      </mj-column>
-    </mj-section>
-
-    <mj-section background-color='#ffffff' padding='8px 24px 34px'>
-      <mj-column>
-        <mj-button
-          href='{{invoiceDownloadUrl}}'
-          background-color='#fb2f9a'
-          color='#ffffff'
-          padding='0'
-        >Download invoice PDF</mj-button>
-        <mj-text
-          align='center'
-          color='#777777'
-          font-size='12px'
-          padding='16px 0 0'
-        >
-          This secure link is intended for the recipient of this email.
-        </mj-text>
-      </mj-column>
-    </mj-section>
-
-    <mj-section
-      background-color='#f7f7f7'
-      border-top='1px solid #dddddd'
-      padding='28px 24px'
-    >
-      <mj-column>
-        <mj-text align='center' color='#8a8a8a' font-size='13px' padding='0'>
-          Sent by Vilatek Ltd- Vinam Liverpool Nail Supply<br />
-          Email:
-          <a
-            href='mailto:{{contactEmail}}'
-            style='color:#8a8a8a;text-decoration:none;'
-          >{{contactEmail}}</a><br />
-          Add: EWM House, Regent Street, Liverpool, England
-        </mj-text>
-        <mj-text
-          align='center'
-          color='#8a8a8a'
-          font-size='13px'
-          padding='14px 0 0'
-        >
-          &copy;
-          {{year}}
-          Moonshie Gel &amp; Polish. All rights reserved.
-        </mj-text>
-      </mj-column>
-    </mj-section>
+  <mj-body background-color="#F3F1F2" width="600px" css-class="email-bg">
+    <mj-wrapper background-color="#ffffff" padding="0" css-class="email-card">
+      <mj-section background-color="#ffffff" padding="30px 24px 24px" border-bottom="1px solid #EEEAED" css-class="email-row">
+        <mj-column>
+          <mj-image src="{{logoUrl}}" href="{{storefrontUrl}}" alt="Moonshine Gel &amp; Polish" width="140px" padding="0" />
+        </mj-column>
+      </mj-section>
+      <mj-section background-color="#ffffff" padding="28px 24px 22px" css-class="email-row">
+        <mj-column>
+          <mj-text align="center" color="#F0289A" font-size="26px" font-weight="700" line-height="1.3" padding="0 0 12px" css-class="email-title">Your invoice is ready</mj-text>
+          <mj-text align="center" padding="0" css-class="email-main">Hi {{receiverName}}, your invoice for order <strong>#{{orderCode}}</strong> is ready.</mj-text>
+        </mj-column>
+      </mj-section>
+      <mj-section background-color="#ffffff" padding="0 24px" css-class="email-row">
+        <mj-column>
+          <mj-table cellpadding="0" cellspacing="0" padding="0" css-class="email-summary email-main">
+            <tr>
+              <td width="50%" valign="top" style="border:1px solid #F8C6E1;border-right:0;border-bottom:0;border-radius:10px 0 0 0;padding:16px 18px 14px;">
+                <div style="font-size:11px;line-height:1.5;text-transform:uppercase;letter-spacing:0.5px;color:#8A4A6B;">Invoice number</div>
+                <div style="font-size:16px;line-height:1.5;font-weight:700;color:#292328;overflow-wrap:anywhere;">{{invoiceNumber}}</div>
+              </td>
+              <td width="50%" align="right" valign="top" style="border:1px solid #F8C6E1;border-left:0;border-bottom:0;border-radius:0 10px 0 0;padding:16px 18px 14px;">
+                <div style="font-size:11px;line-height:1.5;text-transform:uppercase;letter-spacing:0.5px;color:#8A4A6B;">Order number</div>
+                <div style="font-size:16px;line-height:1.5;font-weight:700;color:#292328;overflow-wrap:anywhere;">#{{orderCode}}</div>
+              </td>
+            </tr>
+            <tr>
+              <td valign="top" style="border:1px solid #F8C6E1;border-right:0;border-radius:0 0 0 10px;padding:12px 18px 16px;">
+                <div style="font-size:11px;line-height:1.5;text-transform:uppercase;letter-spacing:0.5px;color:#8A4A6B;">Invoice date</div>
+                <div style="font-size:14px;line-height:1.5;font-weight:700;color:#292328;">{{invoiceDate}}</div>
+              </td>
+              <td align="right" valign="top" style="border:1px solid #F8C6E1;border-left:0;border-radius:0 0 10px 0;padding:12px 18px 16px;">
+                <div style="font-size:11px;line-height:1.5;text-transform:uppercase;letter-spacing:0.5px;color:#8A4A6B;">Total</div>
+                <div style="font-size:22px;line-height:1.5;font-weight:700;color:#292328;">&pound;{{totalAmount}}</div>
+              </td>
+            </tr>
+          </mj-table>
+        </mj-column>
+      </mj-section>
+      <mj-section background-color="#ffffff" padding="28px 24px 34px" css-class="email-row">
+        <mj-column>
+          <mj-button href="{{invoiceDownloadUrl}}" background-color="#F0289A" color="#ffffff" inner-padding="13px 32px" padding="0" css-class="email-cta"><span class="gmail-blend-screen" style="display:inline-block;"><span class="gmail-blend-difference" style="display:inline-block;">Download invoice PDF</span></span></mj-button>
+          <mj-text align="center" font-size="12px" padding="16px 0 0" css-class="email-muted">This secure link is intended for the recipient of this email.</mj-text>
+        </mj-column>
+      </mj-section>
+      <mj-section background-color="#FAF8F9" border-top="1px solid #EEEAED" padding="24px 24px 28px" css-class="email-footer">
+        <mj-column>
+          <mj-text align="center" font-size="13px" padding="0 0 6px" css-class="email-muted">Need help? Email <a href="mailto:{{contactEmail}}" style="color:#C21E7D;text-decoration:none;">{{contactEmail}}</a></mj-text>
+          <mj-text align="center" color="#6B6569" font-size="12px" padding="0 0 14px" css-class="email-muted">Moonshine Gel &amp; Polish is a trading name of Vilatek Ltd<br />EWM House, Regent Street, Liverpool, England</mj-text>
+          <mj-text align="center" color="#8A8388" font-size="12px" padding="0" css-class="email-muted">&copy; {{year}} Moonshine Gel &amp; Polish. All rights reserved.<br />This email was sent automatically. Please do not reply.</mj-text>
+        </mj-column>
+      </mj-section>
+    </mj-wrapper>
   </mj-body>
 </mjml>
