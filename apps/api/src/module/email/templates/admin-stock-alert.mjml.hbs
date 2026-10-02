@@ -4,35 +4,90 @@
     <mj-preview>Order {{orderCode}} has item(s) with insufficient stock</mj-preview>
     <mj-attributes>
       <mj-all font-family="Arial, Helvetica, sans-serif" />
-      <mj-text color="#27272a" font-size="14px" line-height="1.6" />
+      <mj-text color="#18181B" font-size="14px" line-height="1.6" />
       <mj-section padding="0" />
     </mj-attributes>
+    <mj-raw><meta name="color-scheme" content="light dark" /><meta name="supported-color-schemes" content="light dark" /></mj-raw>
+    <mj-style>
+      .admin-logo-dark { display: none; max-height: 0; overflow: hidden; mso-hide: all; }
+      .admin-content td, .admin-content div { overflow-wrap: anywhere; }
+      .admin-content table { border-collapse: separate; border-spacing: 0; }
+      @media only screen and (max-width: 480px) {
+        .admin-logo-cell { width: 122px !important; padding-right: 14px !important; }
+        .admin-logo { width: 102px !important; height: auto !important; }
+        .admin-heading { font-size: 19px !important; }
+        .admin-items { font-size: 12px !important; }
+      }
+      @media (prefers-color-scheme: dark) {
+        .admin-bg { background-color: #111114 !important; }
+        .admin-bg > div { background-color: #111114 !important; }
+        .admin-row, .admin-row > table { background-color: #202024 !important; border-color: #3B414B !important; }
+        .admin-row > table > tbody > tr > td { border-color: #3B414B !important; }
+        .admin-content td, .admin-content div, .admin-content a, .admin-content strong, .admin-content th { color: #D7EAF2 !important; }
+        .admin-panel { background-color: #252B34 !important; border-color: #353D49 !important; }
+        .admin-content td, .admin-content th { border-color: #48484E !important; }
+        .admin-label { color: #D7EAF2 !important; }
+        .admin-logo-light { display: none !important; }
+        .admin-logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }
+        .admin-cta td, .admin-cta a { background-color: #FFFFFF !important; color: #18181B !important; }
+      }
+      [data-ogsc] .admin-row, [data-ogsc] .admin-row > table { background-color: #202024 !important; }
+      [data-ogsc] .admin-bg, [data-ogsc] .admin-bg > div { background-color: #111114 !important; }
+      [data-ogsc] .admin-content td, [data-ogsc] .admin-content div, [data-ogsc] .admin-content a, [data-ogsc] .admin-content strong { color: #D7EAF2 !important; }
+      [data-ogsc] .admin-panel { background-color: #252B34 !important; }
+      [data-ogsc] .admin-logo-light { display: none !important; }
+      [data-ogsc] .admin-logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }
+      [data-ogsc] .admin-cta td, [data-ogsc] .admin-cta a { background-color: #FFFFFF !important; color: #18181B !important; }
+    </mj-style>
   </mj-head>
-  <mj-body background-color="#f4f4f5" width="640px">
-    <mj-section background-color="#18181b" padding="30px 28px">
+  <mj-body background-color="#F4F4F5" width="600px" css-class="admin-bg">
+    <mj-section background-color="#FFFFFF" border-bottom="1px solid #EEEAED" padding="20px 28px" css-class="admin-row">
       <mj-column>
-        <mj-text align="center" color="#ffffff" font-size="24px" font-weight="700" padding="0">Stock Alert</mj-text>
-        <mj-text align="center" color="#d4d4d8" padding="8px 0 0">Order <strong>{{orderCode}}</strong> needs admin review</mj-text>
+        <mj-table padding="0" css-class="admin-header admin-content">
+          <tr>
+            <td class="admin-logo-cell" width="152" valign="middle" style="padding:0 24px 0 0;">
+              <img class="admin-logo admin-logo-light" src="{{adminLogoUrl}}" alt="Moonshine Gel &amp; Polish" width="125" style="display:block;width:125px;height:auto;border:0;" />
+              <!--[if !mso]><!--><div class="admin-logo-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><img class="admin-logo" src="{{adminDarkLogoUrl}}" alt="Moonshine Gel &amp; Polish" width="125" style="display:block;width:125px;height:auto;border:0;" /></div><!--<![endif]-->
+            </td>
+            <td valign="middle">
+              <div class="admin-heading" style="font-size:22px;font-weight:700;line-height:1.3;color:#18181B;">Stock Alert</div>
+              <div style="padding-top:12px;font-size:14px;line-height:1.6;color:#18181B;">Order <strong>#{{orderCode}}</strong> needs admin review</div>
+            </td>
+          </tr>
+        </mj-table>
       </mj-column>
     </mj-section>
-    <mj-section background-color="#ffffff" padding="26px 28px">
+    <mj-section background-color="#FFFFFF" padding="28px 24px 0" css-class="admin-row">
       <mj-column>
-        <mj-text padding="0 0 16px">The system detected insufficient stock during fulfillment. No stock export was created for the item(s) below.</mj-text>
-        <mj-table cellpadding="0" cellspacing="0" padding="0">
-          <tr style="background:#e4e4e7;">
-            <th align="left" style="padding:10px;border-bottom:1px solid #d4d4d8;">Item</th>
-            <th align="right" style="padding:10px;border-bottom:1px solid #d4d4d8;">Requested</th>
-            <th align="right" style="padding:10px;border-bottom:1px solid #d4d4d8;">Available</th>
+        <mj-text padding="0 0 24px" css-class="admin-content">The system detected insufficient stock during fulfillment. No stock export was created for the item(s) below.</mj-text>
+        <mj-table padding="0" css-class="admin-content"><tr><td class="admin-panel" style="background:#FAFAFA;border:1px solid #D4D4D8;border-radius:10px;padding:16px 18px;"><table width="100%" role="presentation" cellpadding="0" cellspacing="0"><tr><td width="50%"  valign="top" style="padding:0 0 14px;border-bottom:1px solid #D4D4D8;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Order number</div><div style="font-size:16px;font-weight:700;line-height:1.6;">#{{orderCode}}</div></td><td width="50%" align="right" valign="top" style="padding:0 0 14px;border-bottom:1px solid #D4D4D8;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Items short</div><div style="font-size:16px;font-weight:700;line-height:1.6;"><span style="font-size:22px;">{{itemsShort}}</span></div></td></tr><tr><td width="50%"  valign="top" style="padding:12px 0 0;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Stock export</div><div style="font-size:16px;font-weight:700;line-height:1.6;"><span class="admin-badge" style="display:inline-block;border:1px solid #D4D4D8;border-radius:12px;padding:0 10px;font-size:12px;line-height:1.5;">Not created</span></div></td><td width="50%" align="right" valign="top" style="padding:12px 0 0;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Action needed</div><div style="font-size:16px;font-weight:700;line-height:1.6;"><span class="admin-badge" style="display:inline-block;border:1px solid #D4D4D8;border-radius:12px;padding:0 10px;font-size:12px;line-height:1.5;">Review order</span></div></td></tr></table></td></tr></mj-table>
+        <mj-text font-size="13px" font-weight="700" letter-spacing="2px" padding="28px 0 12px" css-class="admin-content">AFFECTED ITEMS</mj-text>
+        <mj-table font-size="14px" padding="0" css-class="admin-items admin-content">
+          <tr>
+            <th align="left" style="font-size:10px;font-weight:400;padding:0 8px 10px 0;border-bottom:1px solid #D4D4D8;">ITEM</th>
+            <th align="right" style="font-size:10px;font-weight:400;padding:0 8px 10px 0;border-bottom:1px solid #D4D4D8;">REQUESTED</th>
+            <th align="right" style="font-size:10px;font-weight:400;padding:0 8px 10px 0;border-bottom:1px solid #D4D4D8;">AVAILABLE</th>
+            <th align="right" style="font-size:10px;font-weight:400;padding:0 0 10px;border-bottom:1px solid #D4D4D8;">SHORT</th>
           </tr>
           {{#each items}}
-            <tr>
-              <td style="padding:10px;border-bottom:1px solid #f4f4f5;">{{name}}</td>
-              <td align="right" style="padding:10px;border-bottom:1px solid #f4f4f5;">{{requestedQty}}</td>
-              <td align="right" style="padding:10px;border-bottom:1px solid #f4f4f5;">{{availableQty}}</td>
-            </tr>
+          <tr>
+            <td style="padding:12px 8px 12px 0;border-bottom:1px solid #EEEAED;font-weight:700;">{{name}}</td>
+            <td align="right" style="padding:12px 8px 12px 0;border-bottom:1px solid #EEEAED;">{{requestedQty}}</td>
+            <td align="right" style="padding:12px 8px 12px 0;border-bottom:1px solid #EEEAED;">{{availableQty}}</td>
+            <td align="right" style="padding:12px 0;border-bottom:1px solid #EEEAED;font-weight:700;">{{shortQty}}</td>
+          </tr>
           {{/each}}
         </mj-table>
       </mj-column>
+    </mj-section>
+    <mj-section background-color="#FFFFFF" padding="30px 24px 36px" css-class="admin-row">
+      <mj-column>
+        <mj-button href="{{adminOrderUrl}}" background-color="#18181B" color="#FFFFFF" font-size="16px" font-weight="700" border-radius="4px" inner-padding="14px 28px" padding="0" css-class="admin-cta">Open in admin dashboard</mj-button>
+        <mj-text align="center" font-size="12px" padding="16px 0 0" css-class="admin-content">Please review this order in the admin dashboard.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#FFFFFF" border-top="1px solid #EEEAED" padding="24px" css-class="admin-row">
+      <mj-column><mj-text align="center" font-size="11px" padding="0" css-class="admin-content">This email was sent automatically. Please do not reply.</mj-text></mj-column>
     </mj-section>
   </mj-body>
 </mjml>

@@ -205,6 +205,34 @@ export class WorkerEmailService implements OnModuleInit {
         logoUrl: this.emailConfig.logoUrl,
         storefrontUrl: this.emailConfig.storefrontUrl,
         orderTrackingUrl,
+        ...(templateName === 'admin-stock-alert' ||
+        templateName === 'admin-wholesale-application'
+          ? {
+              adminLogoUrl: new URL(
+                '/logo_black.png',
+                this.emailConfig.storefrontUrl,
+              ).toString(),
+              adminDarkLogoUrl: new URL(
+                '/logo_white_email.png',
+                this.emailConfig.storefrontUrl,
+              ).toString(),
+            }
+          : {}),
+        ...(templateName === 'admin-stock-alert'
+          ? {
+              adminOrderUrl: new URL(
+                context.orderCode
+                  ? `/orders/${encodeURIComponent(context.orderCode)}`
+                  : '/orders',
+                this.emailConfig.adminUrl,
+              ).toString(),
+              itemsShort: context.items?.length ?? 0,
+              items: (context.items ?? []).map((item) => ({
+                ...item,
+                shortQty: Math.max(0, item.requestedQty - item.availableQty),
+              })),
+            }
+          : {}),
       };
       const html = await this.renderTemplate(template, renderContext);
 
