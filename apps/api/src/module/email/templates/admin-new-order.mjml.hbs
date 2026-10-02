@@ -1,145 +1,75 @@
 <mjml>
   <mj-head>
     <mj-title>{{subject}}</mj-title>
-    <mj-preview>New order {{orderCode}} is ready for admin review</mj-preview>
+    <mj-preview>New order #{{orderCode}} is ready for admin review</mj-preview>
     <mj-attributes>
-      <mj-all font-family='Arial, Helvetica, sans-serif' />
-      <mj-text color='#27272a' font-size='14px' line-height='1.6' />
-      <mj-section padding='0' />
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text color="#18181B" font-size="14px" line-height="1.6" />
+      <mj-section padding="0" />
     </mj-attributes>
+    <mj-raw><meta name="color-scheme" content="light dark" /><meta name="supported-color-schemes" content="light dark" /></mj-raw>
+    <mj-style>
+      .admin-logo-dark { display: none; max-height: 0; overflow: hidden; mso-hide: all; }
+      .admin-content td, .admin-content div { overflow-wrap: anywhere; }
+      .admin-content table { border-collapse: separate; border-spacing: 0; }
+      .admin-item-unit-price { display: none; }
+      @media only screen and (max-width: 480px) { .admin-logo-cell { width: 122px !important; padding-right: 14px !important; } .admin-logo { width: 102px !important; height: auto !important; } .admin-heading { font-size: 19px !important; } .admin-items { font-size: 12px !important; } .admin-item-unit { display: none !important; } .admin-item-unit-price { display: block !important; color: #71717A !important; font-size: 11px !important; font-weight: 400 !important; line-height: 1.45 !important; padding-top: 3px !important; } .admin-item-qty { width: 34px !important; } .admin-item-total { width: 74px !important; } }
+      @media (prefers-color-scheme: dark) {
+        .admin-bg { background-color: #111114 !important; } .admin-bg > div { background-color: #111114 !important; }
+        .admin-row, .admin-row > table { background-color: #202024 !important; border-color: #3B414B !important; } .admin-row > table > tbody > tr > td { border-color: #3B414B !important; }
+        .admin-content td, .admin-content div, .admin-content a, .admin-content strong, .admin-content th { color: #D7EAF2 !important; }
+        .admin-panel { background-color: #252B34 !important; border-color: #353D49 !important; } .admin-content td, .admin-content th { border-color: #48484E !important; } .admin-label { color: #D7EAF2 !important; }
+        .admin-logo-light { display: none !important; } .admin-logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }
+        .admin-cta td, .admin-cta a { background-color: #FFFFFF !important; color: #18181B !important; }
+      }
+      [data-ogsc] .admin-row, [data-ogsc] .admin-row > table { background-color: #202024 !important; }
+      [data-ogsc] .admin-bg, [data-ogsc] .admin-bg > div { background-color: #111114 !important; }
+      [data-ogsc] .admin-content td, [data-ogsc] .admin-content div, [data-ogsc] .admin-content a, [data-ogsc] .admin-content strong, [data-ogsc] .admin-content th { color: #D7EAF2 !important; }
+      [data-ogsc] .admin-panel { background-color: #252B34 !important; } [data-ogsc] .admin-logo-light { display: none !important; } [data-ogsc] .admin-logo-dark { display: block !important; max-height: none !important; overflow: visible !important; } [data-ogsc] .admin-cta td, [data-ogsc] .admin-cta a { background-color: #FFFFFF !important; color: #18181B !important; }
+    </mj-style>
   </mj-head>
-  <mj-body background-color='#f4f4f5' width='640px'>
-    <mj-section background-color='#18181b' padding='30px 28px'>
-      <mj-column>
-        <mj-text
-          align='center'
-          color='#ffffff'
-          font-size='24px'
-          font-weight='700'
-          padding='0'
-        >New Order Received</mj-text>
-        <mj-text align='center' color='#d4d4d8' padding='8px 0 0'>Order
-          <strong>{{orderCode}}</strong>
-          is ready for admin review</mj-text>
-      </mj-column>
-    </mj-section>
-    <mj-section background-color='#ffffff' padding='26px 28px'>
-      <mj-column>
-        <mj-text padding='0 0 16px'>A new order was placed on
-          {{createdAt}}.</mj-text>
-        <mj-table cellpadding='0' cellspacing='0' padding='0'>
-          <tr><td style='background:#f4f4f5;padding:14px 16px 4px;'><strong
-              >Order:</strong>
-              {{orderCode}}</td></tr>
-          <tr><td style='background:#f4f4f5;padding:4px 16px;'><strong
-              >Status:</strong>
-              {{orderStatus}}</td></tr>
-          <tr><td style='background:#f4f4f5;padding:4px 16px;'><strong
-              >Payment:</strong>
-              {{paymentMethod}}
-              ({{paymentStatus}})</td></tr>
-          {{#if showPaymentBreakdown}}{{#each paymentBreakdown}}<tr><td
-                  style='background:#f4f4f5;padding:4px 16px;'
-                ><strong>{{method}}:</strong>
-                  £{{amount}}</td></tr>{{/each}}{{/if}}
-          <tr><td style='background:#f4f4f5;padding:4px 16px;'><strong
-              >Customer:</strong>
-              {{customerUsername}}{{#if customerEmail}}
-                -
-                {{customerEmail}}{{/if}}</td></tr>
-          <tr><td style='background:#f4f4f5;padding:4px 16px;'><strong
-              >Receiver:</strong>
-              {{receiverName}}
-              -
-              {{receiverPhone}}</td></tr>
-          <tr><td style='background:#f4f4f5;padding:4px 16px 14px;'><strong
-              >Shipping address:</strong>
-              {{shippingAddress}}{{#if zipCode}}, {{zipCode}}{{/if}}</td></tr>
-          {{#if orderNote}}<tr><td
-                style='background:#f4f4f5;padding:0 16px 14px;'
-              ><strong>Note:</strong> {{orderNote}}</td></tr>{{/if}}
-        </mj-table>
-      </mj-column>
-    </mj-section>
-    <mj-section background-color='#ffffff' padding='0 28px 26px'>
-      <mj-column>
-        <mj-text
-          color='#18181b'
-          font-size='18px'
-          font-weight='700'
-          padding='0 0 12px'
-        >Order Items</mj-text>
-        <mj-table cellpadding='0' cellspacing='0' padding='0'>
-          <tr style='background:#e4e4e7;'>
-            <th
-              align='left'
-              style='padding:10px;border-bottom:1px solid #d4d4d8;'
-            >Product</th>
-            <th
-              align='right'
-              style='padding:10px;border-bottom:1px solid #d4d4d8;'
-            >Qty</th>
-            <th
-              align='right'
-              style='padding:10px;border-bottom:1px solid #d4d4d8;'
-            >Unit</th>
-            <th
-              align='right'
-              style='padding:10px;border-bottom:1px solid #d4d4d8;'
-            >Total</th>
-          </tr>
-          {{#each items}}
-            <tr>
-              <td
-                style='padding:10px;border-bottom:1px solid #f4f4f5;'
-              >{{name}}</td>
-              <td
-                align='right'
-                style='padding:10px;border-bottom:1px solid #f4f4f5;'
-              >{{quantity}}</td>
-              <td
-                align='right'
-                style='padding:10px;border-bottom:1px solid #f4f4f5;'
-              >&pound;{{unitPrice}}</td>
-              <td
-                align='right'
-                style='padding:10px;border-bottom:1px solid #f4f4f5;font-weight:bold;'
-              >&pound;{{totalPrice}}</td>
-            </tr>
-          {{/each}}
-        </mj-table>
-        <mj-table align='right' width='300px' padding='18px 0 0'>
-          <tr><td style='padding:6px 0;'>Subtotal</td><td align='right'><strong
-              >&pound;{{subtotal}}</strong></td></tr>
-          <tr><td style='padding:6px 0;'>Discount</td><td
-              align='right'
-              style='color:#16a34a;'
-            ><strong>-&pound;{{discountAmount}}</strong></td></tr>
-          <tr><td style='padding:6px 0;'>Shipping</td><td align='right'><strong
-              >&pound;{{shippingFee}}</strong></td></tr>
-          <tr><td
-              style='padding:12px 0;font-size:18px;border-top:2px solid #18181b;'
-            ><strong>Total</strong></td><td
-              align='right'
-              style='font-size:18px;border-top:2px solid #18181b;'
-            ><strong>&pound;{{totalAmount}}</strong></td></tr>
-        </mj-table>
-      </mj-column>
-    </mj-section>
-    <mj-section
-      background-color='#f7f7f7'
-      border-top='1px solid #dddddd'
-      padding='22px 28px'
-    >
-      <mj-column>
-        <mj-text
-          align='center'
-          color='#71717a'
-          font-size='12px'
-          padding='0'
-        >This email was sent automatically. Please process the request in the
-          admin dashboard.</mj-text>
-      </mj-column>
-    </mj-section>
+  <mj-body background-color="#F4F4F5" width="600px" css-class="admin-bg">
+    <mj-section background-color="#FFFFFF" border-bottom="1px solid #EEEAED" padding="20px 28px" css-class="admin-row"><mj-column>
+      <mj-table padding="0" css-class="admin-header admin-content"><tr>
+        <td class="admin-logo-cell" width="152" valign="middle" style="padding:0 24px 0 0;"><img class="admin-logo admin-logo-light" src="{{adminLogoUrl}}" alt="Moonshine Gel &amp; Polish" width="125" style="display:block;width:125px;height:auto;border:0;" /><!--[if !mso]><!--><div class="admin-logo-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><img class="admin-logo" src="{{adminDarkLogoUrl}}" alt="Moonshine Gel &amp; Polish" width="125" style="display:block;width:125px;height:auto;border:0;" /></div><!--<![endif]--></td>
+        <td valign="middle"><div class="admin-heading" style="font-size:22px;font-weight:700;line-height:1.3;color:#18181B;">New Order Received</div><div style="padding-top:12px;font-size:14px;line-height:1.6;color:#18181B;">Order <strong>#{{orderCode}}</strong> is ready for review<br /><span class="admin-label" style="font-size:12px;color:#71717A;">Placed {{createdAt}}</span></div></td>
+      </tr></mj-table>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="28px 24px 0" css-class="admin-row"><mj-column>
+      <mj-table padding="0" css-class="admin-content"><tr><td class="admin-panel" style="background:#FAFAFA;border:1px solid #D4D4D8;border-radius:10px;padding:16px 18px;"><table width="100%" role="presentation" cellpadding="0" cellspacing="0"><tr><td width="50%" valign="top" style="padding:0 0 14px;border-bottom:1px solid #D4D4D8;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Order number</div><div style="font-size:16px;font-weight:700;line-height:1.6;">#{{orderCode}}</div></td><td width="50%" align="right" valign="top" style="padding:0 0 14px;border-bottom:1px solid #D4D4D8;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Total</div><div style="font-size:22px;font-weight:700;line-height:1.3;">&pound;{{totalAmount}}</div></td></tr><tr><td width="50%" valign="top" style="padding:12px 0 0;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Status</div><div style="padding-top:5px;font-weight:700;">{{orderStatus}}</div></td><td width="50%" align="right" valign="top" style="padding:12px 0 0;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Payment</div><div style="padding-top:5px;font-weight:700;">{{paymentMethod}} · {{paymentStatus}}</div></td></tr>{{#if showPaymentBreakdown}}<tr><td colspan="2" style="padding:12px 0 0;border-top:1px solid #D4D4D8;"><div class="admin-label" style="font-size:11px;text-transform:uppercase;color:#71717A;">Payment breakdown</div>{{#each paymentBreakdown}}<div style="padding-top:3px;">{{method}}: <strong>&pound;{{amount}}</strong></div>{{/each}}</td></tr>{{/if}}</table></td></tr></mj-table>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="28px 24px 0" css-class="admin-row"><mj-column>
+      <mj-text font-size="13px" font-weight="700" letter-spacing="2px" padding="0 0 8px" css-class="admin-content">CUSTOMER &amp; DELIVERY</mj-text>
+      <mj-table padding="0" css-class="admin-content"><tr><td valign="top" style="padding:12px 12px 12px 0;border-bottom:1px solid #EEEAED;width:120px;font-size:13px;color:#71717A;">Customer</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #EEEAED;"><strong>{{customerUsername}}</strong>{{#if customerEmail}}<br /><span class="admin-label" style="color:#71717A;">{{customerEmail}}</span>{{/if}}</td></tr><tr><td valign="top" style="padding:12px 12px 12px 0;border-bottom:1px solid #EEEAED;width:120px;font-size:13px;color:#71717A;">Receiver</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #EEEAED;"><strong>{{receiverName}}</strong>{{#if receiverPhone}}<br /><span class="admin-label" style="color:#71717A;">{{receiverPhone}}</span>{{/if}}</td></tr><tr><td valign="top" style="padding:12px 12px 12px 0;border-bottom:1px solid #EEEAED;width:120px;font-size:13px;color:#71717A;">Shipping address</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #EEEAED;">{{shippingAddress}}{{#if zipCode}}<br />{{zipCode}}{{/if}}</td></tr>{{#if orderNote}}<tr><td valign="top" style="padding:12px 12px 12px 0;width:120px;font-size:13px;color:#71717A;">Note</td><td valign="top" style="padding:12px 0;">{{orderNote}}</td></tr>{{/if}}</mj-table>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="28px 24px 0" css-class="admin-row"><mj-column>
+      <mj-text font-size="13px" font-weight="700" letter-spacing="2px" padding="0 0 12px" css-class="admin-content">ORDER ITEMS</mj-text>
+      <mj-table font-size="14px" padding="0" css-class="admin-items admin-content">
+        <tr>
+          <th align="left" style="font-size:10px;font-weight:400;padding:0 8px 10px 0;border-bottom:1px solid #D4D4D8;">PRODUCT</th>
+          <th class="admin-item-qty" width="34" align="right" style="font-size:10px;font-weight:400;padding:0 8px 10px 0;border-bottom:1px solid #D4D4D8;">QTY</th>
+          <th class="admin-item-unit" width="72" align="right" style="font-size:10px;font-weight:400;padding:0 8px 10px 0;border-bottom:1px solid #D4D4D8;">UNIT</th>
+          <th class="admin-item-total" width="74" align="right" style="font-size:10px;font-weight:400;padding:0 0 10px;border-bottom:1px solid #D4D4D8;">TOTAL</th>
+        </tr>
+        {{#each items}}
+        <tr>
+          <td valign="top" style="padding:12px 8px 12px 0;border-bottom:1px solid #EEEAED;font-weight:700;">{{name}}<div class="admin-item-unit-price">&pound;{{unitPrice}} each</div></td>
+          <td class="admin-item-qty" width="34" align="right" valign="top" style="padding:12px 8px 12px 0;border-bottom:1px solid #EEEAED;">{{quantity}}</td>
+          <td class="admin-item-unit" width="72" align="right" valign="top" style="padding:12px 8px 12px 0;border-bottom:1px solid #EEEAED;">&pound;{{unitPrice}}</td>
+          <td class="admin-item-total" width="74" align="right" valign="top" style="padding:12px 0;border-bottom:1px solid #EEEAED;font-weight:700;">&pound;{{totalPrice}}</td>
+        </tr>
+        {{/each}}
+      </mj-table>
+      <mj-table padding="10px 0 0" css-class="admin-content"><tr><td style="padding:6px 0;color:#71717A;">Subtotal</td><td align="right" style="padding:6px 0;font-weight:700;">&pound;{{subtotal}}</td></tr><tr><td style="padding:6px 0;color:#71717A;">Discount</td><td align="right" style="padding:6px 0;font-weight:700;">-&pound;{{discountAmount}}</td></tr><tr><td style="padding:6px 0;color:#71717A;">Shipping</td><td align="right" style="padding:6px 0;font-weight:700;">&pound;{{shippingFee}}</td></tr>{{#if showVatLine}}<tr><td style="padding:6px 0;color:#71717A;">{{vatLabel}}</td><td align="right" style="padding:6px 0;font-weight:700;">&pound;{{vatAmount}}</td></tr>{{/if}}<tr><td style="padding:14px 0 0;border-top:1px solid #D4D4D8;font-size:18px;font-weight:700;">Total</td><td align="right" style="padding:14px 0 0;border-top:1px solid #D4D4D8;font-size:20px;font-weight:700;">&pound;{{totalAmount}}</td></tr></mj-table>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="30px 24px 36px" css-class="admin-row"><mj-column>
+      <mj-button href='{{adminOrderUrl}}' background-color="#18181B" color="#FFFFFF" font-size="16px" font-weight="700" border-radius="4px" inner-padding="14px 28px" padding="0" css-class="admin-cta">Open in admin dashboard</mj-button>
+      <mj-text align="center" font-size="12px" padding="16px 0 0" css-class="admin-content">Please process this order in the admin dashboard.</mj-text>
+    </mj-column></mj-section>
+    <mj-section background-color="#FFFFFF" border-top="1px solid #EEEAED" padding="24px" css-class="admin-row"><mj-column><mj-text align="center" font-size="11px" padding="0" css-class="admin-content">This email was sent automatically. Please do not reply.</mj-text></mj-column></mj-section>
   </mj-body>
 </mjml>

@@ -206,7 +206,8 @@ export class WorkerEmailService implements OnModuleInit {
         storefrontUrl: this.emailConfig.storefrontUrl,
         orderTrackingUrl,
         ...(templateName === 'admin-stock-alert' ||
-        templateName === 'admin-wholesale-application'
+        templateName === 'admin-wholesale-application' ||
+        templateName === 'admin-new-order'
           ? {
               adminLogoUrl: new URL(
                 '/logo_black.png',
@@ -218,7 +219,8 @@ export class WorkerEmailService implements OnModuleInit {
               ).toString(),
             }
           : {}),
-        ...(templateName === 'admin-stock-alert'
+        ...(templateName === 'admin-stock-alert' ||
+        templateName === 'admin-new-order'
           ? {
               adminOrderUrl: new URL(
                 context.orderCode
