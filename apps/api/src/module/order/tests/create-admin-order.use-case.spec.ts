@@ -89,6 +89,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
 function buildNotificationService() {
   return {
     sendAdminCreatedOrderConfirmation: jest.fn().mockResolvedValue(undefined),
+    sendOrderPaymentLink: jest.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -318,15 +319,24 @@ describe('CreateAdminOrderUseCase', () => {
     };
     const notificationService = buildNotificationService();
     const invoiceNumberAllocator = buildInvoiceNumberAllocator();
+    const paymentLinkUseCase = {
+      execute: jest.fn().mockResolvedValue({
+        payment_link_url: 'https://checkout.stripe.test/cs_new',
+        checkout_session_id: 'cs_new',
+      }),
+    };
     const useCase = new CreateAdminOrderUseCase(
       repository as any,
       generateOrderCodeUseCase as any,
       notificationService as any,
-      buildPaymentLinkUseCase() as any,
+      paymentLinkUseCase as any,
       invoiceNumberAllocator as any,
     );
 
-    const result = await useCase.execute(buildDto() as any, actor as any);
+    const result = await useCase.execute(
+      buildDto({ payment: { type: 'STRIPE' } }) as any,
+      actor as any,
+    );
 
     expect(result.order_code).toBe('VNT000001');
     expect(generateOrderCodeUseCase.generateOrderCode).toHaveBeenCalledWith(
@@ -388,12 +398,14 @@ describe('CreateAdminOrderUseCase', () => {
     expect(data.items.create[0].unit_price.toString()).toBe('120');
     expect(data.items.create[0].total_price.toString()).toBe('240');
     expect(data.items.create[0].tax_rate.toString()).toBe('20');
+    expect(notificationService.sendOrderPaymentLink).toHaveBeenCalledWith(
+      'order-id',
+      'https://checkout.stripe.test/cs_new',
+      'cs_new',
+    );
     expect(
       notificationService.sendAdminCreatedOrderConfirmation,
-    ).toHaveBeenCalledWith('order-id');
-    expect(
-      notificationService.sendAdminCreatedOrderConfirmation,
-    ).toHaveBeenCalledTimes(1);
+    ).not.toHaveBeenCalled();
     expect(
       invoiceNumberAllocator.issueForOrderWithTransaction,
     ).not.toHaveBeenCalled();

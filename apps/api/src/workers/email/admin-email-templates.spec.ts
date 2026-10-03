@@ -151,6 +151,8 @@ describe('Approved admin email templates', () => {
         receiverName: 'Alex Example',
         receiverPhone: '07000 000000',
         shippingAddress: '1 Example Street, Liverpool',
+        fulfillmentMethod: 'Delivery',
+        fulfillmentAddress: '1 Example Street, Liverpool',
         zipCode: 'L1 1AA',
         orderNote: 'Leave with reception.',
         subtotal: '22.00',
@@ -211,5 +213,186 @@ describe('Approved admin email templates', () => {
     expect(source).toContain('class="admin-item-unit-price"');
     expect(source).toContain('class="admin-item-qty"');
     expect(source).toContain('class="admin-item-total"');
+  });
+
+  it('renders the approved payment-required email with a mobile-safe Stripe CTA', async () => {
+    const service = new WorkerEmailService(config, {} as any);
+    const stripePaymentLinkUrl = 'https://checkout.stripe.com/pay/cs_test_123';
+    const source = (service as any)
+      .getCompiledTemplate('order-payment-link')
+      .render({
+        ...base,
+        logoUrl: config.logoUrl,
+        stripePaymentLinkUrl,
+        createdAt: '3 Oct 2026, 09:30',
+        orderStatus: 'PENDING',
+        paymentMethod: 'Stripe payment link',
+        paymentStatus: 'PENDING',
+        receiverName: 'Alex Example',
+        receiverPhone: '07000 000000',
+        shippingAddress: '1 Example Street, Liverpool',
+        fulfillmentMethod: 'Delivery',
+        fulfillmentAddress: '1 Example Street, Liverpool',
+        zipCode: 'L1 1AA',
+        subtotal: '22.00',
+        discountAmount: '0.00',
+        shippingFee: '3.00',
+        showVatLine: true,
+        vatLabel: 'VAT',
+        vatAmount: '4.17',
+        totalAmount: '25.00',
+        items: [
+          {
+            name: 'Liner Moonshine 037 Hema TPO Free',
+            quantity: 1,
+            unitPrice: '6.00',
+            totalPrice: '6.00',
+          },
+        ],
+      });
+    const { html, errors } = await mjml2html(source, {
+      validationLevel: 'strict',
+    });
+
+    expect(errors ?? []).toEqual([]);
+    expect(source).toContain('Payment required');
+    expect(source).toContain('font-weight:600');
+    expect(source).toContain('@media only screen and (min-width: 481px)');
+    expect(source).toContain(
+      '.payment-items td { font-size: 15px !important; }',
+    );
+    expect(source).toContain(
+      '.payment-panel { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }',
+    );
+    expect(source).toContain(
+      'background-color="#FFFFFF" padding="32px 24px 28px"',
+    );
+    expect(source).toContain(`href="${stripePaymentLinkUrl}"`);
+    expect(source).toContain('class="payment-item-unit"');
+    expect(source).toContain('class="payment-item-unit-price"');
+    expect(source).toContain(
+      '.payment-item-unit { display: none !important; }',
+    );
+    expect(source).toContain('.payment-status-pending');
+    expect(source).toContain(
+      '.payment-status-pending, .payment-status-unpaid { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }',
+    );
+    expect(source).toContain('class="payment-customer-column"');
+    expect(source).toContain('width="100%"');
+    expect(source).toContain('>Customer<');
+    expect(source).toContain('>Fulfillment<');
+    expect(html).toContain('Delivery');
+    expect(source.indexOf('>Customer<')).toBeLessThan(
+      source.indexOf('>Order information<'),
+    );
+    expect(source).not.toContain('class="payment-payment-column"');
+    expect(source).not.toContain('>Method</div><strong>Stripe payment link');
+    expect(source).not.toContain('{{paymentMethod}}');
+    expect(source).not.toContain('>Status</div><strong>PENDING</strong>');
+    expect(source).not.toContain(
+      '.payment-customer-column, .payment-payment-column { display: block !important;',
+    );
+    expect(source).toContain('border-top="1px solid #F8C6E1"');
+    expect(source.match(/border-top="1px solid #F8C6E1"/g)?.length).toBe(2);
+    expect(source).toContain(
+      '<mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>',
+    );
+    expect(source).toContain(
+      '<mj-section background-color="#FFFFFF" padding="24px 24px 28px" css-class="payment-row">',
+    );
+    expect(source).not.toContain(
+      '<mj-section background-color="#FAF8F9" border-top="1px solid #EEEAED"',
+    );
+    expect(html).toContain(stripePaymentLinkUrl);
+    expect(html).toContain('Liner Moonshine 037 Hema TPO Free');
+  });
+
+  it('renders a payment-received email without a Stripe payment action', async () => {
+    const service = new WorkerEmailService(config, {} as any);
+    const source = (service as any)
+      .getCompiledTemplate('order-payment-received')
+      .render({
+        ...base,
+        logoUrl: config.logoUrl,
+        createdAt: '3 Oct 2026, 09:30',
+        orderStatus: 'PENDING',
+        paymentMethod: 'Stripe payment link',
+        paymentStatus: 'PAID',
+        receiverName: 'Alex Example',
+        receiverPhone: '07000 000000',
+        shippingAddress: '1 Example Street, Liverpool',
+        fulfillmentMethod: 'Delivery',
+        fulfillmentAddress: '1 Example Street, Liverpool',
+        zipCode: 'L1 1AA',
+        subtotal: '22.00',
+        discountAmount: '0.00',
+        shippingFee: '3.00',
+        showVatLine: true,
+        vatLabel: 'VAT',
+        vatAmount: '4.17',
+        totalAmount: '25.00',
+        items: [
+          {
+            name: 'Liner Moonshine 037 Hema TPO Free',
+            quantity: 1,
+            unitPrice: '6.00',
+            totalPrice: '6.00',
+          },
+        ],
+      });
+    const { html, errors } = await mjml2html(source, {
+      validationLevel: 'strict',
+    });
+
+    expect(errors ?? []).toEqual([]);
+    expect(source).toContain('Payment received');
+    expect(source).toContain('font-weight:600');
+    expect(source).toContain('@media only screen and (min-width: 481px)');
+    expect(source).toContain(
+      '.payment-items td { font-size: 15px !important; }',
+    );
+    expect(source).toContain(
+      '.payment-panel { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }',
+    );
+    expect(source).toContain(
+      'background-color="#FFFFFF" padding="32px 24px 28px"',
+    );
+    expect(source).toContain('Pending review');
+    expect(source).toContain('white-space:nowrap');
+    expect(source).toContain('Stripe · Paid');
+    expect(source).toContain(
+      '.payment-status-review, .payment-status-paid { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }',
+    );
+    expect(source).not.toContain('Â·');
+    expect(source).toContain('class="payment-item-unit"');
+    expect(source).toContain(
+      '.payment-item-unit { display: none !important; }',
+    );
+    expect(source).toContain('class="payment-customer-column"');
+    expect(source).toContain('width="100%"');
+    expect(source).toContain('>Customer<');
+    expect(source).toContain('>Fulfillment<');
+    expect(html).toContain('Delivery');
+    expect(source.indexOf('>Customer<')).toBeLessThan(
+      source.indexOf('>Order information<'),
+    );
+    expect(source).not.toContain('class="payment-payment-column"');
+    expect(source).not.toContain('>Method</div><strong>Stripe payment link');
+    expect(source).not.toContain('{{paymentMethod}}');
+    expect(source).not.toContain('>Status</div><strong>PAID</strong>');
+    expect(source).not.toContain(
+      '.payment-customer-column, .payment-payment-column { display: block !important;',
+    );
+    expect(source).toContain('border-top="1px solid #F8C6E1"');
+    expect(source.match(/border-top="1px solid #F8C6E1"/g)?.length).toBe(2);
+    expect(source).toContain(
+      '<mj-section background-color="#FFFFFF" padding="12px 24px 0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>',
+    );
+    expect(source).toContain(
+      '<mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="24px 24px 28px" css-class="payment-row payment-footer">',
+    );
+    expect(source).not.toContain('Pay securely with Stripe');
+    expect(source).not.toContain('stripePaymentLinkUrl');
+    expect(html).not.toContain('checkout.stripe.com');
   });
 });

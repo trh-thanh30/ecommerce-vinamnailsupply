@@ -197,6 +197,7 @@ export class CreateAdminOrderUseCase {
     }
 
     let stripePaymentLinkUrl: string | null = null;
+    let stripeCheckoutSessionId: string | null = null;
 
     if (dto.payment?.type === AdminOrderPaymentType.STRIPE) {
       try {
@@ -204,6 +205,7 @@ export class CreateAdminOrderUseCase {
           await this.createAdminOrderPaymentLinkUseCase.execute(orderCode);
 
         stripePaymentLinkUrl = paymentLink.payment_link_url ?? null;
+        stripeCheckoutSessionId = paymentLink.checkout_session_id ?? null;
       } catch (error) {
         this.logger.warn(
           `Admin order Stripe payment link failed for ${createdOrderId}: ${
@@ -214,10 +216,20 @@ export class CreateAdminOrderUseCase {
     }
 
     try {
-      await this.orderNotificationService.sendAdminCreatedOrderConfirmation(
-        createdOrderId,
-        ...(stripePaymentLinkUrl ? [{ stripePaymentLinkUrl }] : []),
-      );
+      if (
+        dto.payment?.type === AdminOrderPaymentType.STRIPE &&
+        stripePaymentLinkUrl
+      ) {
+        await this.orderNotificationService.sendOrderPaymentLink(
+          createdOrderId,
+          stripePaymentLinkUrl,
+          stripeCheckoutSessionId,
+        );
+      } else if (dto.payment?.type !== AdminOrderPaymentType.STRIPE) {
+        await this.orderNotificationService.sendAdminCreatedOrderConfirmation(
+          createdOrderId,
+        );
+      }
     } catch (error) {
       this.logger.warn(
         `Admin order confirmation email failed for ${createdOrderId}: ${

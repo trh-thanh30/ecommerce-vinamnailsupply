@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { order_status, payment_method, payment_status } from '@prisma/client';
 import { InvoiceNumberAllocatorService } from 'app/module/order/services/invoice-number-allocator.service';
+import { OrderNotificationService } from 'app/module/order/services/order-notification.service';
 import Stripe from 'stripe';
 import { WebhookRepository } from '../repository/webhook.repository';
 import {
@@ -14,6 +15,7 @@ export class HandleCheckoutSessionCompletedUseCase {
     private readonly webhookRepository: WebhookRepository,
     private readonly logger: Logger,
     private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
+    private readonly orderNotificationService: OrderNotificationService,
   ) {}
 
   async execute(session: Stripe.Checkout.Session) {
@@ -42,44 +44,58 @@ export class HandleCheckoutSessionCompletedUseCase {
       return;
     }
 
-    await this.webhookRepository.transaction(async (tx) => {
-      const lockedOrder =
-        await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
-          orderId,
-          tx,
-        );
-      const orderWasCancelled = lockedOrder.status === order_status.CANCELLED;
-      const payment =
-        (paymentId
-          ? await this.webhookRepository.findPaymentById(paymentId, tx)
-          : null) ||
-        (await this.webhookRepository.findPaymentByCheckoutSessionId(
-          session.id,
-          tx,
-        ));
-
-      if (!this.matchesCurrentOrderTotal(session, lockedOrder.total_amount)) {
-        await this.recordDuplicatePayment(
-          orderId,
-          payment?.id ?? null,
-          session,
-          paymentIntentId,
-          tx,
-        );
-        this.logger.warn(
-          `Checkout Session ${session.id} amount no longer matches edited order ${orderId}. Recorded as duplicate.`,
-        );
-        return;
-      }
-
-      if (payment?.status === payment_status.PAID) {
-        if (!orderWasCancelled) {
-          await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+    const paymentReceipt = await this.webhookRepository.transaction(
+      async (tx) => {
+        const lockedOrder =
+          await this.invoiceNumberAllocator.lockOrderForInvoiceWithTransaction(
             orderId,
             tx,
           );
+        const orderWasCancelled = lockedOrder.status === order_status.CANCELLED;
+        const payment =
+          (paymentId
+            ? await this.webhookRepository.findPaymentById(paymentId, tx)
+            : null) ||
+          (await this.webhookRepository.findPaymentByCheckoutSessionId(
+            session.id,
+            tx,
+          ));
+
+        if (!this.matchesCurrentOrderTotal(session, lockedOrder.total_amount)) {
+          await this.recordDuplicatePayment(
+            orderId,
+            payment?.id ?? null,
+            session,
+            paymentIntentId,
+            tx,
+          );
+          this.logger.warn(
+            `Checkout Session ${session.id} amount no longer matches edited order ${orderId}. Recorded as duplicate.`,
+          );
+          return;
         }
-        if (paymentIntentId && payment.transaction_id !== paymentIntentId) {
+
+        if (payment?.status === payment_status.PAID) {
+          if (!orderWasCancelled) {
+            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+              orderId,
+              tx,
+            );
+          }
+          if (paymentIntentId && payment.transaction_id !== paymentIntentId) {
+            await this.recordDuplicatePayment(
+              orderId,
+              payment.id,
+              session,
+              paymentIntentId,
+              tx,
+            );
+          }
+
+          return;
+        }
+
+        if (payment && payment.checkout_session_id !== session.id) {
           await this.recordDuplicatePayment(
             orderId,
             payment.id,
@@ -87,85 +103,84 @@ export class HandleCheckoutSessionCompletedUseCase {
             paymentIntentId,
             tx,
           );
+          return;
         }
 
-        return;
-      }
+        const paidPayment =
+          await this.webhookRepository.findPaidPaymentForOrder(orderId, tx);
 
-      if (payment && payment.checkout_session_id !== session.id) {
-        await this.recordDuplicatePayment(
-          orderId,
-          payment.id,
-          session,
+        if (
+          paidPayment &&
+          (!payment || paidPayment.id !== payment.id) &&
+          (!paymentIntentId || paidPayment.transaction_id !== paymentIntentId)
+        ) {
+          if (!orderWasCancelled) {
+            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+              orderId,
+              tx,
+            );
+          }
+          await this.recordDuplicatePayment(
+            orderId,
+            paidPayment.id,
+            session,
+            paymentIntentId,
+            tx,
+          );
+          return;
+        }
+
+        const paymentData = this.buildPaidPaymentData(session, paymentIntentId);
+
+        if (payment) {
+          await this.webhookRepository.updatePayment(
+            payment.id,
+            paymentData,
+            tx,
+          );
+          if (!orderWasCancelled) {
+            await this.invoiceNumberAllocator.issueForOrderWithTransaction(
+              orderId,
+              tx,
+            );
+            return { orderId, checkoutSessionId: session.id };
+          }
+          return;
+        }
+
+        if (!paymentIntentId) {
+          this.logger.error(
+            `No payment_intent found for Checkout Session ${session.id}`,
+          );
+          return;
+        }
+
+        await this.webhookRepository.upsertPaymentByTransaction(
           paymentIntentId,
+          {
+            order_id: orderId,
+            ...paymentData,
+            transaction_id: paymentIntentId,
+          },
+          paymentData,
           tx,
         );
-        return;
-      }
-
-      const paidPayment = await this.webhookRepository.findPaidPaymentForOrder(
-        orderId,
-        tx,
-      );
-
-      if (
-        paidPayment &&
-        (!payment || paidPayment.id !== payment.id) &&
-        (!paymentIntentId || paidPayment.transaction_id !== paymentIntentId)
-      ) {
         if (!orderWasCancelled) {
           await this.invoiceNumberAllocator.issueForOrderWithTransaction(
             orderId,
             tx,
           );
+          return { orderId, checkoutSessionId: session.id };
         }
-        await this.recordDuplicatePayment(
-          orderId,
-          paidPayment.id,
-          session,
-          paymentIntentId,
-          tx,
-        );
-        return;
-      }
+      },
+    );
 
-      const paymentData = this.buildPaidPaymentData(session, paymentIntentId);
-
-      if (payment) {
-        await this.webhookRepository.updatePayment(payment.id, paymentData, tx);
-        if (!orderWasCancelled) {
-          await this.invoiceNumberAllocator.issueForOrderWithTransaction(
-            orderId,
-            tx,
-          );
-        }
-        return;
-      }
-
-      if (!paymentIntentId) {
-        this.logger.error(
-          `No payment_intent found for Checkout Session ${session.id}`,
-        );
-        return;
-      }
-
-      await this.webhookRepository.upsertPaymentByTransaction(
-        paymentIntentId,
-        {
-          order_id: orderId,
-          ...paymentData,
-          transaction_id: paymentIntentId,
-        },
-        paymentData,
-        tx,
+    if (paymentReceipt) {
+      await this.orderNotificationService.sendAdminOrderPaymentReceived(
+        paymentReceipt.orderId,
+        paymentReceipt.checkoutSessionId,
       );
-      if (!orderWasCancelled) {
-        await this.invoiceNumberAllocator.issueForOrderWithTransaction(
-          orderId,
-          tx,
-        );
-      }
-    });
+    }
   }
 
   private async recordDuplicatePayment(

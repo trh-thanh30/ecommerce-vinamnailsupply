@@ -29,6 +29,65 @@ describe('OrderNotificationService invoice lifecycle', () => {
     expect(template).not.toContain('Download invoice PDF');
   });
 
+  it('queues a payment-received email once for its Checkout Session', async () => {
+    const order = {
+      id: 'order-id',
+      order_code: 'ORD000003',
+      invoice_number: 'INV000003',
+      email: 'customer@example.com',
+      customer_id: null,
+      customer: null,
+      address: null,
+      items: [],
+      payments: [
+        {
+          payment_method: 'STRIPE',
+          status: 'PAID',
+          amount: 100,
+          payment_link_url: null,
+        },
+      ],
+      status: 'PENDING',
+      subtotal: 100,
+      discount_amount: 0,
+      shipping_fee: 0,
+      vat_amount: 0,
+      vat_enabled: false,
+      vat_label: 'VAT',
+      total_amount: 100,
+      fulfillment_method: 'SHIPPING',
+      receiver_name: 'Customer',
+      receiver_phone: '0123456789',
+      shipping_address: 'Address',
+      zip_code: 'AB12CD',
+      note: null,
+      created_at: new Date('2026-10-03T00:00:00.000Z'),
+    } as any;
+    const emailService = { sendJob: jest.fn().mockResolvedValue(undefined) };
+    const service = new OrderNotificationService(
+      { findForNotification: jest.fn().mockResolvedValue(order) } as any,
+      emailService as any,
+      { resolve: jest.fn().mockResolvedValue([]) } as any,
+      { createSystem: jest.fn().mockResolvedValue(undefined) } as any,
+    );
+
+    await service.sendAdminOrderPaymentReceived(order.id, 'cs_paid');
+
+    expect(emailService.sendJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'customer@example.com',
+        template: 'order-payment-received',
+        idempotencyKey: 'order-payment-received:order-id:cs_paid',
+        context: expect.objectContaining({
+          orderCode: 'ORD000003',
+          orderStatus: 'PENDING',
+          paymentStatus: 'PAID',
+          subject: 'Payment received for order ORD000003',
+        }),
+      }),
+    );
+  });
+
   it('keeps an issued invoice out of the automatic order confirmation', async () => {
     const order = {
       id: 'order-id',
