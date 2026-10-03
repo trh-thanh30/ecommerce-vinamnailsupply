@@ -597,6 +597,7 @@ export class OrderNotificationService {
       showPaymentBreakdown: paymentSummary.isMixed,
       receiverName: order.receiver_name || 'Walk-in customer',
       receiverPhone: order.receiver_phone || '',
+      isPickup: order.fulfillment_method === 'PICKUP',
       fulfillmentMethod:
         order.fulfillment_method === 'PICKUP' ? 'Store pickup' : 'Delivery',
       fulfillmentAddress:

@@ -136,6 +136,21 @@ describe('WorkerEmailService template resolution', () => {
     const codMarkup = template.render(base);
     const cod = await mjml2html(codMarkup, { validationLevel: 'strict' });
     expect(cod.errors).toEqual([]);
+    expect(codMarkup).toContain(
+      'Address: <strong>1 Example Street, L1 1AA</strong>',
+    );
+    const pickupMarkup = template.render({
+      ...base,
+      isPickup: true,
+      shippingAddress: 'In-store pickup',
+      zipCode: 'B40 1NT',
+    });
+    expect(pickupMarkup).toContain('Customer: <strong>Alex Example</strong>');
+    expect(pickupMarkup).toContain(
+      'Fulfillment: <strong>In-store pickup</strong>',
+    );
+    expect(pickupMarkup).not.toContain('B40 1NT');
+    expect(pickupMarkup).not.toContain('Address:');
     expect(cod.html).toContain('Your order is confirmed');
     expect(cod.html).toContain('https://example.com/brand/logo.png');
     expect(cod.html).toContain('Moonshine Gel &amp; Polish');
@@ -146,6 +161,18 @@ describe('WorkerEmailService template resolution', () => {
     expect(cod.html).not.toContain('Pay securely with Stripe');
     expect(cod.html).toContain('Track your order');
     expect(codMarkup).toContain('css-class="email-cta"');
+    expect(codMarkup).toContain('class="email-summary-panel"');
+    expect(codMarkup).not.toContain('background:#FFF9FC');
+    expect(codMarkup).not.toContain('border:1px solid #F8C6E1');
+    expect(codMarkup).toContain('border-bottom:1px solid #F8C6E1;');
+    expect(codMarkup).toContain('css-class="email-row email-separator"');
+    expect(codMarkup).not.toContain(
+      'background-color="#FAF8F9" border-top="1px solid #EEEAED"',
+    );
+    expect(codMarkup).not.toContain('<mj-divider border-color="#EEEAED"');
+    expect(codMarkup.indexOf('>Delivering To<')).toBeLessThan(
+      codMarkup.indexOf('>Order Information<'),
+    );
     expect(cod.html).toMatch(/class="[^"]*email-cta[^"]*"/);
     expect(cod.html).toMatch(
       /@media\s*\(prefers-color-scheme:\s*dark\)[\s\S]*?\.email-cta a\s*\{\s*color:\s*#ffffff\s*!important/i,

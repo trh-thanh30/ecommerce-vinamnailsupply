@@ -256,10 +256,10 @@ describe('Approved admin email templates', () => {
 
     expect(errors ?? []).toEqual([]);
     expect(source).toContain('Payment required');
-    expect(source).toContain('font-weight:600');
+    expect(source).toContain('font-weight:700;line-height:1.4;');
     expect(source).toContain('@media only screen and (min-width: 481px)');
     expect(source).toContain(
-      '.payment-items td { font-size: 15px !important; }',
+      '.payment-items td { font-size: 14px !important; }',
     );
     expect(source).toContain(
       '.payment-panel { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }',
@@ -279,11 +279,11 @@ describe('Approved admin email templates', () => {
     );
     expect(source).toContain('class="payment-customer-column"');
     expect(source).toContain('width="100%"');
-    expect(source).toContain('>Customer<');
-    expect(source).toContain('>Fulfillment<');
+    expect(source).toContain('Customer: <strong>');
+    expect(source).toContain('Fulfillment: <strong>');
     expect(html).toContain('Delivery');
-    expect(source.indexOf('>Customer<')).toBeLessThan(
-      source.indexOf('>Order information<'),
+    expect(source.indexOf('Customer: <strong>')).toBeLessThan(
+      source.indexOf('>Order Information<'),
     );
     expect(source).not.toContain('class="payment-payment-column"');
     expect(source).not.toContain('>Method</div><strong>Stripe payment link');
@@ -293,7 +293,7 @@ describe('Approved admin email templates', () => {
       '.payment-customer-column, .payment-payment-column { display: block !important;',
     );
     expect(source).toContain('border-top="1px solid #F8C6E1"');
-    expect(source.match(/border-top="1px solid #F8C6E1"/g)?.length).toBe(2);
+    expect(source.match(/border-top="1px solid #F8C6E1"/g)?.length).toBe(3);
     expect(source).toContain(
       '<mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>',
     );
@@ -346,10 +346,10 @@ describe('Approved admin email templates', () => {
 
     expect(errors ?? []).toEqual([]);
     expect(source).toContain('Payment received');
-    expect(source).toContain('font-weight:600');
+    expect(source).toContain('font-weight:700;line-height:1.4;');
     expect(source).toContain('@media only screen and (min-width: 481px)');
     expect(source).toContain(
-      '.payment-items td { font-size: 15px !important; }',
+      '.payment-items td { font-size: 14px !important; }',
     );
     expect(source).toContain(
       '.payment-panel { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }',
@@ -370,11 +370,11 @@ describe('Approved admin email templates', () => {
     );
     expect(source).toContain('class="payment-customer-column"');
     expect(source).toContain('width="100%"');
-    expect(source).toContain('>Customer<');
-    expect(source).toContain('>Fulfillment<');
+    expect(source).toContain('Customer: <strong>');
+    expect(source).toContain('Fulfillment: <strong>');
     expect(html).toContain('Delivery');
-    expect(source.indexOf('>Customer<')).toBeLessThan(
-      source.indexOf('>Order information<'),
+    expect(source.indexOf('Customer: <strong>')).toBeLessThan(
+      source.indexOf('>Order Information<'),
     );
     expect(source).not.toContain('class="payment-payment-column"');
     expect(source).not.toContain('>Method</div><strong>Stripe payment link');
@@ -384,7 +384,7 @@ describe('Approved admin email templates', () => {
       '.payment-customer-column, .payment-payment-column { display: block !important;',
     );
     expect(source).toContain('border-top="1px solid #F8C6E1"');
-    expect(source.match(/border-top="1px solid #F8C6E1"/g)?.length).toBe(2);
+    expect(source.match(/border-top="1px solid #F8C6E1"/g)?.length).toBe(3);
     expect(source).toContain(
       '<mj-section background-color="#FFFFFF" padding="12px 24px 0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>',
     );
