@@ -12,6 +12,7 @@
       .email-card > table { border-radius: 12px !important; }
       .email-card { border-radius: 12px !important; overflow: hidden !important; }
       @media only screen and (max-width:479px) {
+        .payment-stacked-column { padding-top: 20px !important; }
         .payment-mobile, .payment-mobile div { text-align: left !important; }
       }
       @media (prefers-color-scheme: dark) {
@@ -49,7 +50,7 @@
           <mj-text color="#292328" font-size="14px" font-weight="700" padding="0 0 7px" css-class="email-main">Delivering To</mj-text>
           <mj-text font-size="13px" padding="0" css-class="email-main">Customer: <strong>{{receiverName}}</strong>{{#if receiverPhone}}<br />Phone: <strong>{{receiverPhone}}</strong>{{/if}}{{#if isPickup}}<br />Fulfillment: <strong>In-store pickup</strong>{{else}}<br />Address: <strong>{{shippingAddress}}{{#if zipCode}}, {{zipCode}}{{/if}}</strong>{{/if}}{{#if orderNote}}<br /><br />Note: <strong>{{orderNote}}</strong>{{/if}}</mj-text>
         </mj-column>
-        <mj-column width="50%">
+        <mj-column width="50%" css-class="payment-stacked-column">
           <mj-text align="right" color="#292328" font-size="14px" font-weight="700" padding="0 0 7px" css-class="email-main payment-mobile">Payment</mj-text>
           <mj-text align="right" font-size="13px" padding="0" css-class="email-main payment-mobile">Method: <strong>{{paymentMethod}}</strong><br />Status: <strong>{{paymentStatus}}</strong>{{#unless showPaymentBreakdown}}<br />Amount: <strong>&pound;{{totalAmount}}</strong>{{/unless}}</mj-text>
           {{#if showPaymentBreakdown}}<mj-text align="right" font-size="13px" padding="8px 0 0" css-class="email-main payment-mobile">{{#each paymentBreakdown}}{{method}}: &pound;{{amount}}<br />{{/each}}</mj-text>{{/if}}
