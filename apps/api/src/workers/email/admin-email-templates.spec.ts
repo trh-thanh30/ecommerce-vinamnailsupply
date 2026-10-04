@@ -298,7 +298,7 @@ describe('Approved admin email templates', () => {
       '<mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>',
     );
     expect(source).toContain(
-      '<mj-section background-color="#FFFFFF" padding="24px 24px 28px" css-class="payment-row">',
+      '<mj-section border-radius="0 0 11px 11px" background-color="#FFFFFF" padding="24px 24px 28px" css-class="payment-row">',
     );
     expect(source).not.toContain(
       '<mj-section background-color="#FAF8F9" border-top="1px solid #EEEAED"',
@@ -389,7 +389,7 @@ describe('Approved admin email templates', () => {
       '<mj-section background-color="#FFFFFF" padding="12px 24px 0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>',
     );
     expect(source).toContain(
-      '<mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="24px 24px 28px" css-class="payment-row payment-footer">',
+      '<mj-section border-radius="0 0 11px 11px" background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="24px 24px 28px" css-class="payment-row payment-footer">',
     );
     expect(source).not.toContain('Pay securely with Stripe');
     expect(source).not.toContain('stripePaymentLinkUrl');

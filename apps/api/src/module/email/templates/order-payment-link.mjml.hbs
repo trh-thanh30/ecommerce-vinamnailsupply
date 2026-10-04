@@ -9,6 +9,8 @@
     </mj-attributes>
     <mj-raw><meta name="color-scheme" content="light dark" /><meta name="supported-color-schemes" content="light dark" /></mj-raw>
     <mj-style>
+      .payment-card > table { border-radius: 12px !important; }
+      .payment-card { border-radius: 12px !important; overflow: hidden !important; }
       @media only screen and (max-width: 480px) {
         .payment-details div { text-align: left !important; }
       }
@@ -56,7 +58,8 @@
     </mj-style>
   </mj-head>
   <mj-body background-color="#F5F5F5" width="600px" css-class="payment-bg">
-    <mj-section background-color="#FFFFFF" padding="28px 24px 22px" css-class="payment-row">
+    <mj-wrapper padding="0" background-color="#FFFFFF" border="1px solid #F8C6E1" border-radius="12px" css-class="payment-row payment-card">
+    <mj-section border-radius="11px 11px 0 0" background-color="#FFFFFF" padding="28px 24px 22px" css-class="payment-row">
       <mj-column><mj-image src="{{logoUrl}}" href="{{storefrontUrl}}" alt="Moonshine Gel &amp; Polish" width="140px" padding="0" css-class="payment-logo" /></mj-column>
     </mj-section>
     <mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
@@ -96,10 +99,11 @@
     </mj-column></mj-section>
 
     <mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
-    <mj-section background-color="#FFFFFF" padding="24px 24px 28px" css-class="payment-row"><mj-column>
+    <mj-section border-radius="0 0 11px 11px" background-color="#FFFFFF" padding="24px 24px 28px" css-class="payment-row"><mj-column>
       <mj-text align="center" font-size="12px" padding="0 0 6px" css-class="payment-muted payment-content">Need help? Email <a href="mailto:{{contactEmail}}" style="color:#C21E7D;text-decoration:none;">{{contactEmail}}</a></mj-text>
       <mj-text align="center" font-size="12px" padding="0 0 12px" css-class="payment-muted payment-content">Moonshine Gel &amp; Polish is a trading name of Vilatek Ltd<br />EWM House, Regent Street, Liverpool, England</mj-text>
       <mj-text align="center" font-size="11px" padding="0" css-class="payment-muted payment-content">&copy; {{year}} Moonshine Gel &amp; Polish. All rights reserved.<br />This email was sent automatically. Please do not reply.</mj-text>
     </mj-column></mj-section>
+    </mj-wrapper>
   </mj-body>
 </mjml>

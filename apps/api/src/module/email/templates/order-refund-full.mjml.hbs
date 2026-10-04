@@ -8,6 +8,11 @@
       <mj-section padding="0" />
     </mj-attributes>
     <mj-style>
+      .email-card > table { border-radius: 12px !important; }
+      .email-card { border-radius: 12px !important; overflow: hidden !important; }
+      @media (prefers-color-scheme: dark) {
+        .email-card { background-color: #1F1C1F !important; }
+      }
       @media (prefers-color-scheme: dark) {
         .email-bg { background-color: #151315 !important; }
         .email-row { background-color: #1F1C1F !important; }
@@ -20,7 +25,8 @@
     </mj-style>
   </mj-head>
   <mj-body background-color="#F3F1F2" width="600px" css-class="email-bg">
-    <mj-section background-color="#ffffff" padding="30px 24px 24px" border-bottom="1px solid #F8C6E1" css-class="email-row">
+    <mj-wrapper padding="0" background-color="#FFFFFF" border="1px solid #F8C6E1" border-radius="12px" css-class="email-card">
+    <mj-section border-radius="11px 11px 0 0" background-color="#ffffff" padding="30px 24px 24px" border-bottom="1px solid #F8C6E1" css-class="email-row">
       <mj-column>
         <mj-image src="{{logoUrl}}" href="{{storefrontUrl}}" alt="Moonshine Gel &amp; Polish" width="140px" padding="0" />
       </mj-column>
@@ -64,12 +70,13 @@
         <mj-text align="center" color="#707070" font-size="13px" padding="22px 12px 0" css-class="email-muted">Refunds can take 3-5 working days to appear on your statement, depending on your bank or card provider.</mj-text>
       </mj-column>
     </mj-section>
-    <mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="24px 24px 28px" css-class="email-footer">
+    <mj-section border-radius="0 0 11px 11px" background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="24px 24px 28px" css-class="email-footer">
       <mj-column>
         <mj-text align="center" color="#5E585C" font-size="13px" padding="0 0 6px" css-class="email-muted">Need help? Email <a href="mailto:{{contactEmail}}" style="color:#C21E7D;text-decoration:none;">{{contactEmail}}</a></mj-text>
         <mj-text align="center" color="#6B6569" font-size="12px" padding="0 0 14px" css-class="email-muted">Moonshine Gel &amp; Polish is a trading name of Vilatek Ltd<br />EWM House, Regent Street, Liverpool, England</mj-text>
         <mj-text align="center" color="#8A8388" font-size="12px" padding="0" css-class="email-muted">&copy; {{year}} Moonshine Gel &amp; Polish. All rights reserved.<br />This email was sent automatically. Please do not reply.</mj-text>
       </mj-column>
     </mj-section>
+    </mj-wrapper>
   </mj-body>
 </mjml>
