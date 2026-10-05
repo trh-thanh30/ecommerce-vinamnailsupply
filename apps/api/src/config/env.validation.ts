@@ -84,6 +84,14 @@ export const envSchema = z
     SMTP_USER: z.string().min(1),
     SMTP_PASS: z.string().min(1),
     EMAIL_FROM: z.string().min(1),
+    EMAIL_LOGO_URL: z
+      .string()
+      .url()
+      .default('https://vinamnailsupply.co.uk/logo_pink_280.png'),
+    EMAIL_STOREFRONT_URL: z
+      .string()
+      .url()
+      .default('https://vinamnailsupply.co.uk/'),
     ADMIN_URL: z.string().url().default('http://localhost:3002'),
     EMAIL_TEMPLATES_PATH: z.string().default('src/module/email/templates'),
 

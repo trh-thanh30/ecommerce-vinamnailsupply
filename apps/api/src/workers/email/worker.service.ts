@@ -188,17 +188,64 @@ export class WorkerEmailService implements OnModuleInit {
     try {
       const template = this.getCompiledTemplate(templateName);
       const contactEmail = await this.resolveContactEmail();
+      const orderTrackingUrl =
+        templateName === 'order-confirmation' &&
+        context.hasCustomerAccount &&
+        context.orderCode
+          ? new URL(
+              `/profile/orders/${encodeURIComponent(context.orderCode)}`,
+              this.emailConfig.storefrontUrl,
+            ).toString()
+          : null;
       const renderContext = {
         year: new Date().getFullYear(),
         to,
         ...context,
         contactEmail,
+        logoUrl: this.emailConfig.logoUrl,
+        storefrontUrl: this.emailConfig.storefrontUrl,
+        orderTrackingUrl,
+        ...(templateName === 'admin-stock-alert' ||
+        templateName === 'admin-wholesale-application' ||
+        templateName === 'admin-new-order'
+          ? {
+              adminLogoUrl: new URL(
+                '/logo_black.png',
+                this.emailConfig.storefrontUrl,
+              ).toString(),
+              adminDarkLogoUrl: new URL(
+                '/logo_white_email.png',
+                this.emailConfig.storefrontUrl,
+              ).toString(),
+            }
+          : {}),
+        ...(templateName === 'admin-stock-alert' ||
+        templateName === 'admin-new-order'
+          ? {
+              adminOrderUrl: new URL(
+                context.orderCode
+                  ? `/orders/${encodeURIComponent(context.orderCode)}`
+                  : '/orders',
+                this.emailConfig.adminUrl,
+              ).toString(),
+              itemsShort: context.items?.length ?? 0,
+              items: (context.items ?? []).map((item) => ({
+                ...item,
+                shortQty: Math.max(0, item.requestedQty - item.availableQty),
+              })),
+            }
+          : {}),
       };
       const html = await this.renderTemplate(template, renderContext);
 
       // Generate subject from template or use default
-      const subject =
+      const baseSubject =
         context.subject || `Message from ${this.emailConfig.from}`;
+      const shouldTimestampSubject =
+        templateName === 'verification' || templateName === 'forgot-password';
+      const subject = shouldTimestampSubject
+        ? `${baseSubject} · ${new Date().toISOString().slice(0, 19).replace('T', ' ')} UTC`
+        : baseSubject;
 
       await this.sendEmail(to, subject, '', html);
     } catch (error) {

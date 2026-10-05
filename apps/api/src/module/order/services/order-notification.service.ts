@@ -217,6 +217,48 @@ export class OrderNotificationService {
       });
   }
 
+  async sendAdminOrderPaymentReceived(
+    orderId: string,
+    checkoutSessionId: string,
+  ) {
+    const order = await this.findOrderForNotification(orderId);
+
+    if (!order) {
+      this.logger.warn(
+        `Cannot send payment received email. Order ${orderId} not found.`,
+      );
+      return;
+    }
+
+    const recipientEmail =
+      order.email || order.customer?.email || order.address?.email;
+
+    if (!recipientEmail) {
+      this.logger.warn(
+        `Cannot send payment received email for order ${order.order_code}: missing recipient email.`,
+      );
+      return;
+    }
+
+    await this.emailService
+      .sendJob({
+        to: recipientEmail,
+        template: 'order-payment-received',
+        context: {
+          ...this.buildOrderEmailContext(order),
+          subject: `Payment received for order ${order.order_code}`,
+        },
+        idempotencyKey: `order-payment-received:${order.id}:${checkoutSessionId}`,
+      })
+      .catch((error) => {
+        this.logger.warn(
+          `Cannot queue payment received email for order ${order.order_code}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+  }
+
   async sendRefundNotification(refundId: string) {
     const refund =
       await this.orderRepository.findRefundForNotification(refundId);
@@ -542,6 +584,7 @@ export class OrderNotificationService {
       orderCode: order.order_code,
       invoiceNumber: order.invoice_number,
       invoiceIssued: Boolean(order.invoice_number),
+      hasCustomerAccount: Boolean(order.customer?.user_id),
       orderStatus: order.status,
       paymentMethod: this.formatPaymentMethod(paymentSummary.method),
       paymentStatus: paymentSummary.status,
@@ -554,6 +597,13 @@ export class OrderNotificationService {
       showPaymentBreakdown: paymentSummary.isMixed,
       receiverName: order.receiver_name || 'Walk-in customer',
       receiverPhone: order.receiver_phone || '',
+      isPickup: order.fulfillment_method === 'PICKUP',
+      fulfillmentMethod:
+        order.fulfillment_method === 'PICKUP' ? 'Store pickup' : 'Delivery',
+      fulfillmentAddress:
+        order.fulfillment_method === 'PICKUP'
+          ? ''
+          : order.shipping_address || '',
       shippingAddress:
         order.fulfillment_method === 'PICKUP'
           ? 'In-store pickup'

@@ -39,6 +39,12 @@ function makeInvoiceNumberAllocator() {
   };
 }
 
+function makeOrderNotificationService() {
+  return {
+    sendAdminOrderPaymentReceived: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
 describe('admin manual order Stripe duplicate payment handling', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -254,10 +260,12 @@ describe('admin manual order Stripe duplicate payment handling', () => {
     });
     repository.findPaidPaymentForOrder.mockResolvedValue(null);
     const invoiceNumberAllocator = makeInvoiceNumberAllocator();
+    const orderNotificationService = makeOrderNotificationService();
     const useCase = new HandleCheckoutSessionCompletedUseCase(
       repository as any,
       makeLogger() as any,
       invoiceNumberAllocator as any,
+      orderNotificationService as any,
     );
 
     await useCase.execute({
@@ -281,6 +289,44 @@ describe('admin manual order Stripe duplicate payment handling', () => {
     expect(
       invoiceNumberAllocator.issueForOrderWithTransaction,
     ).toHaveBeenCalledWith('order-1', tx);
+    expect(
+      orderNotificationService.sendAdminOrderPaymentReceived,
+    ).toHaveBeenCalledWith('order-1', 'cs_current');
+  });
+
+  it('does not send a receipt email when Stripe replays an already-paid Checkout Session', async () => {
+    const repository = makeRepository();
+    repository.findPaymentById.mockResolvedValue({
+      id: 'payment-1',
+      order_id: 'order-1',
+      status: payment_status.PAID,
+      transaction_id: 'pi_current',
+      checkout_session_id: 'cs_current',
+    });
+    const orderNotificationService = makeOrderNotificationService();
+    const useCase = new HandleCheckoutSessionCompletedUseCase(
+      repository as any,
+      makeLogger() as any,
+      makeInvoiceNumberAllocator() as any,
+      orderNotificationService as any,
+    );
+
+    await useCase.execute({
+      id: 'cs_current',
+      amount_total: 10500,
+      payment_status: 'paid',
+      status: 'complete',
+      payment_intent: 'pi_current',
+      metadata: {
+        source: 'admin_manual_order',
+        order_id: 'order-1',
+        payment_id: 'payment-1',
+      },
+    } as any);
+
+    expect(
+      orderNotificationService.sendAdminOrderPaymentReceived,
+    ).not.toHaveBeenCalled();
   });
 
   it('does not mark payment paid or issue an invoice for an unpaid Checkout Session', async () => {

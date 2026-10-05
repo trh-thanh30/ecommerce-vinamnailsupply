@@ -6,6 +6,7 @@ import { isSilentAuthError } from '@repo/shared';
 import type { Dispatch, SetStateAction } from 'react';
 import { useEffect, useRef } from 'react';
 import { buildPreviewAddressPayload, isPreviewAddressComplete } from '../checkout-address.utils';
+import { resolvePreviewShippingServiceId } from '../shipping-selection.utils';
 
 export type CheckoutPreviewData = {
   subtotal: number;
@@ -137,15 +138,12 @@ export function useCheckoutPreview({
           const nextPreviewData = response.data.data;
           setPreviewData(nextPreviewData);
 
-          const nextOptions = nextPreviewData.shippingOptions || [];
-          const selectedStillAvailable = nextOptions.some(
-            (option) => option.service.id === selectedShippingServiceId,
+          const nextSelectedShippingServiceId = resolvePreviewShippingServiceId(
+            selectedShippingServiceId,
+            nextPreviewData.selectedShippingServiceId,
+            nextPreviewData.shippingOptions,
           );
-          const nextSelectedShippingServiceId = nextPreviewData.selectedShippingServiceId || '';
-          if (
-            (!selectedShippingServiceId || !selectedStillAvailable) &&
-            nextSelectedShippingServiceId !== selectedShippingServiceId
-          ) {
+          if (nextSelectedShippingServiceId !== selectedShippingServiceId) {
             autoSelectedPreviewSignatureRef.current = JSON.stringify({
               ...payload,
               shipping_service_id: nextSelectedShippingServiceId || undefined,

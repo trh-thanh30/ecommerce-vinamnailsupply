@@ -27,6 +27,11 @@ export default registerAs('email', () => {
     pass: process.env.SMTP_PASS || '',
     from,
     adminUrl,
+    logoUrl:
+      process.env.EMAIL_LOGO_URL ||
+      'https://vinamnailsupply.co.uk/logo_pink_280.png',
+    storefrontUrl:
+      process.env.EMAIL_STOREFRONT_URL || 'https://vinamnailsupply.co.uk/',
     templatesPath:
       process.env.EMAIL_TEMPLATES_PATH || 'src/module/email/templates',
   };

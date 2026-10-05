@@ -1,0 +1,107 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>Payment received for order #{{orderCode}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text color="#5E585C" font-size="15px" line-height="1.6" />
+      <mj-section padding="0" />
+    </mj-attributes>
+    <mj-raw><meta name="color-scheme" content="light dark" /><meta name="supported-color-schemes" content="light dark" /></mj-raw>
+    <mj-style>
+      .payment-card > table { border-radius: 12px !important; }
+      .payment-card { border-radius: 12px !important; overflow: hidden !important; }
+      @media only screen and (max-width: 480px) {
+        .payment-stacked-column { padding-top: 20px !important; }
+        .payment-details div { text-align: left !important; }
+      }
+      .payment-logo { width: 140px; height: auto; }
+      .payment-content td, .payment-content div { overflow-wrap: anywhere; }
+      .payment-item-unit-price { display: none; }
+      @media only screen and (min-width: 481px) {
+        .payment-items td { font-size: 14px !important; }
+        .payment-panel .payment-muted, .payment-customer-column .payment-muted { font-size: 12px !important; }
+        .payment-customer-column strong { font-size: inherit !important; }
+        .payment-customer-column span { font-size: 14px !important; }
+      }
+      .payment-panel { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+      .payment-status-review, .payment-status-paid { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+      .payment-footer, .payment-footer > table { background-color: #FFFFFF !important; }
+      @media only screen and (max-width: 480px) {
+        .payment-logo { width: 112px !important; height: auto !important; }
+        .payment-title { font-size: 26px !important; }
+        .payment-items { font-size: 14px !important; }
+        .payment-item-unit { display: none !important; }
+        .payment-item-unit-price { display: block !important; color: #777076 !important; font-size: 12px !important; font-weight: 400 !important; line-height: 1.4 !important; padding-top: 3px !important; }
+        .payment-item-qty { width: 34px !important; }
+        .payment-item-total { width: 74px !important; }
+      }
+      @media (prefers-color-scheme: dark) {
+        .payment-bg { background-color: #151315 !important; }
+        .payment-bg > div { background-color: #151315 !important; }
+        .payment-row, .payment-row > table { background-color: #1F1C1F !important; border-color: #332F33 !important; }
+        .payment-footer, .payment-footer > table { background-color: #1F1C1F !important; border-top: 1px solid #332F33 !important; }
+        .payment-row > table > tbody > tr > td { border-color: #332F33 !important; }
+        .payment-content td, .payment-content div, .payment-content a, .payment-content strong, .payment-content th { color: #F5F2F4 !important; }
+        .payment-muted { color: #B9B2B7 !important; }
+        .payment-panel { background-color: transparent !important; border: 0 !important; }
+        .payment-content td, .payment-content th { border-color: #484148 !important; }
+        .payment-status-review { background-color: transparent !important; border: 0 !important; color: #CDEBFF !important; }
+        .payment-status-paid { background-color: transparent !important; border: 0 !important; color: #CFF7D8 !important; }
+        .payment-review-note { background-color: #252D3A !important; border-color: #465978 !important; }
+      }
+      [data-ogsc] .payment-row, [data-ogsc] .payment-row > table { background-color: #1F1C1F !important; }
+      [data-ogsc] .payment-footer, [data-ogsc] .payment-footer > table { background-color: #1F1C1F !important; border-top: 1px solid #332F33 !important; }
+      [data-ogsc] .payment-bg, [data-ogsc] .payment-bg > div { background-color: #151315 !important; }
+      [data-ogsc] .payment-content td, [data-ogsc] .payment-content div, [data-ogsc] .payment-content a, [data-ogsc] .payment-content strong, [data-ogsc] .payment-content th { color: #F5F2F4 !important; }
+      [data-ogsc] .payment-muted { color: #B9B2B7 !important; }
+      [data-ogsc] .payment-panel { background-color: transparent !important; border: 0 !important; }
+      [data-ogsc] .payment-status-review { background-color: transparent !important; border: 0 !important; color: #CDEBFF !important; }
+      [data-ogsc] .payment-status-paid { background-color: transparent !important; border: 0 !important; color: #CFF7D8 !important; }
+      [data-ogsc] .payment-review-note { background-color: #252D3A !important; border-color: #465978 !important; }
+    </mj-style>
+  </mj-head>
+  <mj-body background-color="#F5F5F5" width="600px" css-class="payment-bg">
+    <mj-wrapper padding="0" background-color="#FFFFFF" border="1px solid #F8C6E1" border-radius="12px" css-class="payment-row payment-card">
+    <mj-section border-radius="11px 11px 0 0" background-color="#FFFFFF" padding="28px 24px 22px" css-class="payment-row"><mj-column><mj-image src="{{logoUrl}}" href="{{storefrontUrl}}" alt="Moonshine Gel &amp; Polish" width="140px" padding="0" css-class="payment-logo" /></mj-column></mj-section>
+    <mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="32px 24px 28px" css-class="payment-row"><mj-column>
+      <mj-text align="center" color="#C21E7D" font-size="12px" font-weight="700" letter-spacing="2px" text-transform="uppercase" padding="0 0 10px" css-class="payment-content">Payment update</mj-text>
+      <mj-text align="center" color="#FD81C0" font-size="26px" font-weight="700" line-height="1.3" padding="0 0 10px" css-class="payment-title payment-content">Payment received</mj-text>
+      <mj-text align="center" padding="0 0 8px" css-class="payment-content">Thank you. We have received your payment and your order is awaiting Admin review.</mj-text>
+      <mj-text align="center" font-size="13px" padding="0" css-class="payment-muted payment-content">Order placed: {{createdAt}}</mj-text>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="24px 24px 0" css-class="payment-row"><mj-column>
+      <mj-table padding="0" css-class="payment-content"><tr><td class="payment-panel" style="background:#FFF9FC;border:1px solid #F8C6E1;border-radius:10px;padding:16px 18px;"><table width="100%" role="presentation" cellpadding="0" cellspacing="0"><tr><td width="50%" valign="top" style="padding:0 0 14px;border-bottom:1px solid #F8C6E1;"><div class="payment-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">Order number</div><div style="margin-top:4px;font-size:18px;font-weight:700;line-height:1.3;">#{{orderCode}}</div></td><td width="50%" align="right" valign="top" style="padding:0 0 14px;border-bottom:1px solid #F8C6E1;"><div class="payment-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">Amount paid</div><div style="margin-top:4px;font-size:22px;font-weight:700;line-height:1.3;">&pound;{{totalAmount}}</div></td></tr><tr><td width="50%" valign="top" style="padding:12px 0 0;"><div class="payment-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">Order status</div><div style="margin-top:6px;"><span class="payment-status-review" style="display:inline-block;white-space:nowrap;background:#E0F2FE;color:#075985;font-size:13px;font-weight:700;padding:3px 12px;border-radius:12px;">Pending review</span></div></td><td width="50%" align="right" valign="top" style="padding:12px 0 0;"><div class="payment-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">Payment</div><div style="margin-top:6px;"><span class="payment-status-paid" style="display:inline-block;background:#DCFCE7;border:1px solid #86EFAC;color:#166534;font-size:13px;font-weight:700;padding:2px 11px;border-radius:12px;">Stripe · Paid</span></div></td></tr></table></td></tr></mj-table>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="20px 24px 0" css-class="payment-row"><mj-column>
+      <mj-table padding="0" css-class="payment-content"><tr><td class="payment-review-note" style="background:#F0F7FF;border-radius:8px;padding:13px 15px;"><strong>What happens next?</strong><br />Our team will review your order and update you when it is ready to move forward.</td></tr></mj-table>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="28px 24px 0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
+    <mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" border-bottom="1px solid #F8C6E1" padding="25px 24px" css-class="payment-row"><mj-column width="50%">
+      <mj-text color="#292328" font-size="14px" font-weight="700" padding="0 0 7px" css-class="payment-content">Delivering To</mj-text>
+      <mj-table color="#5E585C" font-size="13px" padding="0" css-class="payment-content"><tr><td class="payment-customer-column" width="100%" valign="top" style="padding:0;line-height:1.6;">Customer: <strong>{{receiverName}}</strong>{{#if receiverPhone}}<br />Phone: <strong>{{receiverPhone}}</strong>{{/if}}<br />Fulfillment: <strong>{{#if isPickup}}In-store pickup{{else}}{{fulfillmentMethod}}{{/if}}</strong>{{#unless isPickup}}{{#if fulfillmentAddress}}<br />Address: <strong>{{fulfillmentAddress}}{{#if zipCode}}, {{zipCode}}{{/if}}</strong>{{/if}}{{/unless}}</td></tr></mj-table>
+    </mj-column><mj-column width="50%" css-class="payment-stacked-column">
+      <mj-text align="right" color="#292328" font-size="14px" font-weight="700" padding="0 0 7px" css-class="payment-content payment-details">Payment</mj-text>
+      <mj-text align="right" font-size="13px" padding="0" css-class="payment-content payment-details">Method: <strong>Stripe</strong><br />Status: <strong>{{paymentStatus}}</strong><br />Amount: <strong>&pound;{{totalAmount}}</strong></mj-text>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="28px 24px 0" css-class="payment-row"><mj-column>
+      <mj-text color="#292328" font-size="15px" font-weight="700" padding="0 0 12px" css-class="payment-content">Order Information</mj-text>
+      <mj-table color="#292328" font-size="14px" padding="0" css-class="payment-items payment-content"><tr><th align="left" style="font-size:11px;font-weight:400;color:#777076;padding:0 8px 10px 0;border-bottom:1px solid #DDD7DC;">ITEM</th><th class="payment-item-qty" width="34" align="right" style="font-size:11px;font-weight:400;color:#777076;padding:0 8px 10px 0;border-bottom:1px solid #DDD7DC;">QTY</th><th class="payment-item-unit" width="72" align="right" style="font-size:11px;font-weight:400;color:#777076;padding:0 8px 10px 0;border-bottom:1px solid #DDD7DC;">UNIT</th><th class="payment-item-total" width="74" align="right" style="font-size:11px;font-weight:400;color:#777076;padding:0 0 10px;border-bottom:1px solid #DDD7DC;">AMOUNT</th></tr>{{#each items}}<tr><td valign="top" style="padding:13px 8px 13px 0;border-bottom:1px solid #EEE9EC;font-weight:700;line-height:1.4;">{{name}}<div class="payment-item-unit-price">&pound;{{unitPrice}} each</div></td><td class="payment-item-qty" width="34" align="right" valign="top" style="padding:13px 8px 13px 0;border-bottom:1px solid #EEE9EC;">{{quantity}}</td><td class="payment-item-unit" width="72" align="right" valign="top" style="padding:13px 8px 13px 0;border-bottom:1px solid #EEE9EC;">&pound;{{unitPrice}}</td><td class="payment-item-total" width="74" align="right" valign="top" style="padding:13px 0;border-bottom:1px solid #EEE9EC;font-weight:700;">&pound;{{totalPrice}}</td></tr>{{/each}}</mj-table>
+      <mj-table color="#292328" padding="10px 0 0" css-class="payment-content"><tr><td class="payment-muted" style="padding:5px 0;">Subtotal</td><td align="right" style="padding:5px 0;font-weight:700;">&pound;{{subtotal}}</td></tr><tr><td class="payment-muted" style="padding:5px 0;">Shipping</td><td align="right" style="padding:5px 0;font-weight:700;">&pound;{{shippingFee}}</td></tr><tr><td class="payment-muted" style="padding:5px 0;">Discount</td><td align="right" style="padding:5px 0;font-weight:700;">-&pound;{{discountAmount}}</td></tr>{{#if showVatLine}}<tr><td class="payment-muted" style="padding:5px 0;">{{vatLabel}}</td><td align="right" style="padding:5px 0;font-weight:700;">&pound;{{vatAmount}}</td></tr>{{/if}}<tr><td style="padding:14px 0 0;border-top:1px solid #DDD7DC;font-size:18px;font-weight:700;">Total paid</td><td align="right" style="padding:14px 0 0;border-top:1px solid #DDD7DC;font-size:20px;font-weight:700;">&pound;{{totalAmount}}</td></tr></mj-table>
+    </mj-column></mj-section>
+
+    <mj-section background-color="#FFFFFF" padding="12px 24px 0" css-class="payment-row"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
+    <mj-section border-radius="0 0 11px 11px" background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="24px 24px 28px" css-class="payment-row payment-footer"><mj-column>
+      <mj-text align="center" font-size="12px" padding="0 0 6px" css-class="payment-muted payment-content">Need help? Email <a href="mailto:{{contactEmail}}" style="color:#C21E7D;text-decoration:none;">{{contactEmail}}</a></mj-text>
+      <mj-text align="center" font-size="12px" padding="0 0 12px" css-class="payment-muted payment-content">Moonshine Gel &amp; Polish is a trading name of Vilatek Ltd<br />EWM House, Regent Street, Liverpool, England</mj-text>
+      <mj-text align="center" font-size="11px" padding="0" css-class="payment-muted payment-content">&copy; {{year}} Moonshine Gel &amp; Polish. All rights reserved.<br />This email was sent automatically. Please do not reply.</mj-text>
+    </mj-column></mj-section>
+    </mj-wrapper>
+  </mj-body>
+</mjml>
