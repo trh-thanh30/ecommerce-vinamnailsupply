@@ -136,8 +136,8 @@ describe('WorkerEmailService template resolution', () => {
     const codMarkup = template.render(base);
     const cod = await mjml2html(codMarkup, { validationLevel: 'strict' });
     expect(cod.errors).toEqual([]);
-    expect(codMarkup).toContain(
-      'Address: <strong>1 Example Street, L1 1AA</strong>',
+    expect(codMarkup).toMatch(
+      /Address:\s*<strong>1 Example Street,\s*L1 1AA<\/strong>/,
     );
     const pickupMarkup = template.render({
       ...base,
@@ -145,13 +145,19 @@ describe('WorkerEmailService template resolution', () => {
       shippingAddress: 'In-store pickup',
       zipCode: 'B40 1NT',
     });
-    expect(pickupMarkup).toContain('Customer: <strong>Alex Example</strong>');
-    expect(pickupMarkup).toContain(
-      'Fulfillment: <strong>In-store pickup</strong>',
+    expect(pickupMarkup).toMatch(/Customer:\s*<strong>Alex Example<\/strong>/);
+    expect(pickupMarkup).toMatch(
+      /Fulfillment:\s*<strong>In-store pickup<\/strong>/,
     );
     expect(pickupMarkup).not.toContain('B40 1NT');
     expect(pickupMarkup).not.toContain('Address:');
-    expect(cod.html).toContain('Your order is confirmed');
+    expect(cod.html).toContain('Your&nbsp;order&nbsp;is&nbsp;confirmed');
+    expect(cod.html).toMatch(
+      /class="email-title"[\s\S]*?<div[^>]*style="[^"]*white-space:\s*nowrap[^"]*word-break:\s*normal[^"]*overflow-wrap:\s*normal/i,
+    );
+    expect(cod.html).toMatch(
+      /@media only screen and \(max-width:479px\)[\s\S]*?\.email-title div\s*\{[^}]*font-size:\s*22px\s*!important/i,
+    );
     expect(cod.html).toContain('https://example.com/brand/logo.png');
     expect(cod.html).toContain('Moonshine Gel &amp; Polish');
     expect(cod.html).toContain('PENDING');
@@ -160,12 +166,12 @@ describe('WorkerEmailService template resolution', () => {
     expect(cod.html).not.toContain('Invoice number');
     expect(cod.html).not.toContain('Pay securely with Stripe');
     expect(cod.html).toContain('Track your order');
-    expect(codMarkup).toContain('css-class="email-cta"');
-    expect(codMarkup).toContain('class="email-summary-panel"');
+    expect(codMarkup).toMatch(/css-class=['"]email-cta['"]/);
+    expect(codMarkup).toMatch(/class=['"]email-summary-panel['"]/);
     expect(codMarkup).not.toContain('background:#FFF9FC');
     expect(codMarkup).not.toContain('border:1px solid #F8C6E1');
     expect(codMarkup).toContain('border-bottom:1px solid #F8C6E1;');
-    expect(codMarkup).toContain('css-class="email-row email-separator"');
+    expect(codMarkup).toMatch(/css-class=['"]email-row email-separator['"]/);
     expect(codMarkup).not.toContain(
       'background-color="#FAF8F9" border-top="1px solid #EEEAED"',
     );
@@ -204,7 +210,7 @@ describe('WorkerEmailService template resolution', () => {
     expect(stripe.errors).toEqual([]);
     expect(stripe.html).toContain('Invoice number');
     expect(stripe.html).toContain('INV000001');
-    expect(stripe.html).toContain('VAT (included)');
+    expect(stripe.html).toMatch(/VAT\s+\(included\)/);
     expect(stripe.html).toContain('Discount');
     expect(stripe.html).toContain(
       'href="https://checkout.stripe.test/session"',

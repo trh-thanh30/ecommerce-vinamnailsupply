@@ -3,126 +3,380 @@
     <mj-title>{{subject}}</mj-title>
     <mj-preview>Order {{orderCode}} has been received by Moonshine.</mj-preview>
     <mj-attributes>
-      <mj-all font-family="Arial, Helvetica, sans-serif" />
-      <mj-text color="#5E585C" font-size="15px" line-height="1.6" />
-      <mj-section padding="0" />
-      <mj-button border-radius="7px" font-size="14px" font-weight="700" />
+      <mj-all font-family='Arial, Helvetica, sans-serif' />
+      <mj-text color='#5E585C' font-size='15px' line-height='1.6' />
+      <mj-section padding='0' />
+      <mj-button border-radius='7px' font-size='14px' font-weight='700' />
     </mj-attributes>
+    <mj-style inline='inline'>
+      .email-title div { white-space: nowrap !important; word-break: normal
+      !important; overflow-wrap: normal !important; }
+    </mj-style>
     <mj-style>
-      .email-card > table { border-radius: 12px !important; }
-      .email-card { border-radius: 12px !important; overflow: hidden !important; }
-      @media only screen and (max-width:479px) {
-        .payment-stacked-column { padding-top: 20px !important; }
-        .payment-mobile, .payment-mobile div { text-align: left !important; }
-      }
-      @media (prefers-color-scheme: dark) {
-        .email-bg { background-color: #151315 !important; }
-        .email-card, .email-row { background-color: #1F1C1F !important; }
-        .email-footer { background-color: #252225 !important; }
-        .email-main div, .email-main td { color: #F5F2F4 !important; }
-        .email-muted div, .email-muted td { color: #B9B2B7 !important; }
-        .email-title div { color: #FD81C0 !important; }
-        .email-cta a { color: #ffffff !important; }
-      }
+      .email-card > table { border-radius: 12px !important; } .email-card {
+      border-radius: 12px !important; overflow: hidden !important; } @media only
+      screen and (max-width:479px) { .payment-stacked-column { padding-top: 20px
+      !important; } .payment-mobile, .payment-mobile div { text-align: left
+      !important; } .email-title div { font-size: 22px !important; } } @media
+      (prefers-color-scheme: dark) { .email-bg {
+      background-color: #151315 !important; } .email-card, .email-row {
+      background-color: #1F1C1F !important; } .email-footer { background-color:
+      #252225 !important; } .email-main div, .email-main td { color: #F5F2F4
+      !important; } .email-muted div, .email-muted td { color: #B9B2B7
+      !important; } .email-title div { color: #FD81C0 !important; } .email-cta a
+      { color: #ffffff !important; } }
     </mj-style>
   </mj-head>
-  <mj-body background-color="#F3F1F2" width="600px" css-class="email-bg">
-    <mj-wrapper padding="0" background-color="#FFFFFF" border="1px solid #F8C6E1" border-radius="12px" css-class="email-card">
-      <mj-section border-radius="11px 11px 0 0" background-color="#ffffff" padding="36px 40px 20px" border-bottom="1px solid #F8C6E1" css-class="email-row">
+  <mj-body background-color='#F3F1F2' width='600px' css-class='email-bg'>
+    <mj-wrapper
+      padding='0'
+      background-color='#FFFFFF'
+      border='1px solid #F8C6E1'
+      border-radius='12px'
+      css-class='email-card'
+    >
+      <mj-section
+        border-radius='11px 11px 0 0'
+        background-color='#ffffff'
+        padding='36px 34px 20px'
+        border-bottom='1px solid #F8C6E1'
+        css-class='email-row'
+      >
         <mj-column>
-          <mj-image src="{{logoUrl}}" href="{{storefrontUrl}}" alt="Moonshine Gel &amp; Polish" width="140px" padding="0" />
+          <mj-image
+            src='{{logoUrl}}'
+            href='{{storefrontUrl}}'
+            alt='Moonshine Gel &amp; Polish'
+            width='140px'
+            padding='0'
+          />
         </mj-column>
       </mj-section>
 
-      <mj-section background-color="#ffffff" padding="28px 40px 8px" css-class="email-row">
+      <mj-section
+        background-color='#ffffff'
+        padding='28px 34px 8px'
+        css-class='email-row'
+      >
         <mj-column>
-          <mj-text align="center" color="#FD81C0" font-size="26px" font-weight="700" line-height="1.3" padding="0 0 10px" css-class="email-title">Your order is confirmed</mj-text>
-          <mj-text align="center" padding="0 0 8px" css-class="email-main">Thank you for shopping with Moonshine. We&rsquo;ve received your order and will keep you updated.</mj-text>
-          <mj-text align="center" font-size="13px" padding="0 0 20px" css-class="email-muted">Order placed: {{createdAt}}</mj-text>
-          <mj-table padding="0" css-class="email-summary">
-            <tr><td class="email-summary-panel" style="padding:0;"><table width="100%" role="presentation" cellpadding="0" cellspacing="0"><tr><td width="50%" valign="top" style="padding:0 0 14px;border-bottom:1px solid #F8C6E1;"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">Order number</div><div style="margin-top:4px;font-size:18px;font-weight:700;line-height:1.3;">#{{orderCode}}</div></td><td width="50%" align="right" valign="top" style="padding:0 0 14px;border-bottom:1px solid #F8C6E1;"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">{{#if invoiceIssued}}Invoice number{{else}}Amount due{{/if}}</div><div style="margin-top:4px;font-size:22px;font-weight:700;line-height:1.3;">{{#if invoiceIssued}}{{invoiceNumber}}{{else}}&pound;{{totalAmount}}{{/if}}</div></td></tr><tr><td width="50%" valign="top" style="padding:12px 0 0;"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">Order status</div><div style="margin-top:6px;color:#075985;font-weight:700;">{{orderStatus}}</div></td><td width="50%" align="right" valign="top" style="padding:12px 0 0;"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;">Payment</div><div style="margin-top:6px;color:#166534;font-weight:700;">{{paymentStatus}}</div></td></tr></table></td></tr>
+          <mj-text
+            align='center'
+            color='#FD81C0'
+            font-size='26px'
+            font-weight='700'
+            line-height='1.3'
+            padding='0 0 10px'
+            css-class='email-title'
+          >Your&nbsp;order&nbsp;is&nbsp;confirmed</mj-text>
+          <mj-text align='center' padding='0 0 8px' css-class='email-main'>Thank
+            you for shopping with Moonshine. We&rsquo;ve received your order and
+            will keep you updated.</mj-text>
+          <mj-text
+            align='center'
+            font-size='13px'
+            padding='0 0 20px'
+            css-class='email-muted'
+          >Order placed: {{createdAt}}</mj-text>
+          <mj-table padding='0' css-class='email-summary'>
+            <tr><td class='email-summary-panel' style='padding:0;'><table
+                  width='100%'
+                  role='presentation'
+                  cellpadding='0'
+                  cellspacing='0'
+                ><tr><td
+                      width='50%'
+                      valign='top'
+                      style='padding:0 0 14px;border-bottom:1px solid #F8C6E1;'
+                    ><div
+                        style='font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;'
+                      >Order number</div><div
+                        style='margin-top:4px;font-size:18px;font-weight:700;line-height:1.3;'
+                      >#{{orderCode}}</div></td><td
+                      width='50%'
+                      align='right'
+                      valign='top'
+                      style='padding:0 0 14px;border-bottom:1px solid #F8C6E1;'
+                    ><div
+                        style='font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;'
+                      >{{#if invoiceIssued}}Invoice number{{else}}Amount due{{/if}}</div><div
+                        style='margin-top:4px;font-size:22px;font-weight:700;line-height:1.3;'
+                      >{{#if
+                          invoiceIssued
+                        }}{{invoiceNumber}}{{else}}&pound;{{totalAmount}}{{/if}}</div></td></tr><tr
+                  ><td width='50%' valign='top' style='padding:12px 0 0;'><div
+                        style='font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;'
+                      >Order status</div><div
+                        style='margin-top:6px;color:#075985;font-weight:700;'
+                      >{{orderStatus}}</div></td><td
+                      width='50%'
+                      align='right'
+                      valign='top'
+                      style='padding:12px 0 0;'
+                    ><div
+                        style='font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8A4A6B;'
+                      >Payment</div><div
+                        style='margin-top:6px;color:#166534;font-weight:700;'
+                      >{{paymentStatus}}</div></td></tr></table></td></tr>
           </mj-table>
         </mj-column>
       </mj-section>
 
-      <mj-section background-color="#ffffff" border-top="1px solid #F8C6E1" border-bottom="1px solid #F8C6E1" padding="25px 40px" css-class="email-row">
-        <mj-column width="50%">
-          <mj-text color="#292328" font-size="14px" font-weight="700" padding="0 0 7px" css-class="email-main">Delivering To</mj-text>
-          <mj-text font-size="13px" padding="0" css-class="email-main">Customer: <strong>{{receiverName}}</strong>{{#if receiverPhone}}<br />Phone: <strong>{{receiverPhone}}</strong>{{/if}}{{#if isPickup}}<br />Fulfillment: <strong>In-store pickup</strong>{{else}}<br />Address: <strong>{{shippingAddress}}{{#if zipCode}}, {{zipCode}}{{/if}}</strong>{{/if}}{{#if orderNote}}<br /><br />Note: <strong>{{orderNote}}</strong>{{/if}}</mj-text>
+      <mj-section
+        background-color='#ffffff'
+        border-top='1px solid #F8C6E1'
+        border-bottom='1px solid #F8C6E1'
+        padding='25px 34px'
+        css-class='email-row'
+      >
+        <mj-column width='50%'>
+          <mj-text
+            color='#292328'
+            font-size='14px'
+            font-weight='700'
+            padding='0 0 7px'
+            css-class='email-main'
+          >Delivering To</mj-text>
+          <mj-text font-size='13px' padding='0' css-class='email-main'>Customer:
+            <strong>{{receiverName}}</strong>{{#if receiverPhone}}<br />Phone:
+              <strong>{{receiverPhone}}</strong>{{/if}}{{#if isPickup}}<br
+              />Fulfillment:
+              <strong>In-store pickup</strong>{{else}}<br />Address:
+              <strong>{{shippingAddress}}{{#if zipCode}},
+                  {{zipCode}}{{/if}}</strong>{{/if}}{{#if orderNote}}<br /><br
+              />Note:
+              <strong>{{orderNote}}</strong>{{/if}}</mj-text>
         </mj-column>
-        <mj-column width="50%" css-class="payment-stacked-column">
-          <mj-text align="right" color="#292328" font-size="14px" font-weight="700" padding="0 0 7px" css-class="email-main payment-mobile">Payment</mj-text>
-          <mj-text align="right" font-size="13px" padding="0" css-class="email-main payment-mobile">Method: <strong>{{paymentMethod}}</strong><br />Status: <strong>{{paymentStatus}}</strong>{{#unless showPaymentBreakdown}}<br />Amount: <strong>&pound;{{totalAmount}}</strong>{{/unless}}</mj-text>
-          {{#if showPaymentBreakdown}}<mj-text align="right" font-size="13px" padding="8px 0 0" css-class="email-main payment-mobile">{{#each paymentBreakdown}}{{method}}: &pound;{{amount}}<br />{{/each}}</mj-text>{{/if}}
+        <mj-column width='50%' css-class='payment-stacked-column'>
+          <mj-text
+            align='right'
+            color='#292328'
+            font-size='14px'
+            font-weight='700'
+            padding='0 0 7px'
+            css-class='email-main payment-mobile'
+          >Payment</mj-text>
+          <mj-text
+            align='right'
+            font-size='13px'
+            padding='0'
+            css-class='email-main payment-mobile'
+          >Method:
+            <strong>{{paymentMethod}}</strong><br />Status:
+            <strong>{{paymentStatus}}</strong>{{#unless
+              showPaymentBreakdown
+            }}<br />Amount:
+              <strong>&pound;{{totalAmount}}</strong>{{/unless}}</mj-text>
+          {{#if showPaymentBreakdown}}<mj-text
+              align='right'
+              font-size='13px'
+              padding='8px 0 0'
+              css-class='email-main payment-mobile'
+            >{{#each paymentBreakdown}}{{method}}: &pound;{{amount}}<br
+                />{{/each}}</mj-text>{{/if}}
         </mj-column>
       </mj-section>
 
-      <mj-section background-color="#ffffff" padding="22px 40px 0" css-class="email-row">
+      <mj-section
+        background-color='#ffffff'
+        padding='22px 34px 0'
+        css-class='email-row'
+      >
         <mj-column>
-          <mj-text color="#292328" font-size="15px" font-weight="700" padding="0 0 12px" css-class="email-main">Order Information</mj-text>
-          <mj-table cellpadding="0" cellspacing="0" padding="0" css-class="email-main">
+          <mj-text
+            color='#292328'
+            font-size='15px'
+            font-weight='700'
+            padding='0 0 12px'
+            css-class='email-main'
+          >Order Information</mj-text>
+          <mj-table
+            cellpadding='0'
+            cellspacing='0'
+            padding='0'
+            css-class='email-main'
+          >
             <tr>
-              <td style="padding:0 0 8px;border-bottom:1px solid #EEEAED;font-size:11px;text-transform:uppercase;color:#777076;">Item</td>
-              <td align="center" style="padding:0 0 8px;border-bottom:1px solid #EEEAED;width:48px;font-size:11px;text-transform:uppercase;color:#777076;">Qty</td>
-              <td align="right" style="padding:0 0 8px;border-bottom:1px solid #EEEAED;width:90px;font-size:11px;text-transform:uppercase;color:#777076;">Amount</td>
+              <td
+                style='padding:0 0 8px;border-bottom:1px solid #EEEAED;font-size:11px;text-transform:uppercase;color:#777076;'
+              >Item</td>
+              <td
+                align='center'
+                style='padding:0 0 8px;border-bottom:1px solid #EEEAED;width:48px;font-size:11px;text-transform:uppercase;color:#777076;'
+              >Qty</td>
+              <td
+                align='right'
+                style='padding:0 0 8px;border-bottom:1px solid #EEEAED;width:90px;font-size:11px;text-transform:uppercase;color:#777076;'
+              >Amount</td>
             </tr>
             {{#each items}}
-            <tr>
-              <td valign="top" style="padding:13px 8px 13px 0;border-bottom:1px solid #EEEAED;">
-                <div style="font-size:14px;line-height:1.4;color:#292328;font-weight:700;">{{name}}</div>
-                <div style="font-size:12px;color:#777076;">&pound;{{unitPrice}} each</div>
-              </td>
-              <td align="center" valign="top" style="padding:13px 0;border-bottom:1px solid #EEEAED;font-size:14px;color:#292328;">{{quantity}}</td>
-              <td align="right" valign="top" style="padding:13px 0;border-bottom:1px solid #EEEAED;font-size:14px;color:#292328;font-weight:700;white-space:nowrap;">&pound;{{totalPrice}}</td>
-            </tr>
+              <tr>
+                <td
+                  valign='top'
+                  style='padding:13px 8px 13px 0;border-bottom:1px solid #EEEAED;'
+                >
+                  <div
+                    style='font-size:14px;line-height:1.4;color:#292328;font-weight:700;'
+                  >{{name}}</div>
+                  <div
+                    style='font-size:12px;color:#777076;'
+                  >&pound;{{unitPrice}} each</div>
+                </td>
+                <td
+                  align='center'
+                  valign='top'
+                  style='padding:13px 0;border-bottom:1px solid #EEEAED;font-size:14px;color:#292328;'
+                >{{quantity}}</td>
+                <td
+                  align='right'
+                  valign='top'
+                  style='padding:13px 0;border-bottom:1px solid #EEEAED;font-size:14px;color:#292328;font-weight:700;white-space:nowrap;'
+                >&pound;{{totalPrice}}</td>
+              </tr>
             {{/each}}
           </mj-table>
         </mj-column>
       </mj-section>
 
-      <mj-section background-color="#ffffff" padding="12px 40px 25px" css-class="email-row">
+      <mj-section
+        background-color='#ffffff'
+        padding='12px 34px 25px'
+        css-class='email-row'
+      >
         <mj-column>
-          <mj-table cellpadding="0" cellspacing="0" padding="0" css-class="email-main">
-            <tr><td style="padding:5px 0;">Subtotal</td><td align="right" style="padding:5px 0;color:#292328;font-weight:700;">&pound;{{subtotal}}</td></tr>
-            <tr><td style="padding:5px 0;">Shipping</td><td align="right" style="padding:5px 0;color:#292328;font-weight:700;">&pound;{{shippingFee}}</td></tr>
-            <tr><td style="padding:5px 0;">Discount</td><td align="right" style="padding:5px 0;color:#292328;font-weight:700;">-&pound;{{discountAmount}}</td></tr>
-            {{#if showVatLine}}<tr><td style="padding:5px 0;">{{vatLabel}} (included)</td><td align="right" style="padding:5px 0;color:#292328;font-weight:700;">&pound;{{vatAmount}}</td></tr>{{/if}}
-            <tr><td style="padding:13px 0 0;border-top:1px solid #EEEAED;color:#292328;font-size:18px;font-weight:700;">Total</td><td align="right" style="padding:13px 0 0;border-top:1px solid #EEEAED;color:#292328;font-size:20px;font-weight:700;">&pound;{{totalAmount}}</td></tr>
+          <mj-table
+            cellpadding='0'
+            cellspacing='0'
+            padding='0'
+            css-class='email-main'
+          >
+            <tr><td style='padding:5px 0;'>Subtotal</td><td
+                align='right'
+                style='padding:5px 0;color:#292328;font-weight:700;'
+              >&pound;{{subtotal}}</td></tr>
+            <tr><td style='padding:5px 0;'>Shipping</td><td
+                align='right'
+                style='padding:5px 0;color:#292328;font-weight:700;'
+              >&pound;{{shippingFee}}</td></tr>
+            <tr><td style='padding:5px 0;'>Discount</td><td
+                align='right'
+                style='padding:5px 0;color:#292328;font-weight:700;'
+              >-&pound;{{discountAmount}}</td></tr>
+            {{#if showVatLine}}<tr><td style='padding:5px 0;'>{{vatLabel}}
+                  (included)</td><td
+                  align='right'
+                  style='padding:5px 0;color:#292328;font-weight:700;'
+                >&pound;{{vatAmount}}</td></tr>{{/if}}
+            <tr><td
+                style='padding:13px 0 0;border-top:1px solid #EEEAED;color:#292328;font-size:18px;font-weight:700;'
+              >Total</td><td
+                align='right'
+                style='padding:13px 0 0;border-top:1px solid #EEEAED;color:#292328;font-size:20px;font-weight:700;'
+              >&pound;{{totalAmount}}</td></tr>
           </mj-table>
         </mj-column>
       </mj-section>
 
       {{#if orderTrackingUrl}}
-      <mj-section background-color="#ffffff" padding="28px 40px 28px" css-class="email-row">
-        <mj-column>
-          <mj-button href="{{orderTrackingUrl}}" background-color="#F0289A" color="#ffffff" font-size="16px" inner-padding="13px 32px" padding="0" css-class="email-cta">Track your order</mj-button>
-        </mj-column>
-      </mj-section>
+        <mj-section
+          background-color='#ffffff'
+          padding='28px 34px 28px'
+          css-class='email-row'
+        >
+          <mj-column>
+            <mj-button
+              href='{{orderTrackingUrl}}'
+              background-color='#F0289A'
+              color='#ffffff'
+              font-size='16px'
+              inner-padding='13px 32px'
+              padding='0'
+              css-class='email-cta'
+            >Track your order</mj-button>
+          </mj-column>
+        </mj-section>
       {{/if}}
       {{#if stripePaymentLinkUrl}}
-      <mj-section background-color="#ffffff" padding="12px 40px 28px" css-class="email-row">
-        <mj-column>
-          <mj-button href="{{stripePaymentLinkUrl}}" background-color="#635BFF" color="#ffffff" padding="0">Pay securely with Stripe</mj-button>
-        </mj-column>
-      </mj-section>
+        <mj-section
+          background-color='#ffffff'
+          padding='12px 34px 28px'
+          css-class='email-row'
+        >
+          <mj-column>
+            <mj-button
+              href='{{stripePaymentLinkUrl}}'
+              background-color='#635BFF'
+              color='#ffffff'
+              padding='0'
+            >Pay securely with Stripe</mj-button>
+          </mj-column>
+        </mj-section>
       {{/if}}
 
-      <mj-section background-color="#ffffff" border-top="1px solid #F8C6E1" padding="28px 40px 31px" css-class="email-row">
+      <mj-section
+        background-color='#ffffff'
+        border-top='1px solid #F8C6E1'
+        padding='28px 34px 31px'
+        css-class='email-row'
+      >
         <mj-column>
-          <mj-text color="#292328" font-size="15px" font-weight="700" padding="0 0 10px" css-class="email-main">Returns &amp; Warranty Policy</mj-text>
-          <mj-text font-size="13px" padding="0 0 7px" css-class="email-muted">- Returns accepted within 15 days if the product is unused and sealed.</mj-text>
-          <mj-text font-size="13px" padding="0 0 7px" css-class="email-muted">- Official warranty applies according to the manufacturer's terms.</mj-text>
-          <mj-text font-size="13px" padding="0" css-class="email-muted">- The customer is responsible for paying the return shipping cost.</mj-text>
+          <mj-text
+            color='#292328'
+            font-size='15px'
+            font-weight='700'
+            padding='0 0 10px'
+            css-class='email-main'
+          >Returns &amp; Warranty Policy</mj-text>
+          <mj-text font-size='13px' padding='0 0 7px' css-class='email-muted'>-
+            Returns accepted within 15 days if the product is unused and sealed.</mj-text>
+          <mj-text font-size='13px' padding='0 0 7px' css-class='email-muted'>-
+            Official warranty applies according to the manufacturer's terms.</mj-text>
+          <mj-text font-size='13px' padding='0' css-class='email-muted'>- The
+            customer is responsible for paying the return shipping cost.</mj-text>
         </mj-column>
       </mj-section>
 
-      <mj-section background-color="#FFFFFF" border-top="1px solid #F8C6E1" padding="0" css-class="email-row email-separator"><mj-column><mj-spacer height="1px" /></mj-column></mj-section>
+      <mj-section
+        background-color='#FFFFFF'
+        border-top='1px solid #F8C6E1'
+        padding='0'
+        css-class='email-row email-separator'
+      ><mj-column><mj-spacer height='1px' /></mj-column></mj-section>
 
-      <mj-section border-radius="0 0 11px 11px" background-color="#FFFFFF" padding="24px 40px 28px" css-class="email-footer">
+      <mj-section
+        border-radius='0 0 11px 11px'
+        background-color='#FFFFFF'
+        padding='24px 34px 28px'
+        css-class='email-footer'
+      >
         <mj-column>
-          <mj-text align="center" font-size="13px" padding="0 0 6px" css-class="email-muted">Need help? Email <a href="mailto:{{contactEmail}}" style="color:#C21E7D;text-decoration:none;">{{contactEmail}}</a></mj-text>
-          <mj-text align="center" color="#6B6569" font-size="12px" padding="0 0 14px" css-class="email-muted">Moonshine Gel &amp; Polish is a trading name of Vilatek Ltd<br />EWM House, Regent Street, Liverpool, England</mj-text>
-          <mj-text align="center" color="#8A8388" font-size="12px" padding="0" css-class="email-muted">&copy; {{year}} Moonshine Gel &amp; Polish. All rights reserved.<br />This email was sent automatically. Please do not reply.</mj-text>
+          <mj-text
+            align='center'
+            font-size='13px'
+            padding='0 0 6px'
+            css-class='email-muted'
+          >Need help? Email
+            <a
+              href='mailto:{{contactEmail}}'
+              style='color:#C21E7D;text-decoration:none;'
+            >{{contactEmail}}</a></mj-text>
+          <mj-text
+            align='center'
+            color='#6B6569'
+            font-size='12px'
+            padding='0 0 14px'
+            css-class='email-muted'
+          >Moonshine Gel &amp; Polish is a trading name of Vilatek Ltd<br />EWM
+            House, Regent Street, Liverpool, England</mj-text>
+          <mj-text
+            align='center'
+            color='#8A8388'
+            font-size='12px'
+            padding='0'
+            css-class='email-muted'
+          >&copy;
+            {{year}}
+            Moonshine Gel &amp; Polish. All rights reserved.<br />This email was
+            sent automatically. Please do not reply.</mj-text>
         </mj-column>
       </mj-section>
     </mj-wrapper>
