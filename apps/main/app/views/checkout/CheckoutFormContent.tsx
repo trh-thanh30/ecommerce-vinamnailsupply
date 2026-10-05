@@ -30,6 +30,7 @@ import { resolveCodPostcodeEligibility } from './cod-postcode-eligibility';
 import { useCheckoutCoupon } from './hooks/useCheckoutCoupon';
 import { useCheckoutLoyalty } from './hooks/useCheckoutLoyalty';
 import { CheckoutPreviewData, useCheckoutPreview } from './hooks/useCheckoutPreview';
+import { resolveEffectiveShippingServiceId } from './shipping-selection.utils';
 
 function buildShippingDestinationLabel(data: Partial<CheckoutFormData>) {
   const city = data.ship_to_different ? data.shipping_city : data.billing_city;
@@ -174,11 +175,16 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   const paymentMethod = watch('payment_method');
   const billingEmail = watch('billing_email');
   const confirmOrder = watch('confirm_order');
+  const effectiveShippingServiceId = resolveEffectiveShippingServiceId(
+    selectedShippingServiceId,
+    previewData?.selectedShippingServiceId,
+    previewData?.shippingOptions,
+  );
   const hasUnsavedCheckoutData =
     isDirty ||
     Boolean(appliedCoupon) ||
     Boolean(loyaltyPointsInput) ||
-    Boolean(selectedShippingServiceId);
+    Boolean(effectiveShippingServiceId);
   const shouldWarnBeforeLeaving = mounted && hasUnsavedCheckoutData && !isSubmitting;
 
   const handleConfirmOrderChange = (checked: boolean | 'indeterminate') => {
@@ -361,7 +367,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           payment_method: 'STRIPE',
           coupon_code: appliedCoupon || undefined,
           loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
-          shipping_service_id: selectedShippingServiceId || undefined,
+          shipping_service_id: effectiveShippingServiceId || undefined,
           out_of_stock_action: data.out_of_stock_action,
           ...addressPayload,
         });
@@ -415,7 +421,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           payment_method: 'CASH_ON_DELIVERY',
           coupon_code: appliedCoupon || undefined,
           loyalty_points: canUseLoyalty && loyaltyPoints > 0 ? loyaltyPoints : undefined,
-          shipping_service_id: selectedShippingServiceId || undefined,
+          shipping_service_id: effectiveShippingServiceId || undefined,
           out_of_stock_action: data.out_of_stock_action,
           ...addressPayload,
         });
@@ -678,7 +684,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             <ShippingOptions
               register={register}
               shippingOptions={previewData?.shippingOptions}
-              selectedShippingServiceId={selectedShippingServiceId}
+              selectedShippingServiceId={effectiveShippingServiceId}
               onShippingServiceChange={setSelectedShippingServiceId}
               isShippingLoading={isPreviewLoading}
               isAddressReady={isAddressReadyForPreview}
