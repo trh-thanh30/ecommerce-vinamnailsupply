@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ProductRepository } from '../repository/product.repository';
 
+const POPULAR_SUGGESTION_LIMIT = 30;
+
 @Injectable()
 export class GetPopularProductsUseCase {
   constructor(private readonly productRepository: ProductRepository) {}
@@ -14,6 +16,6 @@ export class GetPopularProductsUseCase {
       if (product.category_name) suggestions.add(product.category_name);
     });
 
-    return Array.from(suggestions).slice(0, 10);
+    return Array.from(suggestions).slice(0, POPULAR_SUGGESTION_LIMIT);
   }
 }
