@@ -30,7 +30,7 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
   const queryClient = useQueryClient();
   const query = normalizeSearchQuery(searchParams.get('q') || '');
   const initialSort = searchParams.get('sort') || 'menu_order';
-  const storageKey = `product-feed:v1:search:${encodeURIComponent(query)}`;
+  const storageKey = `product-feed:v1:search:${encodeURIComponent(query)}:${encodeURIComponent(initialSort)}`;
 
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
@@ -78,6 +78,9 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
     sortDir = 'desc';
   } else if (sortValue === 'popularity') {
     sortBy = 'view_count';
+    sortDir = 'desc';
+  } else if (sortValue === 'best-selling') {
+    sortBy = 'sold_count';
     sortDir = 'desc';
   } else if (sortValue === 'date') {
     sortBy = 'created_at';
