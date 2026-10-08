@@ -1,7 +1,17 @@
 'use client';
 import FallbackImage from '@/app/components/ui/FallbackImage';
 import useSearch from '@/app/hooks/useSearch';
-import { ArrowLeft, Clock, Loader2, Package, Search, TrendingUp, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Loader2,
+  Package,
+  Search,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -26,6 +36,8 @@ interface SearchBarProps {
   variant?: 'input' | 'icon';
 }
 
+const POPULAR_SUGGESTIONS_PAGE_SIZE = 15;
+
 export default function SearchBar({ className = '', onClose, variant = 'input' }: SearchBarProps) {
   const { query, setQuery, debouncedQuery, clearSearch, isTyping } = useSearch();
   const [results, setResults] = useState<Product[]>([]);
@@ -34,7 +46,23 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
   const [isMobileSearch, setIsMobileSearch] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [visiblePopularSuggestionCount, setVisiblePopularSuggestionCount] = useState(
+    POPULAR_SUGGESTIONS_PAGE_SIZE,
+  );
   const { data: popularSuggestions = [] } = usePopularSuggestions();
+
+  const allPopularSuggestions =
+    popularSuggestions.length > 0 ? popularSuggestions : FALLBACK_SEARCH_SUGGESTIONS;
+  const visiblePopularSuggestions = allPopularSuggestions.slice(0, visiblePopularSuggestionCount);
+  const canTogglePopularSuggestions = allPopularSuggestions.length > POPULAR_SUGGESTIONS_PAGE_SIZE;
+  const arePopularSuggestionsExpanded =
+    visiblePopularSuggestionCount > POPULAR_SUGGESTIONS_PAGE_SIZE;
+
+  const togglePopularSuggestions = () => {
+    setVisiblePopularSuggestionCount(
+      arePopularSuggestionsExpanded ? POPULAR_SUGGESTIONS_PAGE_SIZE : allPopularSuggestions.length,
+    );
+  };
 
   const isSearching = isLoading || (isTyping && query.trim().length >= 1);
   const router = useRouter();
@@ -283,10 +311,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {(popularSuggestions.length > 0
-                    ? popularSuggestions
-                    : FALLBACK_SEARCH_SUGGESTIONS
-                  ).map((suggestion) => (
+                  {visiblePopularSuggestions.map((suggestion) => (
                     <button
                       key={suggestion}
                       type="button"
@@ -298,6 +323,21 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                     </button>
                   ))}
                 </div>
+                {canTogglePopularSuggestions && (
+                  <button
+                    type="button"
+                    onClick={togglePopularSuggestions}
+                    className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-primary-500 transition-colors hover:bg-primary-50"
+                    aria-expanded={arePopularSuggestionsExpanded}
+                  >
+                    {arePopularSuggestionsExpanded ? 'Show less' : 'Show more'}
+                    {arePopularSuggestionsExpanded ? (
+                      <ChevronUp size={15} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={15} aria-hidden="true" />
+                    )}
+                  </button>
+                )}
               </div>
             )}
 
@@ -381,10 +421,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                     </p>
                     <div className="inline-flex flex-wrap justify-center gap-2">
                       <span className="text-xs text-gray-400 w-full mb-1">Try searching for:</span>
-                      {(popularSuggestions.length > 0
-                        ? popularSuggestions
-                        : FALLBACK_SEARCH_SUGGESTIONS
-                      ).map((s) => (
+                      {visiblePopularSuggestions.map((s) => (
                         <button
                           key={s}
                           onClick={() => handleTagClick(s)}
@@ -557,10 +594,7 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                       Popular Right Now
                     </span>
                     <div className="flex flex-wrap gap-2">
-                      {(popularSuggestions.length > 0
-                        ? popularSuggestions
-                        : FALLBACK_SEARCH_SUGGESTIONS
-                      ).map((h) => (
+                      {visiblePopularSuggestions.map((h) => (
                         <button
                           key={h}
                           onClick={() => handleTagClick(h)}
@@ -571,6 +605,21 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
                         </button>
                       ))}
                     </div>
+                    {canTogglePopularSuggestions && (
+                      <button
+                        type="button"
+                        onClick={togglePopularSuggestions}
+                        className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-primary-500 transition-colors hover:bg-primary-50"
+                        aria-expanded={arePopularSuggestionsExpanded}
+                      >
+                        {arePopularSuggestionsExpanded ? 'Show less' : 'Show more'}
+                        {arePopularSuggestionsExpanded ? (
+                          <ChevronUp size={14} aria-hidden="true" />
+                        ) : (
+                          <ChevronDown size={14} aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
