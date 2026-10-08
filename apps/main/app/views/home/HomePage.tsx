@@ -53,24 +53,11 @@ export default function HomePage({
           <AllCategoriesStrip />
         </DeferredHomeSection>
 
-        {/* 4 ─ Best Sellers */}
-        <HomeSection>
-          <SectionDivider
-            title="BEST SELLERS"
-            icon={ShoppingBag}
-            actionHref="/search?sort=best-selling"
-            actionLabel="View all"
-            spacing="none"
-          />
-          {isBestSellersLoading ? (
-            <ProductGridSkeleton gridCols={5} className="mb-0!" />
-          ) : (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <ProductCard products={bestSellers} />
-            </div>
-          )}
-          <ShopNowButton href="/search?sort=best-selling" />
-        </HomeSection>
+        {/* 4 ─ Most viewed products */}
+        <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
+          <MostViewedProductsSection limit={bestSellersLimit} />
+          <ShopNowButton href="/search?sort=popularity" />
+        </DeferredHomeSection>
 
         {/* 5 ─ Campaign promo banners */}
         <DeferredHomeSection fallback={<div className="min-h-55" />}>
@@ -88,11 +75,24 @@ export default function HomePage({
           <MiniHero initialStorefrontSetting={initialStorefrontSetting} />
         </DeferredHomeSection>
 
-        {/* 8 ─ Most viewed products */}
-        <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
-          <MostViewedProductsSection limit={bestSellersLimit} />
-          <ShopNowButton href="/search?sort=popularity" />
-        </DeferredHomeSection>
+        {/* 8 ─ Best Sellers */}
+        <HomeSection>
+          <SectionDivider
+            title="BEST SELLERS"
+            icon={ShoppingBag}
+            actionHref="/search?sort=best-selling"
+            actionLabel="View all"
+            spacing="none"
+          />
+          {isBestSellersLoading ? (
+            <ProductGridSkeleton gridCols={5} className="mb-0!" />
+          ) : (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <ProductCard products={bestSellers} />
+            </div>
+          )}
+          <ShopNowButton href="/search?sort=best-selling" />
+        </HomeSection>
       </HomeSectionGroup>
     </main>
   );
