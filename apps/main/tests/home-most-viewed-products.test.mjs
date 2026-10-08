@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const readAppFile = (...segments) => readFile(path.join(appRoot, 'app', ...segments), 'utf8');
+
+test('homepage product sections link to their matching product sort', async () => {
+  const [homePage, mostViewedSection, shopNowButton, searchView, sortSelect] = await Promise.all([
+    readAppFile('views', 'home', 'HomePage.tsx'),
+    readAppFile('views', 'home', 'components', 'MostViewedProductsSection.tsx'),
+    readAppFile('components', 'ui', 'ShopNowButton.tsx'),
+    readAppFile('views', 'search', 'SearchView.tsx'),
+    readAppFile('components', 'ui', 'SortSelect.tsx'),
+  ]);
+
+  assert.match(homePage, /<MiniHero[\s\S]*<MostViewedProductsSection limit=\{bestSellersLimit\}/);
+  assert.match(mostViewedSection, /title="MOST VIEWED"/);
+  assert.match(mostViewedSection, /sort_by: 'view_count'/);
+  assert.match(mostViewedSection, /sort: 'desc'/);
+  assert.match(mostViewedSection, /actionHref="\/search\?sort=popularity"/);
+  assert.match(shopNowButton, /href=\{href\}/);
+  assert.match(homePage, /ShopNowButton href="\/search\?sort=best-selling"/);
+  assert.match(homePage, /ShopNowButton href="\/search\?sort=date"/);
+  assert.match(homePage, /ShopNowButton href="\/search\?sort=popularity"/);
+  assert.match(searchView, /sortValue === 'best-selling'[\s\S]*sortBy = 'sold_count'/);
+  assert.match(searchView, /encodeURIComponent\(initialSort\)/);
+  assert.match(sortSelect, /value: 'best-selling'/);
+});

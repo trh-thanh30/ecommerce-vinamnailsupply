@@ -13,6 +13,7 @@ import HeroBanner from '@/app/views/home/components/HeroBanner';
 import { HomeSection, HomeSectionGroup } from '@/app/views/home/components/HomeSection';
 import LatestProductsSection from '@/app/views/home/components/LatestProductsSection';
 import MiniHero from '@/app/views/home/components/MiniHero';
+import MostViewedProductsSection from '@/app/views/home/components/MostViewedProductsSection';
 import { ShoppingBag } from 'lucide-react';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
@@ -57,7 +58,7 @@ export default function HomePage({
           <SectionDivider
             title="BEST SELLERS"
             icon={ShoppingBag}
-            actionHref="/search?sort=popularity"
+            actionHref="/search?sort=best-selling"
             actionLabel="View all"
             spacing="none"
           />
@@ -68,7 +69,7 @@ export default function HomePage({
               <ProductCard products={bestSellers} />
             </div>
           )}
-          <ShopNowButton />
+          <ShopNowButton href="/search?sort=best-selling" />
         </HomeSection>
 
         {/* 5 ─ Campaign promo banners */}
@@ -79,12 +80,18 @@ export default function HomePage({
         {/* 6 ─ Latest Products */}
         <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
           <LatestProductsSection limit={latestProductsLimit} />
-          <ShopNowButton />
+          <ShopNowButton href="/search?sort=date" />
         </DeferredHomeSection>
 
         {/* 7 ─ Mini hero banners */}
         <DeferredHomeSection fallback={<div className="min-h-55" />}>
           <MiniHero initialStorefrontSetting={initialStorefrontSetting} />
+        </DeferredHomeSection>
+
+        {/* 8 ─ Most viewed products */}
+        <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
+          <MostViewedProductsSection limit={bestSellersLimit} />
+          <ShopNowButton href="/search?sort=popularity" />
         </DeferredHomeSection>
       </HomeSectionGroup>
     </main>

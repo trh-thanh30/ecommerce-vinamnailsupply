@@ -18,6 +18,7 @@ interface SortSelectProps {
 
 const DEFAULT_OPTIONS: SortOption[] = [
   { value: 'menu_order', label: 'Default sorting' },
+  { value: 'best-selling', label: 'Sort by best sellers' },
   { value: 'popularity', label: 'Sort by popularity' },
   { value: 'date', label: 'Sort by latest' },
   { value: 'price', label: 'Price: Low to High' },
