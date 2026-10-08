@@ -16,7 +16,19 @@ test('homepage product sections link to their matching product sort', async () =
     readAppFile('components', 'ui', 'SortSelect.tsx'),
   ]);
 
-  assert.match(homePage, /<MiniHero[\s\S]*<MostViewedProductsSection limit=\{bestSellersLimit\}/);
+  const alternatingSectionPositions = [
+    homePage.indexOf('<MostViewedProductsSection'),
+    homePage.indexOf('<CampaignSection'),
+    homePage.indexOf('<LatestProductsSection'),
+    homePage.indexOf('<MiniHero'),
+    homePage.indexOf('title="BEST SELLERS"'),
+  ];
+
+  assert.ok(alternatingSectionPositions.every((position) => position >= 0));
+  assert.deepEqual(
+    alternatingSectionPositions,
+    [...alternatingSectionPositions].sort((a, b) => a - b),
+  );
   assert.match(mostViewedSection, /title="MOST VIEWED"/);
   assert.match(mostViewedSection, /sort_by: 'view_count'/);
   assert.match(mostViewedSection, /sort: 'desc'/);
