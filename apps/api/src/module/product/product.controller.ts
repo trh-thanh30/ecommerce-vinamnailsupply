@@ -15,7 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
-import { MAX_PRODUCT_IMAGES } from '@repo/shared';
+import { MAX_PRODUCT_IMAGES } from '@repo/shared/core';
 import {
   ApiConsumes,
   ApiOperation,

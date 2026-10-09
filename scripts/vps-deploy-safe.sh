@@ -168,6 +168,9 @@ log "Starting/recreating services"
 if ! compose up -d --remove-orphans; then
   log "Docker Compose failed to start services"
   compose ps || true
+  compose logs --tail=120 backend || true
+  compose logs --tail=120 worker || true
+  compose logs --tail=120 product-import-worker || true
   compose logs --tail=120 minio || true
   compose logs --tail=120 minio-init || true
   compose logs --tail=120 pdf-renderer || true
