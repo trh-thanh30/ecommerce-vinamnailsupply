@@ -184,6 +184,7 @@ export interface StorefrontSetting {
   id: string;
   home_best_sellers_limit: number;
   home_latest_products_limit: number;
+  home_most_viewed_limit: number;
   header_category_ids: string[];
   hero_banners: StorefrontHeroBanner[];
   campaign_banners: StorefrontCampaignBanner[];
@@ -318,6 +319,7 @@ export const DEFAULT_STOREFRONT_FOOTER_CONFIG: StorefrontFooterConfig = {
 export const DEFAULT_STOREFRONT_SETTING_VALUES = {
   home_best_sellers_limit: 20,
   home_latest_products_limit: 20,
+  home_most_viewed_limit: 20,
   header_category_ids: [],
   hero_banners: DEFAULT_STOREFRONT_HERO_BANNERS,
   campaign_banners: DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,

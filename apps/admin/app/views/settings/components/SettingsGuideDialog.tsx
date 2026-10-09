@@ -70,7 +70,7 @@ const guides: Record<
       {
         title: 'Homepage and header',
         items: [
-          'Best sellers and latest product counts control how many products appear on homepage sections.',
+          'Best sellers, latest, and most viewed product counts control how many products appear on homepage sections.',
           'Header navbar categories controls the categories shown on the storefront navbar.',
           'Leaving header categories empty keeps the default storefront category order.',
           'Selecting a parent category keeps the parent in the navbar and its children in the dropdown.',

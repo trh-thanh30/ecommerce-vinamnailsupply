@@ -19,6 +19,7 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
   return {
     home_best_sellers_limit: values.home_best_sellers_limit,
     home_latest_products_limit: values.home_latest_products_limit,
+    home_most_viewed_limit: values.home_most_viewed_limit,
     header_category_ids: values.header_category_ids,
     hero_banners: values.hero_banners?.length
       ? values.hero_banners

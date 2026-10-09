@@ -12,7 +12,7 @@ overrides:
   defu: 6.1.5
   effect: 3.20.0
   fast-uri: 3.1.6
-  handlebars: 4.7.9
+  handlebars: 4.7.10
   hono: 4.12.25
   ip-address: 10.3.1
   js-yaml: 4.3.1
@@ -380,8 +380,8 @@ importers:
         specifier: ^10.3.0
         version: 10.5.0
       handlebars:
-        specifier: 4.7.9
-        version: 4.7.9
+        specifier: 4.7.10
+        version: 4.7.10
       hbs:
         specifier: ^4.2.0
         version: 4.2.0
@@ -6184,8 +6184,8 @@ packages:
     resolution: {integrity: sha512-+CqsMbHPiSTdtSO14O51eMNlrp9N79gmeqmXeouJOhfucAedHw9noVe/n5uJk3tbKE6a+6ZCQg3RPhVhHByAIw==}
     engines: {node: '>=18'}
 
-  handlebars@4.7.9:
-    resolution: {integrity: sha512-4E71E0rpOaQuJR2A3xDZ+GM1HyWYv1clR58tC8emQNeQe3RH7MAzSbat+V0wG78LQBo6m6bzSG/L4pBuCsgnUQ==}
+  handlebars@4.7.10:
+    resolution: {integrity: sha512-P5VJMVM7qgBn6vjXMw8WG9uVI+ncf2pi72j4de4yz5ZULLj2RGqLYaKOYGsgyrViQ0tePOVlN1tDCCXXtFqXKg==}
     engines: {node: '>=0.4.7'}
     hasBin: true
 
@@ -13240,7 +13240,7 @@ snapshots:
 
   '@types/hbs@4.0.5':
     dependencies:
-      handlebars: 4.7.9
+      handlebars: 4.7.10
 
   '@types/http-errors@2.0.5': {}
 
@@ -15218,7 +15218,7 @@ snapshots:
     dependencies:
       glob: 13.0.6
       graceful-fs: 4.2.11
-      handlebars: 4.7.9
+      handlebars: 4.7.10
 
   express-rate-limit@8.2.1(express@5.2.1):
     dependencies:
@@ -15711,7 +15711,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  handlebars@4.7.9:
+  handlebars@4.7.10:
     dependencies:
       minimist: 1.2.8
       neo-async: 2.6.2
@@ -15768,7 +15768,7 @@ snapshots:
 
   hbs@4.2.0:
     dependencies:
-      handlebars: 4.7.9
+      handlebars: 4.7.10
       walk: 2.3.15
 
   headers-polyfill@4.0.3: {}
@@ -19543,7 +19543,7 @@ snapshots:
     dependencies:
       bs-logger: 0.2.6
       fast-json-stable-stringify: 2.1.0
-      handlebars: 4.7.9
+      handlebars: 4.7.10
       jest: 30.2.0(@types/node@22.15.3)(ts-node@10.9.2(@types/node@22.15.3)(typescript@5.9.2))
       json5: 2.2.3
       lodash.memoize: 4.1.2

@@ -179,6 +179,13 @@ export class UpdateStorefrontSettingDto {
   @IsOptional()
   home_latest_products_limit?: number;
 
+  @ApiPropertyOptional({ minimum: 1, maximum: 60 })
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  @IsOptional()
+  home_most_viewed_limit?: number;
+
   @ApiPropertyOptional({ type: [String] })
   @IsArray()
   @IsString({ each: true })

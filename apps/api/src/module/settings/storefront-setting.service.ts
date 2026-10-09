@@ -40,6 +40,7 @@ export const DEFAULT_STOREFRONT_SETTING = {
 type StorefrontSettingPayload = {
   home_best_sellers_limit?: number;
   home_latest_products_limit?: number;
+  home_most_viewed_limit?: number;
   header_category_ids?: string[];
   hero_banners?: Prisma.InputJsonValue;
   campaign_banners?: Prisma.InputJsonValue;
@@ -161,6 +162,10 @@ export class StorefrontSettingService {
 
     if (dto.home_latest_products_limit !== undefined) {
       payload.home_latest_products_limit = dto.home_latest_products_limit;
+    }
+
+    if (dto.home_most_viewed_limit !== undefined) {
+      payload.home_most_viewed_limit = dto.home_most_viewed_limit;
     }
 
     if (dto.header_category_ids) {

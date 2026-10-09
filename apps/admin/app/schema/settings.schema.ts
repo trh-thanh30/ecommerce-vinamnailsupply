@@ -115,6 +115,7 @@ const socialLinkSchema = z.object({
 export const storefrontSettingSchema = z.object({
   home_best_sellers_limit: z.coerce.number().int().min(1).max(60),
   home_latest_products_limit: z.coerce.number().int().min(1).max(60),
+  home_most_viewed_limit: z.coerce.number().int().min(1).max(60),
   header_category_ids: z.array(z.string()),
   hero_banners: z.array(
     z.object({

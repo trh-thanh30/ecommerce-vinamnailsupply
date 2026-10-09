@@ -917,6 +917,7 @@ model StorefrontSetting {
   id                         String   @id @default("default")
   home_best_sellers_limit    Int      @default(20)
   home_latest_products_limit Int      @default(20)
+  home_most_viewed_limit     Int      @default(20)
   header_category_ids        String[] @default([])
   hero_banners               Json     @default("[]")
   campaign_banners           Json     @default("[]")

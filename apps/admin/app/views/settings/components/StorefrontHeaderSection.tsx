@@ -30,7 +30,7 @@ export function StorefrontHeaderSection({ form, disabled }: StorefrontHeaderSect
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
           <Field
             label="Best sellers product count"
             error={fieldError(form, 'home_best_sellers_limit')}
@@ -53,6 +53,18 @@ export function StorefrontHeaderSection({ form, disabled }: StorefrontHeaderSect
               max={60}
               disabled={disabled}
               {...form.register('home_latest_products_limit', { valueAsNumber: true })}
+            />
+          </Field>
+          <Field
+            label="Most viewed products count"
+            error={fieldError(form, 'home_most_viewed_limit')}
+          >
+            <Input
+              type="number"
+              min={1}
+              max={60}
+              disabled={disabled}
+              {...form.register('home_most_viewed_limit', { valueAsNumber: true })}
             />
           </Field>
         </div>
