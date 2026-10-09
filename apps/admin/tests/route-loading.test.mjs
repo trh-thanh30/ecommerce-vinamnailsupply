@@ -7,6 +7,15 @@ import { fileURLToPath } from 'node:url';
 const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
 const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
 
+test('admin uses the design-system Next.js route top loader', async () => {
+  const layout = await readAppFile('layout.tsx');
+
+  assert.match(layout, /import NextTopLoader from 'nextjs-toploader'/);
+  assert.match(layout, /<NextTopLoader/);
+  assert.match(layout, /color="var\(--foreground\)"/);
+  assert.match(layout, /showSpinner=\{false\}/);
+});
+
 test('dashboard route loading preserves the dashboard shell', async () => {
   const loadingRoute = await readAppFile('(dashboard)', 'loading.tsx');
 

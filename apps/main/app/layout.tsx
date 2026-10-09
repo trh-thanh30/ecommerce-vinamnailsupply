@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Poppins } from 'next/font/google';
 import Script from 'next/script';
+import NextTopLoader from 'nextjs-toploader';
 import { Suspense } from 'react';
 import Analytics from './analytics';
 import WebMcpProvider from './components/agent/WebMcpProvider';
@@ -96,6 +97,18 @@ export default function RootLayout({
       </head>
 
       <body className={`${poppins.variable} font-poppins bg-white min-h-screen flex flex-col`}>
+        <NextTopLoader
+          color="var(--fs-color-primary)"
+          height={3}
+          showSpinner={false}
+          crawl
+          crawlSpeed={180}
+          initialPosition={0.08}
+          easing="ease-out"
+          speed={250}
+          shadow="0 0 10px color-mix(in srgb, var(--fs-color-primary) 55%, transparent)"
+          zIndex={100000}
+        />
         <WebMcpProvider />
         <JsonLd data={[buildOrganizationJsonLd(), buildWebsiteJsonLd()]} />
         <Analytics />

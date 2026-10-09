@@ -3,7 +3,6 @@
 import { useAuthStore, User } from '@/app/(shop)/store/useAuthStore';
 import ScrollToTopButton from '@/app/components/layout/ScrollToTopButton';
 import { CookieConsent } from '@/app/components/ui/CookieConsent';
-import TopLoadingBar from '@/app/components/ui/TopLoadingBar';
 import { http, setOnUnauthenticated, Toaster, tokenStore } from '@repo/shared';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
@@ -102,7 +101,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TopLoadingBar />
       <AuthInitializer />
       <LazyAuthDialog />
       {children}
