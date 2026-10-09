@@ -13,6 +13,7 @@ import {
   canAccessInactiveProducts,
   serializeProduct,
   validatePhysicalShippingFields,
+  validateProductImageCount,
   validateProductPrices,
 } from './product-business-rules';
 
@@ -127,6 +128,8 @@ export class UpdateProductUseCase {
     const finalImagesKeys = Array.isArray(effectiveDto.images)
       ? [...effectiveDto.images].filter((i) => typeof i === 'string')
       : [];
+
+    validateProductImageCount(finalImagesKeys, files?.images?.length ?? 0);
 
     if (files?.images?.length) {
       for (const file of files.images) {

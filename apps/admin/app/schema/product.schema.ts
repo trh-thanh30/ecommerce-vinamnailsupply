@@ -1,4 +1,5 @@
 import { variantSchema } from '@/app/schema/variant.schema';
+import { MAX_PRODUCT_IMAGES } from '@repo/shared';
 import { z } from 'zod';
 
 const fileSchema = z.custom<File>((val) => {
@@ -37,12 +38,25 @@ export const productSchema = z
     quantity: z.number().min(0).optional(),
     tags: z.union([z.array(z.string()), z.string()]).optional(),
     thumbnail_file: fileSchema.optional(),
-    images: z.union([z.array(z.string()), z.array(fileSchema)]).optional(),
-    image_files: z.array(fileSchema).optional(),
+    images: z
+      .union([
+        z.array(z.string()).max(MAX_PRODUCT_IMAGES),
+        z.array(fileSchema).max(MAX_PRODUCT_IMAGES),
+      ])
+      .optional(),
+    image_files: z.array(fileSchema).max(MAX_PRODUCT_IMAGES).optional(),
     tag_items: z.array(z.object({ value: z.string() })).optional(),
     variants: z.array(variantSchema).optional(),
   })
   .superRefine((data, ctx) => {
+    if ((data.images?.length ?? 0) + (data.image_files?.length ?? 0) > MAX_PRODUCT_IMAGES) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `A product can have up to ${MAX_PRODUCT_IMAGES} images`,
+        path: ['image_files'],
+      });
+    }
+
     if (
       data.wholesale_price !== undefined &&
       data.wholesale_price !== null &&

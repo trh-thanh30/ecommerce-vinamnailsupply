@@ -2,6 +2,7 @@ import { customer_tier, user_role } from '@prisma/client';
 import {
   canAccessInactiveProducts,
   serializeProduct,
+  validateProductImageCount,
   validatePhysicalShippingFields,
   validateProductPrices,
 } from '../use-cases/product-business-rules';
@@ -42,6 +43,23 @@ describe('product business rules', () => {
       expect(() =>
         validateProductPrices(100, undefined, undefined, 101),
       ).toThrow('Cost price cannot be higher than base price');
+    });
+  });
+
+  describe('validateProductImageCount', () => {
+    it('allows up to 20 product images', () => {
+      expect(() =>
+        validateProductImageCount(Array(20).fill('image.jpg'), 0),
+      ).not.toThrow();
+      expect(() =>
+        validateProductImageCount(Array(15).fill('image.jpg'), 5),
+      ).not.toThrow();
+    });
+
+    it('rejects more than 20 product images', () => {
+      expect(() =>
+        validateProductImageCount(Array(20).fill('image.jpg'), 1),
+      ).toThrow('A product can have up to 20 images');
     });
   });
 

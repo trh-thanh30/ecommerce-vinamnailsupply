@@ -16,7 +16,7 @@ import { CreateTaxCategoryModal } from '@/app/features/tax-categories/components
 import { useTaxCategories } from '@/app/features/tax-categories/hooks/use-tax-categories';
 import { productSchema, type ProductFormValues } from '@/app/schema/product.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useToast } from '@repo/shared';
+import { MAX_PRODUCT_IMAGES, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
@@ -212,6 +212,7 @@ export function ProductFormView({
     return urls;
   }, [initialData?.images]);
   const [previewImages, setPreviewImages] = useState<string[]>(initImages);
+  const hasReachedImageLimit = previewImages.length >= MAX_PRODUCT_IMAGES;
 
   useEffect(() => {
     setPreviewImages(initImages);
@@ -226,7 +227,22 @@ export function ProductFormView({
     const files = e.target.files;
     if (!files) return;
 
-    const newFiles = Array.from(files);
+    const selectedFiles = Array.from(files);
+    const availableSlots = Math.max(MAX_PRODUCT_IMAGES - previewImages.length, 0);
+    const newFiles = selectedFiles.slice(0, availableSlots);
+
+    if (availableSlots === 0) {
+      toast.error(`A product can have up to ${MAX_PRODUCT_IMAGES} images`);
+      e.target.value = '';
+      return;
+    }
+
+    if (selectedFiles.length > availableSlots) {
+      toast.error(
+        `Only ${availableSlots} more image${availableSlots === 1 ? '' : 's'} can be added`,
+      );
+    }
+
     const existingFileObjs = form.getValues('image_files') || [];
 
     // Set for submission
@@ -235,6 +251,7 @@ export function ProductFormView({
     // Set for preview
     const newPreviews = newFiles.map((file) => URL.createObjectURL(file));
     setPreviewImages((prev) => [...prev, ...newPreviews]);
+    e.target.value = '';
   };
 
   const removeImage = (index: number) => {
@@ -244,20 +261,19 @@ export function ProductFormView({
     setPreviewImages(newPreviews);
 
     const currentFiles = form.getValues('image_files') || [];
-    const initialImagesLength = (initialData?.images || []).length;
+    const formImages = form.getValues('images');
+    const existingUrls = Array.isArray(formImages)
+      ? formImages.filter((img): img is string => typeof img === 'string')
+      : initImages;
 
-    if (index >= initialImagesLength) {
+    if (index >= existingUrls.length) {
       // It's a new file
-      const fileIndex = index - initialImagesLength;
+      const fileIndex = index - existingUrls.length;
       const newFiles = [...currentFiles];
       newFiles.splice(fileIndex, 1);
       form.setValue('image_files', newFiles, { shouldDirty: true });
     } else {
       // It's an existing URL, remove from 'images' payload
-      const formImages = form.getValues('images');
-      const existingUrls = Array.isArray(formImages)
-        ? formImages.filter((img): img is string => typeof img === 'string')
-        : initImages;
       const newUrls = [...existingUrls];
       newUrls.splice(index, 1);
       form.setValue('images', newUrls as string[], { shouldDirty: true });
@@ -669,12 +685,19 @@ export function ProductFormView({
               <CardHeader>
                 <CardTitle>Media</CardTitle>
                 <CardDescription>
-                  {isReadOnly ? 'Product images.' : 'Upload images for your product.'}
+                  {isReadOnly ? (
+                    'Product images.'
+                  ) : (
+                    <>
+                      Up to {MAX_PRODUCT_IMAGES} images. The first image is used as the product
+                      thumbnail. ({previewImages.length}/{MAX_PRODUCT_IMAGES})
+                    </>
+                  )}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {!isReadOnly && (
+                  {!isReadOnly && !hasReachedImageLimit && (
                     <div
                       className="aspect-square border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
                       onClick={() => fileInputRef.current?.click()}

@@ -15,6 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { MAX_PRODUCT_IMAGES } from '@repo/shared';
 import {
   ApiConsumes,
   ApiOperation,
@@ -85,7 +86,9 @@ export class ProductController {
   @Post()
   @Roles([user_role.ADMIN])
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: 'images', maxCount: MAX_PRODUCT_IMAGES }]),
+  )
   @ApiOperation({ summary: 'Create a new product with images' })
   @ApiResponse({ status: 201, description: 'Product created successfully' })
   create(
@@ -377,7 +380,9 @@ export class ProductController {
   @Patch(':id')
   @Roles([user_role.ADMIN, user_role.STAFF])
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 10 }]))
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: 'images', maxCount: MAX_PRODUCT_IMAGES }]),
+  )
   @ApiOperation({ summary: 'Update a product' })
   update(
     @Param('id') id: string,

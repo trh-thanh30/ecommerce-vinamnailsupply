@@ -1,4 +1,5 @@
 import { Prisma, User, customer_tier, user_role } from '@prisma/client';
+import { MAX_PRODUCT_IMAGES } from '@repo/shared';
 import { resolvePrice } from 'app/common/helpers/price.util';
 import { BadRequestError } from 'app/common/response';
 
@@ -34,6 +35,23 @@ export function validateProductPrices(
   }
   if (cost !== undefined && cost !== null && cost > base) {
     throw new BadRequestError('Cost price cannot be higher than base price');
+  }
+}
+
+export function validateProductImageCount(
+  images: unknown,
+  uploadedImageCount = 0,
+) {
+  const existingImageCount = Array.isArray(images)
+    ? images.filter(
+        (image) => typeof image === 'string' && image.trim().length > 0,
+      ).length
+    : 0;
+
+  if (existingImageCount + uploadedImageCount > MAX_PRODUCT_IMAGES) {
+    throw new BadRequestError(
+      `A product can have up to ${MAX_PRODUCT_IMAGES} images`,
+    );
   }
 }
 

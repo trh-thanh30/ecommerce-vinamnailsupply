@@ -14,6 +14,7 @@ import {
   ProductRequestUser,
   serializeProduct,
   validatePhysicalShippingFields,
+  validateProductImageCount,
   validateProductPrices,
 } from './product-business-rules';
 
@@ -79,6 +80,8 @@ export class CreateProductUseCase {
     const finalImagesKeys = Array.isArray(dto.images)
       ? [...dto.images].filter((i) => typeof i === 'string')
       : [];
+
+    validateProductImageCount(finalImagesKeys, files?.images?.length ?? 0);
 
     if (files?.images?.length) {
       for (const file of files.images) {
