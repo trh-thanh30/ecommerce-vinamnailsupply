@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import Script from 'next/script';
+import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
 import { Providers } from './providers';
 
@@ -60,6 +61,18 @@ export default function RootLayout({
       </head>
 
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
+        <NextTopLoader
+          color="var(--foreground)"
+          height={3}
+          showSpinner={false}
+          crawl
+          crawlSpeed={200}
+          initialPosition={0.08}
+          easing="ease"
+          speed={220}
+          shadow="0 0 8px color-mix(in srgb, var(--foreground) 35%, transparent)"
+          zIndex={100000}
+        />
         <Providers>{children}</Providers>
       </body>
     </html>

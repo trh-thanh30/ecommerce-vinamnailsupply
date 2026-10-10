@@ -7,6 +7,19 @@ import { fileURLToPath } from 'node:url';
 const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
 const readAppFile = (...segments) => readFile(path.join(appDirectory, ...segments), 'utf8');
 
+test('storefront uses the design-system Next.js route top loader', async () => {
+  const [layout, providers] = await Promise.all([
+    readAppFile('layout.tsx'),
+    readAppFile('providers.tsx'),
+  ]);
+
+  assert.match(layout, /import NextTopLoader from 'nextjs-toploader'/);
+  assert.match(layout, /<NextTopLoader/);
+  assert.match(layout, /color="var\(--fs-color-primary\)"/);
+  assert.match(layout, /showSpinner=\{false\}/);
+  assert.doesNotMatch(providers, /TopLoadingBar/);
+});
+
 test('brand and nested category routes use the listing skeleton boundary', async () => {
   const [brandLoading, categoryLoading, skeleton] = await Promise.all([
     readAppFile('(shop)', 'brand', '[slug]', 'loading.tsx'),

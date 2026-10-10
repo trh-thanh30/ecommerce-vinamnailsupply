@@ -26,6 +26,7 @@
     "import-in-the-middle": "^3.0.1",
     "lucide-react": "^0.575.0",
     "next": "15.5.25",
+    "nextjs-toploader": "3.9.17",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.71.2",
