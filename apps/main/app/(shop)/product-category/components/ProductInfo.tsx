@@ -173,9 +173,9 @@ export default function ProductInfo({
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <header className={isHorizontal ? 'space-y-3' : 'space-y-3'}>
+      <header className="flex flex-col gap-4">
         {isHorizontal && (
-          <div className="flex flex-wrap items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="bg-primary-400 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-widest text-white">
               {product.category_name}
             </span>
@@ -205,7 +205,7 @@ export default function ProductInfo({
                 {formatPrice(originPrice)}
               </span>
             )}
-            <div className="flex items-baseline gap-1.5 mt-0.5">
+            <div className="flex items-baseline gap-1.5">
               <span
                 className={
                   isList
@@ -277,7 +277,7 @@ export default function ProductInfo({
 
         {/* Extra Product Info */}
         {!isList && (
-          <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-4 border-t border-zinc-100 pb-2">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
             <div className="flex items-center gap-2">
               <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
                 SKU:
@@ -305,7 +305,7 @@ export default function ProductInfo({
 
         {!isHorizontal && (
           <p
-            className={`text-xs font-medium uppercase tracking-wide flex items-center gap-2 pt-1 ${availabilityClassName}`}
+            className={`flex items-center gap-2 text-xs font-medium uppercase tracking-wide ${availabilityClassName}`}
           >
             <span className="flex h-2 w-2 relative">
               {!isOutOfStock && (
@@ -346,7 +346,7 @@ export default function ProductInfo({
 
       {/* Variants Selection */}
       {dynamicAttributes.length > 0 && (
-        <div className="space-y-5 pt-6 border-t border-zinc-100">
+        <div className="space-y-4">
           {dynamicAttributes.map((attr, idx) => (
             <div key={idx} className="space-y-2.5">
               <div className="flex justify-between items-center">
@@ -380,7 +380,7 @@ export default function ProductInfo({
 
       {/* Tags Display */}
       {!isList && product.tags && product.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2 pt-4">
+        <div className="flex flex-wrap gap-2">
           {product.tags.map((tag, i) => (
             <span
               key={i}
@@ -416,7 +416,7 @@ export default function ProductInfo({
         <div className={isList ? 'space-y-4' : 'space-y-6'}>
           <div
             className="max-w-2xl overflow-hidden wrap-break-word text-[13px] font-normal leading-relaxed text-zinc-600 md:text-[14px]
-                      **:max-w-full **:wrap-break-word [&_a]:break-all [&_p]:mb-4 [&_ul]:mb-4 [&_ul]:space-y-2 [&_li]:relative [&_li]:pl-6
+                      **:max-w-full **:wrap-break-word [&_a]:break-all [&_p]:mb-4 [&_p:last-child]:mb-0 [&_ul]:mb-4 [&_ul]:space-y-2 [&_li]:relative [&_li]:pl-6
                       [&_li::before]:content-['•'] [&_li::before]:absolute [&_li::before]:left-0 [&_li::before]:text-zinc-400"
             dangerouslySetInnerHTML={{
               __html: descriptionHtml,
@@ -437,10 +437,10 @@ export default function ProductInfo({
       <div
         className={
           isList
-            ? 'space-y-4 mt-2'
+            ? 'space-y-4'
             : isHorizontal
-              ? 'bg-white border-2 border-zinc-900 p-6 md:p-8 space-y-6 mt-4 shadow-[8px_8px_0px_0px_rgba(24,24,27,1)]'
-              : 'bg-white p-0 space-y-5 md:mt-6 mt-0'
+              ? 'space-y-4 border-2 border-zinc-900 bg-white p-6 shadow-[8px_8px_0px_0px_rgba(24,24,27,1)] md:p-8'
+              : 'space-y-4 bg-white p-0'
         }
       >
         <div
@@ -480,7 +480,7 @@ export default function ProductInfo({
           </p>
         )}
 
-        <div className="flex flex-col gap-4 pt-1">
+        <div className="flex flex-col gap-4 mt-6">
           {isHorizontal && !isList && (
             <div className="grid grid-cols-[1.35fr_1fr_1fr] items-center gap-3 border-b border-zinc-100 pb-5">
               <div className="flex flex-col items-center text-center gap-2">
@@ -508,7 +508,7 @@ export default function ProductInfo({
             className={
               isHorizontal
                 ? 'flex flex-col sm:flex-row sm:items-center justify-between border-t border-zinc-100 pt-4 gap-4'
-                : 'flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-4'
+                : 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'
             }
           >
             <div className="flex items-center gap-2 text-sm font-normal text-zinc-500 uppercase tracking-widest">
