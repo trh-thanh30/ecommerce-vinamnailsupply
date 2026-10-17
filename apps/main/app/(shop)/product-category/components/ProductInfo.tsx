@@ -277,7 +277,7 @@ export default function ProductInfo({
 
         {/* Extra Product Info */}
         {!isList && (
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-gray-200 pt-4">
             <div className="flex items-center gap-2">
               <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
                 SKU:
