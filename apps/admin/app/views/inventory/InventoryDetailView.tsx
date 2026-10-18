@@ -90,16 +90,17 @@ export function InventoryDetailView() {
     <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
       {/* Top Navigation / Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
-            variant="outline"
-            size="icon"
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
             onClick={() => router.back()}
-            className="rounded-full shadow-sm hover:bg-muted"
           >
             <ArrowLeft className="h-4 w-4" />
+            Back
           </Button>
-          <div>
+          <div className="w-full min-w-0">
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {item.variant_name || item.product_name}
             </h1>

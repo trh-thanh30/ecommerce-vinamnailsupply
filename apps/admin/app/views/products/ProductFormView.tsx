@@ -468,21 +468,22 @@ export function ProductFormView({
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {(showBackButton || showHeaderTitle) && (
-            <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+            <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
               {showBackButton && (
-                <Link href="/products">
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    className="h-8 w-8 shrink-0"
-                    type="button"
-                  >
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+                >
+                  <Link href="/products">
                     <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                </Link>
+                    Back to products
+                  </Link>
+                </Button>
               )}
               {showHeaderTitle && (
-                <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
+                <h2 className="w-full min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">
                   {mode === 'create' ? 'Add Product' : 'Edit Product'}
                 </h2>
               )}

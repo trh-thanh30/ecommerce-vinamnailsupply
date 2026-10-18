@@ -135,19 +135,19 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-6xl space-y-6 pb-12">
       <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
             asChild
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className="mt-0.5 shrink-0"
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/shipping-fees" aria-label="Back to shipping settings">
+            <Link href="/shipping-fees">
               <ArrowLeft className="h-4 w-4" />
+              Back to shipping settings
             </Link>
           </Button>
-          <div>
+          <div className="w-full min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
                 {isEditing ? 'Edit Shipping Setting' : 'Create Shipping Setting'}

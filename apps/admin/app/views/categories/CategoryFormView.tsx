@@ -197,13 +197,19 @@ export function CategoryFormView({
         className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <Link href="/categories">
-              <Button variant="outline" size="icon-sm" className="h-8 w-8 shrink-0" type="button">
+          <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+            >
+              <Link href="/categories">
                 <ChevronLeft className="h-4 w-4" />
-              </Button>
-            </Link>
-            <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
+                Back to categories
+              </Link>
+            </Button>
+            <h2 className="w-full min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">
               {mode === 'create' ? 'Add Category' : 'Edit Category'}
             </h2>
           </div>

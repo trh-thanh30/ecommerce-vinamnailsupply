@@ -54,13 +54,19 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
-          <Link href="/order-refunds">
-            <Button variant="outline" size="icon" className="shrink-0 rounded-full shadow-sm">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+          >
+            <Link href="/order-refunds">
               <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div className="min-w-0">
+              Back to refunds
+            </Link>
+          </Button>
+          <div className="w-full min-w-0">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
               <h1 className="truncate text-2xl font-semibold uppercase tracking-tighter sm:text-3xl">
                 Refund #{refund.order_refund_code}

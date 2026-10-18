@@ -6,13 +6,19 @@ import Link from 'next/link';
 export function AdminOrderEditorHeader({ controller }: { controller: AdminOrderEditorController }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <Link href={controller.backHref}>
-          <Button variant="outline" size="icon" className="h-8 w-8">
+      <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+        >
+          <Link href={controller.backHref}>
             <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
+            Back
+          </Link>
+        </Button>
+        <div className="w-full min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{controller.title}</h1>
           <p className="text-sm text-muted-foreground">{controller.description}</p>
         </div>

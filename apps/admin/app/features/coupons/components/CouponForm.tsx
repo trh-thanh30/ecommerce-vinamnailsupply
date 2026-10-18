@@ -144,13 +144,19 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
       className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-10"
     >
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link href="/coupons">
-            <Button variant="outline" size="icon" className="h-8 w-8" type="button">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+          >
+            <Link href="/coupons">
               <ChevronLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <h2 className="min-w-0 truncate text-2xl font-semibold tracking-tight">
+              Back to coupons
+            </Link>
+          </Button>
+          <h2 className="w-full min-w-0 truncate text-2xl font-semibold tracking-tight">
             {mode === 'create' ? 'Add Coupon' : 'Edit Coupon'}
           </h2>
         </div>
