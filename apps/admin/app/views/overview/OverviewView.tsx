@@ -27,7 +27,7 @@ export function OverviewView() {
       <StatsCards data={statsData?.stats} isLoading={isStatsLoading} />
 
       {/* Middle Grid: Main Data Visualization */}
-      <div className="grid min-w-0 auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-12">
+      <div className="grid min-w-0 auto-rows-auto gap-4 md:auto-rows-fr md:grid-cols-2 lg:grid-cols-12">
         {/* Revenue Chart */}
         <div className="min-w-0 lg:col-span-8 h-full">
           <RevenueChart />
@@ -40,7 +40,7 @@ export function OverviewView() {
       </div>
 
       {/* Operational row: Recent Orders | Top Selling */}
-      <div className="grid min-w-0 auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-12">
+      <div className="grid min-w-0 auto-rows-auto gap-4 md:auto-rows-fr md:grid-cols-2 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-6 h-full">
           <RecentOrders />
         </div>
