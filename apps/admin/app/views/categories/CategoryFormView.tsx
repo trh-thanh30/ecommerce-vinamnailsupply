@@ -257,22 +257,24 @@ export function CategoryFormView({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="category_image">Category Image</Label>
-                <div className="flex min-h-40 w-full flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-6">
+                <div>
                   {imagePreview ? (
-                    <div className="relative h-40 w-full overflow-hidden rounded-md border bg-background">
-                      <Image
-                        src={imagePreview}
-                        alt="Category preview"
-                        fill
-                        className="object-contain"
-                        unoptimized
-                      />
-                      <div className="absolute right-2 top-2 flex items-center gap-2">
+                    <div className="w-full overflow-hidden rounded-lg border bg-background">
+                      <div className="relative aspect-square w-full bg-muted/10">
+                        <Image
+                          src={imagePreview}
+                          alt="Category preview"
+                          fill
+                          className="object-contain"
+                          unoptimized
+                        />
+                      </div>
+                      <div className="flex items-center justify-end gap-2 border-t p-2">
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="h-8 bg-background/95 px-3"
+                          className="h-10 px-3"
                           onClick={() => imageInputRef.current?.click()}
                         >
                           Change
@@ -281,7 +283,8 @@ export function CategoryFormView({
                           type="button"
                           size="icon-sm"
                           variant="destructive"
-                          className="h-8 w-8"
+                          className="h-10 w-10"
+                          aria-label="Remove category image"
                           onClick={clearImage}
                         >
                           <X className="h-4 w-4" />
@@ -291,7 +294,7 @@ export function CategoryFormView({
                   ) : (
                     <button
                       type="button"
-                      className="flex cursor-pointer flex-col items-center gap-2 text-center"
+                      className="flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-6 text-center"
                       onClick={() => imageInputRef.current?.click()}
                     >
                       <Upload className="h-6 w-6 text-muted-foreground" />
