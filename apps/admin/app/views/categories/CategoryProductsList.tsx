@@ -12,7 +12,7 @@ import { useProducts } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { EditProductModal } from '@/app/views/products/components/EditProductModal';
-import { formatDate, useToast } from '@repo/shared';
+import { formatCurrency, formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
@@ -52,6 +52,13 @@ function getProductImage(product: Product) {
   return product.images?.[0] || '/images/vinam-no-image-thumb.svg';
 }
 
+const productCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: STORE_TIME_ZONE,
+});
+
 function getProductPrice(product: Product) {
   const variants = product.variants ?? [];
   const activeVariants = variants.filter((variant) => variant.is_active);
@@ -62,10 +69,10 @@ function getProductPrice(product: Product) {
       Number(variant.price) < Number(lowest.price) ? variant : lowest,
     );
 
-    return `From $${Number(lowestVariant.price).toFixed(2)}`;
+    return `From ${formatCurrency(lowestVariant.price)}`;
   }
 
-  return `$${Number(product.base_price).toFixed(2)}`;
+  return formatCurrency(product.base_price);
 }
 
 export function CategoryProductsList({ categoryId }: CategoryProductsListProps) {
@@ -239,92 +246,122 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
     const isLoadingProduct = loadingProductId === product.id;
 
     return (
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-        <div className="flex items-start gap-3 px-4 pt-4">
-          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-            <Image
-              src={getProductImage(product)}
-              alt={product.name}
-              fill
-              className="object-cover"
-              sizes="56px"
-            />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <Link
-                  href={`/products/details/${product.slug}`}
-                  className="block max-w-[11rem] truncate text-sm font-semibold text-primary hover:underline"
-                  title={product.name}
-                >
-                  {product.name}
-                </Link>
-                <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-                  {product.sku ?? 'NO-SKU'}
-                </p>
-              </div>
-
-              <span
-                className={cn(
-                  'inline-flex shrink-0 items-center rounded-full border px-2 py-1 text-[10px] font-semibold',
-                  getStatusBadgeClass(product.status),
-                )}
+      <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+        <Link
+          href={`/products/details/${product.slug}`}
+          className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          aria-label={`View ${product.name}`}
+        >
+          <Image
+            src={getProductImage(product)}
+            alt={product.name}
+            fill
+            className="object-contain"
+            sizes="(max-width: 767px) 100vw, 320px"
+          />
+        </Link>
+        <dl className="space-y-3 p-3">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Product name</dt>
+            <dd>
+              <Link
+                href={`/products/details/${product.slug}`}
+                className="line-clamp-2 text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
+                title={product.name}
               >
-                {getStatusLabel(product.status)}
-              </span>
+                {product.name}
+              </Link>
+            </dd>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">SKU</dt>
+            <dd className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+              {product.sku || 'No SKU'}
+            </dd>
+          </div>
+          {product.category_name && (
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Category</dt>
+              <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                {product.category_name}
+              </dd>
+            </div>
+          )}
+          {product.brand_name && (
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Brand</dt>
+              <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                {product.brand_name}
+              </dd>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Price</dt>
+              <dd className="text-base font-semibold tabular-nums text-foreground">
+                {getProductPrice(product)}
+              </dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Created</dt>
+              <dd className="text-xs font-medium leading-5 text-foreground">
+                <time
+                  dateTime={product.created_at}
+                  title={formatDate(product.created_at, { showTime: true })}
+                >
+                  {productCreatedDateFormatter.format(new Date(product.created_at))}
+                </time>
+              </dd>
             </div>
           </div>
-        </div>
+          {Boolean(product.tags?.length) && (
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Tags</dt>
+              <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                {product.tags
+                  ?.slice(0, 2)
+                  .map((tag) => tag.name)
+                  .join(' · ')}
+              </dd>
+            </div>
+          )}
+        </dl>
 
-        <div className="grid gap-2 px-4 pb-4 pt-3">
-          <span className="block w-full truncate rounded-md bg-gray-100 px-3 py-2 text-[10px] font-semibold uppercase leading-4 tracking-wider text-muted-foreground">
-            {product.category_name || 'No category'}
-          </span>
-          {product.brand_name ? (
-            <span className="w-fit rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
-              {product.brand_name}
-            </span>
-          ) : null}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
-          <div className="rounded-lg bg-muted/40 px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Price
-            </p>
-            <p className="mt-1 truncate text-sm font-bold">{getProductPrice(product)}</p>
-          </div>
-          <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Created
-            </p>
-            <p className="mt-1 truncate text-xs font-medium text-foreground">
-              {formatDate(product.created_at)}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end border-t px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2">
+          <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'h-1.5 w-1.5 shrink-0 rounded-full',
+                product.status === 'ACTIVE'
+                  ? 'bg-emerald-500'
+                  : product.status === 'INACTIVE'
+                    ? 'bg-amber-500'
+                    : product.status === 'DRAFT' || product.status === 'PENDING'
+                      ? 'bg-blue-500'
+                      : 'bg-zinc-400',
+              )}
+            />
+            {getStatusLabel(product.status)}
+          </p>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="h-8 gap-2 px-3 text-xs"
+            className="h-10 gap-2 px-3"
             aria-label={`Edit ${product.name}`}
             disabled={Boolean(loadingProductId)}
             onClick={() => void openProductEditor(product)}
           >
             {isLoadingProduct ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Edit className="h-3.5 w-3.5" />
+              <Edit className="h-4 w-4" />
             )}
             Edit
           </Button>
         </div>
-      </div>
+      </article>
     );
   };
 

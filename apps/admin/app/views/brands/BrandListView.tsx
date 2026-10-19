@@ -7,7 +7,7 @@ import { useBrands, useBrandStats, useDeleteBrand } from '@/app/features/brands/
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { useExportExcel } from '@/app/hooks/use-export-excel';
-import { useToast, type Brand, type BrandStatus } from '@repo/shared';
+import { formatDate, STORE_TIME_ZONE, useToast, type Brand, type BrandStatus } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -24,6 +24,7 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
@@ -49,6 +50,13 @@ function getStatusLabel(status: BrandStatus | string) {
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
+
+const brandCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: STORE_TIME_ZONE,
+});
 
 export function BrandListView() {
   const {
@@ -232,82 +240,109 @@ export function BrandListView() {
   ];
 
   const renderMobileCard = (brand: Brand) => (
-    <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-      <div className="flex items-start gap-3 p-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
-          {brand.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand.logo_url} alt={brand.name} className="h-12 w-12 object-cover" />
-          ) : (
-            <ImageIcon className="h-5 w-5 text-muted-foreground" />
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <Link
-                href={`/brands/${brand.id}`}
-                className="block truncate text-sm font-semibold text-primary hover:underline"
-              >
-                {brand.name}
-              </Link>
-              <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-                {brand.slug}
-              </p>
-            </div>
-
-            <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${getStatusBadgeClass(brand.status)}`}
-            >
-              {getStatusLabel(brand.status)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="border-t px-4 py-3">
-        <div className="grid grid-cols-2 gap-2">
-          <Link href={`/brands/${brand.id}`}>
-            <Button variant="outline" size="sm" className="h-8 w-full text-xs">
-              <Edit className="mr-1 h-3.5 w-3.5" />
-              Edit
-            </Button>
-          </Link>
-          <ConfirmDialog
-            title="Delete Brand"
-            description={
-              <>
-                Are you sure you want to delete the brand &quot;
-                <strong>{brand.name}</strong>
-                &quot;? This action cannot be undone.
-              </>
-            }
-            trigger={
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 w-full text-xs text-destructive hover:text-destructive"
-              >
-                <Trash2 className="mr-1 h-3.5 w-3.5" />
-                Delete
-              </Button>
-            }
-            onConfirm={() => {
-              deleteBrand.mutate(brand.id, {
-                onSuccess: () => {
-                  toastSuccess('Brand deleted successfully');
-                },
-                onError: (error) => {
-                  toastError(error.message);
-                },
-              });
-            }}
-            confirmText="Delete Brand"
+    <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+      <Link
+        href={`/brands/${brand.id}`}
+        className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        aria-label={`View ${brand.name}`}
+      >
+        {brand.logo_url ? (
+          <Image
+            src={brand.logo_url}
+            alt={brand.name}
+            fill
+            className="object-contain"
+            sizes="(max-width: 767px) 100vw, 320px"
           />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <ImageIcon className="h-12 w-12 text-muted-foreground/60" aria-hidden="true" />
+          </div>
+        )}
+      </Link>
+
+      <dl className="space-y-3 p-3">
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Brand name</dt>
+          <dd>
+            <Link
+              href={`/brands/${brand.id}`}
+              className="line-clamp-2 text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
+              title={brand.name}
+            >
+              {brand.name}
+            </Link>
+          </dd>
         </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Slug</dt>
+          <dd className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+            {brand.slug}
+          </dd>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Created</dt>
+          <dd className="text-xs font-medium leading-5 text-foreground">
+            <time
+              dateTime={new Date(brand.created_at).toISOString()}
+              title={formatDate(brand.created_at)}
+            >
+              {brandCreatedDateFormatter.format(new Date(brand.created_at))}
+            </time>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
+        <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'h-1.5 w-1.5 shrink-0 rounded-full',
+              brand.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-amber-500',
+            )}
+          />
+          {getStatusLabel(brand.status)}
+        </p>
+        <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
+          <Link href={`/brands/${brand.id}`}>
+            <Edit className="h-4 w-4" />
+            Edit
+          </Link>
+        </Button>
+        <ConfirmDialog
+          title="Delete Brand"
+          description={
+            <>
+              Are you sure you want to delete the brand &quot;
+              <strong>{brand.name}</strong>
+              &quot;? This action cannot be undone.
+            </>
+          }
+          trigger={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              aria-label={`Delete ${brand.name}`}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          }
+          onConfirm={() => {
+            deleteBrand.mutate(brand.id, {
+              onSuccess: () => {
+                toastSuccess('Brand deleted successfully');
+              },
+              onError: (error) => {
+                toastError(error.message);
+              },
+            });
+          }}
+          confirmText="Delete Brand"
+        />
       </div>
-    </div>
+    </article>
   );
 
   return (

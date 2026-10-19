@@ -303,23 +303,23 @@ export function ProductListView() {
 
       return (
         <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
-          <div className="space-y-3 p-3">
-            <div className="flex min-w-0 items-start gap-3">
-              <Link
-                href={`/products/details/${product.slug}`}
-                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-muted/40 focus-visible:outline-2 focus-visible:outline-primary"
-                aria-label={`View ${product.name}`}
-              >
-                <Image
-                  src={imageUrl}
-                  alt={product.name}
-                  fill
-                  className="object-contain"
-                  sizes="64px"
-                />
-              </Link>
-
-              <div className="min-w-0 flex-1">
+          <Link
+            href={`/products/details/${product.slug}`}
+            className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            aria-label={`View ${product.name}`}
+          >
+            <Image
+              src={imageUrl}
+              alt={product.name}
+              fill
+              className="object-contain"
+              sizes="(max-width: 767px) 100vw, 320px"
+            />
+          </Link>
+          <dl className="space-y-3 p-3">
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Product name</dt>
+              <dd>
                 <Link
                   href={`/products/details/${product.slug}`}
                   className="line-clamp-2 text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
@@ -327,57 +327,83 @@ export function ProductListView() {
                 >
                   {product.name}
                 </Link>
-                <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <p
-                    className="min-w-0 truncate text-[11px] text-muted-foreground"
-                    title={product.sku ?? undefined}
+              </dd>
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">SKU</dt>
+              <dd className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+                {product.sku || 'No SKU'}
+              </dd>
+            </div>
+
+            {product.category_name && (
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Category</dt>
+                <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                  {product.category_name}
+                </dd>
+              </div>
+            )}
+            {product.brand_name && (
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Brand</dt>
+                <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                  {product.brand_name}
+                </dd>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Price</dt>
+                <dd className="text-base font-semibold tabular-nums text-foreground">
+                  {productPrice.label}
+                </dd>
+              </div>
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Created</dt>
+                <dd className="text-xs font-medium leading-5 text-foreground">
+                  <time
+                    dateTime={product.created_at}
+                    title={formatDate(product.created_at, { showTime: true })}
                   >
-                    {product.sku || 'No SKU'}
-                  </p>
-                  <span
-                    className={cn(
-                      'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium',
-                      getStatusBadgeClass(product.status),
-                    )}
-                  >
-                    {getStatusLabel(product.status)}
-                  </span>
-                </div>
+                    {productCreatedDateFormatter.format(new Date(product.created_at))}
+                  </time>
+                </dd>
               </div>
             </div>
 
-            {(product.category_name || product.brand_name) && (
-              <p className="text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                {[product.category_name, product.brand_name].filter(Boolean).join(' · ')}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-              <p className="text-base font-semibold tabular-nums text-foreground">
-                {productPrice.label}
-              </p>
-              <p className="text-xs leading-5 text-muted-foreground">
-                Created{' '}
-                <time
-                  dateTime={product.created_at}
-                  title={formatDate(product.created_at, { showTime: true })}
-                >
-                  {productCreatedDateFormatter.format(new Date(product.created_at))}
-                </time>
-              </p>
-            </div>
-
             {Boolean(product.tags?.length) && (
-              <p className="text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                {product.tags
-                  ?.slice(0, 2)
-                  .map((tag) => tag.name)
-                  .join(' · ')}
-              </p>
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Tags</dt>
+                <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                  {product.tags
+                    ?.slice(0, 2)
+                    .map((tag) => tag.name)
+                    .join(' · ')}
+                </dd>
+              </div>
             )}
-          </div>
+          </dl>
 
           <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2">
+            <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rounded-full',
+                  product.status === 'ACTIVE'
+                    ? 'bg-emerald-500'
+                    : product.status === 'INACTIVE'
+                      ? 'bg-amber-500'
+                      : product.status === 'DRAFT' || product.status === 'PENDING'
+                        ? 'bg-blue-500'
+                        : 'bg-zinc-400',
+                )}
+              />
+              {getStatusLabel(product.status)}
+            </p>
             <Button asChild variant="ghost" size="sm" className="h-10 gap-2 px-3">
               <Link href={`/products/details/${product.slug}`}>
                 <Edit className="h-4 w-4" />

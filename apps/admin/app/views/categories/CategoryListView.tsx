@@ -13,7 +13,7 @@ import {
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useExportExcel } from '@/app/hooks/use-export-excel';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, useToast, type Category } from '@repo/shared';
+import { formatDate, STORE_TIME_ZONE, useToast, type Category } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -42,8 +42,16 @@ import {
   Upload,
   XCircle,
 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
+
+const categoryCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: STORE_TIME_ZONE,
+});
 
 export function CategoryListView() {
   const {
@@ -315,70 +323,80 @@ export function CategoryListView() {
   const renderMobileCard = useCallback(
     (category: Category) => {
       const children = category.children ?? [];
+      const imageUrl = category.image_url || category.thumbnail_url;
 
       return (
-        <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-          <div className="flex items-start gap-3 p-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted">
-              <Folder className="h-5 w-5 text-foreground" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+        <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+          <Link
+            href={`/categories/${category.id}`}
+            className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            aria-label={`View ${category.name}`}
+          >
+            {imageUrl ? (
+              <Image
+                src={imageUrl}
+                alt={category.name}
+                fill
+                className="object-contain"
+                sizes="(max-width: 767px) 100vw, 320px"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">
+                <Folder className="h-12 w-12 text-muted-foreground/60" aria-hidden="true" />
+              </div>
+            )}
+          </Link>
+          <div className="space-y-3 p-3">
+            <dl className="min-w-0 space-y-3">
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Category name</dt>
+                <dd>
                   <Link
                     href={`/categories/${category.id}`}
-                    className="block truncate text-sm font-semibold text-primary hover:underline"
+                    className="line-clamp-2 text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
+                    title={category.name}
                   >
                     {category.name}
                   </Link>
-                  <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-                    {category.slug}
-                  </p>
-                </div>
-
-                <span
-                  className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${category.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'}`}
-                >
-                  {category.is_active ? 'Active' : 'Inactive'}
-                </span>
+                </dd>
               </div>
-            </div>
-          </div>
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Slug</dt>
+                <dd className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+                  {category.slug}
+                </dd>
+              </div>
+            </dl>
 
-          <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Products
-              </p>
-              <p className="mt-1 text-sm font-bold">{category._count?.products ?? 0}</p>
-            </div>
-            <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Created
-              </p>
-              <p className="mt-1 text-xs font-medium text-foreground">
-                {formatDate(category.created_at)}
-              </p>
-            </div>
-          </div>
-
-          <div className="border-t px-4 py-3">
-            <p className="mb-3 truncate text-xs text-muted-foreground">
-              {children.length ? `${children.length} subcategories` : 'No subcategories'}
-            </p>
-
-            <div className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
-              {children.length > 0 && (
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Products</dt>
+                <dd className="text-base font-semibold tabular-nums text-foreground">
+                  {category._count?.products ?? 0}
+                </dd>
+              </div>
+              <div className="min-w-0 space-y-1">
+                <dt className="text-xs text-muted-foreground">Created</dt>
+                <dd className="text-xs font-medium leading-5 text-foreground">
+                  <time dateTime={category.created_at} title={formatDate(category.created_at)}>
+                    {categoryCreatedDateFormatter.format(new Date(category.created_at))}
+                  </time>
+                </dd>
+              </div>
+            </dl>
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs text-muted-foreground">Subcategories</p>
+              {children.length > 0 ? (
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      className="h-8 min-w-0 px-3 text-xs"
+                      className="h-8 min-w-0 max-w-full justify-start gap-1 px-0 text-xs font-medium text-foreground has-[>svg]:px-0"
                     >
-                      <span className="truncate">View sub</span>
+                      <span className="truncate">View {children.length} subcategories</span>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="bottom-0 top-auto flex max-h-[82dvh] w-full max-w-none translate-y-0 flex-col gap-0 overflow-hidden rounded-t-2xl border-x-0 border-b-0 p-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom sm:bottom-auto sm:top-[50%] sm:max-h-[85vh] sm:w-[calc(100vw-2rem)] sm:max-w-md sm:translate-y-[-50%] sm:rounded-lg sm:border sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%] sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]">
@@ -423,43 +441,58 @@ export function CategoryListView() {
                     </div>
                   </DialogContent>
                 </Dialog>
+              ) : (
+                <p className="text-xs font-medium text-foreground">No subcategories</p>
               )}
-              {children.length === 0 && <span />}
-              <Link href={`/categories/${category.id}`}>
-                <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-                  <Edit className="mr-1 h-3.5 w-3.5" />
-                  Edit
-                </Button>
-              </Link>
-              <ConfirmDialog
-                title="Delete Category"
-                description={
-                  <>
-                    Are you sure you want to delete the category &quot;
-                    <strong>{category.name}</strong>
-                    &quot;? This will permanently delete every product assigned to this category.
-                    This action cannot be undone.
-                  </>
-                }
-                trigger={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                }
-                onConfirm={() => {
-                  deleteCategory.mutate(category.id, {
-                    onSuccess: () => toastSuccess('Category deleted successfully'),
-                  });
-                }}
-                confirmText="Delete Category"
-              />
             </div>
           </div>
-        </div>
+
+          <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
+            <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rounded-full',
+                  category.is_active ? 'bg-emerald-500' : 'bg-amber-500',
+                )}
+              />
+              {category.is_active ? 'Active' : 'Inactive'}
+            </p>
+            <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
+              <Link href={`/categories/${category.id}`}>
+                <Edit className="h-4 w-4" />
+                Edit
+              </Link>
+            </Button>
+            <ConfirmDialog
+              title="Delete Category"
+              description={
+                <>
+                  Are you sure you want to delete the category &quot;
+                  <strong>{category.name}</strong>
+                  &quot;? This will permanently delete every product assigned to this category. This
+                  action cannot be undone.
+                </>
+              }
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Delete ${category.name}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              }
+              onConfirm={() => {
+                deleteCategory.mutate(category.id, {
+                  onSuccess: () => toastSuccess('Category deleted successfully'),
+                });
+              }}
+              confirmText="Delete Category"
+            />
+          </div>
+        </article>
       );
     },
     [deleteCategory, toastSuccess],
