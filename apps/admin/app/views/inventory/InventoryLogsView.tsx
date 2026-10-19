@@ -7,15 +7,32 @@ import type { InventoryAction, InventoryLog } from '@/app/features/inventory/api
 import { useAllInventoryLogs } from '@/app/features/inventory/hooks/use-inventory';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate } from '@repo/shared';
+import { formatDate, STORE_TIME_ZONE } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { Card } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Calendar, RefreshCw } from 'lucide-react';
+import { Calendar, ChevronDown, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 const inventoryActionFilters = ['IMPORT', 'EXPORT', 'ADJUST', 'DAMAGE', 'RETURN'] as const;
+
+const inventoryLogDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: STORE_TIME_ZONE,
+});
+
+const inventoryActionStyles: Record<InventoryAction, { label: string; dotClass: string }> = {
+  IMPORT: { label: 'Import', dotClass: 'bg-emerald-500' },
+  EXPORT: { label: 'Export', dotClass: 'bg-blue-500' },
+  ADJUST: { label: 'Adjust', dotClass: 'bg-amber-500' },
+  DAMAGE: { label: 'Damage', dotClass: 'bg-red-500' },
+  RETURN: { label: 'Return', dotClass: 'bg-purple-500' },
+};
 
 function isInventoryActionFilter(value: string): value is InventoryAction {
   return inventoryActionFilters.includes(value as InventoryAction);
@@ -26,6 +43,7 @@ export function InventoryLogsView() {
 
   const [actionFilter, setActionFilter] = useState<InventoryAction | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
   const debouncedSearch = useDebounce(searchQuery, 500);
 
   const { data, isLoading, isFetching, refetch } = useAllInventoryLogs({
@@ -147,70 +165,117 @@ export function InventoryLogsView() {
 
   const renderMobileCard = (log: InventoryLog) => {
     const inv = log.inventory;
-    const displayName = inv?.variant_name || inv?.product_name || 'Unknown Product';
+    const displayName = inv?.product_name || inv?.variant_name || 'Unknown Product';
+    const isNoteOpen = expandedNotes[log.id] ?? false;
+    const actionStyle = inventoryActionStyles[log.action] ?? {
+      label: log.action,
+      dotClass: 'bg-zinc-400',
+    };
 
     return (
-      <Card className="shadow-sm border-border overflow-hidden">
-        <div className="p-4 flex flex-col gap-3">
-          <div className="flex justify-between items-start gap-2">
-            <div>
-              <h4 className="font-bold text-sm text-foreground">{displayName}</h4>
-              {inv?.variant_name && inv?.product_name && (
-                <p className="text-[10px] text-muted-foreground italic mt-0.5">
-                  Product: {inv.product_name}
-                </p>
-              )}
-            </div>
-            <span
-              className={cn(
-                'inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase border',
-                getActionColor(log.action),
-              )}
-            >
-              {log.action}
-            </span>
+      <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+        <dl className="space-y-3 p-3">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Product name</dt>
+            <dd className="text-sm font-semibold leading-5 text-foreground [overflow-wrap:anywhere]">
+              {displayName}
+            </dd>
           </div>
-
-          <div className="grid grid-cols-3 gap-2 bg-muted/30 rounded-lg p-2.5 text-center text-xs">
-            <div>
-              <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-                Change
-              </p>
-              <p
+          {inv?.variant_name && (
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Variant</dt>
+              <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                {inv.variant_name}
+              </dd>
+            </div>
+          )}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Change</dt>
+              <dd
                 className={cn(
-                  'mt-1 font-bold',
-                  log.quantity > 0 ? 'text-emerald-600' : 'text-destructive',
+                  'text-base font-semibold tabular-nums [overflow-wrap:anywhere]',
+                  log.quantity > 0
+                    ? 'text-emerald-600'
+                    : log.quantity < 0
+                      ? 'text-destructive'
+                      : 'text-foreground',
                 )}
               >
                 {log.quantity > 0 ? `+${log.quantity}` : log.quantity}
-              </p>
+              </dd>
             </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-                Before
-              </p>
-              <p className="mt-1 font-semibold text-muted-foreground font-mono">{log.before_qty}</p>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">Before</dt>
+              <dd className="text-base font-medium tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+                {log.before_qty}
+              </dd>
             </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-                After
-              </p>
-              <p className="mt-1 font-bold text-foreground font-mono">{log.after_qty}</p>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">After</dt>
+              <dd className="text-base font-semibold tabular-nums text-foreground [overflow-wrap:anywhere]">
+                {log.after_qty}
+              </dd>
             </div>
           </div>
+        </dl>
 
-          <div className="flex flex-col gap-1 border-t pt-2 mt-1 text-xs">
-            {log.note && (
-              <p className="text-foreground/80 bg-muted/20 rounded p-1.5 border border-dashed border-border/50 text-[11px]">
-                <span className="font-semibold text-muted-foreground mr-1">Note:</span> {log.note}
-              </p>
-            )}
-            <p className="text-[10px] text-muted-foreground text-right mt-1">
-              Logged: {formatDate(log.created_at, { showTime: true })}
-            </p>
+        {log.note && (
+          <div className="px-3 pb-4 pt-1">
+            <button
+              type="button"
+              className="flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              aria-expanded={isNoteOpen}
+              aria-controls={`inventory-note-${log.id}`}
+              onClick={() =>
+                setExpandedNotes((previous) => ({
+                  ...previous,
+                  [log.id]: !previous[log.id],
+                }))
+              }
+            >
+              View note
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  'h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none',
+                  isNoteOpen && 'rotate-180',
+                )}
+              />
+            </button>
+            <div
+              id={`inventory-note-${log.id}`}
+              aria-hidden={!isNoteOpen}
+              className={cn(
+                'grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none',
+                isNoteOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+              )}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <p className="whitespace-pre-wrap pt-2 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                  {log.note}
+                </p>
+              </div>
+            </div>
           </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/70 px-3 py-3 text-xs text-muted-foreground">
+          <p className="inline-flex items-center gap-1.5 font-normal">
+            <span
+              aria-hidden="true"
+              className={cn('h-1.5 w-1.5 shrink-0 rounded-full', actionStyle.dotClass)}
+            />
+            {actionStyle.label}
+          </p>
+          <time
+            dateTime={new Date(log.created_at).toISOString()}
+            title={formatDate(log.created_at, { showTime: true })}
+            className="tabular-nums"
+          >
+            {inventoryLogDateFormatter.format(new Date(log.created_at))}
+          </time>
         </div>
-      </Card>
+      </article>
     );
   };
 
@@ -220,16 +285,14 @@ export function InventoryLogsView() {
         {/* Header */}
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl flex items-center gap-2">
-              Stock Adjustment History Logs
-            </h2>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Inventory Logs</h2>
             <p className="text-muted-foreground">
-              Trace every single stock import, export, adjustments, returns, and write-offs.
+              Track stock imports, exports, adjustments, returns, and write-offs.
             </p>
           </div>
           <Button
             variant="outline"
-            className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto shadow-sm"
+            className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
             disabled={isFetching}
             onClick={() => refetch()}
           >
@@ -251,7 +314,7 @@ export function InventoryLogsView() {
               <>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   {/* Filter Action Selector */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex w-full items-center gap-2 sm:w-auto">
                     <Select
                       value={actionFilter}
                       onValueChange={(v) => {
@@ -259,7 +322,7 @@ export function InventoryLogsView() {
                         setCurrentPage(1);
                       }}
                     >
-                      <SelectTrigger className="w-40 shadow-sm">
+                      <SelectTrigger className="w-full sm:w-40">
                         <SelectValue placeholder="All Actions" />
                       </SelectTrigger>
                       <SelectContent>
