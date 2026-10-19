@@ -13,7 +13,7 @@ import {
 } from '@/app/features/products/hooks/use-products';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, useToast } from '@repo/shared';
+import { formatCurrency, formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -69,6 +69,13 @@ function getStatusLabel(status: ProductStatus | string) {
   return map[status] ?? status;
 }
 
+const productCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: STORE_TIME_ZONE,
+});
+
 function getAdminProductPrice(product: Product) {
   const variants = product.variants ?? [];
   const activeVariants = variants.filter((variant) => variant.is_active);
@@ -80,13 +87,13 @@ function getAdminProductPrice(product: Product) {
     );
 
     return {
-      label: `From $${Number(lowestVariant.price).toFixed(2)}`,
+      label: `From ${formatCurrency(lowestVariant.price)}`,
       caption: 'Variant price',
     };
   }
 
   return {
-    label: `$${Number(product.base_price).toFixed(2)}`,
+    label: formatCurrency(product.base_price),
     caption: 'Product price',
   };
 }
@@ -291,132 +298,121 @@ export function ProductListView() {
 
   const renderMobileCard = useCallback(
     (product: Product) => {
-      const imageUrl =
-        product.images && product.images.length > 0
-          ? product.images[0]
-          : '/images/vinam-no-image-thumb.svg';
+      const imageUrl = product.images?.[0] || '/images/vinam-no-image-thumb.svg';
       const productPrice = getAdminProductPrice(product);
 
       return (
-        <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-          <div className="flex items-start gap-3 px-4 pt-4">
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-              <Image
-                src={imageUrl || ''}
-                alt={product.name}
-                fill
-                className="object-cover"
-                sizes="56px"
-              />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <Link
-                    href={`/products/details/${product.slug}`}
-                    className="block truncate text-sm font-semibold text-primary hover:underline"
-                  >
-                    {product.name}
-                  </Link>
-                  <p className="mt-1 truncate text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-                    {product.sku ?? 'NO-SKU'}
-                  </p>
-                </div>
-
-                <span
-                  className={`inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold ${getStatusBadgeClass(product.status)}`}
-                >
-                  {getStatusLabel(product.status)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {(product.category_name || product.brand_name) && (
-            <div className="grid gap-2 px-4 pb-4 pt-3">
-              {product.category_name ? (
-                <span className="block w-full rounded-md bg-gray-100 px-3 py-2 text-[10px] font-semibold uppercase leading-4 tracking-wider text-muted-foreground">
-                  {product.category_name}
-                </span>
-              ) : null}
-              {product.brand_name ? (
-                <span className="w-fit rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600">
-                  {product.brand_name}
-                </span>
-              ) : null}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 border-t px-4 py-3">
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Price
-              </p>
-              <p className="mt-1 text-sm font-bold">{productPrice.label}</p>
-              <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
-                {productPrice.caption}
-              </p>
-            </div>
-            <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Created
-              </p>
-              <p className="mt-1 truncate text-xs font-medium text-foreground">
-                {formatDate(product.created_at, { showTime: true })}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between border-t px-4 py-3">
-            <div className="flex min-w-0 flex-wrap gap-2">
-              {product.tags?.slice(0, 2).map((tag) => (
-                <span
-                  key={tag.name}
-                  className="rounded-md bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
-                >
-                  {tag.name}
-                </span>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Link href={`/products/details/${product.slug}`}>
-                <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-                  <Edit className="mr-1 h-3.5 w-3.5" />
-                  Edit
-                </Button>
+        <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+          <div className="space-y-3 p-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <Link
+                href={`/products/details/${product.slug}`}
+                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-muted/40 focus-visible:outline-2 focus-visible:outline-primary"
+                aria-label={`View ${product.name}`}
+              >
+                <Image
+                  src={imageUrl}
+                  alt={product.name}
+                  fill
+                  className="object-contain"
+                  sizes="64px"
+                />
               </Link>
 
-              <ConfirmDialog
-                title="Delete Product"
-                description={
-                  <>
-                    Are you sure you want to delete the product &quot;
-                    <strong>{product.name}</strong>
-                    &quot;? This action cannot be undone.
-                  </>
-                }
-                trigger={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/products/details/${product.slug}`}
+                  className="line-clamp-2 text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
+                  title={product.name}
+                >
+                  {product.name}
+                </Link>
+                <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <p
+                    className="min-w-0 truncate text-[11px] text-muted-foreground"
+                    title={product.sku ?? undefined}
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                }
-                onConfirm={() => {
-                  deleteProduct.mutate(product.id);
-                  if (!deleteProduct.isPending) {
-                    toastSuccess('Product deleted successfully');
-                  }
-                }}
-                confirmText="Delete Product"
-              />
+                    {product.sku || 'No SKU'}
+                  </p>
+                  <span
+                    className={cn(
+                      'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium',
+                      getStatusBadgeClass(product.status),
+                    )}
+                  >
+                    {getStatusLabel(product.status)}
+                  </span>
+                </div>
+              </div>
             </div>
+
+            {(product.category_name || product.brand_name) && (
+              <p className="text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                {[product.category_name, product.brand_name].filter(Boolean).join(' · ')}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+              <p className="text-base font-semibold tabular-nums text-foreground">
+                {productPrice.label}
+              </p>
+              <p className="text-xs leading-5 text-muted-foreground">
+                Created{' '}
+                <time
+                  dateTime={product.created_at}
+                  title={formatDate(product.created_at, { showTime: true })}
+                >
+                  {productCreatedDateFormatter.format(new Date(product.created_at))}
+                </time>
+              </p>
+            </div>
+
+            {Boolean(product.tags?.length) && (
+              <p className="text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                {product.tags
+                  ?.slice(0, 2)
+                  .map((tag) => tag.name)
+                  .join(' · ')}
+              </p>
+            )}
           </div>
-        </div>
+
+          <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2">
+            <Button asChild variant="ghost" size="sm" className="h-10 gap-2 px-3">
+              <Link href={`/products/details/${product.slug}`}>
+                <Edit className="h-4 w-4" />
+                Edit
+              </Link>
+            </Button>
+            <ConfirmDialog
+              title="Delete Product"
+              description={
+                <>
+                  Are you sure you want to delete the product &quot;
+                  <strong>{product.name}</strong>
+                  &quot;? This action cannot be undone.
+                </>
+              }
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Delete ${product.name}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              }
+              onConfirm={() => {
+                deleteProduct.mutate(product.id);
+                if (!deleteProduct.isPending) {
+                  toastSuccess('Product deleted successfully');
+                }
+              }}
+              confirmText="Delete Product"
+            />
+          </div>
+        </article>
       );
     },
     [deleteProduct, toastSuccess],
