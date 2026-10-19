@@ -84,7 +84,19 @@ export default function MediaView() {
           {isLoading && assetList.length === 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 xl:grid-cols-6">
               {Array.from({ length: 10 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-square rounded-xl" />
+                <div key={i} className="overflow-hidden rounded-xl border border-border/70">
+                  <Skeleton className="aspect-square rounded-none" />
+                  <div className="space-y-2 p-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-3 w-2/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 border-t p-1">
+                    {Array.from({ length: 3 }).map((_, actionIndex) => (
+                      <Skeleton key={actionIndex} className="h-10" />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           ) : assetList.length > 0 ? (
@@ -163,103 +175,99 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
   };
 
   return (
-    <div className="group relative aspect-square overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-300 hover:border-primary/50 hover:shadow-md">
-      {isImage ? (
-        <Image
-          src={asset.url}
-          alt={asset.original_name}
-          fill
-          unoptimized
-          className="object-cover transition-transform duration-500 group-hover:scale-110"
-        />
-      ) : (
-        <div className="flex flex-col items-center justify-center h-full space-y-3 p-4 bg-muted/20">
-          <div className="p-3 bg-background rounded-full shadow-inner">
-            <FileIcon className="size-8 text-muted-foreground" />
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-background">
+      <div className="relative aspect-square w-full overflow-hidden bg-muted/20">
+        {isImage ? (
+          <Image
+            src={asset.url}
+            alt={asset.original_name}
+            fill
+            unoptimized
+            className="object-contain"
+            sizes="(max-width: 639px) 50vw, (max-width: 767px) 33vw, (max-width: 1023px) 25vw, (max-width: 1279px) 20vw, 17vw"
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 p-3">
+            <FileIcon className="size-8 text-muted-foreground" aria-hidden="true" />
+            <span className="w-full truncate text-center text-xs text-muted-foreground">
+              {asset.mime_type?.split('/')[1] || asset.type}
+            </span>
           </div>
-          <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest text-center truncate w-full">
-            {asset.mime_type?.split('/')[1] || asset.type}
-          </span>
-        </div>
-      )}
-
-      {/* Badge based on type */}
-      <div className="absolute top-2 left-2 flex gap-1">
-        {asset.type === 'THUMBNAIL' && (
-          <span className="rounded-full border border-amber-200/60 bg-amber-50/75 px-1.5 py-[2px] text-[7px] font-semibold tracking-[0.12em] text-amber-700 shadow-sm backdrop-blur-sm">
-            THUMB
-          </span>
-        )}
-        {asset.type === 'BANNER' && (
-          <span className="rounded-full border border-fuchsia-200/60 bg-fuchsia-50/75 px-1.5 py-[2px] text-[7px] font-semibold tracking-[0.12em] text-fuchsia-700 shadow-sm backdrop-blur-sm">
-            BANNER
-          </span>
-        )}
-        {asset.uploaded_by_id && (
-          <span className="rounded-full border border-sky-200/60 bg-sky-50/75 px-1.5 py-[2px] text-[7px] font-semibold uppercase tracking-[0.12em] text-sky-700 shadow-sm backdrop-blur-sm">
-            User
-          </span>
         )}
       </div>
 
-      {/* Overlay Actions */}
-      <div className="absolute inset-0 flex flex-col justify-between bg-black/60 p-3 opacity-100 transition-all duration-300 backdrop-blur-[2px] md:items-center md:justify-center md:gap-3 md:p-0 md:opacity-0 md:group-hover:opacity-100">
-        <div className="flex justify-end gap-2 md:justify-center">
-          <Button
-            size="icon-xs"
-            variant="secondary"
-            className="rounded-full h-8 w-8"
-            aria-label={`Copy link for ${asset.original_name}`}
-            title={`Copy link for ${asset.original_name}`}
-            onClick={handleCopyLink}
-          >
-            <Copy className="size-3.5" />
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="secondary"
-            className="rounded-full h-8 w-8"
-            aria-label={`Open ${asset.original_name}`}
-            title={`Open ${asset.original_name}`}
-            onClick={() => window.open(asset.url, '_blank')}
-          >
-            <ExternalLink className="size-3.5" />
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="destructive"
-            className="rounded-full h-8 w-8"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-            aria-label={`Delete ${asset.original_name}`}
-            title={`Delete ${asset.original_name}`}
-            disabled={isDeleting}
-          >
-            {isDeleting ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="size-3.5" />
-            )}
-          </Button>
+      <div className="min-w-0 space-y-2 p-3">
+        <p
+          className="line-clamp-2 text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]"
+          title={asset.original_name}
+        >
+          {asset.original_name}
+        </p>
+        <div className="space-y-0.5 text-xs leading-5 text-muted-foreground">
+          <time dateTime={new Date(asset.created_at).toISOString()}>
+            {format(new Date(asset.created_at), 'd MMM yyyy')}
+          </time>
+          <p className="tabular-nums">{(asset.size / 1024).toFixed(1)} KB</p>
         </div>
-        <div className="mt-auto text-[10px] text-white/90 md:mt-0 md:px-3 md:text-center">
-          {asset.folder === 'products/manual' && (
-            <div className="mb-1 flex justify-start md:justify-center">
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/60 bg-emerald-50/80 px-1.5 py-[2px] text-[7px] font-semibold uppercase tracking-[0.12em] text-emerald-700 shadow-sm backdrop-blur-sm">
-                <CheckCircle2 className="h-2.5 w-2.5" />
-                Product
-              </span>
-            </div>
+        <div className="flex flex-wrap items-center gap-1 text-[10px] font-medium leading-4">
+          {asset.type === 'THUMBNAIL' && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">Thumb</span>
           )}
-          <p className="truncate font-bold uppercase tracking-tight md:w-28">
-            {asset.original_name}
-          </p>
-          <p className="mt-0.5 opacity-70">{format(new Date(asset.created_at), 'MMM d, yyyy')}</p>
-          <p className="opacity-50">{(asset.size / 1024).toFixed(1)} KB</p>
+          {asset.type === 'BANNER' && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">Banner</span>
+          )}
+          {asset.uploaded_by_id && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">User</span>
+          )}
+          {asset.folder === 'products/manual' && (
+            <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+              Product
+            </span>
+          )}
         </div>
       </div>
-    </div>
+
+      <div className="mt-auto grid grid-cols-3 gap-1 border-t border-border/70 p-1">
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          className="h-10 w-full min-w-0"
+          aria-label={`Copy link for ${asset.original_name}`}
+          title={`Copy link for ${asset.original_name}`}
+          onClick={handleCopyLink}
+        >
+          <Copy className="size-3.5" />
+        </Button>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          className="h-10 w-full min-w-0"
+          aria-label={`Open ${asset.original_name}`}
+          title={`Open ${asset.original_name}`}
+          onClick={() => window.open(asset.url, '_blank', 'noopener,noreferrer')}
+        >
+          <ExternalLink className="size-3.5" />
+        </Button>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          className="h-10 w-full min-w-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
+          aria-label={`Delete ${asset.original_name}`}
+          title={`Delete ${asset.original_name}`}
+          disabled={isDeleting}
+        >
+          {isDeleting ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Trash2 className="size-3.5" />
+          )}
+        </Button>
+      </div>
+    </article>
   );
 }
