@@ -217,7 +217,7 @@ export function OrderPaymentCard({
               <ConfirmDialog
                 title="Mark payment as pending?"
                 description="This will move the latest payment back to Pending without changing fulfillment status."
-                confirmText="Mark pending"
+                confirmText="Mark payment as pending"
                 cancelText="Cancel"
                 variant="default"
                 onConfirm={() => onPaymentStatusChange('PENDING')}
@@ -227,7 +227,7 @@ export function OrderPaymentCard({
                     className="h-9 cursor-pointer rounded-full text-xs font-semibold"
                     disabled={isUpdatingPayment}
                   >
-                    Mark pending
+                    Mark payment as pending
                   </Button>
                 }
               />
