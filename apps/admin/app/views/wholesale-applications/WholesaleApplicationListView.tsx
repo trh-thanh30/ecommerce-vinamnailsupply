@@ -15,7 +15,7 @@ import {
 } from '@/app/features/wholesale-applications/hooks/use-wholesale-applications';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, useToast } from '@repo/shared';
+import { formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -40,6 +40,25 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useMemo } from 'react';
+
+const wholesaleCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: STORE_TIME_ZONE,
+});
+
+const wholesaleStatusStyles: Record<
+  WholesaleApplicationStatus,
+  { label: string; dotClass: string }
+> = {
+  PENDING: { label: 'Pending', dotClass: 'bg-amber-500' },
+  APPROVED: { label: 'Approved', dotClass: 'bg-emerald-500' },
+  REJECTED: { label: 'Rejected', dotClass: 'bg-red-500' },
+};
 
 function StatusBadge({ status }: { status: WholesaleApplicationStatus }) {
   const className =
@@ -124,7 +143,7 @@ export function WholesaleApplicationListView() {
     );
   };
 
-  const renderActions = (application: WholesaleApplication) => {
+  const renderActions = (application: WholesaleApplication, showLabels = false) => {
     if (application.status !== 'PENDING') {
       return <span className="text-xs text-muted-foreground">Reviewed</span>;
     }
@@ -134,7 +153,12 @@ export function WholesaleApplicationListView() {
     }
 
     return (
-      <div className="flex items-center justify-end gap-1">
+      <div
+        className={cn(
+          'flex items-center justify-end gap-1',
+          showLabels && 'w-full gap-2 sm:w-auto',
+        )}
+      >
         <ConfirmDialog
           title="Approve wholesale application"
           description={
@@ -146,13 +170,18 @@ export function WholesaleApplicationListView() {
           trigger={
             <Button
               type="button"
-              variant="ghost"
+              variant={showLabels ? 'outline' : 'ghost'}
               size="sm"
-              className="h-8 w-8 rounded-full p-0 text-emerald-600 hover:bg-emerald-50"
+              className={
+                showLabels
+                  ? 'h-10 flex-1 gap-2 sm:flex-none'
+                  : 'h-8 w-8 rounded-full p-0 text-emerald-600 hover:bg-emerald-50'
+              }
               disabled={isMutating}
               title="Approve application"
             >
               <CheckCircle2 className="h-4 w-4" />
+              {showLabels && 'Approve'}
             </Button>
           }
           onConfirm={() => approve(application)}
@@ -164,13 +193,18 @@ export function WholesaleApplicationListView() {
           trigger={
             <Button
               type="button"
-              variant="ghost"
+              variant={showLabels ? 'outline' : 'ghost'}
               size="sm"
-              className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-muted"
+              className={
+                showLabels
+                  ? 'h-10 flex-1 gap-2 sm:flex-none'
+                  : 'h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-muted'
+              }
               disabled={isMutating}
               title="Reject application"
             >
               <XCircle className="h-4 w-4" />
+              {showLabels && 'Reject'}
             </Button>
           }
           onConfirm={() => reject(application)}
@@ -186,110 +220,110 @@ export function WholesaleApplicationListView() {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+          className="h-10 w-10 shrink-0 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary md:h-8 md:w-8 md:rounded-full"
           title="Open application detail"
         >
           <Maximize2 className="h-4 w-4" />
           <span className="sr-only">Open application detail</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg">
-        <DialogHeader className="shrink-0 border-b bg-muted/20 px-5 pb-4 pt-6 pr-11 text-left">
-          <DialogTitle className="line-clamp-2 text-base font-semibold leading-6">
+      <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg">
+        <DialogHeader className="shrink-0 border-b p-4 pr-12 text-left [overflow-wrap:anywhere]">
+          <DialogTitle className="text-base font-semibold leading-6">
             {application.business_name}
           </DialogTitle>
-          <DialogDescription className="line-clamp-2">
-            {application.full_name} - {application.status}
-          </DialogDescription>
+          <DialogDescription>{application.full_name}</DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
+          <div className="border-b pb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <StatusBadge status={application.status} />
-              <p className="text-xs text-muted-foreground">
-                Created {formatDate(application.created_at, { showTime: true })}
-              </p>
+              <span className="inline-flex items-center gap-2 text-sm font-medium">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    wholesaleStatusStyles[application.status].dotClass,
+                  )}
+                />
+                {wholesaleStatusStyles[application.status].label}
+              </span>
+              <time dateTime={application.created_at} className="text-xs text-muted-foreground">
+                Created {wholesaleCreatedDateFormatter.format(new Date(application.created_at))}
+              </time>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Customer
-              </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <section className="min-w-0">
+              <h3 className="text-xs text-muted-foreground">Customer</h3>
               {application.customer ? (
                 <div className="mt-2 space-y-2">
                   <p className="text-sm font-semibold">{application.customer.username}</p>
-                  <Badge variant="outline" className="w-fit">
-                    {application.customer.customer_tier}
-                  </Badge>
-                  <span
-                    className={cn(
-                      'inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                      application.customer.user?.is_verified
-                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                        : 'bg-muted text-muted-foreground',
-                    )}
-                  >
-                    {application.customer.user?.is_verified ? 'Verified' : 'Unverified'}
-                  </span>
+                  <p className="text-xs">Tier: {application.customer.customer_tier}</p>
+                  <p className="flex items-center gap-2 text-xs">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-1.5 w-1.5 shrink-0 rounded-full',
+                        application.customer.user?.is_verified ? 'bg-emerald-500' : 'bg-amber-500',
+                      )}
+                    />
+                    {application.customer.user?.is_verified ? 'Email verified' : 'Email unverified'}
+                  </p>
                 </div>
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">Guest submission</p>
               )}
-            </div>
+            </section>
 
-            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Contact
-              </p>
+            <section className="min-w-0">
+              <h3 className="text-xs text-muted-foreground">Contact</h3>
               <div className="mt-2 space-y-1 text-sm">
                 <p className="font-medium">{application.email}</p>
                 <p className="text-muted-foreground">{application.phone}</p>
               </div>
-            </div>
+            </section>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Location
-              </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <section className="min-w-0">
+              <h3 className="text-xs text-muted-foreground">Location</h3>
               <div className="mt-2 space-y-1 text-sm">
                 <p className="font-medium">{application.postcode}</p>
                 <p className="text-muted-foreground">{application.address}</p>
               </div>
-            </div>
-            <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Business
-              </p>
+            </section>
+            <section className="min-w-0">
+              <h3 className="text-xs text-muted-foreground">Business</h3>
               <p className="mt-2 text-sm font-medium">{application.business_name}</p>
-            </div>
+            </section>
           </div>
 
-          <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Message
-            </p>
+          <section className="border-t pt-4">
+            <h3 className="text-xs text-muted-foreground">Message</h3>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
               {application.message || 'No message'}
             </p>
-          </div>
+          </section>
 
-          <div className="rounded-lg border bg-background px-3 py-3 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Admin note
+          <section className="border-t pt-4">
+            <h3 className="text-xs text-muted-foreground">Admin note</h3>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
+              {application.admin_note || 'Not reviewed'}
             </p>
-            <p className="mt-2 text-sm font-semibold">{application.admin_note || 'Not reviewed'}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               {application.reviewed_at
-                ? formatDate(application.reviewed_at, { showTime: true })
+                ? wholesaleCreatedDateFormatter.format(new Date(application.reviewed_at))
                 : 'Pending'}
             </p>
-          </div>
+          </section>
         </div>
+        {application.status === 'PENDING' && (
+          <footer className="flex shrink-0 border-t p-4 sm:justify-end">
+            {renderActions(application, true)}
+          </footer>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -441,42 +475,53 @@ export function WholesaleApplicationListView() {
   );
 
   const renderMobileCard = (application: WholesaleApplication) => (
-    <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-      <div className="flex items-start justify-between gap-3 border-b bg-muted/20 px-4 py-3">
+    <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+      <dl className="space-y-3 p-3">
         <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-dashed border-primary-200 bg-primary-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-600">
-              Salon Request
-            </span>
-          </div>
-          <p className="truncate text-sm font-semibold">{application.business_name}</p>
-          <p className="truncate text-xs text-muted-foreground">{application.full_name}</p>
+          <dt className="text-xs text-muted-foreground">Business name</dt>
+          <dd className="text-sm font-semibold leading-5 text-foreground [overflow-wrap:anywhere]">
+            {application.business_name}
+          </dd>
         </div>
-        <StatusBadge status={application.status} />
-      </div>
-
-      <div className="space-y-3 p-4">
-        <div className="rounded-lg border border-border/70 bg-muted/10 p-3">
-          <p className="line-clamp-2 text-sm leading-6 text-foreground">
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Applicant</dt>
+          <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+            {application.full_name}
+          </dd>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Message</dt>
+          <dd className="line-clamp-2 whitespace-pre-wrap text-xs leading-5 text-foreground [overflow-wrap:anywhere]">
             {application.message || 'No message'}
-          </p>
+          </dd>
         </div>
-
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2">
-          <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            Actions
-          </span>
-          {renderActions(application)}
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Created</dt>
+          <dd className="text-xs font-medium leading-5 text-foreground">
+            <time
+              dateTime={new Date(application.created_at).toISOString()}
+              title={formatDate(application.created_at, { showTime: true })}
+            >
+              {wholesaleCreatedDateFormatter.format(new Date(application.created_at))}
+            </time>
+          </dd>
         </div>
-
-        <div className="flex items-center justify-between gap-2 border-t pt-3">
-          <p className="truncate rounded-full border border-border/70 bg-muted/20 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-            {formatDate(application.created_at, { showTime: true })}
-          </p>
-          {renderWholesaleDetailDialog(application)}
-        </div>
+      </dl>
+      <div className="flex flex-wrap items-center gap-1 border-t border-border/70 px-3 py-2">
+        <p className="mr-auto inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'h-1.5 w-1.5 shrink-0 rounded-full',
+              wholesaleStatusStyles[application.status].dotClass,
+            )}
+          />
+          {wholesaleStatusStyles[application.status].label}
+        </p>
+        {application.status === 'PENDING' && renderActions(application)}
+        {renderWholesaleDetailDialog(application)}
       </div>
-    </div>
+    </article>
   );
 
   return (
