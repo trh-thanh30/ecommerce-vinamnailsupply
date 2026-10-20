@@ -246,12 +246,12 @@ export function VatCategoryFormView({
                 )}
               </div>
 
-              <div className="grid gap-3 rounded-md border bg-muted/20 p-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 <Controller
                   control={form.control}
                   name="is_active"
                   render={({ field }) => (
-                    <label className="flex items-start gap-3 rounded-md bg-background p-3">
+                    <label className="flex items-start gap-3 py-1">
                       <Checkbox
                         checked={field.value}
                         onCheckedChange={(checked) => field.onChange(Boolean(checked))}
@@ -269,7 +269,7 @@ export function VatCategoryFormView({
                   control={form.control}
                   name="is_default"
                   render={({ field }) => (
-                    <label className="flex items-start gap-3 rounded-md bg-background p-3">
+                    <label className="flex items-start gap-3 py-1">
                       <Checkbox
                         checked={field.value}
                         onCheckedChange={(checked) => field.onChange(Boolean(checked))}
