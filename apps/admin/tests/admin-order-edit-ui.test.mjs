@@ -77,7 +77,7 @@ test('order detail exposes Edit order and timeline renders all audit entry types
   assert.match(activity, /info: 'bg-sky-100 text-sky-500'/);
   assert.match(timeline, /View product changes/);
   assert.match(timeline, /ProductSnapshotList[\s\S]*label="Before"/);
-  assert.match(timeline, /ProductSnapshotList label="After"/);
+  assert.match(timeline, /ProductSnapshotList\s+label="After"/);
   assert.match(timeline, /toggleActivityDetails/);
   assert.match(timeline, /aria-controls=\{`activity-details-\$\{activity\.key\}`\}/);
 });
