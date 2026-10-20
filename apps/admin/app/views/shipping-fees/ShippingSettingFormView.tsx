@@ -295,8 +295,7 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-6">
-          <Card className="overflow-hidden border-primary/20">
-            <div className="h-1 bg-primary" />
+          <Card className="overflow-hidden border-border/70">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Truck className="h-4 w-4 text-primary" /> Policy preview
@@ -376,9 +375,7 @@ function PolicyCard({
       <CardHeader className="border-b bg-muted/20">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-              {icon}
-            </div>
+            <div className="mt-0.5 shrink-0 text-foreground">{icon}</div>
             <div>
               <CardTitle className="text-base">{title}</CardTitle>
               <CardDescription className="mt-1">{description}</CardDescription>
@@ -449,7 +446,7 @@ function PreviewRow({ label, value, enabled }: { label: string; value: string; e
       <CheckCircle2
         className={
           enabled
-            ? 'mt-0.5 h-4 w-4 shrink-0 text-emerald-600'
+            ? 'mt-0.5 h-4 w-4 shrink-0 text-foreground'
             : 'mt-0.5 h-4 w-4 shrink-0 text-muted-foreground'
         }
       />

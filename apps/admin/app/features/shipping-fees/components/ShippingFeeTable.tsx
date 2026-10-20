@@ -2,12 +2,13 @@
 
 import { type Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
-import { useToast, type ShippingRate } from '@repo/shared';
+import { formatCurrency, useToast, type ShippingRate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import { cn } from '@repo/ui/lib/utils';
 import { Edit, Power, PowerOff, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   useDeleteShippingRate,
   useShippingCarriers,
@@ -188,56 +189,76 @@ export function ShippingFeeTable() {
   );
 
   const renderMobileCard = (rate: ShippingRate) => (
-    <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-      <div className="flex items-start justify-between gap-3 p-4">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{rate.zone?.name}</p>
-          <p className="mt-1 break-words text-xs text-muted-foreground">
-            {rate.service?.carrier?.name} / {rate.service?.name}
-          </p>
+    <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+      <dl className="space-y-3 p-3">
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Zone</dt>
+          <dd className="text-sm font-semibold leading-5 [overflow-wrap:anywhere]">
+            {rate.zone?.name || '—'}
+          </dd>
         </div>
-        <span
-          className={rate.is_active ? 'text-xs text-emerald-600' : 'text-xs text-muted-foreground'}
-        >
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Service</dt>
+          <dd className="text-xs font-medium leading-5 [overflow-wrap:anywhere]">
+            {rate.service?.carrier?.name} / {rate.service?.name}
+          </dd>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Parcel</dt>
+          <dd className="text-xs font-medium leading-5 [overflow-wrap:anywhere]">
+            {rate.parcel_type}
+          </dd>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Weight</dt>
+            <dd className="text-xs font-medium leading-5 tabular-nums [overflow-wrap:anywhere]">
+              {weight(rate.weight_from)}–{weight(rate.weight_to)} kg
+            </dd>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Price</dt>
+            <dd className="text-base font-semibold tabular-nums [overflow-wrap:anywhere]">
+              {formatCurrency(rate.price)}
+            </dd>
+          </div>
+        </div>
+      </dl>
+      <div className="flex flex-wrap items-center gap-1 border-t border-border/70 px-3 py-2">
+        <p className="mr-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'h-1.5 w-1.5 shrink-0 rounded-full',
+              rate.is_active ? 'bg-emerald-500' : 'bg-amber-500',
+            )}
+          />
           {rate.is_active ? 'Active' : 'Inactive'}
-        </span>
-      </div>
-      <div className="grid grid-cols-1 gap-2 border-t px-4 py-3 min-[380px]:grid-cols-3">
-        <InfoBox label="Parcel" value={rate.parcel_type} />
-        <InfoBox
-          label="Weight"
-          value={`${weight(rate.weight_from)}-${weight(rate.weight_to)} kg`}
-        />
-        <InfoBox label="Price" value={money(rate.price)} />
-      </div>
-      <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
+        </p>
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="h-10 shrink-0 gap-1.5 px-2"
+          disabled={updateRate.isPending}
+        >
+          <Link href={`/shipping-fees/${rate.id}`}>
+            <Edit className="h-4 w-4" />
+            Edit
+          </Link>
+        </Button>
         <Button
           type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 px-3 text-xs"
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 shrink-0"
+          title={rate.is_active ? 'Set inactive' : 'Set active'}
+          aria-label={rate.is_active ? 'Set shipping rate inactive' : 'Set shipping rate active'}
           disabled={updateRate.isPending}
           onClick={() => toggleShippingRateActive(rate)}
         >
-          {rate.is_active ? (
-            <PowerOff className="mr-1 h-3.5 w-3.5" />
-          ) : (
-            <Power className="mr-1 h-3.5 w-3.5" />
-          )}
-          {rate.is_active ? 'Inactive' : 'Active'}
+          {rate.is_active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
         </Button>
-        <Link href={`/shipping-fees/${rate.id}`}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 px-3 text-xs"
-            disabled={updateRate.isPending}
-          >
-            <Edit className="mr-1 h-3.5 w-3.5" />
-            Edit
-          </Button>
-        </Link>
         <ConfirmDialog
           title="Delete shipping rate"
           description={`Delete ${rate.zone?.name ?? 'this zone'} / ${rate.service?.name ?? 'this service'} rate?`}
@@ -246,7 +267,8 @@ export function ShippingFeeTable() {
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-destructive"
+              className="h-10 w-10 shrink-0 text-destructive hover:bg-destructive/10"
+              aria-label="Delete shipping rate"
               disabled={deleteRate.isPending || updateRate.isPending}
             >
               <Trash2 className="h-4 w-4" />
@@ -256,7 +278,7 @@ export function ShippingFeeTable() {
           confirmText="Delete"
         />
       </div>
-    </div>
+    </article>
   );
 
   return (
@@ -278,16 +300,5 @@ export function ShippingFeeTable() {
       onPageChange={setCurrentPage}
       onPageSizeChange={setPageSize}
     />
-  );
-}
-
-function InfoBox({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-md bg-muted/40 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 break-words text-xs font-medium">{value}</p>
-    </div>
   );
 }
