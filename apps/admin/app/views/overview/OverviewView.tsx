@@ -17,10 +17,11 @@ export function OverviewView() {
       <div className="flex min-w-0 flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-end sm:pb-6">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard Overview</h1>
-          <p className="text-sm text-muted-foreground font-medium">
+          <p className="text-sm text-muted-foreground">
             Welcome back! Here&apos;s what&apos;s happening with your store this month.
           </p>
         </div>
+        <p className="shrink-0 text-xs font-medium text-muted-foreground">This month</p>
       </div>
 
       {/* Stats row */}

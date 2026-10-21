@@ -22,7 +22,7 @@ function ProductThumb({ image, name }: { image: string | null; name: string }) {
           width={56}
           height={56}
           sizes="(min-width: 640px) 44px, 56px"
-          className="h-full w-full object-contain sm:object-cover"
+          className="h-full w-full object-contain"
         />
       ) : (
         <Box className="h-4 w-4 text-muted-foreground" />
@@ -37,8 +37,8 @@ export function TopSellingProducts() {
   const products = data?.products || [];
 
   return (
-    <Card className="flex h-full min-w-0 flex-col overflow-hidden border-muted/60 shadow-sm">
-      <CardHeader className="flex flex-col gap-3 border-b bg-muted/10 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+    <Card className="flex h-full min-w-0 flex-col overflow-hidden border-border/70 shadow-none">
+      <CardHeader className="flex flex-col gap-3 space-y-0 border-b p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-6 md:py-4">
         <div>
           <CardTitle className="text-lg font-semibold">Top Products</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -57,16 +57,16 @@ export function TopSellingProducts() {
             onValueChange={(v) => setSortBy(v as 'revenue' | 'sales')}
             className="mt-0"
           >
-            <TabsList className="h-8 border bg-background p-1">
+            <TabsList className="h-8 gap-1 bg-transparent p-0">
               <TabsTrigger
                 value="revenue"
-                className="h-6 px-2.5 text-[11px] font-bold uppercase tracking-wider"
+                className="h-8 px-2.5 text-xs font-medium data-[state=active]:bg-muted data-[state=active]:shadow-none"
               >
                 Revenue
               </TabsTrigger>
               <TabsTrigger
                 value="sales"
-                className="h-6 px-2.5 text-[11px] font-bold uppercase tracking-wider"
+                className="h-8 px-2.5 text-xs font-medium data-[state=active]:bg-muted data-[state=active]:shadow-none"
               >
                 Sales
               </TabsTrigger>
@@ -164,18 +164,18 @@ export function TopSellingProducts() {
                     >
                       <TableCell className="pl-6 py-4">
                         <Link href="/products" className="flex items-center gap-3">
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">
+                          <span className="w-5 shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
                             #{index + 1}
-                          </div>
+                          </span>
                           <ProductThumb image={product.image} name={product.name} />
                           <span className="truncate text-sm font-semibold">{product.name}</span>
                         </Link>
                       </TableCell>
-                      <TableCell className="py-4 text-center font-mono text-sm font-bold">
-                        {product.sales.toLocaleString()}
+                      <TableCell className="py-4 text-center text-sm font-medium tabular-nums">
+                        {product.sales.toLocaleString('en-GB')}
                       </TableCell>
                       <TableCell className="pr-6 py-4 text-right">
-                        <span className="font-mono text-sm font-bold">
+                        <span className="text-sm font-medium tabular-nums">
                           {formatCurrency(product.revenue)}
                         </span>
                       </TableCell>
