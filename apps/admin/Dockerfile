@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:22.23.4-alpine3.24 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -27,7 +27,7 @@ RUN pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 RUN pnpm turbo run build --filter=@repo/admin...
 
-FROM node:22-alpine AS runner
+FROM node:22.23.4-alpine3.24 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
