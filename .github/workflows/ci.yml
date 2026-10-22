@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
 env:
-  NODE_VERSION: '22'
+  NODE_VERSION: '22.23.4'
 
 jobs:
   detect_changes:
