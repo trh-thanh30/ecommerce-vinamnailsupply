@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { StorefrontFooterSection } from './StorefrontFooterSection';
 import { StorefrontHeaderSection } from './StorefrontHeaderSection';
+import { HomepageProductSectionsSection } from './HomepageProductSectionsSection';
 import { getDefaultValues } from './storefront-setting-form.utils';
 
 interface StorefrontSettingFormProps {
@@ -37,6 +38,7 @@ export function StorefrontSettingForm({
 
   return (
     <form id="storefront-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <HomepageProductSectionsSection form={form} disabled={disabled} />
       <StorefrontHeaderSection form={form} disabled={disabled} />
       <StorefrontFooterSection form={form} disabled={disabled} />
     </form>

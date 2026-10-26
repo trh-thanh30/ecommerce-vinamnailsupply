@@ -41,10 +41,18 @@ test('all three homepage product sections preserve their existing algorithms and
       'views',
       'settings',
       'components',
-      'StorefrontHeaderSection.tsx',
+      'HomepageProductSectionsSection.tsx',
     ),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),
-    readRepoFile('apps', 'main', 'app', 'views', 'home', 'homepage-product-section.utils.ts'),
+    readRepoFile(
+      'apps',
+      'main',
+      'app',
+      'views',
+      'home',
+      'utils',
+      'homepage-product-section.utils.ts',
+    ),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'components', 'LatestProductsSection.tsx'),
     readRepoFile(
       'apps',
@@ -57,16 +65,13 @@ test('all three homepage product sections preserve their existing algorithms and
     ),
   ]);
 
-  for (const source of [
-    sharedSettings,
-    prismaSchema,
-    apiDto,
-    apiService,
-    adminSchema,
-    adminSection,
-  ]) {
+  for (const source of [sharedSettings, prismaSchema, apiDto, apiService]) {
     assert.match(source, /home_most_viewed_limit/);
   }
+
+  assert.match(adminSchema, /homepage_product_sections/);
+  assert.match(adminSection, /homepage_product_sections/);
+  assert.doesNotMatch(adminSection, /home_most_viewed_limit/);
 
   assert.match(prismaSchema, /model HomepageProductSection \{/);
   assert.match(prismaSchema, /model HomepageProductSectionProduct \{/);

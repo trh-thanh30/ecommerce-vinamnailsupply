@@ -1,0 +1,63 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { UpdateHomepageProductSectionDto } from './storefront-setting.dto';
+
+describe('UpdateHomepageProductSectionDto', () => {
+  it('accepts the editable system-section fields', async () => {
+    const dto = Object.assign(new UpdateHomepageProductSectionDto(), {
+      title: 'Popular products',
+      product_limit: 24,
+      is_active: true,
+    });
+
+    await expect(
+      validate(dto, { whitelist: true, forbidNonWhitelisted: true }),
+    ).resolves.toHaveLength(0);
+  });
+
+  it.each([0, 61, 1.5])(
+    'rejects an invalid product limit of %s',
+    async (limit) => {
+      const dto = Object.assign(new UpdateHomepageProductSectionDto(), {
+        product_limit: limit,
+      });
+
+      const errors = await validate(dto);
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ property: 'product_limit' }),
+        ]),
+      );
+    },
+  );
+
+  it('rejects a blank section name after trimming', async () => {
+    const dto = plainToInstance(UpdateHomepageProductSectionDto, {
+      title: '   ',
+    });
+
+    const errors = await validate(dto);
+
+    expect(errors).toEqual(
+      expect.arrayContaining([expect.objectContaining({ property: 'title' })]),
+    );
+  });
+
+  it('rejects attempts to change the protected fallback strategy', async () => {
+    const dto = Object.assign(new UpdateHomepageProductSectionDto(), {
+      fallback_strategy: 'NONE',
+    });
+
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'fallback_strategy' }),
+      ]),
+    );
+  });
+});

@@ -113,9 +113,17 @@ const socialLinkSchema = z.object({
 });
 
 export const storefrontSettingSchema = z.object({
-  home_best_sellers_limit: z.coerce.number().int().min(1).max(60),
-  home_latest_products_limit: z.coerce.number().int().min(1).max(60),
-  home_most_viewed_limit: z.coerce.number().int().min(1).max(60),
+  homepage_product_sections: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        title: z.string().trim().min(1, 'Section name is required').max(80, 'Too long'),
+        fallback_strategy: z.enum(['LATEST_PRODUCTS', 'MOST_VIEWED', 'BEST_SELLERS']),
+        product_limit: z.coerce.number().int().min(1).max(60),
+        is_active: z.boolean(),
+      }),
+    )
+    .length(3, 'All three system sections are required'),
   header_category_ids: z.array(z.string()),
   hero_banners: z.array(
     z.object({

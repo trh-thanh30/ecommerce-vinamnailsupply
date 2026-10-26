@@ -1,5 +1,6 @@
 import { StorefrontSettingFormValues } from '@/app/schema/settings.schema';
 import {
+  DEFAULT_HOMEPAGE_PRODUCT_SECTIONS,
   DEFAULT_STOREFRONT_SETTING_VALUES,
   type StorefrontSetting,
   type StorefrontSocialLink,
@@ -15,11 +16,26 @@ export const SOCIAL_PLATFORMS: StorefrontSocialLink['platform'][] = [
 
 export function getDefaultValues(setting?: StorefrontSetting): StorefrontSettingFormValues {
   const values = setting ?? DEFAULT_STOREFRONT_SETTING_VALUES;
+  const homepageProductSections = (
+    setting?.homepage_product_sections?.length
+      ? setting.homepage_product_sections
+      : DEFAULT_HOMEPAGE_PRODUCT_SECTIONS
+  )
+    .filter((section) => section.fallback_strategy !== 'NONE')
+    .sort((left, right) => left.position - right.position)
+    .map((section) => ({
+      id: section.id,
+      title: section.title,
+      fallback_strategy: section.fallback_strategy as
+        | 'LATEST_PRODUCTS'
+        | 'MOST_VIEWED'
+        | 'BEST_SELLERS',
+      product_limit: section.product_limit,
+      is_active: section.is_active,
+    }));
 
   return {
-    home_best_sellers_limit: values.home_best_sellers_limit,
-    home_latest_products_limit: values.home_latest_products_limit,
-    home_most_viewed_limit: values.home_most_viewed_limit,
+    homepage_product_sections: homepageProductSections,
     header_category_ids: values.header_category_ids,
     hero_banners: values.hero_banners?.length
       ? values.hero_banners

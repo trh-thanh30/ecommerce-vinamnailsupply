@@ -2,10 +2,11 @@
 
 import {
   useStorefrontSetting,
+  useUpdateHomepageProductSection,
   useUpdateStorefrontSetting,
 } from '@/app/features/settings/hooks/use-settings';
 import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
-import { useToast } from '@repo/shared';
+import { type UpdateStorefrontSettingPayload, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Save } from 'lucide-react';
 import { SettingsPageHeader } from './components/SettingsPageHeader';
@@ -14,11 +15,40 @@ import { StorefrontSettingForm } from './components/StorefrontSettingForm';
 export function StorefrontSettingsView() {
   const { data: storefrontSetting, isLoading } = useStorefrontSetting();
   const updateStorefrontSetting = useUpdateStorefrontSetting();
+  const updateHomepageProductSection = useUpdateHomepageProductSection();
   const toast = useToast();
 
   const handleSubmit = async (data: StorefrontSettingFormValues) => {
     try {
-      await updateStorefrontSetting.mutateAsync(data);
+      const { homepage_product_sections: sections, ...storefrontPayload } = data;
+      const changedSections = sections.filter((section) => {
+        const original = storefrontSetting?.homepage_product_sections.find(
+          (candidate) => candidate.id === section.id,
+        );
+
+        return (
+          !original ||
+          original.title !== section.title ||
+          original.product_limit !== section.product_limit ||
+          original.is_active !== section.is_active
+        );
+      });
+
+      await Promise.all([
+        updateStorefrontSetting.mutateAsync(
+          storefrontPayload satisfies UpdateStorefrontSettingPayload,
+        ),
+        ...changedSections.map((section) =>
+          updateHomepageProductSection.mutateAsync({
+            id: section.id,
+            payload: {
+              title: section.title,
+              product_limit: section.product_limit,
+              is_active: section.is_active,
+            },
+          }),
+        ),
+      ]);
       toast.success('Storefront settings updated successfully');
     } catch (error) {
       const message =
@@ -26,6 +56,7 @@ export function StorefrontSettingsView() {
       toast.error(message);
     }
   };
+  const isPending = updateStorefrontSetting.isPending || updateHomepageProductSection.isPending;
 
   return (
     <div className="mx-auto max-w-8xl space-y-6">
@@ -38,17 +69,17 @@ export function StorefrontSettingsView() {
           type="submit"
           form="storefront-form"
           className="w-full justify-center gap-2 sm:w-auto"
-          disabled={updateStorefrontSetting.isPending || isLoading}
+          disabled={isPending || isLoading}
         >
           <Save className="h-4 w-4" />
-          {updateStorefrontSetting.isPending ? 'Saving...' : 'Save Storefront'}
+          {isPending ? 'Saving...' : 'Save Storefront'}
         </Button>
       </SettingsPageHeader>
 
       <StorefrontSettingForm
         setting={storefrontSetting}
         isLoading={isLoading}
-        isPending={updateStorefrontSetting.isPending}
+        isPending={isPending}
         onSubmit={handleSubmit}
       />
     </div>

@@ -14,7 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 class StorefrontFooterLinkDto {
   @IsString()
@@ -222,6 +222,28 @@ export class UpdateStorefrontSettingDto {
   @Type(() => StorefrontFooterConfigDto)
   @IsOptional()
   footer_config?: StorefrontFooterConfigDto;
+}
+
+export class UpdateHomepageProductSectionDto {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 80 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  @IsOptional()
+  title?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 60 })
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  @IsOptional()
+  product_limit?: number;
+
+  @ApiPropertyOptional()
+  @IsBoolean()
+  @IsOptional()
+  is_active?: boolean;
 }
 
 export class UpdateStorefrontHeroBannersDto {

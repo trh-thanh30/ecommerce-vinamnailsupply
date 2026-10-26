@@ -21,6 +21,7 @@ export const envSchema = z
     INVOICE_TOKEN_SECRET: z.string().optional(),
     INVOICE_TEMPLATE: z.enum(INVOICE_TEMPLATE_KEYS).default('default'),
     PDF_RENDERER_URL: z.string().url().optional(),
+    STOREFRONT_REVALIDATION_SECRET: z.string().min(32).optional(),
     PUPPETEER_EXECUTABLE_PATH: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
 

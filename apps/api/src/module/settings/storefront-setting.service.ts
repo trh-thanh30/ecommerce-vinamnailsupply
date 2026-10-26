@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { asset_type, Prisma, type User } from '@prisma/client';
 import {
   DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
@@ -15,7 +15,9 @@ import {
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AssetsService } from 'app/module/assets/assets.service';
 import { AssetAccessTypeDto } from 'app/module/assets/dto/upload-asset.dto';
+import { NotFoundError } from 'app/common/response';
 import {
+  UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
   UpdateStorefrontSettingDto,
 } from './dto/storefront-setting.dto';
@@ -77,6 +79,8 @@ type StorefrontSettingPayload = {
 
 @Injectable()
 export class StorefrontSettingService {
+  private readonly logger = new Logger(StorefrontSettingService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly assetsService: AssetsService,
@@ -191,6 +195,70 @@ export class StorefrontSettingService {
     return this.getSetting();
   }
 
+  async updateHomepageProductSection(
+    sectionId: string,
+    dto: UpdateHomepageProductSectionDto,
+  ) {
+    const section = await this.prisma.homepageProductSection.findFirst({
+      where: {
+        id: sectionId,
+        storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
+        fallback_strategy: { not: 'NONE' },
+      },
+      select: {
+        id: true,
+        fallback_strategy: true,
+      },
+    });
+
+    if (!section) {
+      throw new NotFoundError('Homepage product section not found');
+    }
+
+    const data = {
+      ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+      ...(dto.product_limit !== undefined
+        ? { product_limit: dto.product_limit }
+        : {}),
+      ...(dto.is_active !== undefined ? { is_active: dto.is_active } : {}),
+    };
+
+    const updatedSection = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.homepageProductSection.update({
+        where: { id: section.id },
+        data,
+        include: {
+          selected_products: {
+            orderBy: { position: 'asc' },
+            select: { product_id: true },
+          },
+        },
+      });
+
+      const legacyLimitField = this.getLegacyLimitField(
+        section.fallback_strategy,
+      );
+      if (dto.product_limit !== undefined && legacyLimitField) {
+        await tx.storefrontSetting.update({
+          where: { id: DEFAULT_STOREFRONT_SETTING_ID },
+          data: { [legacyLimitField]: dto.product_limit },
+        });
+      }
+
+      return updated;
+    });
+
+    await this.revalidateStorefrontSettingCache();
+
+    const { selected_products, ...result } = updatedSection;
+    return {
+      ...result,
+      selected_product_ids: selected_products.map(
+        ({ product_id }) => product_id,
+      ),
+    };
+  }
+
   private async syncLegacyHomepageProductLimits(
     dto: UpdateStorefrontSettingDto,
   ): Promise<void> {
@@ -223,6 +291,53 @@ export class StorefrontSettingService {
         }),
       ),
     );
+  }
+
+  private getLegacyLimitField(
+    fallback: string,
+  ):
+    | 'home_best_sellers_limit'
+    | 'home_latest_products_limit'
+    | 'home_most_viewed_limit'
+    | null {
+    const fields = {
+      BEST_SELLERS: 'home_best_sellers_limit',
+      LATEST_PRODUCTS: 'home_latest_products_limit',
+      MOST_VIEWED: 'home_most_viewed_limit',
+    } as const;
+
+    return fields[fallback as keyof typeof fields] ?? null;
+  }
+
+  private async revalidateStorefrontSettingCache(): Promise<void> {
+    const storefrontUrl = process.env.FRONTEND_URL?.replace(/\/$/, '');
+    const secret = process.env.STOREFRONT_REVALIDATION_SECRET;
+
+    if (!storefrontUrl || !secret) {
+      this.logger.warn(
+        'Storefront cache revalidation skipped because its URL or secret is not configured',
+      );
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${storefrontUrl}/api/revalidate/storefront-setting`,
+        {
+          method: 'POST',
+          headers: { 'x-storefront-revalidation-secret': secret },
+          signal: AbortSignal.timeout(3000),
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(`Storefront responded with HTTP ${response.status}`);
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Unable to revalidate storefront settings cache: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   uploadHeroBannerImage(user: User, file: Express.Multer.File) {

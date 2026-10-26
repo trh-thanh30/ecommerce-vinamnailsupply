@@ -224,6 +224,11 @@ export interface HomepageProductSection {
   updated_at: Date | string;
 }
 
+export type UpdateHomepageProductSectionPayload = Pick<
+  HomepageProductSection,
+  'title' | 'product_limit' | 'is_active'
+>;
+
 export interface StorefrontSetting {
   id: string;
   home_best_sellers_limit: number;

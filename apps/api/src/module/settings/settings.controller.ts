@@ -2,6 +2,9 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   Put,
   UploadedFile,
@@ -14,6 +17,7 @@ import { Roles } from 'app/common/decorators/roles.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import { UpdateInvoiceSettingDto } from './dto/invoice-setting.dto';
 import {
+  UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
   UpdateStorefrontSettingDto,
 } from './dto/storefront-setting.dto';
@@ -37,6 +41,15 @@ export class SettingsController {
   @Put('storefront')
   updateStorefrontSetting(@Body() dto: UpdateStorefrontSettingDto) {
     return this.storefrontSettingService.updateSetting(dto);
+  }
+
+  @Patch('storefront/homepage-sections/:id')
+  @Roles([user_role.ADMIN])
+  updateHomepageProductSection(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateHomepageProductSectionDto,
+  ) {
+    return this.storefrontSettingService.updateHomepageProductSection(id, dto);
   }
 
   @Put('storefront/banners')
