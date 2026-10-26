@@ -30,7 +30,6 @@ yarn-error.log*
 .env.production
 .env.local
 .env.test
-.env.sentry-build-plugin
 
 
 # vercel

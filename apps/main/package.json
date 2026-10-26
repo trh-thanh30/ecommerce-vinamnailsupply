@@ -15,7 +15,6 @@
     "@hookform/resolvers": "^5.2.2",
     "@repo/shared": "workspace:*",
     "@repo/ui": "workspace:*",
-    "@sentry/nextjs": "^10.52.0",
     "@stripe/react-stripe-js": "^6.8.2",
     "@stripe/stripe-js": "^9.13.0",
     "@tanstack/react-query": "^5.90.21",
@@ -23,7 +22,6 @@
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.38.0",
-    "import-in-the-middle": "^3.0.1",
     "lucide-react": "^0.575.0",
     "next": "15.5.25",
     "nextjs-toploader": "3.9.17",
@@ -31,7 +29,6 @@
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.71.2",
     "react-remove-scroll": "^2.7.2",
-    "require-in-the-middle": "^8.0.1",
     "sonner": "^2.0.7",
     "zod": "^3.25.76",
     "zustand": "^5.0.11"
